@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackDetail, DockerStackExport, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -311,9 +311,83 @@ export function docker() {
       { id: "b".repeat(64), short_id: "b".repeat(12), name: "db-1", image: "postgres:17", state: "exited", status: "Exited (0) 2 days ago", ports: [], cpu_percent: null, mem_bytes: null, created: "2026-12-01T09:00:00.000Z" },
     ],
     services: [{ id: "svc1", name: "api", mode: "replicated", replicas: 3, image: "api:2" }],
+    stacks: [
+      { name: "n8n-v3", services: 4, runningReplicas: 4, desiredReplicas: 4, origin: "none" as const, status: "running" as const, updatedAt: null },
+      { name: "redis", services: 1, runningReplicas: 1, desiredReplicas: 1, origin: "none" as const, status: "running" as const, updatedAt: null },
+      { name: "portainer", services: 2, runningReplicas: 2, desiredReplicas: 2, origin: "portainer" as const, status: "running" as const, updatedAt: "2026-12-20T14:30:00.000Z" },
+    ],
     networks: [{ id: "net1", name: "bridge", driver: "bridge", scope: "local", containers: 2 }],
     volumes: [{ name: "pgdata", driver: "local", mountpoint: "/var/lib/docker/volumes/pgdata/_data", size_bytes: 190_000_000, size_measured_at: "2026-12-06T11:55:00.000Z" }],
     images: [{ id: IMAGE_ID, tags: ["nginx:1.27"], size_bytes: 190_000_000, created: "2026-11-20T09:00:00.000Z", in_use: 1 }],
+  };
+}
+
+/** Sample Swarm stack details (spec 0088): n8n-v3 (no file), redis (no file) and portainer (saved file). */
+export function stackDetails(): Record<string, DockerStackDetail> {
+  return {
+    "n8n-v3": {
+      name: "n8n-v3",
+      status: "running",
+      origin: "none",
+      services: [
+        { id: "svc_n8n_editor", name: "n8n-v3_editor", mode: "replicated", runningReplicas: 1, desiredReplicas: 1, replicas: "1/1", image: "n8nio/n8n:1.80.0", ports: [{ published: 5678, target: 5678, protocol: "tcp", mode: "ingress" }] },
+        { id: "svc_n8n_worker", name: "n8n-v3_worker", mode: "replicated", runningReplicas: 2, desiredReplicas: 2, replicas: "2/2", image: "n8nio/n8n:1.80.0", ports: [] },
+      ],
+      networks: [{ id: "net_n8n", name: "n8n-v3_internal", driver: "overlay", scope: "swarm" }],
+      configs: [{ id: "cfg_n8n", name: "n8n-v3_config" }],
+      secrets: [{ id: "sec_n8n", name: "n8n-v3_encryption_key" }],
+      file: null,
+    },
+    redis: {
+      name: "redis",
+      status: "running",
+      origin: "none",
+      services: [
+        { id: "svc_redis_main", name: "redis_cache", mode: "replicated", runningReplicas: 1, desiredReplicas: 1, replicas: "1/1", image: "redis:7-alpine", ports: [{ published: 6379, target: 6379, protocol: "tcp", mode: "ingress" }] },
+      ],
+      networks: [{ id: "net_redis", name: "redis_default", driver: "overlay", scope: "swarm" }],
+      configs: [],
+      secrets: [],
+      file: null,
+    },
+    portainer: {
+      name: "portainer",
+      status: "running",
+      origin: "portainer",
+      services: [
+        { id: "svc_portainer_web", name: "portainer_portainer", mode: "replicated", runningReplicas: 1, desiredReplicas: 1, replicas: "1/1", image: "portainer/portainer-ce:2.24.0", ports: [{ published: 9443, target: 9443, protocol: "tcp", mode: "ingress" }] },
+        { id: "svc_portainer_agent", name: "portainer_agent", mode: "global", runningReplicas: 1, desiredReplicas: 1, replicas: "1/1", image: "portainer/agent:2.24.0", ports: [] },
+      ],
+      networks: [{ id: "net_portainer", name: "portainer_agent_network", driver: "overlay", scope: "swarm" }],
+      configs: [],
+      secrets: [],
+      file: {
+        origin: "portainer",
+        path: "~/.setupvibe/portainer/stack.yml",
+        yaml: `services:\n  portainer:\n    image: portainer/portainer-ce:2.24.0\n    ports:\n      - target: 9443\n        published: 9443\n        protocol: tcp\n`,
+        size: 138,
+        sha256: "abc123",
+        updatedAt: "2026-12-20T14:30:00.000Z",
+        versions: [],
+      },
+    },
+  };
+}
+
+export function stackExports(): Record<string, DockerStackExport> {
+  return {
+    redis: {
+      name: "redis",
+      yaml: `services:\n  cache:\n    image: redis:7-alpine\n    deploy:\n      replicas: 1\n`,
+      warnings: ["This YAML was reconstructed from running Swarm services and must be reviewed before saving or deploying."],
+      reconstructed: true,
+    },
+    "n8n-v3": {
+      name: "n8n-v3",
+      yaml: `services:\n  editor:\n    image: n8nio/n8n:1.80.0\n    deploy:\n      replicas: 1\n`,
+      warnings: ["This YAML was reconstructed from running Swarm services and must be reviewed before saving or deploying."],
+      reconstructed: true,
+    },
   };
 }
 

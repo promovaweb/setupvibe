@@ -30,7 +30,7 @@ test("AC-022: five collections, one tab each, with the tab in the address", asyn
 
   // Each collection is a view of Docker in the sidebar, with its own address.
   const tabs = within(document.querySelector("aside [data-sub='docker']") as HTMLElement);
-  expect(tabs.getAllByRole("link").map((link) => link.textContent)).toEqual(["Contêineres", "Serviços", "Redes", "Volumes", "Imagens"]);
+  expect(tabs.getAllByRole("link").map((link) => link.textContent)).toEqual(["Contêineres", "Serviços", "Stacks", "Redes", "Volumes", "Imagens"]);
   expect(tabs.getByRole("link", { name: "Contêineres" }).getAttribute("aria-current")).toBe("page");
 
   fireEvent.click(tabs.getByRole("link", { name: "Volumes" }));

@@ -20,6 +20,10 @@ import type {
   DockerImage,
   DockerNetwork,
   DockerService,
+  DockerStack,
+  DockerStackDetail,
+  DockerStackExport,
+  DockerStackSaveResult,
   DockerVolume,
   DoctorData,
   InventoryData,
@@ -195,6 +199,11 @@ export const api = {
   dockerNetworks: () => request<DockerNetwork[]>("GET", "/docker/networks"),
   dockerVolumes: () => request<DockerVolume[]>("GET", "/docker/volumes"),
   dockerImages: () => request<DockerImage[]>("GET", "/docker/images"),
+  dockerStacks: () => request<DockerStack[]>("GET", "/docker/stacks"),
+  dockerStack: (name: string) => request<DockerStackDetail>("GET", `/docker/stacks/${encodeURIComponent(name)}`),
+  dockerStackExport: (name: string) => request<DockerStackExport>("GET", `/docker/stacks/${encodeURIComponent(name)}/export`),
+  dockerStackSaveFile: (name: string, body: { yaml: string; dryRun?: boolean }) =>
+    request<DockerStackSaveResult>("PUT", `/docker/stacks/${encodeURIComponent(name)}/file`, { body }),
 
   /* Operations: the plan of a command and the run of a confirmed plan. */
   plan: (ask: OperationRequest) => request<OperationView>("POST", "/operations", { body: { command: ask.command, args: ask.args ?? [], options: ask.options ?? {}, dry_run: true } }),

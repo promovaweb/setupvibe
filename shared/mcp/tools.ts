@@ -43,6 +43,9 @@
  * `setupvibe://selection` (what this machine selected and installed, read
  * from the state of the server edition).
  */
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { z } from "zod";
 import type { Registrar } from "../core/mcp/server.ts";
 import { manifest } from "../core/app/manifest.ts";
@@ -154,6 +157,8 @@ interface CommandTool {
    */
   elevation?: boolean;
   args: (input: Record<string, unknown>) => string[];
+  /** Optional lifecycle hook that prepares arguments (e.g. a temp file) and cleans up after the CLI exits. */
+  prepare?: (input: Record<string, unknown>) => { args: string[]; cleanup?: () => void };
   /** Answer before the CLI runs (a missing confirmation). */
   guard?: (input: Record<string, unknown>) => ReturnType<typeof json> | undefined;
 }
@@ -214,17 +219,22 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
         if (refused.length) return json({ ok: false, exitCode: ExitCode.USAGE, error: `${label} does not accept ${refused.join(", ")}.`, edition: id }, true);
         const blocked = tool.guard?.(raw);
         if (blocked) return blocked;
-        const args = tool.args(raw);
-        if (elevated(id) && raw.dry_run === false) {
-          if (raw.confirm !== true) {
-            // The plan first: the person sees what needs administrator rights before confirming.
-            const plan = reply(await runCli([id, ...args, "--dry-run"]));
-            const data = { ...plan.structuredContent, dryRun: true, elevation: ELEVATION_NOTICE };
-            return { ...plan, structuredContent: data, content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+        const prepared = tool.prepare ? tool.prepare(raw) : { args: tool.args(raw) };
+        const args = prepared.args;
+        try {
+          if (elevated(id) && raw.dry_run === false) {
+            if (raw.confirm !== true) {
+              // The plan first: the person sees what needs administrator rights before confirming.
+              const plan = reply(await runCli([id, ...args, "--dry-run"]));
+              const data = { ...plan.structuredContent, dryRun: true, elevation: ELEVATION_NOTICE };
+              return { ...plan, structuredContent: data, content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+            }
+            return reply(await runCli([id, ...args, ...elevationArgs(tool.path, true, id)]));
           }
-          return reply(await runCli([id, ...args, ...elevationArgs(tool.path, true, id)]));
+          return reply(await runCli([id, ...args]));
+        } finally {
+          prepared.cleanup?.();
         }
-        return reply(await runCli([id, ...args]));
       } catch (error) {
         return mcpFailure(error);
       }
@@ -500,7 +510,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   }));
 
   const scheme = manifest.bin;
-  // Spec 0087: 17 Docker tools calling the registered `docker` commands.
+  // Spec 0087 + 0088: 23 Docker tools calling the registered `docker` commands.
   const dockerMode = options.docker ?? "all";
   const DOCKER_READS = new Set(["docker_info", "docker_containers", "docker_services", "docker_networks", "docker_volumes", "docker_images"]);
   const dockerCommand: typeof command = (spec) => {
@@ -685,6 +695,94 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     annotations: { destructiveHint: true },
     guard: dockerConfirmGuard("Removing a network"),
     args: ({ ref, dry_run }) => ["docker", "network", "remove", String(ref), "--yes", ...(dry_run !== false ? ["--dry-run"] : [])],
+  });
+
+  // Spec 0088: 6 Docker Swarm stack tools (included in both stdio and HTTP `actions` mode).
+  const stackName = z.string().min(1).describe("Swarm stack name (lowercase letters, digits, hyphens and underscores).");
+
+  dockerCommand({
+    name: "docker_stacks", path: ["docker", "stacks"], title: "Docker Swarm stacks",
+    summary: "Swarm stacks with service count, running/desired replicas, file origin and last update.",
+    description: "Runs docker stacks through the local Engine socket merged with saved stack files. Read-only.",
+    input: {}, annotations: { readOnlyHint: true },
+    args: () => ["docker", "stacks"],
+  });
+  dockerCommand({
+    name: "docker_stack_show", path: ["docker", "stack", "show"], title: "Show Docker Swarm stack",
+    summary: "Detail of one Swarm stack: services, networks, configs, secrets and saved YAML file.",
+    description: "Runs docker stack show <name>. Read-only.",
+    input: {
+      name: stackName,
+      yaml: z.boolean().default(false).describe("Return only the saved YAML text in plain output."),
+    },
+    annotations: { readOnlyHint: true },
+    args: ({ name, yaml }) => ["docker", "stack", "show", String(name), ...(yaml === true ? ["--yaml"] : [])],
+  });
+  dockerCommand({
+    name: "docker_stack_export", path: ["docker", "stack", "export"], title: "Export Docker Swarm stack YAML",
+    summary: "Reconstructs Compose YAML from running Swarm services of a stack without saving.",
+    description: "Runs docker stack export <name>. Returns reconstructed YAML and warnings for review. Read-only.",
+    input: { name: stackName },
+    annotations: { readOnlyHint: true },
+    args: ({ name }) => ["docker", "stack", "export", String(name)],
+  });
+  dockerCommand({
+    name: "docker_stack_save", path: ["docker", "stack", "save"], title: "Validate or save Docker Swarm stack YAML",
+    summary: "Validates stack YAML with docker stack config; dry run by default, saves with version history when dry_run is false.",
+    description: "Runs docker stack save <name> --file <temp>. With dry_run true (default), only validates the YAML without writing to disk.",
+    input: {
+      name: stackName,
+      yaml: z.string().min(1).describe("Compose YAML content (at most 512 KiB)."),
+      dry_run: z.boolean().default(true).describe("Validate only without writing stack.yml."),
+    },
+    args: ({ name, dry_run }) => ["docker", "stack", "save", String(name), ...(dry_run !== false ? ["--dry-run"] : [])],
+    prepare: ({ name, yaml, dry_run }) => {
+      const tmp = mkdtempSync(join(tmpdir(), "sv-mcp-stack-"));
+      chmodSync(tmp, 0o700);
+      const file = join(tmp, "stack.yml");
+      writeFileSync(file, String(yaml), { mode: 0o600 });
+      chmodSync(file, 0o600);
+      return {
+        args: ["docker", "stack", "save", String(name), "--file", file, ...(dry_run !== false ? ["--dry-run"] : [])],
+        cleanup: () => rmSync(tmp, { recursive: true, force: true }),
+      };
+    },
+  });
+  dockerCommand({
+    name: "docker_stack_deploy", path: ["docker", "stack", "deploy"], title: "Deploy Docker Swarm stack",
+    summary: "Deploys a Swarm stack from its saved YAML; dry run by default and needs confirm: true to execute.",
+    description: "Runs docker stack deploy <name> --yes. Returns the deploy plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      name: stackName,
+      prune: z.boolean().default(false).describe("Remove services no longer defined in the stack file (--prune)."),
+      dry_run: dockerDryRun,
+      confirm: dockerConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: dockerConfirmGuard("Deploying a stack"),
+    args: ({ name, prune, dry_run }) => [
+      "docker", "stack", "deploy", String(name), "--yes",
+      ...(prune === true ? ["--prune"] : []),
+      ...(dry_run !== false ? ["--dry-run"] : []),
+    ],
+  });
+  dockerCommand({
+    name: "docker_stack_remove", path: ["docker", "stack", "remove"], title: "Remove Docker Swarm stack",
+    summary: "Removes a Swarm stack and optionally its saved files; dry run by default and needs confirm: true to execute.",
+    description: "Runs docker stack remove <name> --yes. Returns the removal plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      name: stackName,
+      delete_file: z.boolean().default(false).describe("Also delete the saved stack directory and version history (--delete-file)."),
+      dry_run: dockerDryRun,
+      confirm: dockerConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: dockerConfirmGuard("Removing a stack"),
+    args: ({ name, delete_file, dry_run }) => [
+      "docker", "stack", "remove", String(name), "--yes",
+      ...(delete_file === true ? ["--delete-file"] : []),
+      ...(dry_run !== false ? ["--dry-run"] : []),
+    ],
   });
   catalog.resources.push({ uri: `${scheme}://inventory`, name: "inventory", description: "The edition inventory (items, versions, install methods) as JSON." });
   server.registerResource("inventory", `${scheme}://inventory`, { title: "Inventory", description: "The edition inventory as JSON.", mimeType: "application/json" }, async (uri) => ({

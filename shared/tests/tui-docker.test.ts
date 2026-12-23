@@ -13,7 +13,7 @@ import "../../omarchy/src/edition.ts";
 import "../../platforms/editions.ts";
 import "../../server/src/edition.ts";
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createTestRenderer } from "@opentui/core/testing";
@@ -34,6 +34,7 @@ const docker = (await import("../tui/docker.ts").catch(() => ({}))) as {
       ref: string,
       options?: unknown,
     ) => Promise<{ lines: AsyncGenerator<{ ts: string | null; stream: "stdout" | "stderr" | "tty"; line: string; task?: string; node?: string }>; close(): void }>;
+    editFile: (filePath: string, renderer: unknown) => Promise<{ ok: boolean; exitCode: number; error?: string }>;
   };
 };
 
@@ -43,6 +44,10 @@ const COLLECTIONS: Record<string, unknown[]> = {
     { id: "f6e5d4c3b2a1f6e5d4c3", short_id: "f6e5d4c3b2a1", name: "db-1", image: "postgres:17", state: "exited", status: "Exited (0) 3 days ago", ports: [], cpu_percent: null, mem_bytes: null, created: "2026-11-20T10:00:00.000Z" },
   ],
   services: [{ id: "svc1", name: "api", mode: "replicated", replicas: 3, image: "api:2" }],
+  stacks: [
+    { name: "n8n-v3", services: 4, runningReplicas: 4, desiredReplicas: 4, origin: "none", status: "running", updatedAt: null },
+    { name: "portainer", services: 2, runningReplicas: 2, desiredReplicas: 2, origin: "portainer", status: "running", updatedAt: "2026-12-20T14:30:00.000Z" },
+  ],
   networks: [{ id: "net0000000000aa", name: "bridge", driver: "bridge", scope: "local", containers: 1 }],
   volumes: [{ name: "pgdata", driver: "local", mountpoint: "/var/lib/docker/volumes/pgdata/_data", size_bytes: null, size_measured_at: null }],
   images: [{ id: "sha256:img1", tags: ["nginx:1.27"], size_bytes: 190_000_000, created: "2026-10-01T10:00:00.000Z", in_use: 1 }],
@@ -61,6 +66,9 @@ async function fixture(access: boolean, width = 160, height = 48) {
   resetTuiLanguage();
   const reads: string[] = [];
   const calls: string[][] = [];
+  const editedFiles: Array<{ path: string; before: string }> = [];
+  let editorWrite: string | undefined;
+  let failNextSave = false;
   const logOpens: Array<{ kind: string; ref: string }> = [];
   let pushLogLine: ((line: { ts: string | null; stream: "stdout" | "stderr" | "tty"; line: string; task?: string; node?: string }) => void) | undefined;
   let endLogStream: (() => void) | undefined;
@@ -72,9 +80,51 @@ async function fixture(access: boolean, width = 160, height = 48) {
     reads.push(collection);
     return COLLECTIONS[collection] ?? [];
   };
+  deps.editFile = async (filePath) => {
+    editedFiles.push({ path: filePath, before: readFileSync(filePath, "utf8") });
+    if (editorWrite !== undefined) {
+      writeFileSync(filePath, editorWrite, "utf8");
+    }
+    return { ok: true, exitCode: 0 };
+  };
   deps.run = async (args) => {
     calls.push(args);
-    if (args.includes("--dry-run")) return { code: 0, out: JSON.stringify({ ok: true, data: { dryRun: true, steps: [{ id: "docker", description: `${args[1]} ${args[2]} ${args[3]}` }] } }) };
+    if (args[1] === "stack" && args[2] === "show") {
+      const stackName = args[3];
+      return {
+        code: 0,
+        out: JSON.stringify({
+          ok: true,
+          data: {
+            name: stackName,
+            status: "running",
+            origin: stackName === "portainer" ? "portainer" : "none",
+            services: [{ id: "svc_n8n_1", name: `${stackName}_web`, mode: "replicated", runningReplicas: 1, desiredReplicas: 1, replicas: "1/1", image: "nginx:alpine", ports: [] }],
+            networks: [{ id: "net1", name: `${stackName}_net`, driver: "overlay", scope: "swarm" }],
+            configs: [],
+            secrets: [],
+            file: stackName === "portainer" ? { origin: "portainer", path: "~/.setupvibe/portainer/stack.yml", yaml: "services:\n  portainer:\n    image: portainer/portainer-ce:2.24.0\n", size: 60, sha256: "abc", updatedAt: "2026-12-20T14:30:00.000Z", versions: [] } : null,
+          },
+        }),
+      };
+    }
+    if (args[1] === "stack" && args[2] === "export") {
+      return {
+        code: 0,
+        out: JSON.stringify({
+          ok: true,
+          data: { name: args[3], yaml: "services:\n  web:\n    image: n8nio/n8n:1.80.0\n", warnings: ["Reconstructed YAML"], reconstructed: true },
+        }),
+      };
+    }
+    if (args[1] === "stack" && args[2] === "save") {
+      if (failNextSave) {
+        failNextSave = false;
+        return { code: 2, out: JSON.stringify({ ok: false, error: { code: 2, message: "yaml: line 3: bad syntax" } }) };
+      }
+      return { code: 0, out: JSON.stringify({ ok: true, data: { name: args[3], saved: true } }) };
+    }
+    if (args.includes("--dry-run")) return { code: 0, out: JSON.stringify({ ok: true, data: { dryRun: true, steps: [{ id: "docker", description: `${args[1]} ${args[2]} ${args[3]}` }], plan: { warnings: args[3] === "portainer" ? ["Managed by portainer item"] : [] } } }) };
     return { code: 0, out: JSON.stringify({ ok: true, data: {} }) };
   };
   deps.openLogs = async (kind, ref) => {
@@ -147,6 +197,13 @@ async function fixture(access: boolean, width = 160, height = 48) {
     draw,
     reads,
     calls,
+    editedFiles,
+    setEditorWrite: (text: string | undefined) => {
+      editorWrite = text;
+    },
+    setFailNextSave: (val: boolean) => {
+      failNextSave = val;
+    },
     logOpens,
     pushLog: async (entry: { ts: string | null; stream: "stdout" | "stderr" | "tty"; line: string; task?: string; node?: string }) => {
       pushLogLine?.(entry);
@@ -182,6 +239,9 @@ describe("Docker module of the TUI", () => {
     await h.key("TAB");
     expect(h.frame()).toContain("api");
     expect(h.frame()).toMatch(/replicated\s+3/);
+    await h.key("TAB");
+    expect(h.frame()).toContain("n8n-v3");
+    expect(h.frame()).toContain("portainer");
     await h.key("TAB");
     expect(h.frame()).toContain("bridge");
     await h.key("TAB");
@@ -321,6 +381,66 @@ describe("Docker module of the TUI", () => {
     expect(h.frame()).toContain("Press x again to remove");
     await h.key("x");
     expect(h.calls.at(-1)).toEqual(["docker", "service", "remove", "svc1", "--yes", "--json"]);
+    expect(h.frame()).toContain("✓");
+  }, 30_000);
+
+  // SPECSFY: SPEC-0088 AC-001 AC-002 AC-004 AC-005 AC-007 AC-008 AC-009 US-001 US-002 US-003 FR-001 FR-002 FR-003 FR-005 FR-006 FR-007
+  test("T024 coleção Stacks na TUI: detalhe com Enter e logs com l, nova stack (n), editar/gerar (e/g), deploy (d + p) e remover (x + nome)", async () => {
+    const h = await fixture(true);
+    // Tab twice: Containers -> Services -> Stacks.
+    await h.key("TAB");
+    await h.key("TAB");
+    expect(h.frame()).toContain("Stacks");
+    expect(h.frame()).toContain("n8n-v3");
+
+    // Enter opens stack detail and l opens logs of selected service.
+    await h.key("RETURN");
+    expect(h.calls.at(-1)).toEqual(["docker", "stack", "show", "n8n-v3", "--json"]);
+    expect(h.frame()).toContain("Stack · n8n-v3");
+    expect(h.frame()).toContain("n8n-v3_web");
+    await h.key("l");
+    expect(h.logOpens.at(-1)).toEqual({ kind: "service", ref: "svc_n8n_1" });
+    await h.key("ESCAPE");
+    expect(h.frame()).toContain("Stack · n8n-v3");
+    await h.key("ESCAPE");
+    expect(h.frame()).toContain("Stacks");
+
+    // New stack (n): type "demo", press Enter -> opens editor with template -> saves via docker stack save.
+    await h.key("n");
+    expect(h.frame()).toContain("New stack name");
+    await h.type("demo");
+    await h.key("RETURN");
+    expect(h.editedFiles.at(-1)?.before).toContain("nginx:alpine");
+    expect(h.calls.at(-1)?.slice(0, 5)).toEqual(["docker", "stack", "save", "demo", "--file"]);
+    expect(h.frame()).toContain("✓");
+
+    // Generate YAML (g) with invalid save -> offers re-edit on e -> succeeds on retry.
+    h.setFailNextSave(true);
+    await h.key("g");
+    expect(h.calls.some((c) => c[1] === "stack" && c[2] === "export" && c[3] === "n8n-v3")).toBe(true);
+    expect(h.frame()).toContain("YAML rejected");
+    await h.key("e");
+    expect(h.frame()).toContain("✓");
+
+    // Deploy (d): shows plan, p toggles --prune, d again runs deploy --prune --yes.
+    await h.key("d");
+    expect(h.calls.at(-1)).toEqual(["docker", "stack", "deploy", "n8n-v3", "--dry-run", "--json"]);
+    expect(h.frame()).toContain("p toggles --prune (off)");
+    await h.key("p");
+    expect(h.calls.at(-1)).toEqual(["docker", "stack", "deploy", "n8n-v3", "--prune", "--dry-run", "--json"]);
+    expect(h.frame()).toContain("p toggles --prune (on)");
+    await h.key("d");
+    expect(h.calls.at(-1)).toEqual(["docker", "stack", "deploy", "n8n-v3", "--prune", "--yes", "--json"]);
+    expect(h.frame()).toContain("✓");
+
+    // Remove (x): shows plan, Tab toggles --delete-file, typing stack name + Enter runs remove --delete-file --yes.
+    await h.key("x");
+    expect(h.calls.at(-1)).toEqual(["docker", "stack", "remove", "n8n-v3", "--dry-run", "--json"]);
+    await h.key("TAB");
+    expect(h.calls.at(-1)).toEqual(["docker", "stack", "remove", "n8n-v3", "--delete-file", "--dry-run", "--json"]);
+    await h.type("n8n-v3");
+    await h.key("RETURN");
+    expect(h.calls.at(-1)).toEqual(["docker", "stack", "remove", "n8n-v3", "--delete-file", "--yes", "--json"]);
     expect(h.frame()).toContain("✓");
   }, 30_000);
 });

@@ -148,6 +148,7 @@ export const CONCEPT_ICONS = {
   // Docker
   containers: Container,
   services: Layers,
+  stacks: Boxes,
   networks: Network,
   volumes: Database,
   images: Disc3,

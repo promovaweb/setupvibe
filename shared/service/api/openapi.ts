@@ -64,6 +64,7 @@ const STATUS_TEXT: Record<number, string> = {
   409: "Conflict",
   413: "Body too large",
   415: "Body is not JSON",
+  422: "Unprocessable entity (invalid stack YAML)",
   423: "Entry locked after too many wrong PINs (login_locked)",
   429: "Too many failed attempts",
   502: "Bad gateway (Docker Engine error)",
@@ -119,6 +120,10 @@ const SUMMARIES: Record<string, string> = {
   "GET /api/v1/docker/networks": "List Docker networks",
   "GET /api/v1/docker/volumes": "List Docker volumes",
   "GET /api/v1/docker/images": "List Docker images",
+  "GET /api/v1/docker/stacks": "List Docker Swarm stacks",
+  "GET /api/v1/docker/stacks/{name}": "Read one Swarm stack with services, resources and saved YAML",
+  "GET /api/v1/docker/stacks/{name}/export": "Reconstruct Compose YAML from running Swarm services",
+  "PUT /api/v1/docker/stacks/{name}/file": "Validate and save a Swarm stack YAML file",
   "GET /api/v1/docker/logs": "Read container or Swarm service logs",
   "GET /api/v1/docker/logs/stream": "Stream container or Swarm service logs as server-sent events",
   "POST /api/v1/operations": "Plan or run an operation of the catalog",
@@ -138,6 +143,10 @@ const MORE: Record<string, string> = {
   "GET /api/v1/events": "The stream sends `event: <topic>` lines with JSON data; pick the topics with `?topics=stats,docker`.",
   "GET /api/v1/docker/logs": "Returns the trailing lines (`tail`, default 200, max 5000) of a container or Swarm service with `stream` (`stdout`, `stderr`, `tty`), optional `ts`, and `task`/`node` for Swarm services. Lines longer than 16 KiB are truncated.",
   "GET /api/v1/docker/logs/stream": "Streams `event: line` JSON frames and a final `event: end` when the target stops or vanishes. At most 4 streams may stay open per session (429 `too_many_streams`).",
+  "GET /api/v1/docker/stacks": "Lists active Swarm stacks (grouped by `com.docker.stack.namespace`) merged with saved files in `~/.setupvibe/stacks/` and `~/.setupvibe/portainer/stack.yml`. Answers 409 `swarm_inactive` outside a Swarm manager.",
+  "GET /api/v1/docker/stacks/{name}": "Returns services, networks, configs, secrets and the saved file metadata (with version history) of one stack.",
+  "GET /api/v1/docker/stacks/{name}/export": "Reconstructs Compose YAML from running services with a review warning; does not write to disk.",
+  "PUT /api/v1/docker/stacks/{name}/file": "Validates the YAML (at most 512 KiB) via `docker stack config` and saves it with mode `0600` and up to 10 previous versions. With `dryRun: true`, validates without writing.",
 };
 
 const WRITES = "**Changes this machine.**";

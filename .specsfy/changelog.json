@@ -9,7 +9,53 @@
       "target": null,
       "summary": null,
       "milestones": [],
-      "items": []
+      "items": [
+        {
+          "id": "i-0088-01",
+          "type": "added",
+          "text": "Gestão de stacks do Docker Swarm na TUI, na web, na API e no MCP: listar, ver o detalhe com serviços, redes, configs e segredos, criar, editar o YAML com validação, fazer deploy com plano e remover com o nome digitado.",
+          "spec": "0088",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-23T12:41:46Z"
+        },
+        {
+          "id": "i-0088-02",
+          "type": "added",
+          "text": "Arquivo de cada stack em ~/.setupvibe/stacks/<nome>/stack.yml, com permissão 0600 e as 10 versões anteriores guardadas; a stack portainer usa o arquivo do item portainer.",
+          "spec": "0088",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-23T12:41:46Z"
+        },
+        {
+          "id": "i-0088-03",
+          "type": "added",
+          "text": "YAML gerado a partir dos serviços em execução para stacks criadas fora do SetupVibe (docker stack export), com aviso de revisão antes de salvar.",
+          "spec": "0088",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-23T12:41:46Z"
+        },
+        {
+          "id": "i-0088-04",
+          "type": "added",
+          "text": "Seis tools de stack no MCP por stdio e por HTTP: docker_stacks, docker_stack_show, docker_stack_export, docker_stack_save, docker_stack_deploy e docker_stack_remove.",
+          "spec": "0088",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-23T12:41:46Z"
+        },
+        {
+          "id": "i-0000-901",
+          "type": "fixed",
+          "text": "O teste da web das correções seguras do doctor ganhou mais tempo de espera e deixou de falhar em máquinas lentas da integração contínua.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-23T12:41:46Z"
+        }
+      ]
     },
     {
       "version": "2.0.0-dev.100",

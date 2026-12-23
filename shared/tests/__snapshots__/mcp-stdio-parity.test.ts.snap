@@ -226,6 +226,30 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Removes an unused Docker network without force; dry run by default and needs confirm: true to execute.",
       "name": "docker_network_remove",
     },
+    {
+      "description": "Swarm stacks with service count, running/desired replicas, file origin and last update.",
+      "name": "docker_stacks",
+    },
+    {
+      "description": "Detail of one Swarm stack: services, networks, configs, secrets and saved YAML file.",
+      "name": "docker_stack_show",
+    },
+    {
+      "description": "Reconstructs Compose YAML from running Swarm services of a stack without saving.",
+      "name": "docker_stack_export",
+    },
+    {
+      "description": "Validates stack YAML with docker stack config; dry run by default, saves with version history when dry_run is false.",
+      "name": "docker_stack_save",
+    },
+    {
+      "description": "Deploys a Swarm stack from its saved YAML; dry run by default and needs confirm: true to execute.",
+      "name": "docker_stack_deploy",
+    },
+    {
+      "description": "Removes a Swarm stack and optionally its saved files; dry run by default and needs confirm: true to execute.",
+      "name": "docker_stack_remove",
+    },
   ],
 }
 `;

@@ -1,0 +1,13 @@
+{
+  "schema": "specsfy.spec/1",
+  "spec": "0088",
+  "tasks": {
+    "T026": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-23T12:38:01Z"
+    }
+  },
+  "stages": {},
+  "reviews": []
+}

@@ -27,6 +27,12 @@ const EXPECTED_DOCKER_TOOLS = [
   "docker_volumes",
   "docker_images",
   "docker_logs",
+  "docker_stacks",
+  "docker_stack_show",
+  "docker_stack_export",
+  "docker_stack_save",
+  "docker_stack_deploy",
+  "docker_stack_remove",
   "docker_container_start",
   "docker_container_stop",
   "docker_container_restart",
@@ -37,6 +43,15 @@ const EXPECTED_DOCKER_TOOLS = [
   "docker_image_remove",
   "docker_volume_remove",
   "docker_network_remove",
+] as const;
+
+const EXPECTED_STACK_TOOLS = [
+  "docker_stacks",
+  "docker_stack_show",
+  "docker_stack_export",
+  "docker_stack_save",
+  "docker_stack_deploy",
+  "docker_stack_remove",
 ] as const;
 
 function dockerFrame(stream: 1 | 2, text: string): Uint8Array {
@@ -286,5 +301,103 @@ describe("Docker MCP parity", () => {
     expect(Buffer.byteLength(lines[0]!.line, "utf8")).toBeLessThanOrEqual(16 * 1024);
     expect(lines[0]!.line).toContain("[truncated]");
     expect(lines[0]!.truncated).toBe(true);
+  });
+
+  // SPECSFY: AC-011
+  test("AC-011 exposes all 6 stack tools in stdio and HTTP (actions mode) and hides them when Docker access is off", () => {
+    const stdio = buildServer({ defaultEdition: "server", dockerTools: "all" });
+    const httpOn = buildServer({ defaultEdition: "server", dockerTools: "actions" });
+    const httpOff = buildServer({ defaultEdition: "server", dockerTools: "none" });
+
+    const stdioNames = stdio.catalog.tools.map((t) => t.name);
+    const httpOnNames = httpOn.catalog.tools.map((t) => t.name);
+    const httpOffNames = httpOff.catalog.tools.map((t) => t.name);
+
+    for (const tool of EXPECTED_STACK_TOOLS) {
+      expect(stdioNames).toContain(tool);
+      expect(httpOnNames).toContain(tool);
+      expect(httpOffNames).not.toContain(tool);
+    }
+  });
+
+  // SPECSFY: AC-012
+  test("AC-012 docker_stack_remove previews without confirm, removes with dry_run false and confirm true, and docker_stack_save dry_run only validates", async () => {
+    const calls: string[][] = [];
+    const { handlers } = registerHandlers(async (args) => {
+      calls.push(args);
+      return { exitCode: 0, envelope: { ok: true, data: { dryRun: args.includes("--dry-run") } } };
+    });
+
+    expect(handlers.docker_stack_remove).toBeDefined();
+    expect(handlers.docker_stack_save).toBeDefined();
+
+    // Calling without confirm uses dry_run default (true) -> returns plan.
+    const plan = await handlers.docker_stack_remove!({ name: "demo" });
+    expect(plan.isError).toBe(false);
+    expect(calls.at(-1)).toEqual(["server", "docker", "stack", "remove", "demo", "--yes", "--dry-run"]);
+
+    // Calling with dry_run false and confirm false -> refused with code 2.
+    const refused = await handlers.docker_stack_remove!({ name: "demo", dry_run: false, confirm: false });
+    expect(refused.isError).toBe(true);
+    expect(refused.structuredContent.exitCode).toBe(2);
+
+    // Calling with dry_run false and confirm true -> executes removal.
+    const exec = await handlers.docker_stack_remove!({ name: "demo", dry_run: false, confirm: true });
+    expect(exec.isError).toBe(false);
+    expect(calls.at(-1)).toEqual(["server", "docker", "stack", "remove", "demo", "--yes"]);
+
+    // docker_stack_save with dry_run true only validates.
+    const validateOnly = await handlers.docker_stack_save!({ name: "demo", yaml: "services:\n  web:\n    image: nginx:1.27\n", dry_run: true });
+    expect(validateOnly.isError).toBe(false);
+    expect(calls.at(-1)).toContain("--dry-run");
+    expect(calls.at(-1)?.slice(0, 5)).toEqual(["server", "docker", "stack", "save", "demo"]);
+  });
+
+  // SPECSFY: AC-013
+  test("AC-013 CLI, HTTP API and MCP docker_stack_export return the exact same YAML", async () => {
+    const socket = join(dir, "docker.sock");
+    engine = Bun.serve({
+      unix: socket,
+      fetch(req) {
+        const url = new URL(req.url);
+        const path = decodeURIComponent(url.pathname.replace(/^\/v\d+\.\d+/, ""));
+        if (path === "/version") return Response.json({ ApiVersion: "1.47", Version: "29.7.2" });
+        if (path === "/info") return Response.json({ Swarm: { LocalNodeState: "active", ControlAvailable: true } });
+        if (path === "/services") {
+          return Response.json([
+            {
+              ID: "svc-redis",
+              Spec: {
+                Name: "redis_redis",
+                Labels: { "com.docker.stack.namespace": "redis" },
+                Mode: { Replicated: { Replicas: 1 } },
+                TaskTemplate: { ContainerSpec: { Image: "redis:7-alpine@sha256:abcdef123456" } },
+              },
+            },
+          ]);
+        }
+        return Response.json([]);
+      },
+    });
+
+    // 1. CLI
+    const cli = await runInProcess(["server", "docker", "stack", "export", "redis"]);
+    expect(cli.exitCode).toBe(0);
+    const cliYaml = (cli.envelope?.data as { yaml: string }).yaml;
+    expect(cliYaml).toContain("redis:7-alpine");
+
+    // 2. MCP
+    const { handlers } = registerHandlers(runInProcess);
+    expect(handlers.docker_stack_export).toBeDefined();
+    const mcp = await handlers.docker_stack_export!({ name: "redis" });
+    expect(mcp.isError).toBe(false);
+    expect(mcp.structuredContent.data.yaml).toBe(cliYaml);
+
+    // 3. API route data function
+    const { dockerStackExport } = await import("../service/api/routes/docker.ts");
+    const { DockerClient } = await import("../service/sources/docker.ts");
+    const client = new DockerClient(socket);
+    const api = await (dockerStackExport as any)({ dockerEnabled: () => true, docker: () => client, db: () => ({}) as any }, "redis");
+    expect(api.yaml).toBe(cliYaml);
   });
 });

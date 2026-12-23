@@ -19,7 +19,9 @@ import type { OperationRequest, OperationView, RunEvent } from "../../lib/types.
 import { Button } from "../ui/button.tsx";
 import { CopyCommand } from "../ui/copy.tsx";
 import { Dialog } from "../ui/dialog.tsx";
+import { Field, Input } from "../ui/field.tsx";
 import { ErrorNote, Meter, Skeleton } from "../ui/misc.tsx";
+import { SwitchRow } from "../ui/switch.tsx";
 import { SudoPasswordField } from "./SudoPasswordField.tsx";
 import { useOperation } from "./useOperation.ts";
 
@@ -46,6 +48,20 @@ export interface OperationAsk {
    * each: `doctor --fix` leaves with 3 when findings remain after the fixes.
    */
   expected?: Record<number, string>;
+  /** Optional Switch shown during the plan phase (e.g. `--prune` or `--delete-file`, spec 0088). */
+  planOption?: {
+    label: string;
+    help?: string;
+    checked: boolean;
+    onChange(next: boolean): void;
+  };
+  /** When set, the user must type `expected` verbatim before confirming (spec 0088). */
+  confirmName?: {
+    expected: string;
+    label: string;
+    help?: string;
+    placeholder?: string;
+  };
 }
 
 interface OperationDialogProps {
@@ -180,6 +196,7 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
   // Spec 0036: the sudo password lives here only until the confirmation sends it.
   const [password, setPassword] = useState("");
   const [missing, setMissing] = useState(false);
+  const [typedName, setTypedName] = useState("");
   const [focusKey, setFocusKey] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const until = op.sudoIssue?.kind === "limit" ? op.sudoIssue.until : undefined;
@@ -207,8 +224,14 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
           ? t("op.sudo.limit", { wait: left >= 60 ? t("op.sudo.minutes", { n: Math.ceil(left / 60) }) : t("op.sudo.secondsLeft", { n: left }) })
           : t("op.sudo.limitOver")
         : undefined;
+  const nameMatches = !ask.confirmName || typedName.trim() === ask.confirmName.expected;
+  const planWarnings: string[] = (() => {
+    const raw = (op.planned?.plan?.data as { plan?: { warnings?: unknown } } | undefined)?.plan?.warnings;
+    return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === "string" && item.length > 0) : [];
+  })();
+
   const confirm = () => {
-    if (waiting) return;
+    if (waiting || !nameMatches) return;
     if (!op.asksSudo) return op.confirm();
     if (!password) {
       setMissing(true);
@@ -230,7 +253,7 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
     op.phase === "plan" ? (
       <>
         <Button onClick={close}>{t("op.cancel")}</Button>
-        <Button variant={ask.destructive || ask.alert ? "danger" : "primary"} onClick={confirm} disabled={waiting}>
+        <Button variant={ask.destructive || ask.alert ? "danger" : "primary"} onClick={confirm} disabled={waiting || !nameMatches}>
           {ask.destructive || ask.alert ? <TriangleAlert size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
           {t(ask.destructive ? "op.confirmRemoval" : "op.confirm")}
         </Button>
@@ -269,6 +292,12 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
                 <span className="min-w-0">{ask.warning}</span>
               </p>
             ) : null}
+            {planWarnings.map((warning) => (
+              <p key={warning} role="note" className="flex items-start gap-2 rounded-md border border-warn-line bg-warn-soft px-3 py-2 text-warn">
+                <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+                <span className="min-w-0">{warning}</span>
+              </p>
+            ))}
             <section aria-label={t("op.plan")} className="flex flex-col gap-1">
               <h3 className="flex items-center gap-1.5 text-sm font-medium text-ink-2">
                 <ListChecks size={14} aria-hidden="true" />
@@ -289,6 +318,29 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
                 <p>{t(op.planned?.plan?.preview === false ? "op.noPreview" : "op.nothing")}</p>
               )}
             </section>
+            {ask.planOption ? (
+              <div className="rounded-md border border-rule bg-paper-2 px-3 py-2.5">
+                <SwitchRow
+                  label={ask.planOption.label}
+                  help={ask.planOption.help}
+                  checked={ask.planOption.checked}
+                  onCheckedChange={ask.planOption.onChange}
+                />
+              </div>
+            ) : null}
+            {ask.confirmName ? (
+              <Field label={ask.confirmName.label} help={ask.confirmName.help}>
+                {(props) => (
+                  <Input
+                    {...props}
+                    value={typedName}
+                    placeholder={ask.confirmName?.placeholder ?? ask.confirmName?.expected}
+                    autoComplete="off"
+                    onChange={(event) => setTypedName(event.target.value)}
+                  />
+                )}
+              </Field>
+            ) : null}
             <section className="flex flex-col gap-1">
               <h3 className="flex items-center gap-1.5 text-sm font-medium text-ink-2">
                 <Terminal size={14} aria-hidden="true" />

@@ -182,6 +182,7 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`docker info`](#docker-info) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker containers`](#docker-containers) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker services`](#docker-services) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stacks`](#docker-stacks) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker networks`](#docker-networks) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker volumes`](#docker-volumes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker images`](#docker-images) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -195,6 +196,12 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`docker service scale`](#docker-service-scale) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker service restart`](#docker-service-restart) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker service remove`](#docker-service-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack`](#docker-stack) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack show`](#docker-stack-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack export`](#docker-stack-export) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack save`](#docker-stack-save) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack deploy`](#docker-stack-deploy) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack remove`](#docker-stack-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker image`](#docker-image) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker image remove`](#docker-image-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker volume`](#docker-volume) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -3404,6 +3411,158 @@ Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server docker service remove worker --yes
+```
+
+### `docker stacks`
+
+List Docker Swarm stacks with service count, replicas, file origin and last update.
+
+```bash
+setupvibe server docker stacks
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker stacks
+```
+
+### `docker stack`
+
+Inspect, export, save, deploy or remove a Docker Swarm stack.
+
+```bash
+setupvibe server docker stack <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker stack show redis
+```
+
+### `docker stack show`
+
+Show services, networks, configs, secrets and saved YAML of a stack.
+
+```bash
+setupvibe server docker stack show <name> [--yaml]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yaml` | – | boolean | off | no | R, O, L, S | Prints only the saved YAML file content. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker stack show redis
+```
+
+### `docker stack export`
+
+Reconstruct Compose YAML from the running services of a stack.
+
+```bash
+setupvibe server docker stack export <name> [--save] [--yes]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--save` | – | boolean | off | no | R, O, L, S | Validates and saves the reconstructed YAML as the stack file. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms saving without asking when `--save` is set. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker stack export redis
+```
+
+### `docker stack save`
+
+Validate with `docker stack config` and save a stack YAML file with up to 10 kept versions.
+
+```bash
+setupvibe server docker stack save <name> --file <path> [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--file` | `-f` | path or `-` | – | yes | R, O, L, S | Path to the YAML file, or `-` to read from stdin. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Validates the YAML without writing the file to disk. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker stack save demo --file ./stack.yml --dry-run
+```
+
+### `docker stack deploy`
+
+Deploy a Swarm stack from its saved YAML file.
+
+```bash
+setupvibe server docker stack deploy <name> [--prune] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--prune` | – | boolean | off | no | R, O, L, S | Removes services no longer defined in the stack file. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the deploy without asking. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the deploy plan without changing Swarm. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker stack deploy demo --dry-run
+```
+
+### `docker stack remove`
+
+Remove a Swarm stack and optionally delete its saved files.
+
+```bash
+setupvibe server docker stack remove <name> [--delete-file] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--delete-file` | – | boolean | off | no | R, O, L, S | Also deletes the saved stack directory and version history. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the removal without asking. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the removal plan without changing Swarm. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker stack remove demo --dry-run
 ```
 
 ### `docker image`

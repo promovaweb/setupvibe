@@ -113,6 +113,22 @@
       "actions": []
     },
     {
+      "path": "/docker/stacks/:name",
+      "page": "docker-stack",
+      "data": "docker.stackDetail",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/docker/stacks/:name/edit",
+      "page": "docker-stack-editor",
+      "data": "docker.stackEditor",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
       "path": "/doctor",
       "page": "doctor",
       "data": "doctor.index",

@@ -14,6 +14,7 @@ import type {
   DockerImage,
   DockerNetwork,
   DockerService,
+  DockerStack,
   DockerVolume,
   DoctorData,
   ForecastSeries,
@@ -88,6 +89,7 @@ export interface MockupWorldData {
   docker: {
     containers: DockerContainer[];
     services: DockerService[];
+    stacks?: DockerStack[];
     networks: DockerNetwork[];
     volumes: DockerVolume[];
     images: DockerImage[];

@@ -31,8 +31,22 @@ import { panel } from "../core/tui/components.ts";
 import type { Screen, ScreenContext, ScreenKey } from "../core/tui/screen.ts";
 import type { Theme } from "../core/tui/theme.ts";
 import { MAX_LOG_TAIL, openDockerLogStream, type LogLine, type LogTargetKind, type ReadLogsOptions } from "../docker/logs.ts";
+import type { DeployPlan, RemovePlan, StackDetail } from "../docker/stacks.ts";
 import { DockerClient } from "../service/sources/docker.ts";
 import { formatBytes } from "../tailscale/status.ts";
+import {
+  createTempStackFile,
+  extractDeployPlan,
+  extractRemovePlan,
+  extractStackDetail,
+  extractStackExport,
+  launchTerminalEditor,
+  parseLastEnvelope,
+  STACK_NAME_PATTERN,
+  TUI_NEW_STACK_TEMPLATE,
+  type EditorLaunchResult,
+  type TempStackFile,
+} from "./docker-stacks.ts";
 import { setDockerAccess, setDockerCounts, type DockerCounts } from "./docker-summary.ts";
 import { tr, type TextKey } from "./i18n.ts";
 import { icon } from "./icons.ts";
@@ -47,26 +61,65 @@ async function runCli(args: string[]): Promise<{ code: number; out: string }> {
   return { code: await proc.exited, out };
 }
 
-/** Replaceable parts of the module, for tests: the access switch, the reads, the CLI and live logs. */
+export type TuiDockerCollection = DockerCollection | "stacks";
+export const TUI_DOCKER_COLLECTIONS: readonly TuiDockerCollection[] = ["containers", "services", "stacks", "networks", "volumes", "images"];
+
+/** Replaceable parts of the module, for tests: the access switch, the reads, the CLI, live logs and external editor. */
 export const dockerTuiDeps = {
   access: (): boolean => dockerAccessAllowed(),
-  read: (collection: DockerCollection): Promise<Row[]> => readDocker(collection),
+  read: async (collection: TuiDockerCollection): Promise<Row[]> => {
+    if (collection === "stacks") {
+      const { code, out } = await dockerTuiDeps.run(["docker", "stacks", "--json"]);
+      const env = parseLastEnvelope(out);
+      if (code === 0 && env?.ok && Array.isArray(env.data)) return env.data as Row[];
+      const errCode = env?.error?.details?.code;
+      if (errCode === "swarm_inactive") throw new AppError(ExitCode.NETWORK_OR_API, "swarm_inactive");
+      throw new AppError(ExitCode.NETWORK_OR_API, env?.error?.message ?? (out.trim() || "Failed to read stacks."));
+    }
+    return readDocker(collection);
+  },
   run: runCli,
   openLogs: (kind: LogTargetKind, ref: string, options?: ReadLogsOptions): Promise<{ lines: AsyncGenerator<LogLine>; close(): void }> =>
     openDockerLogStream(new DockerClient(dockerSocketPath()), kind, ref, options),
+  editFile: (filePath: string, renderer: CliRenderer): Promise<EditorLaunchResult> => launchTerminalEditor(filePath, renderer),
 };
 
 // The Home card reads the access switch through the summary module.
 setDockerAccess(() => dockerTuiDeps.access());
 
-type Verb = "stop" | "start" | "restart" | "remove" | "scale";
-const KIND: Record<DockerCollection, "container" | "service" | "image" | "volume" | "network"> = {
+type Verb = "stop" | "start" | "restart" | "remove" | "scale" | "deploy";
+const KIND: Record<TuiDockerCollection, "container" | "service" | "stack" | "image" | "volume" | "network"> = {
   containers: "container",
   services: "service",
+  stacks: "stack",
   images: "image",
   volumes: "volume",
   networks: "network",
 };
+
+interface StackDetailState {
+  name: string;
+  loading: boolean;
+  detail?: StackDetail;
+  error?: string;
+  serviceRow: number;
+}
+
+interface StackDeployState {
+  name: string;
+  prune: boolean;
+  steps: string[];
+  warnings: string[];
+  plan?: DeployPlan;
+}
+
+interface StackRemoveState {
+  name: string;
+  deleteFile: boolean;
+  steps: string[];
+  warnings: string[];
+  plan?: RemovePlan;
+}
 
 interface LogsState {
   id: number;
@@ -102,15 +155,15 @@ function matchesFilter(entry: LogLine, query: string): boolean {
   return false;
 }
 
-/** Target of an action on a row: the container or network id, the volume name, the first tag or id of an image. */
-function target(collection: DockerCollection, row: Row): string {
-  if (collection === "volumes") return String(row.name);
+/** Target of an action on a row: the container or network id, the volume or stack name, the first tag or id of an image. */
+function target(collection: TuiDockerCollection, row: Row): string {
+  if (collection === "volumes" || collection === "stacks") return String(row.name);
   if (collection === "images") return (row.tags as string[] | undefined)?.[0] ?? String(row.id);
   return String(row.id);
 }
 
 /** Name of a row as the plan and the result show it. */
-function label(collection: DockerCollection, row: Row): string {
+function label(collection: TuiDockerCollection, row: Row): string {
   if (collection === "images") return (row.tags as string[] | undefined)?.[0] ?? String(row.id).replace(/^sha256:/, "").slice(0, 12);
   return String(row.name ?? row.id);
 }
@@ -129,13 +182,15 @@ const day = (iso: unknown) => (typeof iso === "string" ? iso.slice(0, 10) : "-")
 const dash = (v: unknown) => (v === null || v === undefined || v === "" ? "-" : String(v));
 
 /** Column headers and cells of each collection: the columns of FR-011, the same as the web. */
-function columns(collection: DockerCollection): Array<[string, number]> {
+function columns(collection: TuiDockerCollection): Array<[string, number]> {
   const h = (key: TextKey) => tr(key).toLocaleUpperCase();
   switch (collection) {
     case "containers":
       return [["ID", 14], [h("dk.col.name"), 24], [h("dk.col.image"), 26], [h("dk.col.state"), 14], [h("dk.col.status"), 22], [h("dk.col.ports"), 20], ["CPU", 8], [h("dk.col.memory"), 11], [h("dk.col.created"), 11]];
     case "services":
       return [[h("dk.col.name"), 30], [h("dk.col.mode"), 14], [h("dk.col.replicas"), 10], [h("dk.col.image"), 60]];
+    case "stacks":
+      return [["ID", 22], [h("dk.col.state"), 14], [h("dk.col.services"), 10], [h("dk.col.replicas"), 12], [h("dk.col.origin"), 14], [h("dk.col.updated"), 12]];
     case "networks":
       return [["ID", 14], [h("dk.col.name"), 30], [h("dk.col.driver"), 12], [h("dk.col.scope"), 10], [h("dk.col.containers"), 12]];
     case "volumes":
@@ -145,12 +200,24 @@ function columns(collection: DockerCollection): Array<[string, number]> {
   }
 }
 
-function cells(collection: DockerCollection, row: Row): string[] {
+function cells(collection: TuiDockerCollection, row: Row): string[] {
   switch (collection) {
     case "containers":
       return [String(row.short_id ?? String(row.id).slice(0, 12)), String(row.name), String(row.image), "", String(row.status ?? ""), portText(row.ports) || "-", typeof row.cpu_percent === "number" ? `${row.cpu_percent.toFixed(1)}%` : "-", typeof row.mem_bytes === "number" ? formatBytes(row.mem_bytes) : "-", day(row.created)];
     case "services":
       return [String(row.name), dash(row.mode), dash(row.replicas), dash(row.image)];
+    case "stacks": {
+      const originKey = row.origin === "portainer" ? "dk.stack.origin.portainer" : row.origin === "setupvibe" ? "dk.stack.origin.setupvibe" : "dk.stack.origin.none";
+      const statusKey = row.status === "running" ? "dk.stack.status.running" : "dk.stack.status.stopped";
+      return [
+        String(row.name),
+        tr(statusKey),
+        String(row.services ?? 0),
+        `${row.runningReplicas ?? 0}/${row.desiredReplicas ?? 0}`,
+        tr(originKey),
+        day(row.updatedAt),
+      ];
+    }
     case "networks":
       return [String(row.id).slice(0, 12), String(row.name), dash(row.driver), dash(row.scope), String(row.containers ?? 0)];
     case "volumes":
@@ -161,16 +228,17 @@ function cells(collection: DockerCollection, row: Row): string[] {
 }
 
 /** Priority of the columns of each collection: the first ones stay on an 80-column terminal. */
-const PRIORITY: Record<DockerCollection, number[]> = {
+const PRIORITY: Record<TuiDockerCollection, number[]> = {
   containers: [0, 1, 3, 2, 4, 5, 6, 7, 8],
   services: [0, 2, 1, 3],
+  stacks: [0, 1, 2, 3, 4, 5],
   networks: [1, 2, 4, 3, 0],
   volumes: [0, 3, 1, 4, 2],
   images: [1, 2, 4, 0, 3],
 };
 
 /** Indexes of the columns that fit `width`, in their table order. */
-function visibleColumns(collection: DockerCollection, all: Array<[string, number]>, width: number): number[] {
+function visibleColumns(collection: TuiDockerCollection, all: Array<[string, number]>, width: number): number[] {
   const keep: number[] = [];
   let used = 0;
   for (const c of PRIORITY[collection]) {
@@ -186,8 +254,9 @@ function line(renderer: CliRenderer, theme: Theme, height?: number): TextRendera
 }
 
 export function createDockerScreen(): Screen {
-  let collection: DockerCollection = "containers";
-  const rows = new Map<DockerCollection, Row[]>();
+  let collection: TuiDockerCollection = "containers";
+  const rows = new Map<TuiDockerCollection, Row[]>();
+  let stacksSwarmInactive = false;
   let row = 0;
   let visible = false;
   let loading = false;
@@ -195,6 +264,11 @@ export function createDockerScreen(): Screen {
   let blocked: { kind: "off" | "missing" | "failed"; message?: string } | undefined;
   let pending: { key: string; verb: Verb; args: string[]; name: string; steps: string[] } | undefined;
   let scalePrompt: { ref: string; name: string; initial: string } | undefined;
+  let newStackPrompt = false;
+  let stackDetail: StackDetailState | undefined;
+  let stackDeploy: StackDeployState | undefined;
+  let stackRemove: StackRemoveState | undefined;
+  let retryEdit: { name: string; temp: TempStackFile } | undefined;
   let logsState: LogsState | undefined;
   let logsSeq = 0;
   let busy = false;
@@ -205,6 +279,12 @@ export function createDockerScreen(): Screen {
   let activeEditor: InputRenderable | undefined;
   let refresh = () => {};
   const current = (): Row | undefined => rows.get(collection)?.[row];
+
+  const clearRetryEdit = () => {
+    if (!retryEdit) return;
+    retryEdit.temp.cleanup();
+    retryEdit = undefined;
+  };
 
   const closeEditor = () => {
     if (!activeEditor) return;
@@ -230,11 +310,32 @@ export function createDockerScreen(): Screen {
     }
     loading = !rows.size;
     refresh();
-    void Promise.all(DOCKER_COLLECTIONS.map(async (c) => [c, await dockerTuiDeps.read(c)] as const)).then(
+    void Promise.all(
+      TUI_DOCKER_COLLECTIONS.map(async (c) => {
+        if (c === "stacks") {
+          try {
+            const list = await dockerTuiDeps.read(c);
+            stacksSwarmInactive = false;
+            return [c, list] as const;
+          } catch (err) {
+            if (err instanceof Error && err.message.includes("swarm_inactive")) {
+              stacksSwarmInactive = true;
+              return [c, [] as Row[]] as const;
+            }
+            // Non-fatal for the other 5 collections; stacks tab shows empty/error.
+            return [c, [] as Row[]] as const;
+          }
+        }
+        return [c, await dockerTuiDeps.read(c)] as const;
+      }),
+    ).then(
       (read) => {
         if (id !== request) return;
         for (const [c, list] of read) rows.set(c, list);
-        setDockerCounts(Object.fromEntries(read.map(([c, list]) => [c, list.length])) as DockerCounts, (rows.get("containers") ?? []).filter((c) => c.state === "running").length);
+        setDockerCounts(
+          Object.fromEntries(DOCKER_COLLECTIONS.map((c) => [c, rows.get(c)?.length ?? 0])) as DockerCounts,
+          (rows.get("containers") ?? []).filter((c) => c.state === "running").length,
+        );
         blocked = undefined;
         loading = false;
         row = Math.min(row, Math.max(0, (rows.get(collection)?.length ?? 1) - 1));
@@ -281,17 +382,13 @@ export function createDockerScreen(): Screen {
     });
   };
 
-  const openLogs = () => {
-    if (busy || blocked || loading) return;
-    if (collection !== "containers" && collection !== "services") return say(tr("dk.logsOnly"));
-    const item = current();
-    if (!item) return say(tr("dk.empty"));
+  const openLogsFor = (kind: LogTargetKind, ref: string, name: string) => {
     pending = undefined;
     scalePrompt = undefined;
+    newStackPrompt = false;
+    stackDeploy = undefined;
+    stackRemove = undefined;
     closeEditor();
-    const kind: LogTargetKind = collection === "services" ? "service" : "container";
-    const ref = target(collection, item);
-    const name = label(collection, item);
     const id = ++logsSeq;
     const state: LogsState = {
       id,
@@ -338,6 +435,204 @@ export function createDockerScreen(): Screen {
         refresh();
       }
     })();
+  };
+
+  const openLogs = () => {
+    if (busy || blocked || loading) return;
+    if (stackDetail) {
+      const svc = stackDetail.detail?.services[stackDetail.serviceRow];
+      if (!svc) return say(tr("dk.stack.noServices"));
+      openLogsFor("service", svc.id, svc.name);
+      return;
+    }
+    if (collection !== "containers" && collection !== "services") return say(tr("dk.logsOnly"));
+    const item = current();
+    if (!item) return say(tr("dk.empty"));
+    const kind: LogTargetKind = collection === "services" ? "service" : "container";
+    openLogsFor(kind, target(collection, item), label(collection, item));
+  };
+
+  const openStackDetail = (name: string) => {
+    if (busy || blocked || loading) return;
+    pending = undefined;
+    stackDeploy = undefined;
+    stackRemove = undefined;
+    newStackPrompt = false;
+    closeEditor();
+    stackDetail = { name, loading: true, serviceRow: 0 };
+    screenCtx?.refreshKeys?.();
+    refresh();
+    void dockerTuiDeps.run(["docker", "stack", "show", name, "--json"]).then(({ code, out }) => {
+      if (!stackDetail || stackDetail.name !== name) return;
+      stackDetail.loading = false;
+      if (code === 0) {
+        const parsed = extractStackDetail(out);
+        if (parsed) stackDetail.detail = parsed;
+        else stackDetail.error = errorText(out) || tr("dk.failedRead");
+      } else {
+        stackDetail.error = errorText(out) || tr("dk.failedRead");
+      }
+      refresh();
+    });
+  };
+
+  const runStackEditFlow = (name: string, temp: TempStackFile, reconstructed = false) => {
+    const renderer = screenCtx?.renderer;
+    if (!renderer) {
+      temp.cleanup();
+      return;
+    }
+    busy = true;
+    if (reconstructed) say(tr("dk.stack.reconstructed"));
+    void dockerTuiDeps.editFile(temp.file, renderer).then(async (edited) => {
+      if (!edited.ok) {
+        busy = false;
+        temp.cleanup();
+        return say(`✗ ${edited.error ?? `editor exited with ${edited.exitCode}`}`, "error");
+      }
+      const { code, out } = await dockerTuiDeps.run(["docker", "stack", "save", name, "--file", temp.file, "--json"]);
+      busy = false;
+      if (code === 0) {
+        temp.cleanup();
+        clearRetryEdit();
+        say(`✓ ${tr("dk.stack.saved", { name })}`, "ok");
+        load();
+        if (stackDetail && stackDetail.name === name) openStackDetail(name);
+      } else {
+        clearRetryEdit();
+        retryEdit = { name, temp };
+        say(`✗ ${tr("dk.stack.saveInvalid", { message: errorText(out) })}`, "error");
+      }
+    });
+  };
+
+  const startStackEdit = (name: string, forceGenerate: boolean) => {
+    if (busy || blocked || loading) return;
+    if (!forceGenerate && retryEdit && retryEdit.name === name) {
+      const pendingTemp = retryEdit.temp;
+      retryEdit = undefined;
+      runStackEditFlow(name, pendingTemp, false);
+      return;
+    }
+    clearRetryEdit();
+    busy = true;
+    say(tr("dk.loading"));
+    void (async () => {
+      try {
+        if (forceGenerate) {
+          const exp = await dockerTuiDeps.run(["docker", "stack", "export", name, "--json"]);
+          busy = false;
+          if (exp.code !== 0) return say(`✗ ${errorText(exp.out)}`, "error");
+          const parsed = extractStackExport(exp.out);
+          if (!parsed) return say(`✗ ${errorText(exp.out)}`, "error");
+          const temp = createTempStackFile(name, parsed.yaml);
+          runStackEditFlow(name, temp, true);
+          return;
+        }
+        const shown = await dockerTuiDeps.run(["docker", "stack", "show", name, "--json"]);
+        const detail = shown.code === 0 ? extractStackDetail(shown.out) : undefined;
+        if (detail?.file?.yaml) {
+          busy = false;
+          const temp = createTempStackFile(name, detail.file.yaml);
+          runStackEditFlow(name, temp, false);
+          return;
+        }
+        const exp = await dockerTuiDeps.run(["docker", "stack", "export", name, "--json"]);
+        busy = false;
+        if (exp.code !== 0) return say(`✗ ${errorText(exp.out)}`, "error");
+        const parsed = extractStackExport(exp.out);
+        if (!parsed) return say(`✗ ${errorText(exp.out)}`, "error");
+        const temp = createTempStackFile(name, parsed.yaml);
+        runStackEditFlow(name, temp, true);
+      } catch (err) {
+        busy = false;
+        say(`✗ ${err instanceof Error ? err.message : String(err)}`, "error");
+      }
+    })();
+  };
+
+  const planStackDeployAction = (name: string, prune: boolean) => {
+    busy = true;
+    say(tr("dk.planning"));
+    const args = ["docker", "stack", "deploy", name, ...(prune ? ["--prune"] : []), "--dry-run", "--json"];
+    void dockerTuiDeps.run(args).then(({ code, out }) => {
+      busy = false;
+      if (code !== 0) {
+        stackDeploy = undefined;
+        return say(`✗ ${tr("dk.failed", { verb: tr("dk.verb.deploy"), code, message: errorText(out) })}`, "error");
+      }
+      const plan = extractDeployPlan(out);
+      const steps = planFromEnvelope(out);
+      const warnings = plan?.warnings ?? [];
+      stackDeploy = { name, prune, steps, warnings, plan };
+      say(tr("dk.stack.deployHint", { prune: tr(prune ? "dk.stack.on" : "dk.stack.off") }));
+    });
+  };
+
+  const runStackDeployAction = (state: StackDeployState) => {
+    stackDeploy = undefined;
+    busy = true;
+    const verbText = tr("dk.verb.deploy");
+    say(tr("dk.running", { verb: verbText, name: state.name }));
+    const args = ["docker", "stack", "deploy", state.name, ...(state.prune ? ["--prune"] : []), "--yes", "--json"];
+    void dockerTuiDeps.run(args).then(({ code, out }) => {
+      busy = false;
+      if (code === 0) say(`✓ ${tr("dk.done", { verb: verbText, name: state.name })}`, "ok");
+      else say(`✗ ${tr("dk.failed", { verb: verbText, code, message: errorText(out) })}`, "error");
+      load();
+      if (stackDetail && stackDetail.name === state.name) openStackDetail(state.name);
+    });
+  };
+
+  const planStackRemoveAction = (name: string, deleteFile: boolean) => {
+    busy = true;
+    closeEditor();
+    say(tr("dk.planning"));
+    const args = ["docker", "stack", "remove", name, ...(deleteFile ? ["--delete-file"] : []), "--dry-run", "--json"];
+    void dockerTuiDeps.run(args).then(({ code, out }) => {
+      busy = false;
+      if (code !== 0) {
+        stackRemove = undefined;
+        return say(`✗ ${tr("dk.failed", { verb: tr("dk.verb.remove"), code, message: errorText(out) })}`, "error");
+      }
+      const plan = extractRemovePlan(out);
+      const steps = planFromEnvelope(out);
+      const warnings = plan?.warnings ?? [];
+      stackRemove = { name, deleteFile, steps, warnings, plan };
+      message = undefined;
+      refresh();
+    });
+  };
+
+  const runStackRemoveAction = (state: StackRemoveState) => {
+    stackRemove = undefined;
+    closeEditor();
+    busy = true;
+    const verbText = tr("dk.verb.remove");
+    say(tr("dk.running", { verb: verbText, name: state.name }));
+    const args = ["docker", "stack", "remove", state.name, ...(state.deleteFile ? ["--delete-file"] : []), "--yes", "--json"];
+    void dockerTuiDeps.run(args).then(({ code, out }) => {
+      busy = false;
+      if (code === 0) {
+        say(`✓ ${tr("dk.done", { verb: verbText, name: state.name })}`, "ok");
+        if (stackDetail && stackDetail.name === state.name) {
+          stackDetail = undefined;
+          screenCtx?.refreshKeys?.();
+        }
+      } else {
+        say(`✗ ${tr("dk.failed", { verb: verbText, code, message: errorText(out) })}`, "error");
+      }
+      load();
+    });
+  };
+
+  const activeStackName = (): string | undefined => {
+    if (stackDetail) return stackDetail.name;
+    if (collection === "stacks") {
+      const item = current();
+      return item ? String(item.name) : undefined;
+    }
+    return undefined;
   };
 
   const act = (key: string) => {
@@ -394,6 +689,29 @@ export function createDockerScreen(): Screen {
           { key: "/", action: tr("dk.logs.key.filter"), press: "/" },
           { key: "j/k", action: tr("dk.logs.key.scroll"), press: "j" },
           { key: "Esc", action: tr("dk.logs.key.back"), press: "escape" },
+        ];
+      }
+      if (stackDetail) {
+        return [
+          { key: "j/k", action: tr("key.item"), press: "j" },
+          { key: "l", action: tr("dk.verb.logs"), press: "l" },
+          { key: "e", action: tr("dk.verb.edit"), press: "e" },
+          { key: "g", action: tr("dk.verb.generate"), press: "g" },
+          { key: "d", action: tr("dk.verb.deploy"), press: "d" },
+          { key: "x", action: tr("dk.verb.remove"), press: "x" },
+          { key: "Esc", action: tr("dk.logs.key.back"), press: "escape" },
+        ];
+      }
+      if (collection === "stacks") {
+        return [
+          { key: "Tab", action: tr("dk.collection"), press: "tab" },
+          { key: "Enter", action: tr("dk.verb.open"), press: "return" },
+          { key: "n", action: tr("dk.verb.new"), press: "n" },
+          { key: "e", action: tr("dk.verb.edit"), press: "e" },
+          { key: "g", action: tr("dk.verb.generate"), press: "g" },
+          { key: "d", action: tr("dk.verb.deploy"), press: "d" },
+          { key: "x", action: tr("dk.verb.remove"), press: "x" },
+          { key: "u", action: tr("key.refresh"), press: "u" },
         ];
       }
       if (collection === "services") {
@@ -515,6 +833,50 @@ export function createDockerScreen(): Screen {
         editor.focus();
       };
 
+      const mountNewStackEditor = () => {
+        if (activeEditor) return;
+        const editor = new InputRenderable(renderer, { value: "", maxLength: 63, backgroundColor: theme.surfaceHigh, textColor: theme.textStrong });
+        editor.on(InputRenderableEvents.ENTER, () => {
+          const candidate = editor.value.trim();
+          if (!STACK_NAME_PATTERN.test(candidate)) {
+            say(tr("dk.stack.nameInvalid"), "error");
+            return;
+          }
+          closeEditor();
+          newStackPrompt = false;
+          message = undefined;
+          const temp = createTempStackFile(candidate, TUI_NEW_STACK_TEMPLATE);
+          runStackEditFlow(candidate, temp, false);
+        });
+        activeEditor = editor;
+        detailInputSlot.add(editor);
+        editor.focus();
+      };
+
+      const mountRemoveStackEditor = (state: StackRemoveState) => {
+        if (activeEditor) return;
+        clearSlots();
+        const editor = new InputRenderable(renderer, { value: "", maxLength: 63, backgroundColor: theme.surfaceHigh, textColor: theme.textStrong });
+        editor.onKeyDown = (key) => {
+          if (key.name === "tab") {
+            key.preventDefault();
+            const cur = stackRemove ?? state;
+            planStackRemoveAction(cur.name, !cur.deleteFile);
+          }
+        };
+        editor.on(InputRenderableEvents.ENTER, () => {
+          const cur = stackRemove ?? state;
+          if (editor.value.trim() !== cur.name) {
+            say(tr("dk.stack.removeMismatch", { name: cur.name }), "error");
+            return;
+          }
+          runStackRemoveAction(cur);
+        });
+        activeEditor = editor;
+        detailInputSlot.add(editor);
+        editor.focus();
+      };
+
       refresh = () => {
         if (renderer.isDestroyed) return;
         if (logsState) {
@@ -586,19 +948,91 @@ export function createDockerScreen(): Screen {
 
         setRootView(false);
         for (const child of body.getChildren()) body.remove(child);
+        status.content = message ? t`${fg(message.level === "ok" ? theme.ok : message.level === "error" ? theme.error : theme.textStrong)(message.text)}` : "";
+
+        if (stackDetail) {
+          const sd = stackDetail;
+          list.title = ` ${icon("bundles")}  ${tr("dk.stack.detailTitle", { name: sd.name })} `;
+          if (sd.loading) {
+            tabs.content = t`${dim(tr("dk.loading"))}`;
+            header.content = "";
+          } else if (sd.error) {
+            tabs.content = t`${fg(theme.error)(`✗ ${sd.error}`)}`;
+            header.content = "";
+          } else if (sd.detail) {
+            const d = sd.detail;
+            const statusWord = tr(d.status === "running" ? "dk.stack.status.running" : "dk.stack.status.stopped");
+            const originWord = tr(d.origin === "portainer" ? "dk.stack.origin.portainer" : d.origin === "setupvibe" ? "dk.stack.origin.setupvibe" : "dk.stack.origin.none");
+            tabs.content = t`${fg(d.status === "running" ? theme.ok : theme.textDim)(`● ${statusWord}`)}  ${dim("·")}  ${strong(originWord)}  ${dim(`· nets:${d.networks.length} cfg:${d.configs.length} sec:${d.secrets.length}`)}`;
+            header.content = t`${dim(`  ${cell(tr("dk.col.name").toLocaleUpperCase(), 26)}${cell(tr("dk.col.mode").toLocaleUpperCase(), 12)}${cell(tr("dk.col.replicas").toLocaleUpperCase(), 10)}${cell(tr("dk.col.image").toLocaleUpperCase(), 34)}`)}`;
+            if (!d.services.length) {
+              const empty = line(renderer, theme, 1);
+              empty.content = t`${dim(`  ${tr("dk.stack.noServices")}`)}`;
+              body.add(empty);
+            } else {
+              sd.serviceRow = Math.min(sd.serviceRow, Math.max(0, d.services.length - 1));
+              d.services.forEach((svc, idx) => {
+                const l = line(renderer, theme, 1);
+                const active = idx === sd.serviceRow;
+                l.content = new StyledText([
+                  fg(theme.accent)(active ? "▶ " : "  "),
+                  fg(active ? theme.textStrong : theme.text)(cell(svc.name, 26)),
+                  dim(cell(svc.mode, 12)),
+                  dim(cell(svc.replicas, 10)),
+                  dim(cell(svc.image.replace(/@sha256:[0-9a-f]+$/, ""), 34)),
+                ]);
+                l.bg = active ? theme.surfaceHigh : theme.surface;
+                body.add(l);
+              });
+            }
+          }
+
+          if (stackDeploy) {
+            clearSlots();
+            detail.title = ` ${icon("plan")}  ${tr("dk.plan")} · ${tr("dk.verb.deploy")} ${stackDeploy.name} `;
+            const linesOut = [
+              ...stackDeploy.warnings.map((w) => `! ${w}`),
+              ...(stackDeploy.steps.length ? stackDeploy.steps : [`docker stack deploy ${stackDeploy.name}${stackDeploy.prune ? " --prune" : ""}`]),
+            ];
+            detailText.content = t`${fg(theme.warn)(linesOut.join("\n"))}`;
+            return;
+          }
+          if (stackRemove) {
+            detail.title = ` ${icon("plan")}  ${tr("dk.plan")} · ${tr("dk.verb.remove")} ${stackRemove.name} `;
+            const linesOut = [
+              ...stackRemove.warnings.map((w) => `! ${w}`),
+              ...(stackRemove.steps.length ? stackRemove.steps : [`docker stack remove ${stackRemove.name}`]),
+              tr("dk.stack.removePrompt", { name: stackRemove.name, del: tr(stackRemove.deleteFile ? "dk.stack.on" : "dk.stack.off") }),
+            ];
+            detailText.content = t`${fg(theme.warn)(linesOut.join("\n"))}`;
+            mountRemoveStackEditor(stackRemove);
+            return;
+          }
+          clearSlots();
+          detail.title = ` ${icon("details")}  ${tr("dk.stack.yamlPreview")} `;
+          if (sd.detail?.file?.yaml) {
+            const preview = sd.detail.file.yaml.split("\n").slice(0, 5).join("\n");
+            detailText.content = t`${dim(preview)}`;
+          } else if (sd.detail) {
+            detailText.content = t`${fg(theme.warn)(`! ${tr("dk.stack.noFile")}`)}`;
+          } else {
+            detailText.content = "";
+          }
+          return;
+        }
+
         const name = tr(`dk.${collection}` as TextKey);
-        const colKey = (c: DockerCollection) => (c === "containers" ? "containers" : c === "services" ? "services" : c === "networks" ? "network" : c === "volumes" ? "volumes" : "images");
+        const colKey = (c: TuiDockerCollection) => (c === "containers" ? "containers" : c === "services" ? "services" : c === "stacks" ? "bundles" : c === "networks" ? "network" : c === "volumes" ? "volumes" : "images");
         const colIcon = icon(colKey(collection));
         list.title = ` ${colIcon || icon("docker")}  Docker · ${name} `;
-        const count = (c: DockerCollection) => (rows.has(c) ? ` ${rows.get(c)!.length}` : "");
-        const chip = (c: DockerCollection) => {
+        const count = (c: TuiDockerCollection) => (rows.has(c) ? ` ${rows.get(c)!.length}` : "");
+        const chip = (c: TuiDockerCollection) => {
           const g = icon(colKey(c));
           const text = `${g ? `${g} ` : ""}${tr(`dk.${c}` as TextKey)}${count(c)}`;
           return c === collection ? bold(bg(theme.keyBackground)(fg(theme.keyText)(`[ ${text} ]`))) : fg(theme.textDim)(` ${text} `);
         };
-        tabs.content = new StyledText(DOCKER_COLLECTIONS.flatMap((c, i) => (i ? [fg(theme.textDim)("  "), chip(c)] : [chip(c)])) as never);
+        tabs.content = new StyledText(TUI_DOCKER_COLLECTIONS.flatMap((c, i) => (i ? [fg(theme.textDim)("  "), chip(c)] : [chip(c)])) as never);
         tabs.fg = theme.textDim;
-        status.content = message ? t`${fg(message.level === "ok" ? theme.ok : message.level === "error" ? theme.error : theme.textStrong)(message.text)}` : "";
 
         if (blocked) {
           clearSlots();
@@ -624,7 +1058,7 @@ export function createDockerScreen(): Screen {
         row = Math.min(row, Math.max(0, items.length - 1));
         if (!items.length) {
           const empty = line(renderer, theme, 1);
-          empty.content = t`${dim(`  ${tr("dk.empty")}`)}`;
+          empty.content = t`${dim(`  ${tr(collection === "stacks" && stacksSwarmInactive ? "dk.stack.swarmInactive" : "dk.empty")}`)}`;
           body.add(empty);
         }
         let selected: TextRenderable | undefined;
@@ -661,6 +1095,33 @@ export function createDockerScreen(): Screen {
           mountScaleEditor(scalePrompt);
           return;
         }
+        if (newStackPrompt) {
+          detail.title = ` ${icon("plan")}  ${tr("dk.verb.new")} `;
+          detailText.content = t`${fg(theme.accent)(tr("dk.stack.newPrompt"))}`;
+          mountNewStackEditor();
+          return;
+        }
+        if (stackDeploy) {
+          clearSlots();
+          detail.title = ` ${icon("plan")}  ${tr("dk.plan")} · ${tr("dk.verb.deploy")} ${stackDeploy.name} `;
+          const linesOut = [
+            ...stackDeploy.warnings.map((w) => `! ${w}`),
+            ...(stackDeploy.steps.length ? stackDeploy.steps : [`docker stack deploy ${stackDeploy.name}${stackDeploy.prune ? " --prune" : ""}`]),
+          ];
+          detailText.content = t`${fg(theme.warn)(linesOut.join("\n"))}`;
+          return;
+        }
+        if (stackRemove) {
+          detail.title = ` ${icon("plan")}  ${tr("dk.plan")} · ${tr("dk.verb.remove")} ${stackRemove.name} `;
+          const linesOut = [
+            ...stackRemove.warnings.map((w) => `! ${w}`),
+            ...(stackRemove.steps.length ? stackRemove.steps : [`docker stack remove ${stackRemove.name}`]),
+            tr("dk.stack.removePrompt", { name: stackRemove.name, del: tr(stackRemove.deleteFile ? "dk.stack.on" : "dk.stack.off") }),
+          ];
+          detailText.content = t`${fg(theme.warn)(linesOut.join("\n"))}`;
+          mountRemoveStackEditor(stackRemove);
+          return;
+        }
         clearSlots();
 
         if (pending) {
@@ -693,6 +1154,11 @@ export function createDockerScreen(): Screen {
       row = 0;
       pending = undefined;
       scalePrompt = undefined;
+      newStackPrompt = false;
+      stackDetail = undefined;
+      stackDeploy = undefined;
+      stackRemove = undefined;
+      clearRetryEdit();
       closeLogs();
       message = undefined;
       ctx.refreshKeys?.();
@@ -700,7 +1166,7 @@ export function createDockerScreen(): Screen {
       if (timer) clearInterval(timer);
       // Like the docker channel of the web: every 5 s while the module is open.
       timer = setInterval(() => {
-        if (!busy && !pending && !scalePrompt && !logsState) load();
+        if (!busy && !pending && !scalePrompt && !newStackPrompt && !stackDeploy && !stackRemove && !logsState) load();
       }, 5000);
       timer.unref?.();
     },
@@ -708,6 +1174,11 @@ export function createDockerScreen(): Screen {
       visible = false;
       ++request;
       scalePrompt = undefined;
+      newStackPrompt = false;
+      stackDetail = undefined;
+      stackDeploy = undefined;
+      stackRemove = undefined;
+      clearRetryEdit();
       closeLogs();
       if (timer) clearInterval(timer);
       timer = undefined;
@@ -723,6 +1194,44 @@ export function createDockerScreen(): Screen {
           return true;
         }
         return false;
+      }
+      if (newStackPrompt) {
+        if (name === "escape") {
+          closeEditor();
+          newStackPrompt = false;
+          message = undefined;
+          refresh();
+          return true;
+        }
+        return false;
+      }
+      if (stackRemove) {
+        if (name === "escape") {
+          closeEditor();
+          stackRemove = undefined;
+          message = undefined;
+          refresh();
+          return true;
+        }
+        if (name === "tab") {
+          planStackRemoveAction(stackRemove.name, !stackRemove.deleteFile);
+          return true;
+        }
+        return false;
+      }
+      if (stackDeploy) {
+        if (name === "p") {
+          planStackDeployAction(stackDeploy.name, !stackDeploy.prune);
+          return true;
+        }
+        if (name === "d") {
+          runStackDeployAction(stackDeploy);
+          return true;
+        }
+        stackDeploy = undefined;
+        message = undefined;
+        refresh();
+        return true;
       }
       if (logsState) {
         if (logsState.filtering) {
@@ -768,6 +1277,95 @@ export function createDockerScreen(): Screen {
         return false;
       }
 
+      if (retryEdit && name === "escape") {
+        clearRetryEdit();
+        message = undefined;
+        refresh();
+        return true;
+      }
+
+      if (stackDetail) {
+        if (name === "escape") {
+          stackDetail = undefined;
+          message = undefined;
+          ctx.refreshKeys?.();
+          refresh();
+          return true;
+        }
+        const totalSvc = stackDetail.detail?.services.length ?? 0;
+        if (name === "j" || name === "down") {
+          stackDetail.serviceRow = Math.min(stackDetail.serviceRow + 1, Math.max(totalSvc - 1, 0));
+          refresh();
+          return true;
+        }
+        if (name === "k" || name === "up") {
+          stackDetail.serviceRow = Math.max(stackDetail.serviceRow - 1, 0);
+          refresh();
+          return true;
+        }
+        if (name === "l") {
+          openLogs();
+          return true;
+        }
+        if (name === "e") {
+          startStackEdit(stackDetail.name, false);
+          return true;
+        }
+        if (name === "g") {
+          startStackEdit(stackDetail.name, true);
+          return true;
+        }
+        if (name === "d") {
+          planStackDeployAction(stackDetail.name, false);
+          return true;
+        }
+        if (name === "x") {
+          planStackRemoveAction(stackDetail.name, false);
+          return true;
+        }
+        return false;
+      }
+
+      if (collection === "stacks") {
+        if (name === "return" || name === "enter") {
+          const stackName = activeStackName();
+          if (stackName) openStackDetail(stackName);
+          return true;
+        }
+        if (name === "n") {
+          if (busy || blocked || loading) return true;
+          pending = undefined;
+          message = undefined;
+          newStackPrompt = true;
+          refresh();
+          return true;
+        }
+        if (name === "e") {
+          const stackName = retryEdit?.name ?? activeStackName();
+          if (!stackName) return say(tr("dk.empty")), true;
+          startStackEdit(stackName, false);
+          return true;
+        }
+        if (name === "g") {
+          const stackName = activeStackName();
+          if (!stackName) return say(tr("dk.empty")), true;
+          startStackEdit(stackName, true);
+          return true;
+        }
+        if (name === "d") {
+          const stackName = activeStackName();
+          if (!stackName) return say(tr("dk.empty")), true;
+          planStackDeployAction(stackName, false);
+          return true;
+        }
+        if (name === "x") {
+          const stackName = activeStackName();
+          if (!stackName) return say(tr("dk.empty")), true;
+          planStackRemoveAction(stackName, false);
+          return true;
+        }
+      }
+
       if (name === "l") {
         openLogs();
         return true;
@@ -786,7 +1384,7 @@ export function createDockerScreen(): Screen {
       if (cancelled) message = undefined;
       const total = rows.get(collection)?.length ?? 0;
       if (name === "tab") {
-        collection = DOCKER_COLLECTIONS[(DOCKER_COLLECTIONS.indexOf(collection) + 1) % DOCKER_COLLECTIONS.length]!;
+        collection = TUI_DOCKER_COLLECTIONS[(TUI_DOCKER_COLLECTIONS.indexOf(collection) + 1) % TUI_DOCKER_COLLECTIONS.length]!;
         row = 0;
         ctx.refreshKeys?.();
       } else if (name === "j" || name === "down") row = Math.min(row + 1, Math.max(total - 1, 0));

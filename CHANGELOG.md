@@ -4,6 +4,17 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+### Adicionado
+
+- Gestão de stacks do Docker Swarm na TUI, na web, na API e no MCP: listar, ver o detalhe com serviços, redes, configs e segredos, criar, editar o YAML com validação, fazer deploy com plano e remover com o nome digitado.
+- Arquivo de cada stack em ~/.setupvibe/stacks/<nome>/stack.yml, com permissão 0600 e as 10 versões anteriores guardadas; a stack portainer usa o arquivo do item portainer.
+- YAML gerado a partir dos serviços em execução para stacks criadas fora do SetupVibe (docker stack export), com aviso de revisão antes de salvar.
+- Seis tools de stack no MCP por stdio e por HTTP: docker_stacks, docker_stack_show, docker_stack_export, docker_stack_save, docker_stack_deploy e docker_stack_remove.
+
+### Corrigido
+
+- O teste da web das correções seguras do doctor ganhou mais tempo de espera e deixou de falhar em máquinas lentas da integração contínua.
+
 ## [2.0.0-dev.100] - 2026-12-22
 
 Correção da instalação do PHP com extensão PECL que não compila e do teste em contêiner da edição Linux (spec 0086)

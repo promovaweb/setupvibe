@@ -7833,6 +7833,480 @@ Never removes a service that belongs to a Swarm stack on its own and never delet
 {{bin}} docker service remove worker --yes --dry-run --json   # plan in JSON
 ```
 
+### `{{bin}} docker stacks`
+
+Lists Docker Swarm stacks (running and stopped with a saved file), with service count, replicas, file origin and last update.
+
+#### Syntax
+
+```bash
+{{bin}} docker stacks [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Table with `NAME`, `STATUS`, `SERVICES`, `REPLICAS`, `ORIGIN` (`setupvibe`, `portainer` or `none`) and `UPDATED`. With `--json`, `data.stacks` lists each stack with `name`, `services`, `runningReplicas`, `desiredReplicas`, `origin`, `status` and `updatedAt`.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+Access to the Docker socket (`/var/run/docker.sock`, or the `unix://` path of `DOCKER_HOST`): root or a user in the `docker` group, on a Swarm manager node. With a service account in this home, the Docker access of the service settings must be on.
+
+#### Refusals and exit codes
+
+Docker access off in the service settings: `PERMISSION` (7), without opening the socket. Socket without read permission: `PERMISSION` (7). Docker missing: `NOT_FOUND` (6). Machine outside a Swarm manager or Engine error: `NETWORK_OR_API` (5).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Reads only Docker Swarm stacks (`com.docker.stack.namespace` label) and saved files under `~/.setupvibe/stacks/` and `~/.setupvibe/portainer/stack.yml`. Does not list standalone `docker compose` projects outside Swarm.
+
+#### Examples
+
+```bash
+{{bin}} docker stacks   # lists Swarm stacks as a table
+```
+
+```bash
+{{bin}} docker stacks --json   # lists stacks in JSON
+```
+
+```bash
+{{bin}} docker stacks --no-color   # table without ANSI colors
+```
+
+```bash
+{{bin}} docker stacks --help   # help and exit codes of the command
+```
+
+```bash
+{{bin}} docker stacks --json | jq '.data.stacks[] | select(.origin == "none")'   # filters stacks without a saved file
+```
+
+### `{{bin}} docker stack`
+
+Groups the operations on a Docker Swarm stack: `show`, `export`, `save`, `deploy` and `remove`.
+
+#### Syntax
+
+```bash
+{{bin}} docker stack <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None. Each subcommand describes what it writes.
+
+#### Permissions
+
+Access to the Docker socket (`/var/run/docker.sock`, or the `unix://` path of `DOCKER_HOST`): root or a user in the `docker` group, on a Swarm manager node. Saving, deploying and removing require Docker CLI 25 or later. With a service account in this home, the Docker access of the service settings must be on.
+
+#### Refusals and exit codes
+
+Without a subcommand it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The group itself does not change Swarm or disk; see the subcommands.
+
+#### Examples
+
+```bash
+{{bin}} docker stack show redis   # services, resources and file of the redis stack
+```
+
+```bash
+{{bin}} docker stack export redis   # reconstructs YAML from the running services
+```
+
+```bash
+{{bin}} docker stack save demo --file ./stack.yml --dry-run   # validates YAML without writing
+```
+
+```bash
+{{bin}} docker stack deploy demo --dry-run   # deploy plan for the demo stack
+```
+
+```bash
+{{bin}} docker stack remove demo --dry-run   # removal plan for the demo stack
+```
+
+### `{{bin}} docker stack show`
+
+Shows services, networks, configs, secrets and the saved YAML file of a Docker Swarm stack.
+
+#### Syntax
+
+```bash
+{{bin}} docker stack show <name> [--yaml]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text (`^[a-z0-9][a-z0-9_-]{0,62}$`) | – | yes | R, O, L, S | Swarm stack name. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yaml` | – | flag | `false` | no | R, O, L, S | Prints only the saved YAML file content. |
+
+#### Output
+
+Text with the stack summary, services table (`ID`, `NAME`, `MODE`, `REPLICAS`, `IMAGE`), networks, configs, secrets and saved file details. With `--yaml`, prints only the saved YAML. With `--json`, `data` carries `name`, `status`, `origin`, `services`, `networks`, `configs`, `secrets` and `file`.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+Access to the Docker socket (`/var/run/docker.sock`, or the `unix://` path of `DOCKER_HOST`): root or a user in the `docker` group, on a Swarm manager node. With a service account in this home, the Docker access of the service settings must be on.
+
+#### Refusals and exit codes
+
+Docker access off in the service settings: `PERMISSION` (7), without opening the socket. Socket without read permission: `PERMISSION` (7). Docker missing, stack not found or `--yaml` on a stack without a saved file: `NOT_FOUND` (6). Invalid name: `USAGE` (2). Machine outside a Swarm manager or Engine error: `NETWORK_OR_API` (5).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Stacks created outside SetupVibe appear with `origin: none` and no saved file until the YAML is exported and saved.
+
+#### Examples
+
+```bash
+{{bin}} docker stack show redis   # full detail of the redis stack
+```
+
+```bash
+{{bin}} docker stack show redis --json   # structured detail in JSON
+```
+
+```bash
+{{bin}} docker stack show portainer --yaml   # prints only the saved YAML of Portainer
+```
+
+```bash
+{{bin}} docker stack show redis --no-color   # output without ANSI colors
+```
+
+```bash
+{{bin}} docker stack show demo --json | jq '.data.services'   # extracts the service list of the stack
+```
+
+### `{{bin}} docker stack export`
+
+Reconstructs Compose YAML from the running services, networks, configs and secrets of a Swarm stack.
+
+#### Syntax
+
+```bash
+{{bin}} docker stack export <name> [--save] [--yes]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text (`^[a-z0-9][a-z0-9_-]{0,62}$`) | – | yes | R, O, L, S | Name of the running Swarm stack. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--save` | – | flag | `false` | no | R, O, L, S | Validates the reconstructed YAML with `docker stack config` and saves it as the stack file. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms saving without asking when `--save` is set. |
+
+#### Output
+
+In plain text, the reconstructed YAML (image without digest, command, args, env vars, labels, ports, mounts, networks, configs, secrets and `deploy` section) followed by the review warning. With `--json`, `data` carries `name`, `yaml`, `warnings` and `reconstructed: true` (plus `saved`, `path` and `log` when `--save` writes the file).
+
+#### Persistent effects
+
+Without `--save`, none. With `--save`, writes `~/.setupvibe/stacks/<name>/stack.yml` (or `~/.setupvibe/portainer/stack.yml` for `portainer`) with `0600` permissions in a `0700` directory, archives the previous version in `versions/` (up to 10) and writes the run log in `~/.setupvibe/logs/`.
+
+#### Permissions
+
+Access to the Docker socket (`/var/run/docker.sock`, or the `unix://` path of `DOCKER_HOST`): root or a user in the `docker` group, on a Swarm manager node. With `--save`, requires Docker CLI 25 or later for validation. With a service account in this home, the Docker access of the service settings must be on.
+
+#### Refusals and exit codes
+
+Docker access off in the service settings: `PERMISSION` (7), without opening the socket. Socket without read permission: `PERMISSION` (7). Docker missing, missing `docker` CLI (with `--save`), stack not found or stopped without running services: `NOT_FOUND` (6). Invalid name or missing `--yes` with `--save` outside an interactive terminal: `USAGE` (2). Machine outside a Swarm manager or Engine error: `NETWORK_OR_API` (5). Confirmation declined or Ctrl+C: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The reconstructed YAML reflects the running state of the services and must be reviewed before saving or deploying. Environment variables containing secrets appear in the output if set on the service: protect any exported copy.
+
+#### Examples
+
+```bash
+{{bin}} docker stack export redis   # prints the reconstructed YAML of redis
+```
+
+```bash
+{{bin}} docker stack export redis --json   # reconstructed YAML and warnings in JSON
+```
+
+```bash
+{{bin}} docker stack export redis --save --yes   # validates and saves the reconstructed YAML
+```
+
+```bash
+{{bin}} docker stack export redis --no-color   # output without ANSI colors
+```
+
+```bash
+{{bin}} docker stack export redis > ./redis.yml   # saves a local copy to review before saving
+```
+
+### `{{bin}} docker stack save`
+
+Validates a stack YAML with `docker stack config` and writes `~/.setupvibe/stacks/<name>/stack.yml` (or `~/.setupvibe/portainer/stack.yml` for `portainer`), keeping up to 10 previous versions.
+
+#### Syntax
+
+```bash
+{{bin}} docker stack save <name> --file <path> [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text (`^[a-z0-9][a-z0-9_-]{0,62}$`) | – | yes | R, O, L, S | Stack name (lowercase letters, digits, hyphens and underscores, up to 63 characters). |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--file` `<path>` | `-f` | path or `-` | – | yes | R, O, L, S | Path to the YAML file, or `-` to read from standard input. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Validates name, size and syntax with `docker stack config` without writing to disk. |
+
+#### Output
+
+Text with `✓`, saved file path and archived version when the content changed. With `--json`, `data` carries `name`, `saved`, `dryRun`, `path`, `origin`, `size`, `sha256`, `version` and `log`.
+
+#### Persistent effects
+
+Creates `~/.setupvibe/stacks/<name>/` with `0700`, writes `stack.yml` with `0600`, moves a differing previous file to `versions/<YYYYMMDD-HHMMSS>.yml` (keeping at most 10 versions, all `0600`) and writes the run log in `~/.setupvibe/logs/`. For `portainer`, writes `~/.setupvibe/portainer/stack.yml`. With `--dry-run`, nothing is written.
+
+#### Permissions
+
+Access to the Docker socket and Docker CLI 25 or later installed to run `docker stack config`. With a service account in this home, the Docker access of the service settings must be on.
+
+#### Refusals and exit codes
+
+Docker access off in the service settings: `PERMISSION` (7). Input file not found or missing `docker` CLI: `NOT_FOUND` (6). Invalid name, empty YAML, size above 512 KiB or error returned by `docker stack config`: `USAGE` (2), leaving the current file untouched. Engine or CLI error: `NETWORK_OR_API` (5). Ctrl+C during validation: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Maximum size is 512 KiB per YAML file. Saving identical content does not create a new file in `versions/`. Does not deploy to Swarm: run `docker stack deploy` afterwards.
+
+#### Examples
+
+```bash
+{{bin}} docker stack save demo --file ./stack.yml --dry-run   # validates without writing
+```
+
+```bash
+{{bin}} docker stack save demo --file ./stack.yml   # validates and saves to ~/.setupvibe/stacks/demo/stack.yml
+```
+
+```bash
+{{bin}} docker stack save demo -f ./stack.yml --json   # saves and returns JSON result
+```
+
+```bash
+{{bin}} docker stack save demo --file - --dry-run < ./stack.yml   # validates YAML read from stdin
+```
+
+```bash
+{{bin}} docker stack save demo --file ./stack.yml --dry-run --json   # validation result in JSON
+```
+
+### `{{bin}} docker stack deploy`
+
+Deploys a Docker Swarm stack from its saved YAML file, with a plan preview and confirmation.
+
+#### Syntax
+
+```bash
+{{bin}} docker stack deploy <name> [--prune] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text (`^[a-z0-9][a-z0-9_-]{0,62}$`) | – | yes | R, O, L, S | Name of the stack with a saved file. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--prune` | – | flag | `false` | no | R, O, L, S | Removes stack services no longer defined in the YAML file. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the deploy without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan (services to create, update and remove with `--prune`) without changing Swarm. |
+
+#### Output
+
+In plan mode (`--dry-run`), lists services to create, update and remove (with `--prune`), plus warnings (such as the Portainer notice). On execution, prints `✓`, CLI output and log path. With `--json`, `data` carries `name`, `file`, `origin`, `prune`, `create`, `update`, `remove`, `warnings` and `steps` (or `log` on execution).
+
+#### Persistent effects
+
+Runs `docker stack deploy --detach=true --with-registry-auth -c <file> <name>` (with `--prune` when requested) against the service socket and writes the run log in `~/.setupvibe/logs/`. With `--dry-run`, nothing is changed.
+
+#### Permissions
+
+Access to the Docker socket (`/var/run/docker.sock`, or `DOCKER_HOST` with `unix://`), Docker CLI 25 or later installed and an active Swarm manager node. With a service account in this home, the Docker access of the service settings must be on.
+
+#### Refusals and exit codes
+
+Docker access off in the service settings: `PERMISSION` (7), without opening the socket. Socket without read permission: `PERMISSION` (7). Stack without a saved file or missing `docker` CLI: `NOT_FOUND` (6). Invalid name or missing `--yes` outside an interactive terminal: `USAGE` (2). Machine outside a Swarm manager or `docker` CLI error (120 s timeout): `NETWORK_OR_API` (5). Confirmation declined or Ctrl+C: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Requires a saved file before deploying (for external stacks, run `docker stack export` and save). Runs with `--detach=true`: follow replica convergence with `docker stack show`.
+
+#### Examples
+
+```bash
+{{bin}} docker stack deploy demo --dry-run   # deploy plan without changing Swarm
+```
+
+```bash
+{{bin}} docker stack deploy demo --prune --dry-run   # plan including services to remove
+```
+
+```bash
+{{bin}} docker stack deploy demo --yes   # applies the saved file to Swarm
+```
+
+```bash
+{{bin}} docker stack deploy demo --prune --yes --json   # applies with prune and returns JSON
+```
+
+```bash
+{{bin}} docker stack deploy demo --dry-run --json   # deploy plan in JSON
+```
+
+### `{{bin}} docker stack remove`
+
+Removes a Docker Swarm stack and optionally deletes its saved file directory and version history.
+
+#### Syntax
+
+```bash
+{{bin}} docker stack remove <name> [--delete-file] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text (`^[a-z0-9][a-z0-9_-]{0,62}$`) | – | yes | R, O, L, S | Swarm stack name. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--delete-file` | – | flag | `false` | no | R, O, L, S | Also deletes the saved stack directory and version history (`versions/`). |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the removal without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan (services, networks, configs and secrets to remove) without changing Swarm. |
+
+#### Output
+
+In plan mode (`--dry-run`), lists services, networks, configs, secrets and warnings. On execution, prints `✓` and the log path. With `--json`, `data` carries `name`, `deleteFile`, `origin`, `services`, `networks`, `configs`, `secrets`, `warnings` and `steps` (or `log` on execution).
+
+#### Persistent effects
+
+Runs `docker stack rm <name>` against the service socket, deletes the stack directory when `--delete-file` is set and writes the run log in `~/.setupvibe/logs/`. Without `--delete-file`, the saved file stays on disk and the stack appears as stopped. With `--dry-run`, nothing is changed.
+
+#### Permissions
+
+Access to the Docker socket (`/var/run/docker.sock`, or `DOCKER_HOST` with `unix://`), Docker CLI 25 or later installed and an active Swarm manager node. With a service account in this home, the Docker access of the service settings must be on.
+
+#### Refusals and exit codes
+
+Docker access off in the service settings: `PERMISSION` (7), without opening the socket. Socket without read permission: `PERMISSION` (7). Missing stack or missing `docker` CLI: `NOT_FOUND` (6). Invalid name or missing `--yes` outside an interactive terminal: `USAGE` (2). Machine outside a Swarm manager or `docker` CLI error (120 s timeout): `NETWORK_OR_API` (5). Confirmation declined or Ctrl+C: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+External volumes are not deleted by `docker stack rm`. For `portainer`, the plan warns that it is managed by the `portainer` item of SetupVibe.
+
+#### Examples
+
+```bash
+{{bin}} docker stack remove demo --dry-run   # removal plan without changing Swarm
+```
+
+```bash
+{{bin}} docker stack remove demo --yes   # removes from Swarm and keeps the saved file
+```
+
+```bash
+{{bin}} docker stack remove demo --delete-file --yes   # removes from Swarm and deletes the stack directory
+```
+
+```bash
+{{bin}} docker stack remove demo --delete-file --dry-run --json   # plan with file deletion in JSON
+```
+
+```bash
+{{bin}} docker stack remove demo --yes --json   # removal result in JSON
+```
+
 ### `{{bin}} docker image`
 
 Groups the action on an image: `remove`.

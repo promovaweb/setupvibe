@@ -48,6 +48,17 @@ export interface OperationState {
 
 export function useOperation(ask: OperationRequest): OperationState {
   const request = useRef(ask);
+  const requestKey = JSON.stringify({
+    command: ask.command,
+    args: ask.args ?? [],
+    options: ask.options ?? {},
+    fixed: ask.fixed ?? [],
+  });
+  const lastKey = useRef(requestKey);
+  if (lastKey.current !== requestKey) {
+    lastKey.current = requestKey;
+    request.current = ask;
+  }
   const [phase, setPhase] = useState<OperationPhase>("planning");
   const [planned, setPlanned] = useState<OperationView>();
   const [view, setView] = useState<OperationView>();
@@ -92,7 +103,7 @@ export function useOperation(ask: OperationRequest): OperationState {
     return () => {
       stale = true;
     };
-  }, [turn, failed]);
+  }, [turn, failed, requestKey]);
 
   const settle = useCallback((next: OperationView) => {
     setView(next);

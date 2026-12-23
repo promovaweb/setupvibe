@@ -17,7 +17,7 @@
  * Keys: `u` reads again; `[` and `]` (the shell) move between the collections.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useState } from "react";
-import { Box, Download, Ellipsis, Lock, Play, RefreshCw, RotateCw, Scaling, ScrollText, Settings, Square, Trash2, Unplug, type LucideIcon } from "lucide-react";
+import { Box, Boxes, Download, Ellipsis, ExternalLink, Lock, Pencil, Play, Plus, RefreshCw, Rocket, RotateCw, Scaling, ScrollText, Settings, Square, Trash2, Unplug, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { viewIdOf } from "../../app/modules.ts";
 import { useApp } from "../../app/state.tsx";
@@ -39,16 +39,27 @@ import type { DockerService } from "../../lib/types.ts";
 import { useUrlState } from "../../lib/url.ts";
 import { COLLECTIONS, isTab, type Tab, type Verb } from "./collections.tsx";
 import { ScaleDialog } from "./ScaleDialog.tsx";
+import { StackDeployDialog, StackRemoveDialog } from "./stack-dialogs.tsx";
 
 /** Address of a collection: the containers at `/docker`, the others below it. */
 export const collectionRoute = (tab: Tab) => (tab === "containers" ? "/docker" : `/docker/${tab}`);
 
 /** Same pace as the Docker screen of the TUI. */
 export const REFRESH_MS = 5000;
-const VERB_ICONS: Record<Verb, LucideIcon> = { logs: ScrollText, start: Play, stop: Square, restart: RotateCw, scale: Scaling, remove: Trash2 };
+const VERB_ICONS: Record<Verb, LucideIcon> = {
+  logs: ScrollText,
+  start: Play,
+  stop: Square,
+  restart: RotateCw,
+  scale: Scaling,
+  open: ExternalLink,
+  edit: Pencil,
+  deploy: Rocket,
+  remove: Trash2,
+};
 
 /** A reading belongs to the collection it was asked for; the one of another tab counts as loading. */
-type Reading = { tab?: Tab } & ({ state: "loading" } | { state: "ready"; rows: unknown[] } | { state: "missing" } | { state: "off" } | { state: "error"; message?: string });
+type Reading = { tab?: Tab } & ({ state: "loading" } | { state: "ready"; rows: unknown[] } | { state: "missing" } | { state: "off" } | { state: "swarm_inactive" } | { state: "error"; message?: string });
 
 export function DockerPage() {
   const { t, language } = useI18n();
@@ -58,8 +69,8 @@ export function DockerPage() {
   const [path, navigate] = useLocation();
   const view = viewIdOf(path, "/docker");
   const tab: Tab = isTab(view) ? view : "containers";
-  const old = url.get("tab");
-  // A link saved before spec 0046 (the collection in `?tab=`) becomes the address of the view, replacing the entry.
+  const old = url.get("tab") ?? url.get("collection");
+  // A link saved before spec 0046 (`?tab=`) or direct collection link (`?collection=stacks`) becomes the address of the view, replacing the entry.
   useLayoutEffect(() => {
     if (old !== null) navigate(isTab(old) ? collectionRoute(old) : "/docker", { replace: true });
   }, [old, navigate]);
@@ -70,6 +81,8 @@ export function DockerPage() {
   const [turn, setTurn] = useState(0);
   const [ask, setAsk] = useState<OperationAsk>();
   const [scaling, setScaling] = useState<DockerService>();
+  const [deployingStack, setDeployingStack] = useState<string>();
+  const [removingStack, setRemovingStack] = useState<string>();
 
   useEffect(() => {
     if (!enabled) return;
@@ -83,7 +96,16 @@ export function DockerPage() {
         (error: unknown) => {
           if (stale) return;
           const code = error instanceof ApiError ? error.code : "";
-          setReading(code === "docker_unavailable" ? { state: "missing" } : code === "docker_disabled" ? { state: "off" } : { state: "error", message: error instanceof ApiError ? error.message : undefined });
+          const status = error instanceof ApiError ? error.status : 0;
+          setReading(
+            code === "docker_unavailable"
+              ? { state: "missing" }
+              : code === "docker_disabled"
+                ? { state: "off" }
+                : code === "swarm_inactive" || status === 409
+                  ? { state: "swarm_inactive" }
+                  : { state: "error", message: error instanceof ApiError ? error.message : undefined },
+          );
         },
       );
     void load();
@@ -116,8 +138,24 @@ export function DockerPage() {
       navigate(logsHref(row));
       return;
     }
+    if (verb === "open") {
+      navigate(`/docker/stacks/${encodeURIComponent(name)}`);
+      return;
+    }
+    if (verb === "edit") {
+      navigate(`/docker/stacks/${encodeURIComponent(name)}/edit`);
+      return;
+    }
+    if (verb === "deploy") {
+      setDeployingStack(name);
+      return;
+    }
     if (verb === "scale") {
       setScaling(row as DockerService);
+      return;
+    }
+    if (tab === "stacks" && verb === "remove") {
+      setRemovingStack(name);
       return;
     }
     const title = t(`dk.op.${verb}`, { name });
@@ -135,12 +173,23 @@ export function DockerPage() {
   };
 
   const header = (
-    <PageHeader title={t("tab.docker")} description={t("sub.docker")} actions={
+    <PageHeader
+      title={t("tab.docker")}
+      description={t("sub.docker")}
+      actions={
         enabled && reading.state === "ready" ? (
-          <Button onClick={() => setTurn((value) => value + 1)}>
-            <RefreshCw size={16} aria-hidden="true" />
-            {t("mod.reload")}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {tab === "stacks" ? (
+              <Link href="/docker/stacks/new" data-hit className={buttonVariants({ variant: "primary", className: "no-underline" })}>
+                <Plus size={16} aria-hidden="true" />
+                {t("dk.stack.new")}
+              </Link>
+            ) : null}
+            <Button onClick={() => setTurn((value) => value + 1)}>
+              <RefreshCw size={16} aria-hidden="true" />
+              {t("mod.reload")}
+            </Button>
+          </div>
         ) : undefined
       }
     />
@@ -195,6 +244,8 @@ export function DockerPage() {
           ) : null}
           {reading.state === "loading" ? (
             <GridSkeleton columns={5} />
+          ) : reading.state === "swarm_inactive" ? (
+            <EmptyNote icon={Boxes} title={t("dk.stack.swarmInactive")} body={t("dk.stack.swarmInactiveBody")} />
           ) : reading.state === "error" ? (
             <ErrorNote message={t("dk.error")} hint={reading.message} retryLabel={t("app.retry")} onRetry={() => setTurn((value) => value + 1)} className="py-4" />
           ) : reading.rows.length ? (
@@ -208,14 +259,14 @@ export function DockerPage() {
                 columns={columns}
                 rows={reading.rows}
                 rowId={(row) => collection.id(row)}
-                activeId={open ? collection.id(open) : undefined}
-                href={(row) => url.href({ row: collection.id(row) })}
+                activeId={tab !== "stacks" && open ? collection.id(open) : undefined}
+                href={(row) => (tab === "stacks" ? `/docker/stacks/${encodeURIComponent(collection.id(row))}` : url.href({ row: collection.id(row) }))}
                 link={columns.find((column) => column.grow)?.id}
                 actionsLabel={collection.kind ? t("mod.actions") : undefined}
                 actions={collection.kind ? (row) => <DropdownMenu label={t("mod.actionsOf", { name: collection.name(row) })} trigger={<Ellipsis size={16} aria-hidden="true" />} items={collection.verbs(row).map((verb: Verb) => ({ label: t(`dk.v.${verb}`), icon: VERB_ICONS[verb], onSelect: () => act(verb, row) }))} /> : undefined}
               />
               </Panel>
-              {open ? (
+              {tab !== "stacks" && open ? (
                 <RowDetail
                   title={collection.name(open)}
                   row={open}
@@ -257,10 +308,17 @@ export function DockerPage() {
               title={t(`dk.e.${tab}`)}
               body={t(`dk.why.${tab}`)}
               action={
-                <Button onClick={() => setTurn((value) => value + 1)}>
-                  <RefreshCw size={16} aria-hidden="true" />
-                  {t("mod.reload")}
-                </Button>
+                tab === "stacks" ? (
+                  <Link href="/docker/stacks/new" data-hit className={buttonVariants({ variant: "primary", className: "no-underline" })}>
+                    <Plus size={16} aria-hidden="true" />
+                    {t("dk.stack.new")}
+                  </Link>
+                ) : (
+                  <Button onClick={() => setTurn((value) => value + 1)}>
+                    <RefreshCw size={16} aria-hidden="true" />
+                    {t("mod.reload")}
+                  </Button>
+                )
               }
             />
           )}
@@ -278,6 +336,24 @@ export function DockerPage() {
               request: { command: ["docker", "service", "scale"], args: [target.id, String(replicas)] },
               done: t("dk.scale.done", { replicas }),
             });
+          }}
+        />
+      ) : null}
+      {deployingStack ? (
+        <StackDeployDialog
+          name={deployingStack}
+          onClose={(changed) => {
+            setDeployingStack(undefined);
+            if (changed) setTurn((value) => value + 1);
+          }}
+        />
+      ) : null}
+      {removingStack ? (
+        <StackRemoveDialog
+          name={removingStack}
+          onClose={(changed) => {
+            setRemovingStack(undefined);
+            if (changed) setTurn((value) => value + 1);
           }}
         />
       ) : null}

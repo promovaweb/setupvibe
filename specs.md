@@ -91,6 +91,7 @@
 | 84 | 0085-kits-laravel-essencial | Complete | — |
 | 85 | 0086-itens-novos-astro-sites | Complete | — |
 | 86 | 0087-swarm-logs-servicos | Complete | — |
+| 87 | 0088-swarm-stacks | Complete | — |
 
 ## Marcos
 

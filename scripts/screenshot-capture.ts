@@ -333,7 +333,7 @@ async function dockerFlow(ui: Driver) {
       { id: "b2c3d4e5f6a7b8c9d0e1", short_id: "b2c3d4e5f6a7", name: "api-1", image: "node:24-alpine", state: "running", status: "Up 2 hours", ports: [{ ip: "0.0.0.0", private: 3000, public: 3000, type: "tcp" }], cpu_percent: 0.4, mem_bytes: 94_371_840, created: "2026-06-01T10:00:00.000Z" },
       { id: "f6e5d4c3b2a1f6e5d4c3", short_id: "f6e5d4c3b2a1", name: "db-1", image: "postgres:17", state: "exited", status: "Exited (0) 3 days ago", ports: [], cpu_percent: null, mem_bytes: null, created: "2026-05-20T10:00:00.000Z" },
     ],
-    services: [], networks: [{ id: "net0000000000aa", name: "bridge", driver: "bridge", scope: "local", containers: 2 }],
+    services: [], stacks: [], networks: [{ id: "net0000000000aa", name: "bridge", driver: "bridge", scope: "local", containers: 2 }],
     volumes: [{ name: "pgdata", driver: "local", mountpoint: "/var/lib/docker/volumes/pgdata/_data", size_bytes: 268_435_456, size_measured_at: "2026-06-15T09:00:00.000Z" }],
     images: [{ id: "sha256:img1", tags: ["nginx:1.27"], size_bytes: 190_000_000, created: "2026-05-01T10:00:00.000Z", in_use: 1 }],
   };

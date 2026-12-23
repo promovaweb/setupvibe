@@ -182,6 +182,7 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`docker info`](#docker-info) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker containers`](#docker-containers) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker services`](#docker-services) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stacks`](#docker-stacks) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker networks`](#docker-networks) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker volumes`](#docker-volumes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker images`](#docker-images) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -195,6 +196,12 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`docker service scale`](#docker-service-scale) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker service restart`](#docker-service-restart) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker service remove`](#docker-service-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack`](#docker-stack) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack show`](#docker-stack-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack export`](#docker-stack-export) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack save`](#docker-stack-save) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack deploy`](#docker-stack-deploy) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack remove`](#docker-stack-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker image`](#docker-image) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker image remove`](#docker-image-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker volume`](#docker-volume) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -3404,6 +3411,158 @@ Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server docker service remove worker --yes
+```
+
+### `docker stacks`
+
+Liste as stacks do Docker Swarm com serviços, réplicas, origem do arquivo e data de atualização.
+
+```bash
+setupvibe server docker stacks
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker stacks
+```
+
+### `docker stack`
+
+Inspecione, exporte, salve, faça deploy ou remova uma stack do Docker Swarm.
+
+```bash
+setupvibe server docker stack <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker stack show redis
+```
+
+### `docker stack show`
+
+Mostre os serviços, redes, configs, segredos e o YAML salvo de uma stack.
+
+```bash
+setupvibe server docker stack show <name> [--yaml]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yaml` | – | booleano | desligado | não | R, O, L, S | Imprime somente o conteúdo do arquivo YAML salvo. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker stack show redis
+```
+
+### `docker stack export`
+
+Reconstrua o YAML Compose a partir dos serviços em execução de uma stack.
+
+```bash
+setupvibe server docker stack export <name> [--save] [--yes]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--save` | – | booleano | desligado | não | R, O, L, S | Valida e grava o YAML reconstruído como arquivo da stack. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a gravação sem perguntar quando `--save` está ativo. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker stack export redis
+```
+
+### `docker stack save`
+
+Valide com `docker stack config` e salve o arquivo YAML de uma stack com histórico de até 10 versões.
+
+```bash
+setupvibe server docker stack save <name> --file <path> [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--file` | `-f` | caminho ou `-` | – | sim | R, O, L, S | Caminho do arquivo YAML ou `-` para ler da entrada padrão. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Valida o YAML sem gravar o arquivo em disco. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker stack save demo --file ./stack.yml --dry-run
+```
+
+### `docker stack deploy`
+
+Faça o deploy de uma stack do Swarm a partir do arquivo YAML salvo.
+
+```bash
+setupvibe server docker stack deploy <name> [--prune] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--prune` | – | booleano | desligado | não | R, O, L, S | Remove serviços que não estão mais definidos no arquivo da stack. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma o deploy sem perguntar. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano de deploy sem alterar o Swarm. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker stack deploy demo --dry-run
+```
+
+### `docker stack remove`
+
+Remova uma stack do Swarm e, opcionalmente, apague os arquivos salvos dela.
+
+```bash
+setupvibe server docker stack remove <name> [--delete-file] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--delete-file` | – | booleano | desligado | não | R, O, L, S | Apaga também a pasta da stack e o histórico de versões. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a remoção sem perguntar. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano de remoção sem alterar o Swarm. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker stack remove demo --dry-run
 ```
 
 ### `docker image`

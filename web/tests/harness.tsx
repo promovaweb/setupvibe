@@ -16,6 +16,9 @@ import type {
   DockerImage,
   DockerNetwork,
   DockerService,
+  DockerStack,
+  DockerStackDetail,
+  DockerStackExport,
   DockerVolume,
   DoctorData,
   HistoryPoint,
@@ -40,6 +43,8 @@ import type {
 export interface OpsWorld {
   /** Steps of the plan the dry run answers. */
   steps: PlanStep[];
+  /** Optional extra `plan` payload merged into `plan.data.plan` (e.g. DeployPlan / RemovePlan warnings). */
+  planPayload?: Record<string, unknown>;
   /** A plan the command refused carries this envelope. */
   refuse?: CliEnvelope;
   /** argv of a command without a preview: the plan answers `preview: false` with it (spec 0042). */
@@ -123,7 +128,15 @@ export interface World {
   qemu?: QemuData;
   /** Answer of GET /api/v1/migration (spec 0048); absent, nothing to migrate. */
   migration?: MigrationStatus;
-  docker?: { containers: DockerContainer[]; services: DockerService[]; networks: DockerNetwork[]; volumes: DockerVolume[]; images: DockerImage[] };
+  docker?: { containers: DockerContainer[]; services: DockerService[]; stacks?: DockerStack[]; networks: DockerNetwork[]; volumes: DockerVolume[]; images: DockerImage[] };
+  /** Detail responses for GET /api/v1/docker/stacks/:name (spec 0088). */
+  dockerStackDetails?: Record<string, DockerStackDetail>;
+  /** Export responses for GET /api/v1/docker/stacks/:name/export (spec 0088). */
+  dockerStackExports?: Record<string, DockerStackExport>;
+  /** Optional handler for PUT /api/v1/docker/stacks/:name/file (spec 0088). */
+  onSaveStackFile?: (name: string, body: { yaml: string; dryRun?: boolean }) => Response | undefined;
+  /** Makes stack routes answer 409 swarm_inactive (spec 0088). */
+  dockerSwarmInactive?: boolean;
   /** Makes the docker routes answer 503 docker_unavailable with this cause. */
   dockerCause?: string;
   /** Whether the connection of the session is safe for a password (spec 0036). */
@@ -215,7 +228,7 @@ function operate(w: World, body: any): Response {
     ops.count += 1;
     if (ops.refuse) return ok({ id: `plan-${ops.count}`, status: "failed", plan: null, result: ops.refuse, expires_at: null }, 201);
     if (ops.noPreview) return ok({ id: `plan-${ops.count}`, status: "planned", plan: { preview: false, argv: ops.noPreview }, expires_at: "2026-12-06T12:10:00.000Z" }, 201);
-    return ok({ id: `plan-${ops.count}`, status: "planned", plan: { preview: true, data: { dryRun: true, steps: ops.steps }, ...(ops.sudo ? { sudo: ops.sudo } : {}) }, expires_at: "2026-12-06T12:10:00.000Z" }, 201);
+    return ok({ id: `plan-${ops.count}`, status: "planned", plan: { preview: true, data: { dryRun: true, steps: ops.steps, ...(ops.planPayload ? { plan: ops.planPayload } : {}) }, ...(ops.sudo ? { sudo: ops.sudo } : {}) }, expires_at: "2026-12-06T12:10:00.000Z" }, 201);
   }
   if (body.plan_id !== `plan-${ops.count}`) return fail(409, "plan_mismatch");
   // Spec 0036: a refused sudo password keeps the plan, and too many of them answer 429.
@@ -236,6 +249,22 @@ function operation(w: World, id: string): Response {
 function docker(w: World, collection: string): Response {
   if (!w.dockerEnabled) return fail(403, "docker_disabled");
   if (w.dockerCause) return fail(503, "docker_unavailable", {}, { cause: w.dockerCause });
+  if (collection === "stacks") {
+    if (w.dockerSwarmInactive) return fail(409, "swarm_inactive");
+    return ok(w.docker?.stacks ?? []);
+  }
+  if (collection.startsWith("stacks/")) {
+    if (w.dockerSwarmInactive) return fail(409, "swarm_inactive");
+    const rest = collection.slice("stacks/".length);
+    if (rest.endsWith("/export")) {
+      const name = decodeURIComponent(rest.slice(0, -"/export".length));
+      const exported = w.dockerStackExports?.[name];
+      return exported ? ok(exported) : fail(404, "not_found");
+    }
+    const name = decodeURIComponent(rest);
+    const detail = w.dockerStackDetails?.[name];
+    return detail ? ok(detail) : fail(404, "not_found");
+  }
   const data = (w.docker as Record<string, unknown> | undefined)?.[collection];
   return data ? ok(data) : fail(404, "not_found");
 }
@@ -392,6 +421,21 @@ function answer(w: World, call: Call): Response {
   }
   if (call.method === "GET" && call.path.startsWith("/api/v1/operations/")) return operation(w, decodeURIComponent(call.path.slice("/api/v1/operations/".length)));
   if (call.method === "GET" && call.path.startsWith("/api/v1/docker/")) return docker(w, call.path.slice("/api/v1/docker/".length));
+  if (call.method === "PUT" && call.path.startsWith("/api/v1/docker/stacks/") && call.path.endsWith("/file")) {
+    if (!w.dockerEnabled) return fail(403, "docker_disabled");
+    const name = decodeURIComponent(call.path.slice("/api/v1/docker/stacks/".length, -"/file".length));
+    const custom = w.onSaveStackFile?.(name, call.body);
+    if (custom) return custom;
+    return ok({
+      name,
+      saved: !call.body?.dryRun,
+      dryRun: Boolean(call.body?.dryRun),
+      origin: name === "portainer" ? "portainer" : "setupvibe",
+      path: name === "portainer" ? "~/.setupvibe/portainer/stack.yml" : `~/.setupvibe/stacks/${name}/stack.yml`,
+      size: String(call.body?.yaml ?? "").length,
+      sha256: "fake-sha256",
+    });
+  }
   if (call.method === "GET" && call.path.startsWith("/api/v1/inventory/")) return itemSheet(w, decodeURIComponent(call.path.slice("/api/v1/inventory/".length)));
   if (call.method === "GET" && call.path.startsWith("/api/v1/bundles/")) {
     const id = decodeURIComponent(call.path.slice("/api/v1/bundles/".length));

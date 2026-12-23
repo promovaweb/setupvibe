@@ -7,7 +7,7 @@
  * container live only in the detail of the row (`detail`, spec 0046).
  */
 import type { ReactNode } from "react";
-import { Box, Database, Layers, Network, Package, type LucideIcon } from "lucide-react";
+import { Box, Boxes, Database, Layers, Network, Package, type LucideIcon } from "lucide-react";
 import type { GridColumn } from "../../components/data/DataGrid.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Meter, toneOf } from "../../components/ui/misc.tsx";
@@ -15,13 +15,13 @@ import type { Part } from "../../components/viz/Distribution.tsx";
 import { api } from "../../lib/api.ts";
 import { bytes, dateTime, shortDate } from "../../lib/format.ts";
 import type { Language } from "../../lib/i18n.tsx";
-import type { DockerContainer, DockerImage, DockerNetwork, DockerService, DockerVolume } from "../../lib/types.ts";
+import type { DockerContainer, DockerImage, DockerNetwork, DockerService, DockerStack, DockerVolume } from "../../lib/types.ts";
 
-export const TABS = ["containers", "services", "networks", "volumes", "images"] as const;
+export const TABS = ["containers", "services", "stacks", "networks", "volumes", "images"] as const;
 export type Tab = (typeof TABS)[number];
 export const isTab = (value: string | null): value is Tab => TABS.includes(value as Tab);
 
-export type Verb = "logs" | "start" | "stop" | "restart" | "scale" | "remove";
+export type Verb = "logs" | "start" | "stop" | "restart" | "scale" | "open" | "edit" | "deploy" | "remove";
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 /** What the rows of a collection add up to: shares for the bar and totals in text. Only sums and counts of the rows listed. */
@@ -34,7 +34,7 @@ export interface Collection<T> {
   summary?(rows: T[], t: Translate, language: Language): Summary;
   load(): Promise<T[]>;
   /** Kind in the command: `docker <kind> <verb> <id>`. */
-  kind?: "container" | "service" | "image" | "volume" | "network";
+  kind?: "container" | "service" | "stack" | "image" | "volume" | "network";
   id(row: T): string;
   name(row: T): string;
   verbs(row: T): Verb[];
@@ -214,5 +214,53 @@ const images: Collection<DockerImage> = {
   ],
 };
 
+const stacks: Collection<DockerStack> = {
+  icon: Boxes,
+  summary: (rows, t) => ({
+    parts: [
+      { key: "running", label: t("dk.s.runningStacks"), value: rows.filter((row) => row.status === "running").length, tone: "ok" },
+      { key: "stopped", label: t("dk.s.stoppedStacks"), value: rows.filter((row) => row.status !== "running").length, tone: "off" },
+    ],
+    figures: [
+      [t("dk.c.services"), String(sum(rows.map((row) => row.services)))],
+      [t("dk.c.replicas"), `${sum(rows.map((row) => row.runningReplicas))}/${sum(rows.map((row) => row.desiredReplicas))}`],
+    ],
+  }),
+  load: api.dockerStacks,
+  kind: "stack",
+  id: (row) => row.name,
+  name: (row) => row.name,
+  verbs: () => ["open", "edit", "deploy", "remove"],
+  columns: (t, language) => [
+    { id: "id", header: "ID", accessorKey: "name", grow: true, cell: (cell) => name(cell.row.original.name) },
+    {
+      id: "status",
+      header: t("dk.c.state"),
+      accessorKey: "status",
+      cell: (cell) => (
+        <StatusBadge tone={cell.row.original.status === "running" ? "ok" : "off"}>
+          {t(`dk.stack.status.${cell.row.original.status}`)}
+        </StatusBadge>
+      ),
+    },
+    { id: "services", header: t("dk.c.services"), accessorKey: "services", numeric: true },
+    {
+      id: "replicas",
+      header: t("dk.c.replicas"),
+      accessorFn: (row) => `${row.runningReplicas}/${row.desiredReplicas}`,
+      numeric: true,
+      cell: (cell) => <span className="num">{`${cell.row.original.runningReplicas}/${cell.row.original.desiredReplicas}`}</span>,
+    },
+    {
+      id: "origin",
+      header: t("dk.c.origin"),
+      accessorKey: "origin",
+      wide: true,
+      cell: (cell) => t(`dk.stack.origin.${cell.row.original.origin}`),
+    },
+    { id: "updatedAt", header: t("dk.c.updatedAt"), accessorKey: "updatedAt", wide: true, nowrap: true, cell: (cell) => day(cell.row.original.updatedAt, language) },
+  ],
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const COLLECTIONS: Record<Tab, Collection<any>> = { containers, services, networks, volumes, images };
+export const COLLECTIONS: Record<Tab, Collection<any>> = { containers, services, stacks, networks, volumes, images };

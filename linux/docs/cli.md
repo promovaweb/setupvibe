@@ -6400,6 +6400,480 @@ Nunca remove sozinho um serviço que pertence a uma stack do Swarm e nunca apaga
 {{bin}} docker service remove worker --yes --dry-run --json   # plano em JSON
 ```
 
+### `{{bin}} docker stacks`
+
+Lista as stacks do Docker Swarm (em execução e paradas com arquivo salvo), com serviços, réplicas, origem do arquivo e data da última gravação.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker stacks [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Tabela com `NAME`, `STATUS`, `SERVICES`, `REPLICAS`, `ORIGIN` (`setupvibe`, `portainer` ou `none`) e `UPDATED`. Com `--json`, `data.stacks` traz cada stack com `name`, `services`, `runningReplicas`, `desiredReplicas`, `origin`, `status` e `updatedAt`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, em um nó manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente: `NOT_FOUND` (6). Máquina fora de um manager do Swarm ou erro da Engine: `NETWORK_OR_API` (5).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Lê apenas stacks do Docker Swarm (rótulo `com.docker.stack.namespace`) e arquivos salvos em `~/.setupvibe/stacks/` e `~/.setupvibe/portainer/stack.yml`. Não lista projetos de `docker compose` fora do Swarm.
+
+#### Exemplos
+
+```bash
+{{bin}} docker stacks   # lista as stacks do Swarm em tabela
+```
+
+```bash
+{{bin}} docker stacks --json   # lista as stacks em JSON
+```
+
+```bash
+{{bin}} docker stacks --no-color   # tabela sem cores ANSI
+```
+
+```bash
+{{bin}} docker stacks --help   # ajuda e códigos de saída do command
+```
+
+```bash
+{{bin}} docker stacks --json | jq '.data.stacks[] | select(.origin == "none")'   # filtra stacks sem arquivo salvo
+```
+
+### `{{bin}} docker stack`
+
+Reúne as operações sobre uma stack do Docker Swarm: `show`, `export`, `save`, `deploy` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker stack <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, em um nó manager do Swarm. Salvar, fazer deploy e remover exigem o CLI `docker` 25 ou superior. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O grupo em si não altera o Swarm nem o disco; veja os subcommands.
+
+#### Exemplos
+
+```bash
+{{bin}} docker stack show redis   # serviços, recursos e arquivo da stack redis
+```
+
+```bash
+{{bin}} docker stack export redis   # reconstrói o YAML a partir dos serviços em execução
+```
+
+```bash
+{{bin}} docker stack save demo --file ./stack.yml --dry-run   # valida o YAML sem gravar
+```
+
+```bash
+{{bin}} docker stack deploy demo --dry-run   # plano de deploy da stack demo
+```
+
+```bash
+{{bin}} docker stack remove demo --dry-run   # plano de remoção da stack demo
+```
+
+### `{{bin}} docker stack show`
+
+Mostra os serviços, redes, configs, segredos e o arquivo YAML salvo de uma stack do Docker Swarm.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker stack show <name> [--yaml]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto (`^[a-z0-9][a-z0-9_-]{0,62}$`) | – | sim | R, O, L, S | Nome da stack do Swarm. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yaml` | – | flag | `false` | não | R, O, L, S | Imprime somente o conteúdo do arquivo YAML salvo. |
+
+#### Saída
+
+Texto com resumo da stack, tabela de serviços (`ID`, `NAME`, `MODE`, `REPLICAS`, `IMAGE`), redes, configs, segredos e informações do arquivo salvo. Com `--yaml`, imprime apenas o YAML salvo. Com `--json`, `data` traz `name`, `status`, `origin`, `services`, `networks`, `configs`, `secrets` e `file`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, em um nó manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente, stack inexistente ou `--yaml` em stack sem arquivo salvo: `NOT_FOUND` (6). Nome inválido: `USAGE` (2). Máquina fora de um manager do Swarm ou erro da Engine: `NETWORK_OR_API` (5).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Stacks criadas fora do SetupVibe aparecem com `origin: none` e sem arquivo salvo até que o YAML seja gerado e salvo.
+
+#### Exemplos
+
+```bash
+{{bin}} docker stack show redis   # detalhe completo da stack redis
+```
+
+```bash
+{{bin}} docker stack show redis --json   # detalhe estruturado em JSON
+```
+
+```bash
+{{bin}} docker stack show portainer --yaml   # imprime apenas o YAML salvo do Portainer
+```
+
+```bash
+{{bin}} docker stack show redis --no-color   # saída sem cores ANSI
+```
+
+```bash
+{{bin}} docker stack show demo --json | jq '.data.services'   # extrai a lista de serviços da stack
+```
+
+### `{{bin}} docker stack export`
+
+Reconstrói o YAML Compose a partir dos serviços, redes, configs e segredos em execução de uma stack do Swarm.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker stack export <name> [--save] [--yes]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto (`^[a-z0-9][a-z0-9_-]{0,62}$`) | – | sim | R, O, L, S | Nome da stack em execução no Swarm. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--save` | – | flag | `false` | não | R, O, L, S | Valida o YAML reconstruído com `docker stack config` e grava como arquivo da stack. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a gravação sem perguntar quando `--save` está ativo. |
+
+#### Saída
+
+Em texto, o YAML reconstruído (imagem sem digest, comando, argumentos, variáveis, rótulos, portas, montagens, redes, configs, segredos e seção `deploy`) seguido do aviso de que precisa de revisão. Com `--json`, `data` traz `name`, `yaml`, `warnings` e `reconstructed: true` (e `saved`, `path`, `log` quando `--save` grava o arquivo).
+
+#### Efeitos persistentes
+
+Sem `--save`, nenhum. Com `--save`, grava `~/.setupvibe/stacks/<nome>/stack.yml` (ou `~/.setupvibe/portainer/stack.yml` para `portainer`) com permissão `0600` em pasta `0700`, arquiva a versão anterior em `versions/` (máximo 10) e grava o log em `~/.setupvibe/logs/`.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, em um nó manager do Swarm. Com `--save`, exige o CLI `docker` 25 ou superior para validar. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente, CLI `docker` ausente (com `--save`), stack inexistente ou parada sem serviços: `NOT_FOUND` (6). Nome inválido ou ausência de `--yes` com `--save` fora de terminal interativo: `USAGE` (2). Máquina fora de um manager do Swarm ou erro da Engine: `NETWORK_OR_API` (5). Confirmação recusada ou Ctrl+C: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O YAML reconstruído reflete o estado em execução dos serviços e deve ser revisado antes de salvar ou fazer deploy. Variáveis de ambiente com senhas aparecem no YAML reconstruído se estiverem definidas no serviço: proteja o arquivo resultante.
+
+#### Exemplos
+
+```bash
+{{bin}} docker stack export redis   # imprime o YAML reconstruído da stack redis
+```
+
+```bash
+{{bin}} docker stack export redis --json   # YAML reconstruído e avisos em JSON
+```
+
+```bash
+{{bin}} docker stack export redis --save --yes   # valida e salva o YAML reconstruído
+```
+
+```bash
+{{bin}} docker stack export redis --no-color   # saída sem cores ANSI
+```
+
+```bash
+{{bin}} docker stack export redis > ./redis.yml   # salva cópia local para revisão antes de gravar
+```
+
+### `{{bin}} docker stack save`
+
+Valida um YAML de stack com `docker stack config` e grava o arquivo em `~/.setupvibe/stacks/<nome>/stack.yml` (ou `~/.setupvibe/portainer/stack.yml` para `portainer`), guardando até 10 versões anteriores.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker stack save <name> --file <path> [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto (`^[a-z0-9][a-z0-9_-]{0,62}$`) | – | sim | R, O, L, S | Nome da stack (minúsculas, números, hífen e sublinhado, até 63 caracteres). |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--file` `<path>` | `-f` | caminho ou `-` | – | sim | R, O, L, S | Caminho do arquivo YAML ou `-` para ler da entrada padrão. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Valida nome, tamanho e sintaxe com `docker stack config` sem gravar em disco. |
+
+#### Saída
+
+Texto com `✓`, caminho do arquivo salvo e versão arquivada quando houve alteração. Com `--json`, `data` traz `name`, `saved`, `dryRun`, `path`, `origin`, `size`, `sha256`, `version` e `log`.
+
+#### Efeitos persistentes
+
+Cria a pasta `~/.setupvibe/stacks/<nome>/` com permissão `0700`, grava `stack.yml` com permissão `0600`, move o arquivo anterior diferente para `versions/<AAAAMMDD-HHMMSS>.yml` (mantendo no máximo 10 versões, todas `0600`) e grava o log em `~/.setupvibe/logs/`. Para `portainer`, grava em `~/.setupvibe/portainer/stack.yml`. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker e CLI `docker` 25 ou superior instalado para rodar `docker stack config`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7). Arquivo de entrada inexistente ou CLI `docker` ausente: `NOT_FOUND` (6). Nome inválido, YAML vazio, tamanho acima de 512 KiB ou erro retornado por `docker stack config`: `USAGE` (2), sem alterar o arquivo atual. Erro da Engine ou do CLI: `NETWORK_OR_API` (5). Ctrl+C durante a validação: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Limite de 512 KiB por arquivo YAML. Salvar o mesmo conteúdo já gravado não cria versão nova em `versions/`. Não aplica a stack no Swarm: rode `docker stack deploy` em seguida.
+
+#### Exemplos
+
+```bash
+{{bin}} docker stack save demo --file ./stack.yml --dry-run   # valida sem gravar
+```
+
+```bash
+{{bin}} docker stack save demo --file ./stack.yml   # valida e grava em ~/.setupvibe/stacks/demo/stack.yml
+```
+
+```bash
+{{bin}} docker stack save demo -f ./stack.yml --json   # grava e devolve resultado em JSON
+```
+
+```bash
+{{bin}} docker stack save demo --file - --dry-run < ./stack.yml   # valida lendo o YAML da entrada padrão
+```
+
+```bash
+{{bin}} docker stack save demo --file ./stack.yml --dry-run --json   # resultado da validação em JSON
+```
+
+### `{{bin}} docker stack deploy`
+
+Faz o deploy de uma stack do Docker Swarm a partir do arquivo YAML salvo, com plano prévio e confirmação.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker stack deploy <name> [--prune] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto (`^[a-z0-9][a-z0-9_-]{0,62}$`) | – | sim | R, O, L, S | Nome da stack com arquivo salvo. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--prune` | – | flag | `false` | não | R, O, L, S | Remove serviços da stack que não estão mais definidos no arquivo YAML. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma o deploy sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano (serviços a criar, atualizar e remover com `--prune`) sem alterar o Swarm. |
+
+#### Saída
+
+No plano (`--dry-run`), lista os serviços a criar, atualizar e remover (com `--prune`), além de avisos (como o aviso do Portainer). Na execução, imprime `✓`, a saída do CLI e o caminho do log. Com `--json`, `data` traz `name`, `file`, `origin`, `prune`, `create`, `update`, `remove`, `warnings` e `steps` (ou `log` na execução).
+
+#### Efeitos persistentes
+
+Executa `docker stack deploy --detach=true --with-registry-auth -c <arquivo> <nome>` (com `--prune` quando pedido) contra o socket do serviço e grava o registro em `~/.setupvibe/logs/`. Com `--dry-run`, nada é alterado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou `DOCKER_HOST` com `unix://`), CLI `docker` 25 ou superior instalado e nó manager do Swarm ativo. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Stack sem arquivo salvo ou CLI `docker` ausente: `NOT_FOUND` (6). Nome inválido ou ausência de `--yes` fora de terminal interativo: `USAGE` (2). Máquina fora de um manager do Swarm ou erro do CLI `docker` (timeout de 120 s): `NETWORK_OR_API` (5). Confirmação recusada ou Ctrl+C: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Exige arquivo salvo antes do deploy (para stacks externas, rode `docker stack export` e salve). O deploy roda com `--detach=true`: acompanhe a convergência das réplicas com `docker stack show`.
+
+#### Exemplos
+
+```bash
+{{bin}} docker stack deploy demo --dry-run   # plano de deploy sem alterar o Swarm
+```
+
+```bash
+{{bin}} docker stack deploy demo --prune --dry-run   # plano incluindo serviços a remover
+```
+
+```bash
+{{bin}} docker stack deploy demo --yes   # aplica o arquivo salvo no Swarm
+```
+
+```bash
+{{bin}} docker stack deploy demo --prune --yes --json   # aplica com prune e devolve JSON
+```
+
+```bash
+{{bin}} docker stack deploy demo --dry-run --json   # plano de deploy em JSON
+```
+
+### `{{bin}} docker stack remove`
+
+Remove uma stack do Docker Swarm e, opcionalmente, apaga a pasta com o arquivo salvo e o histórico de versões.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker stack remove <name> [--delete-file] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto (`^[a-z0-9][a-z0-9_-]{0,62}$`) | – | sim | R, O, L, S | Nome da stack do Swarm. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--delete-file` | – | flag | `false` | não | R, O, L, S | Apaga também a pasta da stack e o histórico de versões (`versions/`). |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a remoção sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano (serviços, redes, configs e segredos a remover) sem alterar o Swarm. |
+
+#### Saída
+
+No plano (`--dry-run`), lista serviços, redes, configs, segredos e avisos. Na execução, imprime `✓` e o caminho do log. Com `--json`, `data` traz `name`, `deleteFile`, `origin`, `services`, `networks`, `configs`, `secrets`, `warnings` e `steps` (ou `log` na execução).
+
+#### Efeitos persistentes
+
+Executa `docker stack rm <nome>` contra o socket do serviço, apaga a pasta da stack quando `--delete-file` está ativo e grava o registro em `~/.setupvibe/logs/`. Sem `--delete-file`, o arquivo salvo permanece em disco e a stack aparece como parada. Com `--dry-run`, nada é alterado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou `DOCKER_HOST` com `unix://`), CLI `docker` 25 ou superior instalado e nó manager do Swarm ativo. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Stack inexistente ou CLI `docker` ausente: `NOT_FOUND` (6). Nome inválido ou ausência de `--yes` fora de terminal interativo: `USAGE` (2). Máquina fora de um manager do Swarm ou erro do CLI `docker` (timeout de 120 s): `NETWORK_OR_API` (5). Confirmação recusada ou Ctrl+C: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Volumes externos não são apagados pelo `docker stack rm`. Na stack `portainer`, o plano avisa que ela é gerida pelo item `portainer` do SetupVibe.
+
+#### Exemplos
+
+```bash
+{{bin}} docker stack remove demo --dry-run   # plano de remoção sem alterar o Swarm
+```
+
+```bash
+{{bin}} docker stack remove demo --yes   # remove do Swarm mantendo o arquivo salvo
+```
+
+```bash
+{{bin}} docker stack remove demo --delete-file --yes   # remove do Swarm e apaga a pasta da stack
+```
+
+```bash
+{{bin}} docker stack remove demo --delete-file --dry-run --json   # plano com exclusão do arquivo em JSON
+```
+
+```bash
+{{bin}} docker stack remove demo --yes --json   # resultado da remoção em JSON
+```
+
 ### `{{bin}} docker image`
 
 Reúne a ação sobre uma imagem: `remove`.

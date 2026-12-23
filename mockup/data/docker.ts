@@ -1,6 +1,7 @@
 /**
- * Mockup data for the Docker module screen (spec 0082, T008).
+ * Mockup data for the Docker module screens (spec 0082, T008; spec 0087; spec 0088).
  */
+import { stackDetails } from "../../web/tests/modules/fixtures.ts";
 import { buildWorld, DEFAULT_SEED, normalizeVariant, type MockupDataContext, type MockupWorldData } from "../lib/world.ts";
 
 export function index(rawVariant = "default", context: MockupDataContext = {}): { world: MockupWorldData } {
@@ -10,7 +11,7 @@ export function index(rawVariant = "default", context: MockupDataContext = {}): 
   if (variant === "empty") {
     return {
       world: buildWorld("docker", "/docker", variant, seed, {
-        docker: { containers: [], services: [], networks: [], volumes: [], images: [] },
+        docker: { containers: [], services: [], stacks: [], networks: [], volumes: [], images: [] },
       }),
     };
   }
@@ -72,6 +73,87 @@ export function logs(rawVariant = "default", context: MockupDataContext = {}) {
         { ts: "2026-12-22T17:10:02.150Z", stream: "stdout" as const, task: "app_web.2", node: "worker-01", line: "Health check passed" },
         { ts: "2026-12-22T17:10:03.420Z", stream: "stderr" as const, task: "app_web.1", node: "manager-01", line: "WARN slow query 1420ms" },
       ],
+    },
+  };
+}
+
+export function stackDetail(rawVariant = "default", context: MockupDataContext = {}) {
+  const variant = normalizeVariant(rawVariant);
+  const seed = context.seed ?? DEFAULT_SEED;
+  const world = buildWorld("docker", "/docker/stacks/portainer", variant, seed);
+  const details = stackDetails();
+
+  if (variant === "empty") {
+    return {
+      world,
+      stack: {
+        name: "redis",
+        state: "ready" as const,
+        detail: details.redis!,
+      },
+    };
+  }
+
+  if (variant === "error") {
+    return {
+      world,
+      stack: {
+        name: "missing-stack",
+        state: "not_found" as const,
+        detail: null,
+      },
+    };
+  }
+
+  return {
+    world,
+    stack: {
+      name: "portainer",
+      state: "ready" as const,
+      detail: details.portainer!,
+    },
+  };
+}
+
+export function stackEditor(rawVariant = "default", context: MockupDataContext = {}) {
+  const variant = normalizeVariant(rawVariant);
+  const seed = context.seed ?? DEFAULT_SEED;
+  const world = buildWorld("docker", "/docker/stacks/portainer/edit", variant, seed);
+  const details = stackDetails();
+
+  if (variant === "empty") {
+    return {
+      world,
+      editor: {
+        mode: "new" as const,
+        name: "",
+        yaml: `services:\n  web:\n    image: nginx:alpine\n    deploy:\n      replicas: 1\n`,
+      },
+    };
+  }
+
+  if (variant === "error") {
+    return {
+      world,
+      editor: {
+        mode: "edit" as const,
+        name: "n8n-v3",
+        yaml: `services:\n  editor:\n    image: [broken\n`,
+        warnings: ["This YAML was reconstructed from running Swarm services and must be reviewed before saving or deploying."],
+        error: {
+          message: "docker stack config rejected the YAML.",
+          issues: [{ line: 3, message: "yaml: line 3: did not find expected node content" }],
+        },
+      },
+    };
+  }
+
+  return {
+    world,
+    editor: {
+      mode: "edit" as const,
+      name: "portainer",
+      yaml: details.portainer!.file!.yaml,
     },
   };
 }

@@ -742,6 +742,75 @@ export interface DockerLogLine {
   node?: string;
 }
 
+/** Origin of a Swarm stack YAML file (spec 0088). */
+export type DockerStackOrigin = "setupvibe" | "portainer" | "none";
+
+/** Summary row returned by `GET /api/v1/docker/stacks` (spec 0088). */
+export interface DockerStack {
+  name: string;
+  services: number;
+  runningReplicas: number;
+  desiredReplicas: number;
+  origin: DockerStackOrigin;
+  status: "running" | "stopped";
+  updatedAt: string | null;
+}
+
+/** Service row inside `DockerStackDetail` (spec 0088). */
+export interface DockerStackService {
+  id: string;
+  name: string;
+  mode: "replicated" | "global" | "unknown";
+  runningReplicas: number;
+  desiredReplicas: number;
+  replicas: string;
+  image: string;
+  ports: Array<{ published: number | null; target: number; protocol: string; mode?: string }>;
+}
+
+/** Saved YAML metadata inside `DockerStackDetail` (spec 0088). */
+export interface DockerStackFile {
+  origin: "setupvibe" | "portainer";
+  path: string;
+  yaml: string;
+  size: number;
+  sha256: string;
+  updatedAt: string;
+  versions: Array<{ name: string; size: number; updatedAt: string }>;
+}
+
+/** Full detail returned by `GET /api/v1/docker/stacks/:name` (spec 0088). */
+export interface DockerStackDetail {
+  name: string;
+  status: "running" | "stopped";
+  origin: DockerStackOrigin;
+  services: DockerStackService[];
+  networks: Array<{ id: string; name: string; driver: string | null; scope: string | null }>;
+  configs: Array<{ id: string; name: string }>;
+  secrets: Array<{ id: string; name: string }>;
+  file: DockerStackFile | null;
+}
+
+/** Reconstructed Compose YAML returned by `GET /api/v1/docker/stacks/:name/export` (spec 0088). */
+export interface DockerStackExport {
+  name: string;
+  yaml: string;
+  warnings: string[];
+  reconstructed: true;
+}
+
+/** Validation or save result returned by `PUT /api/v1/docker/stacks/:name/file` (spec 0088). */
+export interface DockerStackSaveResult {
+  name: string;
+  saved: boolean;
+  dryRun: boolean;
+  origin: "setupvibe" | "portainer";
+  path: string;
+  size: number;
+  sha256: string;
+  version?: string;
+}
+
 /* ───────────── Operations (spec 0031): plan, confirmation, progress and result ───────────── */
 
 /** What a module asks the service to run: the command path, its arguments and its options. */

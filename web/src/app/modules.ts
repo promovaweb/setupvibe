@@ -78,6 +78,7 @@ const VIEWS: Record<string, ReadonlyArray<readonly [id: string, labelKey: string
   docker: [
     ["", "dk.containers", "containers"],
     ["services", "dk.services", "services"],
+    ["stacks", "dk.stacks", "stacks"],
     ["networks", "dk.networks", "networks"],
     ["volumes", "dk.volumes", "volumes"],
     ["images", "dk.images", "images"],

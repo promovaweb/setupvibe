@@ -60,7 +60,7 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 Com o serviço rodando (`{{bin}} service run` ou a unit de `{{bin}} service install`), o mesmo servidor MCP também responde por HTTP em `POST /mcp/<hash>`, na porta do serviço. `{{bin}} service mcp-url --rotate` gera a URL e a mostra uma vez; `{{bin}} service mcp-url` mostra o estado sem o hash e `--revoke` desliga o acesso. O hash tem 32 bytes aleatórios e é a única credencial: o serviço guarda só o SHA-256 dele.
 
-A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 17 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove` e `docker_network_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada.
+A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 23 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_export`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -1266,6 +1266,159 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Conferir antes com redes:** use `docker_networks {}` para checar se `containers` é zero.
 - **Testar a guarda de confirmação:** `docker_network_remove { "ref": "app-net", "dry_run": false }` recusa com código 2.
 - **Informar a edição:** `docker_network_remove { "edition": "server", "ref": "app-net", "dry_run": true }` monta o plano na Server.
+
+### Tool `docker_stacks`
+
+**Finalidade.** Lista as stacks do Docker Swarm (em execução e paradas com arquivo salvo), com serviços, réplicas, origem do arquivo e data da última gravação.
+
+**Entrada.**
+
+Nenhum parâmetro obrigatório.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.stacks`: cada item traz `name`, `services`, `runningReplicas`, `desiredReplicas`, `origin` (`setupvibe`, `portainer` ou `none`), `status` (`running` ou `stopped`) e `updatedAt`.
+
+**Efeitos e permissões.** Só leitura. Lê a Docker Engine API pelo socket local e as pastas `~/.setupvibe/stacks/` e `~/.setupvibe/portainer/stack.yml`.
+
+**Recusas e limites.** Acesso ao Docker desligado devolve `exitCode: 7`; Docker ausente devolve `6`; máquina fora de um manager do Swarm ou erro da Engine devolve `5`.
+
+**Exemplos.**
+
+- **Listar todas as stacks:** `docker_stacks {}` devolve as stacks em execução e as paradas com arquivo.
+- **Conferir origem do arquivo:** leia `origin` (`setupvibe`, `portainer` ou `none`) para saber se já existe `stack.yml` salvo.
+- **Detectar réplicas degradadas:** compare `runningReplicas` e `desiredReplicas` em cada item de `data.stacks`.
+- **Listar na edição Server:** `docker_stacks { "edition": "server" }` consulta a edição Server.
+- **Listar na edição Linux:** `docker_stacks { "edition": "linux" }` consulta a edição Linux.
+
+### Tool `docker_stack_show`
+
+**Finalidade.** Mostra o detalhe de uma stack do Docker Swarm: serviços, redes, configs, segredos e arquivo YAML salvo.
+
+**Entrada.**
+
+- `name`: string; obrigatório: sim; padrão: nenhum. Nome da stack do Swarm (minúsculas, números, hífen e sublinhado, até 63 caracteres).
+- `yaml`: boolean; obrigatório: não; padrão: `false`. Quando `true`, devolve apenas o conteúdo do YAML salvo na saída textual.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.name`, `data.status`, `data.origin`, `data.services`, `data.networks`, `data.configs`, `data.secrets` e `data.file` (`{ origin, yaml, size, updatedAt, versions }` ou `null`).
+
+**Efeitos e permissões.** Só leitura. Lê a Engine API pelo socket local e o arquivo da stack (`0600`), quando existir.
+
+**Recusas e limites.** Stack inexistente ou `--yaml` em stack sem arquivo devolve `exitCode: 6`. Nome inválido devolve `2`; acesso desligado devolve `7`; máquina fora de um manager devolve `5`.
+
+**Exemplos.**
+
+- **Ver detalhe completo:** `docker_stack_show { "name": "redis" }` mostra serviços, redes, configs, segredos e arquivo.
+- **Ler apenas o YAML salvo:** `docker_stack_show { "name": "portainer", "yaml": true }` devolve o conteúdo do arquivo da stack `portainer`.
+- **Inspecionar serviços antes de escalar:** leia `data.services` de `docker_stack_show { "name": "demo" }` para ver IDs, modos e réplicas.
+- **Consultar na edição Server:** `docker_stack_show { "edition": "server", "name": "redis" }` lê o detalhe na Server.
+- **Consultar na edição Remote:** `docker_stack_show { "edition": "remote", "name": "redis", "yaml": false }` lê o detalhe estruturado na Remote.
+
+### Tool `docker_stack_export`
+
+**Finalidade.** Reconstrói o YAML Compose a partir dos serviços, redes, configs e segredos em execução de uma stack sem gravar nada em disco.
+
+**Entrada.**
+
+- `name`: string; obrigatório: sim; padrão: nenhum. Nome da stack em execução no Swarm.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.name`, `data.yaml`, `data.warnings` (aviso de que o YAML foi reconstruído e precisa de revisão) e `data.reconstructed: true`.
+
+**Efeitos e permissões.** Só leitura. Consulta apenas a Docker Engine API pelo socket local; não cria nem altera arquivos.
+
+**Recusas e limites.** Stack inexistente ou parada sem serviços devolve `exitCode: 6`. Nome inválido devolve `2`; acesso desligado devolve `7`; fora de um manager devolve `5`. O YAML reconstruído deve ser revisado antes de salvar ou fazer deploy.
+
+**Exemplos.**
+
+- **Gerar YAML da stack redis:** `docker_stack_export { "name": "redis" }` devolve o YAML reconstruído e o aviso de revisão.
+- **Preparar adoção de stack externa:** chame `docker_stack_export { "name": "demo" }` e revise `data.yaml` antes de chamar `docker_stack_save`.
+- **Conferir avisos da reconstrução:** leia `data.warnings` em `docker_stack_export { "name": "portainer" }`.
+- **Exportar na edição Server:** `docker_stack_export { "edition": "server", "name": "redis" }` reconstrói na Server.
+- **Exportar na edição Omarchy:** `docker_stack_export { "edition": "omarchy", "name": "redis" }` reconstrói na Omarchy.
+
+### Tool `docker_stack_save`
+
+**Finalidade.** Valida um YAML de stack com `docker stack config` e, com `dry_run: false`, grava em `~/.setupvibe/stacks/<nome>/stack.yml` (ou `~/.setupvibe/portainer/stack.yml` para `portainer`) mantendo até 10 versões anteriores.
+
+**Entrada.**
+
+- `name`: string; obrigatório: sim; padrão: nenhum. Nome da stack (`^[a-z0-9][a-z0-9_-]{0,62}$`).
+- `yaml`: string; obrigatório: sim; padrão: nenhum. Conteúdo YAML Compose, até 512 KiB.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` só valida o YAML sem gravar; `false` grava o arquivo e gira versões.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.saved`, `data.dryRun`, `data.path`, `data.origin`, `data.version` (quando uma versão anterior foi arquivada) e `data.log`. Em erro de YAML, devolve erro de validação com a mensagem do Docker.
+
+**Efeitos e permissões.** Com `dry_run: true`, apenas valida usando arquivo temporário `0600` em pasta `0700` apagado ao final. Com `dry_run: false`, grava a pasta em `0700`, `stack.yml` e `versions/<AAAAMMDD-HHMMSS>.yml` em `0600` (máximo 10 versões) e registra o log em `~/.setupvibe/logs/`. Exige o CLI `docker` 25 ou superior.
+
+**Recusas e limites.** Nome inválido, YAML vazio, acima de 512 KiB ou recusado por `docker stack config` devolve `exitCode: 2` sem alterar o arquivo atual. CLI `docker` ausente devolve `6`; acesso desligado devolve `7`; erro da Engine devolve `5`.
+
+**Exemplos.**
+
+- **Validar sem gravar:** `docker_stack_save { "name": "demo", "yaml": "services:\n  web:\n    image: nginx:alpine\n" }` valida com `dry_run: true`.
+- **Salvar após validar:** `docker_stack_save { "name": "demo", "yaml": "services:\n  web:\n    image: nginx:alpine\n", "dry_run": false }` grava `stack.yml`.
+- **Atualizar com histórico de versões:** chame `docker_stack_save { "name": "demo", "yaml": "services:\n  web:\n    image: nginx:1.27-alpine\n", "dry_run": false }` para arquivar o anterior em `versions/`.
+- **Validar na edição Server:** `docker_stack_save { "edition": "server", "name": "demo", "yaml": "services:\n  web:\n    image: nginx:alpine\n", "dry_run": true }` valida na Server.
+- **Validar na edição Linux:** `docker_stack_save { "edition": "linux", "name": "demo", "yaml": "services:\n  web:\n    image: nginx:alpine\n", "dry_run": true }` valida na Linux.
+
+### Tool `docker_stack_deploy`
+
+**Finalidade.** Faz o deploy de uma stack do Swarm a partir do arquivo YAML salvo, com plano por padrão e confirmação obrigatória para executar.
+
+**Entrada.**
+
+- `name`: string; obrigatório: sim; padrão: nenhum. Nome da stack com arquivo salvo.
+- `prune`: boolean; obrigatório: não; padrão: `false`. Quando `true`, remove serviços que não estão mais no arquivo (`--prune`).
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano (criar, atualizar, remover e avisos); `false` executa o deploy.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.name`, `data.file`, `data.origin`, `data.prune`, `data.create`, `data.update`, `data.remove`, `data.warnings` e `data.steps` no plano, ou `data.log` e a saída do CLI na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, roda `docker stack deploy --detach=true --with-registry-auth -c <arquivo> <nome>` (e `--prune` quando pedido) contra o socket do serviço e grava o registro em `~/.setupvibe/logs/`. Exige CLI `docker` 25 ou superior.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Stack sem arquivo salvo ou CLI `docker` ausente devolve `6`. Acesso desligado devolve `7`; fora de um manager ou erro do CLI devolve `5`. Na stack `portainer`, o plano inclui o aviso de que ela é gerida pelo item `portainer`.
+
+**Exemplos.**
+
+- **Ver o plano de deploy:** `docker_stack_deploy { "name": "demo" }` mostra os serviços a criar e atualizar.
+- **Ver o plano com prune:** `docker_stack_deploy { "name": "demo", "prune": true, "dry_run": true }` lista também os serviços a remover.
+- **Executar após confirmação:** `docker_stack_deploy { "name": "demo", "dry_run": false, "confirm": true }` aplica o YAML no Swarm.
+- **Testar a guarda de confirmação:** `docker_stack_deploy { "name": "demo", "dry_run": false }` recusa com código 2.
+- **Planejar na edição Server:** `docker_stack_deploy { "edition": "server", "name": "demo", "dry_run": true }` monta o plano na Server.
+
+### Tool `docker_stack_remove`
+
+**Finalidade.** Remove uma stack do Swarm e, opcionalmente, apaga o arquivo salvo e o histórico de versões, com plano por padrão e confirmação obrigatória para executar.
+
+**Entrada.**
+
+- `name`: string; obrigatório: sim; padrão: nenhum. Nome da stack do Swarm.
+- `delete_file`: boolean; obrigatório: não; padrão: `false`. Quando `true`, apaga também a pasta da stack e `versions/` (`--delete-file`).
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano (serviços, redes, configs, segredos e avisos); `false` remove.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.name`, `data.deleteFile`, `data.origin`, `data.services`, `data.networks`, `data.configs`, `data.secrets`, `data.warnings` e `data.steps` no plano, ou `data.log` na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, roda `docker stack rm <nome>`, apaga a pasta da stack se `delete_file: true` e grava o registro em `~/.setupvibe/logs/`. Exige CLI `docker` 25 ou superior.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Stack inexistente ou CLI `docker` ausente devolve `6`. Acesso desligado devolve `7`; fora de um manager ou erro do CLI devolve `5`. Na stack `portainer`, o plano inclui o aviso de que ela é gerida pelo item `portainer`.
+
+**Exemplos.**
+
+- **Ver o plano de remoção:** `docker_stack_remove { "name": "demo" }` mostra serviços, redes, configs e segredos que seriam removidos.
+- **Remover mantendo o arquivo:** `docker_stack_remove { "name": "demo", "dry_run": false, "confirm": true }` remove do Swarm e mantém `stack.yml`.
+- **Remover e apagar o arquivo:** `docker_stack_remove { "name": "demo", "delete_file": true, "dry_run": false, "confirm": true }` remove do Swarm e apaga a pasta da stack.
+- **Testar a guarda de confirmação:** `docker_stack_remove { "name": "demo", "dry_run": false }` recusa com código 2.
+- **Planejar na edição Remote:** `docker_stack_remove { "edition": "remote", "name": "demo", "dry_run": true }` monta o plano na Remote.
 
 ### Resource `setupvibe://inventory`
 

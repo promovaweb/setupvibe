@@ -154,6 +154,12 @@ O `doctor` lista cada container que publica uma porta em todas as interfaces e m
 comando para prender a porta ao localhost. Para abrir só uma porta, publique com
 `-p 127.0.0.1:PORTA:PORTA` e alcance pelo túnel ou pelo Tailscale.
 
+Para acompanhar e operar stacks do Swarm no dia a dia, use `setupvibe server docker stacks`
+e `setupvibe server docker stack show|export|save|deploy|remove` (também disponíveis na
+coleção **Stacks** da TUI e da web e no MCP). Os arquivos ficam em
+`~/.setupvibe/stacks/<nome>/stack.yml` (com até 10 versões anteriores em `versions/`,
+permissões `0700`/`0600`); a stack `portainer` usa `~/.setupvibe/portainer/stack.yml`.
+
 ## Acesso remoto
 
 Três itens resolvem o acesso de trabalho: `openssh-server`, `tailscale` e

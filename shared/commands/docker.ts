@@ -29,7 +29,7 @@
  * item not found, 7 access off or socket not readable, 2 removal without
  * confirmation, 130 confirmation declined.
  */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import type { Database } from "bun:sqlite";
 import { AppError, error } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
@@ -44,6 +44,7 @@ import { accountExists, getPermissions, hasAuthTables } from "../service/auth/st
 import { DEFAULT_DOCKER_SOCKET, DockerClient } from "../service/sources/docker.ts";
 import { dockerContainers, dockerImages, dockerInfo, dockerNetworks, dockerServices, dockerVolumes, type DockerReadRuntime } from "../service/api/routes/docker.ts";
 import { DEFAULT_LOG_TAIL, DockerLogsError, MAX_LOG_TAIL, openDockerLogStream, readDockerLogs, type LogLine, type LogTargetKind } from "../docker/logs.ts";
+import { deployStack, DockerStackError, exportStackYaml, getStackDetail, listStacks, planStackDeploy, planStackRemove, removeStack, saveStackFile, type DeployPlan, type RemovePlan } from "../docker/stacks.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
 
 /** Editions with the Docker commands and module: the same four as the service. */
@@ -104,6 +105,13 @@ function asAppError(e: unknown): unknown {
     if (e.code === "not_found") return error.notFound(e.message);
     if (e.code === "invalid_since") return error.usage(e.message);
     return error.network(e.message, { code: e.code });
+  }
+  if (e instanceof DockerStackError) {
+    if (e.code === "not_found") return error.notFound(e.message, { code: e.code });
+    if (e.code === "invalid_name" || e.code === "yaml_too_large" || e.code === "invalid_yaml" || e.code === "no_file") {
+      return error.usage(e.message, { code: e.code, ...(e.details ?? {}) });
+    }
+    return error.network(e.message, { code: e.code, ...(e.details ?? {}) });
   }
   const code = (e as { code?: string })?.code;
   if (code === "docker_disabled") return error.permission(DOCKER_OFF_MESSAGE);
@@ -519,6 +527,240 @@ async function runLogs(ctx: Context): Promise<Result> {
   }
 }
 
+function formatDeployPlanText(plan: DeployPlan): string {
+  const lines: string[] = [];
+  for (const w of plan.warnings) lines.push(`! ${w}`);
+  for (const s of plan.create) lines.push(`+ Create service ${s}`);
+  for (const s of plan.update) lines.push(`~ Update service ${s}`);
+  for (const s of plan.remove) lines.push(`- Remove service ${s} (--prune)`);
+  if (!plan.create.length && !plan.update.length && !plan.remove.length) {
+    lines.push(`• Deploy stack ${plan.name} from ${plan.file}`);
+  }
+  return lines.join("\n");
+}
+
+function formatRemovePlanText(plan: RemovePlan): string {
+  const lines: string[] = [];
+  for (const w of plan.warnings) lines.push(`! ${w}`);
+  for (const s of plan.services) lines.push(`- Remove service ${s}`);
+  for (const n of plan.networks) lines.push(`- Remove network ${n}`);
+  for (const c of plan.configs) lines.push(`- Remove config ${c}`);
+  for (const s of plan.secrets) lines.push(`- Remove secret ${s}`);
+  if (plan.deleteFile) lines.push(`- Delete saved stack directory for ${plan.name}`);
+  if (!lines.length) lines.push(`• Remove stack ${plan.name}`);
+  return lines.join("\n");
+}
+
+async function confirmStackAction(ctx: Context, prompt: string, what: string): Promise<Result | undefined> {
+  if (ctx.options["dry-run"] || ctx.options.yes) return undefined;
+  if (!ctx.interactive) return { code: ExitCode.USAGE, data: {}, text: `✗ ${what} needs confirmation. Pass --yes in non-interactive runs.` };
+  return (await confirm(prompt)) ? undefined : { code: ExitCode.INTERRUPTED, data: {}, text: "Cancelled." };
+}
+
+async function runStacksList(): Promise<Result> {
+  requireAccess();
+  const client = new DockerClient(dockerSocketPath());
+  try {
+    const stacks = await listStacks(client);
+    const rows = stacks.map((s) => [s.name, s.status, String(s.services), `${s.runningReplicas}/${s.desiredReplicas}`, s.origin, text(s.updatedAt)]);
+    return {
+      data: { stacks },
+      text: table(["NAME", "STATUS", "SERVICES", "REPLICAS", "ORIGIN", "UPDATED"], rows),
+    };
+  } catch (e) {
+    throw e instanceof AppError ? e : asAppError(e);
+  }
+}
+
+async function runStackShow(ctx: Context): Promise<Result> {
+  const name = ctx.args[0];
+  if (!name) throw error.usage("Give the stack name.");
+  requireAccess();
+  const client = new DockerClient(dockerSocketPath());
+  try {
+    const detail = await getStackDetail(client, name);
+    if (ctx.options.yaml) {
+      if (!detail.file) throw error.notFound(`Stack "${name}" has no saved YAML file.`);
+      return { data: detail, text: detail.file.yaml };
+    }
+    const parts = [
+      `Stack    ${detail.name} (${detail.status}, origin: ${detail.origin})`,
+      `Services ${detail.services.length}`,
+      detail.services.length
+        ? table(["ID", "NAME", "MODE", "REPLICAS", "IMAGE"], detail.services.map((s) => [s.id.slice(0, 12), s.name, s.mode, s.replicas, s.image]))
+        : "  (none)",
+      `Networks ${detail.networks.map((n) => n.name).join(", ") || "-"}`,
+      `Configs  ${detail.configs.map((c) => c.name).join(", ") || "-"}`,
+      `Secrets  ${detail.secrets.map((s) => s.name).join(", ") || "-"}`,
+      `File     ${detail.file ? `${detail.file.path} (${detail.file.size} bytes, ${detail.file.updatedAt})` : "none"}`,
+    ];
+    return { data: detail, text: parts.join("\n") };
+  } catch (e) {
+    throw e instanceof AppError ? e : asAppError(e);
+  }
+}
+
+async function runStackExport(ctx: Context): Promise<Result> {
+  const name = ctx.args[0];
+  if (!name) throw error.usage("Give the stack name.");
+  requireAccess();
+  const socket = dockerSocketPath();
+  const client = new DockerClient(socket);
+  try {
+    const exported = await exportStackYaml(client, name);
+    if (ctx.options.save) {
+      const refusal = await confirmStackAction(ctx, `Save reconstructed YAML for stack "${name}"?`, "Saving stack YAML");
+      if (refusal) return refusal;
+      const log = openRunLog("docker-stack-save", { json: ctx.json });
+      const started = Date.now();
+      log.event({ item: name, action: "stack save", status: "start" });
+      try {
+        const saved = await saveStackFile(name, exported.yaml, socket);
+        log.event({ item: name, action: "stack save", status: "ok", durationMs: Date.now() - started });
+        return {
+          data: { ...exported, saved: true, path: saved.path, version: saved.version, log: log.path },
+          text: `${exported.warnings.map((w) => `! ${w}`).join("\n")}\n✓ Saved ${saved.path}.`,
+        };
+      } catch (err) {
+        const appErr = err instanceof AppError ? err : asAppError(err);
+        log.event({ item: name, action: "stack save", status: "fail", durationMs: Date.now() - started, message: appErr instanceof Error ? appErr.message : String(appErr) });
+        throw appErr;
+      }
+    }
+    return { data: exported, text: exported.yaml };
+  } catch (e) {
+    throw e instanceof AppError ? e : asAppError(e);
+  }
+}
+
+async function runStackSave(ctx: Context): Promise<Result> {
+  const name = ctx.args[0];
+  if (!name) throw error.usage("Give the stack name.");
+  const fileArg = ctx.options.file;
+  if (typeof fileArg !== "string" || !fileArg.trim()) throw error.usage("Give the YAML source with --file <path|->.");
+  requireAccess();
+  const socket = dockerSocketPath();
+  let yaml: string;
+  if (fileArg === "-") {
+    yaml = await Bun.stdin.text();
+  } else {
+    if (!existsSync(fileArg)) throw error.notFound(`YAML file "${fileArg}" not found.`);
+    yaml = readFileSync(fileArg, "utf8");
+  }
+  const dryRun = ctx.options["dry-run"] === true;
+  if (dryRun) {
+    try {
+      const result = await saveStackFile(name, yaml, socket, { dryRun: true });
+      return { data: result, text: `✓ YAML for stack ${name} is valid (${result.size} bytes).` };
+    } catch (e) {
+      throw e instanceof AppError ? e : asAppError(e);
+    }
+  }
+  const log = openRunLog("docker-stack-save", { json: ctx.json });
+  const started = Date.now();
+  log.event({ item: name, action: "stack save", status: "start" });
+  try {
+    const result = await saveStackFile(name, yaml, socket, { dryRun: false });
+    log.event({ item: name, action: "stack save", status: "ok", durationMs: Date.now() - started });
+    return {
+      data: { ...result, log: log.path },
+      text: `✓ Saved stack ${name} to ${result.path}${result.version ? ` (previous saved as ${result.version})` : ""}.`,
+    };
+  } catch (e) {
+    const appErr = e instanceof AppError ? e : asAppError(e);
+    log.event({ item: name, action: "stack save", status: "fail", durationMs: Date.now() - started, message: appErr instanceof Error ? appErr.message : String(appErr) });
+    throw appErr;
+  }
+}
+
+async function runStackDeploy(ctx: Context): Promise<Result> {
+  const name = ctx.args[0];
+  if (!name) throw error.usage("Give the stack name.");
+  requireAccess();
+  const socket = dockerSocketPath();
+  const client = new DockerClient(socket);
+  const prune = ctx.options.prune === true;
+  try {
+    const plan = await planStackDeploy(client, name, { prune });
+    const steps = [
+      ...plan.create.map((s) => ({ id: `create-${s}`, description: `Create service ${s}` })),
+      ...plan.update.map((s) => ({ id: `update-${s}`, description: `Update service ${s}` })),
+      ...plan.remove.map((s) => ({ id: `remove-${s}`, description: `Remove service ${s} (--prune)` })),
+    ];
+    if (ctx.options["dry-run"]) {
+      return {
+        data: { dryRun: true, kind: "stack", action: "deploy", name, plan, steps },
+        text: formatDeployPlanText(plan),
+      };
+    }
+    const refusal = await confirmStackAction(ctx, `Deploy stack "${name}"?`, "Stack deploy");
+    if (refusal) return refusal;
+
+    const log = openRunLog("docker-stack-deploy", { json: ctx.json });
+    const started = Date.now();
+    log.event({ item: name, action: "stack deploy", status: "start" });
+    try {
+      const deployed = await deployStack(client, name, socket, { prune });
+      log.event({ item: name, action: "stack deploy", status: "ok", durationMs: Date.now() - started });
+      return {
+        data: { kind: "stack", action: "deploy", name, plan: deployed.plan, output: deployed.output, log: log.path },
+        text: `✓ Deployed stack ${name}.`,
+      };
+    } catch (err) {
+      const appErr = err instanceof AppError ? err : asAppError(err);
+      log.event({ item: name, action: "stack deploy", status: "fail", durationMs: Date.now() - started, message: appErr instanceof Error ? appErr.message : String(appErr) });
+      throw appErr;
+    }
+  } catch (e) {
+    throw e instanceof AppError ? e : asAppError(e);
+  }
+}
+
+async function runStackRemove(ctx: Context): Promise<Result> {
+  const name = ctx.args[0];
+  if (!name) throw error.usage("Give the stack name.");
+  requireAccess();
+  const socket = dockerSocketPath();
+  const client = new DockerClient(socket);
+  const deleteFile = ctx.options["delete-file"] === true;
+  try {
+    const plan = await planStackRemove(client, name, { deleteFile });
+    const steps = [
+      ...plan.services.map((s) => ({ id: `remove-service-${s}`, description: `Remove service ${s}` })),
+      ...plan.networks.map((n) => ({ id: `remove-network-${n}`, description: `Remove network ${n}` })),
+      ...plan.configs.map((c) => ({ id: `remove-config-${c}`, description: `Remove config ${c}` })),
+      ...plan.secrets.map((s) => ({ id: `remove-secret-${s}`, description: `Remove secret ${s}` })),
+      ...(deleteFile ? [{ id: `delete-file-${name}`, description: `Delete saved stack directory for ${name}` }] : []),
+    ];
+    if (ctx.options["dry-run"]) {
+      return {
+        data: { dryRun: true, kind: "stack", action: "remove", name, plan, steps },
+        text: formatRemovePlanText(plan),
+      };
+    }
+    const refusal = await confirmRemoval(ctx, `stack ${name}${deleteFile ? " and its saved files" : ""}`);
+    if (refusal) return refusal;
+
+    const log = openRunLog("docker-stack-remove", { json: ctx.json });
+    const started = Date.now();
+    log.event({ item: name, action: "stack remove", status: "start" });
+    try {
+      const removed = await removeStack(client, name, socket, { deleteFile });
+      log.event({ item: name, action: "stack remove", status: "ok", durationMs: Date.now() - started });
+      return {
+        data: { kind: "stack", action: "remove", name, plan: removed.plan, output: removed.output, fileDeleted: removed.fileDeleted, log: log.path },
+        text: `✓ Removed stack ${name}${removed.fileDeleted ? " and its saved files" : ""}.`,
+      };
+    } catch (err) {
+      const appErr = err instanceof AppError ? err : asAppError(err);
+      log.event({ item: name, action: "stack remove", status: "fail", durationMs: Date.now() - started, message: appErr instanceof Error ? appErr.message : String(appErr) });
+      throw appErr;
+    }
+  } catch (e) {
+    throw e instanceof AppError ? e : asAppError(e);
+  }
+}
+
 function actionCommand(kind: Kind, verb: Verb, description: string): Command {
   const argument = kind === "volume" ? "name" : kind === "image" ? "image" : kind;
   return {
@@ -559,6 +801,78 @@ export const dockerCommand: Command = {
     readCommand("networks", "Networks with driver, scope and attached containers."),
     readCommand("volumes", "Volumes with driver, mount point and the size of the last measurement."),
     readCommand("images", "Images with tags, size, creation and the containers that use them."),
+    {
+      name: "stacks",
+      description: "Swarm stacks with service count, replicas, file origin and last update.",
+      exitCodes: READ_CODES,
+      examples: [`${manifest.bin} docker stacks`, `${manifest.bin} docker stacks --json`],
+      run: () => runStacksList(),
+    },
+    {
+      name: "stack",
+      description: "Inspect, export, save, deploy or remove a Docker Swarm stack.",
+      subcommands: [
+        {
+          name: "show",
+          description: "Show services, networks, configs, secrets and saved YAML of a stack.",
+          arguments: [{ name: "name", description: "Stack name.", required: true }],
+          options: [{ name: "--yaml", description: "Print only the saved YAML file." }],
+          exitCodes: READ_CODES,
+          examples: [`${manifest.bin} docker stack show app`, `${manifest.bin} docker stack show app --yaml`],
+          run: (ctx) => runStackShow(ctx),
+        },
+        {
+          name: "export",
+          description: "Reconstruct Compose YAML from the running services of a stack.",
+          arguments: [{ name: "name", description: "Stack name.", required: true }],
+          options: [
+            { name: "--save", description: "Validate and save the reconstructed YAML as the stack file." },
+            YES_OPTION,
+          ],
+          exitCodes: ACTION_CODES,
+          examples: [`${manifest.bin} docker stack export redis`, `${manifest.bin} docker stack export redis --save --yes`],
+          run: (ctx) => runStackExport(ctx),
+        },
+        {
+          name: "save",
+          description: "Validate and save a stack YAML file with version retention.",
+          arguments: [{ name: "name", description: "Stack name.", required: true }],
+          options: [
+            { name: "--file", aliases: ["-f"], description: "Path to the YAML file, or - to read from stdin.", argument: { name: "path" } },
+            DRY_RUN_OPTION,
+          ],
+          exitCodes: ACTION_CODES,
+          examples: [`${manifest.bin} docker stack save app --file ./stack.yml --dry-run`, `${manifest.bin} docker stack save app --file ./stack.yml --json`],
+          run: (ctx) => runStackSave(ctx),
+        },
+        {
+          name: "deploy",
+          description: "Deploy a Swarm stack from its saved YAML file.",
+          arguments: [{ name: "name", description: "Stack name.", required: true }],
+          options: [
+            { name: "--prune", description: "Remove services no longer defined in the stack file." },
+            YES_OPTION,
+            DRY_RUN_OPTION,
+          ],
+          exitCodes: ACTION_CODES,
+          examples: [`${manifest.bin} docker stack deploy app --dry-run`, `${manifest.bin} docker stack deploy app --prune --yes --json`],
+          run: (ctx) => runStackDeploy(ctx),
+        },
+        {
+          name: "remove",
+          description: "Remove a Swarm stack and optionally delete its saved files.",
+          arguments: [{ name: "name", description: "Stack name.", required: true }],
+          options: [
+            { name: "--delete-file", description: "Also delete the saved stack directory and version history." },
+            YES_OPTION,
+            DRY_RUN_OPTION,
+          ],
+          exitCodes: ACTION_CODES,
+          examples: [`${manifest.bin} docker stack remove demo --dry-run`, `${manifest.bin} docker stack remove demo --yes --json`],
+          run: (ctx) => runStackRemove(ctx),
+        },
+      ],
+    },
     {
       name: "logs",
       description: "Read or follow logs of a container or Swarm service.",

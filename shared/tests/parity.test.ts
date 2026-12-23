@@ -66,8 +66,10 @@ describe("parity between the TUI and the web", () => {
       // The Docker module is new on both sides, on the four editions.
       const docker = rows.find((r) => r.tui === "docker");
       expect(docker?.web).toBe("/docker");
-      expect(docker?.actions.map((a) => a.command?.join(" "))).toEqual(expect.arrayContaining(["docker container stop", "docker container start", "docker container restart", "docker container remove", "docker service scale", "docker service restart", "docker service remove", "docker image remove", "docker volume remove", "docker network remove"]));
+      expect(docker?.actions.map((a) => a.command?.join(" "))).toEqual(expect.arrayContaining(["docker container stop", "docker container start", "docker container restart", "docker container remove", "docker service scale", "docker service restart", "docker service remove", "docker stack save", "docker stack deploy", "docker stack remove", "docker image remove", "docker volume remove", "docker network remove"]));
       expect(docker?.actions.some((a) => a.label === "logs" && a.route === "GET /api/v1/docker/logs")).toBe(true);
+      expect(docker?.actions.some((a) => a.label === "stacks" && a.route === "GET /api/v1/docker/stacks")).toBe(true);
+      expect(docker?.actions.some((a) => a.label === "export stack" && a.route === "GET /api/v1/docker/stacks/:name/export")).toBe(true);
       // The update key is new on both sides of the Inventory.
       expect(rows.find((r) => r.tui === "inventory")?.actions.some((a) => a.command?.join(" ") === "update")).toBe(true);
       expect(rows.some((r) => r.tui === "qemu")).toBe(edition === "omarchy");
@@ -93,6 +95,11 @@ describe("parity between the TUI and the web", () => {
     expect(allowed("server", ["docker", "service", "restart", "app_web"])).toBe(true);
     expect(allowed("server", ["docker", "service", "remove", "app_web", "--yes"])).toBe(true);
     expect(allowed("server", ["docker", "service", "remove", "app_web"])).toBe(false);
+    expect(allowed("server", ["docker", "stack", "save", "app", "--file", "-"])).toBe(true);
+    expect(allowed("server", ["docker", "stack", "deploy", "app", "--yes"])).toBe(true);
+    expect(allowed("server", ["docker", "stack", "deploy", "app"])).toBe(false);
+    expect(allowed("server", ["docker", "stack", "remove", "app", "--yes"])).toBe(true);
+    expect(allowed("server", ["docker", "stack", "remove", "app"])).toBe(false);
     expect(allowed("server", ["docker", "container"])).toBe(false);
     expect(allowed("linux", ["install", "node", "docker"])).toBe(true);
     expect(allowed("linux", ["update", "node"])).toBe(true);

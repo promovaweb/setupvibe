@@ -15,11 +15,14 @@
  * replicas of each service and the containers that use each image.
  */
 import { z } from "zod";
+import { lastEnvelope } from "../../../core/cli/envelope.ts";
 import { latestMeasurements } from "../../db.ts";
+import { readJson } from "../../router.ts";
 import { DockerUnavailable } from "../../sources/docker.ts";
 import { ApiError, apiError } from "../errors.ts";
 import type { ApiRoute, ApiRuntime } from "../runtime.ts";
 import { clampTail, DockerLogsError, MAX_LOG_TAIL, openDockerLogStream, readDockerLogs, type LogTargetKind } from "../../../docker/logs.ts";
+import { DockerStackError, exportStackYaml, getStackDetail, listStacks, validateStackName, validateStackYamlSize } from "../../../docker/stacks.ts";
 
 /** What the reads need from the runtime: the API passes its own, the docker commands a local one. */
 export type DockerReadRuntime = Pick<ApiRuntime, "db" | "docker" | "dockerEnabled">;
@@ -225,6 +228,61 @@ export async function dockerLogsSnapshot(runtime: DockerReadRuntime, query: Reco
   }
 }
 
+function asStackApiError(error: unknown): never {
+  if (error instanceof DockerStackError) {
+    if (error.code === "invalid_name" || error.code === "yaml_too_large" || error.code === "no_file") {
+      throw new ApiError(error.code, error.message, error.details, {}, 400);
+    }
+    if (error.code === "not_found") throw apiError("not_found", error.message);
+    if (error.code === "swarm_inactive") throw new ApiError("swarm_inactive", error.message, undefined, {}, 409);
+    if (error.code === "invalid_yaml") throw new ApiError("invalid_yaml", error.message, error.details, {}, 422);
+    throw new ApiError(error.code, error.message, error.details, {}, 502);
+  }
+  if (error instanceof DockerUnavailable || (error as { name?: string })?.name === "DockerUnavailable") {
+    const cause = /\b(ENOENT|EACCES)\b/.exec((error as Error).message)?.[1] ?? (/(No such file|not found|FailedToOpenSocket)/i.test((error as Error).message) ? "ENOENT" : "unavailable");
+    throw apiError("docker_unavailable", "Docker is not reachable through its socket.", { cause });
+  }
+  throw error;
+}
+
+/** Swarm stacks merged with saved stack files (spec 0088, FR-001). */
+export async function dockerStacks(runtime: DockerReadRuntime) {
+  if (!runtime.dockerEnabled()) throw apiError("docker_disabled", "Docker access is off; turn it on in the service settings.");
+  try {
+    return await listStacks(runtime.docker());
+  } catch (error) {
+    asStackApiError(error);
+  }
+}
+
+/** Full detail of one Swarm stack (spec 0088, FR-002). */
+export async function dockerStackDetail(runtime: DockerReadRuntime, name: string) {
+  if (!runtime.dockerEnabled()) throw apiError("docker_disabled", "Docker access is off; turn it on in the service settings.");
+  try {
+    return await getStackDetail(runtime.docker(), name);
+  } catch (error) {
+    asStackApiError(error);
+  }
+}
+
+/** Reconstructed Compose YAML of one Swarm stack (spec 0088, FR-005). */
+export async function dockerStackExport(runtime: DockerReadRuntime, name: string) {
+  if (!runtime.dockerEnabled()) throw apiError("docker_disabled", "Docker access is off; turn it on in the service settings.");
+  try {
+    return await exportStackYaml(runtime.docker(), name);
+  } catch (error) {
+    asStackApiError(error);
+  }
+}
+
+const stackFilePutBody = z.object({
+  yaml: z.string().describe("Compose YAML content (at most 512 KiB)."),
+  dryRun: z.boolean().optional().describe("When true, validate with docker stack config without saving."),
+});
+
+const stackErrors = [400, 403, 404, 409, 502, 503];
+const stackSaveErrors = [400, 403, 422, 502, 503];
+
 const list = z.array(z.record(z.string(), z.unknown()));
 const errors = [403, 503];
 const logErrors = [400, 403, 404, 409, 502, 503];
@@ -245,6 +303,77 @@ export const dockerRoutes: ApiRoute[] = [
   { method: "GET", path: "/api/v1/docker/networks", summary: "Networks with driver, scope and attached containers.", tag: "docker", data: list, errors, handler: ({ runtime }) => dockerNetworks(runtime) },
   { method: "GET", path: "/api/v1/docker/volumes", summary: "Volumes with the last measured size.", tag: "docker", data: list, errors, handler: ({ runtime }) => dockerVolumes(runtime) },
   { method: "GET", path: "/api/v1/docker/images", summary: "Images with tags and size.", tag: "docker", data: list, errors, handler: ({ runtime }) => dockerImages(runtime) },
+  {
+    method: "GET",
+    path: "/api/v1/docker/stacks",
+    summary: "Swarm stacks with service count, replicas, file origin and last update.",
+    tag: "docker",
+    data: list,
+    errors: [403, 409, 502, 503],
+    handler: ({ runtime }) => dockerStacks(runtime),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/docker/stacks/:name",
+    summary: "Detail of one Swarm stack with services, networks, configs, secrets and saved YAML.",
+    tag: "docker",
+    data: z.record(z.string(), z.unknown()),
+    errors: stackErrors,
+    handler: ({ runtime, params }) => dockerStackDetail(runtime, params.name ?? ""),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/docker/stacks/:name/export",
+    summary: "Reconstruct Compose YAML from running Swarm services of a stack.",
+    tag: "docker",
+    data: z.record(z.string(), z.unknown()),
+    errors: stackErrors,
+    handler: ({ runtime, params }) => dockerStackExport(runtime, params.name ?? ""),
+  },
+  {
+    method: "PUT",
+    path: "/api/v1/docker/stacks/:name/file",
+    summary: "Validate and save the YAML file of a Swarm stack through `docker stack save`.",
+    tag: "docker",
+    body: stackFilePutBody,
+    data: z.record(z.string(), z.unknown()),
+    errors: stackSaveErrors,
+    handler: async ({ ctx, runtime, params }) => {
+      if (!runtime.dockerEnabled()) throw apiError("docker_disabled", "Docker access is off; turn it on in the service settings.");
+      const name = params.name ?? "";
+      try {
+        validateStackName(name);
+      } catch (error) {
+        asStackApiError(error);
+      }
+      const raw = await readJson(ctx.request);
+      const parsed = stackFilePutBody.safeParse(raw);
+      if (!parsed.success) {
+        const field = String(parsed.error.issues[0]?.path[0] ?? "yaml");
+        throw apiError("usage", `Invalid request body: ${field}.`, { field });
+      }
+      const { yaml, dryRun } = parsed.data;
+      try {
+        validateStackYamlSize(yaml);
+      } catch (error) {
+        asStackApiError(error);
+      }
+      const argv = [runtime.edition, "docker", "stack", "save", name, "--file", "-", ...(dryRun ? ["--dry-run"] : []), "--json"];
+      const handle = runtime.executor(argv, () => {}, yaml);
+      const result = await handle.done;
+      const envelope = lastEnvelope(result.stdout);
+      if (result.exitCode === 0 && envelope?.ok) return envelope.data;
+      const errObj = (envelope?.error && typeof envelope.error === "object" ? envelope.error : undefined) as
+        | { message?: string; code?: string; details?: Record<string, unknown> }
+        | undefined;
+      const message = errObj?.message ?? (typeof envelope?.error === "string" ? envelope.error : `docker stack save failed with exit ${result.exitCode}.`);
+      const detailCode = typeof errObj?.details?.code === "string" ? errObj.details.code : errObj?.code;
+      if (detailCode === "invalid_yaml") throw new ApiError("invalid_yaml", message, errObj?.details, {}, 422);
+      if (detailCode === "invalid_name" || detailCode === "yaml_too_large") throw new ApiError(detailCode, message, errObj?.details, {}, 400);
+      if (detailCode === "docker_disabled" || result.exitCode === 7) throw apiError("docker_disabled", message);
+      throw new ApiError("cli_error", message, errObj?.details, {}, 502);
+    },
+  },
   {
     method: "GET",
     path: "/api/v1/docker/logs",
