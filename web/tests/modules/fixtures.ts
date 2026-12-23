@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackDetail, DockerStackExport, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -312,9 +312,76 @@ export function docker() {
     ],
     services: [{ id: "svc1", name: "api", mode: "replicated", replicas: 3, image: "api:2" }],
     stacks: [
-      { name: "n8n-v3", services: 4, runningReplicas: 4, desiredReplicas: 4, origin: "none" as const, status: "running" as const, updatedAt: null },
-      { name: "redis", services: 1, runningReplicas: 1, desiredReplicas: 1, origin: "none" as const, status: "running" as const, updatedAt: null },
-      { name: "portainer", services: 2, runningReplicas: 2, desiredReplicas: 2, origin: "portainer" as const, status: "running" as const, updatedAt: "2026-12-20T14:30:00.000Z" },
+      {
+        name: "n8n-v3",
+        services: 4,
+        runningReplicas: 4,
+        desiredReplicas: 4,
+        origin: "adopted" as const,
+        status: "running" as const,
+        updatedAt: "2026-12-23T10:15:00.000Z",
+        source: {
+          path: "/home/luizeof/stacks-internos/n8n-v3/n8n.yaml",
+          sha256: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2",
+          origin: "adopted" as const,
+          missing: false,
+          adoptedAt: "2026-12-22T14:00:00.000Z",
+          updatedAt: "2026-12-23T10:15:00.000Z",
+          deployedAt: "2026-12-22T14:05:00.000Z",
+          deployedSha256: "0000000000000000000000000000000000000000000000000000000000000000",
+          drift: true,
+        },
+      },
+      {
+        name: "postgres",
+        services: 1,
+        runningReplicas: 1,
+        desiredReplicas: 1,
+        origin: "adopted" as const,
+        status: "running" as const,
+        updatedAt: "2026-12-22T12:00:00.000Z",
+        source: {
+          path: "/home/luizeof/stacks-internos/postgres/postgres.yaml",
+          sha256: "b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3",
+          origin: "adopted" as const,
+          missing: false,
+          adoptedAt: "2026-12-22T12:00:00.000Z",
+          updatedAt: "2026-12-22T12:00:00.000Z",
+          deployedAt: "2026-12-22T12:00:00.000Z",
+          deployedSha256: "b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3",
+          drift: false,
+        },
+      },
+      {
+        name: "redis",
+        services: 1,
+        runningReplicas: 1,
+        desiredReplicas: 1,
+        origin: "none" as const,
+        status: "running" as const,
+        updatedAt: null,
+        source: null,
+      },
+      {
+        name: "portainer",
+        services: 2,
+        runningReplicas: 2,
+        desiredReplicas: 2,
+        origin: "portainer" as const,
+        status: "running" as const,
+        updatedAt: "2026-12-20T14:30:00.000Z",
+        source: {
+          path: "~/.setupvibe/portainer/stack.yml",
+          sha256: "abc123def456abc123def456abc123def456abc123def456abc123def456abc1",
+          origin: "portainer" as const,
+          missing: false,
+          adoptedAt: "2026-12-20T14:30:00.000Z",
+          updatedAt: "2026-12-20T14:30:00.000Z",
+          deployedAt: "2026-12-20T14:30:00.000Z",
+          deployedSha256: "abc123def456abc123def456abc123def456abc123def456abc123def456abc1",
+          drift: false,
+        },
+      },
     ],
     networks: [{ id: "net1", name: "bridge", driver: "bridge", scope: "local", containers: 2 }],
     volumes: [{ name: "pgdata", driver: "local", mountpoint: "/var/lib/docker/volumes/pgdata/_data", size_bytes: 190_000_000, size_measured_at: "2026-12-06T11:55:00.000Z" }],
@@ -322,30 +389,81 @@ export function docker() {
   };
 }
 
-/** Sample Swarm stack details (spec 0088): n8n-v3 (no file), redis (no file) and portainer (saved file). */
+/** Sample Swarm stack details (spec 0088 + 0089): n8n-v3 (adopted + drift), postgres (adopted), redis (no source), portainer. */
 export function stackDetails(): Record<string, DockerStackDetail> {
   return {
     "n8n-v3": {
       name: "n8n-v3",
       status: "running",
-      origin: "none",
+      origin: "adopted",
+      source: {
+        path: "/home/luizeof/stacks-internos/n8n-v3/n8n.yaml",
+        sha256: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2",
+        origin: "adopted",
+        missing: false,
+        adoptedAt: "2026-12-22T14:00:00.000Z",
+        updatedAt: "2026-12-23T10:15:00.000Z",
+        deployedAt: "2026-12-22T14:05:00.000Z",
+        deployedSha256: "0000000000000000000000000000000000000000000000000000000000000000",
+        drift: true,
+      },
       services: [
         { id: "svc_n8n_editor", name: "n8n-v3_editor", mode: "replicated", runningReplicas: 1, desiredReplicas: 1, replicas: "1/1", image: "n8nio/n8n:1.80.0", ports: [{ published: 5678, target: 5678, protocol: "tcp", mode: "ingress" }] },
         { id: "svc_n8n_worker", name: "n8n-v3_worker", mode: "replicated", runningReplicas: 2, desiredReplicas: 2, replicas: "2/2", image: "n8nio/n8n:1.80.0", ports: [] },
       ],
-      networks: [{ id: "net_n8n", name: "n8n-v3_internal", driver: "overlay", scope: "swarm" }],
+      networks: [{ id: "net_n8n", name: "network_swarm_public", driver: "overlay", scope: "swarm" }],
       configs: [{ id: "cfg_n8n", name: "n8n-v3_config" }],
       secrets: [{ id: "sec_n8n", name: "n8n-v3_encryption_key" }],
-      file: null,
+      file: {
+        origin: "adopted",
+        path: "/home/luizeof/stacks-internos/n8n-v3/n8n.yaml",
+        yaml: `services:\n  editor:\n    image: n8nio/n8n:1.81.0\n    environment:\n      N8N_ENCRYPTION_KEY: troque-esta-chave\n    deploy:\n      replicas: 1\n  worker:\n    image: n8nio/n8n:1.80.0\n    deploy:\n      replicas: 2\n`,
+        size: 196,
+        sha256: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2",
+        updatedAt: "2026-12-23T10:15:00.000Z",
+        versions: [],
+      },
+    },
+    postgres: {
+      name: "postgres",
+      status: "running",
+      origin: "adopted",
+      source: {
+        path: "/home/luizeof/stacks-internos/postgres/postgres.yaml",
+        sha256: "b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3",
+        origin: "adopted",
+        missing: false,
+        adoptedAt: "2026-12-22T12:00:00.000Z",
+        updatedAt: "2026-12-22T12:00:00.000Z",
+        deployedAt: "2026-12-22T12:00:00.000Z",
+        deployedSha256: "b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3",
+        drift: false,
+      },
+      services: [
+        { id: "svc_pg_main", name: "postgres_postgres", mode: "replicated", runningReplicas: 1, desiredReplicas: 1, replicas: "1/1", image: "postgres:17-alpine", ports: [{ published: 5432, target: 5432, protocol: "tcp", mode: "ingress" }] },
+      ],
+      networks: [{ id: "net_pg", name: "network_swarm_public", driver: "overlay", scope: "swarm" }],
+      configs: [],
+      secrets: [],
+      file: {
+        origin: "adopted",
+        path: "/home/luizeof/stacks-internos/postgres/postgres.yaml",
+        yaml: `services:\n  postgres:\n    image: postgres:17-alpine\n    environment:\n      POSTGRES_PASSWORD: troque-esta-chave\n`,
+        size: 112,
+        sha256: "b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3",
+        updatedAt: "2026-12-22T12:00:00.000Z",
+        versions: [],
+      },
     },
     redis: {
       name: "redis",
       status: "running",
       origin: "none",
+      source: null,
       services: [
-        { id: "svc_redis_main", name: "redis_cache", mode: "replicated", runningReplicas: 1, desiredReplicas: 1, replicas: "1/1", image: "redis:7-alpine", ports: [{ published: 6379, target: 6379, protocol: "tcp", mode: "ingress" }] },
+        { id: "svc_redis_main", name: "redis_redis", mode: "replicated", runningReplicas: 1, desiredReplicas: 1, replicas: "1/1", image: "redis:7-alpine", ports: [{ published: 6379, target: 6379, protocol: "tcp", mode: "ingress" }] },
       ],
-      networks: [{ id: "net_redis", name: "redis_default", driver: "overlay", scope: "swarm" }],
+      networks: [{ id: "net_redis", name: "network_swarm_public", driver: "overlay", scope: "swarm" }],
       configs: [],
       secrets: [],
       file: null,
@@ -354,6 +472,17 @@ export function stackDetails(): Record<string, DockerStackDetail> {
       name: "portainer",
       status: "running",
       origin: "portainer",
+      source: {
+        path: "~/.setupvibe/portainer/stack.yml",
+        sha256: "abc123def456abc123def456abc123def456abc123def456abc123def456abc1",
+        origin: "portainer",
+        missing: false,
+        adoptedAt: "2026-12-20T14:30:00.000Z",
+        updatedAt: "2026-12-20T14:30:00.000Z",
+        deployedAt: "2026-12-20T14:30:00.000Z",
+        deployedSha256: "abc123def456abc123def456abc123def456abc123def456abc123def456abc1",
+        drift: false,
+      },
       services: [
         { id: "svc_portainer_web", name: "portainer_portainer", mode: "replicated", runningReplicas: 1, desiredReplicas: 1, replicas: "1/1", image: "portainer/portainer-ce:2.24.0", ports: [{ published: 9443, target: 9443, protocol: "tcp", mode: "ingress" }] },
         { id: "svc_portainer_agent", name: "portainer_agent", mode: "global", runningReplicas: 1, desiredReplicas: 1, replicas: "1/1", image: "portainer/agent:2.24.0", ports: [] },
@@ -366,7 +495,7 @@ export function stackDetails(): Record<string, DockerStackDetail> {
         path: "~/.setupvibe/portainer/stack.yml",
         yaml: `services:\n  portainer:\n    image: portainer/portainer-ce:2.24.0\n    ports:\n      - target: 9443\n        published: 9443\n        protocol: tcp\n`,
         size: 138,
-        sha256: "abc123",
+        sha256: "abc123def456abc123def456abc123def456abc123def456abc123def456abc1",
         updatedAt: "2026-12-20T14:30:00.000Z",
         versions: [],
       },
@@ -374,19 +503,162 @@ export function stackDetails(): Record<string, DockerStackDetail> {
   };
 }
 
-export function stackExports(): Record<string, DockerStackExport> {
+/** Sample candidate discovery result (spec 0089). */
+export function stackCandidates(): DockerStackCandidatesResult {
   return {
-    redis: {
-      name: "redis",
-      yaml: `services:\n  cache:\n    image: redis:7-alpine\n    deploy:\n      replicas: 1\n`,
-      warnings: ["This YAML was reconstructed from running Swarm services and must be reviewed before saving or deploying."],
-      reconstructed: true,
-    },
+    partial: false,
+    scannedFiles: 14,
+    searchPaths: ["~/stacks*", "~/stacks-internos", "/opt/stacks", "/srv", "~"],
+    stacks: [
+      {
+        name: "n8n-v3",
+        managed: true,
+        sourcePath: "/home/luizeof/stacks-internos/n8n-v3/n8n.yaml",
+        candidates: [
+          {
+            path: "/home/luizeof/stacks-internos/n8n-v3/n8n.yaml",
+            score: 410,
+            common: ["editor", "worker"],
+            missing: [],
+            onlyInFile: ["webhooks"],
+            imageMatches: 2,
+            imageDiffs: [],
+          },
+        ],
+      },
+      {
+        name: "postgres",
+        managed: true,
+        sourcePath: "/home/luizeof/stacks-internos/postgres/postgres.yaml",
+        candidates: [
+          {
+            path: "/home/luizeof/stacks-internos/postgres/postgres.yaml",
+            score: 175,
+            common: ["postgres"],
+            missing: [],
+            onlyInFile: [],
+            imageMatches: 1,
+            imageDiffs: [],
+          },
+        ],
+      },
+      {
+        name: "redis",
+        managed: false,
+        sourcePath: null,
+        candidates: [
+          {
+            path: "/home/luizeof/stacks-internos/redis/redis.yaml",
+            score: 175,
+            common: ["redis"],
+            missing: [],
+            onlyInFile: [],
+            imageMatches: 1,
+            imageDiffs: [],
+          },
+          {
+            path: "/srv/backup/redis.yaml",
+            score: 100,
+            common: ["redis"],
+            missing: [],
+            onlyInFile: [],
+            imageMatches: 0,
+            imageDiffs: [{ service: "redis", fileImage: "redis:6", swarmImage: "redis:7-alpine" }],
+          },
+        ],
+      },
+      {
+        name: "portainer",
+        managed: true,
+        sourcePath: "~/.setupvibe/portainer/stack.yml",
+        candidates: [],
+      },
+    ],
+  };
+}
+
+/** Sample visual topology graphs (spec 0089): n8n-v3 (with diffs), postgres (aligned), redis (no source). */
+export function stackGraphs(): Record<string, DockerStackGraph> {
+  const details = stackDetails();
+  return {
     "n8n-v3": {
-      name: "n8n-v3",
-      yaml: `services:\n  editor:\n    image: n8nio/n8n:1.80.0\n    deploy:\n      replicas: 1\n`,
-      warnings: ["This YAML was reconstructed from running Swarm services and must be reviewed before saving or deploying."],
-      reconstructed: true,
+      stack: "n8n-v3",
+      source: details["n8n-v3"]!.source ?? null,
+      nodes: [
+        {
+          id: "service:editor",
+          kind: "service",
+          label: "editor",
+          image: "n8nio/n8n:1.80.0",
+          mode: "replicated",
+          replicas: { running: 1, desired: 1 },
+          state: "running",
+          status: "diferente",
+          diff: { fileImage: "n8nio/n8n:1.81.0", swarmImage: "n8nio/n8n:1.80.0" },
+        },
+        {
+          id: "service:worker",
+          kind: "service",
+          label: "worker",
+          image: "n8nio/n8n:1.80.0",
+          mode: "replicated",
+          replicas: { running: 2, desired: 2 },
+          state: "running",
+          status: "ok",
+        },
+        {
+          id: "service:webhooks",
+          kind: "service",
+          label: "webhooks",
+          image: "n8nio/n8n:1.81.0",
+          mode: "replicated",
+          replicas: { running: 0, desired: 1 },
+          state: "stopped",
+          status: "so-no-arquivo",
+        },
+        { id: "port:5678:5678/tcp", kind: "port", label: "5678:5678/tcp" },
+        { id: "network:network_swarm_public", kind: "network", label: "network_swarm_public", external: true },
+        { id: "volume:n8n_data", kind: "volume", label: "n8n_data", external: false },
+        { id: "secret:n8n-v3_encryption_key", kind: "secret", label: "n8n-v3_encryption_key", external: true },
+        { id: "config:n8n-v3_config", kind: "config", label: "n8n-v3_config", external: false },
+      ],
+      edges: [
+        { from: "service:editor", to: "port:5678:5678/tcp", kind: "port" },
+        { from: "service:editor", to: "network:network_swarm_public", kind: "network" },
+        { from: "service:worker", to: "network:network_swarm_public", kind: "network" },
+        { from: "service:editor", to: "volume:n8n_data", kind: "volume", target: "/home/node/.n8n" },
+        { from: "service:editor", to: "secret:n8n-v3_encryption_key", kind: "secret" },
+        { from: "service:worker", to: "config:n8n-v3_config", kind: "config" },
+      ],
+      diff: [
+        { service: "editor", status: "diferente", fileImage: "n8nio/n8n:1.81.0", swarmImage: "n8nio/n8n:1.80.0" },
+        { service: "webhooks", status: "so-no-arquivo", fileImage: "n8nio/n8n:1.81.0", fileReplicas: 1 },
+      ],
+    },
+    redis: {
+      stack: "redis",
+      source: null,
+      nodes: [
+        {
+          id: "service:redis",
+          kind: "service",
+          label: "redis",
+          image: "redis:7-alpine",
+          mode: "replicated",
+          replicas: { running: 1, desired: 1 },
+          state: "running",
+          status: "ok",
+        },
+        { id: "port:6379:6379/tcp", kind: "port", label: "6379:6379/tcp" },
+        { id: "network:network_swarm_public", kind: "network", label: "network_swarm_public", external: true },
+        { id: "volume:redis_data", kind: "volume", label: "redis_data", external: true },
+      ],
+      edges: [
+        { from: "service:redis", to: "port:6379:6379/tcp", kind: "port" },
+        { from: "service:redis", to: "network:network_swarm_public", kind: "network" },
+        { from: "service:redis", to: "volume:redis_data", kind: "volume", target: "/data" },
+      ],
+      diff: [],
     },
   };
 }

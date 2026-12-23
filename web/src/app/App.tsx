@@ -22,6 +22,8 @@ import { AboutPage } from "../modules/about/AboutPage.tsx";
 import { DockerPage } from "../modules/docker/DockerPage.tsx";
 import { DockerLogsPage } from "../modules/docker/LogsPage.tsx";
 import { StackEditorPage } from "../modules/docker/StackEditorPage.tsx";
+import { StackMapPage } from "../modules/docker/StackMapPage.tsx";
+import { StackSourcesPage } from "../modules/docker/StackSourcesPage.tsx";
 import { StacksPage } from "../modules/docker/StacksPage.tsx";
 import { DoctorPage } from "../modules/doctor/DoctorPage.tsx";
 import { InventoryPage } from "../modules/inventory/InventoryPage.tsx";
@@ -57,7 +59,9 @@ const MODULE_ROUTES = [
   ["/about", ofEdition("about", AboutPage)],
   ["/qemu", ofEdition("qemu", QemuPage)],
   ["/docker/logs/:kind/:ref", ofEdition("docker", DockerLogsPage)],
+  ["/docker/stacks/fontes", ofEdition("docker", StackSourcesPage)],
   ["/docker/stacks/new", ofEdition("docker", StackEditorPage)],
+  ["/docker/stacks/:name/mapa", ofEdition("docker", StackMapPage)],
   ["/docker/stacks/:name/edit", ofEdition("docker", StackEditorPage)],
   ["/docker/stacks/:name", ofEdition("docker", StacksPage)],
   ["/docker/:view?", ofEdition("docker", DockerPage)],

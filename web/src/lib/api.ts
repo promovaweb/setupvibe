@@ -21,9 +21,11 @@ import type {
   DockerNetwork,
   DockerService,
   DockerStack,
+  DockerStackCandidatesResult,
   DockerStackDetail,
-  DockerStackExport,
+  DockerStackGraph,
   DockerStackSaveResult,
+  DockerStackSourceFile,
   DockerVolume,
   DoctorData,
   InventoryData,
@@ -200,9 +202,12 @@ export const api = {
   dockerVolumes: () => request<DockerVolume[]>("GET", "/docker/volumes"),
   dockerImages: () => request<DockerImage[]>("GET", "/docker/images"),
   dockerStacks: () => request<DockerStack[]>("GET", "/docker/stacks"),
+  dockerStackCandidates: (name?: string) =>
+    request<DockerStackCandidatesResult>("GET", name ? `/docker/stacks/candidates?${query({ name })}` : "/docker/stacks/candidates"),
   dockerStack: (name: string) => request<DockerStackDetail>("GET", `/docker/stacks/${encodeURIComponent(name)}`),
-  dockerStackExport: (name: string) => request<DockerStackExport>("GET", `/docker/stacks/${encodeURIComponent(name)}/export`),
-  dockerStackSaveFile: (name: string, body: { yaml: string; dryRun?: boolean }) =>
+  dockerStackGraph: (name: string) => request<DockerStackGraph>("GET", `/docker/stacks/${encodeURIComponent(name)}/graph`),
+  dockerStackSource: (name: string) => request<DockerStackSourceFile>("GET", `/docker/stacks/${encodeURIComponent(name)}/source`),
+  dockerStackSaveFile: (name: string, body: { yaml: string; baseSha256?: string; dryRun?: boolean }) =>
     request<DockerStackSaveResult>("PUT", `/docker/stacks/${encodeURIComponent(name)}/file`, { body }),
 
   /* Operations: the plan of a command and the run of a confirmed plan. */

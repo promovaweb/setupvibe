@@ -59,6 +59,7 @@ A key outside the schema is accepted as text.
 | `service.host` | string | `0.0.0.0` | IP address or host name | address of `service run`; `127.0.0.1` keeps the service local, with no TLS of its own. Used only by the Remote, Omarchy, Linux and Server editions. |
 | `service.port` | number | `7373` | 1 to 65535 | TCP port of `service run`; a value outside the range exits with `CONFIG` (3). Used only by the Remote, Omarchy, Linux and Server editions. |
 | `service.directories` | string | `""` (empty) | absolute paths separated by commas | folders whose size the service measures every 10 minutes; a relative path exits with `CONFIG` (3). Used only by the Remote, Omarchy, Linux and Server editions. |
+| `docker.stackSearchPaths` | string | `~/stacks*,~/stacks-internos,/opt/stacks,/srv,~` | absolute or `~` paths separated by commas | directories or `~/` patterns scanned (up to depth 3) by `docker stack candidates`; a relative path exits with `CONFIG` (3). Used only by the Remote, Omarchy, Linux and Server editions. |
 | `telemetry.enabled` | boolean | `false` | `true`, `false` | reserved; the binary sends nothing |
 
 For booleans, `config set` accepts `true`/`false`, `yes`/`no`, `1`/`0` and `on`/`off`. For enums, only a listed value. Any other text exits with `CONFIG` (3).

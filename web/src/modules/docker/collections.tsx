@@ -230,7 +230,7 @@ const stacks: Collection<DockerStack> = {
   kind: "stack",
   id: (row) => row.name,
   name: (row) => row.name,
-  verbs: () => ["open", "edit", "deploy", "remove"],
+  verbs: (row) => (row.origin === "none" || row.source?.missing ? ["open", "remove"] : ["open", "edit", "deploy", "remove"]),
   columns: (t, language) => [
     { id: "id", header: "ID", accessorKey: "name", grow: true, cell: (cell) => name(cell.row.original.name) },
     {

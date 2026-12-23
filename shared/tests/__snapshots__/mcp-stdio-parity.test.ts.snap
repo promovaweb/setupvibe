@@ -227,19 +227,31 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "docker_network_remove",
     },
     {
-      "description": "Swarm stacks with service count, running/desired replicas, file origin and last update.",
+      "description": "Swarm stacks with service count, running/desired replicas, source file metadata and last update.",
       "name": "docker_stacks",
     },
     {
-      "description": "Detail of one Swarm stack: services, networks, configs, secrets and saved YAML file.",
+      "description": "Detail of one Swarm stack: services, networks, configs, secrets and registered source file.",
       "name": "docker_stack_show",
     },
     {
-      "description": "Reconstructs Compose YAML from running Swarm services of a stack without saving.",
-      "name": "docker_stack_export",
+      "description": "Scans configured search paths for Compose YAML files matching running Swarm stacks.",
+      "name": "docker_stack_candidates",
     },
     {
-      "description": "Validates stack YAML with docker stack config; dry run by default, saves with version history when dry_run is false.",
+      "description": "Binds a Swarm stack to its Compose source file in managed_stacks; dry run by default and needs confirm: true to execute.",
+      "name": "docker_stack_adopt",
+    },
+    {
+      "description": "Stops managing a stack in managed_stacks without touching the source file or Swarm; dry run by default and needs confirm: true.",
+      "name": "docker_stack_release",
+    },
+    {
+      "description": "Visual topology graph (services, networks, volumes, secrets, configs, ports) and file-vs-Swarm diff.",
+      "name": "docker_stack_graph",
+    },
+    {
+      "description": "Validates stack YAML with docker stack config; dry run by default, saves in place with base_sha256 check when dry_run is false.",
       "name": "docker_stack_save",
     },
     {

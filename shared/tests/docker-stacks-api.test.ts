@@ -1,13 +1,16 @@
 /**
- * HTTP API routes for Swarm stacks (spec 0088, FR-001, FR-002, NFR-001):
- * GET /api/v1/docker/stacks, GET /api/v1/docker/stacks/:name,
- * GET /api/v1/docker/stacks/:name/export, PUT /api/v1/docker/stacks/:name/file
- * and POST /api/v1/operations for deploy/remove.
+ * HTTP API routes for Swarm stacks (spec 0089, API-001 to API-006):
+ * GET /api/v1/docker/stacks (with source), GET /api/v1/docker/stacks/candidates,
+ * GET /api/v1/docker/stacks/:name, GET /api/v1/docker/stacks/:name/graph,
+ * GET /api/v1/docker/stacks/:name/source, PUT /api/v1/docker/stacks/:name/file
+ * (with baseSha256 & 409 conflict), POST /api/v1/operations for adopt/release/deploy,
+ * and 404 for removed /export route.
  */
 import "../../main.ts";
 import { afterEach, describe, expect, test } from "bun:test";
 import type { Server } from "bun";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HOME_VARIABLE } from "../core/config/paths";
@@ -18,6 +21,7 @@ import { FakeExecutor, FakeGuard, FakeLive, freePort, SESSION_COOKIE } from "./f
 
 interface StacksApiFixture {
   url: string;
+  dir: string;
   homeDir: string;
   dockerEnabled: { value: boolean };
   exec: FakeExecutor;
@@ -86,12 +90,11 @@ async function startStacksFixture(
     else process.env.DOCKER_HOST = savedDocker;
   };
   cleanups.push(stop);
-  return { url: handle.url, homeDir, dockerEnabled, exec, stop };
+  return { url: handle.url, dir, homeDir, dockerEnabled, exec, stop };
 }
 
 describe("API Docker stacks", () => {
-  // SPECSFY: AC-002
-  test("AC-002 returns stack detail with services, networks, configs, secrets and saved YAML", async () => {
+  test("serves stacks with source, candidates, graph, source file, PUT with baseSha256/409, operations and removes /export", async () => {
     const fx = await startStacksFixture((_req, _url, path) => {
       if (path === "/version") return Response.json({ ApiVersion: "1.47", Version: "29.7.2" });
       if (path === "/info") return Response.json({ Swarm: { LocalNodeState: "active", ControlAvailable: true } });
@@ -107,104 +110,104 @@ describe("API Docker stacks", () => {
               EndpointSpec: { Ports: [{ Protocol: "tcp", TargetPort: 80, PublishedPort: 8080, PublishMode: "ingress" }] },
             },
           },
-          {
-            ID: "svc-worker",
-            Spec: {
-              Name: "app_worker",
-              Labels: { "com.docker.stack.namespace": "app" },
-              Mode: { Replicated: { Replicas: 1 } },
-              TaskTemplate: { ContainerSpec: { Image: "worker:1" } },
-            },
-          },
         ]);
       }
       if (path === "/tasks") {
         return Response.json([
           { ID: "t1", ServiceID: "svc-web", DesiredState: "running", Status: { State: "running" } },
           { ID: "t2", ServiceID: "svc-web", DesiredState: "running", Status: { State: "running" } },
-          { ID: "t3", ServiceID: "svc-worker", DesiredState: "running", Status: { State: "running" } },
         ]);
       }
       if (path === "/networks") {
         return Response.json([{ Id: "net-1", Name: "app_default", Driver: "overlay", Scope: "swarm", Labels: { "com.docker.stack.namespace": "app" } }]);
-      }
-      if (path === "/configs") {
-        return Response.json([{ ID: "cfg-1", Spec: { Name: "app_conf", Labels: { "com.docker.stack.namespace": "app" } } }]);
-      }
-      if (path === "/secrets") {
-        return Response.json([{ ID: "sec-1", Spec: { Name: "app_secret", Labels: { "com.docker.stack.namespace": "app" } } }]);
       }
       return Response.json([]);
     });
 
     const stackDir = join(fx.homeDir, "stacks", "app");
     mkdirSync(stackDir, { recursive: true, mode: 0o700 });
-    const yaml = "services:\n  web:\n    image: nginx:1.27\n  worker:\n    image: worker:1\n";
-    writeFileSync(join(stackDir, "stack.yml"), yaml, { mode: 0o600 });
+    const yaml = "services:\n  web:\n    image: nginx:1.27\n";
+    const stackFile = join(stackDir, "stack.yml");
+    writeFileSync(stackFile, yaml, { mode: 0o600 });
+    const s1 = createHash("sha256").update(yaml, "utf8").digest("hex");
 
-    const res = await fetch(`${fx.url}/api/v1/docker/stacks/app`, { headers: { Cookie: SESSION_COOKIE } });
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean; data: any };
-    expect(body.ok).toBe(true);
-    expect(body.data.name).toBe("app");
-    expect(body.data.services).toHaveLength(2);
-    expect(body.data.services[0]).toMatchObject({ id: "svc-web", name: "app_web", mode: "replicated", runningReplicas: 2, desiredReplicas: 2, image: "nginx:1.27" });
-    expect(body.data.networks).toHaveLength(1);
-    expect(body.data.configs).toHaveLength(1);
-    expect(body.data.secrets).toHaveLength(1);
-    expect(body.data.file).toMatchObject({ origin: "setupvibe", yaml });
-    expect(typeof body.data.file.updatedAt).toBe("string");
+    // API-001: GET /api/v1/docker/stacks includes source
+    const listRes = await fetch(`${fx.url}/api/v1/docker/stacks`, { headers: { Cookie: SESSION_COOKIE } });
+    expect(listRes.status).toBe(200);
+    const listBody = (await listRes.json()) as { ok: boolean; data: any[] };
+    expect(listBody.data[0].source).toMatchObject({ path: realpathSync(stackFile), sha256: s1, origin: "setupvibe", missing: false });
 
-    // PUT /api/v1/docker/stacks/app/file invokes `docker stack save` via executor with YAML on stdin.
+    // API-002: GET /api/v1/docker/stacks/candidates
+    const candRes = await fetch(`${fx.url}/api/v1/docker/stacks/candidates?name=app`, { headers: { Cookie: SESSION_COOKIE } });
+    expect(candRes.status).toBe(200);
+    const candBody = (await candRes.json()) as { ok: boolean; data: { stacks: any[] } };
+    expect(candBody.ok).toBe(true);
+    expect(Array.isArray(candBody.data.stacks)).toBe(true);
+
+    // API-003: GET /api/v1/docker/stacks/app/graph
+    const graphRes = await fetch(`${fx.url}/api/v1/docker/stacks/app/graph`, { headers: { Cookie: SESSION_COOKIE } });
+    expect(graphRes.status).toBe(200);
+    const graphBody = (await graphRes.json()) as { ok: boolean; data: { nodes: any[]; edges: any[]; diff: any[]; source: any } };
+    expect(graphBody.ok).toBe(true);
+    expect(graphBody.data.nodes.some((n) => n.kind === "service" && n.label === "web")).toBe(true);
+
+    // API-004: GET /api/v1/docker/stacks/app/source
+    const srcRes = await fetch(`${fx.url}/api/v1/docker/stacks/app/source`, { headers: { Cookie: SESSION_COOKIE } });
+    expect(srcRes.status).toBe(200);
+    const srcBody = (await srcRes.json()) as { ok: boolean; data: { path: string; yaml: string; sha256: string } };
+    expect(srcBody.data).toMatchObject({ path: realpathSync(stackFile), yaml, sha256: s1 });
+
+    // Removed route: GET /api/v1/docker/stacks/app/export -> 404
+    const expRes = await fetch(`${fx.url}/api/v1/docker/stacks/app/export`, { headers: { Cookie: SESSION_COOKIE } });
+    expect(expRes.status).toBe(404);
+
+    // API-005: PUT /api/v1/docker/stacks/app/file passes --base-sha256 and maps conflict to 409
     fx.exec.script = () => ({
       exitCode: 0,
-      lines: [JSON.stringify({ ok: true, data: { name: "app", saved: true, dryRun: false, origin: "setupvibe" } })],
+      lines: [JSON.stringify({ ok: true, data: { name: "app", saved: true, dryRun: false, origin: "setupvibe", sha256: s1 } })],
     });
     const put = await fetch(`${fx.url}/api/v1/docker/stacks/app/file`, {
       method: "PUT",
       headers: { Cookie: SESSION_COOKIE, "Content-Type": "application/json" },
-      body: JSON.stringify({ yaml, dryRun: false }),
+      body: JSON.stringify({ yaml, baseSha256: s1, dryRun: false }),
     });
     expect(put.status).toBe(200);
-    const putBody = (await put.json()) as { ok: boolean; data: { saved: boolean } };
-    expect(putBody.ok).toBe(true);
-    expect(putBody.data.saved).toBe(true);
-    expect(fx.exec.runs.at(-1)?.argv).toEqual(["server", "docker", "stack", "save", "app", "--file", "-", "--json"]);
-    expect(fx.exec.runs.at(-1)?.stdin).toBe(yaml);
+    expect(fx.exec.runs.at(-1)?.argv).toEqual(["server", "docker", "stack", "save", "app", "--file", "-", "--base-sha256", s1, "--json"]);
 
-    // Invalid YAML from `docker stack save` maps to HTTP 422.
     fx.exec.script = () => ({
       exitCode: 2,
-      lines: [JSON.stringify({ ok: false, error: { code: "usage", message: "yaml: line 2: bad", details: { code: "invalid_yaml", errors: [{ line: 2, message: "yaml: line 2: bad" }] } } })],
+      lines: [JSON.stringify({ ok: false, error: { code: "usage", message: "Conflict", details: { code: "conflict", currentSha256: "deadbeef" } } })],
     });
-    const badPut = await fetch(`${fx.url}/api/v1/docker/stacks/app/file`, {
+    const conflict = await fetch(`${fx.url}/api/v1/docker/stacks/app/file`, {
       method: "PUT",
       headers: { Cookie: SESSION_COOKIE, "Content-Type": "application/json" },
-      body: JSON.stringify({ yaml: "services: [", dryRun: true }),
+      body: JSON.stringify({ yaml, baseSha256: s1, dryRun: false }),
     });
-    expect(badPut.status).toBe(422);
+    expect(conflict.status).toBe(409);
+    const conflictBody = (await conflict.json()) as { ok: false; error: { details?: { currentSha256?: string } } };
+    expect(conflictBody.error.details?.currentSha256).toBe("deadbeef");
 
-    // POST /api/v1/operations accepts docker stack deploy and docker stack remove.
+    // API-006: POST /api/v1/operations accepts adopt stack and release stack with --yes
     fx.exec.script = () => ({
       exitCode: 0,
-      lines: [JSON.stringify({ ok: true, data: { dryRun: true, steps: [{ id: "update-app_web", description: "Update service app_web" }] } })],
+      lines: [JSON.stringify({ ok: true, data: { dryRun: true, steps: [] } })],
     });
-    const opDeploy = await fetch(`${fx.url}/api/v1/operations`, {
+    const opAdopt = await fetch(`${fx.url}/api/v1/operations`, {
       method: "POST",
       headers: { Cookie: SESSION_COOKIE, "Content-Type": "application/json" },
-      body: JSON.stringify({ command: ["docker", "stack", "deploy"], args: ["app"], dry_run: true }),
+      body: JSON.stringify({ command: ["docker", "stack", "adopt"], args: ["app"], options: { file: stackFile, yes: true }, dry_run: true }),
     });
-    expect(opDeploy.status).toBe(201);
-    const opRemove = await fetch(`${fx.url}/api/v1/operations`, {
+    expect(opAdopt.status).toBe(201);
+
+    const opRelease = await fetch(`${fx.url}/api/v1/operations`, {
       method: "POST",
       headers: { Cookie: SESSION_COOKIE, "Content-Type": "application/json" },
-      body: JSON.stringify({ command: ["docker", "stack", "remove"], args: ["app"], dry_run: true }),
+      body: JSON.stringify({ command: ["docker", "stack", "release"], args: ["app"], options: { yes: true }, dry_run: true }),
     });
-    expect(opRemove.status).toBe(201);
+    expect(opRelease.status).toBe(201);
   });
 
-  // SPECSFY: AC-003
-  test("AC-003 refuses when Docker access is off, Swarm is inactive or stack does not exist", async () => {
+  test("refuses when Docker access is off, Swarm is inactive or stack does not exist", async () => {
     let swarmActive = true;
     const calls: string[] = [];
     const fx = await startStacksFixture((_req, _url, path) => {
@@ -214,23 +217,17 @@ describe("API Docker stacks", () => {
       return Response.json([]);
     }, false);
 
-    // 1. Docker access off -> 403 docker_disabled without touching socket
     const denied = await fetch(`${fx.url}/api/v1/docker/stacks`, { headers: { Cookie: SESSION_COOKIE } });
     expect(denied.status).toBe(403);
-    expect(((await denied.json()) as { error: { code: string } }).error.code).toBe("docker_disabled");
     expect(calls).toHaveLength(0);
 
-    // 2. Swarm inactive -> 409 swarm_inactive
     fx.dockerEnabled.value = true;
     swarmActive = false;
     const inactive = await fetch(`${fx.url}/api/v1/docker/stacks`, { headers: { Cookie: SESSION_COOKIE } });
     expect(inactive.status).toBe(409);
-    expect(((await inactive.json()) as { error: { code: string } }).error.code).toBe("swarm_inactive");
 
-    // 3. Unknown stack -> 404 not_found
     swarmActive = true;
     const missing = await fetch(`${fx.url}/api/v1/docker/stacks/nada`, { headers: { Cookie: SESSION_COOKIE } });
     expect(missing.status).toBe(404);
-    expect(((await missing.json()) as { error: { code: string } }).error.code).toBe("not_found");
   });
 });

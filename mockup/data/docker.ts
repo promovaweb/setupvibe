@@ -1,7 +1,7 @@
 /**
  * Mockup data for the Docker module screens (spec 0082, T008; spec 0087; spec 0088).
  */
-import { stackDetails } from "../../web/tests/modules/fixtures.ts";
+import { docker, stackCandidates, stackDetails, stackGraphs } from "../../web/tests/modules/fixtures.ts";
 import { buildWorld, DEFAULT_SEED, normalizeVariant, type MockupDataContext, type MockupWorldData } from "../lib/world.ts";
 
 export function index(rawVariant = "default", context: MockupDataContext = {}): { world: MockupWorldData } {
@@ -138,8 +138,9 @@ export function stackEditor(rawVariant = "default", context: MockupDataContext =
       editor: {
         mode: "edit" as const,
         name: "n8n-v3",
+        sourcePath: "/home/luizeof/stacks-internos/n8n-v3/n8n.yaml",
+        baseSha256: details["n8n-v3"]!.file!.sha256,
         yaml: `services:\n  editor:\n    image: [broken\n`,
-        warnings: ["This YAML was reconstructed from running Swarm services and must be reviewed before saving or deploying."],
         error: {
           message: "docker stack config rejected the YAML.",
           issues: [{ line: 3, message: "yaml: line 3: did not find expected node content" }],
@@ -152,8 +153,86 @@ export function stackEditor(rawVariant = "default", context: MockupDataContext =
     world,
     editor: {
       mode: "edit" as const,
-      name: "portainer",
-      yaml: details.portainer!.file!.yaml,
+      name: "n8n-v3",
+      sourcePath: details["n8n-v3"]!.file!.path,
+      baseSha256: details["n8n-v3"]!.file!.sha256,
+      yaml: details["n8n-v3"]!.file!.yaml,
+    },
+  };
+}
+
+export function stackSources(rawVariant = "default", context: MockupDataContext = {}) {
+  const variant = normalizeVariant(rawVariant);
+  const seed = context.seed ?? DEFAULT_SEED;
+  const world = buildWorld("docker", "/docker/stacks/fontes", variant, seed);
+
+  if (variant === "empty") {
+    return {
+      world,
+      sources: {
+        state: "empty" as const,
+        stacks: [],
+        candidates: { stacks: [], partial: false, scannedFiles: 0, searchPaths: [] },
+      },
+    };
+  }
+
+  if (variant === "error") {
+    return {
+      world,
+      sources: {
+        state: "error" as const,
+        error: "Docker Engine answered 502: daemon unavailable",
+      },
+    };
+  }
+
+  return {
+    world,
+    sources: {
+      state: "ready" as const,
+      stacks: docker().stacks,
+      candidates: stackCandidates(),
+    },
+  };
+}
+
+export function stackMap(rawVariant = "default", context: MockupDataContext = {}) {
+  const variant = normalizeVariant(rawVariant);
+  const seed = context.seed ?? DEFAULT_SEED;
+  const world = buildWorld("docker", "/docker/stacks/n8n-v3/mapa", variant, seed);
+  const graphs = stackGraphs();
+  const details = stackDetails();
+
+  if (variant === "empty") {
+    return {
+      world,
+      map: {
+        name: "redis",
+        state: "ready" as const,
+        graph: graphs.redis!,
+        detail: details.redis!,
+      },
+    };
+  }
+
+  if (variant === "error") {
+    return {
+      world,
+      map: {
+        name: "missing-stack",
+        state: "not_found" as const,
+      },
+    };
+  }
+
+  return {
+    world,
+    map: {
+      name: "n8n-v3",
+      state: "ready" as const,
+      graph: graphs["n8n-v3"]!,
+      detail: details["n8n-v3"]!,
     },
   };
 }

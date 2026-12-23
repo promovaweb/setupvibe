@@ -34,6 +34,7 @@ O `<GUID>` do recibo é o identificador do registro da distro em `HKCU:\Software
 | `service.host` | `string` | `0.0.0.0` | endereço IP ou nome de host | endereço de `service run`; `127.0.0.1` deixa o serviço só local, sem TLS próprio. Só as edições Remote, Omarchy, Linux e Server usam. |
 | `service.port` | `number` | `7373` | de 1 a 65535 | porta TCP de `service run`; valor fora da faixa sai com `CONFIG` (3). Só as edições Remote, Omarchy, Linux e Server usam. |
 | `service.directories` | `string` | `""` (vazio) | caminhos absolutos separados por vírgula | pastas cujo tamanho o serviço mede a cada 10 minutos; caminho relativo sai com `CONFIG` (3). Só as edições Remote, Omarchy, Linux e Server usam. |
+| `docker.stackSearchPaths` | `string` | `~/stacks*,~/stacks-internos,/opt/stacks,/srv,~` | caminhos absolutos ou iniciados por `~`, separados por vírgula | pastas ou padrões `~/` varridos (até 3 níveis) por `docker stack candidates`; caminho relativo sai com `CONFIG` (3). Só as edições Remote, Omarchy, Linux e Server usam. |
 | `telemetry.enabled` | `boolean` | `false` | `true`, `false` | guardado para uso futuro; nenhum dado é enviado |
 
 Para boolean, `config set` aceita `true`/`false`, `yes`/`no`, `1`/`0` e `on`/`off`. Uma chave fora da tabela é gravada como texto, com aviso.

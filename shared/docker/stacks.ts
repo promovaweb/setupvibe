@@ -1,28 +1,46 @@
 /**
- * Docker Swarm stacks core module (spec 0088, FR-001 to FR-007, NFR-003).
+ * Docker Swarm stacks core module (spec 0088 + spec 0089, FR-001 to FR-007,
+ * NFR-001, NFR-002).
  *
- * Swarm does not store stack YAML files: a stack is the set of services,
- * networks, configs and secrets carrying the `com.docker.stack.namespace`
- * label. Reads (`listStacks`, `getStackDetail`, `exportStackYaml`) talk to
- * the Engine API through `DockerClient`; YAML validation (`docker stack
- * config`), deploy (`docker stack deploy`) and removal (`docker stack rm`)
- * invoke the `docker` CLI against the same socket (`DOCKER_HOST=unix://...`)
- * with a 120 s timeout.
+ * Managed stacks are bound to their real Compose source file in the
+ * `managed_stacks` table of `service.db` (`shared/docker/stack-sources.ts`).
+ * Editing writes in place to that source file (after optimistic SHA-256 lock
+ * verification and `docker stack config -c -` validation in the source file's
+ * directory) while archiving up to 10 previous versions in
+ * `~/.setupvibe/stacks/<name>/versions/` (`0600` in `0700`).
  *
- * Managed stack files live at `~/.setupvibe/stacks/<name>/stack.yml` (mode
- * `0600` in a `0700` directory) with up to 10 previous versions in
- * `versions/<YYYYMMDD-HHMMSS>.yml`. The `portainer` stack uses
- * `~/.setupvibe/portainer/stack.yml` (spec 0084).
- *
- * The CLI runner and base directory are injectable for unit and integration
- * tests so no test touches the real Docker daemon, CLI or user home.
+ * YAML reconstruction from running Swarm services was removed in spec 0089
+ * (DEC-002): unmanaged running stacks are read-only until adopted.
  */
+import type { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import {
+  chmodSync,
+  chownSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 import { baseDir as defaultBaseDir } from "../core/config/paths.ts";
-import type { DockerClient } from "../service/sources/docker.ts";
+import { DockerClient } from "../service/sources/docker.ts";
+import {
+  deleteManagedStack,
+  getManagedStack,
+  listManagedStacks,
+  readStackSourceSummary,
+  recordManagedStackDeploy,
+  updateManagedStackSha,
+  upsertManagedStack,
+  type ManagedStackOrigin,
+  type StackSourceSummary,
+} from "./stack-sources.ts";
 
 /** Label Swarm attaches to every resource belonging to a stack. */
 export const STACK_NAMESPACE_LABEL = "com.docker.stack.namespace";
@@ -45,10 +63,7 @@ export const PORTAINER_STACK_NAME = "portainer";
 /** Warning included in deploy and remove plans for the `portainer` stack. */
 export const PORTAINER_WARNING = 'Stack "portainer" is managed by the SetupVibe portainer item (~/.setupvibe/portainer/stack.yml).';
 
-/** Warning always attached to reconstructed Compose YAML from running services. */
-export const RECONSTRUCTED_WARNING = "This YAML was reconstructed from running Swarm services and must be reviewed before saving or deploying.";
-
-export type StackOrigin = "setupvibe" | "portainer" | "none";
+export type StackOrigin = ManagedStackOrigin | "none";
 
 export type DockerStackErrorCode =
   | "invalid_name"
@@ -56,6 +71,11 @@ export type DockerStackErrorCode =
   | "invalid_yaml"
   | "not_found"
   | "no_file"
+  | "unmanaged"
+  | "source_missing"
+  | "conflict"
+  | "adopt_rejected"
+  | "permission_denied"
   | "swarm_inactive"
   | "cli_not_found"
   | "cli_error"
@@ -81,9 +101,9 @@ export class DockerStackError extends Error {
     this.name = "DockerStackError";
     this.details = details;
     this.status = status ?? (
-      code === "invalid_name" || code === "yaml_too_large" || code === "no_file" ? 400
-      : code === "not_found" ? 404
-      : code === "swarm_inactive" ? 409
+      code === "invalid_name" || code === "yaml_too_large" || code === "no_file" || code === "unmanaged" || code === "adopt_rejected" || code === "permission_denied" ? 400
+      : code === "not_found" || code === "source_missing" ? 404
+      : code === "swarm_inactive" || code === "conflict" ? 409
       : code === "invalid_yaml" ? 422
       : 502
     );
@@ -100,12 +120,13 @@ export interface StackCliResult {
 /** Injectable runner for `docker` CLI invocations (without shell). */
 export type StackCliRunner = (
   argv: string[],
-  options?: { env?: Record<string, string | undefined>; stdin?: string; timeoutMs?: number },
+  options?: { cwd?: string; env?: Record<string, string | undefined>; stdin?: string; timeoutMs?: number },
 ) => Promise<StackCliResult>;
 
-/** Common options for stack functions (injectable baseDir and CLI runner for tests). */
+/** Common options for stack functions (injectable baseDir, db and CLI runner for tests). */
 export interface StackOptions {
   baseDir?: string;
+  db?: Database;
   runDocker?: StackCliRunner;
   now?: () => Date;
 }
@@ -119,6 +140,7 @@ export interface StackSummary {
   origin: StackOrigin;
   status: "running" | "stopped";
   updatedAt: string | null;
+  source: StackSourceSummary | null;
 }
 
 /** Service row inside `StackDetail`. */
@@ -135,7 +157,7 @@ export interface StackServiceInfo {
 
 /** Saved stack file metadata and version list. */
 export interface StackFileInfo {
-  origin: "setupvibe" | "portainer";
+  origin: ManagedStackOrigin;
   path: string;
   yaml: string;
   size: number;
@@ -149,6 +171,7 @@ export interface StackDetail {
   name: string;
   status: "running" | "stopped";
   origin: StackOrigin;
+  source: StackSourceSummary | null;
   services: StackServiceInfo[];
   networks: Array<{ id: string; name: string; driver: string | null; scope: string | null }>;
   configs: Array<{ id: string; name: string }>;
@@ -156,20 +179,12 @@ export interface StackDetail {
   file: StackFileInfo | null;
 }
 
-/** Result of `exportStackYaml`. */
-export interface ExportStackResult {
-  name: string;
-  yaml: string;
-  warnings: string[];
-  reconstructed: true;
-}
-
 /** Result of `saveStackFile`. */
 export interface SaveStackResult {
   name: string;
   saved: boolean;
   dryRun: boolean;
-  origin: "setupvibe" | "portainer";
+  origin: ManagedStackOrigin;
   path: string;
   size: number;
   sha256: string;
@@ -180,7 +195,7 @@ export interface SaveStackResult {
 export interface DeployPlan {
   name: string;
   file: string;
-  origin: "setupvibe" | "portainer";
+  origin: ManagedStackOrigin;
   prune: boolean;
   create: string[];
   update: string[];
@@ -209,6 +224,7 @@ export const defaultStackCliRunner: StackCliRunner = async (argv, options = {}) 
   let proc: ReturnType<typeof Bun.spawn>;
   try {
     proc = Bun.spawn(["docker", ...argv], {
+      ...(options.cwd ? { cwd: options.cwd } : {}),
       env,
       stdin: options.stdin !== undefined ? new TextEncoder().encode(options.stdin) : "ignore",
       stdout: "pipe",
@@ -289,7 +305,7 @@ export function validateStackYamlSize(yaml: string): number {
   return bytes;
 }
 
-/** Paths and origin of a stack's file on disk. */
+/** Paths and default origin of a SetupVibe-owned stack directory on disk. */
 export function stackPaths(name: string, base = defaultBaseDir()): {
   origin: "setupvibe" | "portainer";
   dir: string;
@@ -309,59 +325,72 @@ function sha256Hex(content: string): string {
   return createHash("sha256").update(content, "utf8").digest("hex");
 }
 
-function readStackFileInfo(name: string, base: string): StackFileInfo | null {
-  const { origin, file, versionsDir } = stackPaths(name, base);
-  if (!existsSync(file)) return null;
-  const yaml = readFileSync(file, "utf8");
-  const st = statSync(file);
+function listVersions(versionsDir: string): Array<{ name: string; size: number; updatedAt: string }> {
   const versions: Array<{ name: string; size: number; updatedAt: string }> = [];
-  if (existsSync(versionsDir)) {
-    for (const entry of readdirSync(versionsDir).filter((f) => f.endsWith(".yml")).sort().reverse()) {
-      const vp = join(versionsDir, entry);
-      try {
-        const vst = statSync(vp);
-        versions.push({ name: entry, size: vst.size, updatedAt: vst.mtime.toISOString() });
-      } catch {
-        // Ignore vanished version file.
-      }
+  if (!existsSync(versionsDir)) return versions;
+  for (const entry of readdirSync(versionsDir).filter((f) => f.endsWith(".yml")).sort().reverse()) {
+    const vp = join(versionsDir, entry);
+    try {
+      const vst = statSync(vp);
+      versions.push({ name: entry, size: vst.size, updatedAt: vst.mtime.toISOString() });
+    } catch {
+      // Ignore vanished version file.
     }
   }
+  return versions;
+}
+
+function readManagedFileInfo(name: string, sourcePath: string, origin: ManagedStackOrigin, base: string): StackFileInfo | null {
+  if (!existsSync(sourcePath)) return null;
+  let yaml: string;
+  let st: import("node:fs").Stats;
+  try {
+    yaml = readFileSync(sourcePath, "utf8");
+    st = statSync(sourcePath);
+  } catch {
+    return null;
+  }
+  const { versionsDir } = stackPaths(name, base);
   return {
     origin,
-    path: file,
+    path: sourcePath,
     yaml,
     size: Buffer.byteLength(yaml, "utf8"),
     sha256: sha256Hex(yaml),
     updatedAt: st.mtime.toISOString(),
-    versions,
+    versions: listVersions(versionsDir),
   };
 }
 
-/** Scans disk for saved stacks (`~/.setupvibe/stacks/<name>/stack.yml` and `portainer/stack.yml`). */
-function scanSavedStacks(base: string): Map<string, { origin: "setupvibe" | "portainer"; updatedAt: string }> {
-  const found = new Map<string, { origin: "setupvibe" | "portainer"; updatedAt: string }>();
-  const portainerFile = join(base, PORTAINER_STACK_NAME, "stack.yml");
-  if (existsSync(portainerFile)) {
-    try {
-      found.set(PORTAINER_STACK_NAME, { origin: "portainer", updatedAt: statSync(portainerFile).mtime.toISOString() });
-    } catch {
-      // Ignore unreadable file.
-    }
+/** Reads the raw source file of a managed stack (`GET /api/v1/docker/stacks/:name/source`). */
+export function readStackSourceFile(
+  name: string,
+  options?: StackOptions,
+): { path: string; yaml: string; sha256: string; origin: ManagedStackOrigin } {
+  validateStackName(name);
+  const managed = getManagedStack(name, options?.db, { baseDir: resolveBaseDir(options) });
+  if (!managed) {
+    throw new DockerStackError(
+      "unmanaged",
+      `Stack "${name}" has no registered source file. Select and adopt its source file first.`,
+      400,
+    );
   }
-  const stacksRoot = join(base, "stacks");
-  if (existsSync(stacksRoot)) {
-    for (const entry of readdirSync(stacksRoot)) {
-      if (!STACK_NAME_PATTERN.test(entry) || entry === PORTAINER_STACK_NAME) continue;
-      const file = join(stacksRoot, entry, "stack.yml");
-      if (!existsSync(file)) continue;
-      try {
-        found.set(entry, { origin: "setupvibe", updatedAt: statSync(file).mtime.toISOString() });
-      } catch {
-        // Ignore unreadable file.
-      }
-    }
+  if (!existsSync(managed.source_path)) {
+    throw new DockerStackError(
+      "source_missing",
+      `Source file "${managed.source_path}" for stack "${name}" was not found on disk.`,
+      404,
+      { path: managed.source_path },
+    );
   }
-  return found;
+  const yaml = readFileSync(managed.source_path, "utf8");
+  return {
+    path: managed.source_path,
+    yaml,
+    sha256: sha256Hex(yaml),
+    origin: managed.origin,
+  };
 }
 
 /* ----------------------------------------------------- Engine API helpers */
@@ -373,51 +402,7 @@ interface RawSwarmService {
     Labels?: Record<string, string>;
     Mode?: { Replicated?: { Replicas?: number }; Global?: Record<string, unknown> };
     TaskTemplate?: {
-      ContainerSpec?: {
-        Image?: string;
-        Command?: string[];
-        Args?: string[];
-        Env?: string[];
-        Labels?: Record<string, string>;
-        Mounts?: Array<{
-          Type?: string;
-          Source?: string;
-          Target?: string;
-          ReadOnly?: boolean;
-          TmpfsOptions?: { SizeBytes?: number; Mode?: number };
-        }>;
-        Configs?: Array<{ ConfigID?: string; ConfigName?: string; File?: { Name?: string; UID?: string; GID?: string; Mode?: number } }>;
-        Secrets?: Array<{ SecretID?: string; SecretName?: string; File?: { Name?: string; UID?: string; GID?: string; Mode?: number } }>;
-        Dir?: string;
-        User?: string;
-        Hostname?: string;
-      };
-      Networks?: Array<{ Target?: string; Aliases?: string[] }>;
-      Placement?: {
-        Constraints?: string[];
-        Preferences?: Array<{ Spread?: { SpreadDescriptor?: string } }>;
-      };
-      Resources?: {
-        Limits?: { NanoCPUs?: number; MemoryBytes?: number; Pids?: number };
-        Reservations?: { NanoCPUs?: number; MemoryBytes?: number };
-      };
-      RestartPolicy?: { Condition?: string; Delay?: number; MaxAttempts?: number; Window?: number };
-    };
-    UpdateConfig?: {
-      Parallelism?: number;
-      Delay?: number;
-      FailureAction?: string;
-      Monitor?: number;
-      MaxFailureRatio?: number;
-      Order?: string;
-    };
-    RollbackConfig?: {
-      Parallelism?: number;
-      Delay?: number;
-      FailureAction?: string;
-      Monitor?: number;
-      MaxFailureRatio?: number;
-      Order?: string;
+      ContainerSpec?: { Image?: string };
     };
     EndpointSpec?: {
       Mode?: string;
@@ -439,8 +424,6 @@ interface RawNetwork {
   Driver?: string;
   Scope?: string;
   Labels?: Record<string, string>;
-  Attachable?: boolean;
-  Internal?: boolean;
 }
 
 interface RawConfigOrSecret {
@@ -502,14 +485,16 @@ function summarizeService(svc: RawSwarmService, tasks: RawSwarmTask[]): StackSer
 
 /* ----------------------------------------------------- Public read API */
 
-/** Lists all Swarm stacks merged with saved stack files on disk (FR-001). */
+/** Lists all Swarm stacks merged with `managed_stacks` (FR-001). */
 export async function listStacks(client: DockerClient, options?: StackOptions): Promise<StackSummary[]> {
   await ensureSwarmManager(client);
   const [services, tasks] = await Promise.all([
     engineGetList<RawSwarmService>(client, `/services${labelFilterQuery(STACK_NAMESPACE_LABEL)}`),
     engineGetList<RawSwarmTask>(client, "/tasks"),
   ]);
-  const saved = scanSavedStacks(resolveBaseDir(options));
+  const managedRows = listManagedStacks(options?.db, { baseDir: resolveBaseDir(options) });
+  const managedByName = new Map(managedRows.map((r) => [r.name, r]));
+
   const grouped = new Map<string, RawSwarmService[]>();
   for (const svc of services) {
     const ns = svc.Spec?.Labels?.[STACK_NAMESPACE_LABEL]?.trim();
@@ -519,11 +504,12 @@ export async function listStacks(client: DockerClient, options?: StackOptions): 
     grouped.set(ns, list);
   }
 
-  const names = new Set<string>([...grouped.keys(), ...saved.keys()]);
+  const names = new Set<string>([...grouped.keys(), ...managedByName.keys()]);
   const summaries: StackSummary[] = [];
   for (const name of [...names].sort()) {
     const svcs = grouped.get(name) ?? [];
-    const fileMeta = saved.get(name);
+    const managed = managedByName.get(name);
+    const source = managed ? readStackSourceSummary(managed) : null;
     let runningReplicas = 0;
     let desiredReplicas = 0;
     for (const s of svcs) {
@@ -536,15 +522,16 @@ export async function listStacks(client: DockerClient, options?: StackOptions): 
       services: svcs.length,
       runningReplicas,
       desiredReplicas,
-      origin: fileMeta?.origin ?? "none",
+      origin: source ? source.origin : "none",
       status: svcs.length > 0 ? "running" : "stopped",
-      updatedAt: fileMeta?.updatedAt ?? null,
+      updatedAt: source ? source.updatedAt : null,
+      source,
     });
   }
   return summaries;
 }
 
-/** Returns the full detail of one stack (FR-002). */
+/** Returns the full detail of one stack including source metadata (FR-001, FR-002). */
 export async function getStackDetail(client: DockerClient, name: string, options?: StackOptions): Promise<StackDetail> {
   validateStackName(name);
   await ensureSwarmManager(client);
@@ -556,9 +543,15 @@ export async function getStackDetail(client: DockerClient, name: string, options
     engineGetList<RawConfigOrSecret>(client, `/configs${filter}`),
     engineGetList<RawConfigOrSecret>(client, `/secrets${filter}`),
   ]);
-  const file = readStackFileInfo(name, resolveBaseDir(options));
-  if (!services.length && !networks.length && !configs.length && !secrets.length && !file) {
-    throw new DockerStackError("not_found", `Stack "${name}" was not found on this Swarm or in saved files.`, 404);
+  const base = resolveBaseDir(options);
+  const managed = getManagedStack(name, options?.db, { baseDir: base });
+  const source = managed ? readStackSourceSummary(managed) : null;
+  const file = managed && source && !source.missing
+    ? readManagedFileInfo(name, managed.source_path, managed.origin, base)
+    : null;
+
+  if (!services.length && !networks.length && !configs.length && !secrets.length && !managed) {
+    throw new DockerStackError("not_found", `Stack "${name}" was not found on this Swarm or in managed_stacks.`, 404);
   }
   const serviceInfos = services
     .map((s) => summarizeService(s, tasks))
@@ -566,7 +559,8 @@ export async function getStackDetail(client: DockerClient, name: string, options
   return {
     name,
     status: serviceInfos.length > 0 ? "running" : "stopped",
-    origin: file?.origin ?? "none",
+    origin: source ? source.origin : "none",
+    source,
     services: serviceInfos,
     networks: networks.map((n) => ({ id: n.Id, name: n.Name ?? n.Id, driver: n.Driver ?? null, scope: n.Scope ?? null })).sort((a, b) => a.name.localeCompare(b.name)),
     configs: configs.map((c) => ({ id: c.ID, name: c.Spec?.Name ?? c.ID })).sort((a, b) => a.name.localeCompare(b.name)),
@@ -589,29 +583,26 @@ function parseYamlErrors(stderr: string, stdout: string): YamlValidationIssue[] 
   });
 }
 
-/** Validates stack YAML by invoking `docker stack config -c <temp 0600 file>`. */
-export async function validateStackYaml(yaml: string, socketPath: string, options?: StackOptions): Promise<string> {
+/** Validates stack YAML by invoking `docker stack config -c -` via stdin with `cwd` (FR-005, AC-008). */
+export async function validateStackYaml(
+  yaml: string,
+  socketPath: string,
+  options?: StackOptions & { cwd?: string },
+): Promise<string> {
   validateStackYamlSize(yaml);
-  const tmpDir = mkdtempSync(join(tmpdir(), "sv-stack-cfg-"));
-  try {
-    chmodSync(tmpDir, 0o700);
-    const tmpFile = join(tmpDir, "stack.yml");
-    writeFileSync(tmpFile, yaml, { mode: 0o600 });
-    chmodSync(tmpFile, 0o600);
-    const runner = resolveCliRunner(options);
-    const res = await runner(["stack", "config", "-c", tmpFile], {
-      env: { DOCKER_HOST: `unix://${socketPath}` },
-      timeoutMs: STACK_CLI_TIMEOUT_MS,
-    });
-    if (res.exitCode !== 0) {
-      const errors = parseYamlErrors(res.stderr, res.stdout);
-      const message = errors.map((e) => e.message).join("; ");
-      throw new DockerStackError("invalid_yaml", message, 422, { errors });
-    }
-    return res.stdout;
-  } finally {
-    rmSync(tmpDir, { recursive: true, force: true });
+  const runner = resolveCliRunner(options);
+  const res = await runner(["stack", "config", "-c", "-"], {
+    ...(options?.cwd ? { cwd: options.cwd } : {}),
+    stdin: yaml,
+    env: { DOCKER_HOST: `unix://${socketPath}` },
+    timeoutMs: STACK_CLI_TIMEOUT_MS,
+  });
+  if (res.exitCode !== 0) {
+    const errors = parseYamlErrors(res.stderr, res.stdout);
+    const message = errors.map((e) => e.message).join("; ");
+    throw new DockerStackError("invalid_yaml", message, 422, { errors });
   }
+  return res.stdout;
 }
 
 function formatVersionTimestamp(date: Date): string {
@@ -619,340 +610,181 @@ function formatVersionTimestamp(date: Date): string {
   return `${date.getUTCFullYear()}${p(date.getUTCMonth() + 1)}${p(date.getUTCDate())}-${p(date.getUTCHours())}${p(date.getUTCMinutes())}${p(date.getUTCSeconds())}`;
 }
 
+function archiveVersion(versionsDir: string, previous: string, now: Date): string {
+  mkdirSync(versionsDir, { recursive: true, mode: 0o700 });
+  chmodSync(versionsDir, 0o700);
+  const stamp = formatVersionTimestamp(now);
+  let candidate = `${stamp}.yml`;
+  let suffix = 1;
+  while (existsSync(join(versionsDir, candidate))) {
+    candidate = `${stamp}-${suffix++}.yml`;
+  }
+  const versionPath = join(versionsDir, candidate);
+  writeFileSync(versionPath, previous, { mode: 0o600 });
+  chmodSync(versionPath, 0o600);
+
+  const existing = readdirSync(versionsDir).filter((f) => f.endsWith(".yml")).sort();
+  while (existing.length > MAX_STACK_VERSIONS) {
+    const oldest = existing.shift()!;
+    rmSync(join(versionsDir, oldest), { force: true });
+  }
+  return candidate;
+}
+
+function atomicWriteInPlace(targetPath: string, content: string, mode: number, uid?: number, gid?: number): void {
+  const dir = dirname(targetPath);
+  const tmpPath = join(dir, `.${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.tmp`);
+  try {
+    writeFileSync(tmpPath, content, { mode });
+    chmodSync(tmpPath, mode);
+    if (uid !== undefined && gid !== undefined) {
+      try {
+        chownSync(tmpPath, uid, gid);
+      } catch {
+        // Non-root users cannot chown to another uid; preserve current user ownership.
+      }
+    }
+    renameSync(tmpPath, targetPath);
+  } catch (err) {
+    try {
+      rmSync(tmpPath, { force: true });
+    } catch {
+      // Ignore cleanup error.
+    }
+    const code = (err as { code?: string })?.code;
+    if (code === "EACCES" || code === "EPERM" || code === "EROFS") {
+      throw new DockerStackError("permission_denied", `Cannot write source file "${targetPath}": permission denied.`, 400, { path: targetPath });
+    }
+    throw err;
+  }
+}
+
+async function stackExistsInSwarm(name: string, socketPath: string, client?: DockerClient): Promise<boolean> {
+  const c = client ?? new DockerClient(socketPath);
+  try {
+    const res = await c.send("GET", `/services${labelFilterQuery(`${STACK_NAMESPACE_LABEL}=${name}`)}`, 5000);
+    if (res.status >= 400) return false;
+    return Array.isArray(res.body) && res.body.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Validates and saves a stack YAML file with `0700` directory and `0600` file
- * permissions, retaining up to 10 previous versions in `versions/` (FR-003,
- * FR-004, NFR-003).
+ * Validates and saves a stack YAML file (FR-005, FR-006, AC-006, AC-007, AC-008, AC-010).
+ *
+ * - Managed stack: requires `baseSha256` matching the current file on disk,
+ *   validates in the source file's directory, archives previous content to
+ *   `~/.setupvibe/stacks/<name>/versions/` (`0600`), writes atomically in place
+ *   preserving mode and owner, and updates `managed_stacks.source_sha256`.
+ * - Running unmanaged stack: refused with instructions to adopt its source file.
+ * - Brand-new stack: creates `~/.setupvibe/stacks/<name>/stack.yml` (`0600`)
+ *   and registers it in `managed_stacks` with origin `setupvibe` (or `portainer`).
  */
 export async function saveStackFile(
   name: string,
   yaml: string,
   socketPath: string,
-  options?: StackOptions & { dryRun?: boolean },
+  options?: StackOptions & { dryRun?: boolean; baseSha256?: string; client?: DockerClient },
 ): Promise<SaveStackResult> {
   validateStackName(name);
   const size = validateStackYamlSize(yaml);
-  await validateStackYaml(yaml, socketPath, options);
+  const base = resolveBaseDir(options);
+  const managed = getManagedStack(name, options?.db, { baseDir: base });
+  const now = (options?.now ?? (() => new Date()))();
+  const nextSha = sha256Hex(yaml);
 
-  const { origin, dir, file, versionsDir } = stackPaths(name, resolveBaseDir(options));
-  const sha256 = sha256Hex(yaml);
+  if (managed) {
+    if (!existsSync(managed.source_path)) {
+      throw new DockerStackError(
+        "source_missing",
+        `Source file "${managed.source_path}" for stack "${name}" was not found on disk. Re-adopt or release the stack first.`,
+        404,
+        { path: managed.source_path },
+      );
+    }
+    const previous = readFileSync(managed.source_path, "utf8");
+    const currentSha256 = sha256Hex(previous);
+    if (!options?.dryRun) {
+      if (!options?.baseSha256 || options.baseSha256 !== currentSha256) {
+        throw new DockerStackError(
+          "conflict",
+          options?.baseSha256
+            ? `Source file "${managed.source_path}" changed since it was read (expected ${options.baseSha256}, current ${currentSha256}). Reload before saving.`
+            : `Saving managed stack "${name}" requires --base-sha256 matching the current source file (${currentSha256}).`,
+          409,
+          { currentSha256, path: managed.source_path },
+        );
+      }
+    }
+
+    const sourceDir = dirname(managed.source_path);
+    await validateStackYaml(yaml, socketPath, { ...options, cwd: sourceDir });
+
+    if (options?.dryRun) {
+      return { name, saved: false, dryRun: true, origin: managed.origin, path: managed.source_path, size, sha256: nextSha };
+    }
+
+    const st = statSync(managed.source_path);
+    const { versionsDir } = stackPaths(name, base);
+    let versionName: string | undefined;
+    if (previous !== yaml) {
+      versionName = archiveVersion(versionsDir, previous, now);
+    }
+
+    atomicWriteInPlace(managed.source_path, yaml, st.mode & 0o777, st.uid, st.gid);
+    updateManagedStackSha(name, nextSha, now, options?.db);
+
+    return {
+      name,
+      saved: true,
+      dryRun: false,
+      origin: managed.origin,
+      path: managed.source_path,
+      size,
+      sha256: nextSha,
+      ...(versionName ? { version: versionName } : {}),
+    };
+  }
+
+  // Unmanaged: refuse if the stack already exists on Swarm.
+  if (await stackExistsInSwarm(name, socketPath, options?.client)) {
+    throw new DockerStackError(
+      "unmanaged",
+      `Stack "${name}" is running on Swarm without a registered source file. Select and adopt its source file first with \`setupvibe docker stack adopt ${name} --file <path>\`.`,
+      400,
+    );
+  }
+
+  // New stack created by SetupVibe.
+  const { origin, dir, file } = stackPaths(name, base);
+  const validationCwd = existsSync(dir) ? dir : existsSync(base) ? base : undefined;
+  await validateStackYaml(yaml, socketPath, { ...options, cwd: validationCwd });
 
   if (options?.dryRun) {
-    return { name, saved: false, dryRun: true, origin, path: file, size, sha256 };
+    return { name, saved: false, dryRun: true, origin, path: file, size, sha256: nextSha };
   }
 
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   chmodSync(dir, 0o700);
-
-  let versionName: string | undefined;
-  if (existsSync(file)) {
-    const previous = readFileSync(file, "utf8");
-    if (previous !== yaml) {
-      mkdirSync(versionsDir, { recursive: true, mode: 0o700 });
-      chmodSync(versionsDir, 0o700);
-      const stamp = formatVersionTimestamp((options?.now ?? (() => new Date()))());
-      let candidate = `${stamp}.yml`;
-      let suffix = 1;
-      while (existsSync(join(versionsDir, candidate))) {
-        candidate = `${stamp}-${suffix++}.yml`;
-      }
-      const versionPath = join(versionsDir, candidate);
-      writeFileSync(versionPath, previous, { mode: 0o600 });
-      chmodSync(versionPath, 0o600);
-      versionName = candidate;
-
-      const existing = readdirSync(versionsDir).filter((f) => f.endsWith(".yml")).sort();
-      while (existing.length > MAX_STACK_VERSIONS) {
-        const oldest = existing.shift()!;
-        rmSync(join(versionsDir, oldest), { force: true });
-      }
-    }
-  }
-
-  writeFileSync(file, yaml, { mode: 0o600 });
-  chmodSync(file, 0o600);
+  atomicWriteInPlace(file, yaml, 0o600);
+  const realPath = realpathSync(file);
+  upsertManagedStack({ name, sourcePath: realPath, sha256: nextSha, origin, now }, options?.db);
 
   return {
     name,
     saved: true,
     dryRun: false,
     origin,
-    path: file,
+    path: realPath,
     size,
-    sha256,
-    ...(versionName ? { version: versionName } : {}),
+    sha256: nextSha,
   };
-}
-
-/* ----------------------------------------------------- YAML export (FR-005) */
-
-function stripImageDigest(image: string): string {
-  const idx = image.indexOf("@sha256:");
-  return idx === -1 ? image : image.slice(0, idx);
-}
-
-function stripStackPrefix(fullName: string, stackName: string): string {
-  const prefix = `${stackName}_`;
-  return fullName.startsWith(prefix) ? fullName.slice(prefix.length) : fullName;
-}
-
-function filterStackLabels(labels: Record<string, string> | undefined): Record<string, string> | undefined {
-  if (!labels) return undefined;
-  const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(labels)) {
-    if (k.startsWith("com.docker.stack.")) continue;
-    out[k] = v;
-  }
-  return Object.keys(out).length ? out : undefined;
-}
-
-function formatNanoCpus(nano: number): string {
-  const value = nano / 1_000_000_000;
-  return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(4)));
-}
-
-function formatDurationNs(ns: number): string {
-  if (ns <= 0) return "0s";
-  if (ns % 1_000_000_000 === 0) return `${ns / 1_000_000_000}s`;
-  if (ns % 1_000_000 === 0) return `${ns / 1_000_000}ms`;
-  return `${ns}ns`;
-}
-
-function formatMemoryBytes(bytes: number): string {
-  if (bytes > 0 && bytes % (1024 * 1024 * 1024) === 0) return `${bytes / (1024 * 1024 * 1024)}G`;
-  if (bytes > 0 && bytes % (1024 * 1024) === 0) return `${bytes / (1024 * 1024)}M`;
-  if (bytes > 0 && bytes % 1024 === 0) return `${bytes / 1024}K`;
-  return `${bytes}b`;
-}
-
-/**
- * Reconstructs a Compose YAML file from the running Swarm services, networks,
- * configs and secrets of a stack (FR-005, DEC-002).
- */
-export async function exportStackYaml(client: DockerClient, name: string, _options?: StackOptions): Promise<ExportStackResult> {
-  validateStackName(name);
-  await ensureSwarmManager(client);
-  const filter = labelFilterQuery(`${STACK_NAMESPACE_LABEL}=${name}`);
-  const [services, allNetworks, allConfigs, allSecrets] = await Promise.all([
-    engineGetList<RawSwarmService>(client, `/services${filter}`),
-    engineGetList<RawNetwork>(client, "/networks"),
-    engineGetList<RawConfigOrSecret>(client, "/configs"),
-    engineGetList<RawConfigOrSecret>(client, "/secrets"),
-  ]);
-
-  if (!services.length) {
-    throw new DockerStackError("not_found", `Stack "${name}" has no running services on this Swarm to export.`, 404);
-  }
-
-  const warnings: string[] = [RECONSTRUCTED_WARNING];
-  const networkById = new Map<string, RawNetwork>();
-  for (const n of allNetworks) {
-    networkById.set(n.Id, n);
-    if (n.Name) networkById.set(n.Name, n);
-  }
-  const configById = new Map<string, RawConfigOrSecret>();
-  for (const c of allConfigs) configById.set(c.ID, c);
-  const secretById = new Map<string, RawConfigOrSecret>();
-  for (const s of allSecrets) secretById.set(s.ID, s);
-
-  const composeServices: Record<string, Record<string, unknown>> = {};
-  const topNetworks: Record<string, Record<string, unknown>> = {};
-  const topVolumes: Record<string, Record<string, unknown>> = {};
-  const topConfigs: Record<string, Record<string, unknown>> = {};
-  const topSecrets: Record<string, Record<string, unknown>> = {};
-
-  for (const svc of [...services].sort((a, b) => (a.Spec?.Name ?? "").localeCompare(b.Spec?.Name ?? ""))) {
-    const spec = svc.Spec ?? {};
-    const fullName = spec.Name ?? svc.ID;
-    const key = stripStackPrefix(fullName, name);
-    const cs = spec.TaskTemplate?.ContainerSpec ?? {};
-    const entry: Record<string, unknown> = {};
-
-    if (cs.Image) entry.image = stripImageDigest(cs.Image);
-    if (cs.Command?.length) entry.entrypoint = cs.Command;
-    if (cs.Args?.length) entry.command = cs.Args;
-    if (cs.Dir) entry.working_dir = cs.Dir;
-    if (cs.User) entry.user = cs.User;
-    if (cs.Hostname) entry.hostname = cs.Hostname;
-    if (cs.Env?.length) entry.environment = cs.Env;
-
-    const containerLabels = filterStackLabels(cs.Labels);
-    if (containerLabels) entry.labels = containerLabels;
-
-    // Ports
-    const ports = spec.EndpointSpec?.Ports ?? [];
-    if (ports.length) {
-      entry.ports = ports.map((p) => {
-        const portObj: Record<string, unknown> = { target: p.TargetPort };
-        if (p.PublishedPort) portObj.published = p.PublishedPort;
-        if (p.Protocol) portObj.protocol = p.Protocol;
-        if (p.PublishMode) portObj.mode = p.PublishMode;
-        return portObj;
-      });
-    }
-
-    // Mounts / Volumes
-    if (cs.Mounts?.length) {
-      const volumes: unknown[] = [];
-      for (const m of cs.Mounts) {
-        if (!m.Target) continue;
-        if (m.Type === "bind" && m.Source) {
-          volumes.push(`${m.Source}:${m.Target}${m.ReadOnly ? ":ro" : ""}`);
-        } else if (m.Type === "volume" && m.Source) {
-          const isStackOwned = m.Source.startsWith(`${name}_`);
-          const volKey = isStackOwned ? stripStackPrefix(m.Source, name) : m.Source;
-          volumes.push(`${volKey}:${m.Target}${m.ReadOnly ? ":ro" : ""}`);
-          topVolumes[volKey] = isStackOwned ? {} : { external: true };
-        } else if (m.Type === "tmpfs") {
-          volumes.push({ type: "tmpfs", target: m.Target });
-        } else {
-          warnings.push(`Service "${key}" has a mount of type "${m.Type ?? "unknown"}" on "${m.Target}" that could not be fully represented.`);
-        }
-      }
-      if (volumes.length) entry.volumes = volumes;
-    }
-
-    // Networks
-    if (spec.TaskTemplate?.Networks?.length) {
-      const svcNetworks: string[] = [];
-      for (const netRef of spec.TaskTemplate.Networks) {
-        if (!netRef.Target) continue;
-        const resolved = networkById.get(netRef.Target);
-        const netName = resolved?.Name ?? netRef.Target;
-        const isStackOwned = resolved?.Labels?.[STACK_NAMESPACE_LABEL] === name;
-        const netKey = isStackOwned ? stripStackPrefix(netName, name) : netName;
-        svcNetworks.push(netKey);
-        if (!topNetworks[netKey]) {
-          topNetworks[netKey] = isStackOwned
-            ? { ...(resolved?.Driver ? { driver: resolved.Driver } : {}) }
-            : { external: true };
-        }
-      }
-      if (svcNetworks.length) entry.networks = svcNetworks;
-    }
-
-    // Configs
-    if (cs.Configs?.length) {
-      const svcConfigs: Array<Record<string, unknown>> = [];
-      for (const cfg of cs.Configs) {
-        const raw = cfg.ConfigID ? configById.get(cfg.ConfigID) : undefined;
-        const cfgName = cfg.ConfigName ?? raw?.Spec?.Name ?? cfg.ConfigID ?? "config";
-        const isStackOwned = raw?.Spec?.Labels?.[STACK_NAMESPACE_LABEL] === name;
-        const cfgKey = isStackOwned ? stripStackPrefix(cfgName, name) : cfgName;
-        svcConfigs.push({
-          source: cfgKey,
-          ...(cfg.File?.Name ? { target: cfg.File.Name } : {}),
-        });
-        if (!topConfigs[cfgKey]) {
-          topConfigs[cfgKey] = { external: true, ...(cfgKey !== cfgName ? { name: cfgName } : {}) };
-          warnings.push(`Config "${cfgName}" is referenced as external because Swarm does not expose source file paths.`);
-        }
-      }
-      if (svcConfigs.length) entry.configs = svcConfigs;
-    }
-
-    // Secrets
-    if (cs.Secrets?.length) {
-      const svcSecrets: Array<Record<string, unknown>> = [];
-      for (const sec of cs.Secrets) {
-        const raw = sec.SecretID ? secretById.get(sec.SecretID) : undefined;
-        const secName = sec.SecretName ?? raw?.Spec?.Name ?? sec.SecretID ?? "secret";
-        const isStackOwned = raw?.Spec?.Labels?.[STACK_NAMESPACE_LABEL] === name;
-        const secKey = isStackOwned ? stripStackPrefix(secName, name) : secName;
-        svcSecrets.push({
-          source: secKey,
-          ...(sec.File?.Name ? { target: sec.File.Name } : {}),
-        });
-        if (!topSecrets[secKey]) {
-          topSecrets[secKey] = { external: true, ...(secKey !== secName ? { name: secName } : {}) };
-          warnings.push(`Secret "${secName}" is referenced as external because Swarm does not expose secret values.`);
-        }
-      }
-      if (svcSecrets.length) entry.secrets = svcSecrets;
-    }
-
-    // Deploy section
-    const deploy: Record<string, unknown> = {};
-    if (spec.Mode?.Global) {
-      deploy.mode = "global";
-    } else if (spec.Mode?.Replicated) {
-      deploy.mode = "replicated";
-      if (typeof spec.Mode.Replicated.Replicas === "number") deploy.replicas = spec.Mode.Replicated.Replicas;
-    }
-
-    const svcLabels = filterStackLabels(spec.Labels);
-    if (svcLabels) deploy.labels = svcLabels;
-
-    const placement = spec.TaskTemplate?.Placement;
-    if (placement?.Constraints?.length || placement?.Preferences?.length) {
-      const pl: Record<string, unknown> = {};
-      if (placement.Constraints?.length) pl.constraints = placement.Constraints;
-      if (placement.Preferences?.length) {
-        pl.preferences = placement.Preferences
-          .filter((p) => p.Spread?.SpreadDescriptor)
-          .map((p) => ({ spread: p.Spread!.SpreadDescriptor }));
-      }
-      if (Object.keys(pl).length) deploy.placement = pl;
-    }
-
-    const res = spec.TaskTemplate?.Resources;
-    if (res?.Limits || res?.Reservations) {
-      const resources: Record<string, unknown> = {};
-      if (res.Limits) {
-        const limits: Record<string, unknown> = {};
-        if (typeof res.Limits.NanoCPUs === "number" && res.Limits.NanoCPUs > 0) limits.cpus = formatNanoCpus(res.Limits.NanoCPUs);
-        if (typeof res.Limits.MemoryBytes === "number" && res.Limits.MemoryBytes > 0) limits.memory = formatMemoryBytes(res.Limits.MemoryBytes);
-        if (typeof res.Limits.Pids === "number" && res.Limits.Pids > 0) limits.pids = res.Limits.Pids;
-        if (Object.keys(limits).length) resources.limits = limits;
-      }
-      if (res.Reservations) {
-        const reservations: Record<string, unknown> = {};
-        if (typeof res.Reservations.NanoCPUs === "number" && res.Reservations.NanoCPUs > 0) reservations.cpus = formatNanoCpus(res.Reservations.NanoCPUs);
-        if (typeof res.Reservations.MemoryBytes === "number" && res.Reservations.MemoryBytes > 0) reservations.memory = formatMemoryBytes(res.Reservations.MemoryBytes);
-        if (Object.keys(reservations).length) resources.reservations = reservations;
-      }
-      if (Object.keys(resources).length) deploy.resources = resources;
-    }
-
-    const rp = spec.TaskTemplate?.RestartPolicy;
-    if (rp && (rp.Condition || rp.Delay !== undefined || rp.MaxAttempts !== undefined || rp.Window !== undefined)) {
-      const restart: Record<string, unknown> = {};
-      if (rp.Condition) restart.condition = rp.Condition;
-      if (typeof rp.Delay === "number") restart.delay = formatDurationNs(rp.Delay);
-      if (typeof rp.MaxAttempts === "number") restart.max_attempts = rp.MaxAttempts;
-      if (typeof rp.Window === "number") restart.window = formatDurationNs(rp.Window);
-      deploy.restart_policy = restart;
-    }
-
-    const uc = spec.UpdateConfig;
-    if (uc) {
-      const update: Record<string, unknown> = {};
-      if (typeof uc.Parallelism === "number") update.parallelism = uc.Parallelism;
-      if (typeof uc.Delay === "number") update.delay = formatDurationNs(uc.Delay);
-      if (uc.FailureAction) update.failure_action = uc.FailureAction;
-      if (typeof uc.Monitor === "number") update.monitor = formatDurationNs(uc.Monitor);
-      if (typeof uc.MaxFailureRatio === "number") update.max_failure_ratio = uc.MaxFailureRatio;
-      if (uc.Order) update.order = uc.Order;
-      if (Object.keys(update).length) deploy.update_config = update;
-    }
-
-    if (Object.keys(deploy).length) entry.deploy = deploy;
-    composeServices[key] = entry;
-  }
-
-  const doc: Record<string, unknown> = { services: composeServices };
-  if (Object.keys(topNetworks).length) doc.networks = topNetworks;
-  if (Object.keys(topVolumes).length) doc.volumes = topVolumes;
-  if (Object.keys(topConfigs).length) doc.configs = topConfigs;
-  if (Object.keys(topSecrets).length) doc.secrets = topSecrets;
-
-  const yaml = Bun.YAML.stringify(doc, null, 2);
-  return { name, yaml: yaml.endsWith("\n") ? yaml : `${yaml}\n`, warnings, reconstructed: true };
 }
 
 /* ----------------------------------------------------- Deploy & remove */
 
-/** Builds the deploy plan by comparing the saved YAML against running Swarm services (FR-006). */
+/** Builds the deploy plan by comparing the registered source file against running Swarm services (FR-007). */
 export async function planStackDeploy(
   client: DockerClient,
   name: string,
@@ -961,23 +793,34 @@ export async function planStackDeploy(
   validateStackName(name);
   await ensureSwarmManager(client);
   const base = resolveBaseDir(options);
-  const fileInfo = readStackFileInfo(name, base);
-  if (!fileInfo) {
+  const managed = getManagedStack(name, options?.db, { baseDir: base });
+  if (!managed) {
     throw new DockerStackError(
-      "no_file",
-      `Stack "${name}" has no saved file. Run \`setupvibe docker stack export ${name} --save\` to generate one from the running services.`,
+      "unmanaged",
+      `Stack "${name}" has no registered source file. Select and adopt its source file first with \`setupvibe docker stack adopt ${name} --file <path>\`.`,
       400,
     );
   }
+  if (!existsSync(managed.source_path)) {
+    throw new DockerStackError(
+      "source_missing",
+      `Source file "${managed.source_path}" for stack "${name}" was not found on disk.`,
+      404,
+      { path: managed.source_path },
+    );
+  }
 
+  const yaml = readFileSync(managed.source_path, "utf8");
   let parsed: unknown;
   try {
-    parsed = Bun.YAML.parse(fileInfo.yaml);
+    parsed = Bun.YAML.parse(yaml);
   } catch (err) {
     throw new DockerStackError("invalid_yaml", err instanceof Error ? err.message : "Could not parse stack YAML.", 422);
   }
   const declaredServices = new Set<string>(
-    Object.keys(((parsed as { services?: Record<string, unknown> } | null)?.services) ?? {}).map((k) => `${name}_${k}`),
+    Object.keys(((parsed as { services?: Record<string, unknown> } | null)?.services) ?? {})
+      .filter((k) => !k.startsWith("x-"))
+      .map((k) => `${name}_${k}`),
   );
 
   const running = await engineGetList<RawSwarmService>(client, `/services${labelFilterQuery(`${STACK_NAMESPACE_LABEL}=${name}`)}`);
@@ -989,10 +832,10 @@ export async function planStackDeploy(
   const remove = prune ? [...runningNames].filter((s) => !declaredServices.has(s)).sort() : [];
   const warnings = name === PORTAINER_STACK_NAME ? [PORTAINER_WARNING] : [];
 
-  return { name, file: fileInfo.path, origin: fileInfo.origin, prune, create, update, remove, warnings };
+  return { name, file: managed.source_path, origin: managed.origin, prune, create, update, remove, warnings };
 }
 
-/** Executes `docker stack deploy --detach=true --with-registry-auth [--prune] -c <file> <name>` (FR-006). */
+/** Validates in the source directory and executes `docker stack deploy` from the source file (FR-007, AC-008, AC-009). */
 export async function deployStack(
   client: DockerClient,
   name: string,
@@ -1000,6 +843,10 @@ export async function deployStack(
   options?: StackOptions & { prune?: boolean },
 ): Promise<{ plan: DeployPlan; output: string }> {
   const plan = await planStackDeploy(client, name, options);
+  const sourceDir = dirname(plan.file);
+  const yaml = readFileSync(plan.file, "utf8");
+  await validateStackYaml(yaml, socketPath, { ...options, cwd: sourceDir });
+
   const argv = [
     "stack", "deploy",
     "--detach=true",
@@ -1010,6 +857,7 @@ export async function deployStack(
   ];
   const runner = resolveCliRunner(options);
   const res = await runner(argv, {
+    cwd: sourceDir,
     env: { DOCKER_HOST: `unix://${socketPath}` },
     timeoutMs: STACK_CLI_TIMEOUT_MS,
   });
@@ -1017,6 +865,8 @@ export async function deployStack(
     const message = res.stderr.trim() || res.stdout.trim() || `docker stack deploy exited with ${res.exitCode}.`;
     throw new DockerStackError("cli_error", message, 502);
   }
+  const deployedSha = sha256Hex(yaml);
+  recordManagedStackDeploy(name, deployedSha, options?.now?.(), options?.db);
   return { plan, output: [res.stdout.trim(), res.stderr.trim()].filter(Boolean).join("\n") };
 }
 
@@ -1027,10 +877,15 @@ export async function planStackRemove(
   options?: StackOptions & { deleteFile?: boolean },
 ): Promise<RemovePlan> {
   const detail = await getStackDetail(client, name, options);
-  const warnings = name === PORTAINER_STACK_NAME ? [PORTAINER_WARNING] : [];
+  const warnings: string[] = [];
+  if (name === PORTAINER_STACK_NAME) warnings.push(PORTAINER_WARNING);
+  const wantsDelete = options?.deleteFile === true;
+  if (wantsDelete && detail.origin === "adopted") {
+    warnings.push(`Stack "${name}" uses an adopted source file (${detail.source?.path ?? ""}); --delete-file will never delete the adopted source file and will only remove the managed_stacks record.`);
+  }
   return {
     name,
-    deleteFile: options?.deleteFile === true,
+    deleteFile: wantsDelete && detail.origin === "setupvibe",
     origin: detail.origin,
     services: detail.services.map((s) => s.name),
     networks: detail.networks.map((n) => n.name),
@@ -1040,7 +895,7 @@ export async function planStackRemove(
   };
 }
 
-/** Executes `docker stack rm <name>` and optionally deletes the stack folder (FR-007). */
+/** Executes `docker stack rm <name>`; deletes stack dir only when origin is `setupvibe` (T019). */
 export async function removeStack(
   client: DockerClient,
   name: string,
@@ -1064,11 +919,17 @@ export async function removeStack(
   }
 
   let fileDeleted = false;
-  if (plan.deleteFile) {
-    const { dir } = stackPaths(name, resolveBaseDir(options));
-    if (existsSync(dir)) {
-      rmSync(dir, { recursive: true, force: true });
-      fileDeleted = true;
+  if (options?.deleteFile) {
+    if (plan.origin === "setupvibe") {
+      const { dir } = stackPaths(name, resolveBaseDir(options));
+      if (existsSync(dir)) {
+        rmSync(dir, { recursive: true, force: true });
+        fileDeleted = true;
+      }
+      deleteManagedStack(name, options?.db);
+    } else if (plan.origin === "adopted") {
+      // Adopted source file is never deleted; remove only the managed_stacks row.
+      deleteManagedStack(name, options?.db);
     }
   }
   return { plan, output, fileDeleted };

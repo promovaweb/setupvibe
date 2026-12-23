@@ -69,6 +69,7 @@ async function fixture(access: boolean, width = 160, height = 48) {
   const editedFiles: Array<{ path: string; before: string }> = [];
   let editorWrite: string | undefined;
   let failNextSave = false;
+  let conflictNextSave = false;
   const logOpens: Array<{ kind: string; ref: string }> = [];
   let pushLogLine: ((line: { ts: string | null; stream: "stdout" | "stderr" | "tty"; line: string; task?: string; node?: string }) => void) | undefined;
   let endLogStream: (() => void) | undefined;
@@ -91,6 +92,7 @@ async function fixture(access: boolean, width = 160, height = 48) {
     calls.push(args);
     if (args[1] === "stack" && args[2] === "show") {
       const stackName = args[3];
+      const managed = stackName === "portainer";
       return {
         code: 0,
         out: JSON.stringify({
@@ -98,26 +100,85 @@ async function fixture(access: boolean, width = 160, height = 48) {
           data: {
             name: stackName,
             status: "running",
-            origin: stackName === "portainer" ? "portainer" : "none",
+            origin: managed ? "portainer" : "none",
+            source: managed
+              ? {
+                  path: "~/.setupvibe/portainer/stack.yml",
+                  sha256: "abc123def456",
+                  origin: "portainer",
+                  missing: false,
+                  adoptedAt: "2026-12-20T14:30:00.000Z",
+                  updatedAt: "2026-12-20T14:30:00.000Z",
+                  deployedAt: "2026-12-20T14:30:00.000Z",
+                  deployedSha256: "abc123def456",
+                  drift: false,
+                }
+              : null,
             services: [{ id: "svc_n8n_1", name: `${stackName}_web`, mode: "replicated", runningReplicas: 1, desiredReplicas: 1, replicas: "1/1", image: "nginx:alpine", ports: [] }],
             networks: [{ id: "net1", name: `${stackName}_net`, driver: "overlay", scope: "swarm" }],
             configs: [],
             secrets: [],
-            file: stackName === "portainer" ? { origin: "portainer", path: "~/.setupvibe/portainer/stack.yml", yaml: "services:\n  portainer:\n    image: portainer/portainer-ce:2.24.0\n", size: 60, sha256: "abc", updatedAt: "2026-12-20T14:30:00.000Z", versions: [] } : null,
+            file: managed ? { origin: "portainer", path: "~/.setupvibe/portainer/stack.yml", yaml: "services:\n  portainer:\n    image: portainer/portainer-ce:2.24.0\n", size: 60, sha256: "abc123def456", updatedAt: "2026-12-20T14:30:00.000Z", versions: [] } : null,
           },
         }),
       };
     }
-    if (args[1] === "stack" && args[2] === "export") {
+    if (args[1] === "stack" && args[2] === "candidates") {
       return {
         code: 0,
         out: JSON.stringify({
           ok: true,
-          data: { name: args[3], yaml: "services:\n  web:\n    image: n8nio/n8n:1.80.0\n", warnings: ["Reconstructed YAML"], reconstructed: true },
+          data: {
+            partial: false,
+            scannedFiles: 5,
+            searchPaths: ["~/stacks-internos"],
+            stacks: [
+              {
+                name: "n8n-v3",
+                managed: false,
+                sourcePath: null,
+                candidates: [
+                  { path: "/home/luizeof/stacks-internos/n8n-v3/n8n.yaml", score: 410, common: ["editor"], missing: [], onlyInFile: [], imageMatches: 1, imageDiffs: [] },
+                ],
+              },
+              {
+                name: "portainer",
+                managed: true,
+                sourcePath: "~/.setupvibe/portainer/stack.yml",
+                candidates: [],
+              },
+            ],
+          },
+        }),
+      };
+    }
+    if (args[1] === "stack" && args[2] === "graph") {
+      return {
+        code: 0,
+        out: JSON.stringify({
+          ok: true,
+          data: {
+            stack: args[3],
+            source: null,
+            nodes: [
+              { id: "service:editor", kind: "service", label: "editor", image: "n8nio/n8n:1.80.0", mode: "replicated", replicas: { running: 1, desired: 1 }, state: "running", status: "diferente", diff: { fileImage: "n8nio/n8n:1.81.0", swarmImage: "n8nio/n8n:1.80.0" } },
+              { id: "network:network_swarm_public", kind: "network", label: "network_swarm_public", external: true },
+              { id: "port:5678:5678/tcp", kind: "port", label: "5678:5678/tcp" },
+            ],
+            edges: [
+              { from: "service:editor", to: "network:network_swarm_public", kind: "network" },
+              { from: "service:editor", to: "port:5678:5678/tcp", kind: "port" },
+            ],
+            diff: [{ service: "editor", status: "diferente", fileImage: "n8nio/n8n:1.81.0", swarmImage: "n8nio/n8n:1.80.0" }],
+          },
         }),
       };
     }
     if (args[1] === "stack" && args[2] === "save") {
+      if (conflictNextSave) {
+        conflictNextSave = false;
+        return { code: 2, out: JSON.stringify({ ok: false, error: { code: 2, message: "conflict", details: { code: "conflict", currentSha256: "999988887777" } } }) };
+      }
       if (failNextSave) {
         failNextSave = false;
         return { code: 2, out: JSON.stringify({ ok: false, error: { code: 2, message: "yaml: line 3: bad syntax" } }) };
@@ -203,6 +264,9 @@ async function fixture(access: boolean, width = 160, height = 48) {
     },
     setFailNextSave: (val: boolean) => {
       failNextSave = val;
+    },
+    setConflictNextSave: (val: boolean) => {
+      conflictNextSave = val;
     },
     logOpens,
     pushLog: async (entry: { ts: string | null; stream: "stdout" | "stderr" | "tty"; line: string; task?: string; node?: string }) => {
@@ -384,8 +448,8 @@ describe("Docker module of the TUI", () => {
     expect(h.frame()).toContain("✓");
   }, 30_000);
 
-  // SPECSFY: SPEC-0088 AC-001 AC-002 AC-004 AC-005 AC-007 AC-008 AC-009 US-001 US-002 US-003 FR-001 FR-002 FR-003 FR-005 FR-006 FR-007
-  test("T024 coleção Stacks na TUI: detalhe com Enter e logs com l, nova stack (n), editar/gerar (e/g), deploy (d + p) e remover (x + nome)", async () => {
+  // SPECSFY: SPEC-0088 SPEC-0089 AC-002 AC-003 AC-006 AC-007 AC-011 AC-012 US-001 US-002 US-003
+  test("T024/T029 coleção Stacks na TUI: seleção (f), mapa (m), detalhe (Enter/l), nova stack (n), editar com base-sha256 e conflito (e), deploy (d+p) e remover (x)", async () => {
     const h = await fixture(true);
     // Tab twice: Containers -> Services -> Stacks.
     await h.key("TAB");
@@ -393,17 +457,51 @@ describe("Docker module of the TUI", () => {
     expect(h.frame()).toContain("Stacks");
     expect(h.frame()).toContain("n8n-v3");
 
-    // Enter opens stack detail and l opens logs of selected service.
+    // f opens "Select server stacks", Space toggles n8n-v3, Enter shows candidates, s plans and confirms adopt.
+    await h.key("f");
+    expect(h.calls.at(-1)).toEqual(["docker", "stack", "candidates", "--json"]);
+    expect(h.frame()).toContain("Select server stacks");
+    await h.key(" ");
+    await h.key("RETURN");
+    expect(h.frame()).toContain("/home/luizeof/stacks-internos/n8n-v3/n8n.yaml");
+    await h.key("RETURN");
+    await h.key("s");
+    expect(h.frame()).toContain("adopt n8n-v3");
+    await h.key("s");
+    expect(h.calls.some((c) => c[1] === "stack" && c[2] === "adopt" && c[3] === "n8n-v3" && c.includes("--yes"))).toBe(true);
+
+    // Enter opens stack detail, m toggles Map panel with service box, external network and diff.
     await h.key("RETURN");
     expect(h.calls.at(-1)).toEqual(["docker", "stack", "show", "n8n-v3", "--json"]);
     expect(h.frame()).toContain("Stack · n8n-v3");
     expect(h.frame()).toContain("n8n-v3_web");
+    await h.key("m");
+    expect(h.calls.at(-1)).toEqual(["docker", "stack", "graph", "n8n-v3", "--json"]);
+    const mapFrame = h.frame();
+    expect(mapFrame).toContain("Map · n8n-v3");
+    expect(mapFrame).toContain("network_swarm_public (external)");
+    expect(mapFrame).toContain("Differences (file vs Swarm)");
+    await h.key("m");
     await h.key("l");
     expect(h.logOpens.at(-1)).toEqual({ kind: "service", ref: "svc_n8n_1" });
     await h.key("ESCAPE");
-    expect(h.frame()).toContain("Stack · n8n-v3");
     await h.key("ESCAPE");
     expect(h.frame()).toContain("Stacks");
+
+    // Unmanaged stack (n8n-v3) refuses edit without export.
+    await h.key("e");
+    expect(h.frame()).toContain("No source file");
+    expect(h.calls.some((c) => c[2] === "export")).toBe(false);
+
+    // Managed stack (portainer): edit sends --base-sha256; 409 conflict offers reload on e.
+    await h.key("j");
+    h.setConflictNextSave(true);
+    await h.key("e");
+    expect(h.calls.at(-1)).toContain("--base-sha256");
+    expect(h.calls.at(-1)).toContain("abc123def456");
+    expect(h.frame()).toContain("File changed externally");
+    await h.key("e");
+    expect(h.frame()).toContain("✓");
 
     // New stack (n): type "demo", press Enter -> opens editor with template -> saves via docker stack save.
     await h.key("n");
@@ -414,15 +512,8 @@ describe("Docker module of the TUI", () => {
     expect(h.calls.at(-1)?.slice(0, 5)).toEqual(["docker", "stack", "save", "demo", "--file"]);
     expect(h.frame()).toContain("✓");
 
-    // Generate YAML (g) with invalid save -> offers re-edit on e -> succeeds on retry.
-    h.setFailNextSave(true);
-    await h.key("g");
-    expect(h.calls.some((c) => c[1] === "stack" && c[2] === "export" && c[3] === "n8n-v3")).toBe(true);
-    expect(h.frame()).toContain("YAML rejected");
-    await h.key("e");
-    expect(h.frame()).toContain("✓");
-
     // Deploy (d): shows plan, p toggles --prune, d again runs deploy --prune --yes.
+    await h.key("k");
     await h.key("d");
     expect(h.calls.at(-1)).toEqual(["docker", "stack", "deploy", "n8n-v3", "--dry-run", "--json"]);
     expect(h.frame()).toContain("p toggles --prune (off)");

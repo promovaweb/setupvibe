@@ -742,10 +742,26 @@ export interface DockerLogLine {
   node?: string;
 }
 
-/** Origin of a Swarm stack YAML file (spec 0088). */
-export type DockerStackOrigin = "setupvibe" | "portainer" | "none";
+/** Origin of a managed Swarm stack source file (spec 0089). */
+export type DockerStackManagedOrigin = "adopted" | "setupvibe" | "portainer";
 
-/** Summary row returned by `GET /api/v1/docker/stacks` (spec 0088). */
+/** Origin of a Swarm stack YAML file (spec 0088 + 0089). */
+export type DockerStackOrigin = DockerStackManagedOrigin | "none";
+
+/** Registered source metadata stored in `managed_stacks` (spec 0089). */
+export interface DockerStackSourceSummary {
+  path: string;
+  sha256: string | null;
+  origin: DockerStackManagedOrigin;
+  missing: boolean;
+  adoptedAt: string;
+  updatedAt: string;
+  deployedAt: string | null;
+  deployedSha256: string | null;
+  drift: boolean;
+}
+
+/** Summary row returned by `GET /api/v1/docker/stacks` (spec 0088 + 0089). */
 export interface DockerStack {
   name: string;
   services: number;
@@ -754,6 +770,7 @@ export interface DockerStack {
   origin: DockerStackOrigin;
   status: "running" | "stopped";
   updatedAt: string | null;
+  source?: DockerStackSourceSummary | null;
 }
 
 /** Service row inside `DockerStackDetail` (spec 0088). */
@@ -768,9 +785,9 @@ export interface DockerStackService {
   ports: Array<{ published: number | null; target: number; protocol: string; mode?: string }>;
 }
 
-/** Saved YAML metadata inside `DockerStackDetail` (spec 0088). */
+/** Saved YAML metadata inside `DockerStackDetail` (spec 0088 + 0089). */
 export interface DockerStackFile {
-  origin: "setupvibe" | "portainer";
+  origin: DockerStackManagedOrigin;
   path: string;
   yaml: string;
   size: number;
@@ -779,11 +796,12 @@ export interface DockerStackFile {
   versions: Array<{ name: string; size: number; updatedAt: string }>;
 }
 
-/** Full detail returned by `GET /api/v1/docker/stacks/:name` (spec 0088). */
+/** Full detail returned by `GET /api/v1/docker/stacks/:name` (spec 0088 + 0089). */
 export interface DockerStackDetail {
   name: string;
   status: "running" | "stopped";
   origin: DockerStackOrigin;
+  source?: DockerStackSourceSummary | null;
   services: DockerStackService[];
   networks: Array<{ id: string; name: string; driver: string | null; scope: string | null }>;
   configs: Array<{ id: string; name: string }>;
@@ -791,20 +809,97 @@ export interface DockerStackDetail {
   file: DockerStackFile | null;
 }
 
-/** Reconstructed Compose YAML returned by `GET /api/v1/docker/stacks/:name/export` (spec 0088). */
-export interface DockerStackExport {
-  name: string;
+/** Raw Compose source file returned by `GET /api/v1/docker/stacks/:name/source` (spec 0089). */
+export interface DockerStackSourceFile {
+  path: string;
   yaml: string;
-  warnings: string[];
-  reconstructed: true;
+  sha256: string;
+  origin: DockerStackManagedOrigin;
 }
 
-/** Validation or save result returned by `PUT /api/v1/docker/stacks/:name/file` (spec 0088). */
+/** Candidate Compose file returned by `GET /api/v1/docker/stacks/candidates` (spec 0089). */
+export interface DockerStackCandidate {
+  path: string;
+  score: number;
+  common: string[];
+  missing: string[];
+  onlyInFile: string[];
+  imageMatches: number;
+  imageDiffs: Array<{ service: string; fileImage: string; swarmImage: string }>;
+}
+
+/** Candidate discovery entry for one stack (spec 0089). */
+export interface DockerStackCandidatesEntry {
+  name: string;
+  managed: boolean;
+  sourcePath: string | null;
+  candidates: DockerStackCandidate[];
+}
+
+/** Response returned by `GET /api/v1/docker/stacks/candidates` (spec 0089). */
+export interface DockerStackCandidatesResult {
+  stacks: DockerStackCandidatesEntry[];
+  partial: boolean;
+  scannedFiles: number;
+  searchPaths: string[];
+}
+
+export type DockerStackGraphNodeKind = "service" | "network" | "volume" | "secret" | "config" | "port";
+export type DockerStackGraphServiceStatus = "ok" | "so-no-arquivo" | "so-no-swarm" | "diferente";
+
+/** Node inside `DockerStackGraph` (spec 0089). */
+export interface DockerStackGraphNode {
+  id: string;
+  kind: DockerStackGraphNodeKind;
+  label: string;
+  external?: boolean;
+  image?: string;
+  mode?: "replicated" | "global" | "unknown";
+  replicas?: { running: number; desired: number };
+  state?: "running" | "degraded" | "stopped";
+  status?: DockerStackGraphServiceStatus;
+  diff?: {
+    fileImage?: string;
+    swarmImage?: string;
+    fileReplicas?: number;
+    swarmReplicas?: number;
+  };
+}
+
+/** Edge inside `DockerStackGraph` (spec 0089). */
+export interface DockerStackGraphEdge {
+  from: string;
+  to: string;
+  kind: "network" | "volume" | "secret" | "config" | "port";
+  target?: string;
+  readOnly?: boolean;
+}
+
+/** Difference entry inside `DockerStackGraph` (spec 0089). */
+export interface DockerStackGraphDiff {
+  service: string;
+  status: Exclude<DockerStackGraphServiceStatus, "ok">;
+  fileImage?: string;
+  swarmImage?: string;
+  fileReplicas?: number;
+  swarmReplicas?: number;
+}
+
+/** Visual topology graph returned by `GET /api/v1/docker/stacks/:name/graph` (spec 0089). */
+export interface DockerStackGraph {
+  stack: string;
+  source: DockerStackSourceSummary | null;
+  nodes: DockerStackGraphNode[];
+  edges: DockerStackGraphEdge[];
+  diff: DockerStackGraphDiff[];
+}
+
+/** Validation or save result returned by `PUT /api/v1/docker/stacks/:name/file` (spec 0088 + 0089). */
 export interface DockerStackSaveResult {
   name: string;
   saved: boolean;
   dryRun: boolean;
-  origin: "setupvibe" | "portainer";
+  origin: DockerStackManagedOrigin;
   path: string;
   size: number;
   sha256: string;

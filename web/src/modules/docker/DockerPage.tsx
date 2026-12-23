@@ -17,7 +17,7 @@
  * Keys: `u` reads again; `[` and `]` (the shell) move between the collections.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useState } from "react";
-import { Box, Boxes, Download, Ellipsis, ExternalLink, Lock, Pencil, Play, Plus, RefreshCw, Rocket, RotateCw, Scaling, ScrollText, Settings, Square, Trash2, Unplug, type LucideIcon } from "lucide-react";
+import { Box, Boxes, Download, Ellipsis, ExternalLink, FolderSearch, Lock, Pencil, Play, Plus, RefreshCw, Rocket, RotateCw, Scaling, ScrollText, Settings, Square, Trash2, Unplug, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { viewIdOf } from "../../app/modules.ts";
 import { useApp } from "../../app/state.tsx";
@@ -180,10 +180,16 @@ export function DockerPage() {
         enabled && reading.state === "ready" ? (
           <div className="flex flex-wrap items-center gap-2">
             {tab === "stacks" ? (
-              <Link href="/docker/stacks/new" data-hit className={buttonVariants({ variant: "primary", className: "no-underline" })}>
-                <Plus size={16} aria-hidden="true" />
-                {t("dk.stack.new")}
-              </Link>
+              <>
+                <Link href="/docker/stacks/fontes" data-hit className={buttonVariants({ className: "no-underline" })}>
+                  <FolderSearch size={16} aria-hidden="true" />
+                  {t("dk.stack.selectSources")}
+                </Link>
+                <Link href="/docker/stacks/new" data-hit className={buttonVariants({ variant: "primary", className: "no-underline" })}>
+                  <Plus size={16} aria-hidden="true" />
+                  {t("dk.stack.new")}
+                </Link>
+              </>
             ) : null}
             <Button onClick={() => setTurn((value) => value + 1)}>
               <RefreshCw size={16} aria-hidden="true" />

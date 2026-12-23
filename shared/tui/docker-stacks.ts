@@ -1,16 +1,18 @@
 /**
- * Helpers for Docker Swarm stack workflows in the TUI (spec 0088, T024).
+ * Helpers for Docker Swarm stack workflows in the TUI (spec 0088 + 0089, T029).
  *
  * Keeps temporary file creation (`0700` dir / `0600` file), external terminal
  * editor launching (`$VISUAL`, `$EDITOR`, `nano`, `vi`), JSON envelope parsing
- * for stack commands, and starter YAML template isolated from the main TUI
- * rendering loop.
+ * for stack commands (detail, candidates, graph, deploy/remove plans), and
+ * starter YAML template isolated from the main TUI rendering loop.
  */
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CliRenderer } from "@opentui/core";
-import { STACK_NAME_PATTERN, type DeployPlan, type ExportStackResult, type RemovePlan, type StackDetail } from "../docker/stacks.ts";
+import type { StackGraph } from "../docker/stack-graph.ts";
+import type { StackCandidatesResult } from "../docker/stack-sources.ts";
+import { STACK_NAME_PATTERN, type DeployPlan, type RemovePlan, type StackDetail } from "../docker/stacks.ts";
 
 /** Starter Compose YAML used when creating a new stack from the TUI. */
 export const TUI_NEW_STACK_TEMPLATE = `services:
@@ -108,10 +110,18 @@ export function extractStackDetail(out: string): StackDetail | undefined {
   return undefined;
 }
 
-export function extractStackExport(out: string): ExportStackResult | undefined {
+export function extractStackCandidates(out: string): StackCandidatesResult | undefined {
   const env = parseLastEnvelope(out);
-  if (env?.ok && env.data && typeof env.data === "object" && typeof env.data.yaml === "string") {
-    return env.data as ExportStackResult;
+  if (env?.ok && env.data && typeof env.data === "object" && Array.isArray(env.data.stacks)) {
+    return env.data as StackCandidatesResult;
+  }
+  return undefined;
+}
+
+export function extractStackGraph(out: string): StackGraph | undefined {
+  const env = parseLastEnvelope(out);
+  if (env?.ok && env.data && typeof env.data === "object" && Array.isArray(env.data.nodes)) {
+    return env.data as StackGraph;
   }
   return undefined;
 }

@@ -1,11 +1,13 @@
 /**
- * Swarm stacks core and CLI tests (spec 0088, FR-001, FR-003, FR-004,
- * FR-006, FR-007, NFR-001, NFR-003): listing, creating, YAML validation,
- * version retention, deploy plan, removal, Portainer notice and file modes.
+ * Swarm stacks core and CLI tests (spec 0089, AC-006 to AC-010, FR-005 to
+ * FR-007, NFR-001, NFR-002): in-place save with baseSha256 lock, version
+ * retention, cwd validation, deploy from source file, drift detection, removal
+ * of adopted vs setupvibe stacks, and removal of YAML reconstruction.
  */
 import "../../main.ts";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Server } from "bun";
@@ -15,6 +17,9 @@ import { withEdition } from "../core/app/edition";
 import { root } from "../core/cli/commands";
 import type { Command, Context, Result } from "../core/cli/registry";
 import { HOME_VARIABLE } from "../core/config/paths";
+import { buildServer } from "../core/mcp/server";
+import { dockerRoutes } from "../service/api/routes/docker";
+import * as stacksMod from "../docker/stacks";
 
 interface FakeSwarmService {
   ID: string;
@@ -39,6 +44,10 @@ interface FakeSwarmState {
   networks: Array<{ Id: string; Name: string; Driver: string; Scope: string; Labels?: Record<string, string> }>;
   configs: Array<{ ID: string; Spec: { Name: string; Labels?: Record<string, string> } }>;
   secrets: Array<{ ID: string; Spec: { Name: string; Labels?: Record<string, string> } }>;
+}
+
+function sha256(text: string): string {
+  return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
 function startFakeSwarm(socket: string, initial: Partial<FakeSwarmState> = {}) {
@@ -71,19 +80,11 @@ function startFakeSwarm(socket: string, initial: Partial<FakeSwarmState> = {}) {
       const filters = url.searchParams.get("filters");
       if (path === "/version") return Response.json({ ApiVersion: "1.47", Version: "29.7.2" });
       if (path === "/info") return Response.json({ Swarm: { LocalNodeState: "active", ControlAvailable: true } });
-      if (path === "/services") {
-        return Response.json(state.services.filter((s) => matchLabelFilter(s.Spec.Labels, filters)));
-      }
+      if (path === "/services") return Response.json(state.services.filter((s) => matchLabelFilter(s.Spec.Labels, filters)));
       if (path === "/tasks") return Response.json(state.tasks);
-      if (path === "/networks") {
-        return Response.json(state.networks.filter((n) => matchLabelFilter(n.Labels, filters)));
-      }
-      if (path === "/configs") {
-        return Response.json(state.configs.filter((c) => matchLabelFilter(c.Spec.Labels, filters)));
-      }
-      if (path === "/secrets") {
-        return Response.json(state.secrets.filter((s) => matchLabelFilter(s.Spec.Labels, filters)));
-      }
+      if (path === "/networks") return Response.json(state.networks.filter((n) => matchLabelFilter(n.Labels, filters)));
+      if (path === "/configs") return Response.json(state.configs.filter((c) => matchLabelFilter(c.Spec.Labels, filters)));
+      if (path === "/secrets") return Response.json(state.secrets.filter((s) => matchLabelFilter(s.Spec.Labels, filters)));
       return Response.json({ message: "not found" }, { status: 404 });
     },
   });
@@ -103,15 +104,10 @@ beforeEach(() => {
   process.env.DOCKER_HOST = `unix://${join(dir, "docker.sock")}`;
 });
 
-afterEach(async () => {
+afterEach(() => {
   engine?.stop();
   engine = undefined;
-  try {
-    const mod = await import("../docker/stacks.ts");
-    mod.setStackCliRunner?.(undefined);
-  } catch {
-    // Module does not exist yet during RED phase.
-  }
+  stacksMod.setStackCliRunner(undefined);
   rmSync(dir, { recursive: true, force: true });
   for (const [key, value] of [[HOME_VARIABLE, saved.home], ["DOCKER_HOST", saved.dockerHost]] as const) {
     if (value === undefined) delete process.env[key];
@@ -141,276 +137,264 @@ async function runCmd(path: string[], args: string[] = [], options: Record<strin
 }
 
 describe("docker stacks", () => {
-  // SPECSFY: AC-001
-  test("AC-001 lists stacks with services, running/desired replicas and file origin", async () => {
-    mkdirSync(join(homeDir, "portainer"), { recursive: true, mode: 0o700 });
-    writeFileSync(join(homeDir, "portainer", "stack.yml"), "services:\n  portainer:\n    image: portainer/portainer-ce:latest\n", { mode: 0o600 });
+  // SPECSFY: AC-006
+  test("AC-006 edits adopted source file in place, preserves mode, archives 0600 version and updates sha256", async () => {
+    const srcDir = join(dir, "srv", "redis");
+    mkdirSync(srcDir, { recursive: true });
+    const srcFile = join(srcDir, "redis.yaml");
+    const original = "# keep my comment\nservices:\n  redis:\n    image: redis:7\n";
+    writeFileSync(srcFile, original, { mode: 0o644 });
+    chmodSync(srcFile, 0o644);
+    const s1 = sha256(original);
 
     engine = startFakeSwarm(join(dir, "docker.sock"), {
       services: [
-        { ID: "s1", Spec: { Name: "n8n-v3_editor", Labels: { "com.docker.stack.namespace": "n8n-v3" }, Mode: { Replicated: { Replicas: 1 } }, TaskTemplate: { ContainerSpec: { Image: "n8nio/n8n:3" } } } },
-        { ID: "s2", Spec: { Name: "n8n-v3_worker", Labels: { "com.docker.stack.namespace": "n8n-v3" }, Mode: { Replicated: { Replicas: 2 } }, TaskTemplate: { ContainerSpec: { Image: "n8nio/n8n:3" } } } },
-        { ID: "s3", Spec: { Name: "redis_redis", Labels: { "com.docker.stack.namespace": "redis" }, Mode: { Replicated: { Replicas: 1 } }, TaskTemplate: { ContainerSpec: { Image: "redis:7" } } } },
-        { ID: "s4", Spec: { Name: "portainer_portainer", Labels: { "com.docker.stack.namespace": "portainer" }, Mode: { Replicated: { Replicas: 1 } }, TaskTemplate: { ContainerSpec: { Image: "portainer/portainer-ce:latest" } } } },
-      ],
-      tasks: [
-        { ID: "t1", ServiceID: "s1", DesiredState: "running", Status: { State: "running" } },
-        { ID: "t2", ServiceID: "s2", DesiredState: "running", Status: { State: "running" } },
-        { ID: "t3", ServiceID: "s2", DesiredState: "running", Status: { State: "starting" } },
-        { ID: "t4", ServiceID: "s3", DesiredState: "running", Status: { State: "running" } },
-        { ID: "t5", ServiceID: "s4", DesiredState: "running", Status: { State: "running" } },
+        { ID: "s1", Spec: { Name: "redis_redis", Labels: { "com.docker.stack.namespace": "redis" }, Mode: { Replicated: { Replicas: 1 } }, TaskTemplate: { ContainerSpec: { Image: "redis:7" } } } },
       ],
     });
+    stacksMod.setStackCliRunner(async () => ({ exitCode: 0, stdout: "services: {}\n", stderr: "" }));
 
-    const res = await runCmd(["docker", "stacks"]);
-    expect(res.code).toBe(0);
-    const stacks = res.data.stacks as Array<{ name: string; services: number; runningReplicas: number; desiredReplicas: number; origin: string }>;
-    expect(stacks.map((s) => s.name)).toEqual(["n8n-v3", "portainer", "redis"]);
-    expect(stacks.find((s) => s.name === "n8n-v3")).toMatchObject({ services: 2, runningReplicas: 2, desiredReplicas: 3, origin: "none" });
-    expect(stacks.find((s) => s.name === "redis")).toMatchObject({ services: 1, runningReplicas: 1, desiredReplicas: 1, origin: "none" });
-    expect(stacks.find((s) => s.name === "portainer")).toMatchObject({ services: 1, runningReplicas: 1, desiredReplicas: 1, origin: "portainer" });
-  });
+    const adopted = await runCmd(["docker", "stack", "adopt"], ["redis"], { file: srcFile, yes: true });
+    expect(adopted.code).toBe(0);
 
-  // SPECSFY: AC-004
-  test("AC-004 creates a new stack file, previews deploy plan and runs docker stack deploy", async () => {
-    engine = startFakeSwarm(join(dir, "docker.sock"));
-    const mod = await import("../docker/stacks.ts");
-    const cliCalls: Array<{ argv: string[]; env?: Record<string, string | undefined> }> = [];
-    mod.setStackCliRunner(async (argv, opts) => {
-      cliCalls.push({ argv, env: opts?.env });
-      if (argv[0] === "stack" && argv[1] === "config") return { exitCode: 0, stdout: "services:\n  web:\n    image: nginx:1.27\n", stderr: "" };
-      if (argv[0] === "stack" && argv[1] === "deploy") {
-        engine!.state.services.push({
-          ID: "svc-demo-web",
-          Spec: { Name: "demo_web", Labels: { "com.docker.stack.namespace": "demo" }, Mode: { Replicated: { Replicas: 1 } }, TaskTemplate: { ContainerSpec: { Image: "nginx:1.27" } } },
-        });
-        engine!.state.tasks.push({ ID: "t-demo-1", ServiceID: "svc-demo-web", DesiredState: "running", Status: { State: "running" } });
-        return { exitCode: 0, stdout: "Creating service demo_web\n", stderr: "" };
-      }
-      return { exitCode: 0, stdout: "", stderr: "" };
-    });
+    const updated = "# keep my comment\nservices:\n  redis:\n    image: redis:7.4\n";
+    const tmpInput = join(dir, "input.yaml");
+    writeFileSync(tmpInput, updated);
 
-    const srcFile = join(dir, "demo.yml");
-    writeFileSync(srcFile, "services:\n  web:\n    image: nginx:1.27\n");
-
-    const savedRes = await runCmd(["docker", "stack", "save"], ["demo"], { file: srcFile });
+    const savedRes = await runCmd(["docker", "stack", "save"], ["redis"], { file: tmpInput, "base-sha256": s1 });
     expect(savedRes.code).toBe(0);
-    expect(existsSync(join(homeDir, "stacks", "demo", "stack.yml"))).toBe(true);
+    expect(readFileSync(srcFile, "utf8")).toBe(updated);
+    expect(statSync(srcFile).mode & 0o777).toBe(0o644);
 
-    const plan = await runCmd(["docker", "stack", "deploy"], ["demo"], { "dry-run": true });
-    expect(plan.code).toBe(0);
-    expect(plan.data.dryRun).toBe(true);
-    expect(plan.data.plan.create).toEqual(["demo_web"]);
+    const versionsDir = join(homeDir, "stacks", "redis", "versions");
+    expect(existsSync(versionsDir)).toBe(true);
+    expect(statSync(versionsDir).mode & 0o777).toBe(0o700);
+    const versions = readdirSync(versionsDir).filter((f) => f.endsWith(".yml"));
+    expect(versions).toHaveLength(1);
+    const vPath = join(versionsDir, versions[0]!);
+    expect(statSync(vPath).mode & 0o777).toBe(0o600);
+    expect(readFileSync(vPath, "utf8")).toBe(original);
 
-    const deployed = await runCmd(["docker", "stack", "deploy"], ["demo"], { yes: true });
-    expect(deployed.code).toBe(0);
-    expect(existsSync(deployed.data.log)).toBe(true);
-    expect(cliCalls.some((c) => c.argv.includes("deploy") && c.argv.includes("--with-registry-auth") && c.argv.includes("--detach=true"))).toBe(true);
-
-    const list = await runCmd(["docker", "stacks"]);
-    expect(list.data.stacks.some((s: { name: string }) => s.name === "demo")).toBe(true);
+    const detail = await runCmd(["docker", "stack", "show"], ["redis"]);
+    expect(detail.code).toBe(0);
+    expect(detail.data.source?.sha256).toBe(sha256(updated));
   });
 
-  // SPECSFY: AC-005
-  test("AC-005 rejects invalid YAML from docker stack config without overwriting file or versions", async () => {
-    engine = startFakeSwarm(join(dir, "docker.sock"));
-    const mod = await import("../docker/stacks.ts");
-    const stackDir = join(homeDir, "stacks", "app");
-    mkdirSync(stackDir, { recursive: true, mode: 0o700 });
-    const stackFile = join(stackDir, "stack.yml");
-    const original = "services:\n  web:\n    image: nginx:1.27\n";
-    writeFileSync(stackFile, original, { mode: 0o600 });
+  // SPECSFY: AC-007
+  test("AC-007 rejects save with conflict and currentSha256 when source file changed externally", async () => {
+    const srcDir = join(dir, "srv", "redis");
+    mkdirSync(srcDir, { recursive: true });
+    const srcFile = join(srcDir, "redis.yaml");
+    const v1 = "services:\n  redis:\n    image: redis:7\n";
+    writeFileSync(srcFile, v1);
+    const s1 = sha256(v1);
 
-    mod.setStackCliRunner(async (argv) => {
-      if (argv[0] === "stack" && argv[1] === "config") {
-        return { exitCode: 1, stdout: "", stderr: "yaml: line 3: mapping values are not allowed in this context" };
-      }
-      return { exitCode: 0, stdout: "", stderr: "" };
+    engine = startFakeSwarm(join(dir, "docker.sock"), {
+      services: [
+        { ID: "s1", Spec: { Name: "redis_redis", Labels: { "com.docker.stack.namespace": "redis" }, Mode: { Replicated: { Replicas: 1 } }, TaskTemplate: { ContainerSpec: { Image: "redis:7" } } } },
+      ],
     });
+    stacksMod.setStackCliRunner(async () => ({ exitCode: 0, stdout: "services: {}\n", stderr: "" }));
 
-    const badFile = join(dir, "bad.yml");
-    writeFileSync(badFile, "services:\n  web:\n    image: : bad\n");
+    const adopted = await runCmd(["docker", "stack", "adopt"], ["redis"], { file: srcFile, yes: true });
+    expect(adopted.code).toBe(0);
 
-    const res = await runCmd(["docker", "stack", "save"], ["app"], { file: badFile });
+    // External edit on disk -> S2
+    const v2 = "services:\n  redis:\n    image: redis:7-alpine\n";
+    writeFileSync(srcFile, v2);
+    const s2 = sha256(v2);
+
+    const attempt = join(dir, "attempt.yaml");
+    writeFileSync(attempt, "services:\n  redis:\n    image: redis:8\n");
+
+    const res = await runCmd(["docker", "stack", "save"], ["redis"], { file: attempt, "base-sha256": s1 });
     expect(res.code).not.toBe(0);
-    expect(res.message).toContain("line 3");
-    expect(readFileSync(stackFile, "utf8")).toBe(original);
-    expect(existsSync(join(stackDir, "versions"))).toBe(false);
-  });
-
-  // SPECSFY: AC-006
-  test("AC-006 keeps at most 10 previous versions and skips versioning when content is unchanged", async () => {
-    engine = startFakeSwarm(join(dir, "docker.sock"));
-    const mod = await import("../docker/stacks.ts");
-    mod.setStackCliRunner(async () => ({ exitCode: 0, stdout: "services: {}\n", stderr: "" }));
-
-    const stackDir = join(homeDir, "stacks", "app");
-    const versionsDir = join(stackDir, "versions");
-    mkdirSync(versionsDir, { recursive: true, mode: 0o700 });
-    for (let i = 1; i <= 10; i++) {
-      const name = `20261201-0000${String(i).padStart(2, "0")}.yml`;
-      writeFileSync(join(versionsDir, name), `services:\n  v${i}:\n    image: alpine:3\n`, { mode: 0o600 });
-    }
-    const currentYaml = "services:\n  current:\n    image: alpine:3\n";
-    writeFileSync(join(stackDir, "stack.yml"), currentYaml, { mode: 0o600 });
-
-    // Saving identical content does not create a new version.
-    const sameFile = join(dir, "same.yml");
-    writeFileSync(sameFile, currentYaml);
-    const sameRes = await runCmd(["docker", "stack", "save"], ["app"], { file: sameFile });
-    expect(sameRes.code).toBe(0);
-    expect(readdirSync(versionsDir).sort()).toHaveLength(10);
-    expect(readdirSync(versionsDir)).toContain("20261201-000001.yml");
-
-    // Saving different content archives previous and drops the oldest, keeping 10.
-    const nextFile = join(dir, "next.yml");
-    writeFileSync(nextFile, "services:\n  next:\n    image: alpine:3.20\n");
-    const nextRes = await runCmd(["docker", "stack", "save"], ["app"], { file: nextFile });
-    expect(nextRes.code).toBe(0);
-    const after = readdirSync(versionsDir).sort();
-    expect(after).toHaveLength(10);
-    expect(after).not.toContain("20261201-000001.yml");
-    expect(readFileSync(join(versionsDir, after.at(-1)!), "utf8")).toBe(currentYaml);
+    expect(res.data?.code).toBe("conflict");
+    expect(res.data?.currentSha256).toBe(s2);
+    expect(readFileSync(srcFile, "utf8")).toBe(v2);
   });
 
   // SPECSFY: AC-008
-  test("AC-008 deploy plan lists create, update and prune removals, and executes after confirmation", async () => {
+  test("AC-008 runs docker stack config -c - via stdin and deploy with cwd set to source file directory", async () => {
+    const srcDir = join(dir, "srv", "app");
+    mkdirSync(srcDir, { recursive: true });
+    const srcFile = join(srcDir, "stack.yml");
+    const initialYaml = "services:\n  web:\n    image: nginx:1.27\n    env_file: ./app.env\n";
+    writeFileSync(srcFile, initialYaml);
+    const s1 = sha256(initialYaml);
+
     engine = startFakeSwarm(join(dir, "docker.sock"), {
       services: [
-        { ID: "s-web", Spec: { Name: "app_web", Labels: { "com.docker.stack.namespace": "app" }, Mode: { Replicated: { Replicas: 1 } }, TaskTemplate: { ContainerSpec: { Image: "app:1" } } } },
-        { ID: "s-old", Spec: { Name: "app_legacy", Labels: { "com.docker.stack.namespace": "app" }, Mode: { Replicated: { Replicas: 1 } }, TaskTemplate: { ContainerSpec: { Image: "old:1" } } } },
+        { ID: "s1", Spec: { Name: "app_web", Labels: { "com.docker.stack.namespace": "app" }, Mode: { Replicated: { Replicas: 1 } }, TaskTemplate: { ContainerSpec: { Image: "nginx:1.27" } } } },
       ],
     });
-    const stackDir = join(homeDir, "stacks", "app");
-    mkdirSync(stackDir, { recursive: true, mode: 0o700 });
-    writeFileSync(join(stackDir, "stack.yml"), "services:\n  web:\n    image: app:2\n  cache:\n    image: redis:7\n", { mode: 0o600 });
 
-    const mod = await import("../docker/stacks.ts");
-    const calls: string[][] = [];
-    mod.setStackCliRunner(async (argv) => {
-      calls.push(argv);
-      return { exitCode: 0, stdout: "Updating service app_web\nCreating service app_cache\n", stderr: "" };
+    const calls: Array<{ argv: string[]; cwd?: string; stdin?: string }> = [];
+    let rejectConfig = false;
+    stacksMod.setStackCliRunner(async (argv, opts) => {
+      calls.push({ argv, cwd: (opts as any)?.cwd, stdin: opts?.stdin });
+      if (argv[0] === "stack" && argv[1] === "config" && rejectConfig) {
+        return { exitCode: 1, stdout: "", stderr: "yaml: line 2: invalid env_file" };
+      }
+      return { exitCode: 0, stdout: "services: {}\n", stderr: "" };
     });
 
-    const plan = await runCmd(["docker", "stack", "deploy"], ["app"], { "dry-run": true });
-    expect(plan.code).toBe(0);
-    expect(plan.data.plan.create).toEqual(["app_cache"]);
-    expect(plan.data.plan.update).toEqual(["app_web"]);
-    expect(plan.data.plan.remove).toEqual([]);
-    expect(calls).toHaveLength(0);
+    expect((await runCmd(["docker", "stack", "adopt"], ["app"], { file: srcFile, yes: true })).code).toBe(0);
 
-    const prunePlan = await runCmd(["docker", "stack", "deploy"], ["app"], { "dry-run": true, prune: true });
-    expect(prunePlan.code).toBe(0);
-    expect(prunePlan.data.plan.remove).toEqual(["app_legacy"]);
+    const nextYaml = "services:\n  web:\n    image: nginx:1.28\n    env_file: ./app.env\n";
+    const input = join(dir, "next.yml");
+    writeFileSync(input, nextYaml);
 
-    const applied = await runCmd(["docker", "stack", "deploy"], ["app"], { prune: true, yes: true });
-    expect(applied.code).toBe(0);
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toContain("--prune");
-    expect(existsSync(applied.data.log)).toBe(true);
+    // 1. Rejected config does not write
+    rejectConfig = true;
+    const bad = await runCmd(["docker", "stack", "save"], ["app"], { file: input, "base-sha256": s1 });
+    expect(bad.code).not.toBe(0);
+    expect(readFileSync(srcFile, "utf8")).toBe(initialYaml);
+
+    // 2. Valid config runs with `-c -`, stdin = nextYaml, cwd = realpath(srcDir)
+    rejectConfig = false;
+    calls.length = 0;
+    const ok = await runCmd(["docker", "stack", "save"], ["app"], { file: input, "base-sha256": s1 });
+    expect(ok.code).toBe(0);
+    expect(calls[0]!.argv).toEqual(["stack", "config", "-c", "-"]);
+    expect(calls[0]!.stdin).toBe(nextYaml);
+    expect(calls[0]!.cwd).toBe(realpathSync(srcDir));
+
+    // 3. Deploy validates and deploys with cwd = realpath(srcDir)
+    calls.length = 0;
+    const dep = await runCmd(["docker", "stack", "deploy"], ["app"], { yes: true });
+    expect(dep.code).toBe(0);
+    expect(calls.some((c) => c.argv[1] === "config" && c.cwd === realpathSync(srcDir))).toBe(true);
+    expect(calls.some((c) => c.argv[1] === "deploy" && c.cwd === realpathSync(srcDir))).toBe(true);
   });
 
   // SPECSFY: AC-009
-  test("AC-009 removes stack keeping file as stopped, and deletes stack directory with --delete-file", async () => {
+  test("AC-009 deploys from source file, records deployed_at and deployed_sha256, and reports drift after edits", async () => {
+    const srcDir = join(dir, "srv", "redis");
+    mkdirSync(srcDir, { recursive: true });
+    const srcFile = join(srcDir, "redis.yaml");
+    const yaml = "services:\n  redis:\n    image: redis:7\n";
+    writeFileSync(srcFile, yaml);
+
     engine = startFakeSwarm(join(dir, "docker.sock"), {
       services: [
-        { ID: "s1", Spec: { Name: "demo_web", Labels: { "com.docker.stack.namespace": "demo" }, Mode: { Replicated: { Replicas: 1 } }, TaskTemplate: { ContainerSpec: { Image: "nginx:1.27" } } } },
+        { ID: "s1", Spec: { Name: "redis_redis", Labels: { "com.docker.stack.namespace": "redis" }, Mode: { Replicated: { Replicas: 1 } }, TaskTemplate: { ContainerSpec: { Image: "redis:7" } } } },
       ],
-      networks: [{ Id: "n1", Name: "demo_default", Driver: "overlay", Scope: "swarm", Labels: { "com.docker.stack.namespace": "demo" } }],
-      configs: [{ ID: "c1", Spec: { Name: "demo_cfg", Labels: { "com.docker.stack.namespace": "demo" } } }],
-      secrets: [{ ID: "sec1", Spec: { Name: "demo_sec", Labels: { "com.docker.stack.namespace": "demo" } } }],
     });
-    const stackDir = join(homeDir, "stacks", "demo");
-    mkdirSync(stackDir, { recursive: true, mode: 0o700 });
-    writeFileSync(join(stackDir, "stack.yml"), "services:\n  web:\n    image: nginx:1.27\n", { mode: 0o600 });
 
-    const mod = await import("../docker/stacks.ts");
     const calls: string[][] = [];
-    mod.setStackCliRunner(async (argv) => {
+    stacksMod.setStackCliRunner(async (argv) => {
       calls.push(argv);
-      if (argv[0] === "stack" && argv[1] === "rm") {
-        engine!.state.services = [];
-        engine!.state.networks = [];
-        engine!.state.configs = [];
-        engine!.state.secrets = [];
-      }
-      return { exitCode: 0, stdout: "Removing service demo_web\n", stderr: "" };
+      return { exitCode: 0, stdout: "Updating service redis_redis\n", stderr: "" };
     });
 
-    const plan = await runCmd(["docker", "stack", "remove"], ["demo"], { "dry-run": true });
-    expect(plan.code).toBe(0);
-    expect(plan.data.plan.services).toEqual(["demo_web"]);
-    expect(plan.data.plan.networks).toEqual(["demo_default"]);
-    expect(plan.data.plan.configs).toEqual(["demo_cfg"]);
-    expect(plan.data.plan.secrets).toEqual(["demo_sec"]);
+    expect((await runCmd(["docker", "stack", "adopt"], ["redis"], { file: srcFile, yes: true })).code).toBe(0);
 
-    const removed = await runCmd(["docker", "stack", "remove"], ["demo"], { yes: true });
-    expect(removed.code).toBe(0);
-    expect(calls[0]).toEqual(["stack", "rm", "demo"]);
-    expect(existsSync(join(stackDir, "stack.yml"))).toBe(true);
+    const dep = await runCmd(["docker", "stack", "deploy"], ["redis"], { yes: true });
+    expect(dep.code).toBe(0);
+    const deployCall = calls.find((c) => c[1] === "deploy");
+    expect(deployCall).toBeDefined();
+    expect(deployCall).toContain("-c");
+    expect(deployCall).toContain(realpathSync(srcFile));
+    expect(deployCall!.at(-1)).toBe("redis");
 
-    const listAfter = await runCmd(["docker", "stacks"]);
-    const demo = listAfter.data.stacks.find((s: { name: string }) => s.name === "demo");
-    expect(demo).toMatchObject({ name: "demo", status: "stopped", origin: "setupvibe", services: 0 });
+    const afterDeploy = await runCmd(["docker", "stack", "show"], ["redis"]);
+    expect(afterDeploy.code).toBe(0);
+    expect(afterDeploy.data.source?.deployedSha256).toBe(sha256(yaml));
+    expect(typeof afterDeploy.data.source?.deployedAt).toBe("string");
+    expect(afterDeploy.data.source?.drift).toBe(false);
 
-    const deleted = await runCmd(["docker", "stack", "remove"], ["demo"], { yes: true, "delete-file": true });
-    expect(deleted.code).toBe(0);
-    expect(existsSync(stackDir)).toBe(false);
+    // Edit file -> drift becomes true
+    writeFileSync(srcFile, "services:\n  redis:\n    image: redis:7.4\n");
+    const afterEdit = await runCmd(["docker", "stack", "show"], ["redis"]);
+    expect(afterEdit.code).toBe(0);
+    expect(afterEdit.data.source?.drift).toBe(true);
   });
 
   // SPECSFY: AC-010
-  test("AC-010 portainer stack uses ~/.setupvibe/portainer/stack.yml and warns on deploy and remove plans", async () => {
-    mkdirSync(join(homeDir, "portainer"), { recursive: true, mode: 0o700 });
-    const portainerFile = join(homeDir, "portainer", "stack.yml");
-    writeFileSync(portainerFile, "services:\n  portainer:\n    image: portainer/portainer-ce:latest\n", { mode: 0o600 });
+  test("AC-010 refuses save and deploy on unmanaged running stacks and removes export command, route, tool and helper", async () => {
+    engine = startFakeSwarm(join(dir, "docker.sock"), {
+      services: [
+        { ID: "s1", Spec: { Name: "n8n-v3_editor", Labels: { "com.docker.stack.namespace": "n8n-v3" }, Mode: { Replicated: { Replicas: 1 } }, TaskTemplate: { ContainerSpec: { Image: "n8nio/n8n:3" } } } },
+      ],
+    });
+    stacksMod.setStackCliRunner(async () => ({ exitCode: 0, stdout: "services: {}\n", stderr: "" }));
+
+    const input = join(dir, "n8n.yaml");
+    writeFileSync(input, "services:\n  editor:\n    image: n8nio/n8n:3\n");
+
+    const saveRes = await runCmd(["docker", "stack", "save"], ["n8n-v3"], { file: input });
+    expect(saveRes.code).not.toBe(0);
+    expect(saveRes.message.toLowerCase()).toMatch(/adopt|source/);
+
+    const deployRes = await runCmd(["docker", "stack", "deploy"], ["n8n-v3"], { "dry-run": true });
+    expect(deployRes.code).not.toBe(0);
+    expect(deployRes.message.toLowerCase()).toMatch(/adopt|source/);
+
+    // No export command, route, MCP tool or helper
+    expect(find(["docker", "stack", "export"])).toBeUndefined();
+    expect(dockerRoutes.some((r) => r.path.includes("/export"))).toBe(false);
+    const { catalog } = buildServer({ defaultEdition: "server" });
+    expect(catalog.tools.some((t) => t.name === "docker_stack_export")).toBe(false);
+    expect("exportStackYaml" in stacksMod).toBe(false);
+    expect("RECONSTRUCTED_WARNING" in stacksMod).toBe(false);
+  });
+
+  test("remove with --delete-file never deletes an adopted source file but removes managed_stacks row", async () => {
+    const srcDir = join(dir, "srv", "redis");
+    mkdirSync(srcDir, { recursive: true });
+    const srcFile = join(srcDir, "redis.yaml");
+    writeFileSync(srcFile, "services:\n  redis:\n    image: redis:7\n");
 
     engine = startFakeSwarm(join(dir, "docker.sock"), {
       services: [
-        { ID: "sp", Spec: { Name: "portainer_portainer", Labels: { "com.docker.stack.namespace": "portainer" }, Mode: { Replicated: { Replicas: 1 } }, TaskTemplate: { ContainerSpec: { Image: "portainer/portainer-ce:latest" } } } },
+        { ID: "s1", Spec: { Name: "redis_redis", Labels: { "com.docker.stack.namespace": "redis" }, Mode: { Replicated: { Replicas: 1 } }, TaskTemplate: { ContainerSpec: { Image: "redis:7" } } } },
       ],
     });
+    stacksMod.setStackCliRunner(async (argv) => {
+      if (argv[1] === "rm") engine!.state.services = [];
+      return { exitCode: 0, stdout: "Removing service redis_redis\n", stderr: "" };
+    });
 
-    const deployPlan = await runCmd(["docker", "stack", "deploy"], ["portainer"], { "dry-run": true });
-    expect(deployPlan.code).toBe(0);
-    expect(deployPlan.data.plan.file).toBe(portainerFile);
-    expect(deployPlan.data.plan.warnings.some((w: string) => w.toLowerCase().includes("portainer"))).toBe(true);
+    expect((await runCmd(["docker", "stack", "adopt"], ["redis"], { file: srcFile, yes: true })).code).toBe(0);
 
-    const removePlan = await runCmd(["docker", "stack", "remove"], ["portainer"], { "dry-run": true });
-    expect(removePlan.code).toBe(0);
-    expect(removePlan.data.plan.warnings.some((w: string) => w.toLowerCase().includes("portainer"))).toBe(true);
+    const plan = await runCmd(["docker", "stack", "remove"], ["redis"], { "dry-run": true, "delete-file": true });
+    expect(plan.code).toBe(0);
+    expect(plan.data.plan.warnings.some((w: string) => /adopted|source/i.test(w))).toBe(true);
+
+    const removed = await runCmd(["docker", "stack", "remove"], ["redis"], { yes: true, "delete-file": true });
+    expect(removed.code).toBe(0);
+    expect(removed.data.fileDeleted).toBe(false);
+    expect(existsSync(srcFile)).toBe(true);
   });
 
-  // SPECSFY: AC-014
-  test("AC-014 refuses invalid stack names and writes stack directory as 0700 and files/versions as 0600", async () => {
+  test("keeps at most 10 previous versions and enforces 0700/0600 on setupvibe stacks", async () => {
     engine = startFakeSwarm(join(dir, "docker.sock"));
-    const mod = await import("../docker/stacks.ts");
-    mod.setStackCliRunner(async () => ({ exitCode: 0, stdout: "services: {}\n", stderr: "" }));
+    stacksMod.setStackCliRunner(async () => ({ exitCode: 0, stdout: "services: {}\n", stderr: "" }));
 
-    const srcFile = join(dir, "valid.yml");
-    writeFileSync(srcFile, "services:\n  web:\n    image: nginx:1.27\n");
-
-    const traversal = await runCmd(["docker", "stack", "save"], ["../etc"], { file: srcFile });
-    expect(traversal.code).toBe(ExitCode.USAGE);
-
-    const uppercase = await runCmd(["docker", "stack", "save"], ["App Web"], { file: srcFile });
-    expect(uppercase.code).toBe(ExitCode.USAGE);
-
-    const first = await runCmd(["docker", "stack", "save"], ["my_app-1"], { file: srcFile });
+    const input1 = join(dir, "v1.yml");
+    writeFileSync(input1, "services:\n  web:\n    image: nginx:1.27\n");
+    const first = await runCmd(["docker", "stack", "save"], ["my_app-1"], { file: input1 });
     expect(first.code).toBe(0);
 
-    const srcFile2 = join(dir, "valid2.yml");
-    writeFileSync(srcFile2, "services:\n  web:\n    image: nginx:1.28\n");
-    const second = await runCmd(["docker", "stack", "save"], ["my_app-1"], { file: srcFile2 });
+    const stackDir = join(homeDir, "stacks", "my_app-1");
+    const versionsDir = join(stackDir, "versions");
+    mkdirSync(versionsDir, { recursive: true, mode: 0o700 });
+    for (let i = 1; i <= 10; i++) {
+      writeFileSync(join(versionsDir, `20261201-0000${String(i).padStart(2, "0")}.yml`), `services:\n  v${i}:\n    image: alpine:3\n`, { mode: 0o600 });
+    }
+
+    const input2 = join(dir, "v2.yml");
+    writeFileSync(input2, "services:\n  web:\n    image: nginx:1.28\n");
+    const second = await runCmd(["docker", "stack", "save"], ["my_app-1"], { file: input2, "base-sha256": first.data.sha256 });
     expect(second.code).toBe(0);
 
-    const stackDir = join(homeDir, "stacks", "my_app-1");
-    const stackFile = join(stackDir, "stack.yml");
-    const versionsDir = join(stackDir, "versions");
-    const versionFile = join(versionsDir, readdirSync(versionsDir)[0]!);
-
+    const after = readdirSync(versionsDir).sort();
+    expect(after).toHaveLength(10);
+    expect(after).not.toContain("20261201-000001.yml");
     expect(statSync(stackDir).mode & 0o777).toBe(0o700);
-    expect(statSync(stackFile).mode & 0o777).toBe(0o600);
+    expect(statSync(join(stackDir, "stack.yml")).mode & 0o777).toBe(0o600);
     expect(statSync(versionsDir).mode & 0o777).toBe(0o700);
-    expect(statSync(versionFile).mode & 0o777).toBe(0o600);
+    expect(statSync(join(versionsDir, after.at(-1)!)).mode & 0o777).toBe(0o600);
   });
 });

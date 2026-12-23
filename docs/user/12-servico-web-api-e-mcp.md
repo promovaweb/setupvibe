@@ -346,7 +346,7 @@ compartilhar:
 | Módulo | Visões e endereços |
 | --- | --- |
 | Sistema | Resumo (`/machine`), CPU e memória (`/machine/cpu`), Armazenamento (`/machine/storage`), Rede (`/machine/network`) e Processos (`/machine/processes`) |
-| Docker | Contêineres (`/docker`), Serviços (`/docker/services`), Stacks (`/docker/stacks`, `/docker/stacks/:name`, `/docker/stacks/new`, `/docker/stacks/:name/edit`), Redes (`/docker/networks`), Volumes (`/docker/volumes`), Imagens (`/docker/images`) e Logs ao vivo (`/docker/logs/:kind/:ref`) |
+| Docker | Contêineres (`/docker`), Serviços (`/docker/services`), Stacks (`/docker/stacks`, `/docker/stacks/fontes`, `/docker/stacks/:name`, `/docker/stacks/:name/mapa`, `/docker/stacks/new`, `/docker/stacks/:name/edit`), Redes (`/docker/networks`), Volumes (`/docker/volumes`), Imagens (`/docker/images`) e Logs ao vivo (`/docker/logs/:kind/:ref`) |
 | Tailscale | Esta máquina (`/tailscale`), Serviços (`/tailscale/services`), Funnel (`/tailscale/funnel`), Painel (`/tailscale/panel`), Configurações (`/tailscale/settings`), Máquinas (`/tailscale/peers`) e Diagnóstico (`/tailscale/check`); Serviços, Funnel, Painel e Configurações só na Remote, na Server, na Linux e na Omarchy |
 | Configurações | Acesso (`/settings`), Segredos (`/settings/secrets`), Edição (`/settings/edition`) e Aparência (`/settings/appearance`) |
 
@@ -431,7 +431,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Docker | `/docker` | `8` | Docker | lista contêineres, serviços, stacks do Swarm (com detalhe, editor de YAML, validação, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
+| Docker | `/docker` | `8` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `9` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
 | Migração | `/migrate` | `M` | Migração | aparece só enquanto há um SetupVibe 1 a migrar; mostra o que foi encontrado e roda o `migrate` |
@@ -692,10 +692,12 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/docker/info` | sessão ou chave | versão do Docker Engine, contagens e uso de disco |
 | `GET /api/v1/docker/containers` | sessão ou chave | contêineres com estado, portas e o último uso de CPU e memória |
 | `GET /api/v1/docker/services` | sessão ou chave | serviços do Swarm; vazio fora de um manager |
-| `GET /api/v1/docker/stacks` | sessão ou chave | stacks do Swarm (em execução e paradas com arquivo salvo), serviços, réplicas e origem do arquivo |
-| `GET /api/v1/docker/stacks/:name` | sessão ou chave | detalhe da stack: serviços, redes, configs, segredos e arquivo YAML salvo |
-| `GET /api/v1/docker/stacks/:name/export` | sessão ou chave | YAML Compose reconstruído a partir dos serviços em execução da stack, com aviso de revisão |
-| `PUT /api/v1/docker/stacks/:name/file` | sessão ou chave | valida com `docker stack config` (`dryRun`) e grava o arquivo YAML da stack em `~/.setupvibe/stacks/<nome>/stack.yml` com histórico de até 10 versões |
+| `GET /api/v1/docker/stacks` | sessão ou chave | stacks do Swarm (em execução e paradas registradas em `managed_stacks`), serviços, réplicas e metadados do arquivo fonte |
+| `GET /api/v1/docker/stacks/candidates` | sessão ou chave | candidatos de arquivo fonte encontrados em `docker.stackSearchPaths`, ordenados por semelhança com os serviços em execução (`?name=` opcional) |
+| `GET /api/v1/docker/stacks/:name` | sessão ou chave | detalhe da stack: serviços, redes, configs, segredos e metadados do arquivo fonte registrado |
+| `GET /api/v1/docker/stacks/:name/graph` | sessão ou chave | mapa visual da stack (serviços, redes, volumes, segredos, configs, portas, arestas e diferenças arquivo × Swarm) |
+| `GET /api/v1/docker/stacks/:name/source` | sessão ou chave | caminho, conteúdo YAML e SHA-256 atual do arquivo fonte registrado |
+| `PUT /api/v1/docker/stacks/:name/file` | sessão ou chave | valida com `docker stack config` na pasta do arquivo (`dryRun`), exige `baseSha256` em stacks geridas (retorna `409` se mudou por fora) e grava no próprio arquivo fonte guardando até 10 versões |
 | `GET /api/v1/docker/networks` | sessão ou chave | redes com driver, escopo e contêineres |
 | `GET /api/v1/docker/volumes` | sessão ou chave | volumes com o último tamanho medido |
 | `GET /api/v1/docker/images` | sessão ou chave | imagens com tags e tamanho |
@@ -846,16 +848,41 @@ diálogo de operação (`POST /api/v1/operations`), recusando escalar serviço g
 e recusando remover sozinho um serviço que pertence a uma stack.
 
 Para stacks do Swarm, a coleção **Stacks** (`/docker/stacks` ou
-`/docker?collection=stacks`) lista stacks em execução e paradas com arquivo
-salvo (`~/.setupvibe/stacks/<nome>/stack.yml`, ou `~/.setupvibe/portainer/stack.yml`
-para o Portainer, com até 10 versões em `versions/`, permissões `0700`/`0600`).
-O detalhe (`/docker/stacks/:name`) mostra serviços (com link para logs ao vivo),
-redes, configs, segredos e o YAML salvo; sem arquivo, oferece gerar o YAML a
-partir dos serviços em execução. O editor (`/docker/stacks/new` e
-`/docker/stacks/:name/edit`) oferece **Validar**, **Salvar** e **Salvar e fazer
-deploy** (validando com `docker stack config`, até 512 KiB, exigindo CLI `docker`
-25+). Deploy (`--prune` opcional) e remoção (exigindo digitar o nome da stack,
-com `--delete-file` opcional) passam por `POST /api/v1/operations`.
+`/docker?collection=stacks`) lista stacks em execução e paradas registradas na
+tabela `managed_stacks` do `service.db`, sempre mostrando o arquivo fonte
+vinculado (ou `sem arquivo fonte`, em modo somente leitura). A tela **Selecionar
+stacks do servidor** (`/docker/stacks/fontes`, ou `f` na TUI) mostra os
+candidatos encontrados em `docker.stackSearchPaths` ordenados pela semelhança
+com os serviços em execução e grava a adoção ou liberação em `managed_stacks`
+via `POST /api/v1/operations` (`adopt stack` e `release stack`). O detalhe
+(`/docker/stacks/:name`) traz as abas **Serviços** (com link para logs ao vivo),
+**Mapa** (`/docker/stacks/:name/mapa`, ou `m` na TUI, mostrando serviços, redes,
+volumes, segredos, configs, portas e diferenças arquivo × Swarm) e **Arquivo
+fonte**, com caminho, SHA-256 curto e aviso quando o arquivo mudou desde o
+último deploy. O editor (`/docker/stacks/new` e `/docker/stacks/:name/edit`)
+edita o próprio arquivo fonte no lugar, valida com `docker stack config` na
+pasta dele (resolvendo caminhos relativos, até 512 KiB, CLI `docker` 25+),
+envia `baseSha256` para bloquear conflitos (`409`, oferecendo **Recarregar o
+arquivo** e **Copiar o meu texto**) e arquiva até 10 versões anteriores em
+`~/.setupvibe/stacks/<nome>/versions/` (`0700`/`0600`). Deploy (`--prune`
+opcional) e remoção (exigindo digitar o nome da stack; arquivos fonte adotados
+nunca são apagados) passam por `POST /api/v1/operations`.
+
+Exemplo de leitura somente leitura de `redis` (em pasta de dados isolada com `SETUPVIBE_HOME` temporário):
+
+```text
+$ setupvibe linux docker stack candidates redis
+STACK  STATE      SCORE  COMMON  PATH
+redis  unmanaged  175    redis   /home/luizeof/stacks-internos/redis/redis.yaml
+
+$ setupvibe linux docker stack graph redis
+Stack redis (no source file)
+KIND     LABEL                 REPLICAS  STATUS    IMAGE
+network  network_swarm_public  -         external  -
+port     6379:6379/tcp         -         local     -
+service  redis                 1/1       ok        redis:7
+volume   data                  -         local     -
+```
 
 ### Estatísticas de 7 dias
 
@@ -971,17 +998,19 @@ setupvibe linux mcp --list --http
 No ensaio, com o acesso ao Docker desligado, a conexão registrou 26 tools: as
 20 da edição Linux e `stats_live`, `stats_history`, `stats_forecast`,
 `stats_items`, `disks` e `directories`.
-Com o acesso ao Docker ligado, entram todas as 23 tools de Docker: as 6 leituras
+Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
 `docker_volumes` e `docker_images`), `docker_logs` (até 1000 linhas, com `since`),
 as 10 ações (`docker_container_start`, `docker_container_stop`,
 `docker_container_restart`, `docker_container_remove`, `docker_service_scale`,
 `docker_service_restart`, `docker_service_remove`, `docker_image_remove`,
-`docker_volume_remove` e `docker_network_remove`) e as 6 tools de stacks do Swarm
-(`docker_stacks`, `docker_stack_show`, `docker_stack_export`, `docker_stack_save`,
-`docker_stack_deploy` e `docker_stack_remove`), todas as ações com `dry_run: true`
-por padrão e `confirm: true` para executar (`docker_stack_save` grava quando
-`dry_run: false`). Com o acesso ao Docker desligado, nenhuma tool de Docker
+`docker_volume_remove` e `docker_network_remove`) e as 9 tools de stacks do Swarm
+(`docker_stacks`, `docker_stack_show`, `docker_stack_candidates`,
+`docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`,
+`docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`), todas as
+ações com `dry_run: true` por padrão e `confirm: true` para executar
+(`docker_stack_save` grava quando `dry_run: false`, exigindo `base_sha256` em
+stacks geridas). Com o acesso ao Docker desligado, nenhuma tool de Docker
 aparece por HTTP.
 
 ### Diferença para o MCP por stdio

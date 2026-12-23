@@ -69,6 +69,7 @@ O bloco `network` evita repetir opção em toda execução. Grave-o no
 | `service.host` | string | `0.0.0.0` | endereço IP ou nome de host | endereço de `service run`; `127.0.0.1` deixa o serviço só local, sem TLS próprio. |
 | `service.port` | number | `7373` | de 1 a 65535 | porta TCP de `service run`; valor fora da faixa sai com `CONFIG` (3). |
 | `service.directories` | string | `""` (vazio) | caminhos absolutos separados por vírgula | pastas cujo tamanho o serviço mede a cada 10 minutos; caminho relativo sai com `CONFIG` (3). |
+| `docker.stackSearchPaths` | string | `~/stacks*,~/stacks-internos,/opt/stacks,/srv,~` | caminhos absolutos ou iniciados por `~`, separados por vírgula | pastas ou padrões `~/` varridos (até 3 níveis) por `docker stack candidates` na busca de arquivos fonte de stacks Swarm; caminho relativo sai com `CONFIG` (3). |
 | `telemetry.enabled` | boolean | `false` | `true`, `false` | reservado; o binário não envia nada |
 
 Para boolean, o `config set` aceita `true`/`false`, `yes`/`no`, `1`/`0` e

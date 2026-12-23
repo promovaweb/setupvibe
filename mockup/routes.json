@@ -113,9 +113,25 @@
       "actions": []
     },
     {
+      "path": "/docker/stacks/fontes",
+      "page": "docker-stack-sources",
+      "data": "docker.stackSources",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
       "path": "/docker/stacks/:name",
       "page": "docker-stack",
       "data": "docker.stackDetail",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/docker/stacks/:name/mapa",
+      "page": "docker-stack-map",
+      "data": "docker.stackMap",
       "variants": ["default", "empty", "error"],
       "spec": "0082",
       "actions": []

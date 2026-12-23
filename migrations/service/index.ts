@@ -15,6 +15,7 @@ import { authMigration } from "./0002_auth.ts";
 import { operationsMigration } from "./0003_operations.ts";
 import { pinMigration } from "./0004_pin.ts";
 import { historyIndexesMigration } from "./0005_history_indexes.ts";
+import { managedStacksMigration } from "./0006_managed_stacks.ts";
 
 /** One versioned schema change. */
 export interface ServiceMigration {
@@ -33,6 +34,7 @@ export const SERVICE_MIGRATIONS: readonly ServiceMigration[] = Object.freeze([
   operationsMigration,
   pinMigration,
   historyIndexesMigration,
+  managedStacksMigration,
 ]);
 
 /** Latest schema version this binary knows. */

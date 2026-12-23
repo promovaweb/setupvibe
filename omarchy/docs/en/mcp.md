@@ -59,7 +59,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 With the service running (`{{bin}} service run` or the unit of `{{bin}} service install`), the same MCP server also answers over HTTP on `POST /mcp/<hash>`, on the service port. `{{bin}} service mcp-url --rotate` generates the URL and prints it once; `{{bin}} service mcp-url` shows the state without the hash and `--revoke` turns the access off. The hash has 32 random bytes and is the only credential: the service keeps only its SHA-256 digest.
 
-The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 23 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_export`, `docker_stack_save`, `docker_stack_deploy` and `docker_stack_remove`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything.
+The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 26 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` and `docker_stack_remove`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -1385,7 +1385,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 ### Tool `docker_stacks`
 
-**Purpose.** Lists Docker Swarm stacks (running and stopped with a saved file), with service count, replicas, file origin and last update.
+**Purpose.** Lists Docker Swarm stacks (running and stopped stacks registered in `managed_stacks`), with service count, replicas, origin, source file path and last update.
 
 **Input.**
 
@@ -1393,103 +1393,181 @@ No required parameters.
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-**Output.** Envelope with `data.stacks`: each item carries `name`, `services`, `runningReplicas`, `desiredReplicas`, `origin` (`setupvibe`, `portainer` or `none`), `status` (`running` or `stopped`) and `updatedAt`.
+**Output.** Envelope with `data.stacks`: each item carries `name`, `services`, `runningReplicas`, `desiredReplicas`, `origin` (`adopted`, `setupvibe`, `portainer` or `none`), `status` (`running` or `stopped`), `updatedAt` and `source` (`path`, `sha256`, `origin`, `missing`, `adoptedAt`, `deployedAt`, `deployedSha256` and `drift`).
 
-**Effects and permissions.** Read-only. Reads the Docker Engine API through the local socket and the directories `~/.setupvibe/stacks/` and `~/.setupvibe/portainer/stack.yml`.
+**Effects and permissions.** Read-only. Reads the Docker Engine API through the local socket and the `managed_stacks` table in `~/.setupvibe/service.db`.
 
 **Refusals and limits.** Docker access off returns `exitCode: 7`; missing Docker returns `6`; machine outside a Swarm manager or Engine error returns `5`.
 
 **Examples.**
 
-- **List every stack:** `docker_stacks {}` returns running stacks and stopped stacks with a saved file.
-- **Check file origin:** read `origin` (`setupvibe`, `portainer` or `none`) to see whether a saved `stack.yml` exists.
-- **Detect degraded replicas:** compare `runningReplicas` and `desiredReplicas` in each item of `data.stacks`.
+- **List every stack:** `docker_stacks {}` returns running stacks and registered stopped stacks.
+- **Check source file origin:** read `source.path` and `origin` (`adopted`, `setupvibe`, `portainer` or `none`) to see whether a source file is bound.
+- **Detect drift or degraded replicas:** inspect `source.drift` and compare `runningReplicas` with `desiredReplicas` in each item of `data.stacks`.
 - **List on Server:** `docker_stacks { "edition": "server" }` queries the Server edition.
 - **List on Linux:** `docker_stacks { "edition": "linux" }` queries the Linux edition.
 
 ### Tool `docker_stack_show`
 
-**Purpose.** Shows the detail of a Docker Swarm stack: services, networks, configs, secrets and saved YAML file.
+**Purpose.** Shows the detail of a Docker Swarm stack: services, networks, configs, secrets and registered source file metadata.
 
 **Input.**
 
 - `name`: string; required: yes; default: none. Swarm stack name (lowercase letters, digits, hyphens and underscores, up to 63 characters).
-- `yaml`: boolean; required: no; default: `false`. When `true`, returns only the saved YAML text in plain output.
+- `yaml`: boolean; required: no; default: `false`. When `true`, returns only the registered source YAML text in plain output.
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-**Output.** Envelope with `data.name`, `data.status`, `data.origin`, `data.services`, `data.networks`, `data.configs`, `data.secrets` and `data.file` (`{ origin, yaml, size, updatedAt, versions }` or `null`).
+**Output.** Envelope with `data.name`, `data.status`, `data.origin`, `data.source`, `data.services`, `data.networks`, `data.configs`, `data.secrets` and `data.file` (`{ origin, yaml, size, updatedAt, versions }` or `null`).
 
-**Effects and permissions.** Read-only. Reads the Engine API through the local socket and the stack file (`0600`), when present.
+**Effects and permissions.** Read-only. Reads the Engine API through the local socket and the registered source file, when present.
 
-**Refusals and limits.** Missing stack or `--yaml` on a stack without a saved file returns `exitCode: 6`. Invalid name returns `2`; access off returns `7`; machine outside a manager returns `5`.
+**Refusals and limits.** Missing stack or `yaml: true` on a stack without a registered source file (or missing on disk) returns `exitCode: 6`. Invalid name returns `2`; access off returns `7`; machine outside a manager returns `5`.
 
 **Examples.**
 
-- **Show full detail:** `docker_stack_show { "name": "redis" }` returns services, networks, configs, secrets and file info.
-- **Read only the saved YAML:** `docker_stack_show { "name": "portainer", "yaml": true }` returns the file content of the `portainer` stack.
+- **Show full detail:** `docker_stack_show { "name": "redis" }` returns services, networks, configs, secrets and source metadata.
+- **Read only the source YAML:** `docker_stack_show { "name": "portainer", "yaml": true }` returns the source file content of the `portainer` stack.
 - **Inspect services before scaling:** read `data.services` from `docker_stack_show { "name": "demo" }` for IDs, modes and replicas.
 - **Query on Server:** `docker_stack_show { "edition": "server", "name": "redis" }` reads the detail on Server.
 - **Query on Remote:** `docker_stack_show { "edition": "remote", "name": "redis", "yaml": false }` reads the structured detail on Remote.
 
-### Tool `docker_stack_export`
+### Tool `docker_stack_candidates`
 
-**Purpose.** Reconstructs Compose YAML from the running services, networks, configs and secrets of a stack without writing anything to disk.
+**Purpose.** Scans the directories configured in `docker.stackSearchPaths` for `*.yml` and `*.yaml` files containing `services:` and returns up to 5 ranked candidates per Swarm stack.
 
 **Input.**
 
-- `name`: string; required: yes; default: none. Running Swarm stack name.
+- `name`: string; required: no; default: none. Optional stack name to filter.
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-**Output.** Envelope with `data.name`, `data.yaml`, `data.warnings` (warning that the YAML was reconstructed and must be reviewed) and `data.reconstructed: true`.
+**Output.** Envelope with `data.stacks` (each with `name`, `managed`, `sourcePath` and `candidates` carrying `path`, `score`, `common`, `missing`, `extraInFile` and `imageMatches`), `data.searchPaths` and `data.partial`.
 
-**Effects and permissions.** Read-only. Queries only the Docker Engine API through the local socket; creates or modifies no files.
+**Effects and permissions.** Read-only. Queries the Engine API through the local socket and reads the directories in `docker.stackSearchPaths` up to depth 3.
 
-**Refusals and limits.** Missing stack or stopped stack with no running services returns `exitCode: 6`. Invalid name returns `2`; access off returns `7`; outside a manager returns `5`. The reconstructed YAML must be reviewed before saving or deploying.
+**Refusals and limits.** Missing filtered stack or missing Docker returns `exitCode: 6`. Invalid name returns `2`; access off returns `7`; outside a manager returns `5`. Files over 512 KiB, `node_modules`, `.git` and hidden folders are skipped; the scan stops after 5 s (`partial: true`).
 
 **Examples.**
 
-- **Generate YAML for redis:** `docker_stack_export { "name": "redis" }` returns the reconstructed YAML and review warning.
-- **Prepare to adopt an external stack:** call `docker_stack_export { "name": "demo" }` and review `data.yaml` before calling `docker_stack_save`.
-- **Check reconstruction warnings:** read `data.warnings` from `docker_stack_export { "name": "portainer" }`.
-- **Export on Server:** `docker_stack_export { "edition": "server", "name": "redis" }` reconstructs on Server.
-- **Export on Omarchy:** `docker_stack_export { "edition": "omarchy", "name": "redis" }` reconstructs on Omarchy.
+- **Scan candidates for all stacks:** `docker_stack_candidates {}` lists the top source file candidates for each stack on the server.
+- **Filter by one stack:** `docker_stack_candidates { "name": "redis" }` returns up to 5 closest candidates for `redis`.
+- **Check matching services before adopting:** read `data.stacks[0].candidates[0].common` from `docker_stack_candidates { "name": "redis" }`.
+- **Scan on Server:** `docker_stack_candidates { "edition": "server", "name": "redis" }` scans paths on Server.
+- **Scan on Linux:** `docker_stack_candidates { "edition": "linux" }` lists candidates on Linux.
+
+### Tool `docker_stack_adopt`
+
+**Purpose.** Binds a Docker Swarm stack to its Compose source file in the `managed_stacks` table of `service.db`, with a dry-run plan by default and mandatory confirmation to write.
+
+**Input.**
+
+- `name`: string; required: yes; default: none. Swarm stack name (`^[a-z0-9][a-z0-9_-]{0,62}$`).
+- `file`: string; required: yes; default: none. Path to the Compose source file on disk.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan with file-vs-Swarm comparison; `false` writes the binding to the database.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.name`, `data.path`, `data.sha256`, `data.comparison` (`common`, `onlyInFile`, `onlyInSwarm`, `imageMatches`), `data.steps` in the plan or `data.log` on execution. Without `confirm: true`, returns `{ exitCode: 2, ok: false, error }`.
+
+**Effects and permissions.** With `dry_run: true`, nothing changes. With `dry_run: false` and `confirm: true`, writes the row in `managed_stacks` in `~/.setupvibe/service.db` with the resolved absolute path and `source_sha256`, and writes the run log in `~/.setupvibe/logs/`. Does not modify the source file or Swarm.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. Missing file returns `6`; unreadable file or access off returns `7`; file over 512 KiB, missing `services:`, no matching services with a running stack or file already bound to another stack returns `2`; outside a manager returns `5`.
+
+**Examples.**
+
+- **Preview plan and comparison:** `docker_stack_adopt { "name": "redis", "file": "~/stacks-internos/redis/redis.yaml" }` returns the plan with `dry_run: true`.
+- **Adopt after confirmation:** `docker_stack_adopt { "name": "redis", "file": "~/stacks-internos/redis/redis.yaml", "dry_run": false, "confirm": true }` writes the binding to `service.db`.
+- **Test the confirmation guard:** `docker_stack_adopt { "name": "redis", "file": "~/stacks-internos/redis/redis.yaml", "dry_run": false }` refuses with code 2.
+- **Plan on Server:** `docker_stack_adopt { "edition": "server", "name": "redis", "file": "/srv/redis/redis.yaml", "dry_run": true }` builds the plan on Server.
+- **Plan on Omarchy:** `docker_stack_adopt { "edition": "omarchy", "name": "redis", "file": "~/stacks-internos/redis/redis.yaml", "dry_run": true }` builds the plan on Omarchy.
+
+### Tool `docker_stack_release`
+
+**Purpose.** Removes a stack binding from the `managed_stacks` table of `service.db` without touching the source file or Swarm, with a dry-run plan by default and mandatory confirmation to execute.
+
+**Input.**
+
+- `name`: string; required: yes; default: none. Name of the currently managed stack.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` deletes the row from the database.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.name`, `data.released`, `data.sourcePath`, `data.steps` in the plan or `data.log` on execution. Without `confirm: true`, returns `{ exitCode: 2, ok: false, error }`.
+
+**Effects and permissions.** With `dry_run: true`, nothing changes. With `dry_run: false` and `confirm: true`, deletes only the `managed_stacks` row and writes the run log in `~/.setupvibe/logs/`. The source file and Swarm services remain intact.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. Unmanaged stack returns `6`; access off returns `7`; Engine error returns `5`.
+
+**Examples.**
+
+- **Preview release plan:** `docker_stack_release { "name": "redis" }` shows the plan with `dry_run: true`.
+- **Release after confirmation:** `docker_stack_release { "name": "redis", "dry_run": false, "confirm": true }` removes the binding without touching the file.
+- **Test the confirmation guard:** `docker_stack_release { "name": "redis", "dry_run": false }` refuses with code 2.
+- **Plan on Server:** `docker_stack_release { "edition": "server", "name": "redis", "dry_run": true }` builds the plan on Server.
+- **Plan on Remote:** `docker_stack_release { "edition": "remote", "name": "redis", "dry_run": true }` builds the plan on Remote.
+
+### Tool `docker_stack_graph`
+
+**Purpose.** Returns the topology graph of a Docker Swarm stack (services, networks, volumes, secrets, configs and published ports), its edges and the file-vs-Swarm diff.
+
+**Input.**
+
+- `name`: string; required: yes; default: none. Swarm stack name.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.name`, `data.source`, `data.nodes` (services with replicas, state and image; resources with `external`; ports), `data.edges` (service-to-resource and service-to-port links) and `data.diff` (`ok`, `so-no-arquivo`, `so-no-swarm` or `diferente`).
+
+**Effects and permissions.** Read-only. Reads the Engine API through the local socket and, when managed, the registered source file.
+
+**Refusals and limits.** Stack missing in Swarm and `managed_stacks` or missing Docker returns `exitCode: 6`. Invalid name returns `2`; access off returns `7`; outside a manager returns `5`. For stacks without a source file, builds the graph from Swarm state alone.
+
+**Examples.**
+
+- **Read the redis stack graph:** `docker_stack_graph { "name": "redis" }` returns nodes, edges and diff.
+- **Inspect file-vs-Swarm differences:** read `data.diff` from `docker_stack_graph { "name": "demo" }`.
+- **Check external resources:** inspect `external: true` on network and volume nodes in `docker_stack_graph { "name": "redis" }`.
+- **Query on Server:** `docker_stack_graph { "edition": "server", "name": "redis" }` returns the graph on Server.
+- **Query on Linux:** `docker_stack_graph { "edition": "linux", "name": "redis" }` returns the graph on Linux.
 
 ### Tool `docker_stack_save`
 
-**Purpose.** Validates a stack YAML with `docker stack config` and, with `dry_run: false`, writes `~/.setupvibe/stacks/<name>/stack.yml` (or `~/.setupvibe/portainer/stack.yml` for `portainer`) keeping up to 10 previous versions.
+**Purpose.** Validates a stack YAML with `docker stack config -c -` (in the source file's directory) and, with `dry_run: false`, writes directly to the managed stack's source file with a `base_sha256` lock, keeping up to 10 previous versions in `~/.setupvibe/stacks/<name>/versions/`. For a new stack, creates `~/.setupvibe/stacks/<name>/stack.yml` and registers it in `managed_stacks`.
 
 **Input.**
 
 - `name`: string; required: yes; default: none. Stack name (`^[a-z0-9][a-z0-9_-]{0,62}$`).
 - `yaml`: string; required: yes; default: none. Compose YAML content, up to 512 KiB.
-- `dry_run`: boolean; required: no; default: `true`. `true` validates the YAML without writing; `false` writes the file and rotates versions.
+- `base_sha256`: string; required: no (required for managed stacks); default: none. Expected SHA-256 of the current source file; refuses to write if the file changed externally.
+- `dry_run`: boolean; required: no; default: `true`. `true` validates the YAML without writing; `false` writes the source file and archives the previous version.
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-**Output.** Envelope with `data.saved`, `data.dryRun`, `data.path`, `data.origin`, `data.version` (when a previous version was archived) and `data.log`. On invalid YAML, returns a validation error with the Docker message.
+**Output.** Envelope with `data.saved`, `data.dryRun`, `data.path`, `data.origin`, `data.sha256`, `data.version` (when a previous version was archived) and `data.log`. On validation error or `base_sha256` conflict, returns an error without modifying the file.
 
-**Effects and permissions.** With `dry_run: true`, only validates using a temporary `0600` file in a `0700` directory removed afterwards. With `dry_run: false`, writes the directory with `0700`, `stack.yml` and `versions/<YYYYMMDD-HHMMSS>.yml` with `0600` (up to 10 versions) and writes the run log in `~/.setupvibe/logs/`. Requires Docker CLI 25 or later.
+**Effects and permissions.** With `dry_run: true`, only validates using a temporary `0600` file in a `0700` directory removed afterwards. With `dry_run: false`, archives the previous content to `~/.setupvibe/stacks/<name>/versions/<YYYYMMDD-HHMMSS>.yml` (`0600`, up to 10 versions), writes the source file in place via atomic swap, updates `managed_stacks` and writes the run log in `~/.setupvibe/logs/`. Requires Docker CLI 25 or later.
 
-**Refusals and limits.** Invalid name, empty YAML, size over 512 KiB or YAML rejected by `docker stack config` returns `exitCode: 2` without altering the current file. Missing `docker` CLI returns `6`; access off returns `7`; Engine error returns `5`.
+**Refusals and limits.** Invalid name, running stack without an adopted source file, missing or mismatched `base_sha256`, empty YAML, size over 512 KiB or YAML rejected by `docker stack config` returns `exitCode: 2` without altering the current file. Missing `docker` CLI or missing source file returns `6`; access off or unwritable file returns `7`; Engine error returns `5`.
 
 **Examples.**
 
 - **Validate without writing:** `docker_stack_save { "name": "demo", "yaml": "services:\n  web:\n    image: nginx:alpine\n" }` validates with `dry_run: true`.
-- **Save after validating:** `docker_stack_save { "name": "demo", "yaml": "services:\n  web:\n    image: nginx:alpine\n", "dry_run": false }` writes `stack.yml`.
-- **Update with version history:** call `docker_stack_save { "name": "demo", "yaml": "services:\n  web:\n    image: nginx:1.27-alpine\n", "dry_run": false }` to archive the previous file in `versions/`.
+- **Create and register a new stack:** `docker_stack_save { "name": "demo", "yaml": "services:\n  web:\n    image: nginx:alpine\n", "dry_run": false }` creates `~/.setupvibe/stacks/demo/stack.yml`.
+- **Update a managed stack with SHA-256 lock:** `docker_stack_save { "name": "demo", "yaml": "services:\n  web:\n    image: nginx:1.27-alpine\n", "base_sha256": "<current-sha256>", "dry_run": false }` writes in place and archives the previous version.
 - **Validate on Server:** `docker_stack_save { "edition": "server", "name": "demo", "yaml": "services:\n  web:\n    image: nginx:alpine\n", "dry_run": true }` validates on Server.
 - **Validate on Linux:** `docker_stack_save { "edition": "linux", "name": "demo", "yaml": "services:\n  web:\n    image: nginx:alpine\n", "dry_run": true }` validates on Linux.
 
 ### Tool `docker_stack_deploy`
 
-**Purpose.** Deploys a Swarm stack from its saved YAML file, with a dry-run plan by default and mandatory confirmation to execute.
+**Purpose.** Validates the registered source file in its own directory and deploys a Swarm stack, with a dry-run plan by default and mandatory confirmation to execute.
 
 **Input.**
 
-- `name`: string; required: yes; default: none. Name of the stack with a saved file.
-- `prune`: boolean; required: no; default: `false`. When `true`, removes services no longer defined in the stack file (`--prune`).
+- `name`: string; required: yes; default: none. Name of the stack with a source file registered in `managed_stacks`.
+- `prune`: boolean; required: no; default: `false`. When `true`, removes services no longer defined in the source file (`--prune`).
 - `dry_run`: boolean; required: no; default: `true`. `true` returns the plan (create, update, remove and warnings); `false` runs the deploy.
 - `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
 
@@ -1497,26 +1575,26 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 **Output.** Envelope with `data.name`, `data.file`, `data.origin`, `data.prune`, `data.create`, `data.update`, `data.remove`, `data.warnings` and `data.steps` in the plan, or `data.log` and the CLI output in the real run. Without `confirm: true`, returns `{ exitCode: 2, ok: false, error }`.
 
-**Effects and permissions.** With `dry_run: true`, nothing changes. With `dry_run: false` and `confirm: true`, runs `docker stack deploy --detach=true --with-registry-auth -c <file> <name>` (and `--prune` when requested) against the service socket and writes the run log in `~/.setupvibe/logs/`. Requires Docker CLI 25 or later.
+**Effects and permissions.** With `dry_run: true`, nothing changes. With `dry_run: false` and `confirm: true`, validates with `docker stack config`, runs `docker stack deploy --detach=true --with-registry-auth -c <source-file> <name>` in the source file's directory, records `deployed_at` and `deployed_sha256` in `managed_stacks` and writes the run log in `~/.setupvibe/logs/`. Requires Docker CLI 25 or later.
 
-**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. Stack without a saved file or missing `docker` CLI returns `6`. Access off returns `7`; outside a manager or CLI error returns `5`. For `portainer`, the plan includes the warning that it is managed by the `portainer` item.
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. Stack without a registered source file, missing source file or missing `docker` CLI returns `6`. Access off returns `7`; outside a manager or CLI error returns `5`. For `portainer`, the plan includes the warning that it is managed by the `portainer` item.
 
 **Examples.**
 
 - **See the deploy plan:** `docker_stack_deploy { "name": "demo" }` shows services to create and update.
 - **See the plan with prune:** `docker_stack_deploy { "name": "demo", "prune": true, "dry_run": true }` also lists services to remove.
-- **Execute after confirmation:** `docker_stack_deploy { "name": "demo", "dry_run": false, "confirm": true }` applies the YAML to Swarm.
+- **Execute after confirmation:** `docker_stack_deploy { "name": "demo", "dry_run": false, "confirm": true }` applies the source file to Swarm.
 - **Test the confirmation guard:** `docker_stack_deploy { "name": "demo", "dry_run": false }` refuses with code 2.
 - **Plan on Server:** `docker_stack_deploy { "edition": "server", "name": "demo", "dry_run": true }` builds the plan on Server.
 
 ### Tool `docker_stack_remove`
 
-**Purpose.** Removes a Swarm stack and optionally deletes its saved file and version history, with a dry-run plan by default and mandatory confirmation to execute.
+**Purpose.** Removes a Swarm stack and optionally deletes the SetupVibe-managed directory and version history, with a dry-run plan by default and mandatory confirmation to execute. Never deletes the source file of an adopted stack.
 
 **Input.**
 
 - `name`: string; required: yes; default: none. Swarm stack name.
-- `delete_file`: boolean; required: no; default: `false`. When `true`, also deletes the saved stack directory and `versions/` (`--delete-file`).
+- `delete_file`: boolean; required: no; default: `false`. When `true`, deletes `~/.setupvibe/stacks/<name>/` and `versions/` (`--delete-file`); never deletes an adopted stack's source file.
 - `dry_run`: boolean; required: no; default: `true`. `true` returns the plan (services, networks, configs, secrets and warnings); `false` removes.
 - `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
 
@@ -1524,15 +1602,15 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 **Output.** Envelope with `data.name`, `data.deleteFile`, `data.origin`, `data.services`, `data.networks`, `data.configs`, `data.secrets`, `data.warnings` and `data.steps` in the plan, or `data.log` in the real run. Without `confirm: true`, returns `{ exitCode: 2, ok: false, error }`.
 
-**Effects and permissions.** With `dry_run: true`, nothing changes. With `dry_run: false` and `confirm: true`, runs `docker stack rm <name>`, deletes the stack directory if `delete_file: true` and writes the run log in `~/.setupvibe/logs/`. Requires Docker CLI 25 or later.
+**Effects and permissions.** With `dry_run: true`, nothing changes. With `dry_run: false` and `confirm: true`, runs `docker stack rm <name>`, deletes `~/.setupvibe/stacks/<name>/` if `delete_file: true` (always preserving adopted source files) and writes the run log in `~/.setupvibe/logs/`. Requires Docker CLI 25 or later.
 
 **Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. Missing stack or missing `docker` CLI returns `6`. Access off returns `7`; outside a manager or CLI error returns `5`. For `portainer`, the plan includes the warning that it is managed by the `portainer` item.
 
 **Examples.**
 
 - **See the removal plan:** `docker_stack_remove { "name": "demo" }` shows services, networks, configs and secrets that would be removed.
-- **Remove and keep the file:** `docker_stack_remove { "name": "demo", "dry_run": false, "confirm": true }` removes from Swarm and keeps `stack.yml`.
-- **Remove and delete the file:** `docker_stack_remove { "name": "demo", "delete_file": true, "dry_run": false, "confirm": true }` removes from Swarm and deletes the stack directory.
+- **Remove and keep the source file:** `docker_stack_remove { "name": "demo", "dry_run": false, "confirm": true }` removes from Swarm and preserves the source file.
+- **Remove and delete SetupVibe directory:** `docker_stack_remove { "name": "demo", "delete_file": true, "dry_run": false, "confirm": true }` removes from Swarm and deletes `~/.setupvibe/stacks/demo/`.
 - **Test the confirmation guard:** `docker_stack_remove { "name": "demo", "dry_run": false }` refuses with code 2.
 - **Plan on Remote:** `docker_stack_remove { "edition": "remote", "name": "demo", "dry_run": true }` builds the plan on Remote.
 

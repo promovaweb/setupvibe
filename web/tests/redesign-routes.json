@@ -1,9 +1,9 @@
 {
-  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page. Spec 0051 added GET /bundles, the read of the Bundles tab of the Inventory, and its types. Spec 0052 added GET /inventory/:id, the sheet of the item drawer, and its type. Spec 0058 added GET /bundles/:id for the Kits detail drawer. Spec 0059 added GET /stats/forecast, GET /stats/items and telemetry history reads for the Machine module. Spec 0072 added guide and verify to ItemInfo for the dedicated tool detail page. Spec 0087 added DockerLogLine, the line of the live log stream of /docker/logs/:kind/:ref. Spec 0088 added DockerStack* types and /docker/stacks, /docker/stacks/:name, /docker/stacks/:name/export and PUT /docker/stacks/:name/file.",
+  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page. Spec 0051 added GET /bundles, the read of the Bundles tab of the Inventory, and its types. Spec 0052 added GET /inventory/:id, the sheet of the item drawer, and its type. Spec 0058 added GET /bundles/:id for the Kits detail drawer. Spec 0059 added GET /stats/forecast, GET /stats/items and telemetry history reads for the Machine module. Spec 0072 added guide and verify to ItemInfo for the dedicated tool detail page. Spec 0087 added DockerLogLine, the line of the live log stream of /docker/logs/:kind/:ref. Spec 0088 added DockerStack* types and /docker/stacks, /docker/stacks/:name, /docker/stacks/:name/export and PUT /docker/stacks/:name/file. Spec 0089 replaced /docker/stacks/:name/export with /docker/stacks/candidates, /docker/stacks/:name/graph and /docker/stacks/:name/source, and added source/candidates/graph types.",
   "files": {
-    "lib/api.ts": "4c8f6b3ef63f0e0e6f7eb05efc81c5c9c1cdb730406b643e1ad0ac9dccbe07ce",
+    "lib/api.ts": "81655beea29d5ef7a79cbe471fccbe206ec1ea4b16b1653b1d2d214283b698f8",
     "lib/operations.ts": "dffe1db6d3ab24ce8960c0307010dafedf6450eef30aa4edf0b16b3bc882fcfb",
-    "lib/types.ts": "5ce2c77d685f8384f4c18c1c475bde995c2f46a8a02a13eb9568438cb31a7e76"
+    "lib/types.ts": "7c28f933be1c1b24aa8833e433e9743cec8f1e824221605d261ccb312b23ebb1"
   },
   "routes": [
     "DELETE /settings/api-key",
@@ -17,6 +17,7 @@
     "GET /docker/networks",
     "GET /docker/services",
     "GET /docker/stacks",
+    "GET /docker/stacks/",
     "GET /docker/stacks/",
     "GET /docker/stacks/",
     "GET /docker/volumes",

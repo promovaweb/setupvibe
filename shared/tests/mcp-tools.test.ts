@@ -179,7 +179,7 @@ describe("tool handlers (task 16)", () => {
       "docker_image_remove", "docker_images", "docker_info", "docker_logs",
       "docker_network_remove", "docker_networks",
       "docker_service_remove", "docker_service_restart", "docker_service_scale", "docker_services",
-      "docker_stack_deploy", "docker_stack_export", "docker_stack_remove", "docker_stack_save", "docker_stack_show", "docker_stacks",
+      "docker_stack_adopt", "docker_stack_candidates", "docker_stack_deploy", "docker_stack_graph", "docker_stack_release", "docker_stack_remove", "docker_stack_save", "docker_stack_show", "docker_stacks",
       "docker_volume_remove", "docker_volumes",
       "doctor", "health", "init", "install", "item", "language_set", "language_versions", "languages", "list", "logs", "machine", "migrate", "migration_status", "remove", "report", "system", "tailscale", "tailscale_manage", "update", "upgrade",
     ]);
@@ -188,8 +188,8 @@ describe("tool handlers (task 16)", () => {
     // Spec 0052: item, the sheet of one inventory item.
     // Spec 0068: upgrade, self-updater from root SEMVER.
     // Spec 0087: 17 docker_* tools for parity across CLI, TUI, web and MCP.
-    // Spec 0088: 6 docker_stack* tools for Swarm stack parity.
-    expect(catalog.tools.length).toBe(46);
+    // Spec 0088 + 0089: 9 docker_stack* tools for Swarm stack parity (export removed).
+    expect(catalog.tools.length).toBe(49);
     expect(catalog.resources.map((r) => r.name)).toEqual(["inventory", "selection"]);
   });
 

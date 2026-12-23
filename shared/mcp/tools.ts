@@ -697,53 +697,103 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     args: ({ ref, dry_run }) => ["docker", "network", "remove", String(ref), "--yes", ...(dry_run !== false ? ["--dry-run"] : [])],
   });
 
-  // Spec 0088: 6 Docker Swarm stack tools (included in both stdio and HTTP `actions` mode).
+  // Spec 0088 + 0089: 9 Docker Swarm stack tools (included in both stdio and HTTP `actions` mode).
   const stackName = z.string().min(1).describe("Swarm stack name (lowercase letters, digits, hyphens and underscores).");
 
   dockerCommand({
     name: "docker_stacks", path: ["docker", "stacks"], title: "Docker Swarm stacks",
-    summary: "Swarm stacks with service count, running/desired replicas, file origin and last update.",
-    description: "Runs docker stacks through the local Engine socket merged with saved stack files. Read-only.",
+    summary: "Swarm stacks with service count, running/desired replicas, source file metadata and last update.",
+    description: "Runs docker stacks through the local Engine socket merged with managed_stacks. Read-only.",
     input: {}, annotations: { readOnlyHint: true },
     args: () => ["docker", "stacks"],
   });
   dockerCommand({
     name: "docker_stack_show", path: ["docker", "stack", "show"], title: "Show Docker Swarm stack",
-    summary: "Detail of one Swarm stack: services, networks, configs, secrets and saved YAML file.",
+    summary: "Detail of one Swarm stack: services, networks, configs, secrets and registered source file.",
     description: "Runs docker stack show <name>. Read-only.",
     input: {
       name: stackName,
-      yaml: z.boolean().default(false).describe("Return only the saved YAML text in plain output."),
+      yaml: z.boolean().default(false).describe("Return only the registered source YAML text in plain output."),
     },
     annotations: { readOnlyHint: true },
     args: ({ name, yaml }) => ["docker", "stack", "show", String(name), ...(yaml === true ? ["--yaml"] : [])],
   });
   dockerCommand({
-    name: "docker_stack_export", path: ["docker", "stack", "export"], title: "Export Docker Swarm stack YAML",
-    summary: "Reconstructs Compose YAML from running Swarm services of a stack without saving.",
-    description: "Runs docker stack export <name>. Returns reconstructed YAML and warnings for review. Read-only.",
+    name: "docker_stack_candidates", path: ["docker", "stack", "candidates"], title: "Discover Swarm stack source candidates",
+    summary: "Scans configured search paths for Compose YAML files matching running Swarm stacks.",
+    description: "Runs docker stack candidates [name]. Returns up to 5 ranked candidate source files per stack. Read-only.",
+    input: {
+      name: z.string().min(1).optional().describe("Optional stack name to filter."),
+    },
+    annotations: { readOnlyHint: true },
+    args: ({ name }) => ["docker", "stack", "candidates", ...(name ? [String(name)] : [])],
+  });
+  dockerCommand({
+    name: "docker_stack_adopt", path: ["docker", "stack", "adopt"], title: "Adopt Docker Swarm stack source file",
+    summary: "Binds a Swarm stack to its Compose source file in managed_stacks; dry run by default and needs confirm: true to execute.",
+    description: "Runs docker stack adopt <name> --file <path> --yes. Returns the comparison plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      name: stackName,
+      file: z.string().min(1).describe("Path to the Compose source file on disk."),
+      dry_run: dockerDryRun,
+      confirm: dockerConfirm,
+    },
+    guard: dockerConfirmGuard("Adopting a stack"),
+    args: ({ name, file, dry_run }) => [
+      "docker", "stack", "adopt", String(name), "--file", String(file), "--yes",
+      ...(dry_run !== false ? ["--dry-run"] : []),
+    ],
+  });
+  dockerCommand({
+    name: "docker_stack_release", path: ["docker", "stack", "release"], title: "Release Docker Swarm stack",
+    summary: "Stops managing a stack in managed_stacks without touching the source file or Swarm; dry run by default and needs confirm: true.",
+    description: "Runs docker stack release <name> --yes. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      name: stackName,
+      dry_run: dockerDryRun,
+      confirm: dockerConfirm,
+    },
+    guard: dockerConfirmGuard("Releasing a stack"),
+    args: ({ name, dry_run }) => [
+      "docker", "stack", "release", String(name), "--yes",
+      ...(dry_run !== false ? ["--dry-run"] : []),
+    ],
+  });
+  dockerCommand({
+    name: "docker_stack_graph", path: ["docker", "stack", "graph"], title: "Docker Swarm stack graph",
+    summary: "Visual topology graph (services, networks, volumes, secrets, configs, ports) and file-vs-Swarm diff.",
+    description: "Runs docker stack graph <name>. Read-only.",
     input: { name: stackName },
     annotations: { readOnlyHint: true },
-    args: ({ name }) => ["docker", "stack", "export", String(name)],
+    args: ({ name }) => ["docker", "stack", "graph", String(name)],
   });
   dockerCommand({
     name: "docker_stack_save", path: ["docker", "stack", "save"], title: "Validate or save Docker Swarm stack YAML",
-    summary: "Validates stack YAML with docker stack config; dry run by default, saves with version history when dry_run is false.",
-    description: "Runs docker stack save <name> --file <temp>. With dry_run true (default), only validates the YAML without writing to disk.",
+    summary: "Validates stack YAML with docker stack config; dry run by default, saves in place with base_sha256 check when dry_run is false.",
+    description: "Runs docker stack save <name> --file <temp>. Managed stacks require base_sha256 matching the current file on disk.",
     input: {
       name: stackName,
       yaml: z.string().min(1).describe("Compose YAML content (at most 512 KiB)."),
-      dry_run: z.boolean().default(true).describe("Validate only without writing stack.yml."),
+      base_sha256: z.string().min(1).optional().describe("Expected SHA-256 of the current source file (required when saving a managed stack)."),
+      dry_run: z.boolean().default(true).describe("Validate only without writing the source file."),
     },
-    args: ({ name, dry_run }) => ["docker", "stack", "save", String(name), ...(dry_run !== false ? ["--dry-run"] : [])],
-    prepare: ({ name, yaml, dry_run }) => {
+    args: ({ name, base_sha256, dry_run }) => [
+      "docker", "stack", "save", String(name),
+      ...(base_sha256 ? ["--base-sha256", String(base_sha256)] : []),
+      ...(dry_run !== false ? ["--dry-run"] : []),
+    ],
+    prepare: ({ name, yaml, base_sha256, dry_run }) => {
       const tmp = mkdtempSync(join(tmpdir(), "sv-mcp-stack-"));
       chmodSync(tmp, 0o700);
       const file = join(tmp, "stack.yml");
       writeFileSync(file, String(yaml), { mode: 0o600 });
       chmodSync(file, 0o600);
       return {
-        args: ["docker", "stack", "save", String(name), "--file", file, ...(dry_run !== false ? ["--dry-run"] : [])],
+        args: [
+          "docker", "stack", "save", String(name), "--file", file,
+          ...(base_sha256 ? ["--base-sha256", String(base_sha256)] : []),
+          ...(dry_run !== false ? ["--dry-run"] : []),
+        ],
         cleanup: () => rmSync(tmp, { recursive: true, force: true }),
       };
     },

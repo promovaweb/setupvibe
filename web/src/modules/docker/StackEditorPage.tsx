@@ -1,18 +1,34 @@
 /**
  * Create and edit YAML screen for Docker Swarm stacks
- * (`/docker/stacks/new` and `/docker/stacks/:name/edit`, spec 0088, T022/T023).
+ * (`/docker/stacks/new` and `/docker/stacks/:name/edit`, spec 0088 + 0089, T028).
  *
  * Dedicated page (no modal for the editor):
- * - New stack: Name field (`^[a-z0-9][a-z0-9_-]{0,62}$`) + starter YAML template (`nginx:alpine`).
- * - Edit stack: loads saved YAML or, with `?generate=1` / no file, exports YAML
- *   from running services and displays the reconstructed warning + export warnings.
- * - Actions: Validate (`PUT` with `dryRun: true`), Save (`PUT`), and Save & Deploy
- *   (`PUT`, then opens `StackDeployDialog` if saved cleanly).
- * - Unsaved changes prompt confirmation before leaving.
+ * - New stack: Name field (`^[a-z0-9][a-z0-9_-]{0,62}$`) + starter YAML template.
+ * - Edit stack: loads the registered source file from `GET /stacks/:name/source`,
+ *   tracks `baseSha256` and sends it on `PUT /stacks/:name/file`.
+ * - Unmanaged or missing source file: refuses editing and offers a direct link
+ *   to select the source file (`/docker/stacks/fontes?stack=<name>`).
+ * - HTTP 409 conflict: displays the external-change warning with actions to
+ *   reload the file from disk or copy the user's current text.
  */
 import { useEffect, useState } from "react";
-import { ArrowLeft, Boxes, CheckCircle2, CircleX, FileCheck2, Lock, Rocket, Save, Settings, TriangleAlert } from "lucide-react";
-import { Link, useLocation, useRoute, useSearch } from "wouter";
+import {
+  ArrowLeft,
+  Boxes,
+  Check,
+  CheckCircle2,
+  CircleX,
+  Copy,
+  FileCheck2,
+  FolderSearch,
+  Lock,
+  RefreshCw,
+  Rocket,
+  Save,
+  Settings,
+  TriangleAlert,
+} from "lucide-react";
+import { Link, useLocation, useRoute } from "wouter";
 import { useApp } from "../../app/state.tsx";
 import { CodeEditor } from "../../components/data/code-editor.tsx";
 import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
@@ -49,6 +65,7 @@ type ValidationState =
   | { kind: "working"; mode: "validate" | "save" }
   | { kind: "valid"; message: string }
   | { kind: "saved"; message: string }
+  | { kind: "conflict"; currentSha256: string }
   | { kind: "invalid"; message: string; issues: ValidationIssue[] };
 
 export interface StackEditorPageProps {
@@ -58,12 +75,16 @@ export interface StackEditorPageProps {
   stackName?: string;
   /** Static initial YAML for mockup rendering without network calls. */
   staticYaml?: string;
-  /** Static reconstructed warnings for mockup rendering. */
-  staticWarnings?: string[];
+  /** Static source file path for mockup rendering. */
+  staticSourcePath?: string;
+  /** Static initial SHA-256 for mockup rendering. */
+  staticBaseSha256?: string;
   /** Static validation error for mockup rendering. */
   staticError?: { message: string; issues?: ValidationIssue[] };
+  /** Static conflict SHA-256 for mockup rendering. */
+  staticConflictSha?: string;
   /** Static blocked state override for mockup rendering. */
-  staticState?: "ready" | "off" | "error";
+  staticState?: "ready" | "off" | "unmanaged" | "source_missing" | "error";
 }
 
 function parseIssues(err: ApiError): ValidationIssue[] {
@@ -82,16 +103,16 @@ export function StackEditorPage({
   mode,
   stackName,
   staticYaml,
-  staticWarnings,
+  staticSourcePath,
+  staticBaseSha256,
   staticError,
+  staticConflictSha,
   staticState,
 }: StackEditorPageProps = {}) {
   const { t } = useI18n();
   const { session } = useApp();
   const [matchedEdit, editParams] = useRoute<{ name: string }>("/docker/stacks/:name/edit");
   const [, navigate] = useLocation();
-  const search = useSearch();
-  const wantsGenerate = new URLSearchParams(search).get("generate") === "1";
 
   const isEdit = mode ? mode === "edit" : matchedEdit;
   const routeName = stackName ?? (isEdit ? decodeURIComponent(editParams?.name ?? "") : "");
@@ -102,24 +123,31 @@ export function StackEditorPage({
   const [nameError, setNameError] = useState<string>();
   const [yaml, setYaml] = useState(staticYaml ?? (isEdit ? "" : NEW_STACK_TEMPLATE));
   const [savedYaml, setSavedYaml] = useState(staticYaml ?? (isEdit ? "" : NEW_STACK_TEMPLATE));
-  const [reconstructed, setReconstructed] = useState(Boolean(staticWarnings?.length));
-  const [warnings, setWarnings] = useState<string[]>(staticWarnings ?? []);
-  const [loadState, setLoadState] = useState<"loading" | "ready" | "off" | "error">(() => {
+  const [sourcePath, setSourcePath] = useState<string | undefined>(staticSourcePath);
+  const [baseSha256, setBaseSha256] = useState<string | undefined>(staticBaseSha256);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "off" | "unmanaged" | "source_missing" | "error">(() => {
     if (staticState === "off") return "off";
+    if (staticState === "unmanaged") return "unmanaged";
+    if (staticState === "source_missing") return "source_missing";
     if (staticState === "error") return "error";
     if (isStatic || !isEdit) return "ready";
     return "loading";
   });
   const [loadError, setLoadError] = useState<string>();
-  const [validation, setValidation] = useState<ValidationState>(() =>
-    staticError ? { kind: "invalid", message: staticError.message, issues: staticError.issues ?? [] } : { kind: "idle" },
-  );
+  const [reloadTurn, setReloadTurn] = useState(0);
+  const [validation, setValidation] = useState<ValidationState>(() => {
+    if (staticConflictSha) return { kind: "conflict", currentSha256: staticConflictSha };
+    if (staticError) return { kind: "invalid", message: staticError.message, issues: staticError.issues ?? [] };
+    return { kind: "idle" };
+  });
+  const [copiedMine, setCopiedMine] = useState(false);
   const [deployTarget, setDeployTarget] = useState<string>();
   const [leaveTarget, setLeaveTarget] = useState<string>();
 
   const dirty = yaml !== savedYaml || (!isEdit && name.trim().length > 0 && savedYaml === NEW_STACK_TEMPLATE && yaml !== NEW_STACK_TEMPLATE);
   const effectiveName = isEdit ? routeName : name.trim();
   const backHref = isEdit && routeName ? `/docker/stacks/${encodeURIComponent(routeName)}` : "/docker/stacks";
+  const selectSourceHref = `/docker/stacks/fontes?stack=${encodeURIComponent(routeName)}`;
 
   useEffect(() => {
     if (isStatic || !isEdit) return;
@@ -129,50 +157,35 @@ export function StackEditorPage({
     }
     let stale = false;
     setLoadState("loading");
-    const run = async () => {
-      try {
-        if (wantsGenerate) {
-          const exported = await api.dockerStackExport(routeName);
-          if (stale) return;
-          setYaml(exported.yaml);
-          setSavedYaml("");
-          setReconstructed(true);
-          setWarnings(exported.warnings ?? []);
-          setLoadState("ready");
-          return;
-        }
-        const detail = await api.dockerStack(routeName);
+    api
+      .dockerStackSource(routeName)
+      .then((src) => {
         if (stale) return;
-        if (detail.file) {
-          setYaml(detail.file.yaml);
-          setSavedYaml(detail.file.yaml);
-          setReconstructed(false);
-          setWarnings([]);
-          setLoadState("ready");
-        } else {
-          const exported = await api.dockerStackExport(routeName);
-          if (stale) return;
-          setYaml(exported.yaml);
-          setSavedYaml("");
-          setReconstructed(true);
-          setWarnings(exported.warnings ?? []);
-          setLoadState("ready");
-        }
-      } catch (err: unknown) {
+        setYaml(src.yaml);
+        setSavedYaml(src.yaml);
+        setSourcePath(src.path);
+        setBaseSha256(src.sha256);
+        setValidation({ kind: "idle" });
+        setLoadState("ready");
+      })
+      .catch((err: unknown) => {
         if (stale) return;
         const code = err instanceof ApiError ? err.code : "";
-        if (code === "docker_disabled") setLoadState("off");
-        else {
+        const status = err instanceof ApiError ? err.status : 0;
+        if (code === "docker_disabled" || status === 403) setLoadState("off");
+        else if (code === "unmanaged" || code === "no_file") setLoadState("unmanaged");
+        else if (code === "source_missing" || status === 404) {
+          setSourcePath(err instanceof ApiError && typeof err.details?.path === "string" ? err.details.path : undefined);
+          setLoadState("source_missing");
+        } else {
           setLoadError(err instanceof ApiError ? err.message : undefined);
           setLoadState("error");
         }
-      }
-    };
-    void run();
+      });
     return () => {
       stale = true;
     };
-  }, [enabled, isEdit, isStatic, routeName, wantsGenerate]);
+  }, [enabled, isEdit, isStatic, routeName, reloadTurn]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -183,6 +196,12 @@ export function StackEditorPage({
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
+
+  useEffect(() => {
+    if (!copiedMine) return;
+    const timer = setTimeout(() => setCopiedMine(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copiedMine]);
 
   const checkName = (): string | null => {
     const candidate = effectiveName;
@@ -199,12 +218,17 @@ export function StackEditorPage({
     if (!targetName) return;
     setValidation({ kind: "working", mode: dryRun ? "validate" : "save" });
     try {
-      const result = await api.dockerStackSaveFile(targetName, { yaml, dryRun });
+      const result = await api.dockerStackSaveFile(targetName, {
+        yaml,
+        ...(isEdit && baseSha256 ? { baseSha256 } : {}),
+        dryRun,
+      });
       if (dryRun) {
         setValidation({ kind: "valid", message: t("dk.stack.validOk") });
       } else {
         setSavedYaml(yaml);
-        setReconstructed(false);
+        setBaseSha256(result.sha256);
+        setSourcePath(result.path);
         setValidation({
           kind: "saved",
           message: result.version ? t("dk.stack.savedVersion", { version: result.version }) : t("dk.stack.savedOk"),
@@ -214,7 +238,10 @@ export function StackEditorPage({
         }
       }
     } catch (err: unknown) {
-      if (err instanceof ApiError) {
+      if (err instanceof ApiError && (err.status === 409 || err.code === "conflict")) {
+        const currentSha = typeof err.details?.currentSha256 === "string" ? err.details.currentSha256 : "";
+        setValidation({ kind: "conflict", currentSha256: currentSha });
+      } else if (err instanceof ApiError) {
         setValidation({
           kind: "invalid",
           message: err.message || t("dk.stack.invalidTitle"),
@@ -227,6 +254,15 @@ export function StackEditorPage({
           issues: [],
         });
       }
+    }
+  };
+
+  const copyMyText = async () => {
+    try {
+      await navigator.clipboard.writeText(yaml);
+      setCopiedMine(true);
+    } catch {
+      setCopiedMine(false);
     }
   };
 
@@ -293,7 +329,7 @@ export function StackEditorPage({
     </nav>
   );
 
-  if (!enabled && !isStatic) {
+  if ((!enabled && !isStatic) || loadState === "off") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
         {breadcrumb}
@@ -313,19 +349,23 @@ export function StackEditorPage({
     );
   }
 
-  if (loadState === "off") {
+  if (loadState === "unmanaged" || loadState === "source_missing") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
         {breadcrumb}
-        <PageHeader title={isEdit ? t("dk.stack.editTitle", { name: routeName }) : t("dk.stack.newTitle")} icon={Boxes} />
+        <PageHeader title={t("dk.stack.editTitle", { name: routeName })} icon={Boxes} />
         <EmptyNote
-          icon={Lock}
-          title={t("dk.off")}
-          body={t("module.dockerOffHint")}
+          icon={FolderSearch}
+          title={loadState === "source_missing" ? t("dk.stack.sourceMissingTitle") : t("dk.stack.noFileTitle")}
+          body={
+            loadState === "source_missing"
+              ? t("dk.stack.sourceMissingBody", { path: sourcePath ?? "" })
+              : t("dk.stack.noFileBody")
+          }
           action={
-            <Link href="/settings#acessos" data-hit className={buttonVariants({ className: "no-underline" })}>
-              <Settings size={16} aria-hidden="true" />
-              {t("module.openSettings")}
+            <Link href={selectSourceHref} data-hit className={buttonVariants({ variant: "primary", className: "no-underline" })}>
+              <FolderSearch size={16} aria-hidden="true" />
+              {t("dk.stack.selectSourceOne")}
             </Link>
           }
         />
@@ -339,6 +379,7 @@ export function StackEditorPage({
 
       <PageHeader
         title={isEdit ? t("dk.stack.editTitle", { name: routeName }) : t("dk.stack.newTitle")}
+        description={sourcePath ? `${sourcePath}${baseSha256 ? ` · ${baseSha256.slice(0, 12)}` : ""}` : undefined}
         icon={Boxes}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -371,19 +412,27 @@ export function StackEditorPage({
         <ErrorNote message={t("dk.error")} hint={loadError} />
       ) : (
         <div style={enter(1)} className="enter-rise flex min-w-0 flex-1 flex-col gap-gutter">
-          {reconstructed ? (
-            <div role="note" className="flex flex-col gap-2 rounded-lg border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn">
-              <p className="flex items-start gap-2 font-medium">
+          {validation.kind === "conflict" ? (
+            <div role="alert" className="flex flex-col gap-3 rounded-lg border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn">
+              <div className="flex items-start gap-2">
                 <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-                <span>{t("dk.stack.reconstructedWarning")}</span>
-              </p>
-              {warnings.length ? (
-                <ul className="list-disc space-y-1 pl-6 text-ink">
-                  {warnings.map((warning) => (
-                    <li key={warning}>{warning}</li>
-                  ))}
-                </ul>
-              ) : null}
+                <div className="flex flex-col gap-1">
+                  <p className="font-semibold">{t("dk.stack.conflictTitle")}</p>
+                  <p className="text-ink">
+                    {t("dk.stack.conflictBody", { sha: validation.currentSha256 ? validation.currentSha256.slice(0, 12) : "—" })}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="primary" onClick={() => setReloadTurn((v) => v + 1)}>
+                  <RefreshCw size={15} aria-hidden="true" />
+                  {t("dk.stack.conflictReload")}
+                </Button>
+                <Button type="button" onClick={() => void copyMyText()}>
+                  {copiedMine ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+                  {t(copiedMine ? "dk.stack.conflictCopied" : "dk.stack.conflictCopyMine")}
+                </Button>
+              </div>
             </div>
           ) : null}
 
@@ -412,11 +461,11 @@ export function StackEditorPage({
                   value={yaml}
                   onChange={(next) => {
                     setYaml(next);
-                    if (validation.kind !== "idle") setValidation({ kind: "idle" });
+                    if (validation.kind !== "idle" && validation.kind !== "conflict") setValidation({ kind: "idle" });
                   }}
                   ariaLabel={t("dk.stack.yamlLabel")}
                   ariaDescribedBy={props["aria-describedby"]}
-                  ariaInvalid={validation.kind === "invalid"}
+                  ariaInvalid={validation.kind === "invalid" || validation.kind === "conflict"}
                   errorLine={errorLine}
                   minRows={18}
                   className="min-h-80 flex-1"

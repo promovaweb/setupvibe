@@ -75,6 +75,7 @@ key outside the schema is accepted as text, for derived projects.
 | `service.host` | string | `0.0.0.0` | IP address or host name | address of `service run`; `127.0.0.1` keeps the service local, with no TLS of its own. |
 | `service.port` | number | `7373` | 1 to 65535 | TCP port of `service run`; a value outside the range exits with `CONFIG` (3). |
 | `service.directories` | string | `""` (empty) | absolute paths separated by commas | folders whose size the service measures every 10 minutes; a relative path exits with `CONFIG` (3). |
+| `docker.stackSearchPaths` | string | `~/stacks*,~/stacks-internos,/opt/stacks,/srv,~` | absolute or `~` paths separated by commas | directories or `~/` patterns scanned (up to depth 3) by `docker stack candidates` when looking for Swarm stack source files; a relative path exits with `CONFIG` (3). |
 | `telemetry.enabled` | boolean | `false` | `true`, `false` | reserved for derived projects; the binary sends nothing |
 
 For a boolean, `config set` accepts `true`/`false`, `yes`/`no`, `1`/`0` and

@@ -66,10 +66,12 @@ describe("parity between the TUI and the web", () => {
       // The Docker module is new on both sides, on the four editions.
       const docker = rows.find((r) => r.tui === "docker");
       expect(docker?.web).toBe("/docker");
-      expect(docker?.actions.map((a) => a.command?.join(" "))).toEqual(expect.arrayContaining(["docker container stop", "docker container start", "docker container restart", "docker container remove", "docker service scale", "docker service restart", "docker service remove", "docker stack save", "docker stack deploy", "docker stack remove", "docker image remove", "docker volume remove", "docker network remove"]));
+      expect(docker?.actions.map((a) => a.command?.join(" "))).toEqual(expect.arrayContaining(["docker container stop", "docker container start", "docker container restart", "docker container remove", "docker service scale", "docker service restart", "docker service remove", "docker stack adopt", "docker stack release", "docker stack save", "docker stack deploy", "docker stack remove", "docker image remove", "docker volume remove", "docker network remove"]));
       expect(docker?.actions.some((a) => a.label === "logs" && a.route === "GET /api/v1/docker/logs")).toBe(true);
       expect(docker?.actions.some((a) => a.label === "stacks" && a.route === "GET /api/v1/docker/stacks")).toBe(true);
-      expect(docker?.actions.some((a) => a.label === "export stack" && a.route === "GET /api/v1/docker/stacks/:name/export")).toBe(true);
+      expect(docker?.actions.some((a) => a.label === "stack candidates" && a.route === "GET /api/v1/docker/stacks/candidates")).toBe(true);
+      expect(docker?.actions.some((a) => a.label === "stack graph" && a.route === "GET /api/v1/docker/stacks/:name/graph")).toBe(true);
+      expect(docker?.actions.some((a) => a.route === "GET /api/v1/docker/stacks/:name/export")).toBe(false);
       // The update key is new on both sides of the Inventory.
       expect(rows.find((r) => r.tui === "inventory")?.actions.some((a) => a.command?.join(" ") === "update")).toBe(true);
       expect(rows.some((r) => r.tui === "qemu")).toBe(edition === "omarchy");
@@ -95,6 +97,10 @@ describe("parity between the TUI and the web", () => {
     expect(allowed("server", ["docker", "service", "restart", "app_web"])).toBe(true);
     expect(allowed("server", ["docker", "service", "remove", "app_web", "--yes"])).toBe(true);
     expect(allowed("server", ["docker", "service", "remove", "app_web"])).toBe(false);
+    expect(allowed("server", ["docker", "stack", "adopt", "app", "--file", "/srv/app/stack.yml", "--yes"])).toBe(true);
+    expect(allowed("server", ["docker", "stack", "adopt", "app", "--file", "/srv/app/stack.yml"])).toBe(false);
+    expect(allowed("server", ["docker", "stack", "release", "app", "--yes"])).toBe(true);
+    expect(allowed("server", ["docker", "stack", "release", "app"])).toBe(false);
     expect(allowed("server", ["docker", "stack", "save", "app", "--file", "-"])).toBe(true);
     expect(allowed("server", ["docker", "stack", "deploy", "app", "--yes"])).toBe(true);
     expect(allowed("server", ["docker", "stack", "deploy", "app"])).toBe(false);

@@ -155,10 +155,14 @@ comando para prender a porta ao localhost. Para abrir só uma porta, publique co
 `-p 127.0.0.1:PORTA:PORTA` e alcance pelo túnel ou pelo Tailscale.
 
 Para acompanhar e operar stacks do Swarm no dia a dia, use `setupvibe server docker stacks`
-e `setupvibe server docker stack show|export|save|deploy|remove` (também disponíveis na
-coleção **Stacks** da TUI e da web e no MCP). Os arquivos ficam em
-`~/.setupvibe/stacks/<nome>/stack.yml` (com até 10 versões anteriores em `versions/`,
-permissões `0700`/`0600`); a stack `portainer` usa `~/.setupvibe/portainer/stack.yml`.
+e `setupvibe server docker stack show|candidates|adopt|release|graph|save|deploy|remove`
+(também disponíveis na coleção **Stacks** da TUI e da web e no MCP). Cada stack adotada
+fica registrada na tabela `managed_stacks` do `service.db` apontando para o próprio arquivo
+fonte em disco, editado no lugar com trava `--base-sha256` e até 10 versões anteriores em
+`~/.setupvibe/stacks/<nome>/versions/` (permissões `0700`/`0600`); stacks criadas pelo
+SetupVibe ficam em `~/.setupvibe/stacks/<nome>/stack.yml` e a stack `portainer` usa
+`~/.setupvibe/portainer/stack.yml`. Stacks sem arquivo fonte ficam em modo somente leitura,
+e remover uma stack adotada nunca apaga o arquivo fonte.
 
 ## Acesso remoto
 

@@ -1,15 +1,36 @@
 /**
- * Detail screen for a Docker Swarm stack (`/docker/stacks/:name`, spec 0088, T021/T023).
+ * Detail screen for a Docker Swarm stack (`/docker/stacks/:name`, spec 0088 + 0089, T027/T028).
  *
  * Shows breadcrumb (`SetupVibe › Docker › Stacks › <name>`), `PageHeader` with
- * status, file origin and actions (Edit, Deploy, Remove), full-width services
- * `DataGrid` linking each service to its live logs (`/docker/logs/service/:id`),
- * compact lists for networks, configs and secrets, and the saved YAML in
- * read-only mode with Copy (or a prompt to generate YAML when no file exists).
+ * status, source origin and actions (Select server stacks, Edit, Deploy, Remove),
+ * navigation tabs (Services, Map, Source file), source metadata (path, short
+ * SHA-256, origin, adopted date, last deploy, drift warning), services
+ * `DataGrid` linking to live logs (`/docker/logs/service/:id`), compact lists
+ * for networks, configs and secrets, and read-only source YAML with Copy.
+ * Unmanaged stacks remain read-only with disabled Edit/Deploy buttons and a
+ * direct link to select the source file (`/docker/stacks/fontes?stack=<name>`).
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { ArrowLeft, Boxes, Check, Copy, FileCode2, KeyRound, Layers, Lock, Network, Pencil, Rocket, ScrollText, Settings, Sparkles, Trash2, Unplug } from "lucide-react";
-import { Link, useLocation, useRoute } from "wouter";
+import {
+  ArrowLeft,
+  Boxes,
+  Check,
+  Copy,
+  FileCode2,
+  FolderSearch,
+  KeyRound,
+  Layers,
+  Lock,
+  Network,
+  Pencil,
+  Rocket,
+  ScrollText,
+  Settings,
+  Trash2,
+  TriangleAlert,
+  Unplug,
+} from "lucide-react";
+import { Link, useLocation, useRoute, useSearch } from "wouter";
 import { useApp } from "../../app/state.tsx";
 import { CodeEditor } from "../../components/data/code-editor.tsx";
 import { DataGrid, GridSkeleton, type GridColumn } from "../../components/data/DataGrid.tsx";
@@ -56,6 +77,8 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
   const { session } = useApp();
   const [, params] = useRoute<{ name: string }>("/docker/stacks/:name");
   const [, navigate] = useLocation();
+  const search = useSearch();
+  const activeTab = new URLSearchParams(search).get("tab") === "source" ? "source" : "services";
   const servicesPanelId = useId();
   const yamlPanelId = useId();
 
@@ -273,8 +296,16 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
   }
 
   const { detail } = reading;
+  const source = detail.source ?? null;
+  const sourceMissing = Boolean(source?.missing);
+  const hasUsableSource = Boolean(detail.file && !sourceMissing);
+  const disabledReason = sourceMissing ? t("dk.stack.disabledMissingSource") : t("dk.stack.disabledNoSource");
+
+  const detailHref = `/docker/stacks/${encodeURIComponent(detail.name)}`;
+  const mapHref = `/docker/stacks/${encodeURIComponent(detail.name)}/mapa`;
+  const sourceTabHref = `/docker/stacks/${encodeURIComponent(detail.name)}?tab=source`;
   const editHref = `/docker/stacks/${encodeURIComponent(detail.name)}/edit`;
-  const generateHref = `/docker/stacks/${encodeURIComponent(detail.name)}/edit?generate=1`;
+  const selectSourceHref = `/docker/stacks/fontes?stack=${encodeURIComponent(detail.name)}`;
 
   return (
     <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
@@ -288,9 +319,12 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
             <StatusBadge tone={detail.status === "running" ? "ok" : "off"}>
               {t(`dk.stack.status.${detail.status}`)}
             </StatusBadge>
-            <StatusBadge tone={detail.origin === "none" ? "warn" : "ok"}>
-              {t(`dk.stack.origin.${detail.origin}`)}
+            <StatusBadge tone={sourceMissing ? "error" : detail.origin === "none" ? "warn" : "ok"}>
+              {sourceMissing ? t("dk.stack.sourceMissingTitle") : t(`dk.stack.origin.${detail.origin}`)}
             </StatusBadge>
+            {source?.drift ? (
+              <StatusBadge tone="warn">{t("dk.stack.sourceDrift")}</StatusBadge>
+            ) : null}
           </div>
         }
         actions={
@@ -299,16 +333,33 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
               <ArrowLeft size={16} aria-hidden="true" />
               {t("dk.stack.back")}
             </Link>
-            <Link href={editHref} data-hit className={buttonVariants({ className: "no-underline" })}>
-              <Pencil size={16} aria-hidden="true" />
-              {t("dk.v.edit")}
+            <Link href="/docker/stacks/fontes" data-hit className={buttonVariants({ className: "no-underline" })}>
+              <FolderSearch size={16} aria-hidden="true" />
+              {t("dk.stack.selectSources")}
             </Link>
-            {detail.file ? (
-              <Button type="button" variant="primary" onClick={() => setDeployOpen(true)}>
-                <Rocket size={16} aria-hidden="true" />
-                {t("dk.v.deploy")}
-              </Button>
-            ) : null}
+            {hasUsableSource ? (
+              <>
+                <Link href={editHref} data-hit className={buttonVariants({ className: "no-underline" })}>
+                  <Pencil size={16} aria-hidden="true" />
+                  {t("dk.v.edit")}
+                </Link>
+                <Button type="button" variant="primary" onClick={() => setDeployOpen(true)}>
+                  <Rocket size={16} aria-hidden="true" />
+                  {t("dk.v.deploy")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button type="button" disabled title={disabledReason}>
+                  <Pencil size={16} aria-hidden="true" />
+                  {t("dk.v.edit")}
+                </Button>
+                <Button type="button" variant="primary" disabled title={disabledReason}>
+                  <Rocket size={16} aria-hidden="true" />
+                  {t("dk.v.deploy")}
+                </Button>
+              </>
+            )}
             <Button type="button" variant="danger" onClick={() => setRemoveOpen(true)}>
               <Trash2 size={16} aria-hidden="true" />
               {t("dk.v.remove")}
@@ -317,86 +368,152 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
         }
       />
 
-      <Panel aria-labelledby={servicesPanelId} style={enter(1)} className="enter-rise flex min-w-0 flex-col">
-        <PanelHeader id={servicesPanelId} title={t("dk.stack.servicesTitle")} icon={Layers} />
-        {detail.services.length ? (
-          <DataGrid
-            flush
-            label={t("dk.stack.servicesTitle")}
-            columns={serviceColumns}
-            rows={detail.services}
-            rowId={(row) => row.id}
-            href={serviceLogsHref}
-            link="name"
-            actionsLabel={t("mod.actions")}
-            actions={(row) => (
-              <Link href={serviceLogsHref(row)} data-hit className={buttonVariants({ className: "no-underline" })}>
-                <ScrollText size={14} aria-hidden="true" />
-                {t("dk.v.logs")}
-              </Link>
+      {/* Sub-navigation tabs: Services | Map | Source file */}
+      <nav aria-label={detail.name} className="flex flex-wrap items-center gap-2 border-b border-rule pb-2">
+        <Link
+          href={detailHref}
+          aria-current={activeTab === "services" ? "page" : undefined}
+          data-hit
+          className={buttonVariants({ variant: activeTab === "services" ? "primary" : "outline", className: "no-underline" })}
+        >
+          <Layers size={15} aria-hidden="true" />
+          {t("dk.stack.tab.services")}
+        </Link>
+        <Link href={mapHref} data-hit className={buttonVariants({ className: "no-underline" })}>
+          <Network size={15} aria-hidden="true" />
+          {t("dk.stack.tab.map")}
+        </Link>
+        <Link
+          href={sourceTabHref}
+          aria-current={activeTab === "source" ? "page" : undefined}
+          data-hit
+          className={buttonVariants({ variant: activeTab === "source" ? "primary" : "outline", className: "no-underline" })}
+        >
+          <FileCode2 size={15} aria-hidden="true" />
+          {t("dk.stack.tab.source")}
+        </Link>
+      </nav>
+
+      {/* Source metadata strip (T028) */}
+      {source ? (
+        <Panel className="flex min-w-0 flex-col gap-3 p-4">
+          {source.drift ? (
+            <div role="note" className="flex items-center gap-2 rounded-md border border-warn-line bg-warn-soft px-3 py-2 text-sm font-medium text-warn">
+              <TriangleAlert size={15} aria-hidden="true" className="shrink-0" />
+              <span>{t("dk.stack.sourceDrift")}</span>
+            </div>
+          ) : null}
+          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-5">
+            <div className="flex min-w-0 flex-col gap-0.5 sm:col-span-2">
+              <dt className="text-xs text-ink-2">{t("dk.stack.sourcePath")}</dt>
+              <dd title={source.path} className="truncate font-mono text-xs text-ink">
+                {source.path}
+              </dd>
+            </div>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <dt className="text-xs text-ink-2">{t("dk.stack.sourceSha")}</dt>
+              <dd className="font-mono text-xs text-ink">{source.sha256 ? source.sha256.slice(0, 12) : "—"}</dd>
+            </div>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <dt className="text-xs text-ink-2">{t("dk.stack.sourceAdoptedAt")}</dt>
+              <dd className="text-xs text-ink">{dateTime(source.adoptedAt, language) ?? source.adoptedAt}</dd>
+            </div>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <dt className="text-xs text-ink-2">{t("dk.stack.sourceDeployedAt")}</dt>
+              <dd className="text-xs text-ink">
+                {source.deployedAt
+                  ? (dateTime(source.deployedAt, language) ?? source.deployedAt)
+                  : t("dk.stack.sourceNeverDeployed")}
+              </dd>
+            </div>
+          </dl>
+        </Panel>
+      ) : null}
+
+      {activeTab === "services" ? (
+        <>
+          <Panel aria-labelledby={servicesPanelId} style={enter(1)} className="enter-rise flex min-w-0 flex-col">
+            <PanelHeader id={servicesPanelId} title={t("dk.stack.servicesTitle")} icon={Layers} />
+            {detail.services.length ? (
+              <DataGrid
+                flush
+                label={t("dk.stack.servicesTitle")}
+                columns={serviceColumns}
+                rows={detail.services}
+                rowId={(row) => row.id}
+                href={serviceLogsHref}
+                link="name"
+                actionsLabel={t("mod.actions")}
+                actions={(row) => (
+                  <Link href={serviceLogsHref(row)} data-hit className={buttonVariants({ className: "no-underline" })}>
+                    <ScrollText size={14} aria-hidden="true" />
+                    {t("dk.v.logs")}
+                  </Link>
+                )}
+              />
+            ) : (
+              <p className="px-4 py-4 text-sm text-ink-2">{t("dk.stack.noServices")}</p>
             )}
-          />
-        ) : (
-          <p className="px-4 py-4 text-sm text-ink-2">{t("dk.stack.noServices")}</p>
-        )}
-      </Panel>
+          </Panel>
 
-      <div style={enter(2)} className="enter-rise grid min-w-0 grid-cols-1 gap-gutter md:grid-cols-3">
-        <Panel className="flex min-w-0 flex-col gap-2 p-4">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <Network size={16} aria-hidden="true" className="text-ink-2" />
-            {t("dk.stack.networks")} ({detail.networks.length})
-          </h2>
-          {detail.networks.length ? (
-            <ul className="flex flex-col gap-1.5 text-sm">
-              {detail.networks.map((net) => (
-                <li key={net.id} className="flex items-center justify-between gap-2 border-b border-rule pb-1 last:border-b-0 last:pb-0">
-                  <span className="truncate font-mono">{net.name}</span>
-                  <span className="shrink-0 text-xs text-ink-2">{net.driver ?? "—"}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-ink-2">{t("dk.stack.none")}</p>
-          )}
-        </Panel>
+          <div style={enter(2)} className="enter-rise grid min-w-0 grid-cols-1 gap-gutter md:grid-cols-3">
+            <Panel className="flex min-w-0 flex-col gap-2 p-4">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <Network size={16} aria-hidden="true" className="text-ink-2" />
+                {t("dk.stack.networks")} ({detail.networks.length})
+              </h2>
+              {detail.networks.length ? (
+                <ul className="flex flex-col gap-1.5 text-sm">
+                  {detail.networks.map((net) => (
+                    <li key={net.id} className="flex items-center justify-between gap-2 border-b border-rule pb-1 last:border-b-0 last:pb-0">
+                      <span className="truncate font-mono">{net.name}</span>
+                      <span className="shrink-0 text-xs text-ink-2">{net.driver ?? "—"}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-ink-2">{t("dk.stack.none")}</p>
+              )}
+            </Panel>
 
-        <Panel className="flex min-w-0 flex-col gap-2 p-4">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <FileCode2 size={16} aria-hidden="true" className="text-ink-2" />
-            {t("dk.stack.configs")} ({detail.configs.length})
-          </h2>
-          {detail.configs.length ? (
-            <ul className="flex flex-col gap-1.5 text-sm">
-              {detail.configs.map((cfg) => (
-                <li key={cfg.id} className="truncate border-b border-rule pb-1 font-mono last:border-b-0 last:pb-0">
-                  {cfg.name}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-ink-2">{t("dk.stack.none")}</p>
-          )}
-        </Panel>
+            <Panel className="flex min-w-0 flex-col gap-2 p-4">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <FileCode2 size={16} aria-hidden="true" className="text-ink-2" />
+                {t("dk.stack.configs")} ({detail.configs.length})
+              </h2>
+              {detail.configs.length ? (
+                <ul className="flex flex-col gap-1.5 text-sm">
+                  {detail.configs.map((cfg) => (
+                    <li key={cfg.id} className="truncate border-b border-rule pb-1 font-mono last:border-b-0 last:pb-0">
+                      {cfg.name}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-ink-2">{t("dk.stack.none")}</p>
+              )}
+            </Panel>
 
-        <Panel className="flex min-w-0 flex-col gap-2 p-4">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <KeyRound size={16} aria-hidden="true" className="text-ink-2" />
-            {t("dk.stack.secrets")} ({detail.secrets.length})
-          </h2>
-          {detail.secrets.length ? (
-            <ul className="flex flex-col gap-1.5 text-sm">
-              {detail.secrets.map((sec) => (
-                <li key={sec.id} className="truncate border-b border-rule pb-1 font-mono last:border-b-0 last:pb-0">
-                  {sec.name}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-ink-2">{t("dk.stack.none")}</p>
-          )}
-        </Panel>
-      </div>
+            <Panel className="flex min-w-0 flex-col gap-2 p-4">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <KeyRound size={16} aria-hidden="true" className="text-ink-2" />
+                {t("dk.stack.secrets")} ({detail.secrets.length})
+              </h2>
+              {detail.secrets.length ? (
+                <ul className="flex flex-col gap-1.5 text-sm">
+                  {detail.secrets.map((sec) => (
+                    <li key={sec.id} className="truncate border-b border-rule pb-1 font-mono last:border-b-0 last:pb-0">
+                      {sec.name}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-ink-2">{t("dk.stack.none")}</p>
+              )}
+            </Panel>
+          </div>
+        </>
+      ) : null}
 
       <Panel aria-labelledby={yamlPanelId} style={enter(3)} className="enter-rise flex min-w-0 flex-col gap-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -407,7 +524,7 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
             </h2>
             {detail.file ? (
               <p className="text-xs text-ink-2">
-                {t("dk.stack.yamlUpdated", { date: dateTime(detail.file.updatedAt, language) ?? detail.file.updatedAt })}
+                {detail.file.path} · {t("dk.stack.yamlUpdated", { date: dateTime(detail.file.updatedAt, language) ?? detail.file.updatedAt })}
               </p>
             ) : null}
           </div>
@@ -419,17 +536,21 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
           ) : null}
         </div>
 
-        {detail.file ? (
+        {detail.file && !sourceMissing ? (
           <CodeEditor value={detail.file.yaml} readOnly ariaLabel={t("dk.stack.yamlTitle")} minRows={12} />
         ) : (
           <EmptyNote
-            icon={Sparkles}
-            title={t("dk.stack.noFileTitle")}
-            body={t("dk.stack.noFileBody")}
+            icon={FolderSearch}
+            title={sourceMissing ? t("dk.stack.sourceMissingTitle") : t("dk.stack.noFileTitle")}
+            body={
+              sourceMissing
+                ? t("dk.stack.sourceMissingBody", { path: source?.path ?? "" })
+                : t("dk.stack.noFileBody")
+            }
             action={
-              <Link href={generateHref} data-hit className={buttonVariants({ variant: "primary", className: "no-underline" })}>
-                <Sparkles size={16} aria-hidden="true" />
-                {t("dk.stack.generateYaml")}
+              <Link href={selectSourceHref} data-hit className={buttonVariants({ variant: "primary", className: "no-underline" })}>
+                <FolderSearch size={16} aria-hidden="true" />
+                {t("dk.stack.selectSourceOne")}
               </Link>
             }
           />

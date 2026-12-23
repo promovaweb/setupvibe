@@ -44,7 +44,9 @@ import { accountExists, getPermissions, hasAuthTables } from "../service/auth/st
 import { DEFAULT_DOCKER_SOCKET, DockerClient } from "../service/sources/docker.ts";
 import { dockerContainers, dockerImages, dockerInfo, dockerNetworks, dockerServices, dockerVolumes, type DockerReadRuntime } from "../service/api/routes/docker.ts";
 import { DEFAULT_LOG_TAIL, DockerLogsError, MAX_LOG_TAIL, openDockerLogStream, readDockerLogs, type LogLine, type LogTargetKind } from "../docker/logs.ts";
-import { deployStack, DockerStackError, exportStackYaml, getStackDetail, listStacks, planStackDeploy, planStackRemove, removeStack, saveStackFile, type DeployPlan, type RemovePlan } from "../docker/stacks.ts";
+import { deployStack, DockerStackError, getStackDetail, listStacks, planStackDeploy, planStackRemove, removeStack, saveStackFile, type DeployPlan, type RemovePlan } from "../docker/stacks.ts";
+import { adoptStack, findStackCandidates, planStackAdopt, planStackRelease, releaseStack, type AdoptPlan, type ReleasePlan } from "../docker/stack-sources.ts";
+import { buildStackGraph } from "../docker/stack-graph.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
 
 /** Editions with the Docker commands and module: the same four as the service. */
@@ -107,8 +109,17 @@ function asAppError(e: unknown): unknown {
     return error.network(e.message, { code: e.code });
   }
   if (e instanceof DockerStackError) {
-    if (e.code === "not_found") return error.notFound(e.message, { code: e.code });
-    if (e.code === "invalid_name" || e.code === "yaml_too_large" || e.code === "invalid_yaml" || e.code === "no_file") {
+    if (e.code === "not_found" || e.code === "source_missing") return error.notFound(e.message, { code: e.code, ...(e.details ?? {}) });
+    if (
+      e.code === "invalid_name" ||
+      e.code === "yaml_too_large" ||
+      e.code === "invalid_yaml" ||
+      e.code === "no_file" ||
+      e.code === "unmanaged" ||
+      e.code === "adopt_rejected" ||
+      e.code === "conflict" ||
+      e.code === "permission_denied"
+    ) {
       return error.usage(e.message, { code: e.code, ...(e.details ?? {}) });
     }
     return error.network(e.message, { code: e.code, ...(e.details ?? {}) });
@@ -562,10 +573,18 @@ async function runStacksList(): Promise<Result> {
   const client = new DockerClient(dockerSocketPath());
   try {
     const stacks = await listStacks(client);
-    const rows = stacks.map((s) => [s.name, s.status, String(s.services), `${s.runningReplicas}/${s.desiredReplicas}`, s.origin, text(s.updatedAt)]);
+    const rows = stacks.map((s) => [
+      s.name,
+      s.status,
+      String(s.services),
+      `${s.runningReplicas}/${s.desiredReplicas}`,
+      s.origin,
+      s.source ? (s.source.missing ? `${s.source.path} (missing)` : s.source.path) : "no source file",
+      text(s.updatedAt),
+    ]);
     return {
       data: { stacks },
-      text: table(["NAME", "STATUS", "SERVICES", "REPLICAS", "ORIGIN", "UPDATED"], rows),
+      text: table(["NAME", "STATUS", "SERVICES", "REPLICAS", "ORIGIN", "SOURCE", "UPDATED"], rows),
     };
   } catch (e) {
     throw e instanceof AppError ? e : asAppError(e);
@@ -580,11 +599,17 @@ async function runStackShow(ctx: Context): Promise<Result> {
   try {
     const detail = await getStackDetail(client, name);
     if (ctx.options.yaml) {
-      if (!detail.file) throw error.notFound(`Stack "${name}" has no saved YAML file.`);
+      if (!detail.file) throw error.notFound(`Stack "${name}" has no registered readable source file.`);
       return { data: detail, text: detail.file.yaml };
     }
+    const sourceLine = detail.source
+      ? `${detail.source.path} (${detail.source.origin}${detail.source.missing ? ", missing" : ""}${detail.source.drift ? ", changed since last deploy" : ""})`
+      : "no source file";
     const parts = [
       `Stack    ${detail.name} (${detail.status}, origin: ${detail.origin})`,
+      `Source   ${sourceLine}`,
+      ...(detail.source?.sha256 ? [`SHA-256  ${detail.source.sha256}`] : []),
+      ...(detail.source?.deployedAt ? [`Deployed ${detail.source.deployedAt} (${detail.source.deployedSha256?.slice(0, 12) ?? "-"})`] : []),
       `Services ${detail.services.length}`,
       detail.services.length
         ? table(["ID", "NAME", "MODE", "REPLICAS", "IMAGE"], detail.services.map((s) => [s.id.slice(0, 12), s.name, s.mode, s.replicas, s.image]))
@@ -600,34 +625,141 @@ async function runStackShow(ctx: Context): Promise<Result> {
   }
 }
 
-async function runStackExport(ctx: Context): Promise<Result> {
+function formatAdoptPlanText(plan: AdoptPlan): string {
+  const lines = [
+    `• Adopt stack ${plan.name} with source ${plan.file}`,
+    `  Common services: ${plan.common.join(", ") || "(none)"}`,
+  ];
+  if (plan.onlyInFile.length) lines.push(`  Only in file: ${plan.onlyInFile.join(", ")}`);
+  if (plan.onlyInSwarm.length) lines.push(`  Only in Swarm: ${plan.onlyInSwarm.join(", ")}`);
+  for (const w of plan.warnings) lines.push(`! ${w}`);
+  return lines.join("\n");
+}
+
+function formatReleasePlanText(plan: ReleasePlan): string {
+  const lines = [`• Release stack ${plan.name} (${plan.file})`];
+  for (const w of plan.warnings) lines.push(`! ${w}`);
+  return lines.join("\n");
+}
+
+async function runStackCandidates(ctx: Context): Promise<Result> {
+  const name = ctx.args[0];
+  requireAccess();
+  const client = new DockerClient(dockerSocketPath());
+  try {
+    const res = await findStackCandidates(client, name ? { name } : undefined);
+    const rows: string[][] = [];
+    for (const s of res.stacks) {
+      if (!s.candidates.length) {
+        rows.push([s.name, s.managed ? "managed" : "unmanaged", "-", "-", "-"]);
+        continue;
+      }
+      for (const c of s.candidates) {
+        rows.push([s.name, s.managed ? "managed" : "unmanaged", String(c.score), c.common.join(", ") || "-", c.path]);
+      }
+    }
+    const body = table(["STACK", "STATE", "SCORE", "COMMON", "PATH"], rows);
+    const note = res.partial ? "\n! Search reached the 5 s time limit; results are partial." : "";
+    return { data: res, text: `${body}${note}` };
+  } catch (e) {
+    throw e instanceof AppError ? e : asAppError(e);
+  }
+}
+
+async function runStackAdopt(ctx: Context): Promise<Result> {
+  const name = ctx.args[0];
+  if (!name) throw error.usage("Give the stack name.");
+  const fileArg = ctx.options.file;
+  if (typeof fileArg !== "string" || !fileArg.trim()) throw error.usage("Give the source file path with --file <path>.");
+  requireAccess();
+  const client = new DockerClient(dockerSocketPath());
+  try {
+    const plan = await planStackAdopt(client, name, fileArg);
+    const steps = [{ id: `adopt-${name}`, description: `Adopt stack ${name} with ${plan.file}` }];
+    if (ctx.options["dry-run"]) {
+      return {
+        data: { dryRun: true, kind: "stack", action: "adopt", name, plan, steps },
+        text: formatAdoptPlanText(plan),
+      };
+    }
+    const refusal = await confirmStackAction(ctx, `Adopt stack "${name}" with "${plan.file}"?`, "Stack adopt");
+    if (refusal) return refusal;
+
+    const log = openRunLog("docker-stack-adopt", { json: ctx.json });
+    const started = Date.now();
+    log.event({ item: name, action: "stack adopt", status: "start" });
+    try {
+      const adopted = await adoptStack(client, name, fileArg);
+      log.event({ item: name, action: "stack adopt", status: "ok", durationMs: Date.now() - started });
+      return {
+        data: { kind: "stack", action: "adopt", name, plan: adopted.plan, row: adopted.row, log: log.path },
+        text: `✓ Adopted stack ${name} from ${adopted.plan.file}.`,
+      };
+    } catch (err) {
+      const appErr = err instanceof AppError ? err : asAppError(err);
+      log.event({ item: name, action: "stack adopt", status: "fail", durationMs: Date.now() - started, message: appErr instanceof Error ? appErr.message : String(appErr) });
+      throw appErr;
+    }
+  } catch (e) {
+    throw e instanceof AppError ? e : asAppError(e);
+  }
+}
+
+async function runStackRelease(ctx: Context): Promise<Result> {
   const name = ctx.args[0];
   if (!name) throw error.usage("Give the stack name.");
   requireAccess();
-  const socket = dockerSocketPath();
-  const client = new DockerClient(socket);
   try {
-    const exported = await exportStackYaml(client, name);
-    if (ctx.options.save) {
-      const refusal = await confirmStackAction(ctx, `Save reconstructed YAML for stack "${name}"?`, "Saving stack YAML");
-      if (refusal) return refusal;
-      const log = openRunLog("docker-stack-save", { json: ctx.json });
-      const started = Date.now();
-      log.event({ item: name, action: "stack save", status: "start" });
-      try {
-        const saved = await saveStackFile(name, exported.yaml, socket);
-        log.event({ item: name, action: "stack save", status: "ok", durationMs: Date.now() - started });
-        return {
-          data: { ...exported, saved: true, path: saved.path, version: saved.version, log: log.path },
-          text: `${exported.warnings.map((w) => `! ${w}`).join("\n")}\n✓ Saved ${saved.path}.`,
-        };
-      } catch (err) {
-        const appErr = err instanceof AppError ? err : asAppError(err);
-        log.event({ item: name, action: "stack save", status: "fail", durationMs: Date.now() - started, message: appErr instanceof Error ? appErr.message : String(appErr) });
-        throw appErr;
-      }
+    const plan = planStackRelease(name);
+    const steps = [{ id: `release-${name}`, description: `Release stack ${name} from managed_stacks` }];
+    if (ctx.options["dry-run"]) {
+      return {
+        data: { dryRun: true, kind: "stack", action: "release", name, plan, steps },
+        text: formatReleasePlanText(plan),
+      };
     }
-    return { data: exported, text: exported.yaml };
+    const refusal = await confirmStackAction(ctx, `Release stack "${name}" from SetupVibe management?`, "Stack release");
+    if (refusal) return refusal;
+
+    const log = openRunLog("docker-stack-release", { json: ctx.json });
+    const started = Date.now();
+    log.event({ item: name, action: "stack release", status: "start" });
+    try {
+      const res = releaseStack(name);
+      log.event({ item: name, action: "stack release", status: "ok", durationMs: Date.now() - started });
+      return {
+        data: { kind: "stack", action: "release", name, plan: res.plan, released: res.released, log: log.path },
+        text: `✓ Released stack ${name} (source file and Swarm services untouched).`,
+      };
+    } catch (err) {
+      const appErr = err instanceof AppError ? err : asAppError(err);
+      log.event({ item: name, action: "stack release", status: "fail", durationMs: Date.now() - started, message: appErr instanceof Error ? appErr.message : String(appErr) });
+      throw appErr;
+    }
+  } catch (e) {
+    throw e instanceof AppError ? e : asAppError(e);
+  }
+}
+
+async function runStackGraph(ctx: Context): Promise<Result> {
+  const name = ctx.args[0];
+  if (!name) throw error.usage("Give the stack name.");
+  requireAccess();
+  const client = new DockerClient(dockerSocketPath());
+  try {
+    const graph = await buildStackGraph(client, name);
+    const rows = graph.nodes.map((n) => [
+      n.kind,
+      n.label,
+      n.replicas ? `${n.replicas.running}/${n.replicas.desired}` : "-",
+      n.status ?? (n.external ? "external" : "local"),
+      n.image ?? "-",
+    ]);
+    const header = `Stack ${graph.stack} (${graph.source ? graph.source.path : "no source file"})`;
+    return {
+      data: graph,
+      text: `${header}\n${table(["KIND", "LABEL", "REPLICAS", "STATUS", "IMAGE"], rows)}`,
+    };
   } catch (e) {
     throw e instanceof AppError ? e : asAppError(e);
   }
@@ -638,6 +770,9 @@ async function runStackSave(ctx: Context): Promise<Result> {
   if (!name) throw error.usage("Give the stack name.");
   const fileArg = ctx.options.file;
   if (typeof fileArg !== "string" || !fileArg.trim()) throw error.usage("Give the YAML source with --file <path|->.");
+  const baseSha256 = typeof ctx.options["base-sha256"] === "string" && ctx.options["base-sha256"].trim()
+    ? ctx.options["base-sha256"].trim()
+    : undefined;
   requireAccess();
   const socket = dockerSocketPath();
   let yaml: string;
@@ -650,7 +785,7 @@ async function runStackSave(ctx: Context): Promise<Result> {
   const dryRun = ctx.options["dry-run"] === true;
   if (dryRun) {
     try {
-      const result = await saveStackFile(name, yaml, socket, { dryRun: true });
+      const result = await saveStackFile(name, yaml, socket, { dryRun: true, baseSha256 });
       return { data: result, text: `✓ YAML for stack ${name} is valid (${result.size} bytes).` };
     } catch (e) {
       throw e instanceof AppError ? e : asAppError(e);
@@ -660,7 +795,7 @@ async function runStackSave(ctx: Context): Promise<Result> {
   const started = Date.now();
   log.event({ item: name, action: "stack save", status: "start" });
   try {
-    const result = await saveStackFile(name, yaml, socket, { dryRun: false });
+    const result = await saveStackFile(name, yaml, socket, { dryRun: false, baseSha256 });
     log.event({ item: name, action: "stack save", status: "ok", durationMs: Date.now() - started });
     return {
       data: { ...result, log: log.path },
@@ -810,39 +945,69 @@ export const dockerCommand: Command = {
     },
     {
       name: "stack",
-      description: "Inspect, export, save, deploy or remove a Docker Swarm stack.",
+      description: "Inspect, discover, adopt, release, map, save, deploy or remove a Docker Swarm stack.",
       subcommands: [
         {
           name: "show",
-          description: "Show services, networks, configs, secrets and saved YAML of a stack.",
+          description: "Show services, networks, configs, secrets and registered source file of a stack.",
           arguments: [{ name: "name", description: "Stack name.", required: true }],
-          options: [{ name: "--yaml", description: "Print only the saved YAML file." }],
+          options: [{ name: "--yaml", description: "Print only the registered source YAML file." }],
           exitCodes: READ_CODES,
           examples: [`${manifest.bin} docker stack show app`, `${manifest.bin} docker stack show app --yaml`],
           run: (ctx) => runStackShow(ctx),
         },
         {
-          name: "export",
-          description: "Reconstruct Compose YAML from the running services of a stack.",
-          arguments: [{ name: "name", description: "Stack name.", required: true }],
-          options: [
-            { name: "--save", description: "Validate and save the reconstructed YAML as the stack file." },
-            YES_OPTION,
-          ],
-          exitCodes: ACTION_CODES,
-          examples: [`${manifest.bin} docker stack export redis`, `${manifest.bin} docker stack export redis --save --yes`],
-          run: (ctx) => runStackExport(ctx),
+          name: "candidates",
+          description: "Discover candidate Compose source files on disk for Swarm stacks.",
+          arguments: [{ name: "name", description: "Optional stack name to filter.", required: false }],
+          exitCodes: READ_CODES,
+          examples: [`${manifest.bin} docker stack candidates`, `${manifest.bin} docker stack candidates redis --json`],
+          run: (ctx) => runStackCandidates(ctx),
         },
         {
-          name: "save",
-          description: "Validate and save a stack YAML file with version retention.",
+          name: "adopt",
+          description: "Bind a Swarm stack to its Compose source file in managed_stacks.",
           arguments: [{ name: "name", description: "Stack name.", required: true }],
           options: [
-            { name: "--file", aliases: ["-f"], description: "Path to the YAML file, or - to read from stdin.", argument: { name: "path" } },
+            { name: "--file", aliases: ["-f"], description: "Path to the Compose source file.", argument: { name: "path" } },
+            YES_OPTION,
             DRY_RUN_OPTION,
           ],
           exitCodes: ACTION_CODES,
-          examples: [`${manifest.bin} docker stack save app --file ./stack.yml --dry-run`, `${manifest.bin} docker stack save app --file ./stack.yml --json`],
+          examples: [
+            `${manifest.bin} docker stack adopt redis --file ~/stacks-internos/redis/redis.yaml --dry-run`,
+            `${manifest.bin} docker stack adopt redis --file ~/stacks-internos/redis/redis.yaml --yes --json`,
+          ],
+          run: (ctx) => runStackAdopt(ctx),
+        },
+        {
+          name: "release",
+          description: "Stop managing a stack in managed_stacks without touching the source file or Swarm.",
+          arguments: [{ name: "name", description: "Stack name.", required: true }],
+          options: [YES_OPTION, DRY_RUN_OPTION],
+          exitCodes: ACTION_CODES,
+          examples: [`${manifest.bin} docker stack release redis --dry-run`, `${manifest.bin} docker stack release redis --yes --json`],
+          run: (ctx) => runStackRelease(ctx),
+        },
+        {
+          name: "graph",
+          description: "Build the visual topology graph and file-vs-Swarm diff of a stack.",
+          arguments: [{ name: "name", description: "Stack name.", required: true }],
+          exitCodes: READ_CODES,
+          examples: [`${manifest.bin} docker stack graph redis`, `${manifest.bin} docker stack graph redis --json`],
+          run: (ctx) => runStackGraph(ctx),
+        },
+        {
+          name: "save",
+          description: "Validate and save a stack YAML source file with SHA-256 lock and version retention.",
+          arguments: [{ name: "name", description: "Stack name.", required: true }],
+          options: [
+            { name: "--file", aliases: ["-f"], description: "Path to the YAML file, or - to read from stdin.", argument: { name: "path" } },
+            { name: "--base-sha256", description: "Expected SHA-256 of the current source file (required for managed stacks).", argument: { name: "hex" } },
+            DRY_RUN_OPTION,
+          ],
+          exitCodes: ACTION_CODES,
+          examples: [`${manifest.bin} docker stack save app --file ./stack.yml --dry-run`, `${manifest.bin} docker stack save app --file ./stack.yml --base-sha256 <hex> --json`],
           run: (ctx) => runStackSave(ctx),
         },
         {

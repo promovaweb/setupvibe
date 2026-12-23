@@ -17,8 +17,10 @@ import type {
   DockerNetwork,
   DockerService,
   DockerStack,
+  DockerStackCandidatesResult,
   DockerStackDetail,
-  DockerStackExport,
+  DockerStackGraph,
+  DockerStackSourceFile,
   DockerVolume,
   DoctorData,
   HistoryPoint,
@@ -129,12 +131,16 @@ export interface World {
   /** Answer of GET /api/v1/migration (spec 0048); absent, nothing to migrate. */
   migration?: MigrationStatus;
   docker?: { containers: DockerContainer[]; services: DockerService[]; stacks?: DockerStack[]; networks: DockerNetwork[]; volumes: DockerVolume[]; images: DockerImage[] };
-  /** Detail responses for GET /api/v1/docker/stacks/:name (spec 0088). */
+  /** Detail responses for GET /api/v1/docker/stacks/:name (spec 0088 + 0089). */
   dockerStackDetails?: Record<string, DockerStackDetail>;
-  /** Export responses for GET /api/v1/docker/stacks/:name/export (spec 0088). */
-  dockerStackExports?: Record<string, DockerStackExport>;
-  /** Optional handler for PUT /api/v1/docker/stacks/:name/file (spec 0088). */
-  onSaveStackFile?: (name: string, body: { yaml: string; dryRun?: boolean }) => Response | undefined;
+  /** Candidate discovery response for GET /api/v1/docker/stacks/candidates (spec 0089). */
+  dockerStackCandidates?: DockerStackCandidatesResult;
+  /** Graph responses for GET /api/v1/docker/stacks/:name/graph (spec 0089). */
+  dockerStackGraphs?: Record<string, DockerStackGraph>;
+  /** Raw source responses for GET /api/v1/docker/stacks/:name/source (spec 0089). */
+  dockerStackSources?: Record<string, DockerStackSourceFile>;
+  /** Optional handler for PUT /api/v1/docker/stacks/:name/file (spec 0088 + 0089). */
+  onSaveStackFile?: (name: string, body: { yaml: string; baseSha256?: string; dryRun?: boolean }) => Response | undefined;
   /** Makes stack routes answer 409 swarm_inactive (spec 0088). */
   dockerSwarmInactive?: boolean;
   /** Makes the docker routes answer 503 docker_unavailable with this cause. */
@@ -256,10 +262,29 @@ function docker(w: World, collection: string): Response {
   if (collection.startsWith("stacks/")) {
     if (w.dockerSwarmInactive) return fail(409, "swarm_inactive");
     const rest = collection.slice("stacks/".length);
-    if (rest.endsWith("/export")) {
-      const name = decodeURIComponent(rest.slice(0, -"/export".length));
-      const exported = w.dockerStackExports?.[name];
-      return exported ? ok(exported) : fail(404, "not_found");
+    if (rest === "candidates" || rest.startsWith("candidates?")) {
+      return ok(w.dockerStackCandidates ?? { stacks: [], partial: false, scannedFiles: 0, searchPaths: [] });
+    }
+    if (rest.endsWith("/graph")) {
+      const name = decodeURIComponent(rest.slice(0, -"/graph".length));
+      const graph = w.dockerStackGraphs?.[name];
+      return graph ? ok(graph) : fail(404, "not_found");
+    }
+    if (rest.endsWith("/source")) {
+      const name = decodeURIComponent(rest.slice(0, -"/source".length));
+      const explicit = w.dockerStackSources?.[name];
+      if (explicit) return ok(explicit);
+      const detail = w.dockerStackDetails?.[name];
+      if (detail?.source?.missing) return fail(404, "source_missing", {}, { path: detail.source.path });
+      if (detail?.file) {
+        return ok({
+          path: detail.file.path,
+          yaml: detail.file.yaml,
+          sha256: detail.file.sha256,
+          origin: detail.file.origin,
+        });
+      }
+      return fail(400, "unmanaged");
     }
     const name = decodeURIComponent(rest);
     const detail = w.dockerStackDetails?.[name];

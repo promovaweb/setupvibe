@@ -198,7 +198,10 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`docker service remove`](#docker-service-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker stack`](#docker-stack) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker stack show`](#docker-stack-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
-| [`docker stack export`](#docker-stack-export) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack candidates`](#docker-stack-candidates) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack adopt`](#docker-stack-adopt) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack release`](#docker-stack-release) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker stack graph`](#docker-stack-graph) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker stack save`](#docker-stack-save) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker stack deploy`](#docker-stack-deploy) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker stack remove`](#docker-stack-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -3433,7 +3436,7 @@ setupvibe server docker stacks
 
 ### `docker stack`
 
-Inspecione, exporte, salve, faça deploy ou remova uma stack do Docker Swarm.
+Inspecione, busque candidatos, adote, libere, mapeie, salve, faça deploy ou remova uma stack do Docker Swarm.
 
 ```bash
 setupvibe server docker stack <subcomando> [options]
@@ -3451,7 +3454,7 @@ setupvibe server docker stack show redis
 
 ### `docker stack show`
 
-Mostre os serviços, redes, configs, segredos e o YAML salvo de uma stack.
+Mostre os serviços, redes, configs, segredos e os metadados do arquivo fonte registrado de uma stack.
 
 ```bash
 setupvibe server docker stack show <name> [--yaml]
@@ -3461,7 +3464,7 @@ setupvibe server docker stack show <name> [--yaml]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--yaml` | – | booleano | desligado | não | R, O, L, S | Imprime somente o conteúdo do arquivo YAML salvo. |
+| `--yaml` | – | booleano | desligado | não | R, O, L, S | Imprime somente o conteúdo do arquivo fonte registrado. |
 
 Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
 
@@ -3471,35 +3474,95 @@ Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
 setupvibe server docker stack show redis
 ```
 
-### `docker stack export`
+### `docker stack candidates`
 
-Reconstrua o YAML Compose a partir dos serviços em execução de uma stack.
+Busque arquivos Compose candidatos em disco nas pastas de `docker.stackSearchPaths`, ordenados por semelhança com os serviços em execução.
 
 ```bash
-setupvibe server docker stack export <name> [--save] [--yes]
+setupvibe server docker stack candidates [name]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker stack candidates redis
+```
+
+### `docker stack adopt`
+
+Vincule uma stack do Swarm ao seu arquivo Compose fonte na tabela `managed_stacks` do `service.db`.
+
+```bash
+setupvibe server docker stack adopt <name> --file <path> [--yes] [--dry-run]
 ```
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--save` | – | booleano | desligado | não | R, O, L, S | Valida e grava o YAML reconstruído como arquivo da stack. |
-| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a gravação sem perguntar quando `--save` está ativo. |
+| `--file` | `-f` | caminho | – | sim | R, O, L, S | Caminho do arquivo Compose fonte em disco. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a adoção sem perguntar. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano com comparação arquivo × Swarm sem gravar no banco. |
 
 Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 #### Exemplo
 
 ```bash
-setupvibe server docker stack export redis
+setupvibe server docker stack adopt redis --file ~/stacks-internos/redis/redis.yaml --dry-run
+```
+
+### `docker stack release`
+
+Deixe de gerir uma stack em `managed_stacks` sem tocar no arquivo fonte nem no Swarm.
+
+```bash
+setupvibe server docker stack release <name> [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a liberação sem perguntar. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem alterar o `service.db`. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker stack release redis --dry-run
+```
+
+### `docker stack graph`
+
+Monte o mapa visual de serviços, redes, volumes, segredos, configs, portas e diferenças entre o arquivo fonte e o Swarm.
+
+```bash
+setupvibe server docker stack graph <name>
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker stack graph redis
 ```
 
 ### `docker stack save`
 
-Valide com `docker stack config` e salve o arquivo YAML de uma stack com histórico de até 10 versões.
+Valide com `docker stack config` na pasta do arquivo fonte e salve o YAML com trava `--base-sha256` e histórico de até 10 versões.
 
 ```bash
-setupvibe server docker stack save <name> --file <path> [--dry-run]
+setupvibe server docker stack save <name> --file <path> [--base-sha256 <hex>] [--dry-run]
 ```
 
 #### Opções
@@ -3507,6 +3570,7 @@ setupvibe server docker stack save <name> --file <path> [--dry-run]
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--file` | `-f` | caminho ou `-` | – | sim | R, O, L, S | Caminho do arquivo YAML ou `-` para ler da entrada padrão. |
+| `--base-sha256` | – | texto hexadecimal | – | não | R, O, L, S | SHA-256 esperado do arquivo fonte atual (obrigatório em stacks geridas). |
 | `--dry-run` | – | booleano | desligado | não | R, O, L, S | Valida o YAML sem gravar o arquivo em disco. |
 
 Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
@@ -3519,7 +3583,7 @@ setupvibe server docker stack save demo --file ./stack.yml --dry-run
 
 ### `docker stack deploy`
 
-Faça o deploy de uma stack do Swarm a partir do arquivo YAML salvo.
+Faça o deploy de uma stack do Swarm a partir do arquivo fonte registrado.
 
 ```bash
 setupvibe server docker stack deploy <name> [--prune] [--yes] [--dry-run]
@@ -3529,7 +3593,7 @@ setupvibe server docker stack deploy <name> [--prune] [--yes] [--dry-run]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--prune` | – | booleano | desligado | não | R, O, L, S | Remove serviços que não estão mais definidos no arquivo da stack. |
+| `--prune` | – | booleano | desligado | não | R, O, L, S | Remove serviços que não estão mais definidos no arquivo fonte. |
 | `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma o deploy sem perguntar. |
 | `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano de deploy sem alterar o Swarm. |
 
@@ -3543,7 +3607,7 @@ setupvibe server docker stack deploy demo --dry-run
 
 ### `docker stack remove`
 
-Remova uma stack do Swarm e, opcionalmente, apague os arquivos salvos dela.
+Remova uma stack do Swarm e, opcionalmente, apague a pasta gerida pelo SetupVibe (nunca apaga arquivo fonte adotado).
 
 ```bash
 setupvibe server docker stack remove <name> [--delete-file] [--yes] [--dry-run]
@@ -3553,7 +3617,7 @@ setupvibe server docker stack remove <name> [--delete-file] [--yes] [--dry-run]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--delete-file` | – | booleano | desligado | não | R, O, L, S | Apaga também a pasta da stack e o histórico de versões. |
+| `--delete-file` | – | booleano | desligado | não | R, O, L, S | Apaga a pasta em `~/.setupvibe/stacks/<nome>/` e versões; preserva arquivo fonte adotado. |
 | `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a remoção sem perguntar. |
 | `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano de remoção sem alterar o Swarm. |
 

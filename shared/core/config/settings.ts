@@ -165,6 +165,16 @@ export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
     },
   },
   {
+    key: "docker.stackSearchPaths",
+    type: "string",
+    default: "~/stacks*,~/stacks-internos,/opt/stacks,/srv,~",
+    description: "Comma-separated directories or ~/glob patterns scanned when searching for Swarm stack source files (depth 3).",
+    validate: (value) => {
+      const invalid = String(value ?? "").split(",").map((p) => p.trim()).filter((p) => p && !p.startsWith("/") && !p.startsWith("~"));
+      return invalid.length ? `"docker.stackSearchPaths" takes absolute or ~ paths separated by commas; invalid: ${invalid.join(", ")}.` : undefined;
+    },
+  },
+  {
     key: "telemetry.enabled",
     type: "boolean",
     default: false,

@@ -31,15 +31,19 @@ import { panel } from "../core/tui/components.ts";
 import type { Screen, ScreenContext, ScreenKey } from "../core/tui/screen.ts";
 import type { Theme } from "../core/tui/theme.ts";
 import { MAX_LOG_TAIL, openDockerLogStream, type LogLine, type LogTargetKind, type ReadLogsOptions } from "../docker/logs.ts";
+import type { StackGraph } from "../docker/stack-graph.ts";
+import type { StackCandidate } from "../docker/stack-sources.ts";
 import type { DeployPlan, RemovePlan, StackDetail } from "../docker/stacks.ts";
 import { DockerClient } from "../service/sources/docker.ts";
 import { formatBytes } from "../tailscale/status.ts";
+import { renderStackMapLines } from "./docker-stack-map.ts";
 import {
   createTempStackFile,
   extractDeployPlan,
   extractRemovePlan,
+  extractStackCandidates,
   extractStackDetail,
-  extractStackExport,
+  extractStackGraph,
   launchTerminalEditor,
   parseLastEnvelope,
   STACK_NAME_PATTERN,
@@ -103,6 +107,32 @@ interface StackDetailState {
   detail?: StackDetail;
   error?: string;
   serviceRow: number;
+  showMap: boolean;
+  mapLoading: boolean;
+  graph?: StackGraph;
+  mapError?: string;
+}
+
+interface StackSourcesItem {
+  name: string;
+  initiallyManaged: boolean;
+  managed: boolean;
+  initialPath: string | null;
+  selectedPath: string;
+  candidates: StackCandidate[];
+}
+
+interface StackSourcesState {
+  loading: boolean;
+  error?: string;
+  partial: boolean;
+  items: StackSourcesItem[];
+  row: number;
+  pickingCandidates: boolean;
+  candidateRow: number;
+  enteringOtherPath: boolean;
+  plan?: Array<{ name: string; action: "adopt" | "release"; file?: string }>;
+  applying?: { done: number; total: number };
 }
 
 interface StackDeployState {
@@ -207,7 +237,14 @@ function cells(collection: TuiDockerCollection, row: Row): string[] {
     case "services":
       return [String(row.name), dash(row.mode), dash(row.replicas), dash(row.image)];
     case "stacks": {
-      const originKey = row.origin === "portainer" ? "dk.stack.origin.portainer" : row.origin === "setupvibe" ? "dk.stack.origin.setupvibe" : "dk.stack.origin.none";
+      const originKey =
+        row.origin === "adopted"
+          ? "dk.stack.origin.adopted"
+          : row.origin === "portainer"
+            ? "dk.stack.origin.portainer"
+            : row.origin === "setupvibe"
+              ? "dk.stack.origin.setupvibe"
+              : "dk.stack.origin.none";
       const statusKey = row.status === "running" ? "dk.stack.status.running" : "dk.stack.status.stopped";
       return [
         String(row.name),
@@ -266,9 +303,11 @@ export function createDockerScreen(): Screen {
   let scalePrompt: { ref: string; name: string; initial: string } | undefined;
   let newStackPrompt = false;
   let stackDetail: StackDetailState | undefined;
+  let stackSources: StackSourcesState | undefined;
   let stackDeploy: StackDeployState | undefined;
   let stackRemove: StackRemoveState | undefined;
-  let retryEdit: { name: string; temp: TempStackFile } | undefined;
+  let retryEdit: { name: string; temp: TempStackFile; baseSha256?: string } | undefined;
+  let conflictReload: { name: string } | undefined;
   let logsState: LogsState | undefined;
   let logsSeq = 0;
   let busy = false;
@@ -455,11 +494,12 @@ export function createDockerScreen(): Screen {
   const openStackDetail = (name: string) => {
     if (busy || blocked || loading) return;
     pending = undefined;
+    stackSources = undefined;
     stackDeploy = undefined;
     stackRemove = undefined;
     newStackPrompt = false;
     closeEditor();
-    stackDetail = { name, loading: true, serviceRow: 0 };
+    stackDetail = { name, loading: true, serviceRow: 0, showMap: false, mapLoading: false };
     screenCtx?.refreshKeys?.();
     refresh();
     void dockerTuiDeps.run(["docker", "stack", "show", name, "--json"]).then(({ code, out }) => {
@@ -476,42 +516,185 @@ export function createDockerScreen(): Screen {
     });
   };
 
-  const runStackEditFlow = (name: string, temp: TempStackFile, reconstructed = false) => {
+  const toggleStackMap = () => {
+    if (!stackDetail || busy) return;
+    stackDetail.showMap = !stackDetail.showMap;
+    if (stackDetail.showMap && !stackDetail.graph && !stackDetail.mapLoading) {
+      const targetName = stackDetail.name;
+      stackDetail.mapLoading = true;
+      stackDetail.mapError = undefined;
+      refresh();
+      void dockerTuiDeps.run(["docker", "stack", "graph", targetName, "--json"]).then(({ code, out }) => {
+        if (!stackDetail || stackDetail.name !== targetName) return;
+        stackDetail.mapLoading = false;
+        if (code === 0) {
+          const parsed = extractStackGraph(out);
+          if (parsed) stackDetail.graph = parsed;
+          else stackDetail.mapError = errorText(out) || tr("dk.failedRead");
+        } else {
+          stackDetail.mapError = errorText(out) || tr("dk.failedRead");
+        }
+        refresh();
+      });
+      return;
+    }
+    refresh();
+  };
+
+  const openStackSources = () => {
+    if (busy || blocked || loading) return;
+    pending = undefined;
+    stackDetail = undefined;
+    stackDeploy = undefined;
+    stackRemove = undefined;
+    newStackPrompt = false;
+    closeEditor();
+    stackSources = {
+      loading: true,
+      partial: false,
+      items: [],
+      row: 0,
+      pickingCandidates: false,
+      candidateRow: 0,
+      enteringOtherPath: false,
+    };
+    screenCtx?.refreshKeys?.();
+    refresh();
+    void dockerTuiDeps.run(["docker", "stack", "candidates", "--json"]).then(({ code, out }) => {
+      if (!stackSources) return;
+      stackSources.loading = false;
+      if (code === 0) {
+        const parsed = extractStackCandidates(out);
+        if (parsed) {
+          stackSources.partial = parsed.partial;
+          stackSources.items = parsed.stacks.map((s) => ({
+            name: s.name,
+            initiallyManaged: s.managed,
+            managed: s.managed,
+            initialPath: s.sourcePath,
+            selectedPath: s.sourcePath ?? s.candidates[0]?.path ?? "",
+            candidates: s.candidates,
+          }));
+        } else {
+          stackSources.error = errorText(out) || tr("dk.failedRead");
+        }
+      } else {
+        stackSources.error = errorText(out) || tr("dk.failedRead");
+      }
+      refresh();
+    });
+  };
+
+  const computeSourcesPlan = (state: StackSourcesState): Array<{ name: string; action: "adopt" | "release"; file?: string }> | null => {
+    const plan: Array<{ name: string; action: "adopt" | "release"; file?: string }> = [];
+    for (const item of state.items) {
+      if (item.managed && (!item.initiallyManaged || (item.selectedPath && item.selectedPath !== item.initialPath))) {
+        if (!item.selectedPath.trim()) {
+          say(tr("dk.stack.sourcesNeedPath", { name: item.name }), "error");
+          return null;
+        }
+        plan.push({ name: item.name, action: "adopt", file: item.selectedPath.trim() });
+      } else if (!item.managed && item.initiallyManaged) {
+        plan.push({ name: item.name, action: "release" });
+      }
+    }
+    return plan;
+  };
+
+  const executeSourcesPlan = (state: StackSourcesState, plan: Array<{ name: string; action: "adopt" | "release"; file?: string }>) => {
+    busy = true;
+    state.plan = undefined;
+    state.applying = { done: 0, total: plan.length };
+    say(tr("dk.stack.sourcesApplying", { done: 0, total: plan.length }));
+    void (async () => {
+      let okCount = 0;
+      let failCount = 0;
+      for (let i = 0; i < plan.length; i++) {
+        const step = plan[i]!;
+        const args =
+          step.action === "adopt"
+            ? ["docker", "stack", "adopt", step.name, "--file", step.file!, "--yes", "--json"]
+            : ["docker", "stack", "release", step.name, "--yes", "--json"];
+        const res = await dockerTuiDeps.run(args);
+        if (res.code === 0) okCount += 1;
+        else failCount += 1;
+        if (stackSources) {
+          stackSources.applying = { done: i + 1, total: plan.length };
+          say(tr("dk.stack.sourcesApplying", { done: i + 1, total: plan.length }));
+        }
+      }
+      busy = false;
+      if (stackSources) stackSources.applying = undefined;
+      say(
+        `${failCount === 0 ? "✓" : "!"} ${tr("dk.stack.sourcesDone", { ok: okCount, fail: failCount })}`,
+        failCount === 0 ? "ok" : "error",
+      );
+      stackSources = undefined;
+      screenCtx?.refreshKeys?.();
+      load();
+    })();
+  };
+
+  const runStackEditFlow = (name: string, temp: TempStackFile, baseSha256?: string) => {
     const renderer = screenCtx?.renderer;
     if (!renderer) {
       temp.cleanup();
       return;
     }
     busy = true;
-    if (reconstructed) say(tr("dk.stack.reconstructed"));
     void dockerTuiDeps.editFile(temp.file, renderer).then(async (edited) => {
       if (!edited.ok) {
         busy = false;
         temp.cleanup();
         return say(`✗ ${edited.error ?? `editor exited with ${edited.exitCode}`}`, "error");
       }
-      const { code, out } = await dockerTuiDeps.run(["docker", "stack", "save", name, "--file", temp.file, "--json"]);
+      const saveArgs = [
+        "docker",
+        "stack",
+        "save",
+        name,
+        "--file",
+        temp.file,
+        ...(baseSha256 ? ["--base-sha256", baseSha256] : []),
+        "--json",
+      ];
+      const { code, out } = await dockerTuiDeps.run(saveArgs);
       busy = false;
       if (code === 0) {
         temp.cleanup();
         clearRetryEdit();
+        conflictReload = undefined;
         say(`✓ ${tr("dk.stack.saved", { name })}`, "ok");
         load();
         if (stackDetail && stackDetail.name === name) openStackDetail(name);
       } else {
-        clearRetryEdit();
-        retryEdit = { name, temp };
-        say(`✗ ${tr("dk.stack.saveInvalid", { message: errorText(out) })}`, "error");
+        const env = parseLastEnvelope(out);
+        const errCode = typeof env?.error?.details?.code === "string" ? env.error.details.code : undefined;
+        if (errCode === "conflict") {
+          temp.cleanup();
+          clearRetryEdit();
+          const currentSha = typeof env?.error?.details?.currentSha256 === "string" ? env.error.details.currentSha256.slice(0, 12) : "—";
+          conflictReload = { name };
+          say(`! ${tr("dk.stack.saveConflict", { sha: currentSha })}`, "error");
+        } else {
+          clearRetryEdit();
+          conflictReload = undefined;
+          retryEdit = { name, temp, baseSha256 };
+          say(`✗ ${tr("dk.stack.saveInvalid", { message: errorText(out) })}`, "error");
+        }
       }
     });
   };
 
-  const startStackEdit = (name: string, forceGenerate: boolean) => {
+  const startStackEdit = (name: string) => {
     if (busy || blocked || loading) return;
-    if (!forceGenerate && retryEdit && retryEdit.name === name) {
+    if (conflictReload && conflictReload.name === name) {
+      conflictReload = undefined;
+    } else if (retryEdit && retryEdit.name === name) {
       const pendingTemp = retryEdit.temp;
+      const pendingSha = retryEdit.baseSha256;
       retryEdit = undefined;
-      runStackEditFlow(name, pendingTemp, false);
+      runStackEditFlow(name, pendingTemp, pendingSha);
       return;
     }
     clearRetryEdit();
@@ -519,31 +702,19 @@ export function createDockerScreen(): Screen {
     say(tr("dk.loading"));
     void (async () => {
       try {
-        if (forceGenerate) {
-          const exp = await dockerTuiDeps.run(["docker", "stack", "export", name, "--json"]);
-          busy = false;
-          if (exp.code !== 0) return say(`✗ ${errorText(exp.out)}`, "error");
-          const parsed = extractStackExport(exp.out);
-          if (!parsed) return say(`✗ ${errorText(exp.out)}`, "error");
-          const temp = createTempStackFile(name, parsed.yaml);
-          runStackEditFlow(name, temp, true);
-          return;
-        }
         const shown = await dockerTuiDeps.run(["docker", "stack", "show", name, "--json"]);
+        busy = false;
         const detail = shown.code === 0 ? extractStackDetail(shown.out) : undefined;
-        if (detail?.file?.yaml) {
-          busy = false;
-          const temp = createTempStackFile(name, detail.file.yaml);
-          runStackEditFlow(name, temp, false);
+        if (detail?.source?.missing) {
+          say(`! ${tr("dk.stack.sourceMissing", { path: detail.source.path })}`, "error");
           return;
         }
-        const exp = await dockerTuiDeps.run(["docker", "stack", "export", name, "--json"]);
-        busy = false;
-        if (exp.code !== 0) return say(`✗ ${errorText(exp.out)}`, "error");
-        const parsed = extractStackExport(exp.out);
-        if (!parsed) return say(`✗ ${errorText(exp.out)}`, "error");
-        const temp = createTempStackFile(name, parsed.yaml);
-        runStackEditFlow(name, temp, true);
+        if (detail?.file?.yaml) {
+          const temp = createTempStackFile(name, detail.file.yaml);
+          runStackEditFlow(name, temp, detail.file.sha256);
+          return;
+        }
+        say(`! ${tr("dk.stack.noFile")}`, "error");
       } catch (err) {
         busy = false;
         say(`✗ ${err instanceof Error ? err.message : String(err)}`, "error");
@@ -691,12 +862,29 @@ export function createDockerScreen(): Screen {
           { key: "Esc", action: tr("dk.logs.key.back"), press: "escape" },
         ];
       }
+      if (stackSources) {
+        if (stackSources.pickingCandidates) {
+          return [
+            { key: "j/k", action: tr("key.item"), press: "j" },
+            { key: "Enter", action: tr("dk.verb.candidates"), press: "return" },
+            { key: "o", action: tr("dk.verb.otherPath"), press: "o" },
+            { key: "Esc", action: tr("dk.logs.key.back"), press: "escape" },
+          ];
+        }
+        return [
+          { key: "j/k", action: tr("key.item"), press: "j" },
+          { key: "Space", action: tr("dk.verb.toggle"), press: "space" },
+          { key: "Enter", action: tr("dk.verb.candidates"), press: "return" },
+          { key: "s", action: tr("dk.verb.save"), press: "s" },
+          { key: "Esc", action: tr("dk.logs.key.back"), press: "escape" },
+        ];
+      }
       if (stackDetail) {
         return [
           { key: "j/k", action: tr("key.item"), press: "j" },
           { key: "l", action: tr("dk.verb.logs"), press: "l" },
+          { key: "m", action: tr("dk.verb.map"), press: "m" },
           { key: "e", action: tr("dk.verb.edit"), press: "e" },
-          { key: "g", action: tr("dk.verb.generate"), press: "g" },
           { key: "d", action: tr("dk.verb.deploy"), press: "d" },
           { key: "x", action: tr("dk.verb.remove"), press: "x" },
           { key: "Esc", action: tr("dk.logs.key.back"), press: "escape" },
@@ -706,9 +894,9 @@ export function createDockerScreen(): Screen {
         return [
           { key: "Tab", action: tr("dk.collection"), press: "tab" },
           { key: "Enter", action: tr("dk.verb.open"), press: "return" },
+          { key: "f", action: tr("dk.verb.sources"), press: "f" },
           { key: "n", action: tr("dk.verb.new"), press: "n" },
           { key: "e", action: tr("dk.verb.edit"), press: "e" },
-          { key: "g", action: tr("dk.verb.generate"), press: "g" },
           { key: "d", action: tr("dk.verb.deploy"), press: "d" },
           { key: "x", action: tr("dk.verb.remove"), press: "x" },
           { key: "u", action: tr("key.refresh"), press: "u" },
@@ -846,7 +1034,31 @@ export function createDockerScreen(): Screen {
           newStackPrompt = false;
           message = undefined;
           const temp = createTempStackFile(candidate, TUI_NEW_STACK_TEMPLATE);
-          runStackEditFlow(candidate, temp, false);
+          runStackEditFlow(candidate, temp);
+        });
+        activeEditor = editor;
+        detailInputSlot.add(editor);
+        editor.focus();
+      };
+
+      const mountOtherPathEditor = (state: StackSourcesState, item: StackSourcesItem) => {
+        if (activeEditor) return;
+        clearSlots();
+        const editor = new InputRenderable(renderer, { value: item.selectedPath, maxLength: 512, backgroundColor: theme.surfaceHigh, textColor: theme.textStrong });
+        editor.on(InputRenderableEvents.ENTER, () => {
+          const val = editor.value.trim();
+          if (!val || (!val.startsWith("/") && !val.startsWith("~/"))) {
+            say(tr("dk.stack.sourcesNeedPath", { name: item.name }), "error");
+            return;
+          }
+          item.selectedPath = val;
+          item.managed = true;
+          closeEditor();
+          state.enteringOtherPath = false;
+          state.pickingCandidates = false;
+          message = undefined;
+          screenCtx?.refreshKeys?.();
+          refresh();
         });
         activeEditor = editor;
         detailInputSlot.add(editor);
@@ -950,20 +1162,149 @@ export function createDockerScreen(): Screen {
         for (const child of body.getChildren()) body.remove(child);
         status.content = message ? t`${fg(message.level === "ok" ? theme.ok : message.level === "error" ? theme.error : theme.textStrong)(message.text)}` : "";
 
+        if (stackSources) {
+          const ss = stackSources;
+          list.title = ` ${icon("bundles")}  ${tr("dk.stack.sourcesTitle")} `;
+          if (ss.loading) {
+            tabs.content = t`${dim(tr("dk.loading"))}`;
+            header.content = "";
+            clearSlots();
+            detail.title = ` ${icon("details")}  ${tr("dk.details")} `;
+            detailText.content = t`${dim(tr("dk.loading"))}`;
+            return;
+          }
+          if (ss.error) {
+            tabs.content = t`${fg(theme.error)(`✗ ${ss.error}`)}`;
+            header.content = "";
+            clearSlots();
+            detail.title = ` ${icon("details")}  ${tr("dk.details")} `;
+            detailText.content = t`${fg(theme.error)(ss.error)}`;
+            return;
+          }
+          const currentItem = ss.items[ss.row];
+          if (ss.pickingCandidates && currentItem) {
+            tabs.content = t`${strong(currentItem.name)}  ${dim("·")}  ${dim(tr("dk.verb.candidates"))}`;
+            header.content = t`${dim(`  ${cell("SCORE", 8)}${cell("COMMON", 24)}${cell("PATH", 44)}`)}`;
+            if (!currentItem.candidates.length) {
+              const empty = line(renderer, theme, 1);
+              empty.content = t`${dim(`  ${tr("dk.stack.sourcesNoCandidates")}`)}`;
+              body.add(empty);
+            } else {
+              ss.candidateRow = Math.min(ss.candidateRow, Math.max(0, currentItem.candidates.length - 1));
+              currentItem.candidates.forEach((cand, idx) => {
+                const l = line(renderer, theme, 1);
+                const active = idx === ss.candidateRow;
+                const chosen = cand.path === currentItem.selectedPath;
+                l.content = new StyledText([
+                  fg(theme.accent)(active ? "▶ " : "  "),
+                  fg(chosen ? theme.ok : theme.textDim)(chosen ? "● " : "○ "),
+                  fg(active ? theme.textStrong : theme.text)(cell(String(cand.score), 6)),
+                  dim(cell(cand.common.join(", ") || "-", 24)),
+                  fg(active ? theme.textStrong : theme.text)(cell(cand.path, 44)),
+                ]);
+                l.bg = active ? theme.surfaceHigh : theme.surface;
+                body.add(l);
+              });
+            }
+            if (ss.enteringOtherPath) {
+              detail.title = ` ${icon("plan")}  ${tr("dk.verb.otherPath")} · ${currentItem.name} `;
+              detailText.content = t`${fg(theme.accent)(tr("dk.stack.sourcesOtherPrompt", { name: currentItem.name }))}`;
+              mountOtherPathEditor(ss, currentItem);
+            } else {
+              clearSlots();
+              detail.title = ` ${icon("details")}  ${tr("dk.details")} `;
+              const cand = currentItem.candidates[ss.candidateRow];
+              detailText.content = cand
+                ? t`${strong(cand.path)}\n${dim(`common: ${cand.common.join(", ") || "-"}  missing: ${cand.missing.join(", ") || "-"}`)}`
+                : t`${dim(tr("dk.stack.sourcesNoCandidates"))}`;
+            }
+            return;
+          }
+
+          const checkedCount = ss.items.filter((it) => it.managed).length;
+          tabs.content = t`${strong(`${checkedCount}/${ss.items.length}`)}  ${dim("·")}  ${dim(tr("dk.stack.sourcesHint"))}`;
+          header.content = t`${dim(`  ${cell("SEL", 5)}${cell("ID", 20)}${cell("PATH", 48)}`)}`;
+          if (!ss.items.length) {
+            const empty = line(renderer, theme, 1);
+            empty.content = t`${dim(`  ${tr("dk.empty")}`)}`;
+            body.add(empty);
+          } else {
+            ss.row = Math.min(ss.row, Math.max(0, ss.items.length - 1));
+            ss.items.forEach((it, idx) => {
+              const l = line(renderer, theme, 1);
+              const active = idx === ss.row;
+              const box = it.managed ? "■" : "□";
+              l.content = new StyledText([
+                fg(theme.accent)(active ? "▶ " : "  "),
+                fg(it.managed ? theme.ok : theme.textDim)(`${box}   `),
+                fg(active ? theme.textStrong : theme.text)(cell(it.name, 20)),
+                dim(cell(it.selectedPath || tr("dk.stack.origin.none"), 48)),
+              ]);
+              l.bg = active ? theme.surfaceHigh : theme.surface;
+              body.add(l);
+            });
+          }
+
+          clearSlots();
+          if (ss.plan) {
+            detail.title = ` ${icon("plan")}  ${tr("dk.plan")} · ${tr("dk.verb.save")} `;
+            const linesOut = [
+              ...ss.plan.map((p) => (p.action === "adopt" ? `+ adopt ${p.name} ← ${p.file}` : `- release ${p.name}`)),
+              tr("dk.stack.sourcesPlanHint"),
+            ];
+            detailText.content = t`${fg(theme.warn)(linesOut.join("\n"))}`;
+          } else if (ss.applying) {
+            detail.title = ` ${icon("plan")}  ${tr("dk.verb.save")} `;
+            detailText.content = t`${fg(theme.accent)(tr("dk.stack.sourcesApplying", ss.applying))}`;
+          } else {
+            detail.title = ` ${icon("details")}  ${tr("dk.details")} `;
+            detailText.content = currentItem
+              ? t`${strong(currentItem.name)}\n${dim(currentItem.selectedPath || tr("dk.stack.origin.none"))}`
+              : "";
+          }
+          return;
+        }
+
         if (stackDetail) {
           const sd = stackDetail;
-          list.title = ` ${icon("bundles")}  ${tr("dk.stack.detailTitle", { name: sd.name })} `;
+          list.title = ` ${icon("bundles")}  ${tr(sd.showMap ? "dk.stack.mapTitle" : "dk.stack.detailTitle", { name: sd.name })} `;
           if (sd.loading) {
             tabs.content = t`${dim(tr("dk.loading"))}`;
             header.content = "";
           } else if (sd.error) {
             tabs.content = t`${fg(theme.error)(`✗ ${sd.error}`)}`;
             header.content = "";
+          } else if (sd.showMap) {
+            tabs.content = t`${strong(tr("dk.verb.map"))}  ${dim("·")}  ${dim("m: " + tr("dk.col.services"))}`;
+            header.content = "";
+            if (sd.mapLoading) {
+              const l = line(renderer, theme, 1);
+              l.content = t`${dim(`  ${tr("dk.loading")}`)}`;
+              body.add(l);
+            } else if (sd.mapError) {
+              const l = line(renderer, theme, 1);
+              l.content = t`${fg(theme.error)(`✗ ${sd.mapError}`)}`;
+              body.add(l);
+            } else if (sd.graph) {
+              for (const mapLine of renderStackMapLines(renderer, theme, sd.graph, renderer.width - 4)) {
+                body.add(mapLine);
+              }
+            }
           } else if (sd.detail) {
             const d = sd.detail;
             const statusWord = tr(d.status === "running" ? "dk.stack.status.running" : "dk.stack.status.stopped");
-            const originWord = tr(d.origin === "portainer" ? "dk.stack.origin.portainer" : d.origin === "setupvibe" ? "dk.stack.origin.setupvibe" : "dk.stack.origin.none");
-            tabs.content = t`${fg(d.status === "running" ? theme.ok : theme.textDim)(`● ${statusWord}`)}  ${dim("·")}  ${strong(originWord)}  ${dim(`· nets:${d.networks.length} cfg:${d.configs.length} sec:${d.secrets.length}`)}`;
+            const originKey =
+              d.origin === "adopted"
+                ? "dk.stack.origin.adopted"
+                : d.origin === "portainer"
+                  ? "dk.stack.origin.portainer"
+                  : d.origin === "setupvibe"
+                    ? "dk.stack.origin.setupvibe"
+                    : "dk.stack.origin.none";
+            const originWord = tr(originKey);
+            const shaPart = d.source?.sha256 ? ` · ${d.source.sha256.slice(0, 10)}` : "";
+            const driftPart = d.source?.drift ? ` · ! ${tr("dk.stack.drift")}` : "";
+            tabs.content = t`${fg(d.status === "running" ? theme.ok : theme.textDim)(`● ${statusWord}`)}  ${dim("·")}  ${strong(originWord)}${dim(`${shaPart}${driftPart}`)}`;
             header.content = t`${dim(`  ${cell(tr("dk.col.name").toLocaleUpperCase(), 26)}${cell(tr("dk.col.mode").toLocaleUpperCase(), 12)}${cell(tr("dk.col.replicas").toLocaleUpperCase(), 10)}${cell(tr("dk.col.image").toLocaleUpperCase(), 34)}`)}`;
             if (!d.services.length) {
               const empty = line(renderer, theme, 1);
@@ -1010,9 +1351,12 @@ export function createDockerScreen(): Screen {
           }
           clearSlots();
           detail.title = ` ${icon("details")}  ${tr("dk.stack.yamlPreview")} `;
-          if (sd.detail?.file?.yaml) {
-            const preview = sd.detail.file.yaml.split("\n").slice(0, 5).join("\n");
-            detailText.content = t`${dim(preview)}`;
+          if (sd.detail?.source?.missing) {
+            detailText.content = t`${fg(theme.error)(`✗ ${tr("dk.stack.sourceMissing", { path: sd.detail.source.path })}`)}`;
+          } else if (sd.detail?.file?.yaml) {
+            const pathHeader = sd.detail.source?.path ? `${sd.detail.source.path}\n` : "";
+            const preview = sd.detail.file.yaml.split("\n").slice(0, 4).join("\n");
+            detailText.content = t`${strong(pathHeader)}${dim(preview)}`;
           } else if (sd.detail) {
             detailText.content = t`${fg(theme.warn)(`! ${tr("dk.stack.noFile")}`)}`;
           } else {
@@ -1156,8 +1500,10 @@ export function createDockerScreen(): Screen {
       scalePrompt = undefined;
       newStackPrompt = false;
       stackDetail = undefined;
+      stackSources = undefined;
       stackDeploy = undefined;
       stackRemove = undefined;
+      conflictReload = undefined;
       clearRetryEdit();
       closeLogs();
       message = undefined;
@@ -1166,7 +1512,7 @@ export function createDockerScreen(): Screen {
       if (timer) clearInterval(timer);
       // Like the docker channel of the web: every 5 s while the module is open.
       timer = setInterval(() => {
-        if (!busy && !pending && !scalePrompt && !newStackPrompt && !stackDeploy && !stackRemove && !logsState) load();
+        if (!busy && !pending && !scalePrompt && !newStackPrompt && !stackSources && !stackDeploy && !stackRemove && !logsState) load();
       }, 5000);
       timer.unref?.();
     },
@@ -1176,8 +1522,10 @@ export function createDockerScreen(): Screen {
       scalePrompt = undefined;
       newStackPrompt = false;
       stackDetail = undefined;
+      stackSources = undefined;
       stackDeploy = undefined;
       stackRemove = undefined;
+      conflictReload = undefined;
       clearRetryEdit();
       closeLogs();
       if (timer) clearInterval(timer);
@@ -1277,11 +1625,131 @@ export function createDockerScreen(): Screen {
         return false;
       }
 
-      if (retryEdit && name === "escape") {
+      if ((retryEdit || conflictReload) && name === "escape") {
         clearRetryEdit();
+        conflictReload = undefined;
         message = undefined;
         refresh();
         return true;
+      }
+
+      if (stackSources) {
+        const ss = stackSources;
+        if (ss.enteringOtherPath) {
+          if (name === "escape") {
+            closeEditor();
+            ss.enteringOtherPath = false;
+            message = undefined;
+            refresh();
+            return true;
+          }
+          return false;
+        }
+        if (ss.pickingCandidates) {
+          const item = ss.items[ss.row];
+          if (name === "escape") {
+            ss.pickingCandidates = false;
+            message = undefined;
+            ctx.refreshKeys?.();
+            refresh();
+            return true;
+          }
+          const totalCand = item?.candidates.length ?? 0;
+          if (name === "j" || name === "down") {
+            ss.candidateRow = Math.min(ss.candidateRow + 1, Math.max(totalCand - 1, 0));
+            refresh();
+            return true;
+          }
+          if (name === "k" || name === "up") {
+            ss.candidateRow = Math.max(ss.candidateRow - 1, 0);
+            refresh();
+            return true;
+          }
+          if (name === "o" && item) {
+            ss.enteringOtherPath = true;
+            message = undefined;
+            refresh();
+            return true;
+          }
+          if ((name === "return" || name === "enter") && item) {
+            const chosen = item.candidates[ss.candidateRow];
+            if (chosen) {
+              item.selectedPath = chosen.path;
+              item.managed = true;
+              ss.pickingCandidates = false;
+              ctx.refreshKeys?.();
+              refresh();
+            } else {
+              ss.enteringOtherPath = true;
+              refresh();
+            }
+            return true;
+          }
+          return false;
+        }
+        if (ss.plan) {
+          if (name === "s") {
+            executeSourcesPlan(ss, ss.plan);
+            return true;
+          }
+          ss.plan = undefined;
+          message = undefined;
+          refresh();
+          return true;
+        }
+        if (name === "escape") {
+          stackSources = undefined;
+          message = undefined;
+          ctx.refreshKeys?.();
+          refresh();
+          return true;
+        }
+        const totalItems = ss.items.length;
+        if (name === "j" || name === "down") {
+          ss.row = Math.min(ss.row + 1, Math.max(totalItems - 1, 0));
+          refresh();
+          return true;
+        }
+        if (name === "k" || name === "up") {
+          ss.row = Math.max(ss.row - 1, 0);
+          refresh();
+          return true;
+        }
+        if (name === "space") {
+          const item = ss.items[ss.row];
+          if (item) {
+            item.managed = !item.managed;
+            refresh();
+          }
+          return true;
+        }
+        if (name === "return" || name === "enter") {
+          const item = ss.items[ss.row];
+          if (item) {
+            ss.pickingCandidates = true;
+            ss.candidateRow = Math.max(
+              0,
+              item.candidates.findIndex((c) => c.path === item.selectedPath),
+            );
+            ctx.refreshKeys?.();
+            refresh();
+          }
+          return true;
+        }
+        if (name === "s") {
+          if (busy) return true;
+          const planned = computeSourcesPlan(ss);
+          if (!planned) return true;
+          if (!planned.length) {
+            say(tr("dk.stack.sourcesNoChanges"));
+            return true;
+          }
+          ss.plan = planned;
+          message = undefined;
+          refresh();
+          return true;
+        }
+        return false;
       }
 
       if (stackDetail) {
@@ -1307,12 +1775,12 @@ export function createDockerScreen(): Screen {
           openLogs();
           return true;
         }
-        if (name === "e") {
-          startStackEdit(stackDetail.name, false);
+        if (name === "m") {
+          toggleStackMap();
           return true;
         }
-        if (name === "g") {
-          startStackEdit(stackDetail.name, true);
+        if (name === "e") {
+          startStackEdit(stackDetail.name);
           return true;
         }
         if (name === "d") {
@@ -1332,6 +1800,10 @@ export function createDockerScreen(): Screen {
           if (stackName) openStackDetail(stackName);
           return true;
         }
+        if (name === "f") {
+          openStackSources();
+          return true;
+        }
         if (name === "n") {
           if (busy || blocked || loading) return true;
           pending = undefined;
@@ -1341,15 +1813,9 @@ export function createDockerScreen(): Screen {
           return true;
         }
         if (name === "e") {
-          const stackName = retryEdit?.name ?? activeStackName();
+          const stackName = conflictReload?.name ?? retryEdit?.name ?? activeStackName();
           if (!stackName) return say(tr("dk.empty")), true;
-          startStackEdit(stackName, false);
-          return true;
-        }
-        if (name === "g") {
-          const stackName = activeStackName();
-          if (!stackName) return say(tr("dk.empty")), true;
-          startStackEdit(stackName, true);
+          startStackEdit(stackName);
           return true;
         }
         if (name === "d") {
