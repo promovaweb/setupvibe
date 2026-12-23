@@ -4,6 +4,18 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.102] - 2026-12-23
+
+Stacks com mapa visual, seleção gravada no banco e edição pelo arquivo fonte
+
+### Adicionado
+
+- Stacks do Swarm: tela Selecionar stacks do servidor, com o arquivo fonte de cada stack gravado no banco do serviço, e Mapa da stack com serviços, redes, volumes, segredos, configs, portas e as diferenças entre o arquivo e o Swarm, na web, na TUI, na CLI e no MCP.
+
+### Alterado
+
+- A edição e o deploy de uma stack partem do arquivo fonte dela, gravado no lugar com trava contra mudança feita por fora e versões anteriores guardadas; a geração de YAML a partir dos serviços em execução saiu do produto.
+
 ## [2.0.0-dev.101] - 2026-12-23
 
 Gestão de stacks do Docker Swarm na TUI, na web, na API e no MCP (spec 0088)

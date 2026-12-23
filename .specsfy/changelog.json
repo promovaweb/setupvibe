@@ -12,6 +12,36 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.102",
+      "status": "released",
+      "date": "2026-12-23",
+      "target": null,
+      "summary": "Stacks com mapa visual, seleção gravada no banco e edição pelo arquivo fonte",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0089-01",
+          "type": "added",
+          "text": "Stacks do Swarm: tela Selecionar stacks do servidor, com o arquivo fonte de cada stack gravado no banco do serviço, e Mapa da stack com serviços, redes, volumes, segredos, configs, portas e as diferenças entre o arquivo e o Swarm, na web, na TUI, na CLI e no MCP.",
+          "spec": "0089",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-23T17:45:19Z"
+        },
+        {
+          "id": "i-0089-02",
+          "type": "changed",
+          "text": "A edição e o deploy de uma stack partem do arquivo fonte dela, gravado no lugar com trava contra mudança feita por fora e versões anteriores guardadas; a geração de YAML a partir dos serviços em execução saiu do produto.",
+          "spec": "0089",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-23T17:45:19Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-23T17:45:19Z"
+    },
+    {
       "version": "2.0.0-dev.101",
       "status": "released",
       "date": "2026-12-23",
