@@ -4,6 +4,10 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.101] - 2026-12-23
+
+Gestão de stacks do Docker Swarm na TUI, na web, na API e no MCP (spec 0088)
+
 ### Adicionado
 
 - Gestão de stacks do Docker Swarm na TUI, na web, na API e no MCP: listar, ver o detalhe com serviços, redes, configs e segredos, criar, editar o YAML com validação, fazer deploy com plano e remover com o nome digitado.

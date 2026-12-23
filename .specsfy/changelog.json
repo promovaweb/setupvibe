@@ -9,6 +9,15 @@
       "target": null,
       "summary": null,
       "milestones": [],
+      "items": []
+    },
+    {
+      "version": "2.0.0-dev.101",
+      "status": "released",
+      "date": "2026-12-23",
+      "target": null,
+      "summary": "Gestão de stacks do Docker Swarm na TUI, na web, na API e no MCP (spec 0088)",
+      "milestones": [],
       "items": [
         {
           "id": "i-0088-01",
@@ -55,7 +64,9 @@
           "mvp": [],
           "at": "2026-12-23T12:41:46Z"
         }
-      ]
+      ],
+      "tag": null,
+      "cutAt": "2026-12-23T12:42:14Z"
     },
     {
       "version": "2.0.0-dev.100",
