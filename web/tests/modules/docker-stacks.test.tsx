@@ -92,8 +92,9 @@ test("T028: stack detail shows tabs, source metadata, drift warning and read-onl
 
   // Unmanaged stack (redis): read-only, disabled Edit & Deploy, button to select source file.
   ui = mount("/docker/stacks/redis", world({ dockerEnabled: true, docker: docker(), dockerStackDetails: stackDetails() }));
-  await ui.findByRole("heading", { name: "redis" });
-  const editBtn = ui.getByRole("button", { name: "Editar" }) as HTMLButtonElement;
+  // The heading is already there while the detail loads; the actions only come with the data.
+  const editBtn = (await ui.findByRole("button", { name: "Editar" })) as HTMLButtonElement;
+  ui.getByRole("heading", { name: "redis" });
   const deployBtn = ui.getByRole("button", { name: "Deploy" }) as HTMLButtonElement;
   expect(editBtn.disabled).toBe(true);
   expect(deployBtn.disabled).toBe(true);
@@ -211,9 +212,11 @@ test("T023: deploy toggles --prune and shows Portainer warning; remove requires 
   };
 
   const ui = mount("/docker/stacks/portainer", w);
-  await ui.findByRole("heading", { name: "portainer" });
+  // The heading is already there while the detail loads; the actions only come with the data.
+  const deployButton = await ui.findByRole("button", { name: "Deploy" });
+  ui.getByRole("heading", { name: "portainer" });
 
-  fireEvent.click(ui.getByRole("button", { name: "Deploy" }));
+  fireEvent.click(deployButton);
   const deployDialog = within(await ui.findByRole("dialog", { name: "Fazer deploy de portainer" }));
   await deployDialog.findByText(/managed by the SetupVibe portainer item/);
   expect(posts(w).at(-1)).toEqual({ command: ["docker", "stack", "deploy"], args: ["portainer"], options: {}, dry_run: true });

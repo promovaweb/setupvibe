@@ -18,22 +18,41 @@ export function totals(report: string): { functions: number; lines: number } | u
   return Number.isFinite(functions) && Number.isFinite(lines) ? { functions: functions!, lines: lines! } : undefined;
 }
 
-if (import.meta.main) {
+/** Resolves once the text was handed to the destination, so a pipe gets it whole. */
+function write(stream: NodeJS.WriteStream, text: string): Promise<void> {
+  return new Promise((resolve, reject) => stream.write(text, (error) => (error ? reject(error) : resolve())));
+}
+
+/**
+ * Prints the report and returns the exit code. The caller sets
+ * `process.exitCode` instead of calling `process.exit()`, which would drop
+ * whatever is still in the buffer when the output is a pipe (CI).
+ */
+async function main(): Promise<number> {
   const proc = Bun.spawn(["bun", "test", "--coverage"], { stdout: "pipe", stderr: "pipe", env: process.env });
   const [out, err] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
   const code = await proc.exited;
-  process.stdout.write(out);
-  process.stderr.write(err);
-  if (code !== 0) process.exit(code);
+  await write(process.stdout, out);
+  await write(process.stderr, err);
+  if (code !== 0) {
+    await write(process.stderr, `✗ bun test --coverage exited with code ${code}\n`);
+    return code;
+  }
   const t = totals(`${out}\n${err}`);
   if (!t) {
-    console.error("✗ No coverage totals in the report.");
-    process.exit(1);
+    await write(process.stderr, "✗ No coverage totals in the report.\n");
+    return 1;
   }
   const low = (["lines", "functions"] as const).filter((k) => t[k] < MINIMUM[k]);
   if (low.length) {
-    console.error(`✗ Coverage below the minimum: ${low.map((k) => `${k} ${t[k]}% < ${MINIMUM[k]}%`).join(", ")}`);
-    process.exit(1);
+    await write(process.stderr, `✗ Coverage below the minimum: ${low.map((k) => `${k} ${t[k]}% < ${MINIMUM[k]}%`).join(", ")}\n`);
+    return 1;
   }
-  console.error(`✓ Coverage: lines ${t.lines}% (minimum ${MINIMUM.lines}%), functions ${t.functions}% (minimum ${MINIMUM.functions}%)`);
+  await write(
+    process.stderr,
+    `✓ Coverage: lines ${t.lines}% (minimum ${MINIMUM.lines}%), functions ${t.functions}% (minimum ${MINIMUM.functions}%)\n`,
+  );
+  return 0;
 }
+
+if (import.meta.main) process.exitCode = await main();
