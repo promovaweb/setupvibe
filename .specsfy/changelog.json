@@ -12,6 +12,27 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.103",
+      "status": "released",
+      "date": "2026-12-25",
+      "target": null,
+      "summary": "Teste instável da tela de stacks corrigido e log completo na verificação de cobertura",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0000-902",
+          "type": "fixed",
+          "text": "O teste da tela de stacks esperava o título e conferia os botões antes de o detalhe chegar, o que derrubava a verificação de cobertura de vez em quando e deixou a v2.0.0-dev.102 sem binários por dois dias; a verificação de cobertura agora entrega o log inteiro quando um teste falha.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-25T23:17:27Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-25T23:17:27Z"
+    },
+    {
       "version": "2.0.0-dev.102",
       "status": "released",
       "date": "2026-12-23",

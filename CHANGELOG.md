@@ -4,6 +4,14 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.103] - 2026-12-25
+
+Teste instável da tela de stacks corrigido e log completo na verificação de cobertura
+
+### Corrigido
+
+- O teste da tela de stacks esperava o título e conferia os botões antes de o detalhe chegar, o que derrubava a verificação de cobertura de vez em quando e deixou a v2.0.0-dev.102 sem binários por dois dias; a verificação de cobertura agora entrega o log inteiro quando um teste falha.
+
 ## [2.0.0-dev.102] - 2026-12-23
 
 Stacks com mapa visual, seleção gravada no banco e edição pelo arquivo fonte
