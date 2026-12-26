@@ -12,15 +12,15 @@
  │ [M] N│                         SCSI serve para quase toda VM.                           │     █│
  │ pve1 │  SSD                    ◉ Não   ○ Sim                                            │     █│
  │ ▌ web│                         Diz ao sistema da VM que o disco é um SSD.               │co   █│
- │ ▌ VM │  Descarte               ◉ Não   ○ Sim                                            │     █│
+ │ ▌ VM │  Descarte               ◉ Não   ○ Sim                                            │ver  █│
  │   pro│                         Devolve ao armazenamento o espaço que a VM libera.       │     █│
  │   Con│                                                                                  │     █│
  │   mod│   Ver o plano    Cancelar                                                        │     █│
  │   VM │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │     █│
  │ pve2 │                                                                                  │     █│
  │      ╰──────────────────────────────────────────────────────────────────────────────────╯uso  █│
- │                                 │ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01    █│
- │                                 │ │                net1  vmbr1  BC:24:11:00:00:02             ▀│
- │                                 │ │ Tipo           VM 100                                      │
- │                                 │ │ Nó             pve1                                        │
+ │                                 │ │ Mídia          ide2  local:iso/debian-13.iso               │
+ │                                 │ │ Ordem de boot  scsi0, ide2                                 │
+ │                                 │ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01     │
+ │                                 │ │                net1  vmbr1  BC:24:11:00:00:02              │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

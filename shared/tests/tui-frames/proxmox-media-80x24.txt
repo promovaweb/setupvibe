@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/2  Contêineres ━━━━━━━━ 2/3 █│ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%  █│ │ ▌ pve.casa:8006            │
+ │╭─ Mídia de web-01 (100) ──────────────────────────────────────────────────╮│
+ ││  Mídia · 3               ○ Sem mídia                                     ││
+ ││                         ▌◉ debian-13.iso  local · atual                  ││
+ ││                          ○ ubuntu-24.04.iso  isos                        ││
+ ╰│  local:iso/debian-13.iso · 668 MB                                        │╯
+ ╭│                                                                          │╮
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Tab campo · ↑↓ opção · Enter mostra o plano · Esc cancela               ││
+ │╰──────────────────────────────────────────────────────────────────────────╯│
+ │   cache     ○ desligado █│ │ [w] Placas  [t] Mídia  [U] Boot  [d] Remover  │
+ │   Contêiner 101         █│ │ Estado         ● ligado                       │
+ │   proxy        ● ligado  │ │ CPU            ━━━━━━ 5% de 2 núcleo(s)       │
+ │   Contêiner 102          │ │ Memória        ━━━━━━ 2.0 GB de 4.0 GB        │
+ │   modelo       ◇ modelo  │ │ Discos         scsi0  local-lvm:vm-100-disk-  │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

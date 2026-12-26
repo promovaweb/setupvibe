@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━ 2/3 █│ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │ ▌ pve.casa:8006                  │
+ │ pve2  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │                                  │
+ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%            █│ │                                  │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%            ▀│ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%             │ │                                  │
+ │ nfs             ━━━━━━━━━━━━━━━━━━━━━━━━  50%             │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   g · Máquinas · 5/5 ─────────╮ ╭─   Plano · Mover disco · web-01 (100) ────────────────────╮
+ │ [M] Nova máquina                │ │ ! O volume antigo fica guardado como disco sem uso e      █│
+ │ pve1 · 2/4                      │ │   continua ocupando espaço em local-lvm. A VM não está    █│
+ │ ▌ web-01              ● ligado  │ │   desligada: a cópia é feita com o disco em uso e pode    █│
+ │ ▌ VM 100 · CPU 5% · 2.0 GB      │ │   demorar mais.                                           █│
+ │   cache            ○ desligado  │ │ Tecle b de novo para confirmar. Qualquer outra tecla      █│
+ │   Contêiner 101 · 4.0 GB        │ │ cancela.                                                  █│
+ │   proxy               ● ligado  │ │ [b] Confirmar  [Esc] Cancelar                             █│
+ │   Contêiner 102 · CPU 5%        │ │ Nada foi alterado ainda.                                  █│
+ │   modelo              ◇ modelo  │ │ Disco          scsi0 · 32 GB                              █│
+ │   VM 110 · 4.0 GB               │ │ Armazenamento  local-lvm → ssd                            █│
+ │ pve2 · 1/1                      │ │ Volume         local-lvm:vm-100-disk-0                    ▀│
+ │   fila                ● ligado  │ │ Volume antigo  guardado como disco sem uso                 │
+ │   Contêiner 200 · CPU 5%        │ │ Alvo           web-01 (100) · casa · pve1                  │
+ │                                 │ │ Estado         ● ligado                                    │
+ ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

@@ -13,8 +13,9 @@
  * any field and Esc cancels; every field and button also takes a click.
  * `submit` returns the refused field to keep the form open, or nothing.
  *
- * Four more kinds of field: `multi` is a list of boxes in a window that
- * scrolls, `list` is a choice of one item in the same kind of window, for names
+ * Five more kinds of field: `multi` is a list of boxes in a window that
+ * scrolls, `order` is the same kind of list where the marked items come first and
+ * go up and down, `list` is a choice of one item in the same kind of window, for names
  * too long or too many to sit side by side, `counters` are small numbers side by side and `examples` are ready
  * texts that the arrows bring to a text field. A form with more fields than the
  * terminal has room for shows only the help of the current field, in a fixed
@@ -36,7 +37,11 @@ export interface FormField {
   /** List where any number of items can be marked; the value is the marked ones, separated by commas. */
   multi?: (values: FormValues) => Array<{ value: string; label: string; note?: string }>;
   /** Long list where one item is chosen: the arrows and the page keys walk it, and the choice follows. */
-  list?: (values: FormValues) => Array<{ value: string; label: string }>;
+  list?: (values: FormValues) => Array<{ value: string; label: string; note?: string }>;
+  /** Item of a `list` to go back to when the chosen one leaves it; the first one when omitted. */
+  fallback?: (values: FormValues) => string;
+  /** List whose marked items have an order: the value is them, from the first to the last, separated by commas. The others come under them. */
+  order?: (values: FormValues) => Array<{ value: string; label: string; note?: string }>;
   /** Numbers of up to four digits, each one a value of its own. */
   counters?: Array<{ id: string; label: TextKey }>;
   /** Ready texts of a text field. */
@@ -84,14 +89,15 @@ export function proxmoxForm(
   const choices: Record<string, BoxRenderable> = {};
   /** Item with the cursor of each list and counter with the focus of each group. */
   const cursors: Record<string, number> = {};
-  const windowed = fields.some((field) => field.multi || field.list);
-  const compact = renderer.height < 2 * fields.length + 14 + (windowed ? 10 : 0);
+  const windowed = fields.some((field) => field.multi || field.list || field.order);
+  const lists = fields.filter((field) => field.list || field.order).length;
+  const compact = renderer.height < 2 * fields.length + 14 + (windowed ? 10 : 0) + 8 * Math.max(0, lists - 1);
 
   /** Lines for the fields when they do not all fit; a list already gives its own lines away. */
   const room = Math.max(3, renderer.height - COMPACT_LINES);
   const scrolls = compact && !windowed && fields.length >= room;
   /** Items of a list on the screen at once: what the other fields of the longest form leave. */
-  const listRows = compact ? Math.max(3, Math.min(8, fields.some((field) => field.list) ? room - fields.length : renderer.height - 21)) : 8;
+  const listRows = compact ? Math.max(3, Math.min(8, lists ? Math.floor((room - fields.length) / lists) : renderer.height - 21)) : 8;
   /** Columns of a text under the fields: the dialog without borders and padding. */
   const columns = Math.min(84, Math.floor(renderer.width * 0.94)) - 6;
 
@@ -127,7 +133,7 @@ export function proxmoxForm(
       chosen[id] = initial[id] ?? "";
       choices[id] = new BoxRenderable(renderer, { flexDirection: "row", height: 1, flexGrow: 1 });
       line.add(choices[id]);
-    } else if (field.multi || field.counters || field.list) {
+    } else if (field.multi || field.counters || field.list || field.order) {
       if (!field.counters) chosen[id] = initial[id] ?? "";
       for (const counter of field.counters ?? []) chosen[counter.id] = initial[counter.id] ?? "";
       cursors[id] = 0;
@@ -201,11 +207,43 @@ export function proxmoxForm(
     focus(field.id);
   }
 
+  /** Items of a list as they are on the screen: the ones in the order first. */
+  function itemsOf(field: FormField): Array<{ value: string; label: string; note?: string }> {
+    const items = (field.multi ?? field.list ?? field.order)!(values());
+    if (!field.order) return items;
+    const now = marked(field.id);
+    return [...now.flatMap((value) => items.filter((item) => item.value === value)), ...items.filter((item) => !now.includes(item.value))];
+  }
+
+  /** Puts an item at the end of the order or takes it out; the cursor goes with it. */
+  function toggleOrder(field: FormField, value: string) {
+    const now = marked(field.id);
+    chosen[field.id] = (now.includes(value) ? now.filter((id) => id !== value) : [...now, value]).join(",");
+    follow(field, value);
+  }
+
+  /** Moves an item of the order `step` places; one that is out of it stays. */
+  function shift(field: FormField, value: string, step: number) {
+    const now = marked(field.id);
+    const at = now.indexOf(value);
+    const to = at + step;
+    if (at >= 0 && to >= 0 && to < now.length) [now[at], now[to]] = [now[to]!, now[at]!];
+    chosen[field.id] = now.join(",");
+    follow(field, value);
+  }
+
+  function follow(field: FormField, value: string) {
+    cursors[field.id] = Math.max(0, itemsOf(field).findIndex((item) => item.value === value));
+    error.content = " ";
+    focus(field.id);
+  }
+
   function paintList(field: FormField, active: boolean) {
     const box = choices[field.id]!;
-    const items: Array<{ value: string; label: string; note?: string }> = (field.multi ?? field.list)!(values());
+    const items = itemsOf(field);
     if (field.list) {
       // The cursor is the choice; one that is no longer on the list goes back to the first item.
+      if (field.fallback && !items.some((item) => item.value === chosen[field.id])) chosen[field.id] = field.fallback(values());
       cursors[field.id] = Math.max(0, items.findIndex((item) => item.value === chosen[field.id]));
       chosen[field.id] = items[cursors[field.id]!]?.value ?? "";
     }
@@ -216,16 +254,21 @@ export function proxmoxForm(
     const from = Math.max(0, Math.min(items.length - rows, at - Math.floor(rows / 2)));
     labels[field.id]!.content = `${tr(field.label)} · ${field.list ? "" : `${now.length}/`}${items.length}`;
     /** Room of a name of a `list`: the label, the cursor and the mark take the rest. */
-    const widest = columns - LABEL_WIDTH - 3;
+    const widest = columns - LABEL_WIDTH - 3 - (field.order ? 8 : 0);
+    /** In an order the arrows of the rows stand in one column. */
+    const longest = field.order ? Math.min(widest, Math.max(0, ...items.map((item) => item.label.length))) : 0;
     if (!items.length) text(box, tr("px.f.noItems"), theme.textDim);
     items.slice(from, from + rows).forEach((item, i) => {
       const lit = active && from + i === at;
       const on = now.includes(item.value);
       const row = new BoxRenderable(renderer, { flexDirection: "row", height: 1, backgroundColor: lit ? theme.surfaceHigh : theme.surface });
-      row.onMouseDown = (event) => { event.stopPropagation(); if (field.list) return choose(field.id, item.value); cursors[field.id] = from + i; mark(field, (value, was) => (value === item.value ? !was : was)); };
+      row.onMouseDown = (event) => { event.stopPropagation(); if (field.list) return choose(field.id, item.value); if (field.order) return toggleOrder(field, item.value); cursors[field.id] = from + i; mark(field, (value, was) => (value === item.value ? !was : was)); };
       text(row, lit ? "▌" : " ", theme.accent);
-      row.add(new TextRenderable(renderer, { content: `${field.list ? (on ? "◉" : "○") : on ? "■" : "□"} ${field.list && item.label.length > widest ? `${item.label.slice(0, widest - 1)}…` : item.label}`, fg: on ? theme.accent : theme.text, selectable: false, wrapMode: "none", flexShrink: 1, minWidth: 0 }));
+      if (field.order) text(row, on ? `${String(from + i + 1).padStart(2)} ` : "   ", theme.textDim);
+      const most = widest - (item.note && !field.multi ? item.note.length + 2 : 0) - (field.list && items.length > rows ? 3 : 0);
+      row.add(new TextRenderable(renderer, { content: `${field.list ? (on ? "◉" : "○") : on ? "■" : "□"} ${!field.multi && item.label.length > most ? `${item.label.slice(0, most - 1)}…` : item.label.padEnd(longest)}`, fg: on ? theme.accent : theme.text, selectable: false, wrapMode: "none", flexShrink: 1, minWidth: 0 }));
       if (item.note) text(row, `  ${item.note}`, theme.textDim);
+      if (field.order && on) for (const [symbol, step] of [["▲", -1], ["▼", 1]] as const) text(row, ` ${symbol}`, lit ? theme.accent : theme.textDim, {}, () => shift(field, item.value, step));
       const more = i === 0 && from > 0 ? "  ↑" : i === rows - 1 && from + rows < items.length ? "  ↓" : "";
       if (more) text(row, more, theme.accent);
       box.add(row);
@@ -268,7 +311,7 @@ export function proxmoxForm(
       const box = choices[id];
       if (box && !field.options) {
         for (const child of box.getChildren()) child.destroyRecursively();
-        if (field.multi || field.list) paintList(field, active); else paintCounters(field, active);
+        if (field.multi || field.list || field.order) paintList(field, active); else paintCounters(field, active);
       } else if (box) {
         const options = field.options!(values());
         // A choice that another field took away goes back to the first one.
@@ -290,7 +333,10 @@ export function proxmoxForm(
         }
       }
       helps[id]!.content = field.help(values());
-      if (sharedHelp && active) sharedHelp.content = helps[id]!.content;
+      // A help that starts with ! is a warning.
+      const tone = field.help(values()).startsWith("!") ? theme.warn : theme.textDim;
+      helps[id]!.fg = tone;
+      if (sharedHelp && active) { sharedHelp.content = helps[id]!.content; sharedHelp.fg = tone; }
     }
     if (sharedHelp && !(current in boxes)) sharedHelp.content = "";
     if (scroller) {
@@ -361,6 +407,15 @@ export function proxmoxForm(
       }
       if (key.name === "a" || key.name === "n") return mark(field, () => key.name === "a");
       cursors[current]! += key.name === "pageup" ? -listRows : key.name === "pagedown" ? listRows : step;
+      return paint();
+    }
+    if (field?.order) {
+      const items = itemsOf(field);
+      const item = items[cursors[current]!];
+      if (key.name === "space" && item) return toggleOrder(field, item.value);
+      // On most keyboards + needs Shift and arrives by its character.
+      if (item && (key.sequence === "+" || key.sequence === "-")) return shift(field, item.value, key.sequence === "+" ? -1 : 1);
+      cursors[current] = Math.max(0, Math.min(items.length - 1, cursors[current]! + (key.name === "pageup" ? -listRows : key.name === "pagedown" ? listRows : step)));
       return paint();
     }
     if (field?.list) {

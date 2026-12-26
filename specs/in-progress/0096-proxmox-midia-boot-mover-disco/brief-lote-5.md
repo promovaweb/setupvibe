@@ -144,3 +144,36 @@ hc send t5zj 'Lote 5 da 0096 (Proxmox manuais de mídia, boot, mover disco e rod
 ```
 
 
+
+## Avisos dos lotes anteriores
+
+- Na TUI as teclas novas são `t` (Trocar mídia), `U` (Ordem de boot, com
+  espaço para pôr ou tirar, `+` para subir e `-` para descer), a opção
+  Mover dentro de `b` (Discos) e `r` (Rodar agora) no agendamento
+  selecionado.
+- `backup job run` repassa ao backup todas as opções do agendamento e
+  inclui os modelos, como no horário. O plano traz `runs` (um item por
+  nó), `options`, `disabled`, `offlineNodes` e `prunes`; o resultado traz
+  `runs` e `failed`, com o código de saída da primeira falha.
+- Contêiner ligado não move volume: o command recusa antes de enviar.
+  `--format` vale só para VM. Mover para o mesmo armazenamento é recusado.
+- A ordem de boot aceita discos, leitores, placas, `usbN` e `hostpciN`.
+  `guest show` em texto ganhou a linha `Boot`; o JSON, a API e o MCP
+  trazem `bootOrder` e `bootDevices`.
+- O disco de cloud-init aparece como leitor de CD e nunca é trocado.
+  `--eject` numa VM sem leitor não faz nada.
+- Na API, um plano recusado pelo command chega como 201 com
+  `status: "failed"`, sem plano para executar. `guest media` sem `iso` nem
+  `eject`, ou com os dois, e `guest boot` sem `order` são 400
+  `invalid_argument`.
+- No MCP, `proxmox_guest_boot` sem `order` é leitura; `order` é lista.
+- Privilégios vistos nos fontes do Proxmox pelos lotes 1 e 2: a retenção
+  (`prune-backups`) pede `Datastore.Allocate` no armazenamento; `bwlimit`,
+  `ionice` e `performance` pedem `Sys.Modify` em `/`; `fleecing` pede
+  `Datastore.AllocateSpace` no armazenamento dele; `tmpdir`, `dumpdir` e
+  `script` só são aceitos de `root@pam`.
+- Mudaram também as descrições de `guest`, `guest disk` e `backup job`,
+  que aparecem nos READMEs gerados do mapa de comandos.
+- Texto com `http://` ou `https://` seguido de ponto só importa em código;
+  nos manuais pode.
+- A máquina está com pouca memória: rode um comando por vez.

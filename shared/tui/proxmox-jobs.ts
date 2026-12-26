@@ -8,7 +8,7 @@
  * that has to change. Nothing here draws.
  */
 import type { Options } from "../core/cli/registry.ts";
-import { KEEP_RULES, retentionText as retentionCode, type BackupJob, type JobGuest, type JobRetention, type JobSelection, type KeepRule } from "../proxmox/backup-jobs.ts";
+import { KEEP_RULES, retentionText as retentionCode, type BackupJob, type JobGuest, type JobNodeResult, type JobRetention, type JobRunPlan, type JobSelection, type KeepRule } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES } from "../proxmox/backups.ts";
 import { hasText, tr, type TextKey } from "./i18n.ts";
 import type { CommandRequest, ConnectionView, Failure, StateLook } from "./proxmox-data.ts";
@@ -22,12 +22,14 @@ export type ScheduleJob = { connection: string; name: string } & (
   | { kind: "jobUpdate"; options: Options }
   | { kind: "jobSwitch"; on: boolean }
   | { kind: "jobRemove" }
+  /** One backup per node, now. */
+  | { kind: "jobRun" }
 );
 
 /** Keys of the panel. `panel` opens it from anywhere in the screen; the others act with the focus on it. */
-export const JOB_KEYS = { panel: "h", create: "n", edit: "i", toggle: "w", remove: "d" } as const;
+export const JOB_KEYS = { panel: "h", create: "n", edit: "i", toggle: "w", remove: "d", run: "r" } as const;
 
-const KEY_OF: Record<ScheduleJob["kind"], string> = { jobCreate: JOB_KEYS.create, jobUpdate: JOB_KEYS.edit, jobSwitch: JOB_KEYS.toggle, jobRemove: JOB_KEYS.remove };
+const KEY_OF: Record<ScheduleJob["kind"], string> = { jobCreate: JOB_KEYS.create, jobUpdate: JOB_KEYS.edit, jobSwitch: JOB_KEYS.toggle, jobRemove: JOB_KEYS.remove, jobRun: JOB_KEYS.run };
 
 export const isScheduleJob = (job: { kind: string }): job is ScheduleJob => job.kind in KEY_OF;
 export const scheduleKeyOf = (job: ScheduleJob): string => KEY_OF[job.kind];
@@ -41,6 +43,7 @@ export function scheduleRequest(job: ScheduleJob): CommandRequest {
     case "jobCreate": return { path: ["backup", "job", "create"], args: [], options: { connection, ...createOptions(job.values, job.storageType), yes: true } };
     case "jobUpdate": return { path: ["backup", "job", "update"], args: [name], options: { connection, ...job.options, yes: true } };
     case "jobSwitch": return { path: ["backup", "job", "update"], args: [name], options: { connection, [job.on ? "enable" : "disable"]: true, yes: true } };
+    case "jobRun": return { path: ["backup", "job", "run"], args: [name], options: { connection, yes: true } };
     case "jobRemove": return { path: ["backup", "job", "remove"], args: [name], options: { connection, confirm: name } };
   }
 }
@@ -137,13 +140,14 @@ export function changeWords({ field, current, next }: PlannedChange, guests: rea
 }
 
 /** What the screen reads of these plans to say what they do. */
-interface AboutPlan { changes?: PlannedChange[]; guests?: JobGuest[] | null; job?: { guests?: JobGuest[] }; params?: Record<string, unknown> }
+interface AboutPlan extends Partial<Pick<JobRunPlan, "disabled" | "offlineNodes" | "prunes" | "mode">> { changes?: PlannedChange[]; guests?: JobGuest[] | null; job?: { guests?: JobGuest[]; selection?: JobSelection }; params?: Record<string, unknown> }
 
 /** Whether the retention sent deletes anything. */
 const prunes = (code: unknown) => typeof code === "string" && /keep-(?!all)\w+=0*[1-9]/.test(code);
 
 /** What the change does or, after `!`, what it loses. The command writes in English: this is the same, in the language of the TUI. */
-export function scheduleAbout(job: ScheduleJob, plan: AboutPlan | undefined): string {
+export function scheduleAbout(job: ScheduleJob, plan: AboutPlan | undefined, known: readonly NamedGuest[] = []): string {
+  if (job.kind === "jobRun") return runAbout(plan, known);
   if (job.kind === "jobSwitch") return job.on ? tr("px.about.jobOn") : `! ${tr("px.about.jobOff")}`;
   if (job.kind === "jobRemove") {
     const names = guestNames(plan?.job?.guests ?? []);
@@ -159,6 +163,43 @@ export function scheduleAbout(job: ScheduleJob, plan: AboutPlan | undefined): st
   ];
   return warnings.length ? `! ${warnings.map((key) => tr(key)).join(" ")}` : tr(`px.about.${job.kind}`);
 }
+
+/** What running a job now leaves out, stops or deletes. */
+function runAbout(plan: AboutPlan | undefined, known: readonly NamedGuest[]): string {
+  const selection = plan?.job?.selection;
+  // Without the list of the server nothing is known to be gone.
+  const gone = selection?.kind === "vmid" && known.length ? selection.vmids.filter((vmid) => !known.some((g) => g.vmid === vmid)) : [];
+  const warnings = [
+    plan?.disabled ? tr("px.jr.off") : "",
+    plan?.offlineNodes?.length ? tr("px.jr.offline", { nodes: plan.offlineNodes.map(clean).join(", ") }) : "",
+    gone.length ? tr("px.jr.gone", { ids: gone.join(", ") }) : "",
+    plan?.mode === "stop" ? tr("px.about.jobStop") : "",
+    plan?.prunes ? tr("px.jr.prune") : "",
+  ].filter(Boolean);
+  return warnings.length ? `! ${warnings.join(" ")}` : tr("px.about.jobRun");
+}
+
+/** One node of a run: its state, symbol and word. */
+export type RunStep = StateLook & { node: string };
+
+/**
+ * State of each node while a job runs. Proxmox gives one task per node, in
+ * order: the one of the last task runs and the ones before it have ended. How
+ * each one ended is only known in the result.
+ */
+export function runSteps(nodes: readonly string[], upid: string): RunStep[] {
+  const at = Math.max(0, nodes.indexOf(upid.split(":")[1] ?? ""));
+  return nodes.map((node, i) => ({
+    node: clean(node),
+    ...(i < at ? { symbol: "✓", word: tr("px.jr.ended"), tone: "ok" as const } : i === at ? { symbol: "…", word: tr("px.jr.running"), tone: undefined } : { symbol: "○", word: tr("px.jr.waiting"), tone: "dim" as const }),
+  }));
+}
+
+/** Failure of the backup of a node, which the command gives as a kind and a message. */
+export const nodeFailure = ({ errorKind, message, upid }: JobNodeResult): Failure => ({
+  // The privilege that is missing here is the one of a backup; a task that outlived the wait goes on.
+  kind: errorKind === "forbidden" ? "forbidden-backup" : errorKind === "timeout" && upid ? "task-running" : (errorKind ?? "task-failed"), message: clean(message),
+});
 
 /** Text parts put side by side while they fit, one line after the other. */
 export function packed(parts: readonly string[], width: number): string[] {

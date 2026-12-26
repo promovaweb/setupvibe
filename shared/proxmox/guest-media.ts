@@ -24,7 +24,7 @@ function onlyVm(guest: ProxmoxGuest, what: string): void {
 /** Drive made on a VM that has none. */
 const NEW_DRIVE = "ide2";
 /** Positions that take a CD drive when `ide2` is a disk. */
-const DRIVE_POSITIONS = [...[0, 1, 2, 3].map((n) => `ide${n}`), ...[0, 1, 2, 3, 4, 5].map((n) => `sata${n}`)];
+export const DRIVE_POSITIONS = [...[0, 1, 2, 3].map((n) => `ide${n}`), ...[0, 1, 2, 3, 4, 5].map((n) => `sata${n}`)];
 
 export interface MediaChangeRequest {
   connection: string;
@@ -55,7 +55,8 @@ export interface MediaChangeResult extends FollowedTask {
   changed: boolean;
 }
 
-const isCloudInit = (disk: GuestDisk) => /[:/]vm-\d+-cloudinit\b/.test(disk.source);
+/** The cloud-init drive, which is never taken for a CD drive. */
+export const isCloudInit = (disk: GuestDisk) => /[:/]vm-\d+-cloudinit\b/.test(disk.source);
 
 /** Chooses the drive; `creates` when the VM has none. */
 function chooseDrive(guest: ProxmoxGuest, config: GuestConfig, asked: string | undefined): { drive: string; creates: boolean } {

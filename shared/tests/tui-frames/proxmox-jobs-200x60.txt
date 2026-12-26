@@ -10,15 +10,15 @@
  │                                                                                    │ │   320 GB de 400 GB · lvmthin · images, rootdir                     │ │                                      │
  ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
  ╭─   h · Agendamentos · 2 · casa ─────────────────────────────────────╮ ╭─   Detalhes · backup-1a2b3c4d-5e6f ──────────────────────────────────────────────────────────────────────────────────────╮
- │ [n] Novo agendamento  [i] Alterar  [w] Desligar  [d] Apagar          │ │ Estado         ● ligado                                                                                                   │
- │ ! Sem backup agendado: proxy (102), fila (200)                       │ │ Horário        seg a sex às 02:00  mon..fri 02:00                                                                         │
- │ ▌ backup-1a2b3c4d-5e6f                                     ● ligado  │ │ Próxima vez    2026-12-28 02:00 UTC                                                                                       │
- │ ▌ seg a sex às 02:00 · web-01, banco · guarda 7 dias, 4 semanas      │ │ Máquinas       web-01, banco                                                                                              │
- │ ▌ próxima 2026-12-28 02:00 UTC                                       │ │ Cobre hoje     web-01 (100), banco (101)                                                                                  │
- │   backup-9f8e7d6c-5b4a                                  ○ desligado  │ │ Retenção       7 dias, 4 semanas                                                                                          │
- │   sáb às 03:00 · Todas, menos proxy, fila                            │ │ Armazenamento  nfs                                                                                                        │
- │   retenção do armazenamento · sem próxima execução                   │ │ Nó             Qualquer nó                                                                                                │
- │                                                                      │ │ Como copiar    Sem parar                                                                                                  │
+ │ [n] Novo agendamento  [i] Alterar  [r] Rodar agora  [w] Desligar     │ │ Estado         ● ligado                                                                                                   │
+ │ [d] Apagar                                                           │ │ Horário        seg a sex às 02:00  mon..fri 02:00                                                                         │
+ │ ! Sem backup agendado: proxy (102), fila (200)                       │ │ Próxima vez    2026-12-28 02:00 UTC                                                                                       │
+ │ ▌ backup-1a2b3c4d-5e6f                                     ● ligado  │ │ Máquinas       web-01, banco                                                                                              │
+ │ ▌ seg a sex às 02:00 · web-01, banco · guarda 7 dias, 4 semanas      │ │ Cobre hoje     web-01 (100), banco (101)                                                                                  │
+ │ ▌ próxima 2026-12-28 02:00 UTC                                       │ │ Retenção       7 dias, 4 semanas                                                                                          │
+ │   backup-9f8e7d6c-5b4a                                  ○ desligado  │ │ Armazenamento  nfs                                                                                                        │
+ │   sáb às 03:00 · Todas, menos proxy, fila                            │ │ Nó             Qualquer nó                                                                                                │
+ │   retenção do armazenamento · sem próxima execução                   │ │ Como copiar    Sem parar                                                                                                  │
  │                                                                      │ │ Compressão     Zstandard                                                                                                  │
  │                                                                      │ │ Anotações      {{guestname}}                                                                                              │
  │                                                                      │ │ Comentário     noturno                                                                                                    │

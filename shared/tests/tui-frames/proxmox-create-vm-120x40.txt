@@ -22,8 +22,8 @@
  │ pve2 · 0/0     │  Ligar depois de criar  ◉ Não   ○ Sim                                            │               █│
  │ pve3 · ✗ offlin│  Onde a máquina nova vai rodar.                                                  │               █│
  │                │                                                                                  │               █│
- │                │                                                                                  │               █│
- │                │   Ver o plano    Cancelar                                                        │               █│
+ │                │                                                                                  │               ▀│
+ │                │   Ver o plano    Cancelar                                                        │                │
  │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
  │                │                                                                                  │────────────────╯
  │                ╰──────────────────────────────────────────────────────────────────────────────────╯────────────────╮

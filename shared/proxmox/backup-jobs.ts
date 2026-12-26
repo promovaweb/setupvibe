@@ -611,6 +611,12 @@ export interface JobRunPlan {
   options: ProxmoxParams;
   /** One backup per node, in the order they are sent. */
   runs: JobNodeBackup[];
+  /** The job is off; running it does not turn it on. */
+  disabled: boolean;
+  /** Nodes with guests of the job that stay out because they are offline. */
+  offlineNodes: string[];
+  /** The retention of the job deletes old backups in this run. */
+  prunes: boolean;
   warning: string | null;
 }
 
@@ -689,6 +695,7 @@ export async function planJobRun(transport: ProxmoxTransport, request: JobRunReq
   const { storage, mode, compress, retention, notesTemplate } = job;
   if (storage !== null) for (const node of online) requireStorage(storages, node, storage, "backup", "--node");
 
+  const pruning = retention !== null && prunes(retention);
   const options = otherOptions(row);
   const params: ProxmoxParams = {
     ...(storage === null ? {} : { storage }), mode,
@@ -704,12 +711,13 @@ export async function planJobRun(transport: ProxmoxTransport, request: JobRunReq
       const vmids = guests.map((g) => g.vmid);
       return { node, vmids, guests, method: "POST", path: `/nodes/${node}/vzdump`, params: { vmid: vmids.join(","), ...params } };
     }),
+    disabled: !job.enabled, offlineNodes: offline, prunes: pruning,
     warning: sentences([
       !job.enabled && "The job is off; running it now does not turn it on.",
       ...offline.map((node) => `Node ${node} is offline: ${list(guestsOf(node))} stay out.`),
       gone.length > 0 && `No longer exist: ${list(gone)}.`,
       mode === "stop" && "Each guest stays off while its backup is copied.",
-      retention && prunes(retention) && "The backups beyond the retention are deleted, except the protected ones.",
+      pruning && "The backups beyond the retention are deleted, except the protected ones.",
     ]),
   };
 }

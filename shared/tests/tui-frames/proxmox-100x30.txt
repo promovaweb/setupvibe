@@ -8,19 +8,19 @@
  │ nfs             ━━━━━━━━━━━━━━━━━━━━━━━━  20%             │ │                                  │
  ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
  ╭─   g · Máquinas · 7/7 ─────────╮ ╭─   Detalhes · web-01 ─────────────────────────────────────╮
- │ [M] Nova máquina               █│ │ [s] Desligar  [R] Reiniciar  [z] Suspender                 │
- │ pve1 · 2/4                     █│ │ [x] Parar à força  [p] Snapshots 0  [o] Backups 0          │
- │ ▌ web-01              ● ligado █│ │ [l] Clonar  [m] Migrar  [i] Alterar  [r] Aumentar disco    │
- │ ▌ VM 100 · CPU 5% · 2.0 GB     █│ │ [b] Discos  [w] Placas  [d] Remover                        │
- │   banco            ○ desligado █│ │ Estado         ● ligado                                    │
- │   VM 101 · 4.0 GB              █│ │ CPU            ━━━━━━━━━━━━━━ 5% de 2 núcleo(s)            │
- │   proxy               ● ligado █│ │ Memória        ━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB             │
- │   Contêiner 102 · CPU 5%       █│ │ Discos         scsi0  local-lvm:vm-disk-0  32 GB           │
- │   modelo              ◇ modelo █│ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01     │
- │   VM 110 · 4.0 GB              █│ │ Tipo           VM 100                                      │
- │ pve2 · 1/2                     █│ │ Nó             pve1                                        │
- │   cache               ● ligado █│ │ Sistema        Linux                                       │
- │   Contêiner 200 · CPU 5%       ▀│ │ Ligado há      1 h 0 min                                   │
- │   homologa           ◐ pausado  │ │ Liga com o nó  sim                                         │
- │   VM 201 · 4.0 GB               │ │ Etiquetas      prod                                        │
+ │ [M] Nova máquina               █│ │ [s] Desligar  [R] Reiniciar  [z] Suspender                █│
+ │ pve1 · 2/4                     █│ │ [x] Parar à força  [p] Snapshots 0  [o] Backups 0         █│
+ │ ▌ web-01              ● ligado █│ │ [l] Clonar  [m] Migrar  [i] Alterar  [r] Aumentar disco   █│
+ │ ▌ VM 100 · CPU 5% · 2.0 GB     █│ │ [b] Discos  [w] Placas  [t] Mídia  [U] Boot  [d] Remover  █│
+ │   banco            ○ desligado █│ │ Estado         ● ligado                                   █│
+ │   VM 101 · 4.0 GB              █│ │ CPU            ━━━━━━━━━━━━━━ 5% de 2 núcleo(s)           █│
+ │   proxy               ● ligado █│ │ Memória        ━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB            █│
+ │   Contêiner 102 · CPU 5%       █│ │ Discos         scsi0  local-lvm:vm-disk-0  32 GB          █│
+ │   modelo              ◇ modelo █│ │ Ordem de boot  padrão do Proxmox                          █│
+ │   VM 110 · 4.0 GB              █│ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01    █│
+ │ pve2 · 1/2                     █│ │ Tipo           VM 100                                     █│
+ │   cache               ● ligado █│ │ Nó             pve1                                       █│
+ │   Contêiner 200 · CPU 5%       ▀│ │ Sistema        Linux                                      █│
+ │   homologa           ◐ pausado  │ │ Ligado há      1 h 0 min                                  █│
+ │   VM 201 · 4.0 GB               │ │ Liga com o nó  sim                                         │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

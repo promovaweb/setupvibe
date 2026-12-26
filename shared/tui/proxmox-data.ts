@@ -165,6 +165,17 @@ export async function readCatalog(connection: string, node: string): Promise<Cat
   }
 }
 
+export interface IsosRead { isos?: ProxmoxImage[]; failure?: Failure }
+
+/** ISOs of a node. Never throws. */
+export async function readIsos(connection: string, node: string): Promise<IsosRead> {
+  try {
+    return { isos: await listImages(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), { kind: "iso", node }) };
+  } catch (e) {
+    return { failure: failureOf(e) };
+  }
+}
+
 export interface BridgesRead { bridges?: ProxmoxBridge[]; failure?: Failure }
 
 /** Bridges of a node. Never throws. */

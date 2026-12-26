@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━ 2/3 █│ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │ ▌ pve.casa:8006                  │
+ │ pve2  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │                                  │
+ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%            █│ │                                  │
+ │ local╭─ Ordem de boot de web-01 (100) ──────────────────────────────────────────────────╮      │
+ │ local│                                                                                  │      │
+ │ nfs  │  Dispositivos · 2/4     ▌ 1 ■ scsi0 · Disco · local-lvm:vm-100-disk-0 ▲ ▼        │      │
+ ╰──────│                           2 ■ ide2 · CD · local:iso/debian-13.iso     ▲ ▼        │──────╯
+ ╭─   g│                             □ scsi1 · Disco · local-lvm:vm-100-disk-1            │──────╮
+ │ [M] N│                             □ net0 · Rede · vmbr0                                │     █│
+ │ pve1 │                         A VM tenta os marcados, de cima para baixo. As setas     │     █│
+ │ ▌ web│                         escolhem.                                                │co   █│
+ │ ▌ VM │                                                                                  │ver  █│
+ │   cac│   Ver o plano    Cancelar                                                        │     █│
+ │   Con│  Espaço põe ou tira · + sobe · - desce · Enter plano · Esc cancela               │     █│
+ │   pro│                                                                                  │     █│
+ │   Con╰──────────────────────────────────────────────────────────────────────────────────╯     █│
+ │   modelo              ◇ modelo  │ │                scsi1  local-lvm:vm-100-disk-1  100 GB     █│
+ │   VM 110 · 4.0 GB               │ │                unused0  local-lvm:vm-100-disk-7  sem uso  █│
+ │ pve2 · 1/1                      │ │ Mídia          ide2  local:iso/debian-13.iso              ▀│
+ │   fila                ● ligado  │ │ Ordem de boot  scsi0, ide2                                 │
+ │   Contêiner 200 · CPU 5%        │ │ Redes          net0  vmbr0  BC:24:11:00:00:01              │
+ │                                 │ │ Tipo           VM 100                                      │
+ ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

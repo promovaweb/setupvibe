@@ -98,7 +98,9 @@ export function hardwareAbout(job: HardwareJob, data: unknown, view: ConnectionV
   }
 }
 
-const gib = (value: number) => `${value} GiB`;
+export const gib = (value: number): string => `${value} GiB`;
+/** Size in GiB with at most two decimals. */
+export const gibOf = (bytes: number): string => gib(Math.round((bytes / 1024 ** 3) * 100) / 100);
 const yes = (on: boolean) => tr(on ? "px.yes" : "px.no");
 const kindText = (kind: ImageKind) => tr(`px.im.kind.${kind}`);
 const modelText = (model: string | null) => (model === null ? "-" : MODEL_LABELS[model] ?? clean(model));
@@ -303,7 +305,7 @@ export function downloadOptions(values: FormValues): Options {
 
 /** What to do with the disks or the cards; a change or a removal of a card also asks which one. */
 export function choiceFields(what: "disks" | "nics", detail: ProxmoxGuestDetail): FormField[] {
-  const actions = what === "disks" ? (["add", "remove"] as const) : (["add", "set", "remove"] as const);
+  const actions = what === "disks" ? (["add", "move", "remove"] as const) : (["add", "set", "remove"] as const);
   return [
     { id: "do", label: "px.hw.what", help: (values) => tr(`px.hw.${what}.${(values.do || "add") as "add" | "remove"}` as TextKey), options: () => actions.map((value) => ({ value, label: tr(`px.hw.${value}`) })) },
     ...(what === "nics" && detail.networks.length ? [{
@@ -316,6 +318,7 @@ export function choiceFields(what: "disks" | "nics", detail: ProxmoxGuestDetail)
 
 export function checkChoice(what: "disks" | "nics", detail: ProxmoxGuestDetail, values: FormValues): FormProblem | undefined {
   if (!values.do || values.do === "add") return undefined;
+  if (what === "disks" && values.do === "move") return moveRefusal(detail);
   if (what === "disks") return removable(detail).length || detail.unusedDisks.length ? undefined : problem("do", "px.e.noDisk");
   return detail.networks.length ? undefined : problem("do", "px.e.noNic");
 }
@@ -358,6 +361,17 @@ export function diskOptions({ type }: Pick<GuestRow, "type">, { storage = "", si
   return { storage, size, ...(type === "vm" ? { bus, ...(ssd && bus !== "virtio" ? { ssd: true } : {}), ...(discard ? { discard: true } : {}) } : { path, ...(backup ? {} : { "no-backup": true }) }) };
 }
 
+/** Disks with a volume of Proxmox, the only ones that move; unlike in the removal, the main one is among them. */
+export const movable = ({ disks }: ProxmoxGuestDetail): GuestDisk[] => disks.filter((d) => !d.cdrom && d.storage !== null)
+  // The main disk of a container comes first, as the one of a VM does.
+  .sort((a, b) => Number(b.id === "rootfs") - Number(a.id === "rootfs"));
+
+/** Proxmox never moves a volume of a container that is on. */
+function moveRefusal(detail: ProxmoxGuestDetail): FormProblem | undefined {
+  if (detail.type === "lxc" && detail.status !== "stopped") return problem("do", "px.mv.turnOff");
+  return movable(detail).length ? undefined : problem("do", "px.mv.noDisk");
+}
+
 /** Not the disk the VM starts from, the main one of a container nor a CD drive. */
 const removable = ({ disks, bootDisk }: ProxmoxGuestDetail): GuestDisk[] => disks.filter((d) => !d.cdrom && d.id !== "rootfs" && d.id !== bootDisk);
 
@@ -369,7 +383,7 @@ export function diskRemoveFields(detail: ProxmoxGuestDetail): FormField[] {
   const chosen = ({ disk }: FormValues) => disks.find((d) => d.id === disk) ?? disks[0]!;
   const isUnused = (disk: GuestDisk | UnusedDisk): disk is UnusedDisk => "volume" in disk;
   const isFolder = (disk: GuestDisk | UnusedDisk) => !isUnused(disk) && disk.storage === null;
-  const describe = (disk: GuestDisk | UnusedDisk) => (isUnused(disk) ? `${disk.id} · ${tr("px.dk.unused")}` : [disk.id, disk.mountPoint ? clean(disk.mountPoint) : "", disk.sizeBytes === null ? "" : gib(Math.round((disk.sizeBytes / 1024 ** 3) * 100) / 100)].filter(Boolean).join(" · "));
+  const describe = (disk: GuestDisk | UnusedDisk) => (isUnused(disk) ? `${disk.id} · ${tr("px.dk.unused")}` : [disk.id, disk.mountPoint ? clean(disk.mountPoint) : "", disk.sizeBytes === null ? "" : gibOf(disk.sizeBytes)].filter(Boolean).join(" · "));
   return [
     {
       id: "disk", label: "px.d.disk", help: (values) => { const disk = chosen(values); return clean(isUnused(disk) ? disk.volume : disk.source); },

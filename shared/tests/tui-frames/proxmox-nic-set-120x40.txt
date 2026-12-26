@@ -21,10 +21,10 @@
  │   VM 110 · 4.0 │                         reconhecer a placa.                                      │               █│
  │ pve2 · 0/0     │                                                                                  │               █│
  │                │   Ver o plano    Cancelar                                                        │               █│
- │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │               █│
- │                │                                                                                  │               █│
+ │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │               ▀│
+ │                │                                                                                  │                │
  │                ╰──────────────────────────────────────────────────────────────────────────────────╯                │
- │                                        │ │ Sistema        Linux                                                    │
+ │                                        │ │ Tipo           VM 100                                                   │
  │                                        │ ╰─────────────────────────────────────────────────────────────────────────╯
  │                                        │ ╭─   p · Snapshots · 0 ──────────────────────────────────────────────────╮
  │                                        │ │ [n] Criar snapshot                                                      │

@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/2  Contêineres ━━━━━━━━ 2/3 █│ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%  █│ │ ▌ pve.casa:8006            │
+ │ pve2  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%  █│ │                            │
+ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━  50% ▀│ │                            │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━  50%  │ │                            │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━  50%  │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   g · Máquinas · 5/5 ──╮ ╭─   Plano · Mover disco · web-01 (100) ───────╮
+ │ [M] Nova máquina        █│ │ ! O volume antigo fica guardado como disco   █│
+ │ pve1 · 2/4              █│ │   sem uso e continua ocupando espaço em      █│
+ │ ▌ web-01       ● ligado █│ │   local-lvm. A VM não está desligada: a      █│
+ │ ▌ VM 100 · CPU 5%       █│ │   cópia é feita com o disco em uso e pode    ▀│
+ │   cache     ○ desligado █│ │   demorar mais.                               │
+ │   Contêiner 101         █│ │ Tecle b de novo para confirmar. Qualquer      │
+ │   proxy        ● ligado  │ │ outra tecla cancela.                          │
+ │   Contêiner 102          │ │ [b] Confirmar  [Esc] Cancelar                 │
+ │   modelo       ◇ modelo  │ │ Nada foi alterado ainda.                      │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

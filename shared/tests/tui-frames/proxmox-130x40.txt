@@ -8,19 +8,19 @@
  ╭─   g · Máquinas · 7/7 ────────────────────╮ ╭─   Detalhes · web-01 ────────────────────────────────────────────────────────╮
  │ [M] Nova máquina                           │ │ [s] Desligar  [R] Reiniciar  [z] Suspender  [x] Parar à força  [o] Backups 0  │
  │ pve1 · 2/4                                 │ │ [l] Clonar  [m] Migrar  [i] Alterar  [r] Aumentar disco  [b] Discos           │
- │ ▌ web-01                         ● ligado  │ │ [w] Placas  [d] Remover                                                       │
+ │ ▌ web-01                         ● ligado  │ │ [w] Placas  [t] Mídia  [U] Boot  [d] Remover                                  │
  │ ▌ VM 100 · CPU 5% · 2.0 GB                 │ │ Estado         ● ligado                                                       │
  │   banco                       ○ desligado  │ │ CPU            ━━━━━━━━━━━━━━━━━━━━━━━━ 5% de 2 núcleo(s)                     │
  │   VM 101 · 4.0 GB                          │ │ Memória        ━━━━━━━━━━━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB                      │
  │   proxy                          ● ligado  │ │ Discos         scsi0  local-lvm:vm-disk-0  32 GB                              │
- │   Contêiner 102 · CPU 5% · 2.0 GB          │ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01                        │
- │   modelo                         ◇ modelo  │ │ Tipo           VM 100                                                         │
- │   VM 110 · 4.0 GB                          │ │ Nó             pve1                                                           │
- │ pve2 · 1/2                                 │ │ Sistema        Linux                                                          │
- │   cache                          ● ligado  │ │ Ligado há      1 h 0 min                                                      │
- │   Contêiner 200 · CPU 5% · 2.0 GB          │ │ Liga com o nó  sim                                                            │
- │   homologa                      ◐ pausado  │ │ Etiquetas      prod                                                           │
- │   VM 201 · 4.0 GB                          │ │                                                                               │
+ │   Contêiner 102 · CPU 5% · 2.0 GB          │ │ Ordem de boot  padrão do Proxmox                                              │
+ │   modelo                         ◇ modelo  │ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01                        │
+ │   VM 110 · 4.0 GB                          │ │ Tipo           VM 100                                                         │
+ │ pve2 · 1/2                                 │ │ Nó             pve1                                                           │
+ │   cache                          ● ligado  │ │ Sistema        Linux                                                          │
+ │   Contêiner 200 · CPU 5% · 2.0 GB          │ │ Ligado há      1 h 0 min                                                      │
+ │   homologa                      ◐ pausado  │ │ Liga com o nó  sim                                                            │
+ │   VM 201 · 4.0 GB                          │ │ Etiquetas      prod                                                           │
  │ pve3 · ✗ offline                           │ │                                                                               │
  │   arquivo                   ? sem leitura  │ │                                                                               │
  │   VM 300 · 4.0 GB                          │ │                                                                               │

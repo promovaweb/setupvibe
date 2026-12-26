@@ -10,7 +10,7 @@
  ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
  ╭─   h · Agendamentos · 2 · casa ────────────╮ ╭─   Detalhes · backup-1a2b3c4d-5e6f ───────────────────────────────╮
  │ [n] Novo agendamento  [i] Alterar           │ │ Estado         ● ligado                                            │
- │ [w] Desligar  [d] Apagar                    │ │ Horário        seg a sex às 02:00  mon..fri 02:00                  │
+ │ [r] Rodar agora  [w] Desligar  [d] Apagar   │ │ Horário        seg a sex às 02:00  mon..fri 02:00                  │
  │ ! Sem backup agendado: proxy (102), fila    │ │ Próxima vez    2026-12-28 02:00 UTC                                │
  │   (200)                                     │ │ Máquinas       web-01, banco                                       │
  │ ▌ backup-1a2b3c4d-5e6f            ● ligado  │ │ Cobre hoje     web-01 (100), banco (101)                           │

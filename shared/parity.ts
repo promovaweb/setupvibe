@@ -233,7 +233,7 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       read("proxmox guests", "g", "GET /api/v1/proxmox"),
       read("proxmox guest show", undefined, "GET /api/v1/proxmox/:connection/guests/:vmid"),
       // Spec 0096: the order and the devices that can be in it are in the detail of the guest.
-      read("proxmox guest boot", undefined, "GET /api/v1/proxmox/:connection/guests/:vmid"),
+      read("proxmox guest boot", "U", "GET /api/v1/proxmox/:connection/guests/:vmid"),
       read("proxmox snapshot list", "p", "GET /api/v1/proxmox/:connection/guests/:vmid/snapshots"),
       // Spec 0092: the keys of the backups and of the migration come with the panel of the TUI.
       read("proxmox backup list", "o", "GET /api/v1/proxmox/:connection/backups"),
@@ -286,11 +286,10 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("add network card", "w", ["proxmox", "guest", "nic", "add"], { required: ["--yes"] }),
       op("update network card", "w", ["proxmox", "guest", "nic", "set"], { required: ["--yes"] }),
       op("remove network card", "w", ["proxmox", "guest", "nic", "remove"], { required: ["--yes"] }),
-      // Spec 0096: the keys come with the screens of the TUI.
-      op("change media", undefined, ["proxmox", "guest", "media"], { required: ["--yes"] }),
-      op("change boot order", undefined, ["proxmox", "guest", "boot"], { required: ["--yes"] }),
-      op("move disk", undefined, ["proxmox", "guest", "disk", "move"], { required: ["--yes"] }),
-      op("run backup job", undefined, ["proxmox", "backup", "job", "run"], { required: ["--yes"] }),
+      op("change media", "t", ["proxmox", "guest", "media"], { required: ["--yes"] }),
+      op("change boot order", "U", ["proxmox", "guest", "boot"], { required: ["--yes"] }),
+      op("move disk", "b", ["proxmox", "guest", "disk", "move"], { required: ["--yes"] }),
+      op("run backup job", "r", ["proxmox", "backup", "job", "run"], { required: ["--yes"] }),
     ],
   },
   {

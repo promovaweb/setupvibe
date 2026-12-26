@@ -12,7 +12,7 @@
  │ pve1 · 2/4              █│ │ [x] Parar à força  [p] Snapshots 0           █│
  │ ▌ web-01       ● ligado █│ │ [o] Backups 0  [l] Clonar  [m] Migrar        █│
  │ ▌ VM 100 · CPU 5%       █│ │ [i] Alterar  [r] Aumentar disco  [b] Discos  █│
- │   banco     ○ desligado ▀│ │ [w] Placas  [d] Remover                      ▀│
+ │   banco     ○ desligado ▀│ │ [w] Placas  [t] Mídia  [U] Boot  [d] Remover  │
  │   VM 101 · 4.0 GB        │ │ Estado         ● ligado                       │
  │   proxy        ● ligado  │ │ CPU            ━━━━━━ 5% de 2 núcleo(s)       │
  │   Contêiner 102          │ │ Memória        ━━━━━━ 2.0 GB de 4.0 GB        │

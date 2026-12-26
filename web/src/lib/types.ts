@@ -894,6 +894,12 @@ export interface ProxmoxJobRunPlan {
   options: Record<string, string | number | string[]>;
   runs: Array<{ node: string; vmids: number[]; guests: ProxmoxJobGuest[] }>;
   warning: string | null;
+  /** The job is off. Absent in a service older than the fields below. */
+  disabled?: boolean;
+  /** Nodes left out for being offline. */
+  offlineNodes?: string[];
+  /** The retention of the job deletes old backups in this run. */
+  prunes?: boolean;
 }
 
 /** How the backup of one node ended. */

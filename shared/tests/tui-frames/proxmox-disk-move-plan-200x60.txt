@@ -1,0 +1,56 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 2/3         │ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · dir · iso                                     │ │ ▌ pve.casa:8006                      │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · dir · iso, vztmpl                             │ │                                      │
+ │                                                                                    │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · lvmthin · images, rootdir                     │ │                                      │
+ │                                                                                    │ │ nfs             ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · nfs · compartilhado · backup                  │ │                                      │
+ │                                                                                    │ │ nvme pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · lvmthin · images                              │ │                                      │
+ │                                                                                    │ │ ssd pve1        ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · dir · images, rootdir                         │ │                                      │
+ │                                                                                    │ │ tank pve2       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · zfspool · images, rootdir                     │ │                                      │
+ ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
+ ╭─   g · Máquinas · 5/5 ──────────────────────────────────╮ ╭─   Plano · Mover disco · web-01 (100) ───────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ [M] Nova máquina                                         │ │ ! O volume antigo fica guardado como disco sem uso e continua ocupando espaço em local-lvm. A VM não está desligada: a cópia é        │
+ │ pve1 · 2/4                                               │ │   feita com o disco em uso e pode demorar mais.                                                                                       │
+ │ ▌ web-01                                       ● ligado  │ │ Tecle b de novo para confirmar. Qualquer outra tecla cancela.                                                                         │
+ │ ▌ VM 100 · CPU 5% · 2.0 GB                               │ │ [b] Confirmar  [Esc] Cancelar                                                                                                         │
+ │   cache                                     ○ desligado  │ │ Nada foi alterado ainda.                                                                                                              │
+ │   Contêiner 101 · 4.0 GB                                 │ │ Disco          scsi0 · 32 GB                                                                                                          │
+ │   proxy                                        ● ligado  │ │ Armazenamento  local-lvm → ssd                                                                                                        │
+ │   Contêiner 102 · CPU 5% · 2.0 GB                        │ │ Volume         local-lvm:vm-100-disk-0                                                                                                │
+ │   modelo                                       ◇ modelo  │ │ Volume antigo  guardado como disco sem uso                                                                                            │
+ │   VM 110 · 4.0 GB                                        │ │ Alvo           web-01 (100) · casa · pve1                                                                                             │
+ │ pve2 · 1/1                                               │ │ Estado         ● ligado                                                                                                               │
+ │   fila                                         ● ligado  │ │ Pedido         POST /nodes/pve1/qemu/100/move_disk                                                                                    │
+ │   Contêiner 200 · CPU 5% · 2.0 GB                        │ │ Comando        setupvibe linux proxmox guest disk move 100 --connection casa --disk scsi0 --storage ssd --yes                         │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ │                                                          │ ╭─   p · Snapshots · 0 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │                                                          │ │ [n] Criar snapshot                                                                                                                    │
+ │                                                          │ │ ○ Nenhum snapshot ainda                                                                                                               │
+ │                                                          │ │ Crie um antes de uma mudança grande para poder voltar.                                                                                │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ │                                                          │ ╭─   o · Backups · 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │                                                          │ │ [o] Escolher                                                                                                                          │
+ │                                                          │ │ ○ Nenhum backup ainda                                                                                                                 │
+ │                                                          │ │ Um backup recupera a máquina mesmo se ela for apagada. Sem o papel PVEDatastoreUser, o Proxmox esconde os backups que existem.        │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ ╰──────────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

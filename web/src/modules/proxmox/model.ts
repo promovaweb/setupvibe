@@ -1083,21 +1083,24 @@ export function jobRunResults(view: OperationView | undefined): ProxmoxJobNodeRe
 }
 
 /**
- * What the plan of a run warns about. The command writes in English: the
+ * What the plan of a run warns about. The job being off and the retention
+ * come as fields of the plan. The rest the command writes in English: the
  * sentences it is known to write have their translation, and any other is
  * shown as it came.
  */
 export function jobRunWarnings(plan: ProxmoxJobRunPlan, guests: readonly NamedGuest[], t: Translate): string[] {
   const named = (ids: string) => guestNames(ids.split(",").map((id) => guests.find((guest) => guest.vmid === Number(id)) ?? { vmid: Number(id), name: null }), t);
-  const found: string[] = plan.job.enabled ? [] : [t("pve.jr.off")];
+  const found: string[] = (plan.disabled ?? !plan.job.enabled) ? [t("pve.jr.off")] : [];
+  let pruneSaid = false;
   const rest = (plan.warning ?? "")
     .replace("The job is off; running it now does not turn it on.", "")
     .replace(/Node (\S+) is offline: ([\d, ]+) stay out\./g, (_, node: string, ids: string) => (found.push(t("pve.jr.offline", { node, names: named(ids) })), ""))
     .replace(/No longer exist: ([\d, ]+)\./, (_, ids: string) => (found.push(t("pve.jr.gone", { ids })), ""))
     .replace("Each guest stays off while its backup is copied.", () => (found.push(t("pve.jb.stopWarn")), ""))
-    .replace("The backups beyond the retention are deleted, except the protected ones.", () => (found.push(t("pve.jr.prune")), ""))
+    .replace("The backups beyond the retention are deleted, except the protected ones.", () => ((pruneSaid = true), found.push(t("pve.jr.prune")), ""))
     .replace(/\s+/g, " ")
     .trim();
+  if (plan.prunes && !pruneSaid) found.push(t("pve.jr.prune"));
   return rest ? [...found, rest] : found;
 }
 

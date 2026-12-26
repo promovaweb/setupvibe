@@ -9,7 +9,7 @@
  │ local-lvm pve2  ━━━━━━━━━━━━━━━━━━━━━━━━  80%             │ │                                  │
  ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
  ╭─   h · Agendamentos · 2 · casa ───────────────────────────────────────────────────────────────╮
- │ [n] Novo agendamento  [i] Alterar  [w] Desligar  [d] Apagar                                    │
+ │ [n] Novo agendamento  [i] Alterar  [r] Rodar agora  [w] Desligar  [d] Apagar                   │
  │ ! Sem backup agendado: proxy (102), fila (200)                                                 │
  │ ▌ backup-1a2b3c4d-5e6f                                                               ● ligado  │
  │ ▌ seg a sex às 02:00 · web-01, banco · guarda 7 dias, 4 semanas                                │

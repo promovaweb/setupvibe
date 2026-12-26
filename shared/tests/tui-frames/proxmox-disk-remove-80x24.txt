@@ -12,7 +12,7 @@
  ││   Ver o plano    Cancelar                                                ││
  ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
  │╰──────────────────────────────────────────────────────────────────────────╯│
- │   proxy        ● ligado  │ │ [w] Placas  [d] Remover                       │
+ │   proxy        ● ligado  │ │ [w] Placas  [t] Mídia  [U] Boot  [d] Remover  │
  │   Contêiner 102          │ │ Estado         ● ligado                       │
  │   modelo       ◇ modelo  │ │ CPU            ━━━━━━ 5% de 2 núcleo(s)       │
  │   VM 110 · 4.0 GB        │ │ Memória        ━━━━━━ 2.0 GB de 4.0 GB        │

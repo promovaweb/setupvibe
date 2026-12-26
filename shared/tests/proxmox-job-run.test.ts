@@ -171,6 +171,30 @@ describe("proxmox backup job run", () => {
     expect(text).toContain("protected=1, exclude-path=/tmp/?* /var/cache");
   });
 
+  // SPECSFY: AC-010
+  test("AC-010 the plan says in fields of its own what the warning says: job off, nodes left out and retention", async () => {
+    expect((await runJob(JOB, "--dry-run")).data.plan).toMatchObject({ disabled: false, offlineNodes: [], prunes: false });
+    Object.assign(pve.job(), { enabled: 0, "prune-backups": "keep-last=3" });
+    pve.nodes[1]!.status = "offline";
+    const { plan } = (await runJob(JOB, "--dry-run")).data;
+    expect(plan).toMatchObject({ disabled: true, offlineNodes: ["pve2"], prunes: true });
+    expect(plan.warning).toMatch(/is off.*pve2 is offline.*retention are deleted/);
+  });
+
+  // SPECSFY: AC-010
+  test("AC-010 a job that keeps every backup, or leaves it to the storage, prunes nothing", async () => {
+    pve.job()["prune-backups"] = "keep-all=1";
+    expect((await runJob(JOB, "--dry-run")).data.plan.prunes).toBe(false);
+    pve.job()["prune-backups"] = "keep-last=0";
+    expect((await runJob(JOB, "--dry-run")).data.plan.prunes).toBe(false);
+  });
+
+  // SPECSFY: AC-010
+  test("AC-010 an offline node that was not asked for is not in the plan", async () => {
+    pve.nodes[1]!.status = "offline";
+    expect((await runJob(JOB, "--node", "pve1", "--dry-run")).data.plan.offlineNodes).toEqual([]);
+  });
+
   // SPECSFY: AC-011
   test("AC-011 sends one backup per node with the options of the job and waits for each one", async () => {
     const done = await runJob(JOB, "--yes");

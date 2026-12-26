@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━ 2/3 █│ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │ ▌ pve.casa:8006                  │
+ │ pve2  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │                                  │
+ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%            █│ │                                  │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%            ▀│ │                                  │
+ │ local╭─ Mídia de web-01 (100) ──────────────────────────────────────────────────────────╮      │
+ │ nfs  │                                                                                  │      │
+ ╰──────│  Mídia · 3               ○ Sem mídia                                             │──────╯
+ ╭─   g│                         ▌◉ debian-13.iso  local · atual                          │──────╮
+ │ [M] N│                          ○ ubuntu-24.04.iso  isos                                │     █│
+ │ pve1 │                         local:iso/debian-13.iso · 668 MB                         │     █│
+ │ ▌ web│                                                                                  │co   █│
+ │ ▌ VM │   Ver o plano    Cancelar                                                        │ver  █│
+ │   cac│  Tab campo · ↑↓ opção · Enter mostra o plano · Esc cancela                       │     █│
+ │   Con│                                                                                  │     █│
+ │   pro╰──────────────────────────────────────────────────────────────────────────────────╯     █│
+ │   Contêiner 102 · CPU 5%        │ │ Discos         scsi0  local-lvm:vm-100-disk-0  32 GB      █│
+ │   modelo              ◇ modelo  │ │                scsi1  local-lvm:vm-100-disk-1  100 GB     █│
+ │   VM 110 · 4.0 GB               │ │                unused0  local-lvm:vm-100-disk-7  sem uso  █│
+ │ pve2 · 1/1                      │ │ Mídia          ide2  local:iso/debian-13.iso              ▀│
+ │   fila                ● ligado  │ │ Ordem de boot  scsi0, ide2                                 │
+ │   Contêiner 200 · CPU 5%        │ │ Redes          net0  vmbr0  BC:24:11:00:00:01              │
+ │                                 │ │ Tipo           VM 100                                      │
+ ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

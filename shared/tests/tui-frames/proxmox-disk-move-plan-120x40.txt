@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 2/3    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ pve.casa:8006                  │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
+ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ nfs             ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ nvme pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ ssd pve1        ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ tank pve2       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   g · Máquinas · 5/5 ────────────────╮ ╭─   Plano · Mover disco · web-01 (100) ─────────────────────────────────╮
+ │ [M] Nova máquina                       │ │ ! O volume antigo fica guardado como disco sem uso e continua          █│
+ │ pve1 · 2/4                             │ │   ocupando espaço em local-lvm. A VM não está desligada: a cópia é     █│
+ │ ▌ web-01                     ● ligado  │ │   feita com o disco em uso e pode demorar mais.                        █│
+ │ ▌ VM 100 · CPU 5% · 2.0 GB             │ │ Tecle b de novo para confirmar. Qualquer outra tecla cancela.          █│
+ │   cache                   ○ desligado  │ │ [b] Confirmar  [Esc] Cancelar                                          █│
+ │   Contêiner 101 · 4.0 GB               │ │ Nada foi alterado ainda.                                               █│
+ │   proxy                      ● ligado  │ │ Disco          scsi0 · 32 GB                                           █│
+ │   Contêiner 102 · CPU 5% · 2.0 GB      │ │ Armazenamento  local-lvm → ssd                                         █│
+ │   modelo                     ◇ modelo  │ │ Volume         local-lvm:vm-100-disk-0                                 █│
+ │   VM 110 · 4.0 GB                      │ │ Volume antigo  guardado como disco sem uso                             █│
+ │ pve2 · 1/1                             │ │ Alvo           web-01 (100) · casa · pve1                              █│
+ │   fila                       ● ligado  │ │ Estado         ● ligado                                                 │
+ │   Contêiner 200 · CPU 5% · 2.0 GB      │ │ Pedido         POST /nodes/pve1/qemu/100/move_disk                      │
+ │                                        │ ╰─────────────────────────────────────────────────────────────────────────╯
+ │                                        │ ╭─   p · Snapshots · 0 ──────────────────────────────────────────────────╮
+ │                                        │ │ [n] Criar snapshot                                                      │
+ │                                        │ │ ○ Nenhum snapshot ainda                                                 │
+ │                                        │ │ Crie um antes de uma mudança grande para poder voltar.                  │
+ │                                        │ │                                                                         │
+ │                                        │ │                                                                         │
+ │                                        │ │                                                                         │
+ ╰────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────────────────────╯

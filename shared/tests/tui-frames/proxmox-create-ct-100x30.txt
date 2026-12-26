@@ -12,15 +12,15 @@
  │ [M] N│  Bridge                 ◉ vmbr0   ○ br9                                          │     █│
  │ pve1 │  Endereço               ◉ DHCP   ○ Fixo                                          │     █│
  │ ▌ web│  Chave pública                                                                   │co   █│
- │ ▌ VM │  Privilegiado           ◉ Não   ○ Sim                                            │     █│
+ │ ▌ VM │  Privilegiado           ◉ Não   ○ Sim                                            │ver  █│
  │   pro│  Aninhamento            ◉ Não   ○ Sim                                            │     █│
  │   Con│  Início automático      ◉ Não   ○ Sim                                            │     █│
  │   mod│  Ligar depois de criar  ◉ Não   ○ Sim                                            │     █│
  │   VM │  Onde a máquina nova vai rodar.                                                  │     █│
  │ pve2 │                                                                                  │     █│
  │ pve3 │                                                                                  │     █│
- │      │   Ver o plano    Cancelar                                                        │     █│
- │      │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │     █│
+ │      │   Ver o plano    Cancelar                                                        │     ▀│
+ │      │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │      │
  │      │                                                                                  │      │
  │      ╰──────────────────────────────────────────────────────────────────────────────────╯      │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

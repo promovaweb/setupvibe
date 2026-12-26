@@ -3,7 +3,7 @@
   "files": {
     "lib/api.ts": "958d7a68ef33f21acff1eceec796fc2496314a8fcad50c7c7b5b72e0a8040e8c",
     "lib/operations.ts": "dffe1db6d3ab24ce8960c0307010dafedf6450eef30aa4edf0b16b3bc882fcfb",
-    "lib/types.ts": "331ed0364e13791807065ac3e32e04002d5d6e73cfa98aa336cbedef7889810e"
+    "lib/types.ts": "5807a52afd983eed632670b8ecee8e58a57c7e88d98df432505d12d02c14c138"
   },
   "routes": [
     "DELETE /settings/api-key",

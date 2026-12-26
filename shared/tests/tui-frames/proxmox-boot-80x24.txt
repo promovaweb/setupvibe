@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/2  Contêineres ━━━━━━━━ 2/3 █│ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%  █│ │ ▌ pve.casa:8006            │
+ │╭─ Ordem de boot de web-01 (100) ──────────────────────────────────────────╮│
+ ││  Dispositivos · 2/4     ▌ 1 ■ scsi0 · Disco · local-lvm:vm-100-d… ▲ ▼    ││
+ ││                           2 ■ ide2 · CD · local:iso/debian-13.iso ▲ ▼    ││
+ ││                             □ scsi1 · Disco · local-lvm:vm-100-d…        ││
+ ╰│                             □ net0 · Rede · vmbr0                        │╯
+ ╭│  A VM tenta os marcados, de cima para baixo. As setas escolhem.          │╮
+ ││                                                                          ││
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Espaço põe ou tira · + sobe · - desce · Enter plano · Esc cancela       ││
+ │╰──────────────────────────────────────────────────────────────────────────╯│
+ │   Contêiner 101         █│ │ Estado         ● ligado                       │
+ │   proxy        ● ligado  │ │ CPU            ━━━━━━ 5% de 2 núcleo(s)       │
+ │   Contêiner 102          │ │ Memória        ━━━━━━ 2.0 GB de 4.0 GB        │
+ │   modelo       ◇ modelo  │ │ Discos         scsi0  local-lvm:vm-100-disk-  │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯
