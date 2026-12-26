@@ -327,6 +327,22 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "proxmox_backup_restore",
     },
     {
+      "description": "Changes the notes or the protection of a backup; dry run by default and needs confirm: true.",
+      "name": "proxmox_backup_update",
+    },
+    {
+      "description": "Backup jobs with schedule, state, storage, guests, retention and next run; with an id, one job and the guests it covers.",
+      "name": "proxmox_backup_jobs",
+    },
+    {
+      "description": "VMs and containers that are in no backup job.",
+      "name": "proxmox_backup_uncovered",
+    },
+    {
+      "description": "Creates, changes, turns on or off or removes a backup job; dry run by default and needs confirm: true.",
+      "name": "proxmox_backup_job_action",
+    },
+    {
       "description": "Moves a VM or container to another node of the cluster; dry run by default and needs confirm: true.",
       "name": "proxmox_guest_migrate",
     },

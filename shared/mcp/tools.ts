@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | seventeen tools over `proxmox` (specs 0090 to 0092), the same on stdio and HTTP |
+ * | proxmox_* | twenty-one tools over `proxmox` (specs 0090 to 0093), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -74,6 +74,7 @@ import { lastEnvelope as finalEnvelope } from "../core/cli/envelope.ts";
 import { declaresElevation, elevationArgs, ELEVATION_NOTICE } from "../commands/elevation.ts";
 import { MAX_MCP_LOG_TAIL } from "../docker/logs.ts";
 import { GUEST_ACTIONS } from "../proxmox/actions.ts";
+import { CLEARABLE, KEEP_RULES } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES } from "../proxmox/backups.ts";
 import { CONNECTION_NAME_PATTERN } from "../proxmox/connections.ts";
 import { GUEST_STATUSES, GUEST_TYPES } from "../proxmox/resources.ts";
@@ -841,7 +842,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
-  // Specs 0090 to 0092: the seventeen Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  // Specs 0090 to 0093: the twenty-one Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
   const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
   const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
   const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
@@ -861,7 +862,10 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       ? json({ exitCode: 2, ok: false, error: `${what}: it needs confirm_name equal to ${expected}. Show the dry-run plan to the user and ask first.` }, true)
       : undefined;
   const pveRefuse = (error: string) => json({ exitCode: 2, ok: false, error }, true);
-  /** `--name value` of each field that was sent. */
+  const pveJob = z.string().regex(/^\w[\w.:-]*$/);
+  /** `--name=value` of each text that was sent: free text may start with a hyphen or be empty. */
+  const pveTexts = (values: Record<string, unknown>) => Object.entries(values).flatMap(([name, value]) => (value === undefined ? [] : [`--${name}=${String(value)}`]));
+  /** `--name value` of each field that was sent; a list goes with commas. */
   const pveOptions = (values: Record<string, unknown>) => Object.entries(values).flatMap(([name, value]) => (value === undefined ? [] : [`--${name}`, String(value)]));
 
   command({
@@ -1089,8 +1093,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     },
     args: ({ connection, action, vmid, volume, storage, mode, compress, notes, protected: keep, timeout, dry_run }) => [
       "proxmox", "backup", String(action), String(action === "create" ? vmid : volume), ...pveOptions({ connection, storage, mode, compress, timeout }),
-      // Free text may start with a hyphen, which only the --name=value form takes.
-      ...(notes === undefined ? [] : [`--notes=${String(notes)}`]),
+      ...pveTexts({ notes }),
       ...(keep === true ? ["--protected"] : []),
       ...(dry_run !== false ? ["--dry-run"] : action === "create" ? ["--yes"] : ["--confirm", String(volume)]),
     ],
@@ -1123,6 +1126,99 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     args: ({ connection, volume, vmid, storage, force, timeout, dry_run }) => [
       "proxmox", "backup", "restore", String(volume), ...pveOptions({ connection, vmid, storage, timeout }), ...(force === true ? ["--force"] : []),
       ...(dry_run !== false ? ["--dry-run"] : force === true ? ["--confirm", String(vmid)] : ["--yes"]),
+    ],
+  });
+  command({
+    name: "proxmox_backup_update", path: ["proxmox", "backup", "update"], title: "Change a Proxmox backup",
+    summary: "Changes the notes or the protection of a backup; dry run by default and needs confirm: true.",
+    description: "Runs proxmox backup update <volume> and returns the backup after the change. With protected false the backup can be deleted, also by the retention of a backup job, so it also needs confirm_name with the volume. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      volume: pveVolume,
+      notes: z.string().optional().describe("New notes of the backup; an empty text erases them."),
+      protected: z.boolean().optional().describe("true protects the backup against removal; false takes the protection off."),
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+      confirm_name: z.string().optional().describe("Only with protected false: the volume again, typed by the user."),
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      if (input.notes === undefined && input.protected === undefined) return pveRefuse("Nothing to change: send notes or protected.");
+      if (input.protected === false) {
+        const refused = pveTyped(input, String(input.volume), "A backup without protection can be deleted");
+        if (refused) return refused;
+      } else if (input.confirm_name !== undefined) return pveRefuse("confirm_name is only for protected false.");
+      return pveGuard("Changing a backup")(input);
+    },
+    args: ({ connection, volume, notes, protected: keep, dry_run }) => [
+      "proxmox", "backup", "update", String(volume), ...pveOptions({ connection }), ...pveTexts({ notes }), ...pveOptions({ protected: keep }),
+      ...(dry_run !== false ? ["--dry-run"] : keep === false ? ["--yes", "--confirm", String(volume)] : ["--yes"]),
+    ],
+  });
+  command({
+    name: "proxmox_backup_jobs", path: ["proxmox", "backup", "job", "list"], title: "Proxmox backup jobs",
+    summary: "Backup jobs with schedule, state, storage, guests, retention and next run; with an id, one job and the guests it covers.",
+    description: "Runs proxmox backup job list, or proxmox backup job show <id> with an id. Read-only.",
+    input: { connection: pveConnection, id: pveJob.optional().describe("Only this job, with the VMs and containers it covers.") },
+    annotations: { readOnlyHint: true },
+    args: ({ connection, id }) => ["proxmox", "backup", "job", ...(id === undefined ? ["list"] : ["show", String(id)]), ...pveOptions({ connection })],
+  });
+  command({
+    name: "proxmox_backup_uncovered", path: ["proxmox", "backup", "uncovered"], title: "Proxmox guests without a backup job",
+    summary: "VMs and containers that are in no backup job.",
+    description: "Runs proxmox backup uncovered. Read-only.",
+    input: { connection: pveConnection }, annotations: { readOnlyHint: true },
+    args: ({ connection }) => ["proxmox", "backup", "uncovered", ...pveOptions({ connection })],
+  });
+  /** Fields of the creation and of the update of a job; the removal takes none of them. */
+  const pveJobFields = {
+    schedule: z.string().optional().describe("When it runs, as a calendar event of Proxmox: mon..fri 02:00, sat 03:00, daily. Needed by create."),
+    storage: pveStorage.describe("Storage of the backups. Needed by create."),
+    vmid: z.array(pveVmid).min(1).optional().describe("Back up these guests. create needs one of vmid, all or pool; in update, it replaces the present choice."),
+    all: z.boolean().optional().describe("Back up every VM and container, also the ones created later."),
+    exclude: z.array(pveVmid).min(1).optional().describe("Guests left out of all."),
+    pool: z.string().regex(/^[^\s-]\S*$/).optional().describe("Back up the guests of this pool."),
+    node: pveNode.describe("Run only on this node; the guests of the others are left out."),
+    mode: z.enum(BACKUP_MODES).optional().describe("How the guests are copied (snapshot by default in create); stop keeps them off meanwhile."),
+    compress: z.enum(BACKUP_COMPRESSIONS).optional().describe("Compression (zstd by default in create); not used by a Proxmox Backup Server."),
+    ...(Object.fromEntries(KEEP_RULES.map((rule) => [`keep_${rule}`, z.number().int().min(0).max(999_999_999).optional().describe(rule === "last" ? "Keep this many of the newest backups of each guest." : `Keep the newest backup of each of this many ${{ hourly: "hours", daily: "days", weekly: "weeks", monthly: "months", yearly: "years" }[rule]}.`)]))),
+    keep_all: z.boolean().optional().describe("Keep every backup; does not go with the other keep fields. Without any of them, the retention of the storage applies."),
+    notes_template: z.string().optional().describe("Notes of each backup; Proxmox fills in {{guestname}}, {{node}} and {{vmid}}."),
+    comment: z.string().optional().describe("Text kept with the job."),
+    enabled: z.boolean().optional().describe("Whether the job runs; create makes it on by default."),
+  };
+  const pveClear = z.array(z.enum(Object.keys(CLEARABLE) as Array<keyof typeof CLEARABLE>)).min(1).optional();
+  command({
+    name: "proxmox_backup_job_action", path: ["proxmox", "backup", "job"], title: "Proxmox backup job action",
+    summary: "Creates, changes, turns on or off or removes a backup job; dry run by default and needs confirm: true.",
+    description: "Runs proxmox backup job <action> and returns the id of the job. A retention deletes the backups beyond it at each run, except the protected ones. update sends only what is different, and a keep field changes that rule and leaves the others. remove keeps the backups already made and also needs confirm_name with the id. A field the action does not use is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      action: z.enum(["create", "update", "remove"]).describe("Backup job action."),
+      id: pveJob.optional().describe("Only for update and remove, which need it: id of the job, as listed by proxmox_backup_jobs."),
+      ...pveJobFields,
+      clear: pveClear.describe("Only for update: take these options out; retention goes back to the one of the storage."),
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+      confirm_name: z.string().optional().describe("Only for remove: the id again, typed by the user."),
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const { action, id } = input;
+      const foreign = action === "create" ? ["id", "clear", "confirm_name"] : action === "update" ? ["confirm_name"] : [...Object.keys(pveJobFields), "clear"];
+      const wrong = foreign.filter((field) => input[field] !== undefined);
+      if (wrong.length) return pveRefuse(`${action} does not take ${wrong.join(", ")}.`);
+      if (action !== "create" && id === undefined) return pveRefuse(`${action} needs id.`);
+      return (action === "remove" ? pveTyped(input, String(id), "A removed backup job cannot be recovered") : undefined) ?? pveGuard("A backup job action")(input);
+    },
+    args: ({ connection, action, id, schedule, storage, vmid, all, exclude, pool, node, mode, compress, keep_all, notes_template, comment, enabled, clear, dry_run, ...rest }) => [
+      "proxmox", "backup", "job", String(action), ...(id === undefined ? [] : [String(id)]),
+      ...pveOptions({ connection }), ...pveTexts({ schedule }), ...pveOptions({ storage, vmid }), ...(all === true ? ["--all"] : []),
+      ...pveOptions({ exclude, pool, node, mode, compress, ...Object.fromEntries(KEEP_RULES.map((rule) => [`keep-${rule}`, rest[`keep_${rule}`]])) }), ...(keep_all === true ? ["--keep-all"] : []),
+      ...pveTexts({ "notes-template": notes_template, comment }),
+      ...(action === "create" ? (enabled === false ? ["--disabled"] : []) : enabled === undefined ? [] : [enabled === true ? "--enable" : "--disable"]),
+      ...pveOptions({ clear }),
+      ...(dry_run !== false ? ["--dry-run"] : action === "remove" ? ["--confirm", String(id)] : ["--yes"]),
     ],
   });
   command({

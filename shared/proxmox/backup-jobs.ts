@@ -389,7 +389,7 @@ export async function runJobCreation(transport: ProxmoxTransport, request: JobCr
 /* ------------------------------------------------------------------ Update */
 
 /** What `--clear` takes out, and the parameter of each. */
-const CLEARABLE = { retention: "prune-backups", comment: "comment", "notes-template": "notes-template", node: "node" } as const;
+export const CLEARABLE = { retention: "prune-backups", comment: "comment", "notes-template": "notes-template", node: "node" } as const;
 type Clearable = keyof typeof CLEARABLE;
 
 export interface JobUpdateRequest extends JobOptions {

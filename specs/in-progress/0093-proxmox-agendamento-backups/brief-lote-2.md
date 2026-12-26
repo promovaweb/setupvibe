@@ -1,6 +1,6 @@
 # Brief do lote 2 da spec 0093: API do serviço e MCP
 
-Você é um subagente. O orquestrador (terminal `t5rh`) revisa, valida e cuida
+Você é um subagente. O orquestrador (terminal `t5zj`) revisa, valida e cuida
 de Git, release e ClickUp. Você não faz `git add`, commit, push, tag nem
 nada no ClickUp, e não edita a spec.
 
@@ -153,5 +153,16 @@ para os próximos lotes e qualquer dúvida.
 Ao terminar ou travar, avise o orquestrador com:
 
 ```bash
-hc send t5rh 'Lote 2 da 0093 (Proxmox agendamentos de backup na API e no MCP): <resumo em uma linha>. Relatório em setupvibe/specs/in-progress/0093-proxmox-agendamento-backups/relatorio-lote-2.md'
+hc send t5zj 'Lote 2 da 0093 (Proxmox agendamentos de backup na API e no MCP): <resumo em uma linha>. Relatório em setupvibe/specs/in-progress/0093-proxmox-agendamento-backups/relatorio-lote-2.md'
 ```
+
+## Retomada em 26/12/2026
+
+Este lote foi interrompido no começo, por causa de um reinício da máquina.
+Os dois arquivos de teste RED já existem no disco, sem commit e sem revisão:
+`setupvibe/shared/tests/proxmox-jobs-api.test.ts` (287 linhas) e
+`setupvibe/shared/tests/proxmox-jobs-mcp.test.ts` (367 linhas). Leia os dois
+antes de escrever código, confira cada caso contra AC-017 a AC-022, complete
+o que faltar (pelo menos três casos por AC, com `// SPECSFY: AC-0NN`) e rode
+os dois para registrar o RED no relatório. Nenhuma rota, tool ou entrada de
+catálogo foi escrita. O orquestrador agora é o terminal `t5zj`.

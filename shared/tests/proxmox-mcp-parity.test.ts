@@ -25,12 +25,12 @@ import { openServiceDb } from "../service/db";
 import { startMcpFixture } from "./fixtures/service-mcp";
 
 const TOOLS = [
-  "proxmox_backup_action", "proxmox_backup_restore", "proxmox_backups",
+  "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups",
   "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections",
   "proxmox_guest", "proxmox_guest_action", "proxmox_guest_clone", "proxmox_guest_migrate", "proxmox_guest_remove", "proxmox_guests", "proxmox_nodes",
   "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage",
 ];
-const READS = ["proxmox_backups", "proxmox_connections", "proxmox_guest", "proxmox_guests", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage"];
+const READS = ["proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_connections", "proxmox_guest", "proxmox_guests", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const SECRET = "test-secret-0000";
@@ -76,9 +76,10 @@ async function runCli(argv: string[]): Promise<CliRun> {
     const token = rest.shift()!;
     if (!token.startsWith("--")) args.push(token);
     else {
-      const definition = command.options?.find((o) => o.name === token);
+      const [name, inline] = token.split(/=(.*)/s) as [string, string?];
+      const definition = command.options?.find((o) => o.name === name);
       if (!definition) throw new Error(`unknown option ${token}`);
-      options[token.slice(2)] = definition.argument ? rest.shift()! : true;
+      options[name.slice(2)] = definition.argument ? (inline ?? rest.shift()!) : true;
     }
   }
   try {
@@ -171,6 +172,14 @@ describe("reads and connections", () => {
     await t.proxmox_backup_action!.call({ action: "remove", volume });
     await t.proxmox_backup_restore!.call({ volume });
     await t.proxmox_guest_migrate!.call({ vmid: 100, target: "pve2" });
+    // Spec 0093: backup jobs and the change of a backup.
+    await t.proxmox_backup_jobs!.call();
+    await t.proxmox_backup_jobs!.call({ id: "backup-1" });
+    await t.proxmox_backup_uncovered!.call();
+    await t.proxmox_backup_job_action!.call({ action: "create", schedule: "daily", storage: "local", all: true });
+    await t.proxmox_backup_job_action!.call({ action: "update", id: "backup-1", enabled: false });
+    await t.proxmox_backup_job_action!.call({ action: "remove", id: "backup-1" });
+    await t.proxmox_backup_update!.call({ volume, notes: "x" });
     const leaves: string[] = [];
     const walk = (c: Command, path: string[]) => {
       if (c.run) leaves.push([...path, c.name].join(" "));

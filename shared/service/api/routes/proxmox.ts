@@ -7,13 +7,14 @@
  * guest detail answers the same data as `proxmox guest show --json`, and its
  * snapshots (spec 0091, FR-007) the same as `proxmox snapshot list --json`.
  * The backups of a connection (spec 0092, FR-006) are the ones of `proxmox
- * backup list --json`.
+ * backup list --json`, and the backup jobs (spec 0093, FR-007) the ones of
+ * `proxmox backup job list`, `job show` and `backup uncovered`.
  *
  * `POST /api/v1/proxmox/connections` is not an operation because it takes the
  * token secret in the body, and the operations are stored. It runs the same
  * validation and writes the same run log as `proxmox connection add`; the
  * secret goes only to the vault and no answer, message or log carries it. The
- * test, the removal, the power actions, the snapshot and backup actions, the
+ * test, the removal, the power actions, the snapshot, backup and job actions, the
  * clone, the migration and the guest removal go through
  * `POST /api/v1/operations` (shared/parity.ts).
  */
@@ -22,11 +23,12 @@ import { asAppError, logged, parseVmid } from "../../../commands/proxmox.ts";
 import { EDITION_CAPABILITIES, type EditionId } from "../../../core/app/edition.ts";
 import { AppError } from "../../../core/app/errors.ts";
 import { ExitCode, exitCodeName } from "../../../core/app/exit-codes.ts";
+import { getBackupJob, KEEP_RULES, listBackupJobs, listUncoveredGuests, type KeepRule } from "../../../proxmox/backup-jobs.ts";
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
 import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../../../proxmox/snapshots.ts";
-import { ProxmoxError } from "../../../proxmox/transport.ts";
+import { ProxmoxError, type ProxmoxTransport } from "../../../proxmox/transport.ts";
 import { readJson } from "../../router.ts";
 import { ApiError, apiError } from "../errors.ts";
 import type { ApiInput, ApiRoute, ApiRuntime } from "../runtime.ts";
@@ -119,6 +121,17 @@ async function readBackups(input: ApiInput): Promise<{ connection: string; backu
     throw readError(e);
   }
 }
+
+/** A read of the backup jobs: the connection of the address and what `read` brings from its server. */
+const jobRead = <T extends object>(read: (transport: ProxmoxTransport, params: ApiInput["params"]) => Promise<T>) => async (input: ApiInput): Promise<{ connection: string } & T> => {
+  waitForServer(input);
+  const connection = requireNamed(input);
+  try {
+    return { connection: connection.name, ...(await read(openTransport(connection, depsOf(input.runtime)), input.params)) };
+  } catch (e) {
+    throw readError(e);
+  }
+};
 
 function vmidFilter(raw: string): number {
   try {
@@ -232,6 +245,34 @@ const backupsSchema = z.object({
     protected: z.boolean().describe("Proxmox refuses to remove a protected backup."),
   })).describe("Newest first."),
 });
+const keepFields = Object.fromEntries(KEEP_RULES.map((rule) => [`keep${rule[0]!.toUpperCase()}${rule.slice(1)}`, count])) as Record<`keep${Capitalize<KeepRule>}`, typeof count>;
+const jobFields = {
+  id: z.string(),
+  schedule: word.describe("Calendar event of Proxmox, such as `mon..fri 02:00`."),
+  enabled: z.boolean(),
+  storage: word,
+  selection: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("all"), exclude: z.array(z.number()) }),
+    z.object({ kind: z.literal("vmid"), vmids: z.array(z.number()) }),
+    z.object({ kind: z.literal("pool"), pool: z.string() }),
+  ]).describe("Which guests the job backs up."),
+  node: word.describe("The only node it runs on; null is every node."),
+  mode: z.string(),
+  compress: word.describe("Null when the job does not say."),
+  retention: z.object({ keepAll: z.boolean(), ...keepFields }).nullable().describe("Null when the retention of the storage applies; a null rule is not set."),
+  notesTemplate: word,
+  comment: word,
+  nextRun: word.describe("ISO 8601 date; null on a job that is off, or when Proxmox does not say."),
+};
+const jobsSchema = z.object({ connection: z.string(), jobs: z.array(z.object(jobFields)).describe("By id.") });
+const jobSchema = z.object({
+  connection: z.string(),
+  job: z.object({
+    ...jobFields,
+    guests: z.array(z.object({ vmid: z.number(), name: word, type: z.enum(GUEST_TYPES).nullable(), node: word })).describe("Guests the job covers today; only the vmid is known of one that no longer exists."),
+  }),
+});
+const uncoveredSchema = z.object({ connection: z.string(), guests: z.array(z.object({ vmid: z.number(), name: word, type: z.enum(GUEST_TYPES) })).describe("By vmid.") });
 const createdSchema = z.object({ connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }) });
 
 const available = (edition: EditionId) => EDITION_CAPABILITIES[edition].includes("proxmox");
@@ -289,6 +330,37 @@ export const proxmoxRoutes: ApiRoute[] = [
     data: backupsSchema,
     errors: [400, 404, 502],
     handler: readBackups,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/backup-jobs",
+    summary: "Backup jobs of a connection, by id.",
+    tag: "proxmox",
+    available,
+    data: jobsSchema,
+    errors: [400, 404, 502],
+    handler: jobRead(async (transport) => ({ jobs: await listBackupJobs(transport) })),
+  },
+  {
+    // Before the route with `:id`: the first match answers.
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/backup-jobs/uncovered",
+    summary: "VMs and containers of a connection that are in no backup job.",
+    tag: "proxmox",
+    available,
+    data: uncoveredSchema,
+    errors: [400, 404, 502],
+    handler: jobRead(async (transport) => ({ guests: await listUncoveredGuests(transport) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/backup-jobs/:id",
+    summary: "One backup job with the VMs and containers it covers.",
+    tag: "proxmox",
+    available,
+    data: jobSchema,
+    errors: [400, 404, 502],
+    handler: jobRead(async (transport, params) => ({ job: await getBackupJob(transport, params.id ?? "") })),
   },
   {
     method: "POST",

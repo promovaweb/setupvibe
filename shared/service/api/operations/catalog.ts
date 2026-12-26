@@ -20,7 +20,7 @@
  * with `-`, and options the API controls itself (`--dry-run`, `--json`) or
  * that read files or stdin are refused unless the action always takes them.
  * A confirmed run of `TYPED_CONFIRMATION` is refused without its typed
- * `--confirm` (specs 0091 and 0092, NFR-001); the plan does not need it.
+ * `--confirm` (specs 0091 to 0093, NFR-001); the plan does not need it.
  *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
@@ -125,14 +125,19 @@ const VALUE = /^[^\r\n\0]{1,1024}$/;
 /** An OpenSSH public key line: type, base64 body and an optional comment. */
 const SSH_PUBLIC_KEY = /^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp(256|384|521)|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com) [A-Za-z0-9+/]{40,}={0,3}( [^\r\n\0]{0,200})?$/;
 
-/** Where the text of `--confirm` comes from: an argument, by its position, or an option, only when `when` is sent. */
-export type TypedConfirmation = number | { option: string; when: string };
+/**
+ * Where the text of `--confirm` comes from: an argument, by its position, or
+ * an option. With `when`, only if that option is sent and, with `is`, only if
+ * it has that value.
+ */
+export type TypedConfirmation = number | { option: string; when: string } | { argument: number; when: string; is: string };
 
 /**
  * Commands whose real run needs a typed `--confirm`: the vmid of the forced
  * stop and of the guest removal, the snapshot name of the rollback and of the
- * snapshot removal, the volume of the backup removal and, only with
- * `--force`, the vmid of the guest that a restore replaces.
+ * snapshot removal, the volume of the backup removal, the id of the job
+ * removal, the vmid of the guest that a restore replaces, only with `--force`,
+ * and the volume of the backup that loses its protection.
  */
 export const TYPED_CONFIRMATION: Readonly<Record<string, TypedConfirmation>> = Object.freeze({
   "proxmox guest stop": 0,
@@ -141,13 +146,22 @@ export const TYPED_CONFIRMATION: Readonly<Record<string, TypedConfirmation>> = O
   "proxmox snapshot remove": 1,
   "proxmox backup remove": 0,
   "proxmox backup restore": { option: "--vmid", when: "--force" },
+  "proxmox backup job remove": 0,
+  "proxmox backup update": { argument: 0, when: "--protected", is: "false" },
 });
+
+/** Options that take `true` or `false` as text: a false sent as a boolean is a value there, not an option left out. */
+const STATE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--protected"] });
+
+/** Options whose empty text means something: empty notes erase the ones of the backup. */
+const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"] });
 
 /** The text a real run must bring in `--confirm` and its name; undefined when the request needs none. */
 function typedConfirmation(entry: EditionEntry, args: string[], options: Record<string, string | true>): { name: string; expected: string | true | undefined } | undefined {
   const rule = TYPED_CONFIRMATION[entry.path.join(" ")];
   if (rule === undefined) return undefined;
   if (typeof rule === "number") return { name: entry.arguments[rule]!, expected: args[rule] };
+  if ("argument" in rule) return options[rule.when] === rule.is ? { name: entry.arguments[rule.argument]!, expected: args[rule.argument] } : undefined;
   return options[rule.when] === undefined ? undefined : { name: rule.option.slice(2), expected: options[rule.option] };
 }
 
@@ -231,19 +245,22 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   const rawOptions = request.options ?? {};
   if (typeof rawOptions !== "object" || rawOptions === null || Array.isArray(rawOptions)) throw apiError("usage", "options takes an object of option names and values.", { field: "options" });
   const options: Record<string, string | true> = {};
-  for (const [name, value] of Object.entries(rawOptions as Record<string, unknown>)) {
+  const key = path.join(" ");
+  for (const [name, sent] of Object.entries(rawOptions as Record<string, unknown>)) {
     const option = `--${name.replace(/^-+/, "")}`;
     // An option the action always takes is added by the API; sending it too changes nothing.
     if ((entry.fixed ?? []).includes(option)) continue;
     if (!/^--[a-z][a-z0-9-]{0,40}$/.test(option) || BLOCKED_OPTIONS.includes(option) || !entry.options.includes(option)) {
       throw apiError("unknown_option", "This option is not accepted for this command through the API.", { field: "options", option: /^--[a-z][a-z0-9-]{0,40}$/.test(option) ? option : "invalid" });
     }
+    const value = typeof sent === "boolean" && STATE_OPTIONS[key]?.includes(option) ? String(sent) : sent;
     if (value === false || value === undefined || value === null) continue;
     // `--ssh-key` takes a key or a file on the CLI; through the API only the key text, never a path on the server.
     if (option === "--ssh-key" && !(typeof value === "string" && SSH_PUBLIC_KEY.test(value))) {
       throw apiError("invalid_argument", "Send the SSH public key itself, not a file path.", { field: "options", option });
     }
     if (value === true) options[option] = true;
+    else if (value === "" && EMPTY_OPTIONS[key]?.includes(option)) options[option] = "";
     else if ((typeof value === "string" || typeof value === "number") && VALUE.test(String(value))) options[option] = String(value);
     else throw apiError("invalid_argument", "Option values are true, false, text or a number.", { field: "options", option });
   }
@@ -252,10 +269,10 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   const typed = typedConfirmation(entry, args, sorted);
   // A flag without a value (`true`) is never the typed text.
   if (request.confirm === true && typed && (typeof typed.expected !== "string" || sorted["--confirm"] !== typed.expected)) {
-    throw apiError("invalid_argument", `This command deletes data or cuts the power: send the option confirm equal to its ${typed.name}, in the plan and in the run.`, { field: "options", option: "--confirm" });
+    throw apiError("invalid_argument", `This command deletes data, cuts the power or takes a protection off: send the option confirm equal to its ${typed.name}, in the plan and in the run.`, { field: "options", option: "--confirm" });
   }
-  // A value that starts with - (a description, for example) only reaches the command as --name=value.
-  const optionArgs = Object.entries(sorted).flatMap(([name, value]) => (value === true ? [name] : value.startsWith("-") ? [`${name}=${value}`] : [name, value]));
+  // A value that is empty or starts with - (a description, for example) only reaches the command as --name=value.
+  const optionArgs = Object.entries(sorted).flatMap(([name, value]) => (value === true ? [name] : value === "" || value.startsWith("-") ? [`${name}=${value}`] : [name, value]));
   if (!webCommandAllowed(edition, [...path, ...args, ...optionArgs, ...(entry.fixed ?? [])])) {
     throw apiError("command_not_allowed", "This command is not one the web may run: it is outside the parity table of this edition.", { field: "command" });
   }
