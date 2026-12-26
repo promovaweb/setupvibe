@@ -447,6 +447,31 @@ describe("proxmox image remove", () => {
   test("AC-009 the same volume on two nodes is refused, because it does not tell which file", async () => {
     pve.storages.push({ ...pve.storages[0]!, node: "pve2" });
     pve.images["pve2/local"] = [{ volid: ISO, content: "iso", size: 1 }];
-    await refused(remove(ISO, "--confirm", ISO), /more than one node.*pve1, pve2/);
+    await refused(remove(ISO, "--confirm", ISO), /more than one node.*pve1, pve2.*--node/);
+  });
+
+  // SPECSFY: AC-009
+  test("AC-009 --node chooses the file when two nodes have the same volume", async () => {
+    pve.storages.push({ ...pve.storages[0]!, node: "pve2" });
+    pve.images["pve2/local"] = [{ volid: ISO, content: "iso", size: 1 }];
+    pve.configs[100]!.ide2 = `${ISO},media=cdrom`;
+    expect((await remove(ISO, "--node", "pve2", "--dry-run")).data.plan).toMatchObject({ node: "pve2", sizeBytes: 1, usedBy: [] });
+    expect((await remove(ISO, "--node", "pve1", "--dry-run")).data.plan).toMatchObject({ node: "pve1", usedBy: [100] });
+    expect(pve.writes()).toEqual([]);
+    expect((await remove(ISO, "--node", "pve2", "--confirm", ISO)).data).toMatchObject({ removed: true, volume: ISO });
+    expect(pve.writes()).toEqual(["DELETE /nodes/pve2/storage/local/content/local:iso/debian.iso"]);
+  });
+
+  // SPECSFY: AC-009
+  test("AC-009 --node with a node that does not exist, or without the image, is refused", async () => {
+    pve.storages.push({ ...pve.storages[0]!, node: "pve2" });
+    await refused(remove(ISO, "--node", "pve9", "--confirm", ISO), /No node "pve9".*pve1, pve2/, ExitCode.NOT_FOUND);
+    await refused(remove(ISO, "--node", "pve2", "--confirm", ISO), /no image "local:iso\/debian\.iso".*on node pve2/, ExitCode.NOT_FOUND);
+  });
+
+  // SPECSFY: AC-009
+  test("AC-009 --node takes any node of a shared storage", async () => {
+    pve.images["pve2/nas"] = pve.images["pve1/nas"]!;
+    expect((await remove("nas:iso/win11.iso", "--node", "pve2", "--dry-run")).data.plan).toMatchObject({ node: "pve2", volume: "nas:iso/win11.iso" });
   });
 });

@@ -227,3 +227,27 @@ Ao terminar ou travar, avise o orquestrador com:
 ```bash
 hc send t5zj 'Lote 3 da 0095 (Proxmox imagens, discos e placas na web): <resumo em uma linha>. Relatório em setupvibe/specs/in-progress/0095-proxmox-imagens-discos-placas/relatorio-lote-3.md'
 ```
+
+## Avisos dos lotes 1 e 2
+
+- `/image-catalog` devolve `{ node, total, templates }`; cada template tem
+  `template`, `package`, `version`, `section`, `os`, `headline` e `volume`
+  (o volume quando já está baixado, senão `null`). `total` separa o
+  catálogo vazio do filtro sem resultado.
+- O detalhe do guest ganhou, em cada placa, `firewall` e `gateway` (`vlan`
+  já existia), e `unusedDisks` (`id` e `volume`). Os tipos de
+  `web/src/lib/types.ts` ainda não têm esses campos nem o catálogo. Mostre
+  os discos sem uso na lista de discos, com a ação Apagar (que pede o ID
+  digitado, porque disco sem uso só pode ser apagado).
+- Na API de operações, executar `image remove` sem `--confirm` igual ao
+  volume, ou `guest disk remove` com `--destroy` (ou num `unusedN`) sem
+  `--confirm` igual ao ID, é recusado com 400 `invalid_argument`.
+- `image remove` aceita `--node`: envie o nó da linha da imagem.
+- `nic add` aceita `--firewall` sozinho; `nic set` pede `true` ou `false`.
+  `--vlan none` tira a VLAN em `nic set`. `nic set --ip dhcp` tira o
+  gateway.
+- `--ssd` com `--bus virtio` é recusado: esconda o toggle SSD nesse
+  barramento.
+- `disk add` em contêiner não aceita `--bus`, `--ssd` nem `--discard`; em VM
+  não aceita `--path`.
+- Conexão que não existe responde 404 `connection_not_found`.

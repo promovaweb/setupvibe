@@ -393,7 +393,7 @@ const AC = [
 
     Examples:
       | conexao | consulta     | status | codigo    |
-      | nada    |              | 404    | not_found |
+      | nada    |              | 404    | connection_not_found |
       | casa    | ?node=pve9   | 404    | not_found |
 
   Scenario: opção que o catálogo de operações não conhece
@@ -426,8 +426,8 @@ const AC = [
     Then o disco é criado e o resultado traz o disco e o andamento
 
   Scenario: confirmação digitada
-    When o cliente chama "proxmox_image_manage" com action "remove" e dry_run falso, sem confirm
-    Then a tool devolve o erro pedindo confirm com o volume
+    When o cliente chama "proxmox_image_manage" com action "remove", dry_run falso e confirm verdadeiro, sem confirm_name
+    Then a tool devolve o erro pedindo confirm_name com o volume
 
   Scenario: prazo
     Then "proxmox_image_manage" aceita "timeout" em segundos no download`],
@@ -558,7 +558,7 @@ const acs = AC.map(([title, covers, file, body], i) => {
 const FR = {
   "FR-001": "`proxmox image download` deve baixar uma ISO ou um template para um armazenamento com `--node`, `--storage` e `--url <http(s)>` (com `--filename`, `--kind iso|template`, `--checksum` e `--checksum-algorithm`) ou com `--template <nome do catálogo>`. Mostra o plano, pede confirmação (`--yes` dispensa), espera a tarefa do Proxmox (`--timeout`, 1800 s) e devolve o volume.",
   "FR-002": "`proxmox image catalog` deve listar os templates de contêiner do catálogo do Proxmox, com nome do arquivo, pacote, versão, seção, sistema, descrição e o volume quando o template já está num armazenamento, e aceitar `--node`, `--section`, `--search`, `--connection` e `--json`.",
-  "FR-003": "`proxmox image remove <volume>` deve apagar uma ISO ou um template, com plano e confirmação digitada (`--confirm <volume>`, que `--yes` não substitui), recusando volume que não é imagem.",
+  "FR-003": "`proxmox image remove <volume>` deve apagar uma ISO ou um template, com plano e confirmação digitada (`--confirm <volume>`, que `--yes` não substitui), recusando volume que não é imagem; `--node` escolhe o nó quando a mesma imagem existe em mais de um.",
   "FR-004": "`proxmox guest disk add <vmid>` deve acrescentar um disco com `--storage` e `--size <GiB>`: em VM, na primeira posição livre do barramento (`--bus scsi|virtio|sata`, padrão `scsi`), com `--ssd` e `--discard`; em contêiner, como ponto de montagem em `--path`, com `--no-backup`.",
   "FR-005": "`proxmox guest disk remove <vmid> --disk <disco>` deve destacar o disco, deixando o volume como disco sem uso; com `--destroy` apaga o volume e exige `--confirm <vmid>`. Recusa o disco de boot, o `rootfs` e o leitor de CD.",
   "FR-006": "`proxmox guest nic add|set|remove <vmid>` deve acrescentar, alterar e remover placas de rede, com `--bridge`, `--vlan <1-4094|none>`, `--firewall true|false`, `--model` (VM) e `--ip`, `--gateway` (contêiner). A alteração preserva o MAC e as opções que não foram citadas.",

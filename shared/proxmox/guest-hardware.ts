@@ -15,7 +15,7 @@ import { withConnectionLock, type GuestActionOptions } from "./actions.ts";
 import { requireStorage, sendInstant, type FieldChange, type InstantRequest } from "./backups.ts";
 import { sendFollowed, type FollowedTask } from "./images.ts";
 import { checkAddress, checkBridge, CREATE_TIMEOUT_MS, wholeNumber } from "./provision.ts";
-import { configSchema, currentStatus, disksOf, findGuest, guestPath, listStorage, networksOf, NIC_MODEL, read, requireReachable, type GuestDisk, type GuestNetwork, type GuestStatus, type GuestType, type ProxmoxGuest } from "./resources.ts";
+import { configSchema, currentStatus, disksOf, findGuest, guestPath, listStorage, networksOf, NIC_MODEL, read, requireReachable, unusedDisksOf, type GuestDisk, type GuestNetwork, type GuestStatus, type GuestType, type ProxmoxGuest } from "./resources.ts";
 import { ProxmoxError, type ProxmoxTransport } from "./transport.ts";
 
 type GuestConfig = Record<string, unknown>;
@@ -192,11 +192,6 @@ export interface DiskRemoveResult extends FollowedTask {
 }
 
 const UNUSED = /^unused\d+$/;
-/** An unused disk only has its volume. */
-const unusedOf = (config: GuestConfig) => Object.entries(config)
-  .filter((e): e is [string, string] => UNUSED.test(e[0]) && typeof e[1] === "string")
-  .map(([id, value]) => ({ id, volume: value.split(",")[0]! }))
-  .sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
 
 /** Disk a VM starts from; null when it starts from something else. */
 function bootDisk(config: GuestConfig): string | null {
@@ -212,7 +207,7 @@ export async function planDiskRemove(transport: ProxmoxTransport, request: DiskR
   const { connection, vmid } = request;
   const { guest, config } = await readGuest(transport, connection, vmid);
   const disks = disksOf(config, guest.type);
-  const unused = unusedOf(config);
+  const unused = unusedDisksOf(config);
   const existing = [...disks.filter((d) => !d.cdrom), ...unused].map((d) => d.id).join(", ") || "none";
   const id = request.disk?.trim();
   if (!id) throw error.usage(`Give the disk of ${label(guest)} with --disk. Existing: ${existing}.`, { option: "--disk" });
@@ -248,7 +243,7 @@ export async function runDiskRemove(transport: ProxmoxTransport, request: DiskRe
     if (UNUSED.test(disk)) return { plan, changed: true, ...first, destroyed: true, unused: null, tasks: [first] };
 
     // Proxmox chooses the number of the unused disk; the volume tells which one it is.
-    const kept = async () => unusedOf(await readConfig(transport, plan)).find((d) => d.volume === volume)?.id ?? null;
+    const kept = async () => unusedDisksOf(await readConfig(transport, plan)).find((d) => d.volume === volume)?.id ?? null;
     if (!plan.destroy) return { plan, changed: true, ...first, destroyed: false, unused: await kept().catch(() => null), tasks: [first] };
 
     let unused: string | null;

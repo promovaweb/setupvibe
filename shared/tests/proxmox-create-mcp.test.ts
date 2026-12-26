@@ -31,6 +31,8 @@ import { startMcpFixture } from "./fixtures/service-mcp";
 const TOOLS = ["proxmox_bridges", "proxmox_guest_config", "proxmox_guest_create", "proxmox_images"];
 /** Proxmox tools up to spec 0093. */
 const BEFORE = 21;
+/** Tools of spec 0095, counted in proxmox-hardware-mcp.test.ts. */
+const AFTER = ["proxmox_guest_disk", "proxmox_guest_nic", "proxmox_image_catalog", "proxmox_image_manage"];
 const READS: Record<string, string> = {
   "image list": "GET /api/v1/proxmox/:connection/images",
   bridges: "GET /api/v1/proxmox/:connection/bridges",
@@ -338,7 +340,7 @@ describe("parity of the new commands", () => {
   // SPECSFY: AC-024
   test("AC-024 the Proxmox tools are four more than in spec 0093", () => {
     for (const edition of WITH) {
-      const names = buildServer({ defaultEdition: edition }).catalog.tools.map((t) => t.name).filter((n) => n.startsWith("proxmox_"));
+      const names = buildServer({ defaultEdition: edition }).catalog.tools.map((t) => t.name).filter((n) => n.startsWith("proxmox_") && !AFTER.includes(n));
       expect(names, edition).toHaveLength(BEFORE + TOOLS.length);
     }
   });

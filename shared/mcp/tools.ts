@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | twenty-five tools over `proxmox` (specs 0090 to 0094), the same on stdio and HTTP |
+ * | proxmox_* | twenty-nine tools over `proxmox` (specs 0090 to 0095), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -77,6 +77,8 @@ import { GUEST_ACTIONS } from "../proxmox/actions.ts";
 import { CLEARABLE, KEEP_RULES } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES } from "../proxmox/backups.ts";
 import { CONNECTION_NAME_PATTERN } from "../proxmox/connections.ts";
+import { DISK_BUSES, NIC_MODELS } from "../proxmox/guest-hardware.ts";
+import { CHECKSUM_ALGORITHMS } from "../proxmox/images.ts";
 import { GUEST_NAME_PATTERN } from "../proxmox/lifecycle.ts";
 import { IMAGE_KINDS, OS_TYPES, VM_FIRMWARES } from "../proxmox/provision.ts";
 import { GUEST_STATUSES, GUEST_TYPES } from "../proxmox/resources.ts";
@@ -844,7 +846,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
-  // Specs 0090 to 0094: the twenty-five Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  // Specs 0090 to 0095: the twenty-nine Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
   const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
   const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
   const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
@@ -1357,6 +1359,145 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     },
     args: ({ connection, action, vmid, cores, memory, swap, name, description, onboot, disk, size, timeout, dry_run }) => [
       "proxmox", "guest", String(action), String(vmid), ...pveOptions({ connection, cores, memory, swap, name, onboot, disk }), ...pveTexts({ description, size }), ...pveOptions({ timeout }),
+      dry_run !== false ? "--dry-run" : "--yes",
+    ],
+  });
+  command({
+    name: "proxmox_image_catalog", path: ["proxmox", "image", "catalog"], title: "Proxmox template catalog",
+    summary: "Container templates that Proxmox offers to download, with version, section, system and the volume of the ones already there.",
+    description: "Runs proxmox image catalog. The template is what proxmox_image_manage takes to download. A total of zero means that the node never loaded the catalog: it does with pveam update. Read-only.",
+    input: {
+      connection: pveConnection,
+      node: pveNode.describe("Node to read the catalog from; the first one online by default."),
+      section: z.string().optional().describe("Only this section, such as system or turnkeylinux."),
+      search: z.string().optional().describe("Only the templates with this text in the name or headline."),
+    },
+    annotations: { readOnlyHint: true },
+    args: ({ connection, node, section, search }) => ["proxmox", "image", "catalog", ...pveOptions({ connection, node }), ...pveTexts({ section, search })],
+  });
+  /** Refuses what the action does not take, also when false, and then what is missing. */
+  const pveFields = (input: Record<string, unknown>, foreign: readonly string[], needed: readonly string[]) => {
+    const wrong = foreign.filter((field) => input[field] !== undefined);
+    if (wrong.length) return pveRefuse(`${String(input.action)} does not take ${wrong.join(", ")}.`);
+    const missing = needed.filter((field) => input[field] === undefined);
+    return missing.length ? pveRefuse(`${String(input.action)} needs ${missing.join(" and ")}.`) : undefined;
+  };
+  const pveDownloadFields = {
+    storage: pveStorage.describe("Only for download, which needs it: storage of the image, one that takes ISOs or container templates."),
+    url: z.string().optional().describe("Only for download: address of the file, http:// or https://, without a user or a password. Send url or template."),
+    template: z.string().optional().describe("Only for download: container template, as listed by proxmox_image_catalog, instead of url."),
+    filename: z.string().optional().describe("Only for download by url: name of the file on the storage; the last part of the address by default."),
+    kind: z.enum(IMAGE_KINDS).optional().describe("Only for download by url: kind of image; it has to match the extension."),
+    checksum: z.string().optional().describe("Only for download by url: checksum that the file must have; goes with checksum_algorithm."),
+    checksum_algorithm: z.enum(CHECKSUM_ALGORITHMS).optional().describe("Only for download by url: algorithm of the checksum."),
+    timeout: pveTimeout(1800).describe("Only for download: seconds to wait for the Proxmox task (1800 by default)."),
+  };
+  command({
+    name: "proxmox_image_manage", path: ["proxmox", "image"], title: "Download or delete a Proxmox image",
+    summary: "Has a node download an ISO or a container template, by address or from the catalog, or deletes one; dry run by default and needs confirm: true.",
+    description: "Runs proxmox image download or proxmox image remove <volume>, follows the Proxmox task and returns its UPID and the volume. In download, the node takes the file straight from the address, which may take many minutes. remove cannot be undone, its plan lists the VMs that have the ISO in the CD drive, and it also needs confirm_name with the volume. A field of the other action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      action: z.enum(["download", "remove"]).describe("download brings an image; remove deletes one."),
+      node: pveNode.describe("Node that downloads the file, which download needs, or node of the image to remove, needed when more than one node has the same volume."),
+      ...pveDownloadFields,
+      volume: pveVolume.optional().describe("Only for remove, which needs it: volume of the image, as listed by proxmox_images."),
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+      confirm_name: z.string().optional().describe("Only for remove: the volume again, typed by the user."),
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const download = input.action === "download";
+      const refused = download ? pveFields(input, ["volume", "confirm_name"], ["node", "storage"]) : pveFields(input, Object.keys(pveDownloadFields), ["volume"]);
+      if (refused) return refused;
+      if (download && (input.url === undefined) === (input.template === undefined)) return pveRefuse("download needs url or template, only one of them.");
+      return (download ? undefined : pveTyped(input, String(input.volume), "A removed image cannot be recovered")) ?? pveGuard("Changing the images")(input);
+    },
+    args: ({ connection, action, node, storage, url, template, filename, kind, checksum, checksum_algorithm, timeout, volume, dry_run }) => [
+      "proxmox", "image", String(action), ...(action === "remove" ? [String(volume)] : []),
+      ...pveOptions({ connection, node, storage, kind, "checksum-algorithm": checksum_algorithm, timeout }), ...pveTexts({ url, template, filename, checksum }),
+      ...(dry_run !== false ? ["--dry-run"] : action === "remove" ? ["--confirm", String(volume)] : ["--yes"]),
+    ],
+  });
+  const pveDiskAddFields = {
+    storage: pveStorage.describe("Only for add, which needs it: storage of the disk, as listed by proxmox_storage: images in its content for a VM, rootdir for a container."),
+    size: z.number().int().min(1).max(999_999_999).optional().describe("Only for add, which needs it: size of the disk in GiB."),
+    bus: z.enum(DISK_BUSES).optional().describe("Only for add, and only in a VM: bus of the disk (scsi by default)."),
+    ssd: z.boolean().optional().describe("Only for add, and only in a VM, on scsi or sata: tell the system that it is a solid state disk."),
+    discard: z.boolean().optional().describe("Only for add, and only in a VM: give the space that the system frees back to the storage."),
+    path: z.string().optional().describe("Only for add, and only in a container, which needs it: where the disk is mounted, such as /data."),
+    no_backup: z.boolean().optional().describe("Only for add, and only in a container: leave the disk out of the backups."),
+    timeout: pveTimeout(600).describe("Only for add: seconds to wait for the Proxmox task (600 by default)."),
+  };
+  const pveDiskRemoveFields = {
+    disk: z.string().regex(/^[a-z]+\d*$/).optional().describe("Only for remove, which needs it: disk, as listed by proxmox_guest: scsi1, mp0, unused0."),
+    destroy: z.boolean().optional().describe("Only for remove: also delete the volume, which cannot be undone."),
+    confirm_name: z.string().optional().describe("Only for a remove that deletes the volume, with destroy or of an unused disk: the vmid again, typed by the user."),
+  };
+  command({
+    name: "proxmox_guest_disk", path: ["proxmox", "guest", "disk"], title: "Add or remove a Proxmox disk",
+    summary: "Adds a disk to a VM or a mount point to a container, or removes one; dry run by default and needs confirm: true.",
+    description: "Runs proxmox guest disk add <vmid> or proxmox guest disk remove <vmid>, follows the Proxmox task and returns its UPID and the disk. In a VM, the partition and the file system inside the new disk are made apart. remove detaches the disk and keeps its volume as an unused disk, such as unused0; with destroy, or on an unused disk, the volume is deleted, which cannot be undone, so it also needs confirm_name with the vmid. A field of the other action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      action: z.enum(["add", "remove"]).describe("add makes a disk; remove detaches or deletes one."),
+      vmid: pveVmid,
+      ...pveDiskAddFields,
+      ...pveDiskRemoveFields,
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const add = input.action === "add";
+      const refused = add ? pveFields(input, Object.keys(pveDiskRemoveFields), ["storage", "size"]) : pveFields(input, Object.keys(pveDiskAddFields), ["disk"]);
+      if (refused) return refused;
+      if (!add && (input.destroy === true || String(input.disk).startsWith("unused"))) {
+        const untyped = pveTyped(input, String(input.vmid), "The volume of the disk is deleted and cannot be recovered");
+        if (untyped) return untyped;
+      } else if (input.confirm_name !== undefined) return pveRefuse("confirm_name is only for a remove that deletes the volume.");
+      return pveGuard("Changing the disks")(input);
+    },
+    args: ({ connection, action, vmid, storage, size, bus, ssd, discard, path, no_backup, timeout, disk, destroy, dry_run }) => [
+      "proxmox", "guest", "disk", String(action), String(vmid), ...pveOptions({ connection, storage, size, bus, timeout, disk }), ...pveTexts({ path }),
+      ...Object.entries({ ssd, discard, "no-backup": no_backup, destroy }).flatMap(([flag, on]) => (on === true ? [`--${flag}`] : [])),
+      ...(dry_run !== false ? ["--dry-run"] : destroy === true || String(disk).startsWith("unused") ? ["--confirm", String(vmid)] : ["--yes"]),
+    ],
+  });
+  /** Fields that add and set take; remove refuses them. */
+  const pveNicFields = {
+    bridge: z.string().regex(/^[A-Za-z][\w.-]*$/).optional().describe("Network bridge of the node, as listed by proxmox_bridges; add needs it."),
+    vlan: z.union([z.number().int().min(1).max(4094), z.literal("none")]).optional().describe("VLAN tag, 1 to 4094; in set, none takes it out."),
+    firewall: z.boolean().optional().describe("Whether the card uses the firewall of Proxmox."),
+    model: z.enum(NIC_MODELS).optional().describe("Only in a VM: model of the card (virtio on a new one)."),
+    ip: z.string().optional().describe("Only in a container: dhcp (as on a new card) or a fixed IPv4 with its mask, such as 192.168.1.50/24."),
+    gateway: z.string().optional().describe("Only in a container: IPv4 of the gateway, only with a fixed address."),
+  };
+  command({
+    name: "proxmox_guest_nic", path: ["proxmox", "guest", "nic"], title: "Change the Proxmox network cards",
+    summary: "Adds, changes or removes a network card of a VM or container; dry run by default and needs confirm: true.",
+    description: "Runs proxmox guest nic <action> <vmid> and returns the card. set sends only what is different and keeps the MAC address; in a container, ip dhcp also takes the gateway out. Changing or removing the card of a running guest may cut the access to it. A field the action does not use is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      action: z.enum(["add", "set", "remove"]).describe("add makes a card; set changes one; remove takes one out."),
+      vmid: pveVmid,
+      nic: z.string().regex(/^net\d+$/).optional().describe("Only for set and remove, which need it: network card, as listed by proxmox_guest: net0."),
+      ...pveNicFields,
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const { action } = input;
+      const refused = action === "add" ? pveFields(input, ["nic"], ["bridge"]) : pveFields(input, action === "remove" ? Object.keys(pveNicFields) : [], ["nic"]);
+      if (refused) return refused;
+      if (action === "add" && input.vlan === "none") return pveRefuse("add takes a vlan from 1 to 4094; leave it out for none.");
+      if (action === "set" && Object.keys(pveNicFields).every((field) => input[field] === undefined)) return pveRefuse(`Nothing to change: send ${Object.keys(pveNicFields).join(", ")}.`);
+      return pveGuard("Changing the network cards")(input);
+    },
+    args: ({ connection, action, vmid, nic, bridge, vlan, firewall, model, ip, gateway, dry_run }) => [
+      "proxmox", "guest", "nic", String(action), String(vmid), ...pveOptions({ connection, nic, bridge, vlan, firewall, model }), ...pveTexts({ ip, gateway }),
       dry_run !== false ? "--dry-run" : "--yes",
     ],
   });

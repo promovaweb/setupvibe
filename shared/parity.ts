@@ -226,7 +226,7 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   },
   {
     tui: "proxmox", kind: "module", web: "/proxmox", editions: ALL,
-    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, disks and networks", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "backup jobs with schedule, state, storage, guests, retention and next run", "guests in no backup job", "storage with type, content, use and state", "ISOs and container templates with volume, storage, node and size", "bridges with node, state, address and comment"],
+    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, disks, unused disks and networks", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "backup jobs with schedule, state, storage, guests, retention and next run", "guests in no backup job", "storage with type, content, use and state", "ISOs and container templates with volume, storage, node and size", "catalog of container templates with version, section, system and volume", "bridges with node, state, address and comment"],
     actions: [
       read("proxmox connection list", "c", "GET /api/v1/proxmox"),
       read("proxmox nodes", "u", "GET /api/v1/proxmox"),
@@ -243,6 +243,8 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       // Spec 0094: the forms of the creation read them, so they share its key in the TUI.
       read("proxmox image list", "M", "GET /api/v1/proxmox/:connection/images"),
       read("proxmox bridges", "M", "GET /api/v1/proxmox/:connection/bridges"),
+      // Spec 0095: the keys of the catalog, images, disks and network cards come with the panels of the TUI.
+      read("proxmox image catalog", undefined, "GET /api/v1/proxmox/:connection/image-catalog"),
       // Not an operation: the operations are stored and this one carries the token secret.
       { label: "add connection", key: "a", command: ["proxmox", "connection", "add"], route: "POST /api/v1/proxmox/connections", changes: true },
       op("test connection", "t", ["proxmox", "connection", "test"], { changes: false }),
@@ -274,6 +276,14 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("create container", "M", ["proxmox", "ct", "create"], { required: ["--yes"] }),
       op("update guest", "i", ["proxmox", "guest", "set"], { required: ["--yes"] }),
       op("resize disk", "r", ["proxmox", "guest", "resize"], { required: ["--yes"] }),
+      op("download image", undefined, ["proxmox", "image", "download"], { required: ["--yes"] }),
+      op("remove image", undefined, ["proxmox", "image", "remove"]),
+      op("add disk", undefined, ["proxmox", "guest", "disk", "add"], { required: ["--yes"] }),
+      // With `--destroy`, or on an unused disk, the command asks for `--confirm` and `--yes` does not replace it.
+      op("remove disk", undefined, ["proxmox", "guest", "disk", "remove"], { required: ["--yes"] }),
+      op("add network card", undefined, ["proxmox", "guest", "nic", "add"], { required: ["--yes"] }),
+      op("update network card", undefined, ["proxmox", "guest", "nic", "set"], { required: ["--yes"] }),
+      op("remove network card", undefined, ["proxmox", "guest", "nic", "remove"], { required: ["--yes"] }),
     ],
   },
   {

@@ -362,6 +362,22 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Changes cores, memory, swap, name, description or start on boot of a VM or container, or makes a disk larger; dry run by default and needs confirm: true.",
       "name": "proxmox_guest_config",
     },
+    {
+      "description": "Container templates that Proxmox offers to download, with version, section, system and the volume of the ones already there.",
+      "name": "proxmox_image_catalog",
+    },
+    {
+      "description": "Has a node download an ISO or a container template, by address or from the catalog, or deletes one; dry run by default and needs confirm: true.",
+      "name": "proxmox_image_manage",
+    },
+    {
+      "description": "Adds a disk to a VM or a mount point to a container, or removes one; dry run by default and needs confirm: true.",
+      "name": "proxmox_guest_disk",
+    },
+    {
+      "description": "Adds, changes or removes a network card of a VM or container; dry run by default and needs confirm: true.",
+      "name": "proxmox_guest_nic",
+    },
   ],
 }
 `;

@@ -65,8 +65,19 @@ export interface GuestNetwork {
   mac: string | null;
   bridge: string | null;
   vlan: number | null;
+  /** Whether the card uses the firewall of Proxmox. */
+  firewall: boolean;
   ip: string | null;
+  /** IPv4 gateway of a container; null on a VM. */
+  gateway: string | null;
   ip6: string | null;
+}
+
+/** Volume that belongs to the guest and is attached to nothing. */
+export interface UnusedDisk {
+  /** Position, such as `unused0`. */
+  id: string;
+  volume: string;
 }
 
 export interface ProxmoxGuestDetail extends ProxmoxGuest {
@@ -74,6 +85,7 @@ export interface ProxmoxGuestDetail extends ProxmoxGuest {
   onBoot: boolean;
   description: string | null;
   disks: GuestDisk[];
+  unusedDisks: UnusedDisk[];
   networks: GuestNetwork[];
 }
 
@@ -172,6 +184,10 @@ export function disksOf(config: Record<string, unknown>, type: GuestType): Guest
   });
 }
 
+export function unusedDisksOf(config: Record<string, unknown>): UnusedDisk[] {
+  return configEntries(config, /^unused\d+$/).map(([id, value]) => ({ id, volume: value.split(",")[0]! }));
+}
+
 export function networksOf(config: Record<string, unknown>): GuestNetwork[] {
   return configEntries(config, /^net\d+$/).map(([id, value]) => {
     const { pairs } = properties(value);
@@ -183,7 +199,9 @@ export function networksOf(config: Record<string, unknown>): GuestNetwork[] {
       mac: (model ? pairs[model] : (pairs.macaddr ?? pairs.hwaddr)) ?? null,
       bridge: pairs.bridge ?? null,
       vlan: pairs.tag ? Number(pairs.tag) : null,
+      firewall: pairs.firewall === "1",
       ip: pairs.ip ?? null,
+      gateway: pairs.gw ?? null,
       ip6: pairs.ip6 ?? null,
     };
   });
@@ -281,6 +299,7 @@ export async function getGuest(transport: ProxmoxTransport, connection: string, 
     onBoot: flag.safeParse(config.onboot).data ?? false,
     description: word("description"),
     disks: disksOf(config, guest.type),
+    unusedDisks: unusedDisksOf(config),
     networks: networksOf(config),
   };
 }

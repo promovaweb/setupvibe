@@ -10,14 +10,16 @@
  * backup list --json`, and the backup jobs (spec 0093, FR-007) the ones of
  * `proxmox backup job list`, `job show` and `backup uncovered`. The images and
  * the bridges (spec 0094, FR-007) are the ones of `proxmox image list` and
- * `proxmox bridges`.
+ * `proxmox bridges`, and the catalog of container templates (spec 0095, FR-007)
+ * the one of `proxmox image catalog`.
  *
  * `POST /api/v1/proxmox/connections` is not an operation because it takes the
  * token secret in the body, and the operations are stored. It runs the same
  * validation and writes the same run log as `proxmox connection add`; the
  * secret goes only to the vault and no answer, message or log carries it. The
  * test, the removal, the power actions, the snapshot, backup and job actions, the
- * creation, the resources, the clone, the migration and the guest removal go through
+ * creation, the resources, the disks, the network cards, the download and removal
+ * of images, the clone, the migration and the guest removal go through
  * `POST /api/v1/operations` (shared/parity.ts).
  */
 import { z } from "zod";
@@ -30,6 +32,7 @@ import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
 import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
 import { IMAGE_KINDS, listBridges, listImages } from "../../../proxmox/provision.ts";
+import { listCatalog } from "../../../proxmox/images.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../../../proxmox/snapshots.ts";
 import { ProxmoxError, type ProxmoxTransport } from "../../../proxmox/transport.ts";
 import { readJson } from "../../router.ts";
@@ -141,6 +144,11 @@ const imagesQuery = z.object({
   storage: z.string().optional().describe("Only this storage."),
   node: z.string().optional().describe("Only what this node can use."),
 });
+const catalogQuery = z.object({
+  node: z.string().optional().describe("Node to read the catalog from; the first one online by default."),
+  section: z.string().optional().describe("Only this section, such as system or turnkeylinux."),
+  search: z.string().optional().describe("Only the templates with this text in the name or headline."),
+});
 const bridgesQuery = z.object({ node: z.string().optional().describe("Only this node.") });
 
 function vmidFilter(raw: string): number {
@@ -226,7 +234,8 @@ const detailSchema = z.object({
     onBoot: z.boolean(),
     description: word,
     disks: z.array(z.object({ id: z.string(), source: z.string(), storage: word, sizeBytes: count, cdrom: z.boolean(), mountPoint: word })),
-    networks: z.array(z.object({ id: z.string(), name: word, model: word, mac: word, bridge: word, vlan: count, ip: word, ip6: word })),
+    unusedDisks: z.array(z.object({ id: z.string(), volume: z.string() })).describe("Detached disks whose volume is kept, such as unused0."),
+    networks: z.array(z.object({ id: z.string(), name: word, model: word, mac: word, bridge: word, vlan: count, firewall: z.boolean(), ip: word, gateway: word, ip6: word })),
   }),
 });
 const snapshotsSchema = z.object({
@@ -293,6 +302,20 @@ const imagesSchema = z.object({
     node: z.string().describe("Node it was read from; a shared storage is read from one node only."),
     sizeBytes: count,
   })).describe("By kind and name."),
+});
+const catalogSchema = z.object({
+  connection: z.string(),
+  node: z.string().describe("Node the catalog was read from."),
+  total: z.number().describe("Size of the catalog before the filters; zero when the node never ran `pveam update`."),
+  templates: z.array(z.object({
+    template: z.string().describe("Name of the file: what a download takes."),
+    package: word,
+    version: word,
+    section: word,
+    os: word,
+    headline: word,
+    volume: word.describe("Volume, when the file already is on a storage of the node."),
+  })).describe("By section and name."),
 });
 const bridgesSchema = z.object({
   connection: z.string(),
@@ -398,6 +421,17 @@ export const proxmoxRoutes: ApiRoute[] = [
     data: imagesSchema,
     errors: [400, 404, 502],
     handler: connectionRead(async (transport, { query }) => ({ images: await listImages(transport, query as z.infer<typeof imagesQuery>) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/image-catalog",
+    summary: "Container templates that Proxmox offers to download, by section and name.",
+    tag: "proxmox",
+    available,
+    query: catalogQuery,
+    data: catalogSchema,
+    errors: [400, 404, 502],
+    handler: connectionRead((transport, { query }) => listCatalog(transport, query as z.infer<typeof catalogQuery>)),
   },
   {
     method: "GET",

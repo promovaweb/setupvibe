@@ -752,7 +752,7 @@ Feature: Erros da API
 
     Examples:
       | conexao | consulta     | status | codigo    |
-      | nada    |              | 404    | not_found |
+      | nada    |              | 404    | connection_not_found |
       | casa    | ?node=pve9   | 404    | not_found |
 
   Scenario: opção que o catálogo de operações não conhece
@@ -801,8 +801,8 @@ Feature: Escrita pelo MCP
     Then o disco é criado e o resultado traz o disco e o andamento
 
   Scenario: confirmação digitada
-    When o cliente chama "proxmox_image_manage" com action "remove" e dry_run falso, sem confirm
-    Then a tool devolve o erro pedindo confirm com o volume
+    When o cliente chama "proxmox_image_manage" com action "remove", dry_run falso e confirm verdadeiro, sem confirm_name
+    Then a tool devolve o erro pedindo confirm_name com o volume
 
   Scenario: prazo
     Then "proxmox_image_manage" aceita "timeout" em segundos no download
@@ -993,7 +993,7 @@ Feature: Placas na TUI
 
 - **FR-001**: `proxmox image download` deve baixar uma ISO ou um template para um armazenamento com `--node`, `--storage` e `--url <http(s)>` (com `--filename`, `--kind iso|template`, `--checksum` e `--checksum-algorithm`) ou com `--template <nome do catálogo>`. Mostra o plano, pede confirmação (`--yes` dispensa), espera a tarefa do Proxmox (`--timeout`, 1800 s) e devolve o volume.
 - **FR-002**: `proxmox image catalog` deve listar os templates de contêiner do catálogo do Proxmox, com nome do arquivo, pacote, versão, seção, sistema, descrição e o volume quando o template já está num armazenamento, e aceitar `--node`, `--section`, `--search`, `--connection` e `--json`.
-- **FR-003**: `proxmox image remove <volume>` deve apagar uma ISO ou um template, com plano e confirmação digitada (`--confirm <volume>`, que `--yes` não substitui), recusando volume que não é imagem.
+- **FR-003**: `proxmox image remove <volume>` deve apagar uma ISO ou um template, com plano e confirmação digitada (`--confirm <volume>`, que `--yes` não substitui), recusando volume que não é imagem; `--node` escolhe o nó quando a mesma imagem existe em mais de um.
 - **FR-004**: `proxmox guest disk add <vmid>` deve acrescentar um disco com `--storage` e `--size <GiB>`: em VM, na primeira posição livre do barramento (`--bus scsi|virtio|sata`, padrão `scsi`), com `--ssd` e `--discard`; em contêiner, como ponto de montagem em `--path`, com `--no-backup`.
 - **FR-005**: `proxmox guest disk remove <vmid> --disk <disco>` deve destacar o disco, deixando o volume como disco sem uso; com `--destroy` apaga o volume e exige `--confirm <vmid>`. Recusa o disco de boot, o `rootfs` e o leitor de CD.
 - **FR-006**: `proxmox guest nic add|set|remove <vmid>` deve acrescentar, alterar e remover placas de rede, com `--bridge`, `--vlan <1-4094|none>`, `--firewall true|false`, `--model` (VM) e `--ip`, `--gateway` (contêiner). A alteração preserva o MAC e as opções que não foram citadas.
@@ -1415,53 +1415,53 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T019 [TEST] [TDD] [US-004] Escrever o teste RED de AC-019 (rota de leitura do catálogo na api) em `shared/tests/proxmox-hardware-api.test.ts`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-004, FR-007 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T019 [TEST] [TDD] [US-004] Escrever o teste RED de AC-019 (rota de leitura do catálogo na api) em `shared/tests/proxmox-hardware-api.test.ts`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-004, FR-007 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T020 [TEST] [TDD] [US-004] Escrever o teste RED de AC-020 (operações de imagem, disco e placa pela api) em `shared/tests/proxmox-hardware-api.test.ts`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-004, FR-007, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T020 [TEST] [TDD] [US-004] Escrever o teste RED de AC-020 (operações de imagem, disco e placa pela api) em `shared/tests/proxmox-hardware-api.test.ts`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-004, FR-007, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T021 [TEST] [TDD] [US-004] Escrever o teste RED de AC-021 (erros das rotas novas na api) em `shared/tests/proxmox-hardware-api.test.ts`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-004, FR-007, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T021 [TEST] [TDD] [US-004] Escrever o teste RED de AC-021 (erros das rotas novas na api) em `shared/tests/proxmox-hardware-api.test.ts`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-004, FR-007, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T022 [TEST] [TDD] [US-004] Escrever o teste RED de AC-022 (tools novas do proxmox no mcp) em `shared/tests/proxmox-hardware-mcp.test.ts`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-004, FR-008, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T022 [TEST] [TDD] [US-004] Escrever o teste RED de AC-022 (tools novas do proxmox no mcp) em `shared/tests/proxmox-hardware-mcp.test.ts`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-004, FR-008, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T023 [TEST] [TDD] [US-004] Escrever o teste RED de AC-023 (tools de escrita com dry_run por padrão) em `shared/tests/proxmox-hardware-mcp.test.ts`, com o marcador `SPECSFY: AC-023` — Refs: AC-023, US-004, FR-008, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T023 [TEST] [TDD] [US-004] Escrever o teste RED de AC-023 (tools de escrita com dry_run por padrão) em `shared/tests/proxmox-hardware-mcp.test.ts`, com o marcador `SPECSFY: AC-023` — Refs: AC-023, US-004, FR-008, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T024 [TEST] [TDD] [US-004] Escrever o teste RED de AC-024 (paridade das superfícies e das edições) em `shared/tests/proxmox-hardware-mcp.test.ts`, com o marcador `SPECSFY: AC-024` — Refs: AC-024, US-004, FR-008, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T024 [TEST] [TDD] [US-004] Escrever o teste RED de AC-024 (paridade das superfícies e das edições) em `shared/tests/proxmox-hardware-mcp.test.ts`, com o marcador `SPECSFY: AC-024` — Refs: AC-024, US-004, FR-008, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T025 [TEST] [TDD] [US-004] Escrever o teste RED de AC-025 (seção imagens com o download na web) em `web/tests/modules/proxmox-hardware.test.tsx`, com o marcador `SPECSFY: AC-025` — Refs: AC-025, US-004, FR-009 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1553,21 +1553,21 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T036 [CODE] [US-004] Implementar a rota de leitura do catálogo em `shared/service/api/routes/proxmox.ts`, descrevê-la em `shared/service/api/openapi.ts` e aceitar os sete commands de escrita em `shared/service/api/operations/catalog.ts` — Refs: AC-002, AC-005, AC-009, AC-012, AC-015, AC-018, AC-019, AC-020, AC-021, AC-026, AC-030, US-004, FR-007, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030, T031
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T036 [CODE] [US-004] Implementar a rota de leitura do catálogo em `shared/service/api/routes/proxmox.ts`, descrevê-la em `shared/service/api/openapi.ts` e aceitar os sete commands de escrita em `shared/service/api/operations/catalog.ts` — Refs: AC-002, AC-005, AC-009, AC-012, AC-015, AC-018, AC-019, AC-020, AC-021, AC-026, AC-030, US-004, FR-007, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030, T031
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T037 [CODE] [US-004] Registrar as quatro tools novas em `shared/mcp/tools.ts` e os commands novos em `shared/parity.ts`, com `dry_run` verdadeiro por padrão — Refs: AC-004, AC-006, AC-008, AC-010, AC-014, AC-020, AC-022, AC-023, AC-024, AC-027, AC-029, AC-031, US-004, FR-008, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030, T031
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T037 [CODE] [US-004] Registrar as quatro tools novas em `shared/mcp/tools.ts` e os commands novos em `shared/parity.ts`, com `dry_run` verdadeiro por padrão — Refs: AC-004, AC-006, AC-008, AC-010, AC-014, AC-020, AC-022, AC-023, AC-024, AC-027, AC-029, AC-031, US-004, FR-008, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030, T031
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-hardware-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T038 [CODE] [US-004] Implementar a seção de imagens em `web/src/modules/proxmox/ImageSection.tsx`, com o formulário de criação do download em `web/src/modules/proxmox/ImageDownloadDialog.tsx` e a ação de apagar com o volume digitado em `web/src/modules/proxmox/ImageRemoveDialog.tsx`, com stories e os dados do catálogo em `mockup/data/proxmox.ts` — Refs: AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-025, AC-026, AC-027, AC-028, US-004, FR-009, FR-001, FR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030, T031
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.

@@ -227,6 +227,8 @@ export async function runImageDownload(transport: ProxmoxTransport, request: Ima
 export interface ImageRemovalRequest {
   connection: string;
   volume: string;
+  /** Needed when the same volume exists on more than one node. */
+  node?: string;
 }
 
 export interface ImageRemovalPlan extends TaskRequest {
@@ -265,14 +267,15 @@ async function cdUsers(transport: ProxmoxTransport, image: ProxmoxImage): Promis
 /** What the removal would delete. Never writes. */
 export async function planImageRemoval(transport: ProxmoxTransport, request: ImageRemovalRequest): Promise<ImageRemovalPlan> {
   const { connection, volume } = request;
+  const node = request.node?.trim() || undefined;
   const [, storage, content] = volume.match(/^([A-Za-z][\w.-]*):(iso|vztmpl)\/[^/\s]+$/) ?? [];
   if (!storage) throw error.usage(`"${volume}" is not an ISO or a container template: this only deletes storage:iso/file and storage:vztmpl/file. For a backup, use proxmox backup remove.`, { argument: "volume" });
   const kind: ImageKind = content === "iso" ? "iso" : "template";
-  const found = (await listImages(transport, { kind, storage })).filter((i) => i.volume === volume);
+  const found = (await listImages(transport, { kind, storage, node })).filter((i) => i.volume === volume);
   const [image] = found;
-  if (!image) throw new ProxmoxError("not-found", `There is no image "${volume}" on storage "${storage}". See the ones that exist with: proxmox image list`, { volume, storage });
+  if (!image) throw new ProxmoxError("not-found", `There is no image "${volume}" on storage "${storage}"${node === undefined ? "" : ` on node ${node}`}. See the ones that exist with: proxmox image list`, { volume, storage });
   // The local storage has the same name on every node, so the volume alone may not tell which file it is.
-  if (found.length > 1) throw error.usage(`The image "${volume}" exists on more than one node (${found.map((i) => i.node).join(", ")}): use Proxmox to choose one.`, { argument: "volume" });
+  if (found.length > 1) throw error.usage(`The image "${volume}" exists on more than one node (${found.map((i) => i.node).join(", ")}): choose one with --node.`, { option: "--node" });
 
   const { usedBy, unchecked } = kind === "iso" ? await cdUsers(transport, image) : { usedBy: [], unchecked: [] };
   const vms = (ids: number[]) => `VM ${ids.join(", ")}`;

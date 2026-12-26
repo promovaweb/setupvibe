@@ -52,7 +52,7 @@ import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBa
 import { addConnection, addHint, credentialName, listConnections, openTransport, planConnection, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { planGuestResize, planGuestSet, runGuestResize, runGuestSet, type GuestResizeRequest, type GuestSetRequest } from "../proxmox/guest-config.ts";
 import { DISK_BUSES, NIC_MODELS, planDiskAdd, planDiskRemove, planNicAdd, planNicRemove, planNicSet, runDiskAdd, runDiskRemove, runNicAdd, runNicRemove, runNicSet, type DiskAddRequest, type DiskRemoveRequest, type NicAddRequest, type NicSetRequest } from "../proxmox/guest-hardware.ts";
-import { CHECKSUM_ALGORITHMS, IMAGE_TIMEOUT_MS, listCatalog, planImageDownload, planImageRemoval, runImageDownload, runImageRemoval, type ImageDownloadRequest } from "../proxmox/images.ts";
+import { CHECKSUM_ALGORITHMS, IMAGE_TIMEOUT_MS, listCatalog, planImageDownload, planImageRemoval, runImageDownload, runImageRemoval, type ImageDownloadRequest, type ImageRemovalRequest } from "../proxmox/images.ts";
 import { CLONE_TIMEOUT_MS, planClone, planGuestRemoval, runClone, runGuestRemoval, type CloneRequest } from "../proxmox/lifecycle.ts";
 import { planMigration, requireLocalDisksOption, runMigration, type MigrationRequest } from "../proxmox/migrate.ts";
 import { CREATE_TIMEOUT_MS, IMAGE_KINDS, listBridges, listImages, OS_TYPES, planCtCreate, planVmCreate, runCtCreate, runVmCreate, VM_FIRMWARES, type CreateOptions, type CtCreateRequest, type GuestCreatePlan, type GuestCreateResult, type VmCreateRequest } from "../proxmox/provision.ts";
@@ -1152,26 +1152,28 @@ function imageRemoveCommand(deps: ProxmoxDeps): Command {
     arguments: [{ name: "volume", description: "Volume of the image, as shown by `image list`.", required: true }],
     options: [
       CONNECTION_OPTION,
+      { name: "--node", description: "Node of the image; needed when more than one node has the same volume.", argument: { name: "node" } },
       { name: "--confirm", description: "The volume again, to confirm; --yes does not replace it.", argument: { name: "volume" } },
       IGNORED_YES_OPTION,
       DRY_RUN_OPTION,
     ],
     exitCodes: ACTION_CODES,
-    examples: [`${bin} --dry-run`, `${bin} --confirm ${volume} --json`],
+    examples: [`${bin} --dry-run`, `${bin} --confirm ${volume} --json`, `${bin} --node pve2 --confirm ${volume}`],
     run: guarded(async (ctx) => {
       const target = ctx.args[0] ?? "";
+      const request = (connection: string): ImageRemovalRequest => ({ connection, volume: target, node: textOption(ctx, "node") });
       return runChange(ctx, deps, {
         action: "image remove",
         item: target,
         timeoutMs: ACTION_TIMEOUT_MS,
-        plan: (transport, connection) => planImageRemoval(transport, { connection, volume: target }),
+        plan: (transport, connection) => planImageRemoval(transport, request(connection)),
         describe: (p) => `Remove the image ${p.volume}`,
         details: (p) => [
           ["Volume", p.volume], ["Kind", p.kind], ["Storage", p.storage], ["Size", bytes(p.sizeBytes)],
           ...(p.kind === "iso" ? [["Used by", p.usedBy.length ? p.usedBy.map((id) => `VM ${id}`).join(", ") : "no VM"] as [string, string]] : []),
         ],
         typed: target,
-        run: (transport, connection, options) => runImageRemoval(transport, { connection, volume: target }, options),
+        run: (transport, connection, options) => runImageRemoval(transport, request(connection), options),
         done: ({ plan }) => `Removed the image ${plan.volume} from node ${plan.node}.`,
       });
     }),

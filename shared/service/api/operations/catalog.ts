@@ -20,7 +20,7 @@
  * with `-`, and options the API controls itself (`--dry-run`, `--json`) or
  * that read files or stdin are refused unless the action always takes them.
  * A confirmed run of `TYPED_CONFIRMATION` is refused without its typed
- * `--confirm` (specs 0091 to 0093, NFR-001); the plan does not need it.
+ * `--confirm` (specs 0091 to 0095, NFR-001); the plan does not need it.
  *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
@@ -127,17 +127,19 @@ const SSH_PUBLIC_KEY = /^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp(256|384|521)|sk-(ss
 
 /**
  * Where the text of `--confirm` comes from: an argument, by its position, or
- * an option. With `when`, only if that option is sent and, with `is`, only if
- * it has that value.
+ * an option. With `when`, only if that option is sent; with `any`, only if one
+ * of those options is sent and, with `is`, its value matches.
  */
-export type TypedConfirmation = number | { option: string; when: string } | { argument: number; when: string; is: string };
+export type TypedConfirmation = number | { option: string; when: string } | { argument: number; any: ReadonlyArray<{ option: string; is?: RegExp }> };
 
 /**
  * Commands whose real run needs a typed `--confirm`: the vmid of the forced
  * stop and of the guest removal, the snapshot name of the rollback and of the
  * snapshot removal, the volume of the backup removal, the id of the job
  * removal, the vmid of the guest that a restore replaces, only with `--force`,
- * and the volume of the backup that loses its protection.
+ * the volume of the backup that loses its protection, the volume of the image
+ * removal and the vmid of the disk removal, only when the volume goes too: with
+ * `--destroy` or on an unused disk.
  */
 export const TYPED_CONFIRMATION: Readonly<Record<string, TypedConfirmation>> = Object.freeze({
   "proxmox guest stop": 0,
@@ -147,11 +149,13 @@ export const TYPED_CONFIRMATION: Readonly<Record<string, TypedConfirmation>> = O
   "proxmox backup remove": 0,
   "proxmox backup restore": { option: "--vmid", when: "--force" },
   "proxmox backup job remove": 0,
-  "proxmox backup update": { argument: 0, when: "--protected", is: "false" },
+  "proxmox backup update": { argument: 0, any: [{ option: "--protected", is: /^false$/ }] },
+  "proxmox image remove": 0,
+  "proxmox guest disk remove": { argument: 0, any: [{ option: "--destroy" }, { option: "--disk", is: /^\s*unused\d+\s*$/ }] },
 });
 
 /** Options that take `true` or `false` as text: a false sent as a boolean is a value there, not an option left out. */
-const STATE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--protected"], "proxmox guest set": ["--onboot"] });
+const STATE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--protected"], "proxmox guest set": ["--onboot"], "proxmox guest nic add": ["--firewall"], "proxmox guest nic set": ["--firewall"] });
 
 /** Options whose empty text means something: it erases the notes of the backup or the description of the guest. */
 const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"] });
@@ -161,7 +165,10 @@ function typedConfirmation(entry: EditionEntry, args: string[], options: Record<
   const rule = TYPED_CONFIRMATION[entry.path.join(" ")];
   if (rule === undefined) return undefined;
   if (typeof rule === "number") return { name: entry.arguments[rule]!, expected: args[rule] };
-  if ("argument" in rule) return options[rule.when] === rule.is ? { name: entry.arguments[rule.argument]!, expected: args[rule.argument] } : undefined;
+  if ("argument" in rule) {
+    const applies = rule.any.some(({ option, is }) => options[option] !== undefined && (is === undefined || is.test(String(options[option]))));
+    return applies ? { name: entry.arguments[rule.argument]!, expected: args[rule.argument] } : undefined;
+  }
   return options[rule.when] === undefined ? undefined : { name: rule.option.slice(2), expected: options[rule.option] };
 }
 
