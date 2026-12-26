@@ -12,6 +12,72 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.107",
+      "status": "released",
+      "date": "2026-12-26",
+      "target": null,
+      "summary": "Proxmox: agendamentos de backup, retenção, proteção e anotações na CLI, API, MCP, web e TUI.",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0000-916",
+          "type": "added",
+          "text": "Proxmox: agendamentos de backup do cluster com `proxmox backup job list|show|create|update|remove`, na CLI, na API, no MCP, na web e na TUI (spec 0093), com horário, máquinas, armazenamento, retenção e ligar ou desligar.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T11:14:09Z"
+        },
+        {
+          "id": "i-0000-917",
+          "type": "added",
+          "text": "Proxmox: `proxmox backup uncovered` lista as VMs e os contêineres que nenhum agendamento cobre, e a web e a TUI avisam na tela dos agendamentos.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T11:14:09Z"
+        },
+        {
+          "id": "i-0000-918",
+          "type": "added",
+          "text": "Proxmox: `proxmox backup update` altera as anotações e a proteção de um backup; a web edita no detalhe do backup e a TUI pela tecla `i`.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T11:14:10Z"
+        },
+        {
+          "id": "i-0000-919",
+          "type": "added",
+          "text": "API: três rotas de leitura em `/api/v1/proxmox/:connection/backup-jobs` e quatro operações novas; MCP com quatro tools novas do Proxmox.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T11:14:10Z"
+        },
+        {
+          "id": "i-0000-920",
+          "type": "changed",
+          "text": "Apagar um agendamento e tirar a proteção de um backup pedem a confirmação digitada (ID do agendamento ou volume).",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T11:14:10Z"
+        },
+        {
+          "id": "i-0000-921",
+          "type": "changed",
+          "text": "A recusa ao apagar um backup protegido passa a indicar a alteração da proteção pelo próprio SetupVibe, e as dicas de permissão citam `Sys.Audit`, `Sys.Modify` e `Datastore.Allocate` para os agendamentos.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T11:14:10Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-26T11:14:10Z"
+    },
+    {
       "version": "2.0.0-dev.106",
       "status": "released",
       "date": "2026-12-26",

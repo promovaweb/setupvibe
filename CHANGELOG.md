@@ -4,6 +4,22 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.107] - 2026-12-26
+
+Proxmox: agendamentos de backup, retenção, proteção e anotações na CLI, API, MCP, web e TUI.
+
+### Adicionado
+
+- Proxmox: agendamentos de backup do cluster com `proxmox backup job list|show|create|update|remove`, na CLI, na API, no MCP, na web e na TUI (spec 0093), com horário, máquinas, armazenamento, retenção e ligar ou desligar.
+- Proxmox: `proxmox backup uncovered` lista as VMs e os contêineres que nenhum agendamento cobre, e a web e a TUI avisam na tela dos agendamentos.
+- Proxmox: `proxmox backup update` altera as anotações e a proteção de um backup; a web edita no detalhe do backup e a TUI pela tecla `i`.
+- API: três rotas de leitura em `/api/v1/proxmox/:connection/backup-jobs` e quatro operações novas; MCP com quatro tools novas do Proxmox.
+
+### Alterado
+
+- Apagar um agendamento e tirar a proteção de um backup pedem a confirmação digitada (ID do agendamento ou volume).
+- A recusa ao apagar um backup protegido passa a indicar a alteração da proteção pelo próprio SetupVibe, e as dicas de permissão citam `Sys.Audit`, `Sys.Modify` e `Datastore.Allocate` para os agendamentos.
+
 ## [2.0.0-dev.106] - 2026-12-26
 
 Proxmox: backups, restauração e migração de VMs e contêineres na CLI, API, MCP, web e TUI.
