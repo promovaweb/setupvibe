@@ -17,6 +17,7 @@
  * `docs/images/tui/` and English ones under `docs/images/tui/en/`, with the
  * same names.
  */
+import { keyedModules } from "../shared/core/tui/screens/ids.ts";
 import { spyOn } from "bun:test";
 import { createHash } from "node:crypto";
 import { hostname, userInfo } from "node:os";
@@ -145,9 +146,10 @@ function screenTitle(screen: string, state: string): string {
 
 /** Number key of a screen in this edition. */
 function numberOf(screenId: string): string {
-  const index = availableScreens().findIndex(screen => screen.id === screenId);
-  if (index < 0) throw new Error(`${id}: screen ${screenId} is not available.`);
-  return String(index + 1);
+  // The same digits the TUI answers to: the tenth module is "0" and Proxmox has no digit where there are eleven (spec 0090).
+  const index = keyedModules(availableScreens()).findIndex(screen => screen.id === screenId);
+  if (index < 0 || index > 9) throw new Error(`${id}: screen ${screenId} has no digit key.`);
+  return index === 9 ? "0" : String(index + 1);
 }
 
 /** Opens a module from anywhere: back to the Home first, so every module mounts fresh. */
