@@ -70,6 +70,7 @@ const fetch = async (raw: string) => {
   return key in ROUTES ? Response.json({ data: ROUTES[key] }) : Response.json({ data: null, message: `no route ${key}` }, { status: 500 });
 };
 const transport = (routes = ROUTES): ProxmoxTransport => ({
+  update: async () => {},
   async request<T>(_method: "GET" | "POST", path: string, params?: Record<string, unknown>) {
     const value = routes[`${path}${params?.type ? ` ${params.type}` : ""}`];
     if (value instanceof Error) throw value;

@@ -161,7 +161,7 @@ describe("proxmox power actions", () => {
   test("AC-014 a lost poll does not lose the task, and task warnings are a success", async () => {
     pve = cluster({ exitstatus: "WARNINGS: 1" });
     pve.failPoll = new ProxmoxError("unreachable", "Cannot reach the server.");
-    const transport: ProxmoxTransport = { request: (method, path) => pve.handle(method, path) as never };
+    const transport: ProxmoxTransport = { update: async () => {}, request: (method, path) => pve.handle(method, path) as never };
     const result = await runGuestAction(transport, { connection: "casa", vmid: 100, action: "shutdown" }, { now: () => pve.clock, sleep: async (ms) => { pve.clock += ms; } });
     expect(result).toMatchObject({ exitStatus: "WARNINGS: 1", status: "stopped", changed: true });
   });
@@ -210,7 +210,7 @@ describe("proxmox power actions", () => {
     const order: string[] = [];
     let release!: () => void;
     const gate = new Promise<void>((resolve) => { release = resolve; });
-    const transport: ProxmoxTransport = { request: (method, path) => { if (method === "POST") order.push(path); return pve.handle(method, path) as never; } };
+    const transport: ProxmoxTransport = { update: async () => {}, request: (method, path) => { if (method === "POST") order.push(path); return pve.handle(method, path) as never; } };
     const first = runGuestAction(transport, { connection: "casa", vmid: 100, action: "shutdown" }, { sleep: () => gate });
     const second = runGuestAction(transport, { connection: "casa", vmid: 200, action: "stop" }, { sleep: async () => {} });
     await Bun.sleep(20);
@@ -225,7 +225,7 @@ describe("proxmox power actions", () => {
     let release!: () => void;
     const gate = new Promise<void>((resolve) => { release = resolve; });
     const other = cluster();
-    const on = (server: typeof pve): ProxmoxTransport => ({ request: (method, path) => server.handle(method, path) as never });
+    const on = (server: typeof pve): ProxmoxTransport => ({ update: async () => {}, request: (method, path) => server.handle(method, path) as never });
     const first = runGuestAction(on(pve), { connection: "casa", vmid: 100, action: "shutdown" }, { sleep: () => gate });
     const second = await runGuestAction(on(other), { connection: "escritorio", vmid: 100, action: "shutdown" }, { sleep: async () => {} });
     expect(second.changed).toBe(true);
@@ -235,9 +235,9 @@ describe("proxmox power actions", () => {
 
   // SPECSFY: AC-030
   test("AC-030 a failed action frees the connection", async () => {
-    const broken: ProxmoxTransport = { request: async () => { throw new ProxmoxError("unreachable", "Cannot reach the server."); } };
+    const broken: ProxmoxTransport = { update: async () => {}, request: async () => { throw new ProxmoxError("unreachable", "Cannot reach the server."); } };
     await expect(runGuestAction(broken, { connection: "casa", vmid: 100, action: "shutdown" })).rejects.toThrow("Cannot reach");
-    const transport: ProxmoxTransport = { request: (method, path) => pve.handle(method, path) as never };
+    const transport: ProxmoxTransport = { update: async () => {}, request: (method, path) => pve.handle(method, path) as never };
     expect((await runGuestAction(transport, { connection: "casa", vmid: 100, action: "shutdown" }, { sleep: async () => {} })).changed).toBe(true);
   });
 });

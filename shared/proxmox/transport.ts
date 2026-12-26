@@ -35,14 +35,16 @@ export class ProxmoxError extends Error {
   }
 }
 
-/** `DELETE` came with spec 0091: `pvesh delete` on the node. */
-export type ProxmoxMethod = "GET" | "POST" | "DELETE";
+/** `DELETE` came with spec 0091 (`pvesh delete` on the node) and `PUT` with spec 0093 (`pvesh set`). */
+export type ProxmoxMethod = "GET" | "POST" | "PUT" | "DELETE";
 
 export type ProxmoxParams = Record<string, string | number | boolean>;
 
 export interface ProxmoxTransport {
   /** Sends one request and returns the `data` field of the answer. */
   request<T>(method: ProxmoxMethod, path: string, params?: ProxmoxParams): Promise<T>;
+  /** Changes what already exists: `PUT`, answered at once and without a task. */
+  update(path: string, params: ProxmoxParams): Promise<void>;
 }
 
 /** Options the API transport passes to `fetch`; `tls` is the Bun extension. */
@@ -102,10 +104,12 @@ export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
     return new ProxmoxError("unreachable", `Cannot reach ${url}: ${clean(message || String(code) || "connection failed")}`);
   };
 
-  return {
+  const transport: ProxmoxTransport = {
+    update: (path, params) => transport.request("PUT", path, params),
     async request<T>(method: ProxmoxMethod, path: string, params: ProxmoxParams = {}): Promise<T> {
+      const hasForm = method === "POST" || method === "PUT";
       const form = new URLSearchParams(Object.entries(params).map(([k, v]): [string, string] => [k, paramText(v)])).toString();
-      const target = `${url}/api2/json${path.split("/").map(encodeURIComponent).join("/")}${method !== "POST" && form ? `?${form}` : ""}`;
+      const target = `${url}/api2/json${path.split("/").map(encodeURIComponent).join("/")}${!hasForm && form ? `?${form}` : ""}`;
       let response: Response;
       let text: string;
       try {
@@ -114,12 +118,12 @@ export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
           headers: {
             Accept: "application/json",
             Authorization: `PVEAPIToken=${tokenId}=${secret}`,
-            ...(method === "POST" ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+            ...(hasForm ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
           },
           redirect: "manual",
           // The same signal covers the headers and the body.
           signal: AbortSignal.timeout(timeoutMs),
-          ...(method === "POST" ? { body: form } : {}),
+          ...(hasForm ? { body: form } : {}),
           ...(tlsVerify ? {} : { tls: { rejectUnauthorized: false } }),
         });
         text = await response.text();
@@ -146,6 +150,7 @@ export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
       return body.data as T;
     },
   };
+  return transport;
 }
 
 /** Runs one program without a shell; code 124 is the time limit and 127 a missing program. */
@@ -166,14 +171,18 @@ export interface LocalTransportOptions {
   isRoot?: () => boolean;
   timeoutMs?: number;
   /**
-   * Time limit of `pvesh create` and `pvesh delete`. Unlike the API, `pvesh` may only return
+   * Time limit of `pvesh create`, `pvesh set` and `pvesh delete`. Unlike the API, `pvesh` may only return
    * when the task it started ends, so a write needs the limit of the task.
    */
   writeTimeoutMs?: number;
 }
 
-/** A write of `pvesh` may print the log of the task before the JSON answer: the last JSON line counts. */
+/**
+ * A write of `pvesh` may print the log of the task before the JSON answer: the
+ * last JSON line counts. One without an answer may print nothing at all.
+ */
 function parsePvesh(stdout: string, write: boolean): unknown {
+  if (write && !stdout.trim()) return null;
   try {
     return JSON.parse(stdout);
   } catch (e) {
@@ -191,13 +200,14 @@ function parsePvesh(stdout: string, write: boolean): unknown {
   }
 }
 
-const PVESH_COMMAND: Record<ProxmoxMethod, string> = { GET: "get", POST: "create", DELETE: "delete" };
+const PVESH_COMMAND: Record<ProxmoxMethod, string> = { GET: "get", POST: "create", PUT: "set", DELETE: "delete" };
 
 /** Transport over `pvesh` on a Proxmox node. */
 export function localTransport(options: LocalTransportOptions = {}): ProxmoxTransport {
   const { run = spawnPvesh, isRoot = runningAsRoot, timeoutMs = REQUEST_TIMEOUT_MS } = options;
   const writeTimeoutMs = Math.max(timeoutMs, options.writeTimeoutMs ?? timeoutMs);
-  return {
+  const transport: ProxmoxTransport = {
+    update: (path, params) => transport.request("PUT", path, params),
     async request<T>(method: ProxmoxMethod, path: string, params: ProxmoxParams = {}): Promise<T> {
       const write = method !== "GET";
       const limit = write ? writeTimeoutMs : timeoutMs;
@@ -227,4 +237,5 @@ export function localTransport(options: LocalTransportOptions = {}): ProxmoxTran
       }
     },
   };
+  return transport;
 }

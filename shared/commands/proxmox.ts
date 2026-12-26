@@ -17,6 +17,11 @@
  * `backup remove` needs `--confirm <volume>`, and `backup restore --force`,
  * which replaces a guest, `--confirm <vmid>`.
  *
+ * `backup job list|show|create|update|remove`, `backup uncovered` and `backup
+ * update` (spec 0093) have no task to follow. `backup job remove` needs
+ * `--confirm <id>` and `backup update --protected false`, on a protected backup,
+ * `--confirm <volume>`.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -33,12 +38,13 @@ import { manifest } from "../core/app/manifest.ts";
 import { confirm, readStdin } from "../core/cli/input.ts";
 import type { Command, Context, OptionDefinition, Result } from "../core/cli/registry.ts";
 import { ACTION_TIMEOUT_MS, planGuestAction, runGuestAction, type GuestAction, type GuestActionOptions, type GuestActionPlan } from "../proxmox/actions.ts";
-import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBackup, planBackupRemoval, planRestore, runBackup, runBackupRemoval, runRestore, type BackupCreateRequest, type BackupRestoreRequest, type ProxmoxBackup } from "../proxmox/backups.ts";
+import { getBackupJob, KEEP_RULES, listBackupJobs, listUncoveredGuests, planJobCreation, planJobRemoval, planJobUpdate, retentionText, runJobCreation, runJobRemoval, runJobUpdate, selectionText, type BackupJob, type JobCreateRequest, type JobGuest, type JobOptions, type JobRetention, type JobUpdateRequest } from "../proxmox/backup-jobs.ts";
+import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBackup, planBackupRemoval, planBackupUpdate, planRestore, runBackup, runBackupRemoval, runBackupUpdate, runRestore, type BackupCreateRequest, type BackupRestoreRequest, type BackupUpdateRequest, type FieldChange, type InstantRequest, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { addConnection, addHint, credentialName, listConnections, openTransport, planConnection, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { CLONE_TIMEOUT_MS, planClone, planGuestRemoval, runClone, runGuestRemoval, type CloneRequest } from "../proxmox/lifecycle.ts";
 import { planMigration, requireLocalDisksOption, runMigration, type MigrationRequest } from "../proxmox/migrate.ts";
 import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type GuestFilter, type ProxmoxGuestDetail } from "../proxmox/resources.ts";
-import { listSnapshots, planSnapshotAction, runSnapshotAction, type SnapshotAction, type SnapshotActionRequest, type TaskRequest } from "../proxmox/snapshots.ts";
+import { listSnapshots, planSnapshotAction, runSnapshotAction, type SnapshotAction, type SnapshotActionRequest } from "../proxmox/snapshots.ts";
 import { ProxmoxError, type ProxmoxTransport } from "../proxmox/transport.ts";
 import { openRunLog } from "../state/log.ts";
 import { formatDuration } from "../system/info.ts";
@@ -368,37 +374,57 @@ function actionCommand(deps: ProxmoxDeps, action: GuestAction): Command {
 
 /* -------------------------- Snapshots, clone, removal, backups, migration */
 
-/** What every plan of these writes has; `vmid` is null on a backup of an unknown guest. */
-type ChangePlan = TaskRequest & { connection: string; vmid: number | null; warning?: string | null };
+/**
+ * What every plan of these writes has; `vmid` is null on a backup of an unknown
+ * guest and, with `node`, absent on a backup job, which belongs to the cluster.
+ */
+type ChangePlan = InstantRequest & { connection: string; node?: string | null; vmid?: number | null; warning?: string | null };
 
-/** One write of specs 0091 and 0092: how it is planned, shown, confirmed, run and reported. */
-interface Change<P extends ChangePlan, R extends { upid: string; exitStatus: string }> {
+/** What every result of these writes has; without a task there is no `upid`. */
+interface WriteResult {
+  changed: boolean;
+  upid?: string;
+  exitStatus?: string;
+}
+
+/** One write of specs 0091 to 0093: how it is planned, shown, confirmed, run and reported. */
+interface Change<P extends ChangePlan, R extends WriteResult> {
   /** Command path after `proxmox`, such as `snapshot create`. */
   action: string;
-  timeoutMs: number;
+  /** Limit of the Proxmox task; absent on a write that has none. */
+  timeoutMs?: number;
+  /** What the run log names, when it is not the guest. */
+  item?: string;
   plan(transport: ProxmoxTransport, connection: string): Promise<P>;
   /** Refuses a plan that can be shown but not run. */
   check?(plan: P): void;
+  /** Says that nothing would change; null when something would. */
+  unchanged?(plan: P): string | null;
   /** One line with the whole action. */
   describe(plan: P): string;
   /** Lines of the plan, label and value. */
   details(plan: P): Array<[string, string]>;
   /** Text that must come in `--confirm`, for what deletes data; without it the action takes `--yes`. */
-  typed?: string;
+  typed?: string | ((plan: P) => string | undefined);
   /** `shown` is the plan the person accepted at the prompt. */
   run(transport: ProxmoxTransport, connection: string, options: GuestActionOptions, shown?: P): Promise<R>;
   done(result: R): string;
 }
 
-async function runChange<P extends ChangePlan, R extends { upid: string; exitStatus: string }>(ctx: Context, deps: ProxmoxDeps, change: Change<P, R>): Promise<Result> {
-  const { action, timeoutMs, typed } = change;
+async function runChange<P extends ChangePlan, R extends WriteResult>(ctx: Context, deps: ProxmoxDeps, change: Change<P, R>): Promise<Result> {
+  const { action, timeoutMs } = change;
   const connection = resolveConnection(textOption(ctx, "connection"), deps);
   const transport = openTransport(connection, deps, { writeTimeoutMs: timeoutMs });
   const plan = await change.plan(transport, connection.name);
   const description = change.describe(plan);
+  const typed = typeof change.typed === "function" ? change.typed(plan) : change.typed;
+  const unchanged = change.unchanged?.(plan);
+  if (unchanged) {
+    return { data: ctx.options["dry-run"] ? { dryRun: true, plan, steps: [] } : { plan, changed: false }, text: `• ${unchanged}` };
+  }
 
   if (ctx.options["dry-run"]) {
-    const details: Array<[string, string]> = [["Connection", plan.connection], ["Node", plan.node], ...change.details(plan), ["Request", `${plan.method} ${plan.path}`]];
+    const details: Array<[string, string]> = [["Connection", plan.connection], ...(plan.node ? [["Node", plan.node] as [string, string]] : []), ...change.details(plan), ["Request", `${plan.method} ${plan.path}`]];
     const lines = [`• ${description}`, ...details.map(([label, value]) => `  ${label.padEnd(11)} ${value}`), ...(plan.warning ? [`! ${plan.warning}`] : [])];
     return { data: { dryRun: true, plan, steps: [{ id: `proxmox-${action.replaceAll(" ", "-")}`, description }] }, text: lines.join("\n") };
   }
@@ -409,18 +435,20 @@ async function runChange<P extends ChangePlan, R extends { upid: string; exitSta
     if (textOption(ctx, "confirm") !== typed) throw error.usage(`${description}. ${plan.warning ?? ""} To go on, pass --confirm ${typed}.`, { option: "--confirm" });
   } else if (!ctx.options.yes) {
     if (!ctx.interactive) throw error.usage(`${description} needs confirmation. Pass --yes in non-interactive runs.`, { option: "--yes" });
-    if (!(await confirm(`${description}, on node ${plan.node} of ${plan.connection}?`))) return { code: ExitCode.INTERRUPTED, data: {}, text: "Cancelled." };
+    if (!(await confirm(`${description}, on ${plan.node ? `node ${plan.node} of ` : ""}${plan.connection}?${plan.warning ? ` ${plan.warning}` : ""}`))) return { code: ExitCode.INTERRUPTED, data: {}, text: "Cancelled." };
     shown = plan;
   }
 
-  const { value: result, log } = await logged(ctx, action, `${plan.connection}/${plan.vmid ?? "backup"}`, (info) => change.run(transport, connection.name, {
+  const { value: result, log } = await logged(ctx, action, `${plan.connection}/${change.item ?? plan.vmid ?? "backup"}`, (info) => change.run(transport, connection.name, {
     timeoutMs, now: deps.clock, sleep: deps.sleep,
     onTask: (upid) => {
       info(`Task ${upid}`);
-      if (!ctx.json) ctx.stderr(`Task ${upid} started; waiting up to ${timeoutMs / 1000} s.`);
+      if (!ctx.json) ctx.stderr(`Task ${upid} started; waiting up to ${(timeoutMs ?? ACTION_TIMEOUT_MS) / 1000} s.`);
     },
   }, shown));
-  return { data: { ...result, log }, text: `✓ ${change.done(result)}\n  Task ${result.upid}: ${result.exitStatus}` };
+  // A change that was ahead in the queue may have done the same.
+  if (!result.changed) return { data: { ...result, log }, text: `• ${description}: it already was as asked, so nothing was sent.` };
+  return { data: { ...result, log }, text: `✓ ${change.done(result)}${result.upid ? `\n  Task ${result.upid}: ${result.exitStatus}` : ""}` };
 }
 
 const guestLabel = (type: string, vmid: number, name: string) => `${type} ${vmid} (${name || "no name"})`;
@@ -773,11 +801,235 @@ function backupRestoreCommand(deps: ProxmoxDeps): Command {
   };
 }
 
+const changeLines = (changes: FieldChange[]): Array<[string, string]> => changes.map((c) => [CHANGE_LABEL[c.field] ?? c.field, `${c.current ?? "not set"} → ${c.next ?? "not set"}`]);
+const CHANGE_LABEL: Record<string, string> = {
+  notes: "Notes", protected: "Protected", schedule: "Schedule", storage: "Storage", guests: "Guests", node: "Only node", mode: "Mode",
+  compress: "Compression", enabled: "Enabled", retention: "Retention", notesTemplate: "Notes", comment: "Comment",
+};
+
+function backupUpdateCommand(deps: ProxmoxDeps): Command {
+  const volume = "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst";
+  const bin = `${manifest.bin} proxmox backup update ${volume}`;
+  return {
+    name: "update",
+    description: "Change the notes or the protection of a backup.",
+    longDescription: "Taking the protection off lets the backup be deleted, also by the retention of a backup job, so it needs --confirm with the volume.",
+    arguments: [VOLUME_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--notes", description: "New notes of the backup; an empty text erases them.", argument: { name: "text" } },
+      { name: "--protected", description: "Protect the backup against removal, or take the protection off.", argument: { name: "state", values: ["true", "false"] } },
+      { name: "--confirm", description: "The volume again, to take the protection off; --yes does not replace it.", argument: { name: "volume" } },
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --notes 'before the disk swap' --dry-run`, `${bin} --protected true --yes`, `${bin} --protected false --confirm ${volume} --json`],
+    run: guarded(async (ctx) => {
+      const state = choice(ctx, "protected", ["true", "false"]);
+      const request = (connection: string): BackupUpdateRequest => ({ connection, volume: ctx.args[0] ?? "", notes: textOption(ctx, "notes"), protected: state === undefined ? undefined : state === "true" });
+      return runChange(ctx, deps, {
+        action: "backup update",
+        plan: (transport, connection) => planBackupUpdate(transport, request(connection)),
+        unchanged: (p) => (p.changes.length ? null : `The backup ${p.volume} ${state === undefined ? "already has these notes" : `is already ${p.backup.protected ? "protected" : "not protected"}`}: nothing to do.`),
+        describe: (p) => `Update the backup ${p.volume} of ${backupGuest(p.backup)}`,
+        details: (p) => changeLines(p.changes),
+        typed: (p) => (p.unprotects ? p.volume : undefined),
+        run: (transport, connection) => runBackupUpdate(transport, request(connection), { confirmed: textOption(ctx, "confirm") === ctx.args[0] }),
+        done: ({ backup }) => `Updated the backup ${backup.volid} of ${backupGuest(backup)}: ${backup.protected ? "protected" : "not protected"}, notes ${backup.notes ? `"${backup.notes}"` : "empty"}.`,
+      });
+    }),
+  };
+}
+
+/* ------------------------------------------------------------- Backup jobs */
+
+const JOB_ARGUMENT = { name: "id", description: "Id of the job, as shown by `backup job list`.", required: true } as const;
+const STORAGE_RETENTION = "the retention of the storage";
+const retentionLine = (retention: JobRetention | null) => (retention ? retentionText(retention) : STORAGE_RETENTION);
+const jobGuestsText = (guests: JobGuest[]) => guests.map((g) => `${g.vmid} (${g.name ?? (g.type ? "no name" : "no longer exists")})`).join(", ") || "none";
+
+function jobDetails(job: Omit<BackupJob, "id" | "nextRun" | "enabled"> & { guests: JobGuest[]; compressNote?: string | null }): Array<[string, string]> {
+  return [
+    ["Schedule", job.schedule ?? "-"], ["Storage", job.storage ?? "-"], ["Selection", selectionText(job.selection)], ["Guests", jobGuestsText(job.guests)], ["Only node", job.node ?? "any"],
+    ["Mode", job.mode], ["Compression", job.compress ?? job.compressNote ?? "-"], ["Retention", retentionLine(job.retention)], ["Notes", job.notesTemplate ?? "-"], ["Comment", job.comment ?? "-"],
+  ];
+}
+
+const jobOptions = (ctx: Context): JobOptions => ({
+  schedule: textOption(ctx, "schedule"), storage: textOption(ctx, "storage"),
+  vmid: textOption(ctx, "vmid"), all: ctx.options.all === true, exclude: textOption(ctx, "exclude"), pool: textOption(ctx, "pool"),
+  node: textOption(ctx, "node"), mode: textOption(ctx, "mode"), compress: textOption(ctx, "compress"),
+  keep: Object.fromEntries(KEEP_RULES.map((rule) => [rule, textOption(ctx, `keep-${rule}`)])), keepAll: ctx.options["keep-all"] === true,
+  notesTemplate: textOption(ctx, "notes-template"), comment: textOption(ctx, "comment"),
+});
+
+/** Options of the creation and of the update; the defaults only exist in the first. */
+const jobOptionDefinitions = (create: boolean): OptionDefinition[] => [
+  { name: "--schedule", description: "When it runs, as a calendar event of Proxmox: 'mon..fri 02:00', 'sat 03:00', 'daily'.", argument: { name: "event" } },
+  { name: "--storage", description: "Storage of the backups.", argument: { name: "storage" } },
+  { name: "--vmid", description: "Back up these guests, ids separated by commas.", argument: { name: "vmids" } },
+  { name: "--all", description: "Back up every VM and container, also the ones created later." },
+  { name: "--exclude", description: "Ids left out of --all, separated by commas.", argument: { name: "vmids" } },
+  { name: "--pool", description: "Back up the guests of this pool.", argument: { name: "pool" } },
+  { name: "--node", description: "Run only on this node; the guests of the others are left out.", argument: { name: "node" } },
+  { name: "--mode", description: `How the guests are copied${create ? " (default snapshot)" : ""}: stop keeps them off meanwhile.`, argument: { name: "mode", values: BACKUP_MODES } },
+  { name: "--compress", description: `Compression${create ? " (default zstd)" : ""}; not used by a Proxmox Backup Server.`, argument: { name: "type", values: BACKUP_COMPRESSIONS } },
+  ...KEEP_RULES.map((rule): OptionDefinition => ({ name: `--keep-${rule}`, description: rule === "last" ? "Keep this many of the newest backups of each guest." : `Keep the newest backup of each of this many ${{ hourly: "hours", daily: "days", weekly: "weeks", monthly: "months", yearly: "years" }[rule]}.`, argument: { name: "n" } })),
+  { name: "--keep-all", description: "Keep every backup." },
+  { name: "--notes-template", description: "Notes of each backup; Proxmox fills in {{guestname}}, {{node}} and {{vmid}}.", argument: { name: "text" } },
+  { name: "--comment", description: "Text kept with the job.", argument: { name: "text" } },
+];
+
+function jobReadCommands(deps: ProxmoxDeps): Command[] {
+  const bin = `${manifest.bin} proxmox backup job`;
+  return [
+    readCommand(deps, {
+      name: "list",
+      description: "Backup jobs with schedule, state, storage, guests, retention and next run.",
+      examples: [`${bin} list`, `${bin} list --json`],
+    }, async (transport, connection) => {
+      const jobs = await listBackupJobs(transport);
+      return {
+        data: { connection, jobs },
+        text: jobs.length
+          ? table(["ID", "SCHEDULE", "STATE", "STORAGE", "GUESTS", "NODE", "MODE", "COMPRESSION", "RETENTION", "NEXT RUN", "COMMENT"], jobs.map((j) => [
+            j.id, j.schedule ?? "-", j.enabled ? "on" : "off", j.storage ?? "-", selectionText(j.selection), j.node ?? "any", j.mode, j.compress ?? "-",
+            j.retention ? retentionText(j.retention) : "storage", j.nextRun ?? "-", j.comment?.replace(/\s+/g, " ") ?? "-",
+          ]))
+          : "No backup job yet.",
+      };
+    }),
+    readCommand(deps, {
+      name: "show",
+      description: "One backup job with the VMs and containers it covers.",
+      arguments: [JOB_ARGUMENT],
+      examples: [`${bin} show backup-1a2b3c4d-5e6f`, `${bin} show backup-1a2b3c4d-5e6f --json`],
+    }, async (transport, connection, ctx) => {
+      const job = await getBackupJob(transport, ctx.args[0] ?? "");
+      const lines: Array<[string, string]> = [["State", job.enabled ? "on" : "off"], ...jobDetails(job), ["Next run", job.nextRun ?? "-"]];
+      return { data: { connection, job }, text: [`Backup job ${job.id}`, ...lines.map(([label, value]) => `  ${label.padEnd(11)} ${value}`)].join("\n") };
+    }),
+  ];
+}
+
+function jobCreateCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox backup job create`;
+  return {
+    name: "create",
+    description: "Schedule automatic backups of VMs and containers.",
+    longDescription: "Choose the guests with --vmid, --all or --pool. Without a --keep option the retention of the storage applies; with one, the backups beyond it are deleted at each run, except the protected ones.",
+    options: [CONNECTION_OPTION, ...jobOptionDefinitions(true), { name: "--disabled", description: "Create the job off." }, YES_OPTION, DRY_RUN_OPTION],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --schedule 'mon..fri 02:00' --storage pbs --vmid 100,101 --dry-run`, `${bin} --schedule daily --storage local --all --exclude 105 --keep-daily 7 --keep-weekly 4 --yes --json`],
+    run: guarded(async (ctx) => {
+      const request = (connection: string): JobCreateRequest => ({ connection, ...jobOptions(ctx), disabled: ctx.options.disabled === true });
+      return runChange(ctx, deps, {
+        action: "backup job create",
+        item: "backup-job",
+        plan: (transport, connection) => planJobCreation(transport, request(connection)),
+        describe: (p) => `Create a backup job of ${selectionText(p.selection)} to ${p.storage}, ${p.schedule}${p.enabled ? "" : ", off"}`,
+        details: (p) => jobDetails(p),
+        run: (transport, connection) => runJobCreation(transport, request(connection)),
+        done: ({ id, plan, job }) => `Created the backup job ${id}, ${plan.schedule}${plan.enabled ? "" : ", off"}${job?.nextRun ? `; next run ${job.nextRun}` : ""}.`,
+      });
+    }),
+  };
+}
+
+function jobUpdateCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox backup job update backup-1a2b3c4d-5e6f`;
+  return {
+    name: "update",
+    description: "Change a backup job, or turn it on or off; only what is different is sent.",
+    longDescription: "Another way of choosing the guests replaces the present one. A --keep option changes that rule and leaves the others; --clear retention goes back to the retention of the storage.",
+    arguments: [JOB_ARGUMENT],
+    options: [
+      CONNECTION_OPTION, ...jobOptionDefinitions(false),
+      { name: "--enable", description: "Turn the job on." },
+      { name: "--disable", description: "Turn the job off; its guests get no automatic backup from it." },
+      { name: "--clear", description: "Take options out, separated by commas: retention, comment, notes-template, node.", argument: { name: "options" } },
+      YES_OPTION, DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --schedule daily --dry-run`, `${bin} --disable --yes`, `${bin} --all --exclude 105 --clear comment --yes --json`],
+    run: guarded(async (ctx) => {
+      const request = (connection: string): JobUpdateRequest => ({ connection, id: ctx.args[0] ?? "", ...jobOptions(ctx), enable: ctx.options.enable === true, disable: ctx.options.disable === true, clear: textOption(ctx, "clear") });
+      return runChange(ctx, deps, {
+        action: "backup job update",
+        item: ctx.args[0],
+        plan: (transport, connection) => planJobUpdate(transport, request(connection)),
+        unchanged: (p) => {
+          if (p.changes.length) return null;
+          const state = ctx.options.enable || ctx.options.disable ? `is already ${p.job.enabled ? "on" : "off"}` : "already has these values";
+          return `The backup job ${p.id} ${state}: nothing to do.${p.compressNote ? ` Note: ${p.compressNote}.` : ""}`;
+        },
+        describe: (p) => `Update the backup job ${p.id}`,
+        details: (p) => [
+          ...changeLines(p.changes),
+          ...(p.guests ? [["Covers", jobGuestsText(p.guests)] as [string, string]] : []),
+          ...(p.compressNote ? [["Compression", p.compressNote] as [string, string]] : []),
+        ],
+        run: (transport, connection) => runJobUpdate(transport, request(connection)),
+        done: ({ id, plan }) => `Updated the backup job ${id}: ${changeLines(plan.changes).map(([label, value]) => `${label.toLowerCase()} ${value}`).join("; ")}.`,
+      });
+    }),
+  };
+}
+
+function jobRemoveCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox backup job remove backup-1a2b3c4d-5e6f`;
+  return {
+    name: "remove",
+    description: "Delete a backup job; the backups already made are kept.",
+    arguments: [JOB_ARGUMENT],
+    options: [CONNECTION_OPTION, { name: "--confirm", description: "The id again, to confirm; --yes does not replace it.", argument: { name: "id" } }, IGNORED_YES_OPTION, DRY_RUN_OPTION],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --confirm backup-1a2b3c4d-5e6f --json`],
+    run: guarded(async (ctx) => {
+      const id = ctx.args[0] ?? "";
+      return runChange(ctx, deps, {
+        action: "backup job remove",
+        item: id,
+        plan: (transport, connection) => planJobRemoval(transport, { connection, id }),
+        describe: (p) => `Remove the backup job ${p.id}`,
+        details: (p) => jobDetails(p.job),
+        typed: id,
+        run: (transport, connection) => runJobRemoval(transport, { connection, id }),
+        done: ({ confirmed }) => `Removed the backup job ${id}${confirmed ? "" : "; the list could not be read again to check it"}. The backups already made are kept.`,
+      });
+    }),
+  };
+}
+
+function uncoveredCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox backup uncovered`;
+  return readCommand(deps, {
+    name: "uncovered",
+    description: "VMs and containers that are in no backup job.",
+    examples: [bin, `${bin} --json`],
+  }, async (transport, connection) => {
+    const guests = await listUncoveredGuests(transport);
+    return {
+      data: { connection, guests },
+      text: guests.length ? table(["VMID", "NAME", "TYPE"], guests.map((g) => [String(g.vmid), g.name ?? "-", g.type])) : "Every VM and container is in a backup job.",
+    };
+  });
+}
+
 function backupCommand(deps: ProxmoxDeps): Command {
   return {
     name: "backup",
-    description: "List, create, remove or restore backups of VMs and containers.",
-    subcommands: [backupListCommand(deps), backupCreateCommand(deps), backupRemoveCommand(deps), backupRestoreCommand(deps)],
+    description: "List, create, update, remove or restore backups of VMs and containers, and schedule them.",
+    subcommands: [
+      backupListCommand(deps), backupCreateCommand(deps), backupUpdateCommand(deps), backupRemoveCommand(deps), backupRestoreCommand(deps),
+      {
+        name: "job",
+        description: "List, show, create, update or remove the backup jobs of the cluster.",
+        subcommands: [...jobReadCommands(deps), jobCreateCommand(deps), jobUpdateCommand(deps), jobRemoveCommand(deps)],
+      },
+      uncoveredCommand(deps),
+    ],
   };
 }
 

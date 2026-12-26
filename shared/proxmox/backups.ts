@@ -1,5 +1,6 @@
 /**
- * Backups of Proxmox VMs and containers (spec 0092, FR-001 to FR-004).
+ * Backups of Proxmox VMs and containers (spec 0092, FR-001 to FR-004; notes
+ * and protection of an existing one, spec 0093, FR-006).
  *
  * `listBackups` reads the storage that takes backups. Creation (vzdump),
  * removal and restore have a plan that checks the rules without writing, and a
@@ -15,7 +16,7 @@ import { withConnectionLock, type GuestActionOptions } from "./actions.ts";
 import { nextId } from "./lifecycle.ts";
 import { currentStatus, findGuest, listGuests, listNodes, listStorage, read, requireReachable, type GuestStatus, type GuestType, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "./resources.ts";
 import { sendTask, type TaskRequest } from "./snapshots.ts";
-import { ProxmoxError, type ProxmoxTransport } from "./transport.ts";
+import { ProxmoxError, type ProxmoxParams, type ProxmoxTransport } from "./transport.ts";
 
 /** Default time limit of a backup, a restore and a migration, which copy whole disks: 1800 s. */
 export const COPY_TIMEOUT_MS = 1_800_000;
@@ -139,6 +140,31 @@ export async function sendCopyTask(transport: ProxmoxTransport, plan: TaskReques
     if (!(e instanceof ProxmoxError) || e.kind !== "timeout" || !e.details.upid) throw e;
     throw new ProxmoxError("timeout", `The ${what} did not finish in ${Math.round(timeoutMs / 1000)} s, but it continues in Proxmox. Task: ${e.details.upid}`, e.details);
   });
+}
+
+/** A write that Proxmox answers at once, without a task. */
+export interface InstantRequest {
+  method: "POST" | "PUT" | "DELETE";
+  path: string;
+  params: ProxmoxParams;
+}
+
+/** One value a change replaces, as text; null is a value that is not set. */
+export interface FieldChange {
+  field: string;
+  current: string | null;
+  next: string | null;
+}
+
+/** Sends a write that has no task to follow. */
+export async function sendInstant(transport: ProxmoxTransport, { method, path, params }: InstantRequest): Promise<void> {
+  try {
+    if (method === "PUT") await transport.update(path, params);
+    else await transport.request(method, path, params);
+  } catch (e) {
+    if (!(e instanceof ProxmoxError) || e.kind !== "timeout") throw e;
+    throw new ProxmoxError("timeout", `${e.message} The change may have been made: read it again before repeating it.`, e.details);
+  }
 }
 
 /* ------------------------------------------------------------------ Create */
@@ -269,6 +295,78 @@ export async function runBackupRemoval(transport: ProxmoxTransport, request: Bac
     // Planned again here: the backup may have been protected while this waited in the queue.
     const plan = await planBackupRemoval(transport, request);
     return { plan, changed: true, removed: true, ...(await sendTask(transport, plan, options)) };
+  });
+}
+
+/* ------------------------------------------------------------------ Update */
+
+export interface BackupUpdateRequest {
+  connection: string;
+  volume: string;
+  /** Empty erases the present ones. */
+  notes?: string;
+  protected?: boolean;
+}
+
+export interface BackupUpdatePlan extends InstantRequest {
+  connection: string;
+  volume: string;
+  vmid: number | null;
+  node: string;
+  /** The backup before the change. */
+  backup: ProxmoxBackup;
+  /** Empty when the backup already is as asked: nothing would be sent. */
+  changes: FieldChange[];
+  /** Takes the protection off, which needs the typed confirmation. */
+  unprotects: boolean;
+  warning: string | null;
+}
+
+export interface BackupUpdateResult {
+  plan: BackupUpdatePlan;
+  /** False when the backup already was as asked. */
+  changed: boolean;
+  backup: ProxmoxBackup;
+}
+
+/** What would change in the backup. Never writes. */
+export async function planBackupUpdate(transport: ProxmoxTransport, request: BackupUpdateRequest): Promise<BackupUpdatePlan> {
+  const { connection, volume } = request;
+  if (request.notes === undefined && request.protected === undefined) throw error.usage("Nothing to change: give --notes or --protected.", { option: "--notes" });
+  const backup = await findBackup(transport, volume);
+  const notes = request.notes?.trim();
+  const newNotes = notes !== undefined && notes !== (backup.notes ?? "");
+  const newProtection = request.protected !== undefined && request.protected !== backup.protected;
+  const word = (value: boolean) => (value ? "yes" : "no");
+  const unprotects = newProtection && !request.protected;
+  return {
+    connection, volume, vmid: backup.vmid, node: backup.node, backup,
+    changes: [
+      ...(newNotes ? [{ field: "notes", current: backup.notes, next: notes || null }] : []),
+      ...(newProtection ? [{ field: "protected", current: word(backup.protected), next: word(!backup.protected) }] : []),
+    ],
+    unprotects,
+    warning: unprotects ? "Without the protection the backup can be deleted, also by the retention of a backup job." : null,
+    method: "PUT", path: `/nodes/${backup.node}/storage/${backup.storage}/content/${volume}`,
+    params: { ...(newNotes ? { notes } : {}), ...(newProtection ? { protected: request.protected ? 1 : 0 } : {}) },
+  };
+}
+
+/** Changes the notes or the protection of a backup and returns it. `confirmed` says that the volume was typed. */
+export async function runBackupUpdate(transport: ProxmoxTransport, request: BackupUpdateRequest, { confirmed = false }: { confirmed?: boolean } = {}): Promise<BackupUpdateResult> {
+  return withConnectionLock(request.connection, async () => {
+    const plan = await planBackupUpdate(transport, request);
+    if (!plan.changes.length) return { plan, changed: false, backup: plan.backup };
+    // The backup may have been protected while this waited in the queue.
+    if (plan.unprotects && !confirmed) throw error.usage(`The backup "${plan.volume}" is protected. ${plan.warning} To go on, pass --confirm ${plan.volume}.`, { option: "--confirm" });
+    await sendInstant(transport, plan);
+    // The change is made: a failure to read the backup does not turn it into an error.
+    const backup = await findBackup(transport, plan.volume).catch((): ProxmoxBackup => ({
+      ...plan.backup,
+      ...(request.notes === undefined ? {} : { notes: request.notes.trim() || null }),
+      ...(request.protected === undefined ? {} : { protected: request.protected }),
+    }));
+    return { plan, changed: true, backup };
   });
 }
 
