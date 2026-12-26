@@ -46,7 +46,7 @@ export interface ProxmoxBackup {
 
 /* ----------------------------------------------------------------- Storage */
 
-const CONTENT_TEXT = { backup: "backups", images: "VM disks", rootdir: "container disks" } as const;
+const CONTENT_TEXT = { backup: "backups", images: "VM disks", rootdir: "container disks", iso: "ISOs", vztmpl: "container templates" } as const;
 
 /** The named storage of a node; refuses one that is missing, does not take the content or is not active. */
 export function requireStorage(storages: ProxmoxStorage[], node: string, name: string, content: keyof typeof CONTENT_TEXT, option = "--storage"): ProxmoxStorage {

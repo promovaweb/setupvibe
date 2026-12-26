@@ -26,6 +26,11 @@
  * create`, `guest set` and `guest resize` (spec 0094) take `--yes`. No option
  * takes a password: a container is reached by its public key or by the console.
  *
+ * `image catalog|download|remove`, `guest disk add|remove` and `guest nic
+ * add|set|remove` (spec 0095) bring images and change the hardware. `image
+ * remove` needs `--confirm <volume>`, and `guest disk remove`, when it deletes
+ * the volume, `--confirm <vmid>`.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -46,6 +51,8 @@ import { getBackupJob, KEEP_RULES, listBackupJobs, listUncoveredGuests, planJobC
 import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBackup, planBackupRemoval, planBackupUpdate, planRestore, runBackup, runBackupRemoval, runBackupUpdate, runRestore, type BackupCreateRequest, type BackupRestoreRequest, type BackupUpdateRequest, type FieldChange, type InstantRequest, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { addConnection, addHint, credentialName, listConnections, openTransport, planConnection, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { planGuestResize, planGuestSet, runGuestResize, runGuestSet, type GuestResizeRequest, type GuestSetRequest } from "../proxmox/guest-config.ts";
+import { DISK_BUSES, NIC_MODELS, planDiskAdd, planDiskRemove, planNicAdd, planNicRemove, planNicSet, runDiskAdd, runDiskRemove, runNicAdd, runNicRemove, runNicSet, type DiskAddRequest, type DiskRemoveRequest, type NicAddRequest, type NicSetRequest } from "../proxmox/guest-hardware.ts";
+import { CHECKSUM_ALGORITHMS, IMAGE_TIMEOUT_MS, listCatalog, planImageDownload, planImageRemoval, runImageDownload, runImageRemoval, type ImageDownloadRequest } from "../proxmox/images.ts";
 import { CLONE_TIMEOUT_MS, planClone, planGuestRemoval, runClone, runGuestRemoval, type CloneRequest } from "../proxmox/lifecycle.ts";
 import { planMigration, requireLocalDisksOption, runMigration, type MigrationRequest } from "../proxmox/migrate.ts";
 import { CREATE_TIMEOUT_MS, IMAGE_KINDS, listBridges, listImages, OS_TYPES, planCtCreate, planVmCreate, runCtCreate, runVmCreate, VM_FIRMWARES, type CreateOptions, type CtCreateRequest, type GuestCreatePlan, type GuestCreateResult, type VmCreateRequest } from "../proxmox/provision.ts";
@@ -393,7 +400,7 @@ interface WriteResult {
   exitStatus?: string;
 }
 
-/** One write of specs 0091 to 0094: how it is planned, shown, confirmed, run and reported. */
+/** One write of specs 0091 to 0095: how it is planned, shown, confirmed, run and reported. */
 interface Change<P extends ChangePlan, R extends WriteResult> {
   /** Command path after `proxmox`, such as `snapshot create`. */
   action: string;
@@ -860,6 +867,317 @@ function guestResizeCommand(deps: ProxmoxDeps): Command {
   };
 }
 
+/* ---------------------------------------------- Disks, network cards, images */
+
+function diskAddCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest disk add`;
+  return {
+    name: "add",
+    description: "Add a disk to a VM, or a mount point to a container.",
+    longDescription: "The disk goes to the first free position. In a VM, the partition and the file system inside it are made apart.",
+    arguments: [VMID_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--storage", description: "Storage of the disk, one that takes disks of this kind of guest.", argument: { name: "storage" }, required: true },
+      { ...sizeOption("--size", "Size of the disk in whole GiB.", "GiB"), required: true },
+      { name: "--bus", description: "Bus of the disk, only for VMs (default scsi).", argument: { name: "bus", values: DISK_BUSES } },
+      { name: "--ssd", description: "Tell the system that it is a solid state disk; only for VMs, on scsi or sata." },
+      { name: "--discard", description: "Give the space that the system frees back to the storage; only for VMs." },
+      { name: "--path", description: "Where the disk is mounted, such as /data; only for containers, which need it.", argument: { name: "path" } },
+      { name: "--no-backup", description: "Leave the disk out of the backups; only for containers." },
+      timeoutOption(CREATE_TIMEOUT_MS),
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} 100 --storage local-lvm --size 50 --dry-run`, `${bin} 100 --storage local-lvm --size 50 --ssd --discard --yes`, `${bin} 102 --storage local-lvm --size 8 --path /data --yes --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const bus = choice(ctx, "bus", DISK_BUSES);
+      const request = (connection: string): DiskAddRequest => ({
+        connection, vmid, storage: textOption(ctx, "storage"), size: textOption(ctx, "size"), bus, path: textOption(ctx, "path"),
+        ssd: ctx.options.ssd === true, discard: ctx.options.discard === true, noBackup: ctx.options["no-backup"] === true,
+      });
+      return runChange(ctx, deps, {
+        action: "guest disk add",
+        timeoutMs: timeoutOf(ctx, CREATE_TIMEOUT_MS),
+        plan: (transport, connection) => planDiskAdd(transport, request(connection)),
+        describe: (p) => `Add the disk ${p.disk} to ${guestLabel(p.type, p.vmid, p.name)}`,
+        details: (p) => [
+          ["Status", p.status], ["Disk", p.disk], ["Storage", p.storage], ["Size", `${p.sizeGiB} GiB`],
+          ...(p.mountPath === null
+            ? [["SSD", p.ssd ? "yes" : "no"], ["Discard", p.discard ? "yes" : "no"]] as Array<[string, string]>
+            : [["Path", p.mountPath], ["Backup", p.backup ? "yes" : "no"]] as Array<[string, string]>),
+        ],
+        run: (transport, connection, options) => runDiskAdd(transport, request(connection), options),
+        done: ({ plan }) => `Added the disk ${plan.disk} to ${guestLabel(plan.type, plan.vmid, plan.name)}: ${plan.sizeGiB} GiB on ${plan.storage}${plan.mountPath === null ? "" : `, at ${plan.mountPath}`}.`,
+      });
+    }),
+  };
+}
+
+function diskRemoveCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest disk remove 100`;
+  return {
+    name: "remove",
+    description: "Detach a disk of a VM or container and keep its volume, or delete it too.",
+    longDescription: "The volume of a detached disk stays with the guest as an unused disk, such as unused0. With --destroy, or on an unused disk, the volume is deleted, which cannot be undone.",
+    arguments: [VMID_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--disk", description: "Disk to remove, such as scsi1, mp0 or unused0; without it, the answer lists the disks.", argument: { name: "disk" } },
+      { name: "--destroy", description: "Also delete the volume." },
+      YES_OPTION,
+      { name: "--confirm", description: "The vmid again, to confirm that the volume is deleted; --yes does not replace it.", argument: { name: "vmid" } },
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --disk scsi1 --dry-run`, `${bin} --disk scsi1 --yes`, `${bin} --disk scsi1 --destroy --confirm 100 --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const request = (connection: string): DiskRemoveRequest => ({ connection, vmid, disk: textOption(ctx, "disk"), destroy: ctx.options.destroy === true });
+      return runChange(ctx, deps, {
+        action: "guest disk remove",
+        timeoutMs: ACTION_TIMEOUT_MS,
+        plan: (transport, connection) => planDiskRemove(transport, request(connection)),
+        describe: (p) => `${p.destroy ? "Delete" : "Detach"} the disk ${p.disk} of ${guestLabel(p.type, p.vmid, p.name)}`,
+        details: (p) => [["Status", p.status], ["Disk", p.disk], [p.storage === null ? "Source" : "Volume", p.volume], ["Size", bytes(p.sizeBytes)]],
+        typed: (p) => (p.destroy ? String(vmid) : undefined),
+        run: (transport, connection, options) => runDiskRemove(transport, request(connection), options),
+        done: ({ plan, destroyed, unused }) => {
+          const { disk, volume, storage } = plan;
+          const guest = guestLabel(plan.type, plan.vmid, plan.name);
+          if (destroyed) return `Removed the disk ${disk} of ${guest}; its volume ${volume} was deleted.`;
+          if (storage === null) return `Removed the disk ${disk} of ${guest}; ${volume} on the node was not changed.`;
+          if (unused === null) return `Asked Proxmox to detach the disk ${disk} of ${guest}. Its volume ${volume} is kept, but does not show as an unused disk yet: the change may be pending until a restart.`;
+          return `Detached the disk ${disk} of ${guest}; its volume ${volume} is kept as ${unused}. To delete it: ${manifest.bin} ${manifest.edition} proxmox guest disk remove ${vmid} --disk ${unused} --confirm ${vmid}`;
+        },
+      });
+    }),
+  };
+}
+
+function guestDiskCommand(deps: ProxmoxDeps): Command {
+  return { name: "disk", description: "Add or remove disks of a VM or container.", subcommands: [diskAddCommand(deps), diskRemoveCommand(deps)] };
+}
+
+const NIC_OPTION: OptionDefinition = { name: "--nic", description: "Network card, such as net0; without it, the answer lists the cards.", argument: { name: "nic" } };
+const NIC_MODEL_OPTION: OptionDefinition = { name: "--model", description: "Model of the card, only for VMs (virtio on a new one).", argument: { name: "model", values: NIC_MODELS } };
+const NIC_ADDRESS_OPTIONS: OptionDefinition[] = [
+  { name: "--ip", description: "Address, only for containers: dhcp (as on a new card) or a fixed IPv4 with its mask, such as 192.168.1.50/24.", argument: { name: "address" } },
+  { name: "--gateway", description: "IPv4 of the gateway, only for containers with a fixed address.", argument: { name: "address" } },
+];
+
+const nicOptions = (ctx: Context) => ({
+  bridge: textOption(ctx, "bridge"), vlan: textOption(ctx, "vlan"), model: choice(ctx, "model", NIC_MODELS), ip: textOption(ctx, "ip"), gateway: textOption(ctx, "gateway"),
+});
+
+function nicAddCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest nic add`;
+  return {
+    name: "add",
+    description: "Add a network card to a VM or container.",
+    arguments: [VMID_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--bridge", description: "Network bridge of the node, as shown by `proxmox bridges`.", argument: { name: "bridge" }, required: true },
+      { name: "--vlan", description: "VLAN tag, 1 to 4094.", argument: { name: "tag" } },
+      { name: "--firewall", description: "Use the firewall of Proxmox on this card.", argument: { name: "state", values: ["true", "false"], optional: true } },
+      NIC_MODEL_OPTION,
+      ...NIC_ADDRESS_OPTIONS,
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} 100 --bridge vmbr1 --dry-run`, `${bin} 100 --bridge vmbr1 --vlan 20 --firewall true --yes`, `${bin} 102 --bridge vmbr1 --ip 10.0.0.5/24 --gateway 10.0.0.1 --yes --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const options = { ...nicOptions(ctx), firewall: ctx.options.firewall === true || ctx.options.firewall === "true" };
+      const request = (connection: string): NicAddRequest => ({ connection, vmid, ...options });
+      return runChange(ctx, deps, {
+        action: "guest nic add",
+        plan: (transport, connection) => planNicAdd(transport, request(connection)),
+        describe: (p) => `Add the network card ${p.nic} to ${guestLabel(p.type, p.vmid, p.name)}`,
+        details: (p) => [
+          ["Status", p.status], ["Card", p.nic], ["Bridge", p.bridge], ["VLAN", p.vlan === null ? "none" : String(p.vlan)], ["Firewall", p.firewall ? "yes" : "no"],
+          ...(p.model === null ? [["Address", p.ip ?? "-"], ["Gateway", p.gateway ?? "-"]] as Array<[string, string]> : [["Model", p.model] as [string, string]]),
+        ],
+        run: (transport, connection) => runNicAdd(transport, request(connection)),
+        done: ({ plan, nic }) => `Added the network card ${plan.nic} to ${guestLabel(plan.type, plan.vmid, plan.name)}, on ${plan.bridge}${nic?.mac ? ` with the MAC ${nic.mac}` : ""}.`,
+      });
+    }),
+  };
+}
+
+function nicSetCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest nic set 100 --nic net0`;
+  return {
+    name: "set",
+    description: "Change a network card of a VM or container; the MAC and what is not mentioned stay.",
+    longDescription: "In a container, --ip dhcp also takes the gateway out.",
+    arguments: [VMID_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      NIC_OPTION,
+      { name: "--bridge", description: "Network bridge of the node, as shown by `proxmox bridges`.", argument: { name: "bridge" } },
+      { name: "--vlan", description: "VLAN tag, 1 to 4094, or none to take it out.", argument: { name: "tag|none" } },
+      { name: "--firewall", description: "Whether the card uses the firewall of Proxmox.", argument: { name: "state", values: ["true", "false"] } },
+      NIC_MODEL_OPTION,
+      ...NIC_ADDRESS_OPTIONS,
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --bridge vmbr1 --vlan 30 --dry-run`, `${bin} --vlan none --firewall false --yes --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const firewall = choice(ctx, "firewall", ["true", "false"]);
+      const options = { ...nicOptions(ctx), nic: textOption(ctx, "nic"), firewall: firewall === undefined ? undefined : firewall === "true" };
+      const request = (connection: string): NicSetRequest => ({ connection, vmid, ...options });
+      return runChange(ctx, deps, {
+        action: "guest nic set",
+        plan: (transport, connection) => planNicSet(transport, request(connection)),
+        unchanged: (p) => (p.changes.length ? null : `${p.nic} of ${guestLabel(p.type, p.vmid, p.name)} already has these values: nothing to do.`),
+        describe: (p) => `Update the network card ${p.nic} of ${guestLabel(p.type, p.vmid, p.name)}`,
+        details: (p) => [["Status", p.status], ["Card", p.nic], ...changeLines(p.changes)],
+        run: (transport, connection) => runNicSet(transport, request(connection)),
+        done: ({ plan }) => `Updated the network card ${plan.nic} of ${guestLabel(plan.type, plan.vmid, plan.name)}: ${changeLines(plan.changes).map(([label, value]) => `${label} ${value}`).join("; ")}.`,
+      });
+    }),
+  };
+}
+
+function nicRemoveCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest nic remove 100 --nic net1`;
+  return {
+    name: "remove",
+    description: "Remove a network card of a VM or container.",
+    arguments: [VMID_ARGUMENT],
+    options: [CONNECTION_OPTION, NIC_OPTION, YES_OPTION, DRY_RUN_OPTION],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --yes --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const request = (connection: string) => ({ connection, vmid, nic: textOption(ctx, "nic") });
+      return runChange(ctx, deps, {
+        action: "guest nic remove",
+        plan: (transport, connection) => planNicRemove(transport, request(connection)),
+        describe: (p) => `Remove the network card ${p.nic} of ${guestLabel(p.type, p.vmid, p.name)}`,
+        details: (p) => [["Status", p.status], ["Card", p.nic], ["Bridge", p.card.bridge ?? "-"], ["MAC", p.card.mac ?? "-"]],
+        run: (transport, connection) => runNicRemove(transport, request(connection)),
+        done: ({ plan }) => `Removed the network card ${plan.nic} of ${guestLabel(plan.type, plan.vmid, plan.name)}.`,
+      });
+    }),
+  };
+}
+
+function guestNicCommand(deps: ProxmoxDeps): Command {
+  return { name: "nic", description: "Add, change or remove network cards of a VM or container.", subcommands: [nicAddCommand(deps), nicSetCommand(deps), nicRemoveCommand(deps)] };
+}
+
+function imageCatalogCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox image catalog`;
+  return readCommand(deps, {
+    name: "catalog",
+    description: "Container templates that Proxmox offers to download, with version, section, system and where each one already is.",
+    options: [
+      { name: "--node", description: "Node to read the catalog from; the first one online by default.", argument: { name: "node" } },
+      { name: "--section", description: "Show only this section, such as system or turnkeylinux.", argument: { name: "section" } },
+      { name: "--search", description: "Show only the templates with this text in the name or headline.", argument: { name: "text" } },
+    ],
+    examples: [bin, `${bin} --section system`, `${bin} --node pve1 --search debian --json`],
+  }, async (transport, connection, ctx) => {
+    const { node, total, templates } = await listCatalog(transport, { node: textOption(ctx, "node"), section: textOption(ctx, "section"), search: textOption(ctx, "search") });
+    return {
+      data: { connection, node, total, templates },
+      text: templates.length
+        ? table(["TEMPLATE", "SECTION", "VERSION", "SYSTEM", "VOLUME", "HEADLINE"], templates.map((t) => [t.template, t.section ?? "-", t.version ?? "-", t.os ?? "-", t.volume ?? "-", t.headline?.replace(/\s+/g, " ") ?? "-"]))
+        : total ? "No template of the catalog matches these filters." : `The catalog of node ${node} is empty: load it by running "pveam update" on the node.`,
+    };
+  });
+}
+
+function imageDownloadCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox image download --node pve1 --storage local`;
+  const url = "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso";
+  return {
+    name: "download",
+    description: "Have a node download an ISO or a container template, by URL or from the catalog.",
+    longDescription: "The file goes straight from the address to the storage of the node. The kind comes from the extension: .iso and .img are ISOs; .tar.gz, .tar.xz and .tar.zst are container templates.",
+    options: [
+      CONNECTION_OPTION,
+      { name: "--node", description: "Node that downloads the file.", argument: { name: "node" }, required: true },
+      { name: "--storage", description: "Storage that receives it, one that takes ISOs or container templates.", argument: { name: "storage" }, required: true },
+      { name: "--url", description: "Address of the file, http:// or https://, without a user or a password.", argument: { name: "url" } },
+      { name: "--template", description: "Template of the catalog, as shown by `proxmox image catalog`, instead of --url.", argument: { name: "name" } },
+      { name: "--filename", description: "Name of the file on the storage; the last part of the URL by default.", argument: { name: "name" } },
+      { name: "--kind", description: "Kind of image; it has to match the extension.", argument: { name: "kind", values: IMAGE_KINDS } },
+      { name: "--checksum", description: "Checksum that the file must have; goes with --checksum-algorithm.", argument: { name: "value" } },
+      { name: "--checksum-algorithm", description: "Algorithm of the checksum.", argument: { name: "algorithm", values: CHECKSUM_ALGORITHMS } },
+      timeoutOption(IMAGE_TIMEOUT_MS),
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --url ${url} --dry-run`, `${bin} --template debian-13-standard_13.0-1_amd64.tar.zst --yes --json`],
+    run: guarded(async (ctx) => {
+      const options = {
+        node: textOption(ctx, "node"), storage: textOption(ctx, "storage"), url: textOption(ctx, "url"), template: textOption(ctx, "template"), filename: textOption(ctx, "filename"),
+        kind: choice(ctx, "kind", IMAGE_KINDS), checksum: textOption(ctx, "checksum"), checksumAlgorithm: choice(ctx, "checksum-algorithm", CHECKSUM_ALGORITHMS),
+      };
+      const request = (connection: string): ImageDownloadRequest => ({ connection, ...options });
+      return runChange(ctx, deps, {
+        action: "image download",
+        item: options.storage,
+        timeoutMs: timeoutOf(ctx, IMAGE_TIMEOUT_MS),
+        plan: (transport, connection) => planImageDownload(transport, request(connection)),
+        describe: (p) => `Download ${p.filename} to ${p.storage}`,
+        details: (p) => [
+          ["Storage", p.storage], ["Kind", p.kind], ["File", p.filename], ["Volume", p.volume], ["From", p.url ?? "the catalog of Proxmox"],
+          ...(p.checksum === null ? [] : [["Checksum", `${p.checksumAlgorithm} ${p.checksum}`] as [string, string]]),
+        ],
+        run: (transport, connection, runOptions) => runImageDownload(transport, request(connection), runOptions),
+        done: ({ plan, volume }) => `Downloaded ${volume} on node ${plan.node}.`,
+      });
+    }),
+  };
+}
+
+function imageRemoveCommand(deps: ProxmoxDeps): Command {
+  const volume = "local:iso/debian-13.iso";
+  const bin = `${manifest.bin} proxmox image remove ${volume}`;
+  return {
+    name: "remove",
+    description: "Delete an ISO or a container template; it cannot be undone.",
+    arguments: [{ name: "volume", description: "Volume of the image, as shown by `image list`.", required: true }],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--confirm", description: "The volume again, to confirm; --yes does not replace it.", argument: { name: "volume" } },
+      IGNORED_YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --confirm ${volume} --json`],
+    run: guarded(async (ctx) => {
+      const target = ctx.args[0] ?? "";
+      return runChange(ctx, deps, {
+        action: "image remove",
+        item: target,
+        timeoutMs: ACTION_TIMEOUT_MS,
+        plan: (transport, connection) => planImageRemoval(transport, { connection, volume: target }),
+        describe: (p) => `Remove the image ${p.volume}`,
+        details: (p) => [
+          ["Volume", p.volume], ["Kind", p.kind], ["Storage", p.storage], ["Size", bytes(p.sizeBytes)],
+          ...(p.kind === "iso" ? [["Used by", p.usedBy.length ? p.usedBy.map((id) => `VM ${id}`).join(", ") : "no VM"] as [string, string]] : []),
+        ],
+        typed: target,
+        run: (transport, connection, options) => runImageRemoval(transport, { connection, volume: target }, options),
+        done: ({ plan }) => `Removed the image ${plan.volume} from node ${plan.node}.`,
+      });
+    }),
+  };
+}
+
 /* ----------------------------------------------------------------- Backups */
 
 const VOLUME_ARGUMENT = { name: "volume", description: "Volume of the backup, as shown by `backup list`.", required: true } as const;
@@ -1014,6 +1332,7 @@ const CHANGE_LABEL: Record<string, string> = {
   notes: "Notes", protected: "Protected", schedule: "Schedule", storage: "Storage", guests: "Guests", node: "Only node", mode: "Mode",
   compress: "Compression", enabled: "Enabled", retention: "Retention", notesTemplate: "Notes", comment: "Comment",
   cores: "Cores", memory: "Memory", swap: "Swap", name: "Name", description: "Description", onboot: "On boot",
+  bridge: "Bridge", vlan: "VLAN", firewall: "Firewall", model: "Model", ip: "Address", gateway: "Gateway",
 };
 
 function backupUpdateCommand(deps: ProxmoxDeps): Command {
@@ -1285,7 +1604,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
       }),
       {
         name: "guest",
-        description: "Show, change, clone, migrate or remove a VM or container, or change its power state.",
+        description: "Show, change, clone, migrate or remove a VM or container, its disks and network cards, or change its power state.",
         subcommands: [
           readCommand(deps, {
             name: "show",
@@ -1299,6 +1618,8 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
           ...(Object.keys(ACTION_TEXT) as GuestAction[]).map((action) => actionCommand(deps, action)),
           guestSetCommand(deps),
           guestResizeCommand(deps),
+          guestDiskCommand(deps),
+          guestNicCommand(deps),
           cloneCommand(deps),
           migrateCommand(deps),
           guestRemoveCommand(deps),
@@ -1310,7 +1631,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
       backupCommand(deps),
       {
         name: "image",
-        description: "List the ISOs and container templates of the storage.",
+        description: "List, download or remove the ISOs and container templates of the storage.",
         subcommands: [
           readCommand(deps, {
             name: "list",
@@ -1327,9 +1648,12 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
               data: { connection, images },
               text: images.length
                 ? table(["VOLUME", "KIND", "STORAGE", "NODE", "SIZE"], images.map((i) => [i.volume, i.kind, i.storage, i.node, bytes(i.sizeBytes)]))
-                : "No ISO or container template found. Upload or download one in Proxmox: open the storage and choose ISO Images or CT Templates.",
+                : "No ISO or container template found. Download one with `proxmox image download`, or upload it in Proxmox: open the storage and choose ISO Images or CT Templates.",
             };
           }),
+          imageCatalogCommand(deps),
+          imageDownloadCommand(deps),
+          imageRemoveCommand(deps),
         ],
       },
       readCommand(deps, {

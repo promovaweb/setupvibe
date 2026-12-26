@@ -151,13 +151,13 @@ function properties(value: string): { first: string; pairs: Record<string, strin
 }
 
 const DISK_KEY = /^(?:(?:ide|sata|scsi|virtio|mp)\d+|rootfs|efidisk0|tpmstate0)$/;
-const NIC_MODEL = /^(?:virtio|e1000|e1000e|e1000-.+|rtl8139|vmxnet3|ne2k_.+|pcnet|i8255.+)$/;
+export const NIC_MODEL = /^(?:virtio|e1000|e1000e|e1000-.+|rtl8139|vmxnet3|ne2k_.+|pcnet|i8255.+)$/;
 
 function configEntries(config: Record<string, unknown>, key: RegExp): Array<[string, string]> {
   return Object.entries(config).filter((e): e is [string, string] => key.test(e[0]) && typeof e[1] === "string").sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }));
 }
 
-function disksOf(config: Record<string, unknown>, type: GuestType): GuestDisk[] {
+export function disksOf(config: Record<string, unknown>, type: GuestType): GuestDisk[] {
   return configEntries(config, DISK_KEY).map(([id, value]) => {
     const { first, pairs } = properties(value);
     const source = first || pairs.file || pairs.volume || "";
@@ -172,7 +172,7 @@ function disksOf(config: Record<string, unknown>, type: GuestType): GuestDisk[] 
   });
 }
 
-function networksOf(config: Record<string, unknown>): GuestNetwork[] {
+export function networksOf(config: Record<string, unknown>): GuestNetwork[] {
   return configEntries(config, /^net\d+$/).map(([id, value]) => {
     const { pairs } = properties(value);
     const model = Object.keys(pairs).find((k) => NIC_MODEL.test(k));

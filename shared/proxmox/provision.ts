@@ -30,7 +30,7 @@ export const IMAGE_KINDS = ["iso", "template"] as const;
 export type ImageKind = (typeof IMAGE_KINDS)[number];
 
 /** Content type of each kind in Proxmox, and its name in the messages. */
-const IMAGE_CONTENT: Record<ImageKind, { content: string; one: string; many: string }> = {
+export const IMAGE_CONTENT: Record<ImageKind, { content: "iso" | "vztmpl"; one: string; many: string }> = {
   iso: { content: "iso", one: "ISO", many: "ISOs" },
   template: { content: "vztmpl", one: "template", many: "container templates" },
 };
@@ -167,7 +167,7 @@ async function checkImage(transport: ProxmoxTransport, node: string, kind: Image
   throw new ProxmoxError("not-found", `There is no ${one} "${volume}" on storage "${storage}" of node ${node}. See the ones that exist with the image list.`, { volume, storage, node });
 }
 
-async function checkBridge(transport: ProxmoxTransport, node: string, bridge: string): Promise<void> {
+export async function checkBridge(transport: ProxmoxTransport, node: string, bridge: string): Promise<void> {
   const { bridges } = await listBridges(transport, { node });
   if (!bridges.some((b) => b.name === bridge)) throw new ProxmoxError("not-found", `No bridge "${bridge}" on node ${node}. Existing: ${bridges.map((b) => b.name).join(", ") || "none"}.`, { bridge, node });
 }
