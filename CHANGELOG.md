@@ -4,6 +4,23 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.108] - 2026-12-26
+
+Proxmox: criar VM e contêiner, alterar recursos e aumentar disco na CLI, API, MCP, web e TUI.
+
+### Adicionado
+
+- Proxmox: `proxmox vm create` e `proxmox ct create` criam VM e contêiner com nó, nome, ID, núcleos, memória, disco, ISO ou template, bridge e início automático, na CLI, na API, no MCP, na web e na TUI (spec 0094). Nenhuma superfície pede senha: o contêiner entra por chave pública ou pelo console do nó.
+- Proxmox: `proxmox guest set` altera núcleos, memória, swap, nome, descrição e início automático, e `proxmox guest resize` aumenta um disco com `+N` ou tamanho final em GiB.
+- Proxmox: `proxmox image list` lista ISOs e templates de contêiner de um nó e `proxmox bridges` lista as bridges, também por `GET /api/v1/proxmox/:connection/images` e `/bridges`.
+- MCP: quatro tools novas do Proxmox, `proxmox_images`, `proxmox_bridges`, `proxmox_guest_create` e `proxmox_guest_config`.
+- Web: botões Nova VM e Novo contêiner na página do Proxmox e, no detalhe da máquina, Editar e Aumentar disco, sempre com plano, confirmação, andamento e resultado. TUI: teclas `M`, `i` e `r` na aba Proxmox.
+- Proxmox: o plano de um contêiner privilegiado avisa que o token precisa de `Sys.Modify` em `/` e que privilegiado com aninhamento só é aceito do próprio `root@pam`.
+
+### Alterado
+
+- Web: as páginas do Proxmox carregam na primeira visita, fora do primeiro carregamento, que segue abaixo de 400 KB com gzip.
+
 ## [2.0.0-dev.107] - 2026-12-26
 
 Proxmox: agendamentos de backup, retenção, proteção e anotações na CLI, API, MCP, web e TUI.
