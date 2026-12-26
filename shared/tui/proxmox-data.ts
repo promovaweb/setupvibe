@@ -1,0 +1,234 @@
+/**
+ * Data of the Proxmox screen and of its Home card (spec 0090, FR-015).
+ *
+ * Reads go straight to `shared/proxmox/`, the functions the commands use.
+ * Every connection is read on its own, so a server that is down does not hold
+ * the others. Changes run the registered `proxmox` command itself, with the
+ * same plan (`--dry-run`), confirmation options and run log as the CLI: the
+ * screen has no way of its own to write.
+ *
+ * `proxmoxTuiDeps` replaces the database, the network, the clock and `pvesh`
+ * in the tests. Nothing here draws.
+ */
+import { createProxmoxCommand } from "../commands/proxmox.ts";
+import { AppError } from "../core/app/errors.ts";
+import { exitCodeName } from "../core/app/exit-codes.ts";
+import { manifest } from "../core/app/manifest.ts";
+import type { Command, Options, Result } from "../core/cli/registry.ts";
+import type { GuestAction } from "../proxmox/actions.ts";
+import { getConnection, listConnections, openTransport, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
+import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
+import { ProxmoxError } from "../proxmox/transport.ts";
+import { hasText, tr } from "./i18n.ts";
+import { clean, type Tone } from "./virtual-details.ts";
+
+/** Way to the machine and to the servers, replaceable in tests. */
+export const proxmoxTuiDeps: ProxmoxDeps = {};
+
+export interface Failure {
+  /** `kind` of a Proxmox failure, or the name of the exit code (`credentials`, `usage`). */
+  kind: string;
+  message: string;
+  field?: string;
+}
+
+/** A connection with what the last read brought. */
+export interface ConnectionView {
+  connection: ProxmoxConnection;
+  /** No answer yet since the screen opened. */
+  loading: boolean;
+  nodes: ProxmoxNode[];
+  guests: ProxmoxGuest[];
+  storage: ProxmoxStorage[];
+  failure?: Failure;
+}
+
+export function failureOf(e: unknown): Failure {
+  const message = clean(e instanceof Error ? e.message : String(e));
+  if (e instanceof ProxmoxError) return { kind: e.kind, message };
+  if (e instanceof AppError) {
+    const details = (e.details ?? {}) as { kind?: unknown; field?: unknown; reason?: unknown };
+    const field = typeof details.field === "string" ? details.field : undefined;
+    const kind = typeof details.kind === "string" ? details.kind : typeof details.reason === "string" ? details.reason : exitCodeName(e.code).toLowerCase();
+    return { kind, message, ...(field ? { field } : {}) };
+  }
+  return { kind: "other", message };
+}
+
+/** What went wrong and what to do, in the language of the TUI. */
+export function failureText(failure: Failure): { cause: string; fix?: string } {
+  const key = `px.err.${failure.kind}`;
+  const fix = `${key}.fix`;
+  return hasText(key) ? { cause: tr(key), ...(hasText(fix) ? { fix: tr(fix) } : {}) } : { cause: failure.message };
+}
+
+export const emptyView = (connection: ProxmoxConnection): ConnectionView => ({ connection, loading: true, nodes: [], guests: [], storage: [] });
+
+/** Registered connections, without a request to any server. */
+export const connectionsOf = (): ProxmoxConnection[] => listConnections(proxmoxTuiDeps);
+
+/** Nodes, guests and storage of one connection, or its failure. Never throws. */
+export async function readView(connection: ProxmoxConnection): Promise<ConnectionView> {
+  try {
+    const transport = openTransport(connection, proxmoxTuiDeps);
+    const [nodes, guests, storage] = await Promise.all([listNodes(transport), listGuests(transport), listStorage(transport)]);
+    return { connection, loading: false, nodes, guests, storage };
+  } catch (e) {
+    return { ...emptyView(connection), loading: false, failure: failureOf(e) };
+  }
+}
+
+/** Every connection, for the Home card. */
+export const readViews = (): Promise<ConnectionView[]> => Promise.all(connectionsOf().map(readView));
+
+export async function readGuest(connection: string, vmid: number): Promise<ProxmoxGuestDetail> {
+  return getGuest(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), connection, vmid);
+}
+
+export const connectionExists = (name: string): boolean => getConnection(name, proxmoxTuiDeps) !== undefined;
+
+/* --------------------------------------------------------------- Commands */
+
+export interface CommandRequest {
+  path: string[];
+  args: string[];
+  options: Options;
+}
+
+/** Runs `proxmox <path>` in this process. `secret` answers `--token-stdin` and goes nowhere else. */
+export async function runProxmox(request: CommandRequest, extra: { onProgress?: (line: string) => void; secret?: string } = {}): Promise<Result> {
+  const { secret, onProgress } = extra;
+  let command: Command = createProxmoxCommand({ ...proxmoxTuiDeps, ...(secret === undefined ? {} : { readStdin: async () => secret }) });
+  for (const name of request.path) command = command.subcommands!.find((c) => c.name === name)!;
+  return command.run!({
+    args: request.args, options: request.options, json: false, path: ["proxmox", ...request.path], interactive: false,
+    stdout: () => {},
+    stderr: (line) => onProgress?.(clean(line)),
+  });
+}
+
+/** The CLI command of a request, shown in the plan. */
+export function commandText({ path, args, options }: CommandRequest): string {
+  const flags = Object.entries(options).flatMap(([name, value]) => (value === true ? [`--${name}`] : typeof value === "string" ? [`--${name}`, value] : []));
+  return [manifest.bin, manifest.edition, "proxmox", ...path, ...args, ...flags].join(" ");
+}
+
+/** `stop` cuts the power: its confirmation is the vmid, typed by the person. */
+export const guestRequest = (connection: string, vmid: number, action: GuestAction): CommandRequest => ({
+  path: ["guest", action],
+  args: [String(vmid)],
+  options: { connection, ...(action === "stop" ? { confirm: String(vmid) } : { yes: true }) },
+});
+
+/* ----------------------------------------------------------------- Models */
+
+/** A guest with the connection it came from. */
+export type GuestRow = ProxmoxGuest & { connection: string };
+export const rowKey = (row: Pick<GuestRow, "connection" | "vmid">) => `${row.connection}/${row.vmid}`;
+
+/** The actions that make sense now, the same rule as the web (web/src/modules/proxmox/model.ts). */
+export function guestActions(guest: Pick<ProxmoxGuest, "type" | "status" | "template">): GuestAction[] {
+  if (guest.template) return [];
+  switch (guest.status) {
+    case "running": return guest.type === "vm" ? ["shutdown", "reboot", "suspend", "stop"] : ["shutdown", "reboot", "stop"];
+    case "stopped": return ["start"];
+    case "paused": return guest.type === "vm" ? ["resume", "stop"] : ["stop"];
+    case "suspended": return guest.type === "vm" ? ["resume"] : ["start"];
+    default: return [];
+  }
+}
+
+export interface GuestFilters {
+  text: string;
+  type?: ProxmoxGuest["type"];
+  status?: ProxmoxGuest["status"];
+}
+
+export interface GuestGroup {
+  connection: string;
+  node: string;
+  offline: boolean;
+  running: number;
+  /** Guests of the node before the filter. */
+  total: number;
+  rows: GuestRow[];
+}
+
+/**
+ * Guests by connection and node, filtered by name, vmid or tags, type and
+ * state. Without a filter, a node that has no guest or is offline keeps its
+ * heading; with one, only the nodes with a match stay.
+ */
+export function guestGroups(views: readonly ConnectionView[], filters: GuestFilters): GuestGroup[] {
+  const text = filters.text.trim().toLowerCase();
+  const filtering = Boolean(text || filters.type || filters.status);
+  return views.flatMap((view) => {
+    const names = [...new Set([...view.nodes.map((n) => n.name), ...view.guests.map((g) => g.node)])].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+    return names.map((node): GuestGroup => {
+      const all = view.guests.filter((g) => g.node === node);
+      const rows = all.filter((g) => (!filters.type || g.type === filters.type) && (!filters.status || g.status === filters.status)
+        && (!text || g.name.toLowerCase().includes(text) || String(g.vmid).includes(text) || g.tags.some((tag) => tag.toLowerCase().includes(text))));
+      return {
+        connection: view.connection.name, node, offline: view.nodes.find((n) => n.name === node)?.status === "offline",
+        running: all.filter((g) => g.status === "running").length, total: all.length,
+        rows: rows.map((g) => ({ ...g, connection: view.connection.name })),
+      };
+    });
+  }).filter((group) => !filtering || group.rows.length);
+}
+
+export interface Totals { vms: number; vmsOn: number; lxcs: number; lxcsOn: number; nodes: number; nodesOn: number }
+
+export function totalsOf(views: readonly ConnectionView[]): Totals {
+  const guests = views.flatMap((v) => v.guests);
+  const nodes = views.flatMap((v) => v.nodes);
+  const count = (type: ProxmoxGuest["type"], on: boolean) => guests.filter((g) => g.type === type && (!on || g.status === "running")).length;
+  return { vms: count("vm", false), vmsOn: count("vm", true), lxcs: count("lxc", false), lxcsOn: count("lxc", true), nodes: nodes.length, nodesOn: nodes.filter((n) => n.status === "online").length };
+}
+
+/** Storage to draw: a shared one is reported by every node and counts once per connection. */
+export function storageRows(views: readonly ConnectionView[]): Array<ProxmoxStorage & { connection: string }> {
+  return views.flatMap((view) => {
+    const seen = new Set<string>();
+    return view.storage.filter((s) => {
+      if (!s.shared) return true;
+      if (seen.has(s.name)) return false;
+      seen.add(s.name);
+      return true;
+    }).map((s) => ({ ...s, connection: view.connection.name }));
+  });
+}
+
+/** Whole percentage; what is not full never reads 100%. */
+export function percentOf(used: number | null, total: number | null): number | undefined {
+  if (used === null || !total) return undefined;
+  const ratio = used / total;
+  return ratio >= 1 ? 100 : Math.min(99, Math.round(ratio * 100));
+}
+
+export interface StateLook { symbol: string; word: string; tone: Tone }
+
+export function guestState(guest: Pick<ProxmoxGuest, "status" | "template">): StateLook {
+  if (guest.template) return { symbol: "◇", word: tr("px.template"), tone: "dim" };
+  switch (guest.status) {
+    case "running": return { symbol: "●", word: tr("px.state.running"), tone: "ok" };
+    case "stopped": return { symbol: "○", word: tr("px.state.stopped"), tone: "dim" };
+    case "paused": return { symbol: "◐", word: tr("px.state.paused"), tone: "warn" };
+    case "suspended": return { symbol: "◌", word: tr("px.state.suspended"), tone: "warn" };
+    default: return { symbol: "?", word: tr("px.state.unknown"), tone: "warn" };
+  }
+}
+
+export function connectionState(view: ConnectionView): StateLook {
+  if (view.failure) return { symbol: "✗", word: tr("px.c.failed"), tone: "error" };
+  if (view.loading) return { symbol: "…", word: tr("px.c.reading"), tone: undefined };
+  return { symbol: "✓", word: tr("px.c.connected"), tone: "ok" };
+}
+
+/** The system as people know it: Proxmox names the ones of a VM by a code, such as "l26". */
+export function osLabel(os: string | null): string | undefined {
+  if (!os || os === "other") return undefined;
+  if (/^l2\d$/.test(os)) return "Linux";
+  if (/^(win|w2k|wxp|wvista)/.test(os)) return "Windows";
+  return clean(os);
+}

@@ -1220,13 +1220,13 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T020 [TEST] [TDD] [US-004] Escrever o teste RED de AC-020 (aba Proxmox na TUI) em `shared/tests/tui-proxmox.test.ts`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-004, FR-005, FR-006, FR-011, FR-015, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T020 [TEST] [TDD] [US-004] Escrever o teste RED de AC-020 (aba Proxmox na TUI) em `shared/tests/tui-proxmox.test.ts`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-004, FR-005, FR-006, FR-011, FR-015, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 
 - [x] T035 [TEST] [TDD] [US-001] Escrever o teste RED de AC-021 (falhas de rede e de permissão no teste) em `shared/tests/proxmox-transport.test.ts`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-001, FR-004, NFR-002 — Depends: none
@@ -1285,21 +1285,21 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T042 [TEST] [TDD] [US-004] Escrever o teste RED de AC-028 (conexões pela TUI) em `shared/tests/tui-proxmox.test.ts`, com o marcador `SPECSFY: AC-028` — Refs: AC-028, US-004, FR-001, FR-015 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T042 [TEST] [TDD] [US-004] Escrever o teste RED de AC-028 (conexões pela TUI) em `shared/tests/tui-proxmox.test.ts`, com o marcador `SPECSFY: AC-028` — Refs: AC-028, US-004, FR-001, FR-015 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T043 [TEST] [TDD] [US-004] Escrever o teste RED de AC-029 (filtro e estados da aba Proxmox) em `shared/tests/tui-proxmox.test.ts`, com o marcador `SPECSFY: AC-029` — Refs: AC-029, US-004, FR-015 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T043 [TEST] [TDD] [US-004] Escrever o teste RED de AC-029 (filtro e estados da aba Proxmox) em `shared/tests/tui-proxmox.test.ts`, com o marcador `SPECSFY: AC-029` — Refs: AC-029, US-004, FR-015 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [x] T044 [TEST] [TDD] [US-003] Escrever o teste RED de AC-030 (uma ação por vez na mesma conexão) em `shared/tests/proxmox-actions.test.ts`, com o marcador `SPECSFY: AC-030` — Refs: AC-030, US-003, FR-009, NFR-004 — Depends: none
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1439,13 +1439,13 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T032 [CODE] [US-004] Implementar a aba Proxmox da TUI em `shared/tui/proxmox.ts`, registrada nas quatro edições, com i18n, ícones, conexões, filtro e quadros de referência — Refs: US-004, FR-001, FR-005, FR-006, FR-011, FR-015, NFR-003, AC-020, AC-028, AC-029 — Depends: T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T032 [CODE] [US-004] Implementar a aba Proxmox da TUI em `shared/tui/proxmox.ts`, registrada nas quatro edições, com i18n, ícones, conexões, filtro e quadros de referência — Refs: US-004, FR-001, FR-005, FR-006, FR-011, FR-015, NFR-003, AC-020, AC-028, AC-029 — Depends: T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase final — Qualidade
 

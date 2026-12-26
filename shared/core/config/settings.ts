@@ -47,8 +47,8 @@ export function wslTabs(): string[] {
 
 /** Values of `tui.initialTab` in an edition: the WSL edition accepts only its tabs; the others keep the whole list. */
 export function initialTabValues(id: EditionId = currentEditionId()): string[] {
-  // docker and service: the Docker (spec 0034) and Service (spec 0033) modules of Remote, Server, Linux and Omarchy.
-  return id === "wsl" ? wslTabs() : [...STANDARD_TABS, ...VIRTUAL_TABS, "docker", "service"];
+  // proxmox, docker and service: the Proxmox (spec 0090), Docker (spec 0034) and Service (spec 0033) modules of Remote, Server, Linux and Omarchy.
+  return id === "wsl" ? wslTabs() : [...STANDARD_TABS, ...VIRTUAL_TABS, "proxmox", "docker", "service"];
 }
 
 /** Schema of the keys the skeleton recognizes. */
@@ -71,7 +71,7 @@ export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
     type: "enum",
     default: "overview",
     get values() { return initialTabValues(); },
-    description: "Tab opened when the TUI starts; overview is the Home tab. wsl exists on the Windows and WSL editions, qemu on Omarchy, docker on Remote, Server, Linux and Omarchy; elsewhere they open the Home. The WSL edition accepts only overview, logs, tailscale, machine, about and wsl.",
+    description: "Tab opened when the TUI starts; overview is the Home tab. wsl exists on the Windows and WSL editions, qemu on Omarchy, proxmox and docker on Remote, Server, Linux and Omarchy; elsewhere they open the Home. The WSL edition accepts only overview, logs, tailscale, machine, about and wsl.",
   },
   {
     key: "tui.language",

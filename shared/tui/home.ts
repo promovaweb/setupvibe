@@ -13,12 +13,15 @@
  * cards read only local state, so the Home opens instantly; the Tailscale
  * card fills in when `tailscale status` answers. On Windows and WSL the first
  * row gains the `wsl` card, on Omarchy the `qemu` card, filled when the
- * list of distributions or virtual machines answers.
+ * list of distributions or virtual machines answers. The editions with Proxmox
+ * (spec 0090) have a third row, and their Proxmox card reads the registered
+ * servers while the Home is shown.
  */
 import { BoxRenderable, StyledText, TextRenderable, bold, fg, t } from "@opentui/core";
 import { checkForUpdate, updateChannel, type UpdateStatus } from "../state/update.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { edition } from "../core/app/edition.ts";
+import { keyedModules } from "../core/tui/screens/ids.ts";
 import { panel } from "../core/tui/components.ts";
 import type { Screen, ScreenContext } from "../core/tui/screen.ts";
 import type { Inventory } from "../inventory.ts";
@@ -36,6 +39,7 @@ import { LiveSampler, rate, sparkline, type LiveReading } from "../system/live.t
 import { meter, usageColor } from "./style.ts";
 import { tailscaleSummary } from "./tailscale.ts";
 import { dockerSummary } from "./docker-summary.ts";
+import { connectionState, failureText, percentOf, readViews, totalsOf, type ConnectionView } from "./proxmox-data.ts";
 import { listVirtual, type Instance } from "./virtual.ts";
 import { clean, stateOf } from "./virtual-details.ts";
 import { checklistText } from "./screens.ts";
@@ -64,15 +68,16 @@ export const BENTO: Array<Array<{ id: string; grow: number }>> = [
 /**
  * Title of a card that fits its width: the border drops a title longer than
  * the card, so on narrow terminals the name is cut with an ellipsis and, at
- * last, only the number stays. Exported for tests.
+ * last, only the number stays. A module past the tenth has no key, so its
+ * title has no number. Exported for tests.
  */
-export function cardTitle(glyph: string, number: number, title: string, width = 0): string {
-  const full = ` ${glyph}  ${number} ${title} `;
+export function cardTitle(glyph: string, number: number | undefined, title: string, width = 0): string {
+  const head = number === undefined ? ` ${glyph}  ` : ` ${glyph}  ${number} `;
+  const full = `${head}${title} `;
   const room = width - 4;
   if (!width || full.length <= room) return full;
-  const head = ` ${glyph}  ${number} `;
   const rest = room - head.length - 1;
-  return rest >= 2 ? `${head}${title.slice(0, rest - 1)}… ` : ` ${number} `;
+  return rest >= 2 ? `${head}${title.slice(0, rest - 1)}… ` : ` ${number ?? glyph} `;
 }
 
 /** Grid of an edition: the `wsl` or `qemu` module joins the first row; cards of modules the edition lacks leave. */
@@ -85,8 +90,10 @@ export function bentoFor(modules: readonly Screen[]): Array<Array<{ id: string; 
   const service = modules.some((screen) => screen.id === "service");
   const card = { id: "service", grow: 2 };
   const first = [...BENTO[0]!, ...(virtual ? [{ id: virtual.id, grow: 2 }] : service ? [card] : [])];
-  const second = [...BENTO[1]!, ...(docker ? [{ id: "docker", grow: 2 }] : []), ...(service && virtual ? [card] : [])];
-  const grid = virtual || docker || service ? [first, second] : BENTO;
+  const last = [...(docker ? [{ id: "docker", grow: 2 }] : []), ...(service && virtual ? [card] : [])];
+  // Proxmox (spec 0090) opens a third row with Docker and Service: six or seven cards in the second one would not fit 80 columns.
+  const proxmox = modules.some((screen) => screen.id === "proxmox");
+  const grid = proxmox ? [first, [...BENTO[1]!], [{ id: "proxmox", grow: 2 }, ...last]] : virtual || docker || service ? [first, [...BENTO[1]!, ...last]] : BENTO;
   const ids = new Set(modules.map((screen) => screen.id));
   if (grid.every((cells) => cells.every((cell) => ids.has(cell.id)))) return grid;
   return grid.map((cells) => cells.filter((cell) => ids.has(cell.id))).filter((cells) => cells.length);
@@ -119,12 +126,16 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
   let slow: ReturnType<typeof setInterval> | undefined;
   let pollTailscale = () => {};
   let pollVirtual = () => {};
+  let pollProxmox = () => {};
   let sampler = new LiveSampler();
   let live: LiveReading | undefined;
   let update: UpdateStatus | undefined;
   const numberOf = (id: string) => modules().findIndex((m) => m.id === id) + 1;
-  /** Key that opens the module: 1 to 9, and 0 for the tenth. */
-  const keyOf = (id: string) => numberOf(id) % 10;
+  /** Key that opens the module: 1 to 9, 0 for the tenth and none after it. */
+  const keyOf = (id: string) => {
+    const position = keyedModules(modules()).findIndex((m) => m.id === id) + 1;
+    return position === 0 || position > 10 ? undefined : position % 10;
+  };
   const titleOf = (id: string) => modules().find((m) => m.id === id)?.title ?? id;
 
   return {
@@ -156,7 +167,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
       const cards = new Map<string, BoxRenderable>();
       grid.forEach((cells, r) => {
         // Fixed heights keep the grid compact; on short terminals the rows shrink.
-        const rowBox = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, ...(r === 0 ? { height: 18, flexShrink: 1 } : { flexGrow: 1 }), minHeight: 6 });
+        const rowBox = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, ...(r === 0 ? { height: 18, flexShrink: 1 } : { flexGrow: 1 }), minHeight: grid.length > 2 ? 5 : 6 });
         cells.forEach((cell, c) => {
           const card = panel(renderer, theme, { title: "", flexGrow: cell.grow, flexBasis: 0 });
           card.add(new BoxRenderable(renderer, { height: 1, flexShrink: 0 }));
@@ -194,6 +205,9 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
       let virtualItems: Instance[] | undefined;
       let virtualError = "";
       let readingVirtual = false;
+      let proxmoxViews: ConnectionView[] | undefined;
+      let proxmoxError = false;
+      let readingProxmox = false;
       let tailnetLine = "";
       let tailscaleIp = "";
       let tailscaleOnline: string[] = [];
@@ -340,6 +354,25 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
           ],
           // Service card: a pointer only; the module reads the state through the service commands when it opens.
           service: numberOf("service") ? [t`${dim(tr("svc.home.open"))}`] : [],
+          // Proxmox card (spec 0090): running guests over the total and the state of each server.
+          proxmox: (() => {
+            if (proxmoxError) return [t`${fg(theme.warn)(tr("px.home.failed"))}`];
+            if (!proxmoxViews) return [t`${dim(tr("px.home.loading"))}`];
+            if (!proxmoxViews.length) return [t`${dim(tr("px.home.empty"))}`];
+            const n = totalsOf(proxmoxViews);
+            const [on, total] = [n.vmsOn + n.lxcsOn, n.vms + n.lxcs];
+            const [full, rest] = meter(theme, on, total, 8, theme.ok);
+            const failedFirst = [...proxmoxViews].sort((a, b) => Number(Boolean(b.failure)) - Number(Boolean(a.failure)));
+            return [
+              ...(total ? [t`${full}${rest}  ${bold(strong(`${on}/${total}`))} ${dim(tr("px.state.running"))}`] : []),
+              ...failedFirst.slice(0, 4).map((view) => {
+                const state = connectionState(view);
+                const busiest = Math.max(-1, ...view.nodes.map((node) => percentOf(node.memUsedBytes, node.memTotalBytes) ?? -1));
+                const extra = view.failure ? failureText(view.failure).cause : [view.connection.version ?? "", busiest < 0 ? "" : `RAM ${busiest}%`].filter(Boolean).join(" · ");
+                return t`${fg(view.failure ? theme.error : theme.ok)(state.symbol)} ${strong(view.connection.name)}${dim(extra ? ` · ${extra}` : "")}`;
+              }),
+            ];
+          })(),
           // Docker card: the access switch and the last counts the module read; the Home never opens the socket.
           docker: (() => {
             if (!numberOf("docker")) return [];
@@ -356,7 +389,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
           for (const cell of cells) {
             const card = cards.get(cell.id)!;
             const selected = grid[row]![col]!.id === cell.id;
-            card.title = cardTitle(icon(cell.id), keyOf(cell.id), titleOf(cell.id), card.width);
+            card.title = cardTitle(icon(cell.id) || icon("bundles"), keyOf(cell.id), titleOf(cell.id), card.width);
             // The selected card stands out with a lighter surface, not only the border.
             card.backgroundColor = selected ? theme.surfaceHigh : theme.surface;
             card.borderColor = selected ? theme.borderActive : theme.border;
@@ -402,6 +435,19 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
           if (isCurrent()) paint();
         });
       };
+      pollProxmox = () => {
+        if (!numberOf("proxmox") || readingProxmox) return;
+        readingProxmox = true;
+        void readViews().then((views) => {
+          proxmoxError = false;
+          proxmoxViews = views;
+        }, () => {
+          proxmoxError = true;
+        }).finally(() => {
+          readingProxmox = false;
+          if (isCurrent()) paint();
+        });
+      };
       pollTailscale = () =>
         void collect().then((s) => {
           if (!isCurrent()) return;
@@ -418,7 +464,8 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
     onEnter: () => {
       refresh(true);
       pollVirtual();
-      // Live cards: machine every 2 s, Tailscale every 15 s, while the Home is shown.
+      pollProxmox();
+      // Live cards: machine every 2 s, Tailscale, the virtual machines and Proxmox every 15 s, while the Home is shown.
       if (fast) clearInterval(fast);
       if (slow) clearInterval(slow);
       sampler = new LiveSampler();
@@ -429,6 +476,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
       slow = setInterval(() => {
         pollTailscale();
         pollVirtual();
+        pollProxmox();
       }, 15_000);
       fast.unref?.();
       slow.unref?.();
@@ -443,6 +491,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
       if (name === "u") {
         refresh(true);
         pollVirtual();
+        pollProxmox();
         return true;
       }
       if (["left", "right", "up", "down", "h", "j", "k", "l"].includes(name)) {

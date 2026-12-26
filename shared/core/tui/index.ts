@@ -27,6 +27,7 @@ import { DEFAULT_PALETTE, PALETTE_IDS, PALETTES, writePalette, type PaletteId } 
 import { readSettings, getPath, setPath, writeSettings } from "../config/settings.ts";
 import { glyphs, currentTheme, themeFor, type Theme, type ThemeMode } from "./theme.ts";
 import { home, availableScreens, extraScreens } from "./screens/index.ts";
+import { keyedModules } from "./screens/ids.ts";
 import { migrationOpen } from "../../legacy/migration.ts";
 import type { ScreenContext, Screen, ScreenKey } from "./screen.ts";
 import { GLOBAL_KEY_HINTS } from "./keys.ts";
@@ -683,9 +684,9 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
       default:
         break;
     }
-    // 1 to 9 open the first nine modules; 0 opens the tenth (the Service module of the Omarchy edition).
+    // 1 to 9 open the first nine keyed modules and 0 the tenth; with eleven modules (Omarchy, spec 0090) Proxmox has no digit.
     if (/^[0-9]$/.test(name)) {
-      const module = availableScreens()[name === "0" ? 9 : Number(name) - 1];
+      const module = keyedModules(availableScreens())[name === "0" ? 9 : Number(name) - 1];
       if (module) show(module.id);
     }
   }

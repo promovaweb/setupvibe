@@ -18,6 +18,7 @@ const NERD: Record<string, string> = {
   machine: "", // desktop
   wsl: "", // terminal
   qemu: "", // server
+  proxmox: "\uf24d", // clone: the VMs and containers of Proxmox (spec 0090)
   docker: "\uf308", // docker whale (spec 0034)
   service: "\uf233", // server: the Service module (spec 0033)
   about: "", // info circle
@@ -123,6 +124,7 @@ const PLAIN: Record<string, string> = {
   machine: "▤",
   wsl: "❯",
   qemu: "▣",
+  proxmox: "▦",
   docker: "◈",
   service: "◎",
   about: "ⓘ",

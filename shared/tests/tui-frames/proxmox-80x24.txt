@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/5  Contêineres ━━━━━━━━ 2/2  │ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │ ▌ ! TLS sem verificação    │
+ │ pve2  CPU ━━━━━━━━  91% RAM ━━━━━━━━  25%   │ │                            │
+ │ pve3  ✗ offline                             │ │                            │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━  80%  │ │                            │
+ │ nfs             ━━━━━━━━━━━━━━━━━━━━━  20%  │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   g · Máquinas · 7/7 ──╮ ╭─   Detalhes · web-01 ────────────────────────╮
+ │ pve1 · 2/4              █│ │ [s] Desligar  [R] Reiniciar  [z] Suspender   █│
+ │ ▌ web-01       ● ligado █│ │ [x] Parar à força                            █│
+ │ ▌ VM 100 · CPU 5%       █│ │ Estado         ● ligado                      █│
+ │   banco     ○ desligado █│ │ CPU            ━━━━━━ 5% de 2 núcleo(s)      █│
+ │   VM 101 · 4.0 GB       ▀│ │ Memória        ━━━━━━ 2.0 GB de 4.0 GB       █│
+ │   proxy        ● ligado  │ │ Discos         scsi0  local-lvm:vm-disk-0     │
+ │   Contêiner 102          │ │                32 GB                          │
+ │   modelo       ◇ modelo  │ │ Redes          net0  vmbr0  VLAN 20  BC:24:   │
+ │   VM 110 · 4.0 GB        │ │                11:00:00:01                    │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

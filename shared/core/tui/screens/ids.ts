@@ -10,11 +10,11 @@
  *
  * Every edition has Inventory, User, Doctor, Logs, Tailscale, Machine and
  * About; Windows and WSL add `wsl`, Omarchy adds `qemu`; Remote, Server,
- * Linux and Omarchy add `docker` (spec 0034) and end with `service` (spec
- * 0033), the four editions with the service. The WSL edition keeps only
- * the modules outside `WSL_HIDDEN_TABS` next to its WSL screen.
+ * Linux and Omarchy add `proxmox` (spec 0090) and `docker` (spec 0034) and
+ * end with `service` (spec 0033), the four editions with the service. The WSL
+ * edition keeps only the modules outside `WSL_HIDDEN_TABS` next to its WSL screen.
  */
-import { currentEditionId, type EditionId } from "../../app/edition.ts";
+import { currentEditionId, EDITION_CAPABILITIES, type EditionId } from "../../app/edition.ts";
 import { WSL_HIDDEN_TABS } from "../../config/settings.ts";
 import { hasDocker } from "../../../commands/docker.ts";
 import { PARITY_EDITIONS } from "../../../parity.ts";
@@ -25,7 +25,7 @@ export const BASE_SCREEN_IDS: readonly string[] = Object.freeze(["inventory", "u
 /** Module ids of an edition, in the order of the TUI. */
 export function screenIds(id: EditionId = currentEditionId()): string[] {
   // parity.ts names the editions with the service without importing the service commands (no import cycle).
-  const withDocker = (list: string[]) => [...list, ...(hasDocker(id) ? ["docker"] : []), ...(PARITY_EDITIONS.includes(id) ? ["service"] : [])];
+  const withDocker = (list: string[]) => [...list, ...(EDITION_CAPABILITIES[id].includes("proxmox") ? ["proxmox"] : []), ...(hasDocker(id) ? ["docker"] : []), ...(PARITY_EDITIONS.includes(id) ? ["service"] : [])];
   switch (id) {
     case "windows":
       return [...BASE_SCREEN_IDS, "wsl"];
@@ -36,4 +36,14 @@ export function screenIds(id: EditionId = currentEditionId()): string[] {
     default:
       return withDocker([...BASE_SCREEN_IDS]);
   }
+}
+
+/**
+ * Modules that take a digit key, in order: 1 to 9 and 0 for the tenth. With
+ * eleven modules (Omarchy since spec 0090) the newest one, Proxmox, stays
+ * without a digit, so every other module keeps the key it had; the web
+ * sidebar follows the same rule (web/src/app/modules.ts).
+ */
+export function keyedModules<T extends { id: string }>(modules: readonly T[]): T[] {
+  return modules.length > 10 ? modules.filter((module) => module.id !== "proxmox") : [...modules];
 }

@@ -35,4 +35,4 @@
  ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
   → Enter opens the kit with the state of each item; i installs, U updates.
-  v  tools   ←→  move   enter  open   i  install   U  update  │   esc  home   1-9  go   E  edition   ?  help   q  quit
+  v  tools   ←→  move   enter  open   i  install   U  update  │   esc  home   0-9  go   E  edition   ?  help   q  quit

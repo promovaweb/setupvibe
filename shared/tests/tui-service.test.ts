@@ -104,8 +104,8 @@ describe("TUI Service module", () => {
       expect(ids.slice(-2)).toEqual(["docker", "service"]);
       expect(screenIds(id)).toEqual(ids);
     }
-    // Nine modules answer to 1 to 9; the tenth of the Omarchy edition answers to 0.
-    expect(withEdition("omarchy", () => availableScreens())).toHaveLength(10);
+    // Modules answer to 1 to 9 and the tenth to 0; Omarchy has eleven since Proxmox (spec 0090), and the last has no key.
+    expect(withEdition("omarchy", () => availableScreens())).toHaveLength(11);
     for (const id of ["macos", "windows", "wsl"] as const) expect(screenIds(id)).not.toContain("service");
   });
 

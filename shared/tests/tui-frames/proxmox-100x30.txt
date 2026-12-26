@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/5  Contêineres ━━━━━━━━━━━━━━━ 2/2  │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │ ▌ ! TLS sem verificação          │
+ │ pve2  CPU ━━━━━━━━━━━━━━━  91% RAM ━━━━━━━━━━━━━━━  25%   │ │                                  │
+ │ pve3  ✗ offline                                           │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  80%             │ │                                  │
+ │ nfs             ━━━━━━━━━━━━━━━━━━━━━━━━  20%             │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   g · Máquinas · 7/7 ─────────╮ ╭─   Detalhes · web-01 ─────────────────────────────────────╮
+ │ pve1 · 2/4                     █│ │ [s] Desligar  [R] Reiniciar  [z] Suspender                 │
+ │ ▌ web-01              ● ligado █│ │ [x] Parar à força                                          │
+ │ ▌ VM 100 · CPU 5% · 2.0 GB     █│ │ Estado         ● ligado                                    │
+ │   banco            ○ desligado █│ │ CPU            ━━━━━━━━━━━━━━ 5% de 2 núcleo(s)            │
+ │   VM 101 · 4.0 GB              █│ │ Memória        ━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB             │
+ │   proxy               ● ligado █│ │ Discos         scsi0  local-lvm:vm-disk-0  32 GB           │
+ │   Contêiner 102 · CPU 5%       █│ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01     │
+ │   modelo              ◇ modelo █│ │ Tipo           VM 100                                      │
+ │   VM 110 · 4.0 GB              █│ │ Nó             pve1                                        │
+ │ pve2 · 1/2                     █│ │ Sistema        Linux                                       │
+ │   cache               ● ligado █│ │ Ligado há      1 h 0 min                                   │
+ │   Contêiner 200 · CPU 5%       █│ │ Liga com o nó  sim                                         │
+ │   homologa           ◐ pausado █│ │ Etiquetas      prod                                        │
+ │   VM 201 · 4.0 GB               │ │                                                            │
+ │ pve3 · ✗ offline                │ │                                                            │
+ ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯
