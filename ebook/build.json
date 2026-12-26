@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "version": "2.0.0-dev.109",
-  "edition": "v2.0.0-dev.109",
+  "version": "2.0.0-dev.110",
+  "edition": "v2.0.0-dev.110",
   "design_system": "1.0.0",
-  "generated_at": "2026-12-26T16:53:42Z",
-  "source_sha256": "662ae76f8a4e20aa318fc22e8b59634a26359dbbe6c146c32b9661790c0b0fef",
+  "generated_at": "2026-12-26T19:35:46Z",
+  "source_sha256": "655a5068ed2a01dedf850db3bc7b6371174c2ceb79b9b62b39bf789ea76ab990",
   "sources": [
     ".ebook/assets/logo.png",
     ".ebook/build-ebook.mjs",
@@ -95,12 +95,12 @@
   ],
   "artifacts": {
     "pdf": {
-      "file": "SetupVibe-Guia-v2.0.0-dev.109.pdf",
-      "sha256": "acf7ee02a3b8c407b3c2f9c7fb0329f31ade04070435863bec396644aaa7d774"
+      "file": "SetupVibe-Guia-v2.0.0-dev.110.pdf",
+      "sha256": "23042733fc18abd2fca9a63d7290e2987817bd31bdadc1cc2cee3e042dd816e0"
     },
     "epub": {
-      "file": "SetupVibe-Guia-v2.0.0-dev.109.epub",
-      "sha256": "6b2d7db07d669732b54e89bc5f6400fceb91af60bc26f79f6dcd9e1a351ef24a"
+      "file": "SetupVibe-Guia-v2.0.0-dev.110.epub",
+      "sha256": "0ac87a7275fce6019a3c7d1f8a550d93ea91fd1a047bcfb720577e94e5d63958"
     }
   }
 }

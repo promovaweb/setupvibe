@@ -12,6 +12,63 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.110",
+      "status": "released",
+      "date": "2026-12-26",
+      "target": null,
+      "summary": "Proxmox: mídia de CD, ordem de boot, mover disco e rodar agendamento agora",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0096-01",
+          "type": "added",
+          "text": "Proxmox: trocar ou tirar a mídia do leitor de CD de uma VM, com proxmox guest media, na web e na TUI.",
+          "spec": "0096",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T19:34:30Z"
+        },
+        {
+          "id": "i-0096-02",
+          "type": "added",
+          "text": "Proxmox: ler e mudar a ordem de boot de uma VM, com proxmox guest boot, na web e na TUI.",
+          "spec": "0096",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T19:34:30Z"
+        },
+        {
+          "id": "i-0096-03",
+          "type": "added",
+          "text": "Proxmox: mover um disco de VM ou um volume de contêiner para outro armazenamento do nó, com proxmox guest disk move.",
+          "spec": "0096",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T19:34:30Z"
+        },
+        {
+          "id": "i-0096-04",
+          "type": "added",
+          "text": "Proxmox: rodar agora um agendamento de backup, com proxmox backup job run, o resultado por nó e as opções do agendamento.",
+          "spec": "0096",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T19:34:30Z"
+        },
+        {
+          "id": "i-0096-05",
+          "type": "added",
+          "text": "MCP: tools proxmox_guest_media e proxmox_guest_boot, ação move em proxmox_guest_disk e ação run em proxmox_backup_job_action (80 tools).",
+          "spec": "0096",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T19:34:30Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-26T19:34:30Z"
+    },
+    {
       "version": "2.0.0-dev.109",
       "status": "released",
       "date": "2026-12-26",

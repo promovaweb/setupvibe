@@ -4,6 +4,18 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.110] - 2026-12-26
+
+Proxmox: mídia de CD, ordem de boot, mover disco e rodar agendamento agora
+
+### Adicionado
+
+- Proxmox: trocar ou tirar a mídia do leitor de CD de uma VM, com proxmox guest media, na web e na TUI.
+- Proxmox: ler e mudar a ordem de boot de uma VM, com proxmox guest boot, na web e na TUI.
+- Proxmox: mover um disco de VM ou um volume de contêiner para outro armazenamento do nó, com proxmox guest disk move.
+- Proxmox: rodar agora um agendamento de backup, com proxmox backup job run, o resultado por nó e as opções do agendamento.
+- MCP: tools proxmox_guest_media e proxmox_guest_boot, ação move em proxmox_guest_disk e ação run em proxmox_backup_job_action (80 tools).
+
 ## [2.0.0-dev.109] - 2026-12-26
 
 Proxmox: catálogo, download e remoção de imagens, discos e placas de rede na CLI, API, MCP, web e TUI.
