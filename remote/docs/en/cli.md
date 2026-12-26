@@ -7456,7 +7456,7 @@ It never forces: the action matches the Engine one without `force`. SetupVibe do
 
 ### `proxmox`
 
-Groups the reading and the actions on Proxmox VE servers: connections, nodes, VMs, LXC containers, storage, power, snapshots, clone and removal. Each server is a connection, through the API with a token or through `pvesh` when SetupVibe runs on the node itself.
+Groups the reading and the actions on Proxmox VE servers: connections, nodes, VMs, LXC containers, storage, power, snapshots, backups, clone, migration and removal. Each server is a connection, through the API with a token or through `pvesh` when SetupVibe runs on the node itself.
 
 #### Syntax
 
@@ -7494,7 +7494,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-It does not create machines from scratch, only by cloning. It also does not edit configuration, migrate machines, open a console or handle backups or networks.
+It does not create machines from scratch, only by cloning or from a backup. It also does not edit configuration, schedule backups, open a console or handle networks.
 
 #### Examples
 
@@ -8001,7 +8001,7 @@ Proxmox does not measure the use inside the disk of a VM, so the table shows onl
 
 ### `proxmox guest`
 
-Groups the reading of a VM or container, the power actions, the clone and the removal: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `clone` and `remove`.
+Groups the reading of a VM or container, the power actions, the clone, the migration and the removal: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `clone`, `migrate` and `remove`.
 
 #### Syntax
 
@@ -8680,6 +8680,86 @@ The command does not change CPU, memory, network or IP address: adjust the copy 
 {{bin}} proxmox guest clone 200 --name db-02 --timeout 3600 --yes --json   # waits up to one hour and returns JSON
 ```
 
+### `proxmox guest migrate`
+
+Moves a VM or container to another node of the same cluster. A running VM moves without stopping. A running container is stopped, moved and started again. A stopped machine moves while off.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest migrate <vmid> --target <node> [--connection <name>] [--with-local-disks] [--target-storage <storage>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the VM or container, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--target` `<node>` | – | text | – | yes | R, O, L, S | Node that receives the machine. It must exist, be online and differ from the present node. |
+| `--with-local-disks` | – | flag | `false` | no | R, O, L, S | Copies the disks that only exist on the present node. Only for VMs. |
+| `--target-storage` `<storage>` | – | text | the one of the same name | no | R, O, L, S | Storage of the disks on the new node. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `1800` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the machine, the source node, the new node, the UPID and the end of the task. `data` carries `plan`, `changed`, `upid`, `exitStatus`, `node` (the node read after the task) and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `status`, `node`, `target`, `targetStorage`, `mode`, `localDisks`, `needsLocalDisks`, `warning`, `method`, `path` and `params`) and `steps`. `mode` is `online` for a running VM, `restart` for a running container and `offline` for a stopped machine.
+
+#### Persistent effects
+
+Changes the node of the machine in Proxmox and writes the run log in `~/.setupvibe/logs/`. A running container is offline during the move. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Migrate` on the machine, plus `VM.Audit`, `Datastore.Audit` and `Sys.Audit` to read the state and follow the task. With `--target-storage`, it also needs `Datastore.AllocateSpace` on the target storage and, for a VM, `VM.Config.Disk`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--target`, a target equal to the present node, a server with a single node or `--with-local-disks` on a container: `USAGE` (2). VM with a local disk and without `--with-local-disks`: `USAGE` (2), with the list of disks; with `--dry-run`, the plan shows the warning. VM with a local CD or a node Proxmox does not allow for it: `USAGE` (2), with the reason. Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown machine, node or storage: `NOT_FOUND` (6). Offline node or inactive storage: `NETWORK_OR_API` (5).
+
+Task that ends with an error in Proxmox: `NETWORK_OR_API` (5), with the message and the UPID. `--timeout` exceeded: `NETWORK_OR_API` (5), with the UPID, and the migration goes on in Proxmox.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Only between nodes of the same cluster. For a container, Proxmox does not tell the local disks beforehand, and a refusal shows in the task. Under high availability, the task only asks for the move: the result says when the machine is still on the source node.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest migrate 100 --target pve2 --dry-run   # plan with the mode and the local disks
+```
+
+```bash
+{{bin}} proxmox guest migrate 100 --target pve2 --yes   # moves the running VM without stopping it
+```
+
+```bash
+{{bin}} proxmox guest migrate 200 --target pve2 --yes   # moves the container, with a restart
+```
+
+```bash
+{{bin}} proxmox guest migrate 100 --target pve2 --with-local-disks --target-storage local-lvm --yes   # also copies the local disks
+```
+
+```bash
+{{bin}} proxmox guest migrate 100 --target pve2 --timeout 7200 --yes --json   # waits up to two hours and returns JSON
+```
+
 ### `proxmox guest remove`
 
 Deletes a stopped VM or container with its disks. It cannot be undone. The plan lists the disks that will be deleted.
@@ -9130,6 +9210,382 @@ Each call deletes one snapshot. On a large disk, the task may take more than 120
 
 ```bash
 {{bin}} proxmox snapshot remove 100 limpo --confirm limpo --json   # result in JSON, with the UPID
+```
+
+### `proxmox backup`
+
+Groups the backups of VMs and containers: `list`, `create`, `remove` and `restore`. A backup is a complete copy, on a storage you choose, and brings the machine back even after it is deleted.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox backup <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None. Each subcommand describes what it writes.
+
+#### Permissions
+
+None to see the help. The permissions of the token and of `pvesh` are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Does not schedule backups, apply retention or change the protection or the notes of an existing backup. Use Proxmox for that.
+
+#### Examples
+
+```bash
+{{bin}} proxmox backup list   # all backups
+```
+
+```bash
+{{bin}} proxmox backup list --vmid 100   # backups of a VM
+```
+
+```bash
+{{bin}} proxmox backup create 100 --dry-run   # plan to create
+```
+
+```bash
+{{bin}} proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --dry-run   # plan to restore
+```
+
+```bash
+{{bin}} proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --dry-run   # plan to delete
+```
+
+### `proxmox backup list`
+
+Lists the backups of every storage that takes them, newest first.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox backup list [--connection <name>] [--vmid <vmid>] [--storage <storage>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--vmid` `<vmid>` | – | integer | – | no | R, O, L, S | Shows only the backups of this VM or container. |
+| `--storage` `<storage>` | – | text | – | no | R, O, L, S | Reads only this storage. |
+
+#### Output
+
+Table with `VOLUME`, `GUEST`, `CREATED`, `SIZE`, `STORAGE`, `NODE`, `PROTECTED` and `NOTES`, or the notice that there is no backup yet. `data` carries `connection` and `backups`, each with `volid`, `storage`, `node`, `vmid`, `type` (`qemu` or `lxc`), `createdAt` in UTC, `size` in bytes, `format`, `notes` and `protected`. `vmid` and `type` are `null` when the file name does not tell the machine.
+
+#### Persistent effects
+
+None. The command only reads the server.
+
+#### Permissions
+
+On an API connection, the token needs `VM.Backup` on the machines and `Datastore.AllocateSpace` on the storages, plus `Datastore.Audit` and `Sys.Audit`. Without the first two, Proxmox leaves the backups out of the list and returns no error. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Invalid `--vmid` or a `--storage` that does not take backups: `USAGE` (2). Unknown storage: `NOT_FOUND` (6). Inactive storage in `--storage`: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Without `--storage`, inactive storages and offline nodes stay out of the list. A shared storage is read only once, from one of the nodes.
+
+#### Examples
+
+```bash
+{{bin}} proxmox backup list   # all backups
+```
+
+```bash
+{{bin}} proxmox backup list --vmid 100   # backups of a VM
+```
+
+```bash
+{{bin}} proxmox backup list --storage local   # a single storage
+```
+
+```bash
+{{bin}} proxmox backup list --connection casa --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox backup list --vmid 100 --json | jq -r '.data.backups[0].volid'   # volume of the newest backup
+```
+
+### `proxmox backup create`
+
+Backs up a VM or container, running or stopped. Shows the plan, follows the Proxmox task and reads the new backup. Older backups are kept, whatever the retention of the storage.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox backup create <vmid> [--connection <name>] [--storage <storage>] [--mode snapshot|suspend|stop] [--compress zstd|gzip|lzo|none] [--notes <text>] [--protected] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the VM or container, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--storage` `<storage>` | – | text | the only one of the node that takes backups | no | R, O, L, S | Storage of the backup. Required when the node has more than one for backups. |
+| `--mode` `<mode>` | – | `snapshot`, `suspend`, `stop` | `snapshot` | no | R, O, L, S | `snapshot` copies without stopping the machine, `suspend` freezes it for a while and `stop` keeps it off during the copy. |
+| `--compress` `<type>` | – | `zstd`, `gzip`, `lzo`, `none` | `zstd` | no | R, O, L, S | Compression. Not used by a Proxmox Backup Server, which compresses by itself. |
+| `--notes` `<text>` | – | text | – | no | R, O, L, S | Text kept with the backup. Proxmox fills in `{{guestname}}`, `{{node}}` and `{{vmid}}`. If it starts with a hyphen, use the form `--notes=<text>`. |
+| `--protected` | – | flag | `false` | no | R, O, L, S | Protects the backup against removal. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `1800` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the machine, the volume and the size of the backup, the UPID and the end of the task. `data` carries `plan`, `changed`, `upid`, `exitStatus`, `backup` (the fields of `backup list`, or `null` if it could not be read back) and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `status`, `node`, `storage`, `mode`, `compress`, `compressNote`, `notes`, `protected`, `warning`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Creates a backup on the chosen storage and writes the run log in `~/.setupvibe/logs/`. No older backup is deleted. With `--mode stop`, the machine is offline during the copy. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Backup` on the machine and `Datastore.AllocateSpace` on the storage, plus `VM.Audit`, `Datastore.Audit` and `Sys.Audit` to read the state and follow the task. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Mode or compression outside the list, a storage that does not take backups or more than one possible without `--storage`: `USAGE` (2), with the names that fit. Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown machine or storage, or a node without storage for backups: `NOT_FOUND` (6). Offline node or inactive storage: `NETWORK_OR_API` (5).
+
+Task that ends with an error in Proxmox: `NETWORK_OR_API` (5), with the message and the UPID. `--timeout` exceeded: `NETWORK_OR_API` (5), with the UPID, and the backup goes on in Proxmox. Lack of space and the backup limit of the storage end the task with `job errors`: the reason is in its log, in Proxmox.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The command does not free space: delete the backups you no longer need first. The backup of a VM covers its disks, except the ones Proxmox marks to be left out.
+
+#### Examples
+
+```bash
+{{bin}} proxmox backup create 100 --dry-run   # plan with storage, mode and compression
+```
+
+```bash
+{{bin}} proxmox backup create 100 --storage local --yes   # backup without stopping the VM
+```
+
+```bash
+{{bin}} proxmox backup create 100 --storage local --notes 'antes do upgrade' --protected --yes   # with a note and protection
+```
+
+```bash
+{{bin}} proxmox backup create 200 --storage local --mode stop --compress gzip --yes   # container off during the copy
+```
+
+```bash
+{{bin}} proxmox backup create 100 --storage local --timeout 7200 --yes --json   # waits up to two hours and returns JSON
+```
+
+### `proxmox backup remove`
+
+Deletes a backup from the storage. It cannot be undone. The machine stays as it is.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox backup remove <volume> --confirm <volume> [--connection <name>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `volume` | – | text | – | yes | R, O, L, S | Volume of the backup, in the form `storage:path`, as shown by `proxmox backup list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--confirm` `<volume>` | – | text | – | yes, except with `--dry-run` | R, O, L, S | The volume of the backup again. `--yes` does not replace it. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the volume, the machine of the backup, the UPID and the end of the task. `data` carries `plan`, `changed`, `removed: true`, `upid`, `exitStatus` and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `volume`, `vmid`, `backup`, `node`, `warning`, `method`, `path` and `params`) and `steps`. The text of the plan shows the machine, the date, the size and the notes.
+
+#### Persistent effects
+
+Deletes the backup in Proxmox, frees its space and writes the run log in `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Backup` on the machine of the backup and `Datastore.AllocateSpace` on the storage, plus `Datastore.Audit` and `Sys.Audit` to read the list and follow the task. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--confirm` carrying the same volume: `USAGE` (2), with `--yes` and in an interactive terminal as well. Protected backup, a volume outside the form `storage:path` or the same volume on more than one node: `USAGE` (2). Ctrl+C: `INTERRUPTED` (130). Unknown backup or storage: `NOT_FOUND` (6). Inactive storage: `NETWORK_OR_API` (5).
+
+Task that ends with an error in Proxmox: `NETWORK_OR_API` (5), with the message and the UPID. `--timeout` exceeded: `NETWORK_OR_API` (5), with the UPID, and the task goes on in Proxmox.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Deletes one backup at a time. To delete a protected one, take the protection off in Proxmox first. When two nodes have a backup with the same volume, choose in Proxmox which one to delete.
+
+#### Examples
+
+```bash
+{{bin}} proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --dry-run   # plan without deleting
+```
+
+```bash
+{{bin}} proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --confirm local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst   # deletes with the volume repeated
+```
+
+```bash
+{{bin}} proxmox backup remove local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst --connection casa --confirm local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox backup remove local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst --dry-run --json   # plan in JSON
+```
+
+```bash
+{{bin}} proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --timeout 600 --confirm local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --json   # waits up to ten minutes and returns JSON
+```
+
+### `proxmox backup restore`
+
+Restores a backup. By default it creates a machine with the next free ID and new MAC addresses, and the original does not change. With `--force`, it replaces a stopped machine, which loses its present disks.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox backup restore <volume> [--connection <name>] [--vmid <vmid>] [--storage <storage>] [--force --confirm <vmid>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `volume` | – | text | – | yes | R, O, L, S | Volume of the backup, in the form `storage:path`, as shown by `proxmox backup list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--vmid` `<vmid>` | – | integer from 100 to 999999999 | next free ID | no | R, O, L, S | Number of the restored machine. Required with `--force`. |
+| `--storage` `<storage>` | – | text | the one in the backup for a VM; Proxmox chooses for a container | no | R, O, L, S | Storage of the disks. Give it for a container, because the default of Proxmox may not take its disks. |
+| `--force` | – | flag | `false` | no | R, O, L, S | Replaces the stopped machine that has the ID. Its present disks are deleted. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `1800` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--confirm` `<vmid>` | – | text | – | with `--force`, except with `--dry-run` | R, O, L, S | The machine number again. `--yes` does not replace it. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms a restore without `--force` without asking. Required for it outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the volume, the restored machine with its node and state, the UPID and the end of the task. `data` carries `plan`, `changed`, `upid`, `exitStatus`, `guest` (`vmid`, `name`, `type`, `node` and `status`) and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `volume`, `backup`, `vmid`, `type`, `node`, `storage`, `replaces`, `unique`, `warning`, `method`, `path` and `params`) and `steps`. `replaces` carries the replaced machine, or `null`, and `unique` tells whether the MAC addresses are new.
+
+#### Persistent effects
+
+Creates a machine in Proxmox or, with `--force`, replaces the disks and the configuration of the one with the ID, and writes the run log in `~/.setupvibe/logs/`. The backup stays. With `--dry-run`, nothing is sent or written, and the ID in the plan is not reserved.
+
+#### Permissions
+
+The token needs `VM.Allocate` on the target ID, `VM.Backup` on the machine of the backup and `Datastore.AllocateSpace` on the storages of the backup and of the disks, plus `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. From Proxmox VE 8 on, it also needs `SDN.Use` on the network of the machine. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Invalid ID, an ID in use without `--force`, `--force` without `--vmid`, or a VM backup over a container and the reverse: `USAGE` (2). Target machine that is not stopped: `USAGE` (2). `--force` without `--confirm` carrying the same number: `USAGE` (2), with `--yes` as well. Backup of unknown type, the same volume on more than one node, a local backup of another node with `--force` or a storage that does not take the disks: `USAGE` (2). Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown backup or storage: `NOT_FOUND` (6). Offline node or inactive storage: `NETWORK_OR_API` (5).
+
+Task that ends with an error in Proxmox: `NETWORK_OR_API` (5), with the message and the UPID. `--timeout` exceeded: `NETWORK_OR_API` (5), with the UPID, and the restore goes on in Proxmox. Follow the task there before repeating, so you do not create two machines.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The new machine stays on the node the backup was read from and carries the kept configuration, a fixed IP included: check the network before running both. The command does not restore single files. Whoever confirms in the terminal gets the ID shown in the plan. With `--yes` and without `--vmid`, the next free ID is read again at the time of the request.
+
+#### Examples
+
+```bash
+{{bin}} proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --dry-run   # plan with the next free ID
+```
+
+```bash
+{{bin}} proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --storage local-lvm --yes   # creates a new VM
+```
+
+```bash
+{{bin}} proxmox backup restore local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst --vmid 210 --storage local-lvm --yes   # creates a container with the chosen ID
+```
+
+```bash
+{{bin}} proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --vmid 100 --force --dry-run   # plan with what is lost
+```
+
+```bash
+{{bin}} proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --vmid 100 --force --confirm 100 --json   # replaces the stopped VM and returns JSON
 ```
 
 ### `proxmox storage`

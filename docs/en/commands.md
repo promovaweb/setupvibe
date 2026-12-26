@@ -228,12 +228,18 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox guest suspend`](#proxmox-guest-suspend) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest resume`](#proxmox-guest-resume) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest clone`](#proxmox-guest-clone) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest migrate`](#proxmox-guest-migrate) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest remove`](#proxmox-guest-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox snapshot`](#proxmox-snapshot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox snapshot list`](#proxmox-snapshot-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox snapshot create`](#proxmox-snapshot-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox snapshot rollback`](#proxmox-snapshot-rollback) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox snapshot remove`](#proxmox-snapshot-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox backup`](#proxmox-backup) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox backup list`](#proxmox-backup-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox backup create`](#proxmox-backup-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox backup remove`](#proxmox-backup-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox backup restore`](#proxmox-backup-restore) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox storage`](#proxmox-storage) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
@@ -4168,6 +4174,34 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 setupvibe server proxmox guest clone 100 --name web-02 --dry-run
 ```
 
+### `proxmox guest migrate`
+
+Move a VM or container to another node of the cluster.
+
+```bash
+setupvibe server proxmox guest migrate <vmid> --target <node> [--connection <name>] [--with-local-disks] [--target-storage <storage>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--target` `<node>` | – | text | – | yes | R, O, L, S | Node that receives the machine. It must exist, be online and differ from the present node. |
+| `--with-local-disks` | – | boolean | off | no | R, O, L, S | Copies the disks that only exist on the present node. Only for VMs. |
+| `--target-storage` `<storage>` | – | text | the one of the same name | no | R, O, L, S | Storage of the disks on the new node. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `1800` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest migrate 100 --target pve2 --dry-run
+```
+
 ### `proxmox guest remove`
 
 Delete a stopped VM or container, with its disks.
@@ -4309,6 +4343,132 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server proxmox snapshot remove 100 antes-upgrade --dry-run
+```
+
+### `proxmox backup`
+
+Make, restore and delete backups of machines.
+
+```bash
+setupvibe server proxmox backup <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox backup list
+```
+
+### `proxmox backup list`
+
+See the backups of a server.
+
+```bash
+setupvibe server proxmox backup list [--connection <name>] [--vmid <vmid>] [--storage <storage>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--vmid` `<vmid>` | – | integer | – | no | R, O, L, S | Shows only the backups of this VM or container. |
+| `--storage` `<storage>` | – | text | – | no | R, O, L, S | Reads only this storage. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox backup list --vmid 100
+```
+
+### `proxmox backup create`
+
+Back up a VM or container.
+
+```bash
+setupvibe server proxmox backup create <vmid> [--connection <name>] [--storage <storage>] [--mode snapshot|suspend|stop] [--compress zstd|gzip|lzo|none] [--notes <text>] [--protected] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--storage` `<storage>` | – | text | the only one of the node that takes backups | no | R, O, L, S | Storage of the backup. Required when the node has more than one for backups. |
+| `--mode` `<mode>` | – | `snapshot`, `suspend`, `stop` | `snapshot` | no | R, O, L, S | `snapshot` copies without stopping the machine, `suspend` freezes it for a while and `stop` keeps it off during the copy. |
+| `--compress` `<type>` | – | `zstd`, `gzip`, `lzo`, `none` | `zstd` | no | R, O, L, S | Compression. Not used by a Proxmox Backup Server, which compresses by itself. |
+| `--notes` `<text>` | – | text | – | no | R, O, L, S | Text kept with the backup. Proxmox fills in `{{guestname}}`, `{{node}}` and `{{vmid}}`. If it starts with a hyphen, use the form `--notes=<text>`. |
+| `--protected` | – | boolean | off | no | R, O, L, S | Protects the backup against removal. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `1800` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox backup create 100 --dry-run
+```
+
+### `proxmox backup remove`
+
+Delete a backup you no longer need.
+
+```bash
+setupvibe server proxmox backup remove <volume> --confirm <volume> [--connection <name>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--confirm` `<volume>` | – | text | – | yes, except with `--dry-run` | R, O, L, S | The volume of the backup again. `--yes` does not replace it. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --dry-run
+```
+
+### `proxmox backup restore`
+
+Restore a backup to a new machine or over a stopped one.
+
+```bash
+setupvibe server proxmox backup restore <volume> [--connection <name>] [--vmid <vmid>] [--storage <storage>] [--force --confirm <vmid>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--vmid` `<vmid>` | – | integer from 100 to 999999999 | next free ID | no | R, O, L, S | Number of the restored machine. Required with `--force`. |
+| `--storage` `<storage>` | – | text | the one in the backup for a VM; Proxmox chooses for a container | no | R, O, L, S | Storage of the disks. Give it for a container, because the default of Proxmox may not take its disks. |
+| `--force` | – | boolean | off | no | R, O, L, S | Replaces the stopped machine that has the ID. Its present disks are deleted. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `1800` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--confirm` `<vmid>` | – | text | – | with `--force`, except with `--dry-run` | R, O, L, S | The machine number again. `--yes` does not replace it. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms a restore without `--force` without asking. Required for it outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --dry-run
 ```
 
 ### `proxmox storage`

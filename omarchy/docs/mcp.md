@@ -16,7 +16,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-Na Omarchy, o servidor expõe 67 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
+Na Omarchy, o servidor expõe 75 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
 
 ## Como o servidor responde
 
@@ -59,7 +59,7 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 Com o serviço rodando (`{{bin}} service run` ou a unit de `{{bin}} service install`), o mesmo servidor MCP também responde por HTTP em `POST /mcp/<hash>`, na porta do serviço. `{{bin}} service mcp-url --rotate` gera a URL e a mostra uma vez; `{{bin}} service mcp-url` mostra o estado sem o hash e `--revoke` desliga o acesso. O hash tem 32 bytes aleatórios e é a única credencial: o serviço guarda só o SHA-256 dele.
 
-A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 26 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As treze tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
+A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 26 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As dezessete tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -107,6 +107,10 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_snapshot_action` | cria um snapshot, volta a ele ou o apaga | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_clone` | clona uma VM, um contêiner ou um modelo | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_remove` | apaga uma máquina desligada, com os discos | só com `dry_run: false` e `confirm: true` |
+| `proxmox_backups` | backups das máquinas, do mais novo para o mais antigo | não |
+| `proxmox_backup_action` | faz o backup de uma máquina ou apaga um backup | só com `dry_run: false` e `confirm: true` |
+| `proxmox_backup_restore` | restaura um backup numa máquina nova ou por cima de uma desligada | só com `dry_run: false` e `confirm: true` |
+| `proxmox_guest_migrate` | leva uma máquina para outro nó do cluster | só com `dry_run: false` e `confirm: true` |
 | `omarchy_qemu` | KVM, mídia Debian e VMs do QEMU | só com `dry_run: false` e `confirm: true` |
 | `omarchy_pack` | componentes do pack Promovaweb | só com `dry_run: false` e `confirm: true` |
 | `edition_skills` | skills do catálogo por `agent` e `scope` | só com `dry_run: false` e `confirm: true` |
@@ -1982,6 +1986,131 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Limpar as referências:** `proxmox_guest_remove { "vmid": 100, "purge": true, "dry_run": false, "confirm": true, "confirm_name": "100" }` tira a VM também dos backups agendados e das réplicas.
 - **Escolher o servidor:** `proxmox_guest_remove { "connection": "casa", "vmid": 200, "dry_run": false, "confirm": true, "confirm_name": "200" }` apaga o contêiner 200 em `casa`.
 - **Testar a guarda de confirmação:** `proxmox_guest_remove { "vmid": 100, "dry_run": false, "confirm": true }` recusa com código 2, porque falta `confirm_name`.
+
+### Tool `proxmox_backups`
+
+**Finalidade.** Lista os backups de VMs e contêineres, do mais novo para o mais antigo, inclusive os de máquinas apagadas. O `volid` de cada um é o valor que as outras tools recebem em `volume`.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `vmid`: integer; obrigatório: não; padrão: nenhum. Só os backups desta máquina, de 100 a 999999999.
+- `storage`: string; obrigatório: não; padrão: nenhum. Lê só este armazenamento.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection` e `data.backups`: `volid`, `storage`, `node`, `vmid`, `type` (`qemu` ou `lxc`), `createdAt` em UTC, `size` em bytes, `format`, `notes` e `protected`.
+
+**Efeitos e permissões.** Só leitura. O token precisa de `VM.Backup` e `Datastore.AllocateSpace`, além de `Datastore.Audit` e `Sys.Audit`. Sem os dois primeiros, o Proxmox deixa os backups fora da lista e não devolve erro.
+
+**Recusas e limites.** Armazenamento que não aceita backups devolve `2`; inexistente, `6`; inativo, `5`. Sem `storage`, armazenamento inativo e nó offline ficam fora da lista. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver todos os backups:** `proxmox_backups {}` devolve os backups da única conexão.
+- **Ver os de uma VM:** `proxmox_backups { "vmid": 100 }` devolve os backups da VM 100.
+- **Ver um armazenamento:** `proxmox_backups { "connection": "casa", "storage": "local" }` lê só o `local`.
+- **Achar o volume para restaurar:** `proxmox_backups { "connection": "casa", "vmid": 200 }` traz em `volid` o texto que `proxmox_backup_restore` recebe em `volume`.
+- **Ler pela edição Server:** `proxmox_backups { "edition": "server", "vmid": 100 }` roda pela edição Server.
+
+### Tool `proxmox_backup_action`
+
+**Finalidade.** Faz o backup de uma VM ou de um contêiner, ou apaga um backup. Os backups antigos ficam ao criar um novo. Um backup apagado não volta.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `action`: `create` ou `remove`; obrigatório: sim; padrão: nenhum. Fazer o backup ou apagar um.
+- `vmid`: integer; obrigatório: não; padrão: nenhum. Só para `create`, que exige o campo: número da máquina, de 100 a 999999999.
+- `volume`: string; obrigatório: não; padrão: nenhum. Só para `remove`, que exige o campo: volume do backup, como em `proxmox_backups`.
+- `storage`: string; obrigatório: não; padrão: nenhum. Só para `create`: armazenamento do backup; dispensável quando o nó só tem um para backups.
+- `mode`: `snapshot`, `suspend` ou `stop`; obrigatório: não; padrão: nenhum. Só para `create`: copiar sem parar, congelar por um tempo ou desligar durante a cópia; sem ele, vale `snapshot`.
+- `compress`: `zstd`, `gzip`, `lzo` ou `none`; obrigatório: não; padrão: nenhum. Só para `create`: compressão; sem ele, vale `zstd`. Um Proxmox Backup Server não a usa.
+- `notes`: string; obrigatório: não; padrão: nenhum. Só para `create`: texto guardado com o backup.
+- `protected`: boolean; obrigatório: não; padrão: nenhum. Só para `create`: protege o backup contra remoção.
+- `timeout`: integer; obrigatório: não; padrão: nenhum. Segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 1800 em `create` e 120 em `remove`.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+- `confirm_name`: string; obrigatório: não; padrão: nenhum. Só para `remove`: o volume outra vez, digitado pela pessoa.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano, ou `data.plan`, `data.changed`, `data.upid`, `data.exitStatus` e `data.log` na execução. `create` traz também `data.backup`, com o backup lido de volta, e `remove` traz `data.removed`.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, envia o pedido ao Proxmox e grava o registro em `~/.setupvibe/logs/`. Com `mode: "stop"`, a máquina fica fora do ar durante a cópia. O token precisa de `VM.Backup` e `Datastore.AllocateSpace`, além de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `remove` também recusa sem `confirm_name` igual ao volume. Campo da outra ação, backup protegido, volume repetido em mais de um nó, armazenamento que não aceita backups e mais de um possível sem `storage` devolvem `2`. Máquina, backup ou armazenamento inexistente devolve `6`; nó offline ou armazenamento inativo, `5`. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Com o tempo esgotado, o backup continua no Proxmox. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_backup_action { "action": "create", "vmid": 100 }` mostra o armazenamento, o modo e a compressão.
+- **Fazer o backup:** `proxmox_backup_action { "action": "create", "vmid": 100, "storage": "local", "notes": "antes do upgrade", "dry_run": false, "confirm": true }` copia a VM sem parar e devolve o backup.
+- **Proteger a cópia de um contêiner:** `proxmox_backup_action { "connection": "casa", "action": "create", "vmid": 200, "mode": "stop", "compress": "gzip", "protected": true, "timeout": 7200, "dry_run": false, "confirm": true }` desliga o contêiner durante a cópia e espera até duas horas.
+- **Apagar um backup:** `proxmox_backup_action { "action": "remove", "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "dry_run": false, "confirm": true, "confirm_name": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst" }` apaga o backup, com o volume repetido pela pessoa.
+- **Testar a guarda de confirmação:** `proxmox_backup_action { "action": "remove", "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "dry_run": false, "confirm": true }` recusa com código 2, porque falta `confirm_name`.
+
+### Tool `proxmox_backup_restore`
+
+**Finalidade.** Restaura um backup. Sem `force`, cria uma máquina com endereços MAC novos, e a original não muda. Com `force`, substitui uma máquina desligada, que perde os discos atuais.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `volume`: string; obrigatório: sim; padrão: nenhum. Volume do backup, como em `proxmox_backups`.
+- `vmid`: integer; obrigatório: não; padrão: nenhum. Número da máquina restaurada, de 100 a 999999999; sem ele, vale o próximo ID livre. Obrigatório com `force`.
+- `storage`: string; obrigatório: não; padrão: nenhum. Armazenamento dos discos; sem ele, vale o do backup para uma VM e o que o Proxmox escolher para um contêiner, que pode não aceitar os discos.
+- `force`: boolean; obrigatório: não; padrão: `false`. Substitui a máquina desligada que tem o `vmid`. Os discos atuais dela são apagados.
+- `timeout`: integer; obrigatório: não; padrão: nenhum. Segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 1800.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+- `confirm_name`: string; obrigatório: não; padrão: nenhum. Só com `force`: o `vmid` outra vez, digitado pela pessoa.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano, ou `data.plan`, `data.changed`, `data.upid`, `data.exitStatus`, `data.guest` e `data.log` na execução. `data.guest` descreve a máquina restaurada, e `data.plan.replaces` traz a que será substituída.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual e não reserva o ID mostrado. Na execução, envia o pedido ao Proxmox e grava o registro em `~/.setupvibe/logs/`. O backup fica. O token precisa de `VM.Allocate`, `VM.Backup` e `Datastore.AllocateSpace`, além de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. A partir do Proxmox VE 8, precisa também de `SDN.Use` na rede da máquina.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Com `force`, também recusa sem `vmid` e sem `confirm_name` igual a ele; `confirm_name` sem `force` é recusado. ID em uso sem `force`, máquina que não está desligada, backup de outro tipo, volume repetido em mais de um nó e armazenamento que não aceita os discos devolvem `2`. Backup ou armazenamento inexistente devolve `6`; nó offline ou armazenamento inativo, `5`. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Com o tempo esgotado, a restauração continua no Proxmox: não repita o pedido. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_backup_restore { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst" }` mostra o próximo ID livre, o nó e o armazenamento.
+- **Restaurar numa VM nova:** `proxmox_backup_restore { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "storage": "local-lvm", "dry_run": false, "confirm": true }` cria a VM e a devolve em `data.guest`.
+- **Restaurar um contêiner com ID escolhido:** `proxmox_backup_restore { "connection": "casa", "volume": "local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst", "vmid": 210, "storage": "local-lvm", "timeout": 3600, "dry_run": false, "confirm": true }` cria o contêiner 210 e espera até uma hora.
+- **Substituir uma VM desligada:** `proxmox_backup_restore { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "vmid": 100, "force": true, "dry_run": false, "confirm": true, "confirm_name": "100" }` volta a VM 100 ao que estava no backup, com o número repetido pela pessoa.
+- **Testar a guarda de confirmação:** `proxmox_backup_restore { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "vmid": 100, "force": true, "dry_run": false, "confirm": true }` recusa com código 2, porque falta `confirm_name`.
+
+### Tool `proxmox_guest_migrate`
+
+**Finalidade.** Leva uma VM ou um contêiner para outro nó do mesmo cluster. Uma VM ligada muda sem desligar. Um contêiner ligado é desligado, movido e ligado de novo.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+- `target`: string; obrigatório: sim; padrão: nenhum. Nó que recebe a máquina.
+- `with_local_disks`: boolean; obrigatório: não; padrão: `false`. Copia os discos que só existem no nó atual; só para VMs.
+- `target_storage`: string; obrigatório: não; padrão: nenhum. Armazenamento dos discos no nó novo; sem ele, vale o de mesmo nome.
+- `timeout`: integer; obrigatório: não; padrão: nenhum. Segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 1800.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano, ou `data.plan`, `data.changed`, `data.upid`, `data.exitStatus`, `data.node` e `data.log` na execução. `data.plan.mode` é `online`, `restart` ou `offline`, e `data.plan.localDisks` lista os discos locais de uma VM.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, envia o pedido ao Proxmox e grava o registro em `~/.setupvibe/logs/`. O token precisa de `VM.Migrate`, além de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Com `target_storage`, precisa também de `Datastore.AllocateSpace` no destino e, numa VM, de `VM.Config.Disk`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Servidor com um nó só, destino igual ao nó atual, VM com CD local, disco local sem `with_local_disks` e esse campo num contêiner devolvem `2`. Máquina, nó ou armazenamento inexistente devolve `6`; nó offline ou armazenamento inativo, `5`. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Com alta disponibilidade, `data.node` ainda pode ser o nó de origem quando a tarefa termina. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_guest_migrate { "vmid": 100, "target": "pve2" }` mostra o modo e os discos locais.
+- **Migrar uma VM ligada:** `proxmox_guest_migrate { "vmid": 100, "target": "pve2", "dry_run": false, "confirm": true }` move a VM sem desligar.
+- **Copiar também os discos locais:** `proxmox_guest_migrate { "connection": "casa", "vmid": 100, "target": "pve2", "with_local_disks": true, "target_storage": "local-lvm", "timeout": 7200, "dry_run": false, "confirm": true }` copia os discos para `pve2` e espera até duas horas.
+- **Migrar um contêiner:** `proxmox_guest_migrate { "vmid": 200, "target": "pve2", "dry_run": false, "confirm": true }` move o contêiner, com reinício se ele estiver ligado.
+- **Testar a guarda de confirmação:** `proxmox_guest_migrate { "vmid": 100, "target": "pve2", "dry_run": false }` recusa com código 2.
 
 ### Resource `setupvibe://inventory`
 

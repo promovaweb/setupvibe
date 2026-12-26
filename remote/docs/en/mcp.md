@@ -82,6 +82,10 @@ visible:
 | `proxmox_snapshot_action` | creates a snapshot, goes back to it or deletes it | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_clone` | clones a VM, container or template | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_remove` | deletes a stopped machine, with its disks | only with `dry_run: false` and `confirm: true` |
+| `proxmox_backups` | backups of the machines, newest first | no |
+| `proxmox_backup_action` | backs up a machine or deletes a backup | only with `dry_run: false` and `confirm: true` |
+| `proxmox_backup_restore` | restores a backup to a new machine or over a stopped one | only with `dry_run: false` and `confirm: true` |
+| `proxmox_guest_migrate` | moves a machine to another node of the cluster | only with `dry_run: false` and `confirm: true` |
 | `migration_status` | whether the migration from SetupVibe 1 is possible and what it changes | no |
 | `logs` | runs and events of one of them | no |
 | `report` | Markdown report, without secrets | no |
@@ -99,7 +103,7 @@ Each tool has its own section below, with the input fields, the output, the refu
 
 With the service running (`{{bin}} service run` or the unit of `{{bin}} service install`), the same MCP server also answers over HTTP on `POST /mcp/<hash>`, on the service port. `{{bin}} service mcp-url --rotate` generates the URL and prints it once; `{{bin}} service mcp-url` shows the state without the hash and `--revoke` turns the access off. The hash has 32 random bytes and is the only credential: the service keeps only its SHA-256 digest.
 
-The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 26 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` and `docker_stack_remove`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything. The thirteen `proxmox_*` tools work on both connections and do not depend on the Docker access.
+The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 26 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` and `docker_stack_remove`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything. The seventeen `proxmox_*` tools work on both connections and do not depend on the Docker access.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -1928,6 +1932,131 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Clean the references:** `proxmox_guest_remove { "vmid": 100, "purge": true, "dry_run": false, "confirm": true, "confirm_name": "100" }` also takes the VM out of backup jobs and replication.
 - **Choose the server:** `proxmox_guest_remove { "connection": "casa", "vmid": 200, "dry_run": false, "confirm": true, "confirm_name": "200" }` deletes container 200 in `casa`.
 - **Test the confirmation guard:** `proxmox_guest_remove { "vmid": 100, "dry_run": false, "confirm": true }` refuses with code 2, because `confirm_name` is missing.
+
+### Tool `proxmox_backups`
+
+**Purpose.** Lists the backups of VMs and containers, newest first, including the ones of deleted machines. The `volid` of each one is the value the other tools take in `volume`.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `vmid`: integer; required: no; default: none. Only the backups of this machine, from 100 to 999999999.
+- `storage`: string; required: no; default: none. Reads only this storage.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.connection` and `data.backups`: `volid`, `storage`, `node`, `vmid`, `type` (`qemu` or `lxc`), `createdAt` in UTC, `size` in bytes, `format`, `notes` and `protected`.
+
+**Effects and permissions.** Read-only. The token needs `VM.Backup` and `Datastore.AllocateSpace`, plus `Datastore.Audit` and `Sys.Audit`. Without the first two, Proxmox leaves the backups out of the list and returns no error.
+
+**Refusals and limits.** A storage that does not take backups returns `2`; an unknown one, `6`; an inactive one, `5`. Without `storage`, inactive storages and offline nodes stay out of the list. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See all backups:** `proxmox_backups {}` returns the backups of the only connection.
+- **See the ones of a VM:** `proxmox_backups { "vmid": 100 }` returns the backups of VM 100.
+- **See one storage:** `proxmox_backups { "connection": "casa", "storage": "local" }` reads only `local`.
+- **Find the volume to restore:** `proxmox_backups { "connection": "casa", "vmid": 200 }` carries in `volid` the text `proxmox_backup_restore` takes in `volume`.
+- **Read through the Server edition:** `proxmox_backups { "edition": "server", "vmid": 100 }` runs through the Server edition.
+
+### Tool `proxmox_backup_action`
+
+**Purpose.** Backs up a VM or container, or deletes a backup. Older backups are kept when a new one is made. A deleted backup cannot be recovered.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `action`: `create` or `remove`; required: yes; default: none. Make a backup or delete one.
+- `vmid`: integer; required: no; default: none. Only for `create`, which needs it: number of the machine, from 100 to 999999999.
+- `volume`: string; required: no; default: none. Only for `remove`, which needs it: volume of the backup, as in `proxmox_backups`.
+- `storage`: string; required: no; default: none. Only for `create`: storage of the backup; not needed when the node has only one for backups.
+- `mode`: `snapshot`, `suspend` or `stop`; required: no; default: none. Only for `create`: copy without stopping, freeze for a while or shut down during the copy; without it, `snapshot` applies.
+- `compress`: `zstd`, `gzip`, `lzo` or `none`; required: no; default: none. Only for `create`: compression; without it, `zstd` applies. A Proxmox Backup Server does not use it.
+- `notes`: string; required: no; default: none. Only for `create`: text kept with the backup.
+- `protected`: boolean; required: no; default: none. Only for `create`: protects the backup against removal.
+- `timeout`: integer; required: no; default: none. Seconds to wait for the task, from 1 to 99999; without it, 1800 apply to `create` and 120 to `remove`.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+- `confirm_name`: string; required: no; default: none. Only for `remove`: the volume again, typed by the user.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan, or `data.plan`, `data.changed`, `data.upid`, `data.exitStatus` and `data.log` in the real run. `create` also carries `data.backup`, with the backup read back, and `remove` carries `data.removed`.
+
+**Effects and permissions.** With `dry_run: true`, it only reads the current state. In the real run, sends the request to Proxmox and writes the log in `~/.setupvibe/logs/`. With `mode: "stop"`, the machine is offline during the copy. The token needs `VM.Backup` and `Datastore.AllocateSpace`, plus `VM.Audit`, `Datastore.Audit` and `Sys.Audit`.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. `remove` also refuses without `confirm_name` equal to the volume. A field of the other action, a protected backup, a volume repeated on more than one node, a storage that does not take backups and more than one possible without `storage` return `2`. An unknown machine, backup or storage returns `6`; an offline node or inactive storage, `5`. A failed task or a timeout returns `5`, with the UPID. After a timeout, the backup goes on in Proxmox. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the plan:** `proxmox_backup_action { "action": "create", "vmid": 100 }` shows the storage, the mode and the compression.
+- **Make the backup:** `proxmox_backup_action { "action": "create", "vmid": 100, "storage": "local", "notes": "antes do upgrade", "dry_run": false, "confirm": true }` copies the VM without stopping it and returns the backup.
+- **Protect the copy of a container:** `proxmox_backup_action { "connection": "casa", "action": "create", "vmid": 200, "mode": "stop", "compress": "gzip", "protected": true, "timeout": 7200, "dry_run": false, "confirm": true }` shuts the container down during the copy and waits up to two hours.
+- **Delete a backup:** `proxmox_backup_action { "action": "remove", "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "dry_run": false, "confirm": true, "confirm_name": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst" }` deletes the backup, with the volume repeated by the user.
+- **Test the confirmation guard:** `proxmox_backup_action { "action": "remove", "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "dry_run": false, "confirm": true }` refuses with code 2, because `confirm_name` is missing.
+
+### Tool `proxmox_backup_restore`
+
+**Purpose.** Restores a backup. Without `force`, it creates a machine with new MAC addresses, and the original does not change. With `force`, it replaces a stopped machine, which loses its present disks.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `volume`: string; required: yes; default: none. Volume of the backup, as in `proxmox_backups`.
+- `vmid`: integer; required: no; default: none. Number of the restored machine, from 100 to 999999999; without it, the next free ID applies. Required with `force`.
+- `storage`: string; required: no; default: none. Storage of the disks; without it, the one in the backup applies to a VM and the one Proxmox chooses to a container, which may not take the disks.
+- `force`: boolean; required: no; default: `false`. Replaces the stopped machine that has the `vmid`. Its present disks are deleted.
+- `timeout`: integer; required: no; default: none. Seconds to wait for the task, from 1 to 99999; without it, 1800 apply.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+- `confirm_name`: string; required: no; default: none. Only with `force`: the `vmid` again, typed by the user.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan, or `data.plan`, `data.changed`, `data.upid`, `data.exitStatus`, `data.guest` and `data.log` in the real run. `data.guest` describes the restored machine, and `data.plan.replaces` carries the one to be replaced.
+
+**Effects and permissions.** With `dry_run: true`, it only reads the current state and does not reserve the ID it shows. In the real run, sends the request to Proxmox and writes the log in `~/.setupvibe/logs/`. The backup stays. The token needs `VM.Allocate`, `VM.Backup` and `Datastore.AllocateSpace`, plus `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. From Proxmox VE 8 on, it also needs `SDN.Use` on the network of the machine.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. With `force`, it also refuses without `vmid` and without `confirm_name` equal to it; `confirm_name` without `force` is refused. An ID in use without `force`, a machine that is not stopped, a backup of another type, a volume repeated on more than one node and a storage that does not take the disks return `2`. An unknown backup or storage returns `6`; an offline node or inactive storage, `5`. A failed task or a timeout returns `5`, with the UPID. After a timeout, the restore goes on in Proxmox: do not repeat the request. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the plan:** `proxmox_backup_restore { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst" }` shows the next free ID, the node and the storage.
+- **Restore to a new VM:** `proxmox_backup_restore { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "storage": "local-lvm", "dry_run": false, "confirm": true }` creates the VM and returns it in `data.guest`.
+- **Restore a container with a chosen ID:** `proxmox_backup_restore { "connection": "casa", "volume": "local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst", "vmid": 210, "storage": "local-lvm", "timeout": 3600, "dry_run": false, "confirm": true }` creates container 210 and waits up to one hour.
+- **Replace a stopped VM:** `proxmox_backup_restore { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "vmid": 100, "force": true, "dry_run": false, "confirm": true, "confirm_name": "100" }` takes VM 100 back to what was in the backup, with the number repeated by the user.
+- **Test the confirmation guard:** `proxmox_backup_restore { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "vmid": 100, "force": true, "dry_run": false, "confirm": true }` refuses with code 2, because `confirm_name` is missing.
+
+### Tool `proxmox_guest_migrate`
+
+**Purpose.** Moves a VM or container to another node of the same cluster. A running VM moves without stopping. A running container is stopped, moved and started again.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `vmid`: integer; required: yes; default: none. Number of the VM or container, from 100 to 999999999.
+- `target`: string; required: yes; default: none. Node that receives the machine.
+- `with_local_disks`: boolean; required: no; default: `false`. Copies the disks that only exist on the present node; only for VMs.
+- `target_storage`: string; required: no; default: none. Storage of the disks on the new node; without it, the one of the same name applies.
+- `timeout`: integer; required: no; default: none. Seconds to wait for the task, from 1 to 99999; without it, 1800 apply.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan, or `data.plan`, `data.changed`, `data.upid`, `data.exitStatus`, `data.node` and `data.log` in the real run. `data.plan.mode` is `online`, `restart` or `offline`, and `data.plan.localDisks` lists the local disks of a VM.
+
+**Effects and permissions.** With `dry_run: true`, it only reads the current state. In the real run, sends the request to Proxmox and writes the log in `~/.setupvibe/logs/`. The token needs `VM.Migrate`, plus `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. With `target_storage`, it also needs `Datastore.AllocateSpace` on the target and, for a VM, `VM.Config.Disk`.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. A server with a single node, a target equal to the present node, a VM with a local CD, a local disk without `with_local_disks` and that field on a container return `2`. An unknown machine, node or storage returns `6`; an offline node or inactive storage, `5`. A failed task or a timeout returns `5`, with the UPID. Under high availability, `data.node` may still be the source node when the task ends. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the plan:** `proxmox_guest_migrate { "vmid": 100, "target": "pve2" }` shows the mode and the local disks.
+- **Migrate a running VM:** `proxmox_guest_migrate { "vmid": 100, "target": "pve2", "dry_run": false, "confirm": true }` moves the VM without stopping it.
+- **Copy the local disks too:** `proxmox_guest_migrate { "connection": "casa", "vmid": 100, "target": "pve2", "with_local_disks": true, "target_storage": "local-lvm", "timeout": 7200, "dry_run": false, "confirm": true }` copies the disks to `pve2` and waits up to two hours.
+- **Migrate a container:** `proxmox_guest_migrate { "vmid": 200, "target": "pve2", "dry_run": false, "confirm": true }` moves the container, with a restart if it is running.
+- **Test the confirmation guard:** `proxmox_guest_migrate { "vmid": 100, "target": "pve2", "dry_run": false }` refuses with code 2.
 
 ### Resource `setupvibe://inventory`
 

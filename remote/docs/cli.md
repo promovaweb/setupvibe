@@ -7453,7 +7453,7 @@ Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reini
 
 ### `proxmox`
 
-Reúne a leitura e as ações em servidores Proxmox VE: conexões, nós, VMs, contêineres LXC, armazenamento, energia, snapshots, clone e remoção. Cada servidor é uma conexão, pela API com um token ou pelo `pvesh` quando o SetupVibe roda no próprio nó.
+Reúne a leitura e as ações em servidores Proxmox VE: conexões, nós, VMs, contêineres LXC, armazenamento, energia, snapshots, backups, clone, migração e remoção. Cada servidor é uma conexão, pela API com um token ou pelo `pvesh` quando o SetupVibe roda no próprio nó.
 
 #### Sintaxe
 
@@ -7491,7 +7491,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Não cria máquinas do zero, só por clone. Também não edita configuração, não migra máquinas, não abre console e não trata backups nem redes.
+Não cria máquinas do zero, só por clone ou de um backup. Também não edita configuração, não agenda backups, não abre console e não trata redes.
 
 #### Exemplos
 
@@ -7998,7 +7998,7 @@ O Proxmox não mede o uso interno do disco de uma VM, então a tabela mostra só
 
 ### `proxmox guest`
 
-Reúne a consulta de uma VM ou de um contêiner, as ações de energia, o clone e a remoção: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `clone` e `remove`.
+Reúne a consulta de uma VM ou de um contêiner, as ações de energia, o clone, a migração e a remoção: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `clone`, `migrate` e `remove`.
 
 #### Sintaxe
 
@@ -8677,6 +8677,86 @@ O comando não muda CPU, memória, rede nem endereço IP: ajuste a cópia no Pro
 {{bin}} proxmox guest clone 200 --name db-02 --timeout 3600 --yes --json   # espera até uma hora e devolve JSON
 ```
 
+### `proxmox guest migrate`
+
+Leva uma VM ou um contêiner para outro nó do mesmo cluster. Uma VM ligada muda sem desligar. Um contêiner ligado é desligado, movido e ligado de novo. Uma máquina desligada muda desligada.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest migrate <vmid> --target <node> [--connection <name>] [--with-local-disks] [--target-storage <storage>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--target` `<node>` | – | texto | – | sim | R, O, L, S | Nó que recebe a máquina. Precisa existir, estar online e ser diferente do nó atual. |
+| `--with-local-disks` | – | flag | `false` | não | R, O, L, S | Copia os discos que só existem no nó atual. Só para VMs. |
+| `--target-storage` `<storage>` | – | texto | o de mesmo nome | não | R, O, L, S | Armazenamento dos discos no nó novo. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `1800` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, a máquina, o nó de origem, o nó novo, o UPID e o fim da tarefa. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `node` (o nó lido depois da tarefa) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `status`, `node`, `target`, `targetStorage`, `mode`, `localDisks`, `needsLocalDisks`, `warning`, `method`, `path` e `params`) e `steps`. `mode` é `online` para VM ligada, `restart` para contêiner ligado e `offline` para máquina desligada.
+
+#### Efeitos persistentes
+
+Muda a máquina de nó no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Um contêiner ligado fica fora do ar durante a mudança. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `VM.Migrate` na máquina, além de `VM.Audit`, `Datastore.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Com `--target-storage`, precisa também de `Datastore.AllocateSpace` no armazenamento de destino e, numa VM, de `VM.Config.Disk`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--target`, destino igual ao nó atual, servidor com um nó só ou `--with-local-disks` num contêiner: `USAGE` (2). VM com disco local e sem `--with-local-disks`: `USAGE` (2), com a lista de discos; com `--dry-run`, o plano aparece com o aviso. VM com um CD local ou nó que o Proxmox não aceita para ela: `USAGE` (2), com o motivo. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina, nó ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
+
+Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), com o UPID, e a migração continua no Proxmox.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só entre nós do mesmo cluster. Para um contêiner, o Proxmox não informa os discos locais antes, e uma recusa aparece na tarefa. Com alta disponibilidade, a tarefa só pede a mudança: o resultado avisa quando a máquina ainda está no nó de origem.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest migrate 100 --target pve2 --dry-run   # plano com o modo e os discos locais
+```
+
+```bash
+{{bin}} proxmox guest migrate 100 --target pve2 --yes   # move a VM ligada sem desligar
+```
+
+```bash
+{{bin}} proxmox guest migrate 200 --target pve2 --yes   # move o contêiner, com reinício
+```
+
+```bash
+{{bin}} proxmox guest migrate 100 --target pve2 --with-local-disks --target-storage local-lvm --yes   # copia também os discos locais
+```
+
+```bash
+{{bin}} proxmox guest migrate 100 --target pve2 --timeout 7200 --yes --json   # espera até duas horas e devolve JSON
+```
+
 ### `proxmox guest remove`
 
 Apaga uma VM ou um contêiner desligado, com os discos. Não há como desfazer. O plano lista os discos que serão apagados.
@@ -9127,6 +9207,382 @@ Cada chamada apaga um snapshot. Num disco grande, a tarefa pode passar dos 120 s
 
 ```bash
 {{bin}} proxmox snapshot remove 100 limpo --confirm limpo --json   # resultado em JSON, com o UPID
+```
+
+### `proxmox backup`
+
+Reúne os backups de VMs e contêineres: `list`, `create`, `remove` e `restore`. Um backup é uma cópia completa, num armazenamento que você escolhe, e recupera a máquina mesmo depois de apagada.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox backup <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token e do `pvesh` estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não agenda backups, não aplica retenção e não muda a proteção nem as notas de um backup que já existe. Para isso, use o Proxmox.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox backup list   # todos os backups
+```
+
+```bash
+{{bin}} proxmox backup list --vmid 100   # backups de uma VM
+```
+
+```bash
+{{bin}} proxmox backup create 100 --dry-run   # plano para criar
+```
+
+```bash
+{{bin}} proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --dry-run   # plano para restaurar
+```
+
+```bash
+{{bin}} proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --dry-run   # plano para apagar
+```
+
+### `proxmox backup list`
+
+Lista os backups de todos os armazenamentos que os aceitam, do mais novo para o mais antigo.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox backup list [--connection <name>] [--vmid <vmid>] [--storage <storage>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--vmid` `<vmid>` | – | inteiro | – | não | R, O, L, S | Mostra só os backups desta VM ou deste contêiner. |
+| `--storage` `<storage>` | – | texto | – | não | R, O, L, S | Lê só este armazenamento. |
+
+#### Saída
+
+Tabela com `VOLUME`, `GUEST`, `CREATED`, `SIZE`, `STORAGE`, `NODE`, `PROTECTED` e `NOTES`, ou o aviso de que ainda não há backup. `data` traz `connection` e `backups`, cada um com `volid`, `storage`, `node`, `vmid`, `type` (`qemu` ou `lxc`), `createdAt` em UTC, `size` em bytes, `format`, `notes` e `protected`. `vmid` e `type` são `null` quando o nome do arquivo não diz de que máquina ele é.
+
+#### Efeitos persistentes
+
+Nenhum. O comando só lê o servidor.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Backup` nas máquinas e de `Datastore.AllocateSpace` nos armazenamentos, além de `Datastore.Audit` e `Sys.Audit`. Sem os dois primeiros, o Proxmox deixa os backups fora da lista e não devolve erro. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+`--vmid` inválido ou `--storage` que não aceita backups: `USAGE` (2). Armazenamento inexistente: `NOT_FOUND` (6). Armazenamento de `--storage` inativo: `NETWORK_OR_API` (5).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Sem `--storage`, armazenamento inativo e nó offline ficam fora da lista. Um armazenamento compartilhado é lido uma vez só, por um dos nós.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox backup list   # todos os backups
+```
+
+```bash
+{{bin}} proxmox backup list --vmid 100   # backups de uma VM
+```
+
+```bash
+{{bin}} proxmox backup list --storage local   # só um armazenamento
+```
+
+```bash
+{{bin}} proxmox backup list --connection casa --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox backup list --vmid 100 --json | jq -r '.data.backups[0].volid'   # volume do backup mais novo
+```
+
+### `proxmox backup create`
+
+Faz o backup de uma VM ou de um contêiner, ligado ou desligado. Mostra o plano, acompanha a tarefa do Proxmox e lê o backup novo. Os backups antigos ficam, seja qual for a retenção do armazenamento.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox backup create <vmid> [--connection <name>] [--storage <storage>] [--mode snapshot|suspend|stop] [--compress zstd|gzip|lzo|none] [--notes <text>] [--protected] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--storage` `<storage>` | – | texto | o único do nó que aceita backups | não | R, O, L, S | Armazenamento do backup. Obrigatória quando o nó tem mais de um para backups. |
+| `--mode` `<mode>` | – | `snapshot`, `suspend`, `stop` | `snapshot` | não | R, O, L, S | `snapshot` copia sem parar a máquina, `suspend` a congela por um tempo e `stop` a deixa desligada durante a cópia. |
+| `--compress` `<type>` | – | `zstd`, `gzip`, `lzo`, `none` | `zstd` | não | R, O, L, S | Compressão. Não vale num Proxmox Backup Server, que comprime por conta própria. |
+| `--notes` `<text>` | – | texto | – | não | R, O, L, S | Texto guardado com o backup. O Proxmox preenche `{{guestname}}`, `{{node}}` e `{{vmid}}`. Se começar com hífen, use a forma `--notes=<text>`. |
+| `--protected` | – | flag | `false` | não | R, O, L, S | Protege o backup contra remoção. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `1800` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, a máquina, o volume e o tamanho do backup, o UPID e o fim da tarefa. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `backup` (os campos de `backup list`, ou `null` se não deu para lê-lo de volta) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `status`, `node`, `storage`, `mode`, `compress`, `compressNote`, `notes`, `protected`, `warning`, `method`, `path` e `params`) e `steps`.
+
+#### Efeitos persistentes
+
+Cria um backup no armazenamento escolhido e grava o registro da execução em `~/.setupvibe/logs/`. Nenhum backup antigo é apagado. Com `--mode stop`, a máquina fica fora do ar durante a cópia. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `VM.Backup` na máquina e de `Datastore.AllocateSpace` no armazenamento, além de `VM.Audit`, `Datastore.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Modo ou compressão fora da lista, armazenamento que não aceita backups ou mais de um possível sem `--storage`: `USAGE` (2), com os nomes que servem. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina ou armazenamento inexistente, ou nó sem armazenamento para backups: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
+
+Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), com o UPID, e o backup continua no Proxmox. Falta de espaço e limite de backups do armazenamento fazem a tarefa terminar com `job errors`: o motivo está no log dela, no Proxmox.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O comando não abre espaço: apague antes os backups que não servem mais. O backup de uma VM cobre os discos dela, menos os que o Proxmox marca para ficar de fora.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox backup create 100 --dry-run   # plano com armazenamento, modo e compressão
+```
+
+```bash
+{{bin}} proxmox backup create 100 --storage local --yes   # backup sem parar a VM
+```
+
+```bash
+{{bin}} proxmox backup create 100 --storage local --notes 'antes do upgrade' --protected --yes   # com nota e proteção
+```
+
+```bash
+{{bin}} proxmox backup create 200 --storage local --mode stop --compress gzip --yes   # contêiner desligado durante a cópia
+```
+
+```bash
+{{bin}} proxmox backup create 100 --storage local --timeout 7200 --yes --json   # espera até duas horas e devolve JSON
+```
+
+### `proxmox backup remove`
+
+Apaga um backup do armazenamento. Não há como desfazer. A máquina continua como está.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox backup remove <volume> --confirm <volume> [--connection <name>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `volume` | – | texto | – | sim | R, O, L, S | Volume do backup, no formato `storage:caminho`, como aparece em `proxmox backup list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--confirm` `<volume>` | – | texto | – | sim, salvo com `--dry-run` | R, O, L, S | O volume do backup outra vez. `--yes` não substitui. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, o volume, a máquina do backup, o UPID e o fim da tarefa. `data` traz `plan`, `changed`, `removed: true`, `upid`, `exitStatus` e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `volume`, `vmid`, `backup`, `node`, `warning`, `method`, `path` e `params`) e `steps`. O texto do plano mostra a máquina, a data, o tamanho e as notas.
+
+#### Efeitos persistentes
+
+Apaga o backup no Proxmox, libera o espaço dele e grava o registro da execução em `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `VM.Backup` na máquina do backup e de `Datastore.AllocateSpace` no armazenamento, além de `Datastore.Audit` e `Sys.Audit` para ler a lista e acompanhar a tarefa. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--confirm` com o mesmo volume: `USAGE` (2), também com `--yes` e num terminal interativo. Backup protegido, volume fora do formato `storage:caminho` ou o mesmo volume em mais de um nó: `USAGE` (2). Ctrl+C: `INTERRUPTED` (130). Backup ou armazenamento inexistente: `NOT_FOUND` (6). Armazenamento inativo: `NETWORK_OR_API` (5).
+
+Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), com o UPID, e a tarefa segue no Proxmox.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Apaga um backup por vez. Para apagar um protegido, tire antes a proteção no Proxmox. Quando dois nós têm um backup com o mesmo volume, escolha pelo Proxmox qual apagar.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --dry-run   # plano sem apagar
+```
+
+```bash
+{{bin}} proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --confirm local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst   # apaga com o volume repetido
+```
+
+```bash
+{{bin}} proxmox backup remove local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst --connection casa --confirm local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox backup remove local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst --dry-run --json   # plano em JSON
+```
+
+```bash
+{{bin}} proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --timeout 600 --confirm local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --json   # espera até dez minutos e devolve JSON
+```
+
+### `proxmox backup restore`
+
+Restaura um backup. Por padrão, cria uma máquina com o próximo ID livre e endereços MAC novos, e a original não muda. Com `--force`, substitui uma máquina desligada, que perde os discos atuais.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox backup restore <volume> [--connection <name>] [--vmid <vmid>] [--storage <storage>] [--force --confirm <vmid>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `volume` | – | texto | – | sim | R, O, L, S | Volume do backup, no formato `storage:caminho`, como aparece em `proxmox backup list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--vmid` `<vmid>` | – | inteiro de 100 a 999999999 | próximo ID livre | não | R, O, L, S | Número da máquina restaurada. Obrigatória com `--force`. |
+| `--storage` `<storage>` | – | texto | o do backup para VM; o Proxmox escolhe para contêiner | não | R, O, L, S | Armazenamento dos discos. Informe para um contêiner, porque o padrão do Proxmox pode não aceitar discos dele. |
+| `--force` | – | flag | `false` | não | R, O, L, S | Substitui a máquina desligada que tem o ID. Os discos atuais dela são apagados. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `1800` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--confirm` `<vmid>` | – | texto | – | com `--force`, salvo com `--dry-run` | R, O, L, S | O número da máquina outra vez. `--yes` não substitui. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma sem perguntar a restauração sem `--force`. Obrigatória nela fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, o volume, a máquina restaurada com o nó e o estado, o UPID e o fim da tarefa. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `guest` (`vmid`, `name`, `type`, `node` e `status`) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `volume`, `backup`, `vmid`, `type`, `node`, `storage`, `replaces`, `unique`, `warning`, `method`, `path` e `params`) e `steps`. `replaces` traz a máquina substituída, ou `null`, e `unique` diz se os endereços MAC são novos.
+
+#### Efeitos persistentes
+
+Cria uma máquina no Proxmox ou, com `--force`, troca os discos e a configuração da que tem o ID, e grava o registro da execução em `~/.setupvibe/logs/`. O backup fica. Com `--dry-run`, nada é enviado nem gravado, e o ID do plano não fica reservado.
+
+#### Permissões
+
+O token precisa de `VM.Allocate` no ID de destino, `VM.Backup` na máquina do backup e `Datastore.AllocateSpace` nos armazenamentos do backup e dos discos, além de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. A partir do Proxmox VE 8, precisa também de `SDN.Use` na rede da máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+ID inválido, ID em uso sem `--force`, `--force` sem `--vmid`, ou backup de VM sobre contêiner e o inverso: `USAGE` (2). Máquina de destino que não está desligada: `USAGE` (2). `--force` sem `--confirm` com o mesmo número: `USAGE` (2), também com `--yes`. Backup sem tipo conhecido, o mesmo volume em mais de um nó, backup local de outro nó com `--force` ou armazenamento que não aceita os discos: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Backup ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
+
+Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), com o UPID, e a restauração continua no Proxmox. Acompanhe a tarefa lá antes de repetir, para não criar duas máquinas.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A máquina nova fica no nó em que o backup foi lido e traz a configuração guardada, inclusive um IP fixo: confira a rede antes de ligar as duas. O comando não restaura arquivos avulsos. Quem confirma no terminal recebe o ID mostrado no plano. Com `--yes` e sem `--vmid`, o próximo ID livre é lido de novo na hora do pedido.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --dry-run   # plano com o próximo ID livre
+```
+
+```bash
+{{bin}} proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --storage local-lvm --yes   # cria uma VM nova
+```
+
+```bash
+{{bin}} proxmox backup restore local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst --vmid 210 --storage local-lvm --yes   # cria um contêiner com o ID escolhido
+```
+
+```bash
+{{bin}} proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --vmid 100 --force --dry-run   # plano com o que se perde
+```
+
+```bash
+{{bin}} proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --vmid 100 --force --confirm 100 --json   # substitui a VM desligada e devolve JSON
 ```
 
 ### `proxmox storage`

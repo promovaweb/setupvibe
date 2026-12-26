@@ -142,9 +142,9 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | About | `u` | refreshes the version check from the `SEMVER` file |
 | Proxmox | `c` | moves the focus to the servers |
 | Proxmox | `g` | moves the focus to the guests (VMs and LXC containers) |
-| Proxmox | `Tab` | switches the focus between servers, guests and snapshots |
-| Proxmox | `↑` `↓`, `j` `k` | chooses the server, the guest or the snapshot in the focused panel |
-| Proxmox | `PgUp` `PgDn` | scrolls the detail panel, the snapshots or the plan |
+| Proxmox | `Tab` | switches the focus between servers, guests, snapshots and backups |
+| Proxmox | `↑` `↓`, `j` `k` | chooses the server, the guest, the snapshot or the backup in the focused panel |
+| Proxmox | `PgUp` `PgDn` | scrolls the detail panel, the snapshots, the backups or the plan |
 | Proxmox | `/` | filters the guests by text; `Enter` applies and `Esc` clears |
 | Proxmox | `f` | switches the type filter: all, VMs and containers |
 | Proxmox | `e` | switches the state filter |
@@ -157,10 +157,14 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Proxmox | `v` | resumes the suspended or paused VM, with plan and confirmation |
 | Proxmox | `x` | on guests, force stops and requires typing the ID; on servers, removes the connection and requires typing its name |
 | Proxmox | `p` | moves the focus to the snapshots of the selected guest |
-| Proxmox | `n` | creates a snapshot of the guest, with form, plan and confirmation |
+| Proxmox | `o` | moves the focus to the backups of the selected guest |
+| Proxmox | `n` | creates a snapshot of the guest or, on backups, makes a backup, with form, plan and confirmation |
+| Proxmox | `r` | on backups, restores the selected backup, with form, plan and confirmation |
 | Proxmox | `b` | on snapshots, takes the guest back to the snapshot and requires typing its name |
-| Proxmox | `d` | on guests, removes the stopped guest and requires typing the ID; on snapshots, deletes the snapshot and requires typing its name |
+| Proxmox | `d` | on guests, removes the stopped guest and requires typing the ID; on snapshots, deletes the snapshot and requires typing its name; on backups, deletes the backup and requires typing its volume |
 | Proxmox | `l` | clones the guest or the template, with form, plan and confirmation |
+| Proxmox | `m` | migrates the guest to another node, with form, plan and confirmation |
+| Proxmox | `Tab` in the migration plan | accepts or refuses the copy of the local disks and makes the plan again |
 | Proxmox | `Tab` in the removal plan | turns the cleanup of backup jobs, replication and loose disks on or off |
 | Proxmox | `u` | reads the servers again; the module also reads them every 15 seconds |
 | Docker | `Tab` | switches the collection: containers, services, stacks, networks, volumes and images |
@@ -324,13 +328,17 @@ language.
 
 ### Proxmox
 
-Open card 8 or run `{{bin}} tui --tab proxmox`. The module shows the Proxmox VE servers registered with `{{bin}} proxmox connection add <name>` or with the `a` key, in six panels: **Summary** (running VMs and containers, CPU and RAM of each node), **Storage** (use per node, in its own panel from 130 columns and inside the Summary below that), **Servers**, **Guests** (grouped by node), **Details** and **Snapshots**. The state of each guest has a symbol and a word: `●` running, `○` stopped, `◐` paused, `◌` suspended, `?` unknown and `◇` template.
+Open card 8 or run `{{bin}} tui --tab proxmox`. The module shows the Proxmox VE servers registered with `{{bin}} proxmox connection add <name>` or with the `a` key, in seven panels: **Summary** (running VMs and containers, CPU and RAM of each node), **Storage** (use per node, in its own panel from 130 columns and inside the Summary below that), **Servers**, **Guests** (grouped by node), **Details**, **Snapshots** and **Backups**. The state of each guest has a symbol and a word: `●` running, `○` stopped, `◐` paused, `◌` suspended, `?` unknown and `◇` template.
 
 `a` opens the **Add server** form: where Proxmox is (**Over the network** or **This machine**), name, address, token ID, token secret and certificate (**Verify** or **Accept unverified**). The secret shows as a mask and goes encrypted to the vault. With an unverified certificate, the server shows the warning `! TLS not verified`.
 
 `p` opens the **Snapshots** panel of the guest, with the name, the date in UTC, the description and the **with memory** mark. In a short terminal it takes the place of the details, and `Esc` goes back. `n` asks for a name and a description and, on a running VM, offers to keep the memory. `b` takes the guest back to the snapshot and discards what changed after it; `d` deletes the snapshot. Both ask for the name typed.
 
 `l` opens the clone form: name, ID (already with the next free one), type (**Full** or **Linked to the template**), node and storage. At the end, the new guest is selected. `d` on a stopped guest shows the disks that will be deleted and asks for the ID. In the plan, `Tab` turns on the cleanup of backup jobs, replication and loose disks.
+
+`o` opens the **Backups** panel of the guest, with the date in UTC, the size, the storage, the notes, the volume and the mark `✓ protected` or `○ not protected`. In a short terminal it also takes the place of the details. With the focus on it, `n` opens the backup form: storage, how to copy (**Non-stop**, **Pause** or **Shut down**), compression, notes and **Protect**. `r` restores to a new guest or, with **Replace**, over the present one, which must be stopped, loses its disks and has its ID asked for. `d` deletes the backup and asks for the volume typed. The list is read again every 60 seconds at most, with `u` and after each action.
+
+`m` on the guests opens the migration: target node and storage. A running VM moves without stopping, and a running container restarts. When the VM has local disks, the plan shows them, and `Tab` accepts their copy.
 
 All actions run the `proxmox` command with `--dry-run` and show the plan: the same key confirms and any other key cancels. A force stop asks for the ID of the guest, and removing a server asks for its name, because the first cuts the power and the second deletes the kept token. Only the actions the state allows appear: a template has no power action and takes no new snapshot, but it can be cloned and removed, and a container has no `z` or `v`. The action goes on if you leave the screen, and the result carries the identifier of the task in Proxmox.
 

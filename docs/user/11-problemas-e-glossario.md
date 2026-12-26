@@ -45,6 +45,12 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `snapshot feature is not available` no `proxmox` | o armazenamento de um disco não aceita snapshots | no Proxmox, mover o disco para LVM-thin, ZFS ou `qcow2` |
 | `The clone did not finish in 600 s` no `proxmox` | a cópia dos discos passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir o clone |
 | `shut it down before removing it` no `proxmox` | a máquina não está desligada | `setupvibe linux proxmox guest shutdown <vmid>` e remover de novo |
+| `The Proxmox task failed: job errors` ao fazer um backup | falta de espaço ou o limite de backups do armazenamento; o log da tarefa, no Proxmox, diz qual | apagar um backup antigo, aumentar o limite no Proxmox ou usar outro `--storage` |
+| `exists on more than one node` no `proxmox backup` | dois nós têm um backup com o mesmo volume | restaurar ou apagar pelo Proxmox, no nó certo |
+| `The restore did not finish in 1800 s` no `proxmox` | a restauração passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir a restauração |
+| `has local disks` no `proxmox guest migrate` | a VM tem discos que só existem no nó atual | repetir com `--with-local-disks` |
+| `has one node only` no `proxmox guest migrate` | o servidor não faz parte de um cluster com outro nó | fazer o backup e restaurar no outro servidor |
+| a lista de backups vem vazia, mas eles existem | o token não tem `VM.Backup` ou `Datastore.AllocateSpace` | dar os dois privilégios ao token no Proxmox |
 | código 30 numa ação de WSL ou QEMU | outra operação de virtualização segura a trava | espere a outra terminar |
 
 ## Sudo sem senha
@@ -142,6 +148,10 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | UPID | identificador que o Proxmox dá a cada tarefa, como ligar ou desligar uma máquina |
 | snapshot | estado de uma VM ou de um contêiner guardado num momento, para voltar a ele; não substitui um backup |
 | modelo | VM ou contêiner do Proxmox que não liga e serve de origem para clones |
+| backup do Proxmox | cópia completa de uma VM ou de um contêiner, que recupera a máquina mesmo depois de apagada |
+| volume | endereço de um backup no Proxmox, no formato `storage:caminho` |
+| cluster do Proxmox | grupo de nós que trabalham juntos; uma máquina pode ir de um nó para outro |
+| migração do Proxmox | mudança de uma máquina para outro nó do mesmo cluster, com `proxmox guest migrate` |
 | clone ligado | máquina que usa os discos de um modelo e guarda só as diferenças; depende dele |
 | pack | conjunto de componentes visuais do Omarchy, instalado e removido com `setupvibe omarchy pack` |
 | variante | classificação da máquina: local, remota sem interface ou remota exposta |

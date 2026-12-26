@@ -31,6 +31,10 @@ cause, the command and the exit code involved.
 | `snapshot feature is not available` in `proxmox` | [Snapshot refused by the storage](#snapshot-refused-by-the-storage) |
 | `The clone did not finish` in `proxmox` | [Clone that exceeds the time](#clone-that-exceeds-the-time) |
 | `shut it down before removing it` in `proxmox` | [Removal refused with the machine running](#removal-refused-with-the-machine-running) |
+| `The Proxmox task failed: job errors` in `proxmox backup create` | [Backup refused by the storage](#backup-refused-by-the-storage) |
+| `exists on more than one node` in `proxmox backup` | [Backup with the same volume on two nodes](#backup-with-the-same-volume-on-two-nodes) |
+| `The backup did not finish` or `The restore did not finish` in `proxmox` | [Backup or restore that exceeds the time](#backup-or-restore-that-exceeds-the-time) |
+| `has local disks`, `has the local CD` or `has one node only` in `proxmox guest migrate` | [Migration refused](#migration-refused) |
 
 ## Sudo without a password
 
@@ -530,7 +534,7 @@ fails.
 
 **Cause.** In that order: the token was deleted or its secret changed; the token lacks a privilege; the server uses the certificate Proxmox creates by itself; or, in local mode, the user is not root and has no sudo rule for `pvesh`.
 
-**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone and removal also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `Datastore.AllocateSpace` and, for the clone from Proxmox VE 8 on, `SDN.Use`. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
+**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -555,7 +559,7 @@ In local mode, run as root or allow `pvesh` in sudoers with `<user> ALL=(root) N
 {{bin}} proxmox storage
 ```
 
-In Proxmox, move the disk to storage that supports snapshots, such as LVM-thin, ZFS or a `qcow2` file, and try again. If you cannot move it, make a backup in Proxmox before the change.
+In Proxmox, move the disk to storage that supports snapshots, such as LVM-thin, ZFS or a `qcow2` file, and try again. If you cannot move it, make a backup before the change with `{{bin}} proxmox backup create 100`.
 
 **Exit code.** `5`.
 
@@ -588,5 +592,73 @@ For the next clone of a large disk, wait longer, as in `--timeout 3600`.
 {{bin}} proxmox guest remove 100 --dry-run
 {{bin}} proxmox guest remove 100 --confirm 100
 ```
+
+**Exit code.** `2`.
+
+## Backup refused by the storage
+
+**Symptom.** `proxmox backup create` ends with `The Proxmox task failed: job errors`.
+
+**Cause.** The reason is in the log of the task, in Proxmox. The most common ones are lack of space and the backup limit of the storage, which shows as `There is a max backup limit`. SetupVibe does not delete older backups to make room.
+
+**Command.** Open in Proxmox the task with the UPID in the message. Then see the free space and delete a backup you no longer need:
+
+```bash
+{{bin}} proxmox storage
+{{bin}} proxmox backup list --vmid 100
+{{bin}} proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --dry-run
+{{bin}} proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --confirm local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst
+```
+
+You can also choose another storage with `--storage` or raise the limit in Proxmox.
+
+**Exit code.** `5`.
+
+## Backup with the same volume on two nodes
+
+**Symptom.** `proxmox backup restore` or `proxmox backup remove` ends with `exists on more than one node`.
+
+**Cause.** Two nodes have a local storage with the same name and a backup with the same volume. The request does not tell which of the two to use.
+
+**Command.** See the nodes in the `NODE` column and restore or delete in Proxmox, on the right node:
+
+```bash
+{{bin}} proxmox backup list --storage local
+```
+
+**Exit code.** `2`.
+
+## Backup or restore that exceeds the time
+
+**Symptom.** The command ends with `The backup did not finish in 1800 s, but it continues in Proxmox` or `The restore did not finish in 1800 s, but it continues in Proxmox`.
+
+**Cause.** Copying the disks took longer than `--timeout`. The task was not cancelled.
+
+**Command.** Do not repeat the request: a second restore would create another machine. Follow the task in Proxmox by the UPID in the message and then check the result:
+
+```bash
+{{bin}} proxmox backup list --vmid 100
+{{bin}} proxmox guests
+```
+
+For the next copy of a large disk, wait longer, as in `--timeout 7200`.
+
+**Exit code.** `5`.
+
+## Migration refused
+
+**Symptom.** `proxmox guest migrate` ends with `has local disks`, `has the local CD` or `has one node only`.
+
+**Cause.** In this order: the VM has disks that only exist on the present node; the VM has a CD image on a local storage; or the server is not part of a cluster with another node.
+
+**Command.** See the nodes, and the disks in the plan. With local disks, accept their copy:
+
+```bash
+{{bin}} proxmox nodes
+{{bin}} proxmox guest migrate 100 --target pve2 --dry-run
+{{bin}} proxmox guest migrate 100 --target pve2 --with-local-disks --yes
+```
+
+With a local CD, take the image out of the VM in Proxmox and try again. With a single node, back the machine up and restore it on the other server.
 
 **Exit code.** `2`.

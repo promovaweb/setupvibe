@@ -49,7 +49,7 @@
  │                                                          │ ╭─   o · Backups · 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
  │                                                          │ │ [o] Escolher                                                                                                                          │
  │                                                          │ │ ○ Nenhum backup ainda                                                                                                                 │
- │                                                          │ │ Um backup recupera a máquina mesmo se ela for apagada.                                                                                │
+ │                                                          │ │ Um backup recupera a máquina mesmo se ela for apagada. Sem o papel PVEDatastoreUser, o Proxmox esconde os backups que existem.        │
  │                                                          │ │                                                                                                                                       │
  │                                                          │ │                                                                                                                                       │
  │                                                          │ │                                                                                                                                       │

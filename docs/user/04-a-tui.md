@@ -293,7 +293,7 @@ dados dela, e a tela avisa para exportar antes.
 
 Nas edições Remote, Omarchy, Linux e Server, o módulo **Proxmox** mostra os seus
 servidores Proxmox VE, controla a energia das VMs e dos contêineres LXC, cria
-snapshots, clona e remove máquinas. A página de conceito
+snapshots, faz e restaura backups, clona, migra e remove máquinas. A página de conceito
 [Proxmox](../conceitos/proxmox.md) explica como criar o token com a permissão
 mínima e a diferença entre conectar pela rede e usar o próprio nó.
 
@@ -302,18 +302,18 @@ formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
 endereço, identificador do token, segredo e certificado. O segredo aparece como
 máscara e vai cifrado para o cofre.
 
-Com um servidor conectado, a tela tem seis partes: **Resumo**, com as máquinas
+Com um servidor conectado, a tela tem sete partes: **Resumo**, com as máquinas
 ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
-**Máquinas**, agrupadas por nó, **Detalhes** e **Snapshots**. Num terminal com
-menos de 130 colunas, o armazenamento aparece dentro do Resumo. Num terminal
-baixo, os snapshots ocupam o lugar dos detalhes quando você aperta `p`. A leitura
-se repete a cada 15 segundos.
+**Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots** e **Backups**. Num
+terminal com menos de 130 colunas, o armazenamento aparece dentro do Resumo. Num
+terminal baixo, os snapshots ou os backups ocupam o lugar dos detalhes quando
+você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 
 | Tecla | Ação |
 | --- | --- |
-| `c`, `g` e `p` | levam o foco aos servidores, às máquinas e aos snapshots |
-| `Tab` | alterna o foco entre os três painéis |
-| `↑` `↓` | escolhe o servidor, a máquina ou o snapshot |
+| `c`, `g`, `p` e `o` | levam o foco aos servidores, às máquinas, aos snapshots e aos backups |
+| `Tab` | alterna o foco entre os quatro painéis |
+| `↑` `↓` | escolhe o servidor, a máquina, o snapshot ou o backup |
 | `/` | filtra as máquinas por texto |
 | `f` e `e` | alternam o filtro de tipo e o de estado |
 | `S` | liga a máquina |
@@ -321,12 +321,14 @@ se repete a cada 15 segundos.
 | `R` | reinicia |
 | `z` e `v` | suspendem e retomam uma VM |
 | `x` | nas máquinas, para à força; nos servidores, remove a conexão |
-| `n` | cria um snapshot da máquina |
+| `n` | cria um snapshot da máquina; nos backups, faz um backup |
+| `r` | nos backups, restaura o backup |
 | `b` | nos snapshots, volta a máquina ao snapshot |
-| `d` | nos snapshots, apaga o snapshot; nas máquinas, remove a máquina desligada |
+| `d` | nos snapshots, apaga o snapshot; nos backups, apaga o backup; nas máquinas, remove a máquina desligada |
 | `l` | clona a máquina ou o modelo |
+| `m` | migra a máquina para outro nó |
 | `a` e `t` | adicionam e testam um servidor |
-| `PgUp` `PgDn` | rolam os detalhes, os snapshots ou o plano |
+| `PgUp` `PgDn` | rolam os detalhes, os snapshots, os backups ou o plano |
 | `u` | relê os servidores |
 
 As ações mostram o plano primeiro. A mesma tecla confirma e qualquer
@@ -338,6 +340,21 @@ Antes de atualizar uma máquina, aperte `n` e crie um snapshot. Numa VM ligada,
 você pode guardar também a memória. Se algo der errado, abra os snapshots com
 `p`, escolha um e aperte `b`: a máquina volta àquele estado e perde o que mudou
 depois. Voltar e apagar pedem o nome do snapshot digitado.
+
+Um snapshot fica no mesmo disco da máquina. Para ter uma cópia que sobrevive a
+ela, aperte `o` e depois `n`. O formulário pede o armazenamento, a compressão, as
+notas e como copiar: **Sem parar** serve para quase todo caso, **Pausar** congela
+a máquina por um tempo e **Desligar** a deixa fora do ar durante a cópia. Com
+**Proteger**, ninguém apaga o backup até a proteção ser tirada no Proxmox.
+
+Para recuperar, escolha o backup e aperte `r`. O padrão cria uma máquina nova e
+não mexe na original. **Substituir** restaura por cima da máquina atual: ela
+precisa estar desligada, perde os discos que tem, e a tela pede o ID. Apagar um
+backup, com `d`, pede o volume digitado.
+
+Num cluster, `m` leva a máquina para outro nó. Uma VM ligada muda sem desligar, e
+um contêiner ligado reinicia. Se a VM tem discos que só existem no nó atual, o
+plano avisa, e `Tab` aceita a cópia deles.
 
 Para clonar, `l` abre o formulário com o próximo ID livre já preenchido. No fim,
 a máquina nova fica selecionada. Para remover, desligue a máquina e aperte `d`: o

@@ -14,6 +14,6 @@ This folder explains how SetupVibe 2 installs tools, structures catalogs, manage
 | [Shell and PATH](shell-and-path.md) | Managed blocks in `.zshrc` and `.bashrc`, `.local` files, backups, `PATH` order, Starship, tmux and aliases. |
 | [Configuration](configuration.md) | Layout of `~/.setupvibe/`, `settings.json` keys, encrypted credentials vault and `SETUPVIBE_*` environment variables. |
 | [Web service and MCP](web-service-and-mcp.md) | How the HTTP service, SQLite collector, authentication, web UI, API and MCP (stdio and HTTP) work. |
-| [Proxmox](proxmox.md) | How to connect Proxmox VE servers over the API or on the node itself, create the token with the minimum permission, keep the secret and control VMs and LXC containers. |
+| [Proxmox](proxmox.md) | How to connect Proxmox VE servers over the API or on the node itself, create the token with the minimum permission, keep the secret, control VMs and LXC containers, make and restore backups and migrate between nodes. |
 
 Back to the [documentation home](../README.md).
