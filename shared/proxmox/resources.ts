@@ -98,6 +98,8 @@ export interface CloudInitKey {
   comment: string | null;
   /** `SHA256:...`, as `ssh-keygen -lf` shows it. */
   fingerprint: string | null;
+  /** The public key as written, for a screen to edit the list, which is sent whole; null when it cannot be read. */
+  key: string | null;
 }
 
 /** What cloud-init sets on one network card of the VM. */
@@ -329,7 +331,7 @@ export function parseSshKey(line: string): CloudInitKey | null {
   const [, type, data, comment] = line.trim().match(/^(\S+)\s+(\S+)(?:\s+(.+))?$/) ?? [];
   if (!type || !data || !SSH_KEY_TYPES.includes(type) || data.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null;
   const fingerprint = createHash("sha256").update(Buffer.from(data, "base64")).digest("base64").replace(/=+$/, "");
-  return { type, comment: comment ?? null, fingerprint: `SHA256:${fingerprint}` };
+  return { type, comment: comment ?? null, fingerprint: `SHA256:${fingerprint}`, key: [type, data, comment].filter(Boolean).join(" ") };
 }
 
 /** Keys of `sshkeys`, one per line; Proxmox keeps them URL-encoded. */
@@ -364,7 +366,7 @@ export function cloudInitOf(config: Record<string, unknown>): CloudInit {
     user: word("ciuser"),
     passwordSet: word("cipassword") !== null,
     // The text of a line that is not a key is never shown: it may be anything.
-    sshKeys: sshKeyLines(config).map((line) => parseSshKey(line) ?? { type: "unknown", comment: null, fingerprint: null }),
+    sshKeys: sshKeyLines(config).map((line) => parseSshKey(line) ?? { type: "unknown", comment: null, fingerprint: null, key: null }),
     networks: networksOf(config).map(({ id, bridge }) => ({ net: id, bridge, configured: word(id.replace("net", "ipconfig")) !== null, ...ipConfigOf(config, id) })),
     nameserver: word("nameserver"),
     searchdomain: word("searchdomain"),

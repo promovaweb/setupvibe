@@ -23,6 +23,8 @@
  * `--confirm` (specs 0091 to 0095, NFR-001); the plan does not need it.
  * `ONE_OF` refuses a request without the option that makes it a change
  * (spec 0096): `proxmox guest boot` alone is a read, not an operation.
+ * `REPEATABLE_OPTIONS` take a list, which goes to the command one value per
+ * line, and the cloud-init operations refuse a password (spec 0097).
  *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
@@ -160,10 +162,19 @@ export const TYPED_CONFIRMATION: Readonly<Record<string, TypedConfirmation>> = O
 const STATE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--protected"], "proxmox guest set": ["--onboot"], "proxmox guest nic add": ["--firewall"], "proxmox guest nic set": ["--firewall"] });
 
 /** Options whose empty text means something: it erases the notes of the backup or the description of the guest. */
-const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"] });
+const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"], "proxmox guest cloudinit set": ["--user", "--nameserver", "--searchdomain"] });
+
+/** Options that take `on` or `off`: a boolean is that word, not a flag. */
+const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--upgrade"] });
+
+/** Options that take a text or a list of texts; the command reads one value per line. */
+const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"] });
+
+/** The password of cloud-init goes through no operation (spec 0097, DEC-003): the refusal names the option, never the value. */
+const PASSWORD_OPTIONS: readonly string[] = Object.freeze(["--password", "--cipassword"]);
 
 /** Options of which a request takes exactly one, in the plan and in the run. */
-const ONE_OF: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest media": ["--iso", "--eject"], "proxmox guest boot": ["--order"] });
+const ONE_OF: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest media": ["--iso", "--eject"], "proxmox guest boot": ["--order"], "proxmox guest cloudinit drive": ["--storage", "--remove"] });
 
 /** The text a real run must bring in `--confirm` and its name; undefined when the request needs none. */
 function typedConfirmation(entry: EditionEntry, args: string[], options: Record<string, string | true>): { name: string; expected: string | true | undefined } | undefined {
@@ -262,11 +273,23 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     const option = `--${name.replace(/^-+/, "")}`;
     // An option the action always takes is added by the API; sending it too changes nothing.
     if ((entry.fixed ?? []).includes(option)) continue;
+    if (key.startsWith("proxmox guest cloudinit ") && PASSWORD_OPTIONS.includes(option)) {
+      throw apiError("invalid_argument", "SetupVibe never takes the password of cloud-init: give a public key in ssh-key.", { field: "options", option });
+    }
     if (!/^--[a-z][a-z0-9-]{0,40}$/.test(option) || BLOCKED_OPTIONS.includes(option) || !entry.options.includes(option)) {
       throw apiError("unknown_option", "This option is not accepted for this command through the API.", { field: "options", option: /^--[a-z][a-z0-9-]{0,40}$/.test(option) ? option : "invalid" });
     }
-    const value = typeof sent === "boolean" && STATE_OPTIONS[key]?.includes(option) ? String(sent) : sent;
+    const value = typeof sent !== "boolean" ? sent : STATE_OPTIONS[key]?.includes(option) ? String(sent) : SWITCH_OPTIONS[key]?.includes(option) ? (sent ? "on" : "off") : sent;
     if (value === false || value === undefined || value === null) continue;
+    if (REPEATABLE_OPTIONS[key]?.includes(option)) {
+      const lines: unknown[] = Array.isArray(value) ? value : typeof value === "string" ? value.split("\n") : [];
+      const accepted = option === "--ssh-key" ? SSH_PUBLIC_KEY : VALUE;
+      if (!lines.length || !lines.every((line) => typeof line === "string" && accepted.test(line))) {
+        throw apiError("invalid_argument", option === "--ssh-key" ? "Send the SSH public keys themselves, a text or a list of texts, not file paths." : "This option takes a text or a list of texts.", { field: "options", option });
+      }
+      options[option] = lines.join("\n");
+      continue;
+    }
     // `--ssh-key` takes a key or a file on the CLI; through the API only the key text, never a path on the server.
     if (option === "--ssh-key" && !(typeof value === "string" && SSH_PUBLIC_KEY.test(value))) {
       throw apiError("invalid_argument", "Send the SSH public key itself, not a file path.", { field: "options", option });

@@ -27,11 +27,11 @@ import { startMcpFixture } from "./fixtures/service-mcp";
 const TOOLS = [
   "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges",
   "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections",
-  "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests",
+  "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests",
   "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_nodes",
   "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage",
 ];
-const READS = ["proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_connections", "proxmox_guest", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage"];
+const READS = ["proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_connections", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const SECRET = "test-secret-0000";
@@ -100,7 +100,8 @@ function tools(defaultEdition: EditionId | undefined = "server"): Record<string,
   const out: Record<string, Registered> = {};
   const server = {
     registerTool: (name: string, definition: Omit<Registered, "call">, handler: (input: unknown) => Promise<Reply>) =>
-      void (out[name] = { ...definition, call: async (input = {}) => handler(z.object(definition.inputSchema).parse(input)) }),
+      // The schema of a strict tool (spec 0097) already is an object.
+      void (out[name] = { ...definition, call: async (input = {}) => handler((definition.inputSchema instanceof z.ZodObject ? definition.inputSchema : z.object(definition.inputSchema)).parse(input) as Record<string, unknown>) }),
     registerResource: () => {},
   };
   registerSetupVibeTools({ server, catalog: { tools: [], resources: [] }, defaultEdition } as never, runCli);
@@ -202,13 +203,21 @@ describe("reads and connections", () => {
     await t.proxmox_guest_boot!.call({ vmid: 100 });
     await t.proxmox_guest_disk!.call({ action: "move", vmid: 100, disk: "scsi1", storage: "ssd" });
     await t.proxmox_backup_job_action!.call({ action: "run", id: "backup-1" });
+    // Spec 0097: cloud-init.
+    await t.proxmox_guest_cloudinit!.call({ vmid: 100 });
+    await t.proxmox_guest_cloudinit!.call({ vmid: 100, dump: "user" });
+    await t.proxmox_guest_cloudinit_action!.call({ action: "set", vmid: 100, user: "admin" });
+    await t.proxmox_guest_cloudinit_action!.call({ action: "drive", vmid: 100, storage: "local" });
+    await t.proxmox_guest_cloudinit_action!.call({ action: "regenerate", vmid: 100 });
     const leaves: string[] = [];
     const walk = (c: Command, path: string[]) => {
       if (c.run) leaves.push([...path, c.name].join(" "));
       for (const s of c.subcommands ?? []) walk(s, [...path, c.name]);
     };
     walk(createProxmoxCommand({ db }), []);
-    const called = calls.map((argv) => leaves.find((leaf) => argv.slice(1).join(" ").startsWith(leaf) && commandShape("server", leaf.split(" "))));
+    // The longest one: `guest cloudinit` runs by itself and also has subcommands.
+    const byLength = [...leaves].sort((a, b) => b.length - a.length);
+    const called = calls.map((argv) => byLength.find((leaf) => argv.slice(1).join(" ").startsWith(leaf) && commandShape("server", leaf.split(" "))));
     expect([...new Set(called)].sort()).toEqual(leaves.sort());
   });
 

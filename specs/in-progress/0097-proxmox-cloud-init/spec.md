@@ -908,7 +908,7 @@ Feature: Limites do cloud-init na TUI
 
 #### Funcionais
 
-- **FR-001**: `proxmox guest cloudinit <vmid>` deve mostrar o cloud-init de uma VM: a unidade, o usuário, se há senha (`passwordSet`), as chaves públicas de SSH com tipo, comentário e impressão digital, a rede de cada placa, o servidor de nomes, o domínio de busca, a atualização de pacotes e os campos que mudaram depois da última imagem. O detalhe do guest passa a trazer `cloudInit` (nulo em contêiner).
+- **FR-001**: `proxmox guest cloudinit <vmid>` deve mostrar o cloud-init de uma VM: a unidade, o usuário, se há senha (`passwordSet`), as chaves públicas de SSH com tipo, comentário, impressão digital e o texto público de cada uma (`key`), a rede de cada placa, o servidor de nomes, o domínio de busca, a atualização de pacotes e os campos que mudaram depois da última imagem. O detalhe do guest passa a trazer `cloudInit` (nulo em contêiner).
 - **FR-002**: `proxmox guest cloudinit set <vmid>` deve gravar `--user`, `--ssh-key` (repetível, troca a lista) ou `--no-ssh-keys`, `--ip <placa>=<dhcp|endereço/tamanho[,gw=<gateway>]>` e `--ip6 <placa>=<auto|dhcp|endereço/tamanho[,gw=<gateway>]>` (repetíveis), `--nameserver`, `--searchdomain`, `--upgrade on|off` e `--clear-password`; valor vazio tira o campo. Mostra o plano com o valor atual e o novo, pede confirmação (`--yes` dispensa) e, quando a VM tem a unidade, regenera a imagem depois de gravar (`--no-regenerate` dispensa).
 - **FR-003**: `proxmox guest cloudinit drive <vmid>` deve criar a unidade de cloud-init com `--storage <armazenamento>` na posição de `--drive` (padrão: `ide2`, ou a próxima posição livre) ou removê-la com `--remove`, apagando o volume dela. Mostra o plano, pede confirmação e espera a tarefa.
 - **FR-004**: `proxmox guest cloudinit regenerate <vmid>` deve gerar de novo a imagem do cloud-init, com plano e confirmação, e `proxmox guest cloudinit dump <vmid> --type user|network|meta` deve mostrar a configuração que a VM recebe, com a senha mascarada.
@@ -1304,53 +1304,53 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T016 [TEST] [TDD] [US-003] Escrever o teste RED de AC-016 (operações do cloud-init pela api) em `shared/tests/proxmox-cloudinit-api.test.ts`, com o marcador `SPECSFY: AC-016` — Refs: AC-016, US-003, FR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T016 [TEST] [TDD] [US-003] Escrever o teste RED de AC-016 (operações do cloud-init pela api) em `shared/tests/proxmox-cloudinit-api.test.ts`, com o marcador `SPECSFY: AC-016` — Refs: AC-016, US-003, FR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T017 [TEST] [TDD] [US-003] Escrever o teste RED de AC-017 (leituras do cloud-init pela api, sem a senha) em `shared/tests/proxmox-cloudinit-api.test.ts`, com o marcador `SPECSFY: AC-017` — Refs: AC-017, US-003, FR-005, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T017 [TEST] [TDD] [US-003] Escrever o teste RED de AC-017 (leituras do cloud-init pela api, sem a senha) em `shared/tests/proxmox-cloudinit-api.test.ts`, com o marcador `SPECSFY: AC-017` — Refs: AC-017, US-003, FR-005, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T018 [TEST] [TDD] [US-003] Escrever o teste RED de AC-018 (api: entradas recusadas) em `shared/tests/proxmox-cloudinit-api.test.ts`, com o marcador `SPECSFY: AC-018` — Refs: AC-018, US-003, FR-005, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T018 [TEST] [TDD] [US-003] Escrever o teste RED de AC-018 (api: entradas recusadas) em `shared/tests/proxmox-cloudinit-api.test.ts`, com o marcador `SPECSFY: AC-018` — Refs: AC-018, US-003, FR-005, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T019 [TEST] [TDD] [US-003] Escrever o teste RED de AC-019 (tools do cloud-init no mcp) em `shared/tests/proxmox-cloudinit-mcp.test.ts`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-003, FR-006, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T019 [TEST] [TDD] [US-003] Escrever o teste RED de AC-019 (tools do cloud-init no mcp) em `shared/tests/proxmox-cloudinit-mcp.test.ts`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-003, FR-006, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T020 [TEST] [TDD] [US-003] Escrever o teste RED de AC-020 (mcp: plano por padrão e confirmação) em `shared/tests/proxmox-cloudinit-mcp.test.ts`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-003, FR-006 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T020 [TEST] [TDD] [US-003] Escrever o teste RED de AC-020 (mcp: plano por padrão e confirmação) em `shared/tests/proxmox-cloudinit-mcp.test.ts`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-003, FR-006 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T021 [TEST] [TDD] [US-003] Escrever o teste RED de AC-021 (mcp: edições, paridade e senha fora) em `shared/tests/proxmox-cloudinit-mcp.test.ts`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-003, FR-006, NFR-002, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T021 [TEST] [TDD] [US-003] Escrever o teste RED de AC-021 (mcp: edições, paridade e senha fora) em `shared/tests/proxmox-cloudinit-mcp.test.ts`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-003, FR-006, NFR-002, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T022 [TEST] [TDD] [US-003] Escrever o teste RED de AC-022 (web: seção cloud-init e edição) em `web/tests/modules/proxmox-cloudinit.test.tsx`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-003, FR-007 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1426,21 +1426,21 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T031 [CODE] [US-003] Aceitar os três commands de escrita em `shared/service/api/operations/catalog.ts`, expor `cloudInit` no esquema do guest e a rota `cloudinit-dump` em `shared/service/api/routes/proxmox.ts` e descrever tudo em `shared/service/api/openapi.ts` — Refs: AC-002, AC-003, AC-006, AC-007, AC-008, AC-009, AC-012, AC-014, AC-015, AC-016, AC-017, AC-018, AC-021, AC-024, AC-027, US-003, FR-005, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T031 [CODE] [US-003] Aceitar os três commands de escrita em `shared/service/api/operations/catalog.ts`, expor `cloudInit` no esquema do guest e a rota `cloudinit-dump` em `shared/service/api/routes/proxmox.ts` e descrever tudo em `shared/service/api/openapi.ts` — Refs: AC-002, AC-003, AC-006, AC-007, AC-008, AC-009, AC-012, AC-014, AC-015, AC-016, AC-017, AC-018, AC-021, AC-024, AC-027, US-003, FR-005, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T032 [CODE] [US-003] Registrar as tools `proxmox_guest_cloudinit` e `proxmox_guest_cloudinit_action` em `shared/mcp/tools.ts` e os commands novos em `shared/parity.ts`, com `dry_run` verdadeiro por padrão — Refs: AC-003, AC-009, AC-014, AC-017, AC-019, AC-020, AC-021, AC-024, AC-027, US-003, FR-006, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T032 [CODE] [US-003] Registrar as tools `proxmox_guest_cloudinit` e `proxmox_guest_cloudinit_action` em `shared/mcp/tools.ts` e os commands novos em `shared/parity.ts`, com `dry_run` verdadeiro por padrão — Refs: AC-003, AC-009, AC-014, AC-017, AC-019, AC-020, AC-021, AC-024, AC-027, US-003, FR-006, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cloudinit-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T033 [CODE] [US-003] Implementar a ação de edição do cloud-init, que abre com os valores atuais, em `web/src/modules/proxmox/GuestCloudInitDialog.tsx`, com story e os dados em `mockup/data/proxmox.ts` — Refs: AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-022, AC-023, AC-024, US-003, FR-007, FR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.

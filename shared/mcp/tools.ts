@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | thirty-one tools over `proxmox` (specs 0090 to 0096), the same on stdio and HTTP |
+ * | proxmox_* | thirty-three tools over `proxmox` (specs 0090 to 0097), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -76,12 +76,13 @@ import { MAX_MCP_LOG_TAIL } from "../docker/logs.ts";
 import { GUEST_ACTIONS } from "../proxmox/actions.ts";
 import { CLEARABLE, KEEP_RULES } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES } from "../proxmox/backups.ts";
+import { CLOUDINIT_DUMP_TYPES } from "../proxmox/cloudinit.ts";
 import { CONNECTION_NAME_PATTERN } from "../proxmox/connections.ts";
 import { DISK_BUSES, DISK_FORMATS, NIC_MODELS } from "../proxmox/guest-hardware.ts";
 import { CHECKSUM_ALGORITHMS } from "../proxmox/images.ts";
 import { GUEST_NAME_PATTERN } from "../proxmox/lifecycle.ts";
 import { IMAGE_KINDS, OS_TYPES, VM_FIRMWARES } from "../proxmox/provision.ts";
-import { GUEST_STATUSES, GUEST_TYPES } from "../proxmox/resources.ts";
+import { GUEST_STATUSES, GUEST_TYPES, parseSshKey } from "../proxmox/resources.ts";
 import { SNAPSHOT_ACTIONS, SNAPSHOT_NAME_PATTERN } from "../proxmox/snapshots.ts";
 
 /** Result of a CLI run with `--json`. */
@@ -158,6 +159,8 @@ interface CommandTool {
   title: string;
   description: string;
   input: Record<string, z.ZodType>;
+  /** Refuse a call with a field that is not in the schema, which the SDK would leave out in silence. */
+  strict?: boolean;
   /** Fields that map to an option or to the arguments of the command. */
   needs?: Record<string, FieldNeed>;
   annotations?: Record<string, boolean>;
@@ -220,7 +223,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       input.confirm = z.boolean().default(false).describe("The user saw the plan and allows the steps that need administrator rights (--allow-elevation). Without it, a real run returns the plan.");
     }
     add(tool.name, tool.summary);
-    server.registerTool(tool.name, { title: tool.title, description: tool.description, inputSchema: input, ...(tool.annotations ? { annotations: tool.annotations } : {}) }, (async (raw: Record<string, unknown>) => {
+    server.registerTool(tool.name, { title: tool.title, description: tool.description, inputSchema: tool.strict ? z.strictObject(input) : input, ...(tool.annotations ? { annotations: tool.annotations } : {}) }, (async (raw: Record<string, unknown>) => {
       try {
         const id = mcpEdition(raw.edition as EditionId | undefined, defaultEdition);
         const shape = commandShape(id, tool.path);
@@ -846,7 +849,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
-  // Specs 0090 to 0096: the thirty-one Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  // Specs 0090 to 0097: the thirty-three Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
   const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
   const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
   const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
@@ -1516,6 +1519,77 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     guard: (input) => (input.order === undefined ? undefined : pveGuard("Changing the boot order")(input)),
     // The read goes as a dry run: over HTTP, a run of this command counts as a change and waits for the one running.
     args: ({ connection, vmid, order, dry_run }) => ["proxmox", "guest", "boot", String(vmid), ...pveOptions({ connection, order }), order === undefined || dry_run !== false ? "--dry-run" : "--yes"],
+  });
+  // Both are strict: a password is refused by its name, and never reaches the command or the record of the operations.
+  command({
+    name: "proxmox_guest_cloudinit", path: ["proxmox", "guest", "cloudinit"], title: "Proxmox VM cloud-init", strict: true,
+    summary: "Cloud-init of a VM: drive, user, SSH keys, addresses, DNS and what is not in the image yet; with dump, the generated configuration.",
+    description: "Runs proxmox guest cloudinit <vmid>, or proxmox guest cloudinit dump <vmid> with dump. passwordSet only says whether a password is stored, and the generated configuration comes with it masked. Only for VMs. Read-only.",
+    input: {
+      connection: pveConnection,
+      vmid: pveVmid,
+      dump: z.enum(CLOUDINIT_DUMP_TYPES).optional().describe("Read this part of the configuration that Proxmox generates, instead of the fields."),
+    },
+    annotations: { readOnlyHint: true },
+    args: ({ connection, vmid, dump }) => ["proxmox", "guest", "cloudinit", ...(dump === undefined ? [] : ["dump"]), String(vmid), ...pveOptions({ connection, type: dump })],
+  });
+  /** Fields of each action of the cloud-init; the other actions refuse them. */
+  const pveCloudAddress = z.array(z.string().regex(/^net\d+=[^\r\n]*$/, "use <card>=<value>")).min(1).optional();
+  const pveCloudSetFields = {
+    user: z.string().optional().describe("Only for set: user that receives the keys; empty for the default of the image."),
+    ssh_keys: z.array(z.string().refine((key) => !/[\r\n]/.test(key) && parseSshKey(key) !== null, "not an SSH public key: send the text of a .pub file")).min(1).optional().describe("Only for set: public keys, each one the text of a .pub file; together they replace the present ones. Never send a private key."),
+    no_ssh_keys: z.boolean().optional().describe("Only for set: take all the keys out."),
+    ip: pveCloudAddress.describe("Only for set: IPv4 by network card, such as net0=dhcp or net0=192.168.1.20/24,gw=192.168.1.1; net0= takes it out."),
+    ip6: pveCloudAddress.describe("Only for set: IPv6 by network card, such as net0=auto, net0=dhcp or net0=2001:db8::5/64,gw=2001:db8::1; net0= takes it out."),
+    nameserver: z.string().optional().describe("Only for set: DNS servers, addresses separated by commas or spaces; empty for the ones of the node."),
+    searchdomain: z.string().optional().describe("Only for set: DNS search domain; empty for the one of the node."),
+    upgrade: z.boolean().optional().describe("Only for set: whether the packages are upgraded at the first start."),
+    clear_password: z.boolean().optional().describe("Only for set: take out the password that is stored in Proxmox."),
+    no_regenerate: z.boolean().optional().describe("Only for set: leave the image as it is; the action regenerate makes it later."),
+  };
+  const pveCloudDriveFields = {
+    storage: pveStorage.describe("Only for drive: storage of a new drive, as listed by proxmox_storage, with images in its content. Send storage or remove."),
+    drive: z.string().regex(/^[a-z]+\d+$/).optional().describe("Only for drive, with storage: free position of the new drive; ide2, or the next free one, by default."),
+    remove: z.boolean().optional().describe("Only for drive: remove the present drive and delete its volume; the fields stay."),
+  };
+  command({
+    name: "proxmox_guest_cloudinit_action", path: ["proxmox", "guest", "cloudinit"], title: "Change the cloud-init of a Proxmox VM", strict: true,
+    summary: "Changes the cloud-init fields of a VM, adds or removes its drive or makes the image again; dry run by default and needs confirm: true.",
+    description: "Runs proxmox guest cloudinit <action> <vmid>. set sends only what is different and makes the image again, unless no_regenerate is true; the system of the VM reads it at the next start. drive needs storage or remove: true, not both. There is no password: the access is by public key, so never ask the user for one. A field of another action is refused. Only for VMs. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      vmid: pveVmid,
+      action: z.enum(["set", "drive", "regenerate"]).describe("set changes the fields; drive adds or removes the drive that holds the image; regenerate makes the image again."),
+      ...pveCloudSetFields,
+      ...pveCloudDriveFields,
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const { action } = input;
+      const refused = pveFields(input, [...(action === "set" ? [] : Object.keys(pveCloudSetFields)), ...(action === "drive" ? [] : Object.keys(pveCloudDriveFields))], []);
+      if (refused) return refused;
+      if (action === "set") {
+        const changes = Object.keys(pveCloudSetFields).filter((field) => field !== "no_regenerate");
+        // A flag that is false asks for nothing; upgrade is a value.
+        if (changes.every((field) => input[field] === undefined || (field !== "upgrade" && input[field] === false))) return pveRefuse(`Nothing to change: send ${changes.join(", ")}.`);
+        if (input.ssh_keys !== undefined && input.no_ssh_keys === true) return pveRefuse("Send ssh_keys or no_ssh_keys: true, not both.");
+      }
+      if (action === "drive") {
+        if ((input.storage !== undefined) === (input.remove === true)) return pveRefuse("drive needs storage or remove: true, one of them.");
+        if (input.drive !== undefined && input.storage === undefined) return pveRefuse("drive only goes with storage: the removal finds the present drive.");
+      }
+      return pveGuard("Changing the cloud-init")(input);
+    },
+    // The lists go in one option, one value per line, so that the record of the operations keeps all of them.
+    args: ({ connection, vmid, action, user, ssh_keys, no_ssh_keys, ip, ip6, nameserver, searchdomain, upgrade, clear_password, no_regenerate, storage, drive, remove, dry_run }) => [
+      "proxmox", "guest", "cloudinit", String(action), String(vmid), ...pveOptions({ connection, storage, drive }),
+      ...pveTexts({ user, "ssh-key": (ssh_keys as string[] | undefined)?.join("\n"), ip: (ip as string[] | undefined)?.join("\n"), ip6: (ip6 as string[] | undefined)?.join("\n"), nameserver, searchdomain }),
+      ...pveOptions({ upgrade: upgrade === undefined ? undefined : upgrade ? "on" : "off" }),
+      ...Object.entries({ "no-ssh-keys": no_ssh_keys, "clear-password": clear_password, "no-regenerate": no_regenerate, remove }).flatMap(([flag, on]) => (on === true ? [`--${flag}`] : [])),
+      dry_run !== false ? "--dry-run" : "--yes",
+    ],
   });
   /** Fields that add and set take; remove refuses them. */
   const pveNicFields = {

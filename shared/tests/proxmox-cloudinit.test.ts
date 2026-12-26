@@ -151,7 +151,7 @@ describe("proxmox guest cloudinit", () => {
       connection: "casa", vmid: 100,
       drive: { id: "ide2", volume: "local-lvm:vm-100-cloudinit", storage: "local-lvm" },
       user: "deploy", passwordSet: true,
-      sshKeys: [{ type: "ssh-ed25519", comment: "luiz@notebook", fingerprint: PRINT_A }, { type: "ssh-ed25519", comment: "ci@build", fingerprint: PRINT_B }],
+      sshKeys: [{ type: "ssh-ed25519", comment: "luiz@notebook", fingerprint: PRINT_A, key: KEY_A }, { type: "ssh-ed25519", comment: "ci@build", fingerprint: PRINT_B, key: KEY_B }],
       networks: [
         { net: "net0", bridge: "vmbr0", configured: true, ip: "192.168.1.10/24", gateway: "192.168.1.1", ip6: null, gateway6: null },
         { net: "net1", bridge: "vmbr1", configured: false, ip: null, gateway: null, ip6: null, gateway6: null },
@@ -177,7 +177,7 @@ describe("proxmox guest cloudinit", () => {
   test("AC-001 a stored key that cannot be read has no fingerprint, and the other fields are read", async () => {
     Object.assign(pve.configs[100]!, { sshkeys: encodeURIComponent("garbage"), ciupgrade: "0", citype: "nocloud", cicustom: "user=local:snippets/u.yaml", ipconfig1: "ip6=auto" });
     const { data } = await cloudinit("100");
-    expect(data).toMatchObject({ sshKeys: [{ type: "unknown", comment: null, fingerprint: null }], upgrade: false, type: "nocloud", custom: "user=local:snippets/u.yaml" });
+    expect(data).toMatchObject({ sshKeys: [{ type: "unknown", comment: null, fingerprint: null, key: null }], upgrade: false, type: "nocloud", custom: "user=local:snippets/u.yaml" });
     expect(data.networks[1]).toMatchObject({ configured: true, ip: null, ip6: "auto" });
   });
 

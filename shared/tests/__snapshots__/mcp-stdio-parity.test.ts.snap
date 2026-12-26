@@ -383,6 +383,14 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "proxmox_guest_boot",
     },
     {
+      "description": "Cloud-init of a VM: drive, user, SSH keys, addresses, DNS and what is not in the image yet; with dump, the generated configuration.",
+      "name": "proxmox_guest_cloudinit",
+    },
+    {
+      "description": "Changes the cloud-init fields of a VM, adds or removes its drive or makes the image again; dry run by default and needs confirm: true.",
+      "name": "proxmox_guest_cloudinit_action",
+    },
+    {
       "description": "Adds, changes or removes a network card of a VM or container; dry run by default and needs confirm: true.",
       "name": "proxmox_guest_nic",
     },

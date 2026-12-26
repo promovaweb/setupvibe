@@ -11,14 +11,16 @@
  * `proxmox backup job list`, `job show` and `backup uncovered`. The images and
  * the bridges (spec 0094, FR-007) are the ones of `proxmox image list` and
  * `proxmox bridges`, and the catalog of container templates (spec 0095, FR-007)
- * the one of `proxmox image catalog`.
+ * the one of `proxmox image catalog`. The configuration that cloud-init gives to
+ * a VM (spec 0097, FR-005) is the one of `proxmox guest cloudinit dump`, with
+ * the password masked.
  *
  * `POST /api/v1/proxmox/connections` is not an operation because it takes the
  * token secret in the body, and the operations are stored. It runs the same
  * validation and writes the same run log as `proxmox connection add`; the
  * secret goes only to the vault and no answer, message or log carries it. The
  * test, the removal, the power actions, the snapshot, backup and job actions, the
- * creation, the resources, the disks, the network cards, the media, the boot order,
+ * creation, the resources, the disks, the network cards, the media, the boot order, the cloud-init,
  * the download and removal of images, the clone, the migration and the guest removal go through
  * `POST /api/v1/operations` (shared/parity.ts).
  */
@@ -28,6 +30,7 @@ import { EDITION_CAPABILITIES, type EditionId } from "../../../core/app/edition.
 import { AppError } from "../../../core/app/errors.ts";
 import { ExitCode, exitCodeName } from "../../../core/app/exit-codes.ts";
 import { getBackupJob, KEEP_RULES, listBackupJobs, listUncoveredGuests, type KeepRule } from "../../../proxmox/backup-jobs.ts";
+import { CLOUDINIT_DUMP_TYPES, dumpCloudInit, type CloudInitDump, type CloudInitDumpType } from "../../../proxmox/cloudinit.ts";
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
 import { BOOT_KINDS, getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
@@ -159,6 +162,23 @@ function vmidFilter(raw: string): number {
   }
 }
 
+/** Strict: a field that does not exist here, such as a password, is refused. The handler checks the type, to answer `invalid_argument`. */
+const dumpQuery = z.strictObject({ type: z.string().optional().meta({ enum: [...CLOUDINIT_DUMP_TYPES] }).describe("Part of the configuration; user by default.") });
+
+async function readDump(input: ApiInput): Promise<{ connection: string; vmid: number } & CloudInitDump> {
+  const { type = "user" } = input.query as z.infer<typeof dumpQuery>;
+  if (!(CLOUDINIT_DUMP_TYPES as readonly string[]).includes(type)) throw apiError("invalid_argument", `type takes ${CLOUDINIT_DUMP_TYPES.join(", ")}.`, { field: "type" });
+  const vmid = vmidFilter(input.params.vmid ?? "");
+  return connectionRead(async (transport, { params }) => {
+    try {
+      return { vmid, ...(await dumpCloudInit(transport, params.connection!, vmid, type as CloudInitDumpType)) };
+    } catch (e) {
+      // A container has no cloud-init.
+      throw e instanceof AppError && e.code === ExitCode.USAGE ? apiError("invalid_argument", e.message, { field: "vmid" }) : e;
+    }
+  })(input);
+}
+
 /* --------------------------------------------------------------- Addition */
 
 const connectionBody = z.strictObject({
@@ -245,17 +265,17 @@ const detailSchema = z.object({
     networks: z.array(z.object({ id: z.string(), name: word, model: word, mac: word, bridge: word, vlan: count, firewall: z.boolean(), ip: word, gateway: word, ip6: word })),
     cloudInit: z.object({
       drive: z.object({ id: z.string(), volume: z.string(), storage: word }).nullable().describe("Cloud-init drive; null when the VM has none, and then the fields do not reach its system."),
-      user: word,
+      user: word.describe("User that receives the keys; null is the default of the image."),
       passwordSet: z.boolean().describe("Whether a password is stored; its value never comes out."),
-      sshKeys: z.array(z.object({ type: z.string(), comment: word, fingerprint: word })),
-      networks: z.array(z.object({ net: z.string(), bridge: word, configured: z.boolean(), ip: word, gateway: word, ip6: word, gateway6: word })),
-      nameserver: word,
-      searchdomain: word,
-      upgrade: z.boolean(),
-      type: word,
-      custom: word,
+      sshKeys: z.array(z.object({ type: z.string(), comment: word, fingerprint: word, key: word })).describe("Public keys, with the text of each one in `key`; one that cannot be read has the type `unknown`, no fingerprint and no text."),
+      networks: z.array(z.object({ net: z.string(), bridge: word, configured: z.boolean(), ip: word, gateway: word, ip6: word, gateway6: word })).describe("One line per network card. `ip` is dhcp or an address with its size, and `ip6` also auto; without `configured` the system of the VM decides."),
+      nameserver: word.describe("DNS servers, separated by spaces; null is the ones of the node."),
+      searchdomain: word.describe("DNS search domain; null is the one of the node."),
+      upgrade: z.boolean().describe("Whether the packages are upgraded at the first start."),
+      type: word.describe("Format of the configuration (`citype`); null leaves it to Proxmox."),
+      custom: word.describe("Files of the node that replace the generated configuration (`cicustom`)."),
       pending: z.array(z.string()).nullable().describe("Fields that changed after the last image; null when they could not be read."),
-      warning: word,
+      warning: word.describe("Why `pending` is null."),
     }).nullable().describe("Cloud-init of a VM; null on a container."),
   }),
 });
@@ -269,6 +289,12 @@ const snapshotsSchema = z.object({
     parent: word.describe("Snapshot this one was taken from."),
     vmstate: z.boolean().describe("Whether it keeps the memory of the VM."),
   })).describe("Newest first, without the `current` entry of Proxmox."),
+});
+const dumpSchema = z.object({
+  connection: z.string(),
+  vmid: z.number(),
+  type: z.enum(CLOUDINIT_DUMP_TYPES),
+  text: z.string().describe("Configuration that Proxmox generates, with every password masked."),
 });
 const backupsSchema = z.object({
   connection: z.string(),
@@ -389,6 +415,17 @@ export const proxmoxRoutes: ApiRoute[] = [
     data: snapshotsSchema,
     errors: [400, 404, 502],
     handler: readSnapshots,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/guests/:vmid/cloudinit-dump",
+    summary: "Configuration that cloud-init gives to one VM, with the password masked.",
+    tag: "proxmox",
+    available,
+    query: dumpQuery,
+    data: dumpSchema,
+    errors: [400, 404, 502],
+    handler: readDump,
   },
   {
     method: "GET",

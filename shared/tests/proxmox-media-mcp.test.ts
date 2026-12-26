@@ -31,6 +31,8 @@ const NEW = ["proxmox_guest_boot", "proxmox_guest_media"];
 const TOOLS = ["proxmox_backup_job_action", ...NEW, "proxmox_guest_disk"].sort();
 /** Proxmox tools up to spec 0095. */
 const BEFORE = 29;
+/** Tools of spec 0097, which came after these. */
+const AFTER = ["proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action"];
 const COMMANDS = ["backup job run", "guest boot", "guest disk move", "guest media"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
@@ -147,7 +149,7 @@ describe("tools", () => {
   test("AC-016 the four editions have the two new tools, two more than before, whatever the Docker access", () => {
     for (const edition of WITH) {
       for (const dockerTools of ["all", "actions", "none"] as const) {
-        const listed = names(edition, dockerTools).filter((n) => n.startsWith("proxmox_"));
+        const listed = names(edition, dockerTools).filter((n) => n.startsWith("proxmox_") && !AFTER.includes(n));
         expect(listed, `${edition} ${dockerTools}`).toEqual(expect.arrayContaining(NEW));
         expect(listed).toHaveLength(BEFORE + NEW.length);
       }
