@@ -724,7 +724,7 @@ describe("Limits of the cloud-init in the TUI", () => {
     const h = await fixture({ before: (server) => { server.refuse = server.broken = refusal; } });
     await h.open();
     await h.run("Ver configuração", "O token não tem permissão para isto.");
-    expect(h.words()).toContain("PVEVMAdmin");
+    expect(h.words()).toContain("PVEVMUser");
     h.server.broken = undefined;
     await h.key("u");
     await h.see(HIDDEN);
@@ -732,7 +732,7 @@ describe("Limits of the cloud-init in the TUI", () => {
     await h.run("Regenerar imagem", "Tecle , de novo");
     await h.key(",");
     await h.see("✗ Regenerar imagem");
-    expect(h.flat()).toContain("PVEVMAdmin");
+    expect(h.flat()).toContain("PVEVMUser");
   });
 
   // SPECSFY: AC-027

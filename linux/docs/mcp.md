@@ -17,7 +17,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-O servidor expõe 86 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
+O servidor expõe 88 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
 
 ## Como o servidor responde
 
@@ -126,6 +126,8 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_guest_disk` | adiciona, move, tira ou apaga um disco de uma máquina | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_media` | põe uma ISO no leitor de CD de uma VM ou deixa o leitor vazio | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_boot` | mostra a ordem de boot de uma VM ou muda essa ordem | só com `order`, `dry_run: false` e `confirm: true` |
+| `proxmox_guest_cloudinit` | mostra o cloud-init de uma VM ou a configuração gerada por ele | não |
+| `proxmox_guest_cloudinit_action` | muda o cloud-init de uma VM, cuida da unidade ou refaz a imagem | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
 
 ### Tool `about`
@@ -1615,7 +1617,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com `data.connection` e `data.guest`: os campos de `proxmox_guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso), `bootDisk`, `bootOrder` (a ordem de boot: `null` num contêiner e lista vazia quando vale a padrão do Proxmox) e `bootDevices` (os dispositivos que podem entrar nela). Cada rede traz também `firewall` e `gateway`.
+**Saída.** Envelope com `data.connection` e `data.guest`: os campos de `proxmox_guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso), `bootDisk`, `bootOrder` (a ordem de boot: `null` num contêiner e lista vazia quando vale a padrão do Proxmox), `bootDevices` (os dispositivos que podem entrar nela) e `cloudInit` (os campos de `proxmox_guest_cloudinit`, ou `null` num contêiner). Cada rede traz também `firewall` e `gateway`.
 
 **Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
 
@@ -2444,6 +2446,74 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Iniciar pelo CD:** `proxmox_guest_boot { "vmid": 100, "order": ["ide2", "scsi0"], "dry_run": false, "confirm": true }` tenta o CD antes do disco, para instalar um sistema.
 - **Deixar só o disco:** `proxmox_guest_boot { "vmid": 100, "order": ["scsi0"], "dry_run": false, "confirm": true }` tira o CD e a rede da ordem.
 - **Escolher a conexão:** `proxmox_guest_boot { "connection": "casa", "vmid": 100 }` lê a VM do servidor `casa`.
+
+### Tool `proxmox_guest_cloudinit`
+
+**Finalidade.** Mostra o cloud-init de uma VM: unidade, usuário, chaves públicas, endereços, DNS e o que ainda não está na imagem. Com `dump`, mostra a configuração que o Proxmox gera com esses campos. Não altera nada.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM, de 100 a 999999999.
+- `dump`: `user`, `network` ou `meta`; obrigatório: não; padrão: nenhum. Parte da configuração gerada: usuário e chaves, rede ou metadados. Sem este campo, a tool lê os campos gravados.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Sem `dump`, envelope com `data.connection`, `data.vmid`, `data.drive` (`null` sem unidade), `data.user`, `data.passwordSet`, `data.sshKeys`, `data.networks`, `data.nameserver`, `data.searchdomain`, `data.upgrade`, `data.type`, `data.custom`, `data.pending` e `data.warning`. `data.pending` lista os campos que faltam na imagem, ou vem `null` quando o Proxmox não informa. Com `dump`, `data.connection`, `data.vmid`, `data.type` e `data.text`.
+
+**Efeitos e permissões.** Só lê o servidor. O token precisa de `VM.Audit` e `Sys.Audit`. Com `dump` em `meta` numa VM que tem senha gravada, precisa também de `VM.Config.Cloudinit`.
+
+**Recusas e limites.** Contêiner devolve `2`. Um campo que a tool não conhece é recusado com o nome dele. VM inexistente devolve `6`; nó offline, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. A senha nunca aparece: `passwordSet` diz se há uma, e o texto gerado traz `password: (oculta)`. A troca de um endereço que já existia não aparece em `data.pending`. Os arquivos próprios de `cicustom` não entram no texto gerado.
+
+**Exemplos.**
+
+- **Ver o cloud-init:** `proxmox_guest_cloudinit { "vmid": 100 }` traz a unidade, o usuário, as chaves e os endereços.
+- **Conferir o usuário e as chaves:** `proxmox_guest_cloudinit { "vmid": 100, "dump": "user" }` mostra o texto que a VM recebe, com a senha oculta.
+- **Conferir a rede:** `proxmox_guest_cloudinit { "vmid": 100, "dump": "network" }` mostra os endereços e o DNS gerados.
+- **Ver os metadados:** `proxmox_guest_cloudinit { "vmid": 100, "dump": "meta" }` mostra o identificador da instância.
+- **Escolher a conexão:** `proxmox_guest_cloudinit { "connection": "casa", "vmid": 100 }` lê a VM do servidor `casa`.
+
+### Tool `proxmox_guest_cloudinit_action`
+
+**Finalidade.** Muda os campos do cloud-init de uma VM, adiciona ou remove a unidade que os leva ao sistema, ou refaz a imagem.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM, de 100 a 999999999.
+- `action`: `set`, `drive` ou `regenerate`; obrigatório: sim; padrão: nenhum. `set` muda os campos; `drive` adiciona ou remove a unidade; `regenerate` refaz a imagem.
+- `user`: string; obrigatório: não; padrão: nenhum. Só em `set`: usuário que recebe as chaves; vazio volta ao padrão da imagem.
+- `ssh_keys`: array de string; obrigatório: não; padrão: nenhum. Só em `set`: chaves públicas, cada uma o texto de um arquivo `.pub`. Juntas, trocam a lista inteira. Nunca envie uma chave privada.
+- `no_ssh_keys`: boolean; obrigatório: não; padrão: nenhum. Só em `set`: tira todas as chaves.
+- `ip`: array de string; obrigatório: não; padrão: nenhum. Só em `set`: IPv4 por placa, como `net0=dhcp` ou `net0=192.168.1.20/24,gw=192.168.1.1`; `net0=` tira o endereço.
+- `ip6`: array de string; obrigatório: não; padrão: nenhum. Só em `set`: IPv6 por placa, como `net0=auto`, `net0=dhcp` ou `net0=2001:db8::5/64,gw=2001:db8::1`; `net0=` tira o endereço.
+- `nameserver`: string; obrigatório: não; padrão: nenhum. Só em `set`: servidores de nomes, separados por vírgula ou espaço; vazio usa os do nó.
+- `searchdomain`: string; obrigatório: não; padrão: nenhum. Só em `set`: domínio de busca; vazio usa o do nó.
+- `upgrade`: boolean; obrigatório: não; padrão: nenhum. Só em `set`: se os pacotes são atualizados no primeiro início.
+- `clear_password`: boolean; obrigatório: não; padrão: nenhum. Só em `set`: tira a senha gravada no Proxmox.
+- `no_regenerate`: boolean; obrigatório: não; padrão: nenhum. Só em `set`: grava sem refazer a imagem.
+- `storage`: string; obrigatório: não; padrão: nenhum. Só em `drive`: armazenamento da unidade nova, com `images` no conteúdo. Envie este campo ou `remove: true`, um dos dois.
+- `drive`: string; obrigatório: não; padrão: nenhum. Só em `drive`, com `storage`: posição livre da unidade nova; sem ele, vale `ide2` ou a próxima livre.
+- `remove`: boolean; obrigatório: não; padrão: nenhum. Só em `drive`: tira a unidade e apaga o volume dela; os campos ficam.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano. Em `set`, `data.plan.changes` lista cada campo com o valor atual e o novo. Na execução, `data.plan`, `data.changed` e `data.log`. `set` traz também `data.regenerated` e `data.cloudInit`, lido de novo; `drive`, `data.drive`, `data.destroyed` e `data.tasks`; `regenerate`, `data.hadPending`. `set` e `drive` trazem `data.upid` e `data.exitStatus` quando houve tarefa.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, muda a VM no Proxmox e registra o log em `~/.setupvibe/logs/`. `set` envia só o que mudou e refaz a imagem, a menos que `no_regenerate` seja `true`. O token precisa de `VM.Config.Cloudinit` na VM e, em `drive`, também de `VM.Config.CDROM`. Para ler, usa `VM.Audit`, `Datastore.Audit` e `Sys.Audit`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Campo de outra ação, `set` sem nada para mudar, `ssh_keys` com `no_ssh_keys`, `drive` sem `storage` e sem `remove: true` ou com os dois, posição inválida ou ocupada, `regenerate` numa VM sem unidade, endereço inválido e contêiner devolvem `2`. Não há campo de senha, e um campo que a tool não conhece é recusado com o nome dele: o acesso é por chave pública, então não peça senha à pessoa. VM, placa ou armazenamento inexistente devolve `6`; nó offline ou tarefa com erro, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. A VM lê a imagem no próximo início. Numa VM ligada, a unidade pode ficar pendente até ela parar.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_guest_cloudinit_action { "vmid": 100, "action": "set", "user": "deploy", "ip": ["net0=dhcp"] }` mostra cada campo antes e depois.
+- **Dar um endereço fixo:** `proxmox_guest_cloudinit_action { "vmid": 100, "action": "set", "ip": ["net0=192.168.1.20/24,gw=192.168.1.1"], "nameserver": "1.1.1.1", "dry_run": false, "confirm": true }` grava o endereço e o DNS e refaz a imagem.
+- **Adicionar a unidade:** `proxmox_guest_cloudinit_action { "vmid": 100, "action": "drive", "storage": "local-lvm", "dry_run": false, "confirm": true }` cria a unidade em `ide2` ou na próxima posição livre.
+- **Tirar a unidade:** `proxmox_guest_cloudinit_action { "vmid": 100, "action": "drive", "remove": true }` mostra o volume que será apagado.
+- **Refazer a imagem:** `proxmox_guest_cloudinit_action { "vmid": 100, "action": "regenerate", "dry_run": false, "confirm": true }` põe na imagem os campos gravados.
+- **Tirar a senha gravada:** `proxmox_guest_cloudinit_action { "vmid": 100, "action": "set", "clear_password": true, "dry_run": false, "confirm": true }` deixa só o acesso por chave.
 
 ### Tool `proxmox_guest_nic`
 

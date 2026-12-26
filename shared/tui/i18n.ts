@@ -1945,7 +1945,7 @@ const ptTui = {
   "px.err.vm-only-cloudinit": "Contêiner não usa cloud-init.",
   "px.err.vm-only-cloudinit.fix": "Tecle i para alterar o contêiner e w para as placas de rede.",
   "px.err.forbidden-cloudinit": "O token não tem permissão para isto.",
-  "px.err.forbidden-cloudinit.fix": "No Proxmox, dê ao token o papel PVEVMAdmin. A unidade pede também o PVEDatastoreUser.",
+  "px.err.forbidden-cloudinit.fix": "No Proxmox, dê ao token os papéis PVEAuditor e PVEVMUser, que trazem VM.Config.Cloudinit e VM.Config.CDROM.",
   "px.err.image-not-made": "Os campos foram gravados, mas a imagem não foi refeita.",
   "px.err.image-not-made.fix": "Use Regenerar imagem depois de resolver a causa abaixo.",
 } as const;
@@ -3883,7 +3883,7 @@ const enTui: Record<TuiTextKey, string> = {
   "px.err.vm-only-cloudinit": "A container does not use cloud-init.",
   "px.err.vm-only-cloudinit.fix": "Press i to edit the container and w for its network cards.",
   "px.err.forbidden-cloudinit": "The token has no permission for this.",
-  "px.err.forbidden-cloudinit.fix": "In Proxmox, give the token the role PVEVMAdmin. The drive also needs PVEDatastoreUser.",
+  "px.err.forbidden-cloudinit.fix": "In Proxmox, give the token the roles PVEAuditor and PVEVMUser, which carry VM.Config.Cloudinit and VM.Config.CDROM.",
   "px.err.image-not-made": "The fields were saved, but the image was not made again.",
   "px.err.image-not-made.fix": "Use Regenerate image after solving the cause below.",
 };

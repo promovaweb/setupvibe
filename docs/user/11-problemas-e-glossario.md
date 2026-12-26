@@ -71,6 +71,14 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `There is no ISO` no `proxmox guest media` | a ISO está em outro nó, e a VM usa só as do nó dela | `setupvibe linux proxmox image list --kind iso --node <nó>` e baixar a que falta |
 | uma VM volta ao instalador a cada início | a ISO continua no CD, que vem antes do disco na ordem de boot | `setupvibe linux proxmox guest media <vmid> --eject` ou pôr o disco em primeiro com `proxmox guest boot` |
 | a ordem de boot nova não vale | a VM estava ligada, e a ordem vale no próximo início | desligar com `setupvibe linux proxmox guest shutdown <vmid>` e ligar de novo |
+| uma VM com cloud-init recusa a chave pública | ela não tem a unidade, a imagem não foi refeita ou o sistema não tem cloud-init | conferir `Drive` e `Pending` em `setupvibe linux proxmox guest cloudinit <vmid>`, criar a unidade ou rodar `cloudinit regenerate` e reiniciar |
+| uma mudança de cloud-init não chegou à VM | ela só lê a imagem quando inicia | `setupvibe linux proxmox guest reboot <vmid>` |
+| `the image was not regenerated` no `proxmox guest cloudinit set` | os campos foram gravados, mas o Proxmox não refez a imagem | corrigir a causa e rodar `setupvibe linux proxmox guest cloudinit regenerate <vmid>` |
+| uma VM com cloud-init fica sem endereço | a placa não tem configuração | `setupvibe linux proxmox guest cloudinit set <vmid> --ip net0=dhcp` e reiniciar |
+| a unidade de cloud-init não aparece ou não sai | a VM estava ligada, e a unidade é `ide` ou `sata` | desligar com `setupvibe linux proxmox guest shutdown <vmid>` e ligar de novo |
+| o texto de `proxmox guest cloudinit dump` não bate com a VM | ela usa arquivos próprios de `cicustom` | mudar os arquivos no Proxmox |
+| `the size of the network goes from 8 to 32` no `proxmox guest cloudinit set` | falta o tamanho da rede no endereço, ou ele é menor que `/8` | escrever o tamanho, como `--ip net0=192.168.1.20/24` |
+| mudar o cloud-init sai com 7 | o token não tem `VM.Config.Cloudinit` ou, para a unidade, `VM.Config.CDROM` | dar os papéis `PVEVMUser` e `PVEAuditor` ao token no Proxmox |
 | `container that is on` no `proxmox guest disk move` | o Proxmox não move o disco de um contêiner ligado | `setupvibe linux proxmox guest shutdown <vmid>` e repetir |
 | mover um disco falha com `with snapshots and delete the source` | o disco tem snapshots, e o Proxmox não apaga o volume antigo dele | repetir sem `--delete-source` |
 | o disco mudou de armazenamento, mas o antigo não ganhou espaço | o volume antigo ficou guardado como disco sem uso | `setupvibe linux proxmox guest disk remove <vmid> --disk unused0 --confirm <vmid>` |
@@ -192,6 +200,9 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | volume | endereço de um disco, de uma imagem ou de um backup no Proxmox, no formato `storage:caminho` |
 | disco sem uso | volume que saiu de uma máquina e continua guardado com ela, como `unused0`, até ser apagado |
 | mídia | ISO que está no leitor de CD de uma VM; `proxmox guest media` põe, troca ou tira |
+| cloud-init | programa que configura uma VM no primeiro início, com usuário, chaves, endereço e DNS |
+| unidade de cloud-init | disco pequeno que leva os campos do cloud-init à VM; `proxmox guest cloudinit drive` cria ou remove |
+| configuração gerada | texto que o Proxmox monta com os campos do cloud-init; `proxmox guest cloudinit dump` mostra |
 | ordem de boot | lista de dispositivos por onde uma VM tenta iniciar, do primeiro ao último, como `scsi0` e `ide2` |
 | catálogo do Proxmox | lista de templates de contêiner que um nó pode baixar, atualizada nele com `pveam update` |
 | cluster do Proxmox | grupo de nós que trabalham juntos; uma máquina pode ir de um nó para outro |

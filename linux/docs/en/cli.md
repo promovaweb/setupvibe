@@ -8026,7 +8026,7 @@ Proxmox does not measure the use inside the disk of a VM, so the table shows onl
 
 ### `{{bin}} proxmox guest`
 
-Groups the reading of a VM or container, the power actions, the resources, the disks, the media, the boot order, the network cards, the clone, the migration and the removal: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `set`, `resize`, `disk`, `media`, `boot`, `nic`, `clone`, `migrate` and `remove`.
+Groups the reading of a VM or container, the power actions, the resources, the disks, the media, the boot order, the cloud-init, the network cards, the clone, the migration and the removal: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `set`, `resize`, `disk`, `media`, `boot`, `cloudinit`, `nic`, `clone`, `migrate` and `remove`.
 
 #### Syntax
 
@@ -8064,7 +8064,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-`suspend`, `resume`, `media` and `boot` apply only to VMs. Each call acts on one machine. To create one, use `proxmox vm create` or `proxmox ct create`.
+`suspend`, `resume`, `media`, `boot` and `cloudinit` apply only to VMs. Each call acts on one machine. To create one, use `proxmox vm create` or `proxmox ct create`.
 
 #### Examples
 
@@ -8114,7 +8114,7 @@ Shows one VM or container in full: state, node, system, CPU, memory, disks, netw
 
 #### Output
 
-Text with the data of the machine, the `Boot` line with the boot order of a VM and the tables of disks (`ID`, `SOURCE`, `SIZE`, `MOUNT`) and networks (`ID`, `MODEL`, `MAC`, `BRIDGE`, `VLAN`, `IP`). `data` carries `connection` and `guest`, with the fields of `guests` plus `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (the volumes kept without use, with `id` and `volume`), `bootDisk` (the boot disk of the VM), `bootOrder` (the boot order: `null` on a container and an empty list when the default of Proxmox applies) and `bootDevices` (the devices that can be in it, with `id`, `kind` and `label`). Each network also carries `firewall` and `gateway`.
+Text with the data of the machine, the `Boot` line with the boot order of a VM, the `Cloud-init` line with the drive, the user and the number of keys, when there are any, and the tables of disks (`ID`, `SOURCE`, `SIZE`, `MOUNT`) and networks (`ID`, `MODEL`, `MAC`, `BRIDGE`, `VLAN`, `IP`). `data` carries `connection` and `guest`, with the fields of `guests` plus `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (the volumes kept without use, with `id` and `volume`), `bootDisk` (the boot disk of the VM), `bootOrder` (the boot order: `null` on a container and an empty list when the default of Proxmox applies), `bootDevices` (the devices that can be in it, with `id`, `kind` and `label`) and `cloudInit` (the fields of `proxmox guest cloudinit`, or `null` on a container). Each network also carries `firewall` and `gateway`.
 
 #### Persistent effects
 
@@ -9239,6 +9239,392 @@ Only VMs have a boot order. It takes disks, CD drives, network cards (`net0`), U
 
 ```bash
 {{bin}} proxmox guest boot 100 --order scsi0 --connection casa --yes --json   # leaves only the disk, returned as JSON
+```
+
+### `{{bin}} proxmox guest cloudinit`
+
+Shows the cloud-init of a VM: the drive, the user, the public keys, the addresses, the DNS and what is not in the image yet. The `set`, `drive`, `regenerate` and `dump` subcommands change the fields, take care of the drive, make the image again and show the generated configuration.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest cloudinit [<subcommand>] <vmid> [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the VM, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+Text with the lines `Drive`, `User`, `Password` (`set` or `not set`), `Nameserver`, `Domain`, `Upgrade`, `Type`, `Custom` and `Pending`, the table of the keys (`TYPE`, `FINGERPRINT`, `COMMENT`) and the one of the networks (`CARD`, `BRIDGE`, `ADDRESS`). Without a drive, a warning says that the VM does not receive these fields. `data` carries `connection`, `vmid`, `drive` (`id`, `volume` and `storage`, or `null`), `user`, `passwordSet`, `sshKeys` (`type`, `comment`, `fingerprint` and `key`), `networks` (`net`, `bridge`, `configured`, `ip`, `gateway`, `ip6` and `gateway6`), `nameserver`, `searchdomain`, `upgrade`, `type`, `custom`, `pending` and `warning`. `pending` lists the saved fields that are not in the image yet, or comes as `null` when Proxmox does not tell.
+
+#### Persistent effects
+
+None. Without a subcommand, the command only reads the server.
+
+#### Permissions
+
+The token needs `VM.Audit` on the VM and `Sys.Audit` to read. The `PVEAuditor` role covers it all. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without the number, an invalid number or a container, which has no cloud-init: `USAGE` (2). Unknown VM: `NOT_FOUND` (6). Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Only VMs have cloud-init. The password never shows, only whether one is stored. A key SetupVibe does not recognize comes with the `unknown` type, without its content. Changing an address that already existed does not show in `pending`: only the entry and the exit of the configuration of a card do. `type` and `custom` are read-only.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest cloudinit 100   # drive, user, keys, addresses and pending fields
+```
+
+```bash
+{{bin}} proxmox guest cloudinit 100 --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox guest cloudinit 100 --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox guest cloudinit 100 --json | jq '.data.pending'   # only what is not in the image yet
+```
+
+```bash
+{{bin}} proxmox guest cloudinit 100 --json | jq '.data.networks'   # address of each card
+```
+
+### `{{bin}} proxmox guest cloudinit set`
+
+Changes the user, the public keys, the addresses and the DNS that cloud-init gives to a VM. What you do not mention stays as it is. After saving, it makes the image again, and the system of the VM reads it at the next start.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest cloudinit set <vmid> [--connection <name>] [--user <name>] [--ssh-key <key>]... [--no-ssh-keys] [--ip <card=value>]... [--ip6 <card=value>]... [--nameserver <addresses>] [--searchdomain <domain>] [--upgrade <on|off>] [--clear-password] [--no-regenerate] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the VM, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--user` `<name>` | – | text, up to 32 characters | – | no | R, O, L, S | User that receives the keys. Empty (`--user=`) goes back to the default of the image. |
+| `--ssh-key` `<key>` | – | OpenSSH public key, repeatable | – | no | R, O, L, S | Key that enters over SSH, the content of a `.pub` file. The keys you send replace the whole list. |
+| `--no-ssh-keys` | – | flag | `false` | no | R, O, L, S | Takes all the keys out. Does not go with `--ssh-key`. |
+| `--ip` `<card=value>` | – | `net0=dhcp` or `net0=192.168.1.20/24,gw=192.168.1.1`, repeatable | – | no | R, O, L, S | IPv4 of a card. `net0=` takes the address out. |
+| `--ip6` `<card=value>` | – | `net0=auto`, `net0=dhcp` or `net0=2001:db8::5/64,gw=2001:db8::1`, repeatable | – | no | R, O, L, S | IPv6 of a card. `net0=` takes the address out. |
+| `--nameserver` `<addresses>` | – | addresses separated by commas or spaces | – | no | R, O, L, S | Name servers. Empty (`--nameserver=`) uses the ones of the node. |
+| `--searchdomain` `<domain>` | – | domain | – | no | R, O, L, S | Search domain. Empty (`--searchdomain=`) uses the one of the node. |
+| `--upgrade` `<state>` | – | `on`, `off` | – | no | R, O, L, S | Whether the packages are upgraded at the first start. |
+| `--clear-password` | – | flag | `false` | no | R, O, L, S | Takes out the password stored in Proxmox. |
+| `--no-regenerate` | – | flag | `false` | no | R, O, L, S | Saves the fields without making the image again. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓` and the changed fields, as in `Updated the cloud-init of vm 100 (web)`, and whether the image was made again. `data` carries `plan`, `changed`, `regenerated`, `cloudInit` (the cloud-init read again) and `log`, plus `upid` and `exitStatus` when there was a task. If the values are already the ones you asked for, `changed` comes as `false` and nothing is sent. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `changes`, `regenerates`, `warning`, `method`, `path` and `params`) and `steps`. Each item of `changes` has `field`, `from` and `to`. The plan shows the keys by their fingerprint.
+
+#### Persistent effects
+
+Changes the cloud-init fields in the configuration of the VM, makes the image of the drive again and writes the run log in `~/.setupvibe/logs/`. With `--no-regenerate` or on a VM without a drive, the image does not change. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Config.Cloudinit` on the VM. `--nameserver` and `--searchdomain` also take `VM.Config.Network`. To read, it uses `VM.Audit` and `Sys.Audit`. The `PVEVMUser` and `PVEAuditor` roles cover it all. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+No change asked for, a container, an invalid or private key, an empty `--ssh-key`, `--ssh-key` with `--no-ssh-keys`, an invalid user, DNS or domain, a repeated card, an address without the size of the network or with a network under `/8` and a gateway together with `dhcp` or `auto`: `USAGE` (2). Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown VM or card: `NOT_FOUND` (6). Offline node or a task that ends with an error: `NETWORK_OR_API` (5).
+
+If the fields were saved and the image was not made again, the message starts with `The configuration was saved, but the image was not regenerated`, with the code of the cause. Fix the cause and run `proxmox guest cloudinit regenerate`.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+No option takes a password: it would stay in the shell history and in the logs. The access is by public key, and a password that already exists can only be taken out. Never pass the private key. On a running VM, the change applies at the next start. Without a cloud-init drive, the fields are saved, but the VM does not receive them: make one with `proxmox guest cloudinit drive`. The system of the VM needs cloud-init installed, as in the cloud images.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest cloudinit set 100 --user deploy --ssh-key "$(cat ~/.ssh/id_ed25519.pub)" --ip net0=dhcp --dry-run   # plan, with each field before and after
+```
+
+```bash
+{{bin}} proxmox guest cloudinit set 100 --user deploy --ssh-key "$(cat ~/.ssh/id_ed25519.pub)" --yes   # changes the user and the list of keys
+```
+
+```bash
+{{bin}} proxmox guest cloudinit set 100 --ip net0=192.168.1.20/24,gw=192.168.1.1 --ip6 net0=auto --nameserver 1.1.1.1 --searchdomain example.com --yes   # fixed address and DNS
+```
+
+```bash
+{{bin}} proxmox guest cloudinit set 100 --ip net1= --nameserver= --yes   # takes the address of `net1` out and goes back to the DNS of the node
+```
+
+```bash
+{{bin}} proxmox guest cloudinit set 100 --no-ssh-keys --clear-password --yes   # takes the keys and the stored password out
+```
+
+```bash
+{{bin}} proxmox guest cloudinit set 100 --upgrade off --no-regenerate --yes --json   # saves without making the image again, returned as JSON
+```
+
+### `{{bin}} proxmox guest cloudinit drive`
+
+Adds to a VM the cloud-init drive, which takes the fields to its system, or takes the drive out and deletes its volume.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest cloudinit drive <vmid> [--connection <name>] [--storage <storage>] [--drive <position>] [--remove] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the VM, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--storage` `<storage>` | – | text | – | no | R, O, L, S | Storage of the new drive, which has to take disks of VMs (`images`). Use this or `--remove`. |
+| `--drive` `<position>` | – | `ide0` to `ide3`, `sata0` to `sata5` or `scsi0` to `scsi30` | – | no | R, O, L, S | Free position of the new drive. Without it, `ide2` or the next free one applies. |
+| `--remove` | – | flag | `false` | no | R, O, L, S | Takes the drive out and deletes its volume. Use this or `--storage`. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the position and the volume. `data` carries `plan`, `changed`, `drive` (`id`, `volume` and `storage`, or `null` after the removal), `destroyed`, `tasks` and `log`, plus `upid` and `exitStatus` when there was a task. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `action`, `drive`, `storage`, `volume`, `warning`, `method`, `path` and `params`) and `steps`. `action` is `create` or `remove`.
+
+#### Persistent effects
+
+Makes a small volume on the storage and connects it to the VM, or takes the drive out and deletes the volume. The cloud-init fields stay in the configuration of the VM in both cases. Writes the run log in `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Config.Cloudinit` and `VM.Config.CDROM` on the VM. To read, it uses `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. The `PVEVMUser` and `PVEAuditor` roles cover it all. If the removal leaves the volume as an unused disk, deleting it also needs `VM.Config.Disk` and `Datastore.AllocateSpace`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--storage` and `--remove`, or with both, `--drive` with `--remove`, an invalid or taken position, a container, a storage that does not take disks of VMs, a VM that already has the drive or `--remove` on a VM without it: `USAGE` (2). Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown VM or storage on the node: `NOT_FOUND` (6). Offline node or a task that ends with an error: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Each VM has only one drive. On a running VM, the change may stay pending until it stops, and `destroyed` comes as `false`. A `reboot` from inside the system does not apply the change: use `proxmox guest reboot`, or shut down and start. To change the storage, take the drive out and make another. The system of the VM only reads the drive if it has cloud-init installed.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest cloudinit drive 100 --storage local-lvm --dry-run   # plan, with the position of the new drive
+```
+
+```bash
+{{bin}} proxmox guest cloudinit drive 100 --storage local-lvm --yes   # makes it in `ide2` or in the next free one
+```
+
+```bash
+{{bin}} proxmox guest cloudinit drive 100 --storage local-lvm --drive scsi1 --yes   # chooses the position
+```
+
+```bash
+{{bin}} proxmox guest cloudinit drive 100 --remove --dry-run   # plan, with the volume that will be deleted
+```
+
+```bash
+{{bin}} proxmox guest cloudinit drive 100 --remove --connection casa --yes --json   # takes the drive out, returned as JSON
+```
+
+### `{{bin}} proxmox guest cloudinit regenerate`
+
+Makes the cloud-init image of a VM again with the saved fields. Use it after `set --no-regenerate` or after changing the fields in the Proxmox interface.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest cloudinit regenerate <vmid> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the VM, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓` and the fields that were missing from the image, or the note that there were none. `data` carries `plan`, `changed`, `hadPending` (whether there was a pending change) and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `drive`, `pending`, `warning`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Writes the image of the cloud-init drive again and the run log in `~/.setupvibe/logs/`. The fields do not change. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Config.Cloudinit` on the VM. To read, it uses `VM.Audit` and `Sys.Audit`. The `PVEVMUser` and `PVEAuditor` roles cover it all. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+A VM without a cloud-init drive, with a pointer to `proxmox guest cloudinit drive`, or a container: `USAGE` (2). Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown VM: `NOT_FOUND` (6). Offline node or a request refused by Proxmox: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The system of a running VM only reads the new image at the next start. The command runs even with nothing pending, because changing an address that already existed does not show there.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest cloudinit regenerate 100 --dry-run   # plan, with the fields missing from the image
+```
+
+```bash
+{{bin}} proxmox guest cloudinit regenerate 100   # asks before making it again
+```
+
+```bash
+{{bin}} proxmox guest cloudinit regenerate 100 --yes   # makes it again without asking
+```
+
+```bash
+{{bin}} proxmox guest cloudinit regenerate 100 --connection casa --yes   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox guest cloudinit regenerate 100 --yes --json | jq '.data.hadPending'   # tells whether there was a pending change
+```
+
+### `{{bin}} proxmox guest cloudinit dump`
+
+Shows the configuration Proxmox generates from the cloud-init fields of a VM. Use it to check before starting.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest cloudinit dump <vmid> [--connection <name>] [--type <user|network|meta>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the VM, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--type` `<type>` | – | `user`, `network`, `meta` | `user` | no | R, O, L, S | Part to show: user and keys, network or metadata. |
+
+#### Output
+
+The text of the part you asked for, usually in YAML. A stored password comes out as `password: (oculta)`, which is Portuguese for hidden. `data` carries `connection`, `vmid`, `type` and `text`.
+
+#### Persistent effects
+
+None. The command only reads the server.
+
+#### Permissions
+
+The token needs `VM.Audit` on the VM and `Sys.Audit`. With `--type meta` on a VM with a stored password, Proxmox also asks for `VM.Config.Cloudinit`. The `PVEAuditor` and `PVEVMUser` roles cover it all. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+A container or an unknown `--type`: `USAGE` (2). Unknown VM: `NOT_FOUND` (6). Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The text comes from the saved fields, even if the image was not made again yet: see `Pending` in `proxmox guest cloudinit`. The own files of `cicustom` are not in it, so a VM that uses them receives another configuration.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest cloudinit dump 100   # user, keys and packages
+```
+
+```bash
+{{bin}} proxmox guest cloudinit dump 100 --type network   # addresses and DNS
+```
+
+```bash
+{{bin}} proxmox guest cloudinit dump 100 --type meta   # metadata, with the ID of the instance
+```
+
+```bash
+{{bin}} proxmox guest cloudinit dump 100 --type network --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox guest cloudinit dump 100 --json | jq -r '.data.text'   # only the text, taken from the JSON
 ```
 
 ### `{{bin}} proxmox guest nic`

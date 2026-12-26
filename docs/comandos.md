@@ -235,6 +235,11 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox guest disk remove`](#proxmox-guest-disk-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest media`](#proxmox-guest-media) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest boot`](#proxmox-guest-boot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest cloudinit`](#proxmox-guest-cloudinit) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest cloudinit set`](#proxmox-guest-cloudinit-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest cloudinit drive`](#proxmox-guest-cloudinit-drive) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest cloudinit regenerate`](#proxmox-guest-cloudinit-regenerate) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest cloudinit dump`](#proxmox-guest-cloudinit-dump) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest nic`](#proxmox-guest-nic) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest nic add`](#proxmox-guest-nic-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest nic set`](#proxmox-guest-nic-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -3986,7 +3991,7 @@ setupvibe server proxmox guests --type lxc --status stopped
 
 ### `proxmox guest`
 
-Consulte, altere, clone ou remova uma máquina, mude os discos, a mídia, a ordem de boot e as placas de rede dela ou o estado de energia.
+Consulte, altere, clone ou remova uma máquina, mude os discos, a mídia, a ordem de boot, o cloud-init e as placas de rede dela ou o estado de energia.
 
 ```bash
 setupvibe server proxmox guest <subcomando> [options]
@@ -4387,6 +4392,136 @@ Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server proxmox guest boot 100 --order scsi0,ide2 --dry-run
+```
+
+### `proxmox guest cloudinit`
+
+Mostra o cloud-init de uma VM: unidade, usuário, chaves, endereços, DNS e o que falta na imagem.
+
+```bash
+setupvibe server proxmox guest cloudinit [<subcommand>] <vmid> [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest cloudinit 100
+```
+
+### `proxmox guest cloudinit set`
+
+Muda o usuário, as chaves públicas, os endereços e o DNS que o cloud-init entrega a uma VM.
+
+```bash
+setupvibe server proxmox guest cloudinit set <vmid> [--connection <name>] [--user <name>] [--ssh-key <key>]... [--no-ssh-keys] [--ip <card=value>]... [--ip6 <card=value>]... [--nameserver <addresses>] [--searchdomain <domain>] [--upgrade <on|off>] [--clear-password] [--no-regenerate] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--user` `<name>` | – | texto, até 32 caracteres | – | não | R, O, L, S | Usuário que recebe as chaves. Vazio (`--user=`) volta ao padrão da imagem. |
+| `--ssh-key` `<key>` | – | chave pública OpenSSH, repetível | – | não | R, O, L, S | Chave que entra por SSH, o conteúdo de um arquivo `.pub`. As chaves enviadas trocam a lista inteira. |
+| `--no-ssh-keys` | – | booleano | desligado | não | R, O, L, S | Tira todas as chaves. Não combina com `--ssh-key`. |
+| `--ip` `<card=value>` | – | `net0=dhcp` ou `net0=192.168.1.20/24,gw=192.168.1.1`, repetível | – | não | R, O, L, S | IPv4 de uma placa. `net0=` tira o endereço. |
+| `--ip6` `<card=value>` | – | `net0=auto`, `net0=dhcp` ou `net0=2001:db8::5/64,gw=2001:db8::1`, repetível | – | não | R, O, L, S | IPv6 de uma placa. `net0=` tira o endereço. |
+| `--nameserver` `<addresses>` | – | endereços separados por vírgula ou espaço | – | não | R, O, L, S | Servidores de nomes. Vazio (`--nameserver=`) usa os do nó. |
+| `--searchdomain` `<domain>` | – | domínio | – | não | R, O, L, S | Domínio de busca. Vazio (`--searchdomain=`) usa o do nó. |
+| `--upgrade` `<state>` | – | `on`, `off` | – | não | R, O, L, S | Se os pacotes são atualizados no primeiro início. |
+| `--clear-password` | – | booleano | desligado | não | R, O, L, S | Tira a senha gravada no Proxmox. |
+| `--no-regenerate` | – | booleano | desligado | não | R, O, L, S | Grava os campos sem refazer a imagem. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest cloudinit set 100 --user deploy --ssh-key "$(cat ~/.ssh/id_ed25519.pub)" --ip net0=dhcp --dry-run
+```
+
+### `proxmox guest cloudinit drive`
+
+Adiciona a unidade de cloud-init a uma VM ou a remove com o volume.
+
+```bash
+setupvibe server proxmox guest cloudinit drive <vmid> [--connection <name>] [--storage <storage>] [--drive <position>] [--remove] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--storage` `<storage>` | – | texto | – | não | R, O, L, S | Armazenamento da unidade nova, que precisa aceitar discos de VM (`images`). Use esta ou `--remove`. |
+| `--drive` `<position>` | – | `ide0` a `ide3`, `sata0` a `sata5` ou `scsi0` a `scsi30` | – | não | R, O, L, S | Posição livre da unidade nova. Sem ela, vale `ide2` ou a próxima livre. |
+| `--remove` | – | booleano | desligado | não | R, O, L, S | Tira a unidade e apaga o volume dela. Use esta ou `--storage`. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest cloudinit drive 100 --storage local-lvm --dry-run
+```
+
+### `proxmox guest cloudinit regenerate`
+
+Refaz a imagem de cloud-init de uma VM com os campos gravados.
+
+```bash
+setupvibe server proxmox guest cloudinit regenerate <vmid> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest cloudinit regenerate 100 --dry-run
+```
+
+### `proxmox guest cloudinit dump`
+
+Mostra a configuração que o cloud-init entrega a uma VM, com a senha oculta.
+
+```bash
+setupvibe server proxmox guest cloudinit dump <vmid> [--connection <name>] [--type <user|network|meta>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--type` `<type>` | – | `user`, `network`, `meta` | `user` | não | R, O, L, S | Parte mostrada: usuário e chaves, rede ou metadados. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest cloudinit dump 100 --type network
 ```
 
 ### `proxmox guest nic`

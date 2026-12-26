@@ -431,7 +431,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos, mídia de CD, ordem de boot e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra e remove |
+| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra e remove |
 | Docker | `/docker` | `9` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
@@ -592,6 +592,18 @@ leitor é criado. Se o nó não tem nenhuma ISO, a janela mostra o caminho para
 iniciar. Ligue os que devem entrar e use **Subir** e **Descer**. A janela avisa
 quando nenhum disco está na ordem. Se a VM estiver ligada, a ordem nova vale no
 próximo início. Contêineres não têm mídia nem ordem de boot.
+
+**Cloud-init**, na página de uma VM, mostra a unidade, o usuário, se há senha
+gravada, as chaves públicas, o endereço de cada placa, o DNS e o que ainda não está
+na imagem. **Editar** muda esses campos e refaz a imagem. Não há campo para criar
+senha: o acesso é por chave pública, e **Tirar a senha** apaga a que já existe.
+**Ver configuração** mostra o usuário, a rede e os metadados que a VM recebe, com a
+senha oculta. **Regenerar imagem** refaz a imagem com os campos gravados. Sem
+unidade, use **Adicionar unidade**: os campos ficam guardados, mas só chegam à VM
+por ela. **Remover unidade** apaga o volume e mantém os campos. A VM lê a imagem no
+próximo início. Contêineres não têm essa seção. Se a VM só tem chaves que o SetupVibe
+não consegue ler, a web não as tira: rode `setupvibe linux proxmox guest cloudinit set
+<vmid> --no-ssh-keys` no terminal.
 
 Em cada placa de rede há **Editar** e **Remover**, e **Adicionar placa** cria
 outra. O formulário traz a bridge, a VLAN e o firewall. Uma VM tem ainda o
@@ -810,7 +822,8 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/logs` | sessão ou chave | execuções, da mais nova para a mais antiga, e os eventos de uma delas |
 | `GET /api/v1/qemu` | sessão ou chave | VMs do QEMU, mídias e conferência do host; só na Omarchy |
 | `GET /api/v1/proxmox` | sessão ou chave | conexões do Proxmox, cada uma com nós, VMs, contêineres e armazenamento; a conexão com falha traz `error` com `kind` e `message` e não derruba as outras |
-| `GET /api/v1/proxmox/:connection/guests/:vmid` | sessão ou chave | uma VM ou um contêiner com recursos, discos, discos sem uso e redes; `bootOrder` traz a ordem de boot de uma VM (`null` num contêiner, lista vazia quando vale a padrão do Proxmox) e `bootDevices`, os dispositivos que podem entrar nela; conexão ou número desconhecido devolve 404 |
+| `GET /api/v1/proxmox/:connection/guests/:vmid` | sessão ou chave | uma VM ou um contêiner com recursos, discos, discos sem uso e redes; `bootOrder` traz a ordem de boot de uma VM (`null` num contêiner, lista vazia quando vale a padrão do Proxmox), `bootDevices`, os dispositivos que podem entrar nela, e `cloudInit`, a unidade e os campos do cloud-init (`null` num contêiner); conexão ou número desconhecido devolve 404 |
+| `GET /api/v1/proxmox/:connection/guests/:vmid/cloudinit-dump` | sessão ou chave | configuração que o cloud-init entrega a uma VM, em `text`, com a senha oculta; aceita `type` (`user`, `network` ou `meta`; sem ele, `user`); `type` inválido ou contêiner devolve 400, conexão ou número desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/guests/:vmid/snapshots` | sessão ou chave | snapshots da máquina, do mais novo para o mais antigo, com nome, descrição, data, snapshot anterior e memória; conexão ou número desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/backups` | sessão ou chave | backups do servidor, do mais novo para o mais antigo, com volume, máquina, data, tamanho, armazenamento, nó, proteção e notas; aceita `vmid` e `storage`; conexão ou armazenamento desconhecido devolve 404, `vmid` inválido ou armazenamento que não aceita backups, 400, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/backup-jobs` | sessão ou chave | agendamentos de backup do servidor, com horário, estado, armazenamento, máquinas, retenção e próxima execução; conexão desconhecida devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
@@ -959,7 +972,7 @@ voltou com a recusa do próprio command:
 
 Testar e remover um servidor Proxmox, baixar e apagar imagens, criar uma VM ou um
 contêiner, mudar recursos, adicionar, aumentar, mover e remover discos, trocar a
-mídia de CD, mudar a ordem de boot, adicionar, alterar e remover placas de rede,
+mídia de CD, mudar a ordem de boot e o cloud-init, adicionar, alterar e remover placas de rede,
 controlar a energia de uma máquina, criar snapshots, fazer, agendar, rodar um
 agendamento, restaurar e apagar backups, clonar, migrar e remover também passam por
 aqui. O plano de desligar a VM `100` do servidor `casa`:
@@ -1038,6 +1051,35 @@ O plano de iniciar pelo CD e, depois, pelo disco:
 ```bash
 curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","boot"],"args":["100"],"options":{"connection":"casa","order":"ide2,scsi0"}}' "$SV/api/v1/operations"
 ```
+
+O plano de dar um usuário e um endereço à VM pelo cloud-init. `ssh-key`, `ip` e `ip6`
+aceitam uma lista ou um texto com um valor por linha:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","cloudinit","set"],"args":["100"],"options":{"connection":"casa","user":"deploy","ip":["net0=192.168.1.20/24,gw=192.168.1.1"],"nameserver":"1.1.1.1"}}' "$SV/api/v1/operations"
+```
+
+O plano de adicionar a unidade de cloud-init. Para tirar, envie `"remove":true` no lugar de `storage`:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","cloudinit","drive"],"args":["100"],"options":{"connection":"casa","storage":"local-lvm"}}' "$SV/api/v1/operations"
+```
+
+O plano de refazer a imagem com os campos gravados:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","cloudinit","regenerate"],"args":["100"],"options":{"connection":"casa"}}' "$SV/api/v1/operations"
+```
+
+A rede que a VM vai receber:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/guests/100/cloudinit-dump?type=network"
+```
+
+O cloud-init não aceita senha pela API: `password` e `cipassword` recebem
+`400 invalid_argument`. Uma chave privada ou o caminho de um arquivo em `ssh-key`
+também. Um valor vazio em `user`, `nameserver` ou `searchdomain` tira o campo.
 
 O plano de rodar um agendamento agora:
 
@@ -1260,8 +1302,8 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 66 tools com o acesso ao Docker desligado: 60 da
-edição, entre elas as trinta e uma do Proxmox, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 68 tools com o acesso ao Docker desligado: 62 da
+edição, entre elas as trinta e três do Proxmox, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
@@ -1273,7 +1315,8 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_backup_update`, `proxmox_guest_migrate`, `proxmox_images`,
 `proxmox_bridges`, `proxmox_guest_create`, `proxmox_guest_config`,
 `proxmox_image_catalog`, `proxmox_image_manage`, `proxmox_guest_disk`,
-`proxmox_guest_media`, `proxmox_guest_boot` e `proxmox_guest_nic`. O segredo do
+`proxmox_guest_media`, `proxmox_guest_boot`, `proxmox_guest_cloudinit`,
+`proxmox_guest_cloudinit_action` e `proxmox_guest_nic`. O segredo do
 token nunca passa por elas.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
@@ -1371,6 +1414,9 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | uma máquina perde a rede depois de editar a placa | a bridge, a VLAN ou o endereço novo não é o da sua rede | edite a placa de novo com os valores antigos |
 | **Trocar mídia** não mostra uma ISO que existe | ela está em outro nó, e a VM usa só as do nó dela | baixe a imagem no nó da VM, na seção **Imagens** |
 | uma VM volta ao instalador a cada início | a ISO continua no CD, que vem antes do disco | use **Trocar mídia** com **Sem mídia** ou ponha o disco em primeiro em **Ordem de boot** |
+| uma VM recusa a chave gravada em **Cloud-init** | ela não tem a unidade, a imagem não foi refeita ou a VM não reiniciou | use **Adicionar unidade** ou **Regenerar imagem** e reinicie a VM |
+| a unidade de cloud-init não aparece ou não sai da VM | a VM estava ligada, e a mudança ficou pendente | desligue, ligue e abra a página de novo |
+| mudar o cloud-init falha por falta de permissão | o token não tem `VM.Config.Cloudinit` ou, para a unidade, `VM.Config.CDROM` | dê ao token os papéis `PVEVMUser` e `PVEAuditor` |
 | **Mover** aparece desabilitado num contêiner | ele está ligado | desligue o contêiner e abra a página de novo |
 | **Rodar agora** termina com falha em um dos nós | o backup falhou só nele, e os outros terminaram | leia a mensagem no **Resultado por nó**, corrija a causa e rode de novo só nele, pelo terminal, com `proxmox backup job run <id> --node <nó>` |
 | uma criação termina com aviso de tempo esgotado | ela passou de 600 segundos e continua no Proxmox | acompanhe a tarefa pelo UPID e não repita a criação |

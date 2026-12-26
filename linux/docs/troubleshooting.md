@@ -63,6 +63,13 @@ code envolvido.
 | um disco movido pelo `proxmox guest disk move` ainda ocupa espaço na origem | [Volume antigo de um disco movido](#volume-antigo-de-um-disco-movido) |
 | `The backup job ... failed on` no `proxmox backup job run` | [Agendamento que falhou num nó](#agendamento-que-falhou-num-nó) |
 | `The backup did not finish` no `proxmox backup job run` | [Agendamento que passa do prazo](#agendamento-que-passa-do-prazo) |
+| a VM liga, mas recusa a chave gravada com `proxmox guest cloudinit set` | [VM que não aceita a chave pública](#vm-que-não-aceita-a-chave-pública) |
+| o cloud-init mudou, mas a VM segue com os valores antigos | [Mudança de cloud-init que não chegou](#mudança-de-cloud-init-que-não-chegou) |
+| `The configuration was saved, but the image was not regenerated` no `proxmox guest cloudinit set` | [Imagem de cloud-init que não foi refeita](#imagem-de-cloud-init-que-não-foi-refeita) |
+| uma VM com cloud-init liga sem endereço de rede | [VM sem endereço de rede](#vm-sem-endereço-de-rede) |
+| `the size of the network goes from 8 to 32` no `proxmox guest cloudinit set` | [Endereço de cloud-init recusado](#endereço-de-cloud-init-recusado) |
+| a unidade de `proxmox guest cloudinit drive` não aparece na VM ou não sai dela | [Unidade de cloud-init que não aparece ou não sai](#unidade-de-cloud-init-que-não-aparece-ou-não-sai) |
+| o texto de `proxmox guest cloudinit dump` não bate com o que a VM recebeu | [Configuração gerada diferente da VM](#configuração-gerada-diferente-da-vm) |
 
 ## Sudo sem senha
 
@@ -554,7 +561,7 @@ especificação gerada pelo inventário:
 
 **Causa.** Nessa ordem: o token foi apagado ou o segredo mudou; falta um privilégio ao token; o servidor usa o certificado que o Proxmox cria sozinho; ou, no modo local, o usuário não é root e não tem regra de sudo para o `pvesh`.
 
-**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Trocar a mídia de CD pede `VM.Config.CDROM`. Mudar a ordem de boot e mover discos pedem `VM.Config.Disk`, e mover pede também `Datastore.AllocateSpace` no destino. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens pede `Datastore.Allocate`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Rodar um agendamento pede `VM.Backup` e `Datastore.AllocateSpace` e, quando ele tem retenção própria, também `Datastore.Allocate`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
+**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Trocar a mídia de CD pede `VM.Config.CDROM`. Mudar o cloud-init e refazer a imagem pedem `VM.Config.Cloudinit`, e adicionar ou remover a unidade pede também `VM.Config.CDROM`. Mudar a ordem de boot e mover discos pedem `VM.Config.Disk`, e mover pede também `Datastore.AllocateSpace` no destino. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens pede `Datastore.Allocate`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Rodar um agendamento pede `VM.Backup` e `Datastore.AllocateSpace` e, quando ele tem retenção própria, também `Datastore.Allocate`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -1163,3 +1170,112 @@ Os backups dos outros nós estão prontos e não precisam ser refeitos. O log da
 Na próxima vez, use um prazo maior, como `{{bin}} proxmox backup job run backup-1a2b3c4d-5e6f --timeout 28800`.
 
 **Exit code.** `5`.
+
+## VM que não aceita a chave pública
+
+**Sintoma.** A chave está em `proxmox guest cloudinit`, mas o SSH da VM a recusa.
+
+**Causa.** A imagem não foi refeita, a VM não tem a unidade de cloud-init, não foi reiniciada depois da mudança ou o sistema dela não tem o cloud-init instalado. O usuário do SSH também pode ser outro.
+
+**Comando.** Veja `Drive`, `User` e `Pending`. Sem unidade, crie uma; com pendência, refaça a imagem. Depois reinicie:
+
+```bash
+{{bin}} proxmox guest cloudinit 100
+{{bin}} proxmox guest cloudinit drive 100 --storage local-lvm --yes
+{{bin}} proxmox guest cloudinit regenerate 100 --yes
+{{bin}} proxmox guest reboot 100 --yes
+```
+
+**Exit code.** nenhum; as mudanças saem com `0`.
+
+## Mudança de cloud-init que não chegou
+
+**Sintoma.** O endereço, o DNS ou o usuário novo aparece no Proxmox, mas não dentro da VM.
+
+**Causa.** O sistema da VM só lê a imagem quando inicia. Com `--no-regenerate`, a imagem ainda tem os valores antigos.
+
+**Comando.** Refaça a imagem e reinicie a VM:
+
+```bash
+{{bin}} proxmox guest cloudinit regenerate 100 --yes
+{{bin}} proxmox guest reboot 100 --yes
+```
+
+**Exit code.** nenhum; a mudança sai com `0`.
+
+## Imagem de cloud-init que não foi refeita
+
+**Sintoma.** `proxmox guest cloudinit set` termina com `The configuration was saved, but the image was not regenerated`.
+
+**Causa.** Os campos foram gravados, mas o Proxmox não refez a imagem. A mensagem traz a causa, como um armazenamento inativo.
+
+**Comando.** Corrija a causa e refaça só a imagem, sem repetir a mudança:
+
+```bash
+{{bin}} proxmox guest cloudinit regenerate 100 --yes
+```
+
+**Exit code.** o da causa: em geral `5`, ou `7` por falta de permissão.
+
+## VM sem endereço de rede
+
+**Sintoma.** A VM liga, mas não recebe endereço.
+
+**Causa.** A placa não tem configuração de cloud-init: a coluna `ADDRESS` está vazia.
+
+**Comando.** Dê DHCP ou um endereço fixo à placa e confira a rede gerada:
+
+```bash
+{{bin}} proxmox guest cloudinit set 100 --ip net0=dhcp --yes
+{{bin}} proxmox guest cloudinit dump 100 --type network
+{{bin}} proxmox guest reboot 100 --yes
+```
+
+**Exit code.** nenhum; a mudança sai com `0`.
+
+## Endereço de cloud-init recusado
+
+**Sintoma.** `proxmox guest cloudinit set` recusa o valor de `--ip` ou de `--ip6`.
+
+**Causa.** Falta o tamanho da rede, ele é menor que `/8`, ou há um gateway junto de `dhcp` ou `auto`.
+
+**Comando.** Escreva o endereço com o tamanho da rede, como `/24`, e confira o plano:
+
+```bash
+{{bin}} proxmox guest cloudinit set 100 --ip net0=192.168.1.20/24,gw=192.168.1.1 --dry-run
+```
+
+**Exit code.** `2`.
+
+## Unidade de cloud-init que não aparece ou não sai
+
+**Sintoma.** Depois de `proxmox guest cloudinit drive`, a VM segue sem a unidade ou ainda a mostra, e `destroyed` vem `false`.
+
+**Causa.** A VM estava ligada. Uma unidade em `ide` ou `sata` só entra ou sai quando ela para.
+
+**Comando.** Desligue, ligue e confira:
+
+```bash
+{{bin}} proxmox guest shutdown 100 --yes
+{{bin}} proxmox guest start 100 --yes
+{{bin}} proxmox guest cloudinit 100
+```
+
+**Exit code.** nenhum; a mudança sai com `0`.
+
+## Configuração gerada diferente da VM
+
+**Sintoma.** `proxmox guest cloudinit dump` mostra um texto, e a VM recebeu outro.
+
+**Causa.** A linha `Custom` está preenchida: a VM usa arquivos próprios de `cicustom`, que não entram no texto gerado. Ou a imagem ainda não foi refeita.
+
+**Comando.** Veja `Custom` e `Pending`:
+
+```bash
+{{bin}} proxmox guest cloudinit 100
+{{bin}} proxmox guest cloudinit dump 100
+```
+
+Os arquivos de `cicustom` são mudados no próprio Proxmox. O SetupVibe só mostra quais são.
+
+**Exit code.** nenhum; a leitura sai com `0`.

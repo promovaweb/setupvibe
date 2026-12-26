@@ -293,8 +293,8 @@ dados dela, e a tela avisa para exportar antes.
 
 Nas edições Remote, Omarchy, Linux e Server, o módulo **Proxmox** mostra os seus
 servidores Proxmox VE, baixa ISOs e templates, cria VMs e contêineres LXC, muda
-os recursos, os discos, a mídia de CD, a ordem de boot e as placas de rede,
-controla a energia deles, cria snapshots, faz, agenda e restaura backups, clona,
+os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas
+de rede, controla a energia deles, cria snapshots, faz, agenda e restaura backups, clona,
 migra e remove máquinas. A página de conceito [Proxmox](../conceitos/proxmox.md)
 explica como criar o token com a permissão mínima e a diferença entre conectar pela rede e usar o próprio nó.
 
@@ -332,6 +332,7 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `w` | nas máquinas, adiciona, altera ou remove uma placa de rede; nos agendamentos, liga ou desliga o agendamento |
 | `r` | nas máquinas, aumenta um disco; nos backups, restaura o backup; nos agendamentos, roda o agendamento agora |
 | `U` | muda a ordem de boot de uma VM |
+| `,` | abre o cloud-init de uma VM |
 | `b` | nas máquinas, adiciona, move ou remove um disco; nos snapshots, volta a máquina ao snapshot |
 | `d` | nos snapshots, apaga o snapshot; nos backups, apaga o backup; nos agendamentos, apaga o agendamento; nas imagens, apaga a imagem; nas máquinas, remove a máquina desligada |
 | `l` | clona a máquina ou o modelo |
@@ -383,6 +384,13 @@ ela inicia, aperte `U`: `Espaço` põe ou tira um dispositivo da ordem, `+` sobe
 `-` desce. Ao instalar um sistema, deixe o CD antes do disco. Depois, tire a ISO
 ou ponha o disco em primeiro, para a VM não voltar ao instalador. Numa VM ligada,
 a ordem nova vale no próximo início.
+
+Se a VM veio de uma imagem de nuvem, aperte `,` para abrir o cloud-init dela. Em
+**Editar**, defina o usuário, marque as chaves que podem entrar, cole uma em
+**Chave nova** e escolha como cada placa recebe o endereço. O SetupVibe não cria
+senha: se já há uma gravada, **Tirar a senha** a apaga. Quando a VM não tem a
+unidade que leva esses campos, use **Adicionar unidade**. **Ver configuração**
+mostra o que ela vai receber, com a senha oculta. A mudança vale no próximo início.
 
 Para mudar a rede, aperte `w`. Você adiciona, altera ou remove uma placa, com a
 bridge, a VLAN e o firewall. Numa máquina ligada, a mudança pode cortar o acesso

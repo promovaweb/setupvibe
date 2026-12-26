@@ -242,8 +242,10 @@ function toolFields(shape: Record<string, z.ZodType> | undefined): string[] {
 function mcpFacts(id: EditionId): Pick<EditionFacts, "tools" | "resources" | "prompts"> {
   const inputs = new Map<string, Record<string, z.ZodType> | undefined>();
   const server = {
-    registerTool: (name: string, config: { inputSchema?: Record<string, z.ZodType> }) => {
-      inputs.set(name, config.inputSchema);
+    // A tool may give a strict object in place of the plain record of fields.
+    registerTool: (name: string, config: { inputSchema?: Record<string, z.ZodType> | z.ZodObject }) => {
+      const schema = config.inputSchema as { _zod?: { def?: { shape?: Record<string, z.ZodType> } } } | undefined;
+      inputs.set(name, schema?._zod?.def?.shape ?? (config.inputSchema as Record<string, z.ZodType> | undefined));
     },
     registerResource: () => undefined,
     registerPrompt: () => undefined,

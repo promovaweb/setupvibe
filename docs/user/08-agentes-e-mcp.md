@@ -218,12 +218,12 @@ O servidor deste capítulo roda por stdio, na máquina do agente ou por SSH. Nas
 edições Remote, Linux, Omarchy e Server, o serviço do SetupVibe também responde
 MCP por HTTP, numa URL com hash gerada por `setupvibe <edição> service mcp-url
 --rotate`, com as tools de estatística e de Docker além das desta lista. Nessas
-quatro edições, as trinta e uma tools `proxmox_*` leem os servidores
+quatro edições, as trinta e três tools `proxmox_*` leem os servidores
 [Proxmox](../conceitos/proxmox.md), baixam e apagam imagens, criam VMs e
-contêineres, mudam recursos, discos, mídia de CD, ordem de boot e placas de rede,
-controlam a energia das máquinas, criam snapshots, fazem, agendam e restauram backups, clonam, migram e
-removem, por stdio e por HTTP. Nenhuma delas recebe senha: num contêiner novo, o
-agente envia só a chave pública. Voltar a um snapshot, apagar um snapshot, um
+contêineres, mudam recursos, discos, mídia de CD, ordem de boot, cloud-init e placas
+de rede, controlam a energia das máquinas, criam snapshots, fazem, agendam e restauram backups, clonam, migram e
+removem, por stdio e por HTTP. Nenhuma delas recebe senha: num contêiner novo e no
+cloud-init de uma VM, o agente envia só a chave pública. Voltar a um snapshot, apagar um snapshot, um
 backup, um agendamento, uma imagem ou o volume de um disco, tirar a proteção de
 um backup, restaurar por cima de uma máquina e remover uma máquina exigem também
 `confirm_name`, com o nome, o volume, o ID ou o número digitado pela pessoa. O

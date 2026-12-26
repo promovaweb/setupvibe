@@ -99,6 +99,8 @@ visible:
 | `proxmox_guest_disk` | adds, moves, takes out or deletes a disk of a machine | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_media` | puts an ISO in the CD drive of a VM or leaves the drive empty | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_boot` | shows the boot order of a VM or changes it | only with `order`, `dry_run: false` and `confirm: true` |
+| `proxmox_guest_cloudinit` | shows the cloud-init of a VM or the configuration it generates | no |
+| `proxmox_guest_cloudinit_action` | changes the cloud-init of a VM, takes care of its drive or makes the image again | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_nic` | adds, changes or removes a network card of a machine | only with `dry_run: false` and `confirm: true` |
 | `migration_status` | whether the migration from SetupVibe 1 is possible and what it changes | no |
 | `logs` | runs and events of one of them | no |
@@ -1676,7 +1678,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-**Output.** Envelope with `data.connection` and `data.guest`: the fields of `proxmox_guests` plus `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (the volumes kept without use), `bootDisk`, `bootOrder` (the boot order: `null` on a container and an empty list when the default of Proxmox applies) and `bootDevices` (the devices that can be in it). Each network also carries `firewall` and `gateway`.
+**Output.** Envelope with `data.connection` and `data.guest`: the fields of `proxmox_guests` plus `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (the volumes kept without use), `bootDisk`, `bootOrder` (the boot order: `null` on a container and an empty list when the default of Proxmox applies), `bootDevices` (the devices that can be in it) and `cloudInit` (the fields of `proxmox_guest_cloudinit`, or `null` on a container). Each network also carries `firewall` and `gateway`.
 
 **Effects and permissions.** Read-only. On an API connection, the token needs `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
 
@@ -2505,6 +2507,74 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Start from the CD:** `proxmox_guest_boot { "vmid": 100, "order": ["ide2", "scsi0"], "dry_run": false, "confirm": true }` tries the CD before the disk, to install a system.
 - **Leave only the disk:** `proxmox_guest_boot { "vmid": 100, "order": ["scsi0"], "dry_run": false, "confirm": true }` takes the CD and the network out of the order.
 - **Choose the connection:** `proxmox_guest_boot { "connection": "casa", "vmid": 100 }` reads the VM of the server `casa`.
+
+### Tool `proxmox_guest_cloudinit`
+
+**Purpose.** Shows the cloud-init of a VM: drive, user, public keys, addresses, DNS and what is not in the image yet. With `dump`, shows the configuration Proxmox generates from these fields. It changes nothing.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `vmid`: integer; required: yes; default: none. Number of the VM, from 100 to 999999999.
+- `dump`: `user`, `network` or `meta`; required: no; default: none. Part of the generated configuration: user and keys, network or metadata. Without this field, the tool reads the saved fields.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Without `dump`, envelope with `data.connection`, `data.vmid`, `data.drive` (`null` without a drive), `data.user`, `data.passwordSet`, `data.sshKeys`, `data.networks`, `data.nameserver`, `data.searchdomain`, `data.upgrade`, `data.type`, `data.custom`, `data.pending` and `data.warning`. `data.pending` lists the fields missing from the image, or comes as `null` when Proxmox does not tell. With `dump`, `data.connection`, `data.vmid`, `data.type` and `data.text`.
+
+**Effects and permissions.** Only reads the server. The token needs `VM.Audit` and `Sys.Audit`. With `dump` as `meta` on a VM with a stored password, it also needs `VM.Config.Cloudinit`.
+
+**Refusals and limits.** A container returns `2`. A field the tool does not know is refused with its name. An unknown VM returns `6`; an offline node, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. The password never shows: `passwordSet` tells whether there is one, and the generated text has `password: (oculta)`. Changing an address that already existed does not show in `data.pending`. The own files of `cicustom` are not in the generated text.
+
+**Examples.**
+
+- **See the cloud-init:** `proxmox_guest_cloudinit { "vmid": 100 }` brings the drive, the user, the keys and the addresses.
+- **Check the user and the keys:** `proxmox_guest_cloudinit { "vmid": 100, "dump": "user" }` shows the text the VM receives, with the password hidden.
+- **Check the network:** `proxmox_guest_cloudinit { "vmid": 100, "dump": "network" }` shows the generated addresses and DNS.
+- **See the metadata:** `proxmox_guest_cloudinit { "vmid": 100, "dump": "meta" }` shows the ID of the instance.
+- **Choose the connection:** `proxmox_guest_cloudinit { "connection": "casa", "vmid": 100 }` reads the VM of the server `casa`.
+
+### Tool `proxmox_guest_cloudinit_action`
+
+**Purpose.** Changes the cloud-init fields of a VM, adds or removes the drive that takes them to the system, or makes the image again.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `vmid`: integer; required: yes; default: none. Number of the VM, from 100 to 999999999.
+- `action`: `set`, `drive` or `regenerate`; required: yes; default: none. `set` changes the fields; `drive` adds or removes the drive; `regenerate` makes the image again.
+- `user`: string; required: no; default: none. Only with `set`: user that receives the keys; empty goes back to the default of the image.
+- `ssh_keys`: array of string; required: no; default: none. Only with `set`: public keys, each one the text of a `.pub` file. Together they replace the whole list. Never send a private key.
+- `no_ssh_keys`: boolean; required: no; default: none. Only with `set`: takes all the keys out.
+- `ip`: array of string; required: no; default: none. Only with `set`: IPv4 by card, such as `net0=dhcp` or `net0=192.168.1.20/24,gw=192.168.1.1`; `net0=` takes the address out.
+- `ip6`: array of string; required: no; default: none. Only with `set`: IPv6 by card, such as `net0=auto`, `net0=dhcp` or `net0=2001:db8::5/64,gw=2001:db8::1`; `net0=` takes the address out.
+- `nameserver`: string; required: no; default: none. Only with `set`: name servers, separated by commas or spaces; empty uses the ones of the node.
+- `searchdomain`: string; required: no; default: none. Only with `set`: search domain; empty uses the one of the node.
+- `upgrade`: boolean; required: no; default: none. Only with `set`: whether the packages are upgraded at the first start.
+- `clear_password`: boolean; required: no; default: none. Only with `set`: takes out the password stored in Proxmox.
+- `no_regenerate`: boolean; required: no; default: none. Only with `set`: saves without making the image again.
+- `storage`: string; required: no; default: none. Only with `drive`: storage of the new drive, with `images` in its content. Send this field or `remove: true`, one of them.
+- `drive`: string; required: no; default: none. Only with `drive`, together with `storage`: free position of the new drive; without it, `ide2` or the next free one applies.
+- `remove`: boolean; required: no; default: none. Only with `drive`: takes the drive out and deletes its volume; the fields stay.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan. In `set`, `data.plan.changes` lists each field with the present value and the new one. In the real run, `data.plan`, `data.changed` and `data.log`. `set` also carries `data.regenerated` and `data.cloudInit`, read again; `drive`, `data.drive`, `data.destroyed` and `data.tasks`; `regenerate`, `data.hadPending`. `set` and `drive` carry `data.upid` and `data.exitStatus` when there was a task.
+
+**Effects and permissions.** With `dry_run: true`, it only reads the current state. In the real run, it changes the VM in Proxmox and writes the log in `~/.setupvibe/logs/`. `set` sends only what changed and makes the image again, unless `no_regenerate` is `true`. The token needs `VM.Config.Cloudinit` on the VM and, in `drive`, also `VM.Config.CDROM`. To read, it uses `VM.Audit`, `Datastore.Audit` and `Sys.Audit`.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. A field of another action, `set` with nothing to change, `ssh_keys` with `no_ssh_keys`, `drive` without `storage` and `remove: true` or with both, an invalid or taken position, `regenerate` on a VM without a drive, an invalid address and a container return `2`. There is no password field, and a field the tool does not know is refused with its name: the access is by public key, so do not ask the user for a password. An unknown VM, card or storage returns `6`; an offline node or a failed task, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. The VM reads the image at the next start. On a running VM, the drive may stay pending until it stops.
+
+**Examples.**
+
+- **See the plan:** `proxmox_guest_cloudinit_action { "vmid": 100, "action": "set", "user": "deploy", "ip": ["net0=dhcp"] }` shows each field before and after.
+- **Give a fixed address:** `proxmox_guest_cloudinit_action { "vmid": 100, "action": "set", "ip": ["net0=192.168.1.20/24,gw=192.168.1.1"], "nameserver": "1.1.1.1", "dry_run": false, "confirm": true }` saves the address and the DNS and makes the image again.
+- **Add the drive:** `proxmox_guest_cloudinit_action { "vmid": 100, "action": "drive", "storage": "local-lvm", "dry_run": false, "confirm": true }` makes the drive in `ide2` or in the next free position.
+- **Take the drive out:** `proxmox_guest_cloudinit_action { "vmid": 100, "action": "drive", "remove": true }` shows the volume that will be deleted.
+- **Make the image again:** `proxmox_guest_cloudinit_action { "vmid": 100, "action": "regenerate", "dry_run": false, "confirm": true }` puts the saved fields in the image.
+- **Take the stored password out:** `proxmox_guest_cloudinit_action { "vmid": 100, "action": "set", "clear_password": true, "dry_run": false, "confirm": true }` leaves only the access by key.
 
 ### Tool `proxmox_guest_nic`
 

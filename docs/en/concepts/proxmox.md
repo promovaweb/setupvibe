@@ -1,6 +1,6 @@
 # Proxmox
 
-The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads ISOs and templates, creates VMs and containers, changes the resources, the disks, the CD media, the boot order and the network cards, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates and removes, from the CLI, the TUI, the web interface, the API and MCP.
+The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads ISOs and templates, creates VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates and removes, from the CLI, the TUI, the web interface, the API and MCP.
 
 The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The `macos`, `windows` and `wsl` editions do not register the `proxmox` group.
 
@@ -18,6 +18,7 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 | Resources | change cores, memory, swap, name, description and automatic start | `proxmox guest set` |
 | Disks | grow, add, move to another storage and remove | `proxmox guest resize`, `proxmox guest disk add`, `move` and `remove` |
 | Media and boot order | put an ISO in the CD drive of a VM or take it out, and change where it starts from | `proxmox guest media` and `proxmox guest boot` |
+| Cloud-init | change the user, the keys, the addresses and the DNS of a VM, take care of the drive and show the generated configuration | `proxmox guest cloudinit`, `set`, `drive`, `regenerate` and `dump` |
 | Network cards | add, change and remove | `proxmox guest nic add`, `set` and `remove` |
 | Power | start, shut down, reboot, suspend, resume and force stop | `proxmox guest start`, `shutdown`, `reboot`, `suspend`, `resume` and `stop` |
 | Snapshots | list, create, go back to a snapshot and delete | `proxmox snapshot list`, `create`, `rollback` and `remove` |
@@ -28,7 +29,7 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 | Migration | move a machine to another node of the cluster | `proxmox guest migrate` |
 | Removal | delete a stopped machine, with its disks | `proxmox guest remove` |
 
-Suspending, resuming, changing the media and changing the boot order apply only to VMs. A VM or container template appears in the list and has no power action and its disks do not change, but it can be cloned, edited and removed.
+Suspending, resuming, changing the media, changing the boot order and using cloud-init apply only to VMs. A VM or container template appears in the list and has no power action and its disks do not change, but it can be cloned, edited and removed.
 
 Every action shows a plan with `--dry-run`, asks for confirmation and follows the task in Proxmox to its end. The result carries the UPID, the identifier of the task. Changing a job, the notes and the protection of a backup, the resources or the network cards of a machine ends at once, without a task. A force stop cuts the power at once, so it requires the number of the machine in `--confirm`. The actions that delete data follow the same rule: going back to a snapshot and deleting a snapshot require its name, deleting a backup or taking its protection off requires its volume, deleting a job requires its ID, deleting an image requires its volume, and removing a machine or restoring over it requires its number. `--yes` does not replace this confirmation.
 
@@ -196,6 +197,58 @@ setupvibe linux proxmox guest boot 100 --order scsi0,ide2 --yes
 ```
 
 To install from an ISO, put the CD before the disk. After the installation, leave the disk first. What is not in the list leaves the order, and with no disk in it the VM may not start its system. On a running VM, the new order applies at the next start. A container always starts from its main disk and has no such order.
+
+## Cloud-init
+
+Cloud-init configures a VM at its first start, without an installer: it creates the user, saves the public keys, sets the address and the DNS and upgrades the packages. The cloud images already come with it. Proxmox keeps these fields in the configuration of the VM and writes them to a small image, the cloud-init drive, which the system reads when it starts.
+
+| Field | What it sets | Option of `cloudinit set` |
+| --- | --- | --- |
+| User | who receives the keys; empty uses the default of the image | `--user` |
+| Public keys | who enters over SSH; the keys you send replace the whole list | `--ssh-key` and `--no-ssh-keys` |
+| Address of each card | DHCP, automatic IPv6 or a fixed address with gateway | `--ip` and `--ip6` |
+| DNS | name servers and search domain; empty uses the ones of the node | `--nameserver` and `--searchdomain` |
+| Packages | whether they are upgraded at the first start | `--upgrade` |
+
+SetupVibe does not take the cloud-init password anywhere. It would stay in the shell history, in the logs or in the conversation with an agent, and the public key solves the access. If the VM already has a stored password, SetupVibe says that it exists, without showing it, and `--clear-password` takes it out.
+
+### Prepare a VM from a template
+
+The template needs a system with cloud-init, such as a Debian or Ubuntu cloud image. In this example, `100` is the template and the new machine gets the ID `110`:
+
+```bash
+setupvibe linux proxmox guest clone 100 --newid 110 --name web --yes
+setupvibe linux proxmox guest cloudinit 110
+setupvibe linux proxmox guest cloudinit drive 110 --storage local-lvm --yes
+setupvibe linux proxmox guest cloudinit set 110 --user deploy --ssh-key "$(cat ~/.ssh/id_ed25519.pub)" --ip net0=192.168.1.20/24,gw=192.168.1.1 --dry-run
+setupvibe linux proxmox guest cloudinit set 110 --user deploy --ssh-key "$(cat ~/.ssh/id_ed25519.pub)" --ip net0=192.168.1.20/24,gw=192.168.1.1 --yes
+setupvibe linux proxmox guest cloudinit dump 110
+setupvibe linux proxmox guest cloudinit dump 110 --type network
+setupvibe linux proxmox guest start 110 --yes
+```
+
+Skip the `cloudinit drive` line if the reading already shows a drive in `Drive`. The `dump` shows the text the VM will receive, with the password hidden. After the start, enter with `ssh deploy@192.168.1.20`.
+
+### The drive and the image
+
+Without the drive, the fields are saved, but they do not reach the VM. `cloudinit drive --storage` makes the drive in `ide2` or in the next free position, and `--drive` chooses another. `cloudinit drive --remove` takes the drive out and deletes its volume, without touching the fields. On a running VM, the change may wait until it stops.
+
+After saving the fields, `cloudinit set` makes the image again. With `--no-regenerate`, it stays as it is, and `cloudinit regenerate` makes it later. Use `regenerate` also when you change the fields in the Proxmox interface. The VM reads the new image at the next start.
+
+The `Pending` line lists the fields that are not in the image yet. Changing an address that already existed does not show there, only the entry or the exit of the configuration of a card. When in doubt, make the image again.
+
+A VM can use its own cloud-init files, the `cicustom` of Proxmox. SetupVibe shows which ones they are, but does not change them, and the `dump` does not include them.
+
+### When something does not reach the VM
+
+| What happens | Cause | What to do |
+| --- | --- | --- |
+| the VM refuses the key | there is no drive, the image was not made again or the system has no cloud-init | check `Drive` and `Pending`, make the drive or run `cloudinit regenerate` and restart |
+| a new value does not show in the VM | it only reads the image when it starts | `proxmox guest reboot` |
+| the VM has no address | the card has no configuration | `cloudinit set --ip net0=dhcp` |
+| the drive does not show or does not leave | the VM is running, and the drive is `ide` or `sata` | shut it down and start it again |
+| the `dump` does not match the VM | it uses its own `cicustom` files | change those files in Proxmox |
+| the address is refused | the size of the network is missing, or it is under `/8` | write the size, such as `/24` |
 
 ## Network cards
 
@@ -434,7 +487,8 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 | `VM.Migrate` | migrate a machine to another node |
 | `VM.Allocate` | create the new machine of the clone or of the restore and remove machines |
 | `VM.Config.Disk` | create machines, add, grow, move and remove disks, change the boot order and migrate a VM with `--target-storage` |
-| `VM.Config.CDROM` | change the media in the CD drive of a VM |
+| `VM.Config.CDROM` | change the media in the CD drive of a VM and, with `VM.Config.Cloudinit`, add or remove the cloud-init drive |
+| `VM.Config.Cloudinit` | change the cloud-init fields, make the image again and see the generated metadata when there is a stored password |
 | `VM.Config.CPU` | create machines and change the cores |
 | `VM.Config.Memory` | create machines and change the memory and the swap |
 | `VM.Config.Network` | create machines, add, change and remove network cards and change the name of a container |
@@ -451,7 +505,7 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 In the Proxmox shell, create a role with the privileges of the daily actions, create the token and give it the role:
 
 ```bash
-pveum role add SetupVibe --privs "VM.Audit VM.PowerMgmt VM.Snapshot VM.Snapshot.Rollback VM.Clone VM.Allocate VM.Backup VM.Migrate VM.Config.Disk VM.Config.CDROM VM.Config.CPU VM.Config.Memory VM.Config.Network VM.Config.HWType VM.Config.Options Datastore.Audit Datastore.AllocateSpace Datastore.AllocateTemplate Sys.Audit SDN.Use"
+pveum role add SetupVibe --privs "VM.Audit VM.PowerMgmt VM.Snapshot VM.Snapshot.Rollback VM.Clone VM.Allocate VM.Backup VM.Migrate VM.Config.Disk VM.Config.CDROM VM.Config.Cloudinit VM.Config.CPU VM.Config.Memory VM.Config.Network VM.Config.HWType VM.Config.Options Datastore.Audit Datastore.AllocateSpace Datastore.AllocateTemplate Sys.Audit SDN.Use"
 pveum user token add root@pam setupvibe
 pveum acl modify / --tokens 'root@pam!setupvibe' --roles SetupVibe
 ```
@@ -478,7 +532,7 @@ Grant these privileges only if you will use the jobs. Given on `/`, `Sys.Modify`
 
 A token without `VM.Backup` or without `Datastore.AllocateSpace` gets an empty list of backups, because Proxmox hides what the token cannot see and returns no error. If the backups exist and do not show, check these two privileges.
 
-In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover creation, resources, disks, boot order, snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Creation, adding, growing, moving and deleting disks, backups, running a job, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Creation, clone, restore and changing network cards need `PVESDNUser` as well, from Proxmox VE 8 on. Downloading a template from the catalog, deleting images and running a job with its own retention need `PVEDatastoreAdmin`. Changing the CD media fits in `PVEVMUser`, with `PVEAuditor` to read the ISOs. To download by address, only `Administrator` has `Sys.AccessNetwork`: use your own role. To read the jobs, `PVEAuditor` is enough. To change them, the only built-in role with `Sys.Modify` is `Administrator`, which allows everything: prefer your own role.
+In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover creation, resources, disks, boot order, snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Creation, adding, growing, moving and deleting disks, backups, running a job, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Creation, clone, restore and changing network cards need `PVESDNUser` as well, from Proxmox VE 8 on. Downloading a template from the catalog, deleting images and running a job with its own retention need `PVEDatastoreAdmin`. Changing the CD media fits in `PVEVMUser`, with `PVEAuditor` to read the ISOs. The cloud-init, with its drive, fits in the same two roles. To download by address, only `Administrator` has `Sys.AccessNetwork`: use your own role. To read the jobs, `PVEAuditor` is enough. To change them, the only built-in role with `Sys.Modify` is `Administrator`, which allows everything: prefer your own role.
 
 ## Add the server
 
@@ -533,7 +587,7 @@ In the TUI, open the module with `tui --tab proxmox`. On the web, the address is
 
 ## What comes later
 
-Uploading an ISO from your computer, creating bridges and storage, building clusters and opening the console are left for future versions. Until then, use the Proxmox interface for these tasks.
+Uploading an ISO from your computer, making a template from a cloud image, changing the own cloud-init files, creating bridges and storage, building clusters and opening the console are left for future versions. Until then, use the Proxmox interface for these tasks.
 
 ## Where to go next
 
