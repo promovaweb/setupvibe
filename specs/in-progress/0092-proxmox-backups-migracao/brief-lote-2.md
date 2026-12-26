@@ -23,8 +23,6 @@ nada no ClickUp, e não edita a spec.
 - Nenhum teste usa rede, um servidor Proxmox real, o `pvesh`, o `service.db`
   real, o cofre real nem a pasta `~/.setupvibe` real.
 
-## O pedido
-
 - Relate só o que você rodou. Antes de escrever o relatório, rode de novo
   cada arquivo de teste do lote e copie a contagem dessa última execução.
 

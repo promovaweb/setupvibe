@@ -1103,53 +1103,53 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T015 [TEST] [TDD] [US-004] Escrever o teste RED de AC-015 (rota de backups na api do serviço) em `shared/tests/proxmox-backups-api.test.ts`, com o marcador `SPECSFY: AC-015` — Refs: AC-015, US-004, FR-001, FR-006 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T015 [TEST] [TDD] [US-004] Escrever o teste RED de AC-015 (rota de backups na api do serviço) em `shared/tests/proxmox-backups-api.test.ts`, com o marcador `SPECSFY: AC-015` — Refs: AC-015, US-004, FR-001, FR-006 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T016 [TEST] [TDD] [US-004] Escrever o teste RED de AC-016 (erros da rota de backups) em `shared/tests/proxmox-backups-api.test.ts`, com o marcador `SPECSFY: AC-016` — Refs: AC-016, US-004, FR-006, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T016 [TEST] [TDD] [US-004] Escrever o teste RED de AC-016 (erros da rota de backups) em `shared/tests/proxmox-backups-api.test.ts`, com o marcador `SPECSFY: AC-016` — Refs: AC-016, US-004, FR-006, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T017 [TEST] [TDD] [US-004] Escrever o teste RED de AC-017 (openapi e catálogo de operações dos backups) em `shared/tests/proxmox-backups-api.test.ts`, com o marcador `SPECSFY: AC-017` — Refs: AC-017, US-004, FR-006, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T017 [TEST] [TDD] [US-004] Escrever o teste RED de AC-017 (openapi e catálogo de operações dos backups) em `shared/tests/proxmox-backups-api.test.ts`, com o marcador `SPECSFY: AC-017` — Refs: AC-017, US-004, FR-006, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T018 [TEST] [TDD] [US-004] Escrever o teste RED de AC-018 (tools do mcp para backups e migração) em `shared/tests/proxmox-backups-mcp.test.ts`, com o marcador `SPECSFY: AC-018` — Refs: AC-018, US-004, FR-001, FR-007, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T018 [TEST] [TDD] [US-004] Escrever o teste RED de AC-018 (tools do mcp para backups e migração) em `shared/tests/proxmox-backups-mcp.test.ts`, com o marcador `SPECSFY: AC-018` — Refs: AC-018, US-004, FR-001, FR-007, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T019 [TEST] [TDD] [US-004] Escrever o teste RED de AC-019 (ações destrutivas de backup pelo mcp) em `shared/tests/proxmox-backups-mcp.test.ts`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-004, FR-003, FR-004, FR-007, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T019 [TEST] [TDD] [US-004] Escrever o teste RED de AC-019 (ações destrutivas de backup pelo mcp) em `shared/tests/proxmox-backups-mcp.test.ts`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-004, FR-003, FR-004, FR-007, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T020 [TEST] [TDD] [US-004] Escrever o teste RED de AC-020 (mcp por http e edições sem proxmox para os backups) em `shared/tests/proxmox-backups-mcp.test.ts`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-004, FR-007, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T020 [TEST] [TDD] [US-004] Escrever o teste RED de AC-020 (mcp por http e edições sem proxmox para os backups) em `shared/tests/proxmox-backups-mcp.test.ts`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-004, FR-007, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T021 [TEST] [TDD] [US-004] Escrever o teste RED de AC-021 (seção backups na web) em `web/tests/modules/proxmox-backups.test.tsx`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-004, FR-002, FR-008 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1199,13 +1199,13 @@ Pending.
   - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T027 [TEST] [TDD] [US-004] Escrever o teste RED de AC-027 (paridade dos commands de backup e migração) em `shared/tests/proxmox-backups-mcp.test.ts`, com o marcador `SPECSFY: AC-027` — Refs: AC-027, US-004, FR-007, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T027 [TEST] [TDD] [US-004] Escrever o teste RED de AC-027 (paridade dos commands de backup e migração) em `shared/tests/proxmox-backups-mcp.test.ts`, com o marcador `SPECSFY: AC-027` — Refs: AC-027, US-004, FR-007, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase 2 — Código, por história
 
@@ -1241,21 +1241,21 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T032 [CODE] [US-004] Implementar a rota `GET /api/v1/proxmox/:connection/backups` em `shared/service/api/routes/proxmox.ts`, descrevê-la em `shared/service/api/openapi.ts` e aceitar os quatro commands em `shared/service/api/operations/catalog.ts`, com a confirmação digitada — Refs: AC-004, AC-005, AC-006, AC-007, AC-009, AC-010, AC-013, AC-014, AC-015, AC-016, AC-017, AC-019, AC-022, AC-025, US-004, FR-006, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T032 [CODE] [US-004] Implementar a rota `GET /api/v1/proxmox/:connection/backups` em `shared/service/api/routes/proxmox.ts`, descrevê-la em `shared/service/api/openapi.ts` e aceitar os quatro commands em `shared/service/api/operations/catalog.ts`, com a confirmação digitada — Refs: AC-004, AC-005, AC-006, AC-007, AC-009, AC-010, AC-013, AC-014, AC-015, AC-016, AC-017, AC-019, AC-022, AC-025, US-004, FR-006, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T033 [CODE] [US-004] Registrar as quatro tools novas em `shared/mcp/tools.ts` e os commands novos em `shared/parity.ts`, com `dry_run` verdadeiro por padrão e `confirm_name` nas destrutivas — Refs: AC-006, AC-007, AC-009, AC-010, AC-017, AC-018, AC-019, AC-020, AC-022, AC-025, AC-027, US-004, FR-007, NFR-001, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T033 [CODE] [US-004] Registrar as quatro tools novas em `shared/mcp/tools.ts` e os commands novos em `shared/parity.ts`, com `dry_run` verdadeiro por padrão e `confirm_name` nas destrutivas — Refs: AC-006, AC-007, AC-009, AC-010, AC-017, AC-018, AC-019, AC-020, AC-022, AC-025, AC-027, US-004, FR-007, NFR-001, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-backups-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T034 [CODE] [US-004] Implementar a listagem de backups com DataGrid em largura total e a coluna ID (volume do backup) em `web/src/modules/proxmox/BackupList.tsx`, com story, e os dados em `mockup/data/proxmox.ts` — Refs: AC-001, AC-002, AC-011, AC-015, AC-018, AC-021, AC-022, AC-023, AC-024, US-004, FR-008, FR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.

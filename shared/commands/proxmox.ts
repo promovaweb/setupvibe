@@ -762,6 +762,7 @@ function backupRestoreCommand(deps: ProxmoxDeps): Command {
           ["Target id", String(p.vmid)],
           ["Replaces", p.replaces ? `${guestLabel(p.type, p.vmid, p.replaces.name)}, ${p.replaces.status}` : "nothing"],
           ["Storage", p.storage ?? (p.type === "vm" ? "the one in the backup" : "chosen by Proxmox")],
+          ["Network", p.unique ? "new MAC addresses, so the copy does not clash with the original" : "as in the backup"],
         ],
         typed: force ? String(vmid) : undefined,
         // The id accepted at the prompt is the one used, even if a lower one became free.

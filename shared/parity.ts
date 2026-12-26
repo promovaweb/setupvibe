@@ -226,18 +226,20 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   },
   {
     tui: "proxmox", kind: "module", web: "/proxmox", editions: ALL,
-    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, disks and networks", "snapshots with name, description, date, parent and memory", "storage with type, content, use and state"],
+    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, disks and networks", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "storage with type, content, use and state"],
     actions: [
       read("proxmox connection list", "c", "GET /api/v1/proxmox"),
       read("proxmox nodes", "u", "GET /api/v1/proxmox"),
       read("proxmox guests", "g", "GET /api/v1/proxmox"),
       read("proxmox guest show", undefined, "GET /api/v1/proxmox/:connection/guests/:vmid"),
       read("proxmox snapshot list", "p", "GET /api/v1/proxmox/:connection/guests/:vmid/snapshots"),
+      // Spec 0092: the keys of the backups and of the migration come with the panel of the TUI.
+      read("proxmox backup list", undefined, "GET /api/v1/proxmox/:connection/backups"),
       read("proxmox storage", "u", "GET /api/v1/proxmox"),
       // Not an operation: the operations are stored and this one carries the token secret.
       { label: "add connection", key: "a", command: ["proxmox", "connection", "add"], route: "POST /api/v1/proxmox/connections", changes: true },
       op("test connection", "t", ["proxmox", "connection", "test"], { changes: false }),
-      // `--confirm` here, in stop, in the rollback and in the removals comes from the request, in the plan and in the run.
+      // `--confirm` here, in stop, in the rollback, in the removals and in the restore with `--force` comes from the request, in the plan and in the run.
       op("remove connection", "x", ["proxmox", "connection", "remove"]),
       op("start", "S", ["proxmox", "guest", "start"], { required: ["--yes"] }),
       op("shutdown", "s", ["proxmox", "guest", "shutdown"], { required: ["--yes"] }),
@@ -250,6 +252,11 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("remove snapshot", "d", ["proxmox", "snapshot", "remove"]),
       op("clone guest", "l", ["proxmox", "guest", "clone"], { required: ["--yes"] }),
       op("remove guest", "d", ["proxmox", "guest", "remove"]),
+      op("create backup", undefined, ["proxmox", "backup", "create"], { required: ["--yes"] }),
+      op("remove backup", undefined, ["proxmox", "backup", "remove"]),
+      // With `--force` the command asks for `--confirm` and `--yes` does not replace it.
+      op("restore backup", undefined, ["proxmox", "backup", "restore"], { required: ["--yes"] }),
+      op("migrate guest", undefined, ["proxmox", "guest", "migrate"], { required: ["--yes"] }),
     ],
   },
   {

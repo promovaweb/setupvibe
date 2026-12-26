@@ -314,6 +314,22 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Deletes a stopped VM or container with its disks; dry run by default and needs confirm: true and confirm_name.",
       "name": "proxmox_guest_remove",
     },
+    {
+      "description": "Backups of VMs and containers with volume, guest, date, size, storage, node, protection and notes, newest first; filters by vmid and storage.",
+      "name": "proxmox_backups",
+    },
+    {
+      "description": "Backs up a VM or container or removes a backup; dry run by default and needs confirm: true.",
+      "name": "proxmox_backup_action",
+    },
+    {
+      "description": "Restores a backup to a new VM or container, or over a stopped one with force; dry run by default and needs confirm: true.",
+      "name": "proxmox_backup_restore",
+    },
+    {
+      "description": "Moves a VM or container to another node of the cluster; dry run by default and needs confirm: true.",
+      "name": "proxmox_guest_migrate",
+    },
   ],
 }
 `;

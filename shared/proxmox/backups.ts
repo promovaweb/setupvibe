@@ -296,6 +296,8 @@ export interface BackupRestorePlan extends TaskRequest {
   storage: string | null;
   /** Guest whose disks are replaced; null on a new id. */
   replaces: { vmid: number; name: string; status: GuestStatus } | null;
+  /** The network cards get new MAC addresses: only on a new id, where the original may still be running. */
+  unique: boolean;
   warning: string | null;
 }
 
@@ -337,12 +339,13 @@ export async function planRestore(transport: ProxmoxTransport, request: BackupRe
   return {
     connection, volume, backup, vmid, type, node, storage: request.storage ?? null,
     replaces: current ? { vmid, name: current.name, status: current.status } : null,
+    unique: !current,
     warning: current ? `The present disks of ${type} ${vmid} (${current.name || "no name"}) are deleted and replaced by the ones of the backup. This cannot be undone.` : null,
     method: "POST", path: `/nodes/${node}/${backup.type}`,
     params: {
       vmid, ...(type === "vm" ? { archive: volume } : { ostemplate: volume, restore: 1 }),
       ...(request.storage === undefined ? {} : { storage: request.storage }),
-      ...(current ? { force: 1 } : {}),
+      ...(current ? { force: 1 } : { unique: 1 }),
     },
   };
 }

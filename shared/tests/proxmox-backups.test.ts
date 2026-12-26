@@ -436,7 +436,7 @@ describe("proxmox backup restore", () => {
   test("AC-008 a VM goes with archive and returns the new guest", async () => {
     const done = await restore(VM_OLD, { storage: "local-lvm", yes: true });
     expect(done.code).toBe(0);
-    expect(pve.writes()).toEqual([`POST /nodes/pve1/qemu?${new URLSearchParams({ vmid: "105", archive: VM_OLD, storage: "local-lvm" })}`]);
+    expect(pve.writes()).toEqual([`POST /nodes/pve1/qemu?${new URLSearchParams({ vmid: "105", archive: VM_OLD, storage: "local-lvm", unique: "1" })}`]);
     expect(done.data).toMatchObject({ upid: "UPID:pve1:0001:0002:0003:qmrestore:105:root@pam:", exitStatus: "OK", guest: { vmid: 105, name: "restaurada", type: "vm", node: "pve1", status: "stopped" } });
     expect(done.text).toContain("105");
   });
@@ -444,7 +444,7 @@ describe("proxmox backup restore", () => {
   // SPECSFY: AC-008
   test("AC-008 a container goes with ostemplate and restore, and a protected backup can be restored", async () => {
     expect((await restore(CT, { storage: "local-lvm", yes: true })).code).toBe(0);
-    expect(pve.writes()).toEqual([`POST /nodes/pve1/lxc?${new URLSearchParams({ vmid: "105", ostemplate: CT, restore: "1", storage: "local-lvm" })}`]);
+    expect(pve.writes()).toEqual([`POST /nodes/pve1/lxc?${new URLSearchParams({ vmid: "105", ostemplate: CT, restore: "1", storage: "local-lvm", unique: "1" })}`]);
   });
 
   // SPECSFY: AC-008
@@ -452,9 +452,27 @@ describe("proxmox backup restore", () => {
     pve = cluster({ polls: 100_000 });
     const late = await restore(VM_OLD, { vmid: "120", yes: true });
     expect(pve.calls).not.toContain("GET /cluster/nextid");
-    expect(pve.writes()).toEqual([`POST /nodes/pve1/qemu?${new URLSearchParams({ vmid: "120", archive: VM_OLD })}`]);
+    expect(pve.writes()).toEqual([`POST /nodes/pve1/qemu?${new URLSearchParams({ vmid: "120", archive: VM_OLD, unique: "1" })}`]);
     expect(late.text).toMatch(/restore.*continues in Proxmox.*UPID:/);
     expect(pve.clock).toBe(1_800_000);
+  });
+
+  // SPECSFY: AC-008
+  test("AC-008 a copy gets new MAC addresses, and the plan says so; a replaced guest keeps the ones of the backup", async () => {
+    for (const [volume, vmid] of [[VM_OLD, "120"], [CT, "121"]] as const) {
+      const copy = await restore(volume, { vmid, "dry-run": true });
+      expect(copy.data.plan, volume).toMatchObject({ unique: true, params: { unique: 1 } });
+      expect(copy.text).toMatch(/new MAC addresses/);
+    }
+    // --force on a free id replaces nothing, so it is a copy too.
+    expect((await restore(VM_OLD, { vmid: "120", force: true, "dry-run": true })).data.plan.params).toMatchObject({ unique: 1 });
+    for (const [volume, vmid] of [[VM_OLD, "102"], [CT, "103"]] as const) {
+      const over = await restore(volume, { vmid, force: true, "dry-run": true });
+      expect(over.data.plan.unique, volume).toBe(false);
+      expect(over.data.plan.params).not.toHaveProperty("unique");
+      expect(over.text).not.toMatch(/new MAC addresses/);
+    }
+    expect(pve.writes()).toEqual([]);
   });
 
   // SPECSFY: AC-009
@@ -574,7 +592,7 @@ describe("proxmox backups through pvesh", () => {
   // SPECSFY: AC-011
   test("AC-011 restores with pvesh create", async () => {
     const { writes, polls } = await local("restore", [VM_OLD], { yes: true });
-    expect(writes).toEqual([["pvesh", "create", "/nodes/pve1/qemu", "--vmid", "105", "--archive", VM_OLD, ...JSON_FORMAT]]);
+    expect(writes).toEqual([["pvesh", "create", "/nodes/pve1/qemu", "--vmid", "105", "--archive", VM_OLD, "--unique", "1", ...JSON_FORMAT]]);
     expect(polls).toBe(2);
   });
 

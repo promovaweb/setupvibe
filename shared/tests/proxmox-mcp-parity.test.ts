@@ -25,11 +25,12 @@ import { openServiceDb } from "../service/db";
 import { startMcpFixture } from "./fixtures/service-mcp";
 
 const TOOLS = [
+  "proxmox_backup_action", "proxmox_backup_restore", "proxmox_backups",
   "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections",
-  "proxmox_guest", "proxmox_guest_action", "proxmox_guest_clone", "proxmox_guest_remove", "proxmox_guests", "proxmox_nodes",
+  "proxmox_guest", "proxmox_guest_action", "proxmox_guest_clone", "proxmox_guest_migrate", "proxmox_guest_remove", "proxmox_guests", "proxmox_nodes",
   "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage",
 ];
-const READS = ["proxmox_connections", "proxmox_guest", "proxmox_guests", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage"];
+const READS = ["proxmox_backups", "proxmox_connections", "proxmox_guest", "proxmox_guests", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const SECRET = "test-secret-0000";
@@ -163,6 +164,13 @@ describe("reads and connections", () => {
     for (const action of ["create", "rollback", "remove"]) await t.proxmox_snapshot_action!.call({ vmid: 100, action, name: "limpo" });
     await t.proxmox_guest_clone!.call({ vmid: 100, name: "copia" });
     await t.proxmox_guest_remove!.call({ vmid: 100 });
+    // Spec 0092: backups, restore and migration.
+    const volume = "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst";
+    await t.proxmox_backups!.call();
+    await t.proxmox_backup_action!.call({ action: "create", vmid: 100 });
+    await t.proxmox_backup_action!.call({ action: "remove", volume });
+    await t.proxmox_backup_restore!.call({ volume });
+    await t.proxmox_guest_migrate!.call({ vmid: 100, target: "pve2" });
     const leaves: string[] = [];
     const walk = (c: Command, path: string[]) => {
       if (c.run) leaves.push([...path, c.name].join(" "));
