@@ -97,6 +97,7 @@
 | 90 | 0091-proxmox-snapshots-clone-remocao | Complete | — |
 | 91 | 0092-proxmox-backups-migracao | Complete | — |
 | 92 | 0093-proxmox-agendamento-backups | Complete | — |
+| 93 | 0094-proxmox-criar-configurar | Implementing | — |
 
 ## Marcos
 

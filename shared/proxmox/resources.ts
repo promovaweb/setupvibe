@@ -91,16 +91,16 @@ export interface ProxmoxStorage {
 /* ----------------------------------------------------------------- Schemas */
 
 // Proxmox is written in Perl: the same field may come as 8 or "8".
-const num = z.union([z.number(), z.string().regex(/^-?\d+(\.\d+)?(e[+-]?\d+)?$/i).transform(Number)]).nullish().transform((v) => v ?? null);
-const text = z.union([z.string(), z.number().transform(String)]).nullish().transform((v) => v ?? null);
-const flag = z.union([z.boolean(), z.number(), z.string()]).nullish().transform((v) => v === true || v === 1 || v === "1");
+export const num = z.union([z.number(), z.string().regex(/^-?\d+(\.\d+)?(e[+-]?\d+)?$/i).transform(Number)]).nullish().transform((v) => v ?? null);
+export const text = z.union([z.string(), z.number().transform(String)]).nullish().transform((v) => v ?? null);
+export const flag = z.union([z.boolean(), z.number(), z.string()]).nullish().transform((v) => v === true || v === 1 || v === "1");
 
 const usage = { cpu: num, maxcpu: num, mem: num, maxmem: num, disk: num, maxdisk: num, uptime: num };
 const nodesSchema = z.array(z.object({ node: z.string(), status: text, ...usage }));
 const guestsSchema = z.array(z.object({ vmid: z.coerce.number().int(), type: z.enum(["qemu", "lxc"]), node: z.string(), name: text, status: text, lock: text, tags: text, template: flag, ...usage }));
 const storageSchema = z.array(z.object({ storage: text, node: z.string(), plugintype: text, content: text, disk: num, maxdisk: num, shared: flag, status: text }));
 const currentSchema = z.object({ status: text, qmpstatus: text, lock: text, cpus: num, ...usage });
-const configSchema = z.record(z.string(), z.unknown());
+export const configSchema = z.record(z.string(), z.unknown());
 
 export async function read<S extends z.ZodType>(transport: ProxmoxTransport, schema: S, path: string, params?: Record<string, string>): Promise<z.output<S>> {
   const parsed = schema.safeParse(await transport.request("GET", path, params));

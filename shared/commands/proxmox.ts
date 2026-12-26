@@ -22,6 +22,10 @@
  * `--confirm <id>` and `backup update --protected false`, on a protected backup,
  * `--confirm <volume>`.
  *
+ * `image list` and `bridges` read what a new guest needs; `vm create`, `ct
+ * create`, `guest set` and `guest resize` (spec 0094) take `--yes`. No option
+ * takes a password: a container is reached by its public key or by the console.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -41,8 +45,10 @@ import { ACTION_TIMEOUT_MS, planGuestAction, runGuestAction, type GuestAction, t
 import { getBackupJob, KEEP_RULES, listBackupJobs, listUncoveredGuests, planJobCreation, planJobRemoval, planJobUpdate, retentionText, runJobCreation, runJobRemoval, runJobUpdate, selectionText, type BackupJob, type JobCreateRequest, type JobGuest, type JobOptions, type JobRetention, type JobUpdateRequest } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBackup, planBackupRemoval, planBackupUpdate, planRestore, runBackup, runBackupRemoval, runBackupUpdate, runRestore, type BackupCreateRequest, type BackupRestoreRequest, type BackupUpdateRequest, type FieldChange, type InstantRequest, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { addConnection, addHint, credentialName, listConnections, openTransport, planConnection, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
+import { planGuestResize, planGuestSet, runGuestResize, runGuestSet, type GuestResizeRequest, type GuestSetRequest } from "../proxmox/guest-config.ts";
 import { CLONE_TIMEOUT_MS, planClone, planGuestRemoval, runClone, runGuestRemoval, type CloneRequest } from "../proxmox/lifecycle.ts";
 import { planMigration, requireLocalDisksOption, runMigration, type MigrationRequest } from "../proxmox/migrate.ts";
+import { CREATE_TIMEOUT_MS, IMAGE_KINDS, listBridges, listImages, OS_TYPES, planCtCreate, planVmCreate, runCtCreate, runVmCreate, VM_FIRMWARES, type CreateOptions, type CtCreateRequest, type GuestCreatePlan, type GuestCreateResult, type VmCreateRequest } from "../proxmox/provision.ts";
 import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type GuestFilter, type ProxmoxGuestDetail } from "../proxmox/resources.ts";
 import { listSnapshots, planSnapshotAction, runSnapshotAction, type SnapshotAction, type SnapshotActionRequest } from "../proxmox/snapshots.ts";
 import { ProxmoxError, type ProxmoxTransport } from "../proxmox/transport.ts";
@@ -387,7 +393,7 @@ interface WriteResult {
   exitStatus?: string;
 }
 
-/** One write of specs 0091 to 0093: how it is planned, shown, confirmed, run and reported. */
+/** One write of specs 0091 to 0094: how it is planned, shown, confirmed, run and reported. */
 interface Change<P extends ChangePlan, R extends WriteResult> {
   /** Command path after `proxmox`, such as `snapshot create`. */
   action: string;
@@ -653,6 +659,207 @@ function migrateCommand(deps: ProxmoxDeps): Command {
   };
 }
 
+/* -------------------------------------------------- Creation and resources */
+
+const sizeOption = (name: string, description: string, argument = "MiB"): OptionDefinition => ({ name, description, argument: { name: argument } });
+
+const createOptions = (ctx: Context) => ({
+  node: textOption(ctx, "node"), storage: textOption(ctx, "storage"), disk: textOption(ctx, "disk"), vmid: newIdOf(ctx, "vmid"),
+  cores: textOption(ctx, "cores"), memory: textOption(ctx, "memory"), bridge: textOption(ctx, "bridge"),
+  onboot: ctx.options.onboot === true, start: ctx.options.start === true,
+});
+
+/** Options of both creations; `identity` comes after the node and `own` after the network. */
+const createOptionDefinitions = (kind: string, defaults: { cores: number; memory: number }, identity: OptionDefinition[], own: OptionDefinition[]): OptionDefinition[] => [
+  CONNECTION_OPTION,
+  { name: "--node", description: `Node of the new ${kind}.`, argument: { name: "node" }, required: true },
+  ...identity,
+  { name: "--storage", description: `Storage of the disk, one that takes ${kind} disks.`, argument: { name: "storage" }, required: true },
+  { ...sizeOption("--disk", "Size of the disk in whole GiB.", "GiB"), required: true },
+  { name: "--vmid", description: `Id of the new ${kind}, 100 to 999999999; the next free one by default.`, argument: { name: "vmid" } },
+  { name: "--cores", description: `CPU cores (default ${defaults.cores}).`, argument: { name: "n" } },
+  sizeOption("--memory", `Memory in MiB, 16 or more (default ${defaults.memory}).`),
+  { name: "--bridge", description: "Network bridge of the node (default vmbr0), as shown by `proxmox bridges`.", argument: { name: "bridge" } },
+  ...own,
+  { name: "--onboot", description: "Start it when the node boots." },
+  { name: "--start", description: "Start it as soon as it is created." },
+  timeoutOption(CREATE_TIMEOUT_MS),
+  YES_OPTION,
+  DRY_RUN_OPTION,
+];
+
+/** The steps that both creations share. */
+function runCreation<P extends GuestCreatePlan, Q extends CreateOptions>(ctx: Context, deps: ProxmoxDeps, creation: {
+  action: string;
+  request(connection: string): Q;
+  plan(transport: ProxmoxTransport, request: Q): Promise<P>;
+  run(transport: ProxmoxTransport, request: Q, options: GuestActionOptions): Promise<GuestCreateResult<P>>;
+  /** Lines that only this kind of guest has. */
+  own(plan: P): Array<[string, string]>;
+}): Promise<Result> {
+  return runChange<P, GuestCreateResult<P>>(ctx, deps, {
+    action: creation.action,
+    timeoutMs: timeoutOf(ctx, CREATE_TIMEOUT_MS),
+    plan: (transport, connection) => creation.plan(transport, creation.request(connection)),
+    describe: (p) => `Create ${guestLabel(p.type, p.vmid, p.name)}`,
+    details: (p) => [
+      ["New id", String(p.vmid)], ["Name", p.name], ["Cores", String(p.cores)], ["Memory", `${p.memoryMiB} MiB`], ["Disk", `${p.diskGiB} GiB on ${p.storage}`], ["Bridge", p.bridge],
+      ...creation.own(p),
+      ["On boot", p.onBoot ? "yes" : "no"], ["Start now", p.start ? "yes" : "no"],
+    ],
+    // The id accepted at the prompt is the one used, even if a lower one became free.
+    run: (transport, connection, options, shown) => creation.run(transport, { ...creation.request(connection), ...(shown ? { vmid: shown.vmid } : {}) }, options),
+    done: ({ guest }) => `Created ${guestLabel(guest.type, guest.vmid, guest.name)} on node ${guest.node}, now ${guest.status}.`,
+  });
+}
+
+function vmCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox vm create --node pve1 --name web01 --storage local-lvm --disk 32`;
+  return {
+    name: "vm",
+    description: "Create a VM.",
+    subcommands: [{
+      name: "create",
+      description: "Create a VM with a new disk, and an ISO to install from.",
+      longDescription: "The ISO is one that `proxmox image list` shows. Without it the VM has no installation media. With --bios ovmf the EFI disk goes to the storage of the main one.",
+      options: createOptionDefinitions("VM", { cores: 2, memory: 2048 }, [
+        { name: "--name", description: "Name of the VM: letters, digits, hyphens and dots, up to 63.", argument: { name: "name" }, required: true },
+      ], [
+        { name: "--iso", description: "Volume of the installation ISO, such as local:iso/debian-13.iso.", argument: { name: "volume" } },
+        { name: "--ostype", description: "Guest system (default l26, a present Linux).", argument: { name: "type", values: OS_TYPES } },
+        { name: "--bios", description: "Firmware (default seabios); ovmf is UEFI.", argument: { name: "firmware", values: VM_FIRMWARES } },
+        { name: "--agent", description: "Turn on the QEMU guest agent, which is installed inside the VM." },
+        { name: "--description", description: "Text kept with the VM.", argument: { name: "text" } },
+      ]),
+      exitCodes: ACTION_CODES,
+      examples: [`${bin} --iso local:iso/debian-13.iso --dry-run`, `${bin} --iso local:iso/debian-13.iso --cores 4 --memory 8192 --bios ovmf --agent --start --yes --json`],
+      run: guarded(async (ctx) => {
+        const options = { ...createOptions(ctx), name: textOption(ctx, "name"), iso: textOption(ctx, "iso"), ostype: choice(ctx, "ostype", OS_TYPES), bios: choice(ctx, "bios", VM_FIRMWARES), agent: ctx.options.agent === true, description: textOption(ctx, "description") };
+        return runCreation(ctx, deps, {
+          action: "vm create",
+          request: (connection): VmCreateRequest => ({ connection, ...options }),
+          plan: planVmCreate, run: runVmCreate,
+          own: (p) => [["ISO", p.iso ?? "none"], ["System", p.ostype], ["Firmware", p.bios], ["Agent", p.agent ? "yes" : "no"], ["Description", p.description ?? "-"]],
+        });
+      }),
+    }],
+  };
+}
+
+function ctCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox ct create --node pve1 --hostname app01 --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 8`;
+  return {
+    name: "ct",
+    description: "Create a container.",
+    subcommands: [{
+      name: "create",
+      description: "Create a container from a template.",
+      longDescription: "The template is one that `proxmox image list` shows. SetupVibe sets no password: the way in is the public key, or the console of the node.",
+      options: createOptionDefinitions("container", { cores: 1, memory: 512 }, [
+        { name: "--hostname", description: "Name of the container: letters, digits, hyphens and dots, up to 63.", argument: { name: "name" }, required: true },
+        { name: "--template", description: "Volume of the container template, such as local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst.", argument: { name: "volume" }, required: true },
+      ], [
+        { name: "--ip", description: "Address: dhcp (default) or a fixed IPv4 with its mask, such as 192.168.1.50/24.", argument: { name: "address" } },
+        { name: "--gateway", description: "IPv4 of the gateway, only with a fixed address.", argument: { name: "address" } },
+        sizeOption("--swap", "Swap in MiB (default 512); 0 for none."),
+        { name: "--ssh-public-key", description: "Public key of root, in the OpenSSH format.", argument: { name: "key" } },
+        { name: "--privileged", description: "Root of the container is root of the node; it is unprivileged by default." },
+        { name: "--nesting", description: "Allow containers inside it, as Docker needs." },
+      ]),
+      exitCodes: ACTION_CODES,
+      examples: [`${bin} --dry-run`, `${bin} --ip 192.168.1.50/24 --gateway 192.168.1.1 --ssh-public-key "$(cat ~/.ssh/id_ed25519.pub)" --start --yes --json`],
+      run: guarded(async (ctx) => {
+        const options = {
+          ...createOptions(ctx), name: textOption(ctx, "hostname"), template: textOption(ctx, "template"), swap: textOption(ctx, "swap"), ip: textOption(ctx, "ip"), gateway: textOption(ctx, "gateway"),
+          sshPublicKey: textOption(ctx, "ssh-public-key"), privileged: ctx.options.privileged === true, nesting: ctx.options.nesting === true,
+        };
+        return runCreation(ctx, deps, {
+          action: "ct create",
+          request: (connection): CtCreateRequest => ({ connection, ...options }),
+          plan: planCtCreate, run: runCtCreate,
+          own: (p) => [
+            ["Template", p.template], ["Swap", `${p.swapMiB} MiB`], ["Address", p.ip], ["Gateway", p.gateway ?? "-"], ["Public key", p.sshPublicKey ?? "none"],
+            ["Isolation", p.unprivileged ? "unprivileged" : "privileged"], ["Nesting", p.nesting ? "yes" : "no"],
+          ],
+        });
+      }),
+    }],
+  };
+}
+
+function guestSetCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest set 100`;
+  return {
+    name: "set",
+    description: "Change cores, memory, name, description or start on boot of a VM or container; only what is different is sent.",
+    arguments: [VMID_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--cores", description: "CPU cores.", argument: { name: "n" } },
+      sizeOption("--memory", "Memory in MiB, 16 or more."),
+      sizeOption("--swap", "Swap in MiB, only for containers; 0 for none."),
+      { name: "--name", description: "Name of the VM, or hostname of the container.", argument: { name: "name" } },
+      { name: "--description", description: "Text kept with the guest; an empty text erases it.", argument: { name: "text" } },
+      { name: "--onboot", description: "Whether it starts when the node boots.", argument: { name: "state", values: ["true", "false"] } },
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --cores 4 --memory 4096 --dry-run`, `${bin} --name web02 --onboot true --yes --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const onboot = choice(ctx, "onboot", ["true", "false"]);
+      const request = (connection: string): GuestSetRequest => ({
+        connection, vmid, cores: textOption(ctx, "cores"), memory: textOption(ctx, "memory"), swap: textOption(ctx, "swap"),
+        name: textOption(ctx, "name"), description: textOption(ctx, "description"), onboot: onboot === undefined ? undefined : onboot === "true",
+      });
+      return runChange(ctx, deps, {
+        action: "guest set",
+        plan: (transport, connection) => planGuestSet(transport, request(connection)),
+        unchanged: (p) => (p.changes.length ? null : `${guestLabel(p.type, p.vmid, p.name)} already has these values: nothing to do.`),
+        describe: (p) => `Update ${guestLabel(p.type, p.vmid, p.name)}`,
+        details: (p) => [["Status", p.status], ...changeLines(p.changes)],
+        run: (transport, connection) => runGuestSet(transport, request(connection)),
+        done: ({ plan }) => `Updated ${guestLabel(plan.type, plan.vmid, plan.name)}: ${changeLines(plan.changes).map(([label, value]) => `${label.toLowerCase()} ${value}`).join("; ")}.`,
+      });
+    }),
+  };
+}
+
+function guestResizeCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest resize 100 --disk scsi0`;
+  return {
+    name: "resize",
+    description: "Make a disk of a VM or container larger; it cannot be made smaller afterwards.",
+    longDescription: "In a VM, the partition and the file system inside it are made larger apart. In a container, Proxmox does it.",
+    arguments: [VMID_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--disk", description: "Disk, as shown by `guest show`: scsi0, rootfs.", argument: { name: "disk" }, required: true },
+      // The parser repeats this name when the value looks like an option, as -5G does.
+      { name: "--size", description: "Final size in whole GiB, such as 50G, or how much to add, such as +10G.", argument: { name: "50G|+10G" }, required: true },
+      timeoutOption(ACTION_TIMEOUT_MS),
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --size +10G --dry-run`, `${bin} --size 50G --yes --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const request = (connection: string): GuestResizeRequest => ({ connection, vmid, disk: textOption(ctx, "disk"), size: textOption(ctx, "size") });
+      return runChange(ctx, deps, {
+        action: "guest resize",
+        timeoutMs: timeoutOf(ctx),
+        plan: (transport, connection) => planGuestResize(transport, request(connection)),
+        describe: (p) => `Resize ${p.disk} of ${guestLabel(p.type, p.vmid, p.name)}`,
+        details: (p) => [["Status", p.status], ["Disk", p.disk], ["Size", `${p.currentGiB} → ${p.nextGiB} GiB`]],
+        run: (transport, connection, options) => runGuestResize(transport, request(connection), options),
+        done: ({ plan, disk }) => `Resized ${plan.disk} of ${guestLabel(plan.type, plan.vmid, plan.name)}${disk ? `, now ${bytes(disk.sizeBytes)}` : ""}.`,
+      });
+    }),
+  };
+}
+
 /* ----------------------------------------------------------------- Backups */
 
 const VOLUME_ARGUMENT = { name: "volume", description: "Volume of the backup, as shown by `backup list`.", required: true } as const;
@@ -801,10 +1008,12 @@ function backupRestoreCommand(deps: ProxmoxDeps): Command {
   };
 }
 
-const changeLines = (changes: FieldChange[]): Array<[string, string]> => changes.map((c) => [CHANGE_LABEL[c.field] ?? c.field, `${c.current ?? "not set"} → ${c.next ?? "not set"}`]);
+const changeLines = (changes: FieldChange[]): Array<[string, string]> => changes.map((c) => [CHANGE_LABEL[c.field] ?? c.field, `${c.current ?? "not set"} → ${c.next ?? "not set"}${CHANGE_UNIT[c.field] ?? ""}`]);
+const CHANGE_UNIT: Record<string, string> = { memory: " MiB", swap: " MiB" };
 const CHANGE_LABEL: Record<string, string> = {
   notes: "Notes", protected: "Protected", schedule: "Schedule", storage: "Storage", guests: "Guests", node: "Only node", mode: "Mode",
   compress: "Compression", enabled: "Enabled", retention: "Retention", notesTemplate: "Notes", comment: "Comment",
+  cores: "Cores", memory: "Memory", swap: "Swap", name: "Name", description: "Description", onboot: "On boot",
 };
 
 function backupUpdateCommand(deps: ProxmoxDeps): Command {
@@ -1038,7 +1247,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
   const bin = `${manifest.bin} proxmox`;
   return {
     name: "proxmox",
-    description: "Nodes, VMs, containers, snapshots, backups and storage of Proxmox VE servers, with power actions, clone, migration and removal.",
+    description: "Nodes, VMs, containers, snapshots, backups, images and storage of Proxmox VE servers, with creation, power actions, resources, clone, migration and removal.",
     longDescription: "Each server is a connection: through its API with a token, or through pvesh when SetupVibe runs on the node. With more than one connection, choose it with --connection.",
     subcommands: [
       connectionCommand(deps),
@@ -1076,7 +1285,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
       }),
       {
         name: "guest",
-        description: "Show, clone, migrate or remove a VM or container, or change its power state.",
+        description: "Show, change, clone, migrate or remove a VM or container, or change its power state.",
         subcommands: [
           readCommand(deps, {
             name: "show",
@@ -1088,13 +1297,54 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
             return { data: { connection, guest }, text: guestText(guest) };
           }),
           ...(Object.keys(ACTION_TEXT) as GuestAction[]).map((action) => actionCommand(deps, action)),
+          guestSetCommand(deps),
+          guestResizeCommand(deps),
           cloneCommand(deps),
           migrateCommand(deps),
           guestRemoveCommand(deps),
         ],
       },
+      vmCommand(deps),
+      ctCommand(deps),
       snapshotCommand(deps),
       backupCommand(deps),
+      {
+        name: "image",
+        description: "List the ISOs and container templates of the storage.",
+        subcommands: [
+          readCommand(deps, {
+            name: "list",
+            description: "ISOs and container templates with volume, kind, storage, node and size.",
+            options: [
+              { name: "--kind", description: "Show only ISOs or only container templates.", argument: { name: "kind", values: IMAGE_KINDS } },
+              { name: "--storage", description: "Read only this storage.", argument: { name: "storage" } },
+              { name: "--node", description: "Show only what this node can use.", argument: { name: "node" } },
+            ],
+            examples: [`${bin} image list`, `${bin} image list --kind template --node pve1`, `${bin} image list --storage local --json`],
+          }, async (transport, connection, ctx) => {
+            const images = await listImages(transport, { kind: choice(ctx, "kind", IMAGE_KINDS), storage: textOption(ctx, "storage"), node: textOption(ctx, "node") });
+            return {
+              data: { connection, images },
+              text: images.length
+                ? table(["VOLUME", "KIND", "STORAGE", "NODE", "SIZE"], images.map((i) => [i.volume, i.kind, i.storage, i.node, bytes(i.sizeBytes)]))
+                : "No ISO or container template found. Upload or download one in Proxmox: open the storage and choose ISO Images or CT Templates.",
+            };
+          }),
+        ],
+      },
+      readCommand(deps, {
+        name: "bridges",
+        description: "Network bridges of the nodes with state, address and comment.",
+        options: [NODE_OPTION],
+        examples: [`${bin} bridges`, `${bin} bridges --node pve1 --json`],
+      }, async (transport, connection, ctx) => {
+        const node = textOption(ctx, "node");
+        const { bridges, offlineNodes } = await listBridges(transport, { node });
+        const text = bridges.length
+          ? table(["NAME", "NODE", "ACTIVE", "ADDRESS", "COMMENT"], bridges.map((b) => [b.name, b.node, b.active ? "yes" : "no", b.address ?? "-", b.comment?.replace(/\s+/g, " ") ?? "-"]))
+          : node === undefined ? "No node has a bridge." : `Node ${node} has no bridge.`;
+        return { data: { connection, bridges, offlineNodes }, text: offlineNodes.length ? `${text}\n! Offline, not read: ${offlineNodes.join(", ")}.` : text };
+      }),
       readCommand(deps, {
         name: "storage",
         description: "Storage of each node with type, content, usage and state.",

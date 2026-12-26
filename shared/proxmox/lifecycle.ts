@@ -16,10 +16,10 @@ import { ProxmoxError, type ProxmoxTransport } from "./transport.ts";
 /** Default time limit of a clone, which copies whole disks: 600 s. */
 export const CLONE_TIMEOUT_MS = 600_000;
 
-const MIN_VMID = 100;
-const MAX_VMID = 999_999_999;
+export const MIN_VMID = 100;
+export const MAX_VMID = 999_999_999;
 /** DNS name: labels of letters, digits and inner hyphens, separated by dots. */
-const GUEST_NAME_PATTERN = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
+export const GUEST_NAME_PATTERN = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
 
 export type CloneMode = "full" | "linked";
 
