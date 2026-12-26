@@ -42,9 +42,11 @@ import type {
   ProxmoxBackupJobData,
   ProxmoxBackupJobsData,
   ProxmoxBackupsData,
+  ProxmoxBridgesData,
   ProxmoxConnection,
   ProxmoxData,
   ProxmoxGuestData,
+  ProxmoxImagesData,
   ProxmoxNewConnection,
   ProxmoxSnapshotsData,
   ProxmoxUncoveredData,
@@ -218,6 +220,9 @@ export const api = {
   /** Backup jobs of a server (spec 0093), one of them with the guests it covers, and the guests in none. */
   proxmoxBackupJobs: (connection: string) => request<ProxmoxBackupJobsData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs`),
   proxmoxBackupJob: (connection: string, id: string) => request<ProxmoxBackupJobData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs/${encodeURIComponent(id)}`),
+  /** What a new guest needs (spec 0094): the ISOs or the container templates a node can use, and its bridges. */
+  proxmoxImages: (connection: string, filter: { kind: "iso" | "template"; node: string }) => request<ProxmoxImagesData>("GET", `/proxmox/${encodeURIComponent(connection)}/images?${query(filter)}`),
+  proxmoxBridges: (connection: string, node: string) => request<ProxmoxBridgesData>("GET", `/proxmox/${encodeURIComponent(connection)}/bridges?${query({ node })}`),
   proxmoxUncovered: (connection: string) => request<ProxmoxUncoveredData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs/uncovered`),
   /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */
   addProxmoxConnection: (body: ProxmoxNewConnection) =>

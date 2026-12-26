@@ -1,14 +1,14 @@
 /**
- * Rules of the Proxmox module that need no screen (specs 0090 to 0093): what
+ * Rules of the Proxmox module that need no screen (specs 0090 to 0094): what
  * the forms accept, which power actions a guest takes in its state, how a
  * state reads and the requests of the snapshots, the clone, the removals, the
- * backups, the migration and the backup jobs. The rules mirror the ones of the command
- * (`shared/proxmox/`), which has the last word: here they only spare a trip to
+ * backups, the migration, the backup jobs, the creation, the resources and the disks. The
+ * rules mirror the ones of the command (`shared/proxmox/`), which has the last word: here they only spare a trip to
  * the service.
  */
 import type { Tone } from "../../components/state/StatusBadge.tsx";
 import { ApiError } from "../../lib/api.ts";
-import type { OperationRequest, OperationView, ProxmoxBackup, ProxmoxBackupJob, ProxmoxConnection, ProxmoxGuest, ProxmoxNewConnection, ProxmoxRetention, ProxmoxStorage } from "../../lib/types.ts";
+import type { OperationRequest, OperationView, ProxmoxBackup, ProxmoxBackupJob, ProxmoxConnection, ProxmoxGuest, ProxmoxGuestDetail, ProxmoxGuestSettings, ProxmoxNewConnection, ProxmoxRetention, ProxmoxStorage } from "../../lib/types.ts";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
@@ -128,8 +128,10 @@ export interface TaskData {
   upid?: string | null;
   exitStatus?: string | null;
   status?: string;
-  /** The new guest of a clone or the restored one. */
-  guest?: { vmid: number; name: string };
+  /** The new guest of a creation or a clone, or the restored one; only the creation tells its state. */
+  guest?: { vmid: number; name: string; status?: string };
+  /** A disk after it was made larger, when it could be read back. */
+  disk?: { sizeBytes: number | null } | null;
   /** The new backup, when it could be read back. */
   backup?: { volid: string } | null;
   /** Node of a guest after its migration. */
@@ -577,3 +579,180 @@ export function backupUpdateRequest(connection: string, volid: string, before: B
   if (before.protected && !values.protected) options.confirm = volid;
   return { command: ["proxmox", "backup", "update"], args: [volid], options: { connection, ...options }, fixed: ["--yes"] };
 }
+
+/* --------------------------------------- Creation, resources and disks (spec 0094) */
+
+export type CreateKind = "vm" | "ct";
+export const CREATE_TYPE: Record<CreateKind, ProxmoxGuest["type"]> = { vm: "vm", ct: "lxc" };
+export const OS_TYPES = ["l26", "l24", "win11", "win10", "win8", "win7", "solaris", "other"] as const;
+export const VM_FIRMWARES = ["seabios", "ovmf"] as const;
+
+export interface CreateValues {
+  node: string;
+  name: string;
+  /** Empty lets the command use the next free one. */
+  vmid: string;
+  cores: string;
+  /** MiB, as the swap. */
+  memory: string;
+  swap: string;
+  storage: string;
+  /** Whole GiB. */
+  disk: string;
+  /** Volume of the ISO of a VM, empty for none, or of the template of a container. */
+  image: string;
+  bridge: string;
+  address: "dhcp" | "fixed";
+  ip: string;
+  gateway: string;
+  sshKey: string;
+  ostype: (typeof OS_TYPES)[number];
+  bios: (typeof VM_FIRMWARES)[number];
+  agent: boolean;
+  privileged: boolean;
+  nesting: boolean;
+  onboot: boolean;
+  start: boolean;
+}
+
+/** What the form opens with: the defaults of the command. */
+export const createValues = (kind: CreateKind, node: string): CreateValues => ({
+  node, name: "", vmid: "", cores: kind === "vm" ? "2" : "1", memory: kind === "vm" ? "2048" : "512", swap: "512", storage: "", disk: "", image: "", bridge: "vmbr0",
+  address: "dhcp", ip: "", gateway: "", sshKey: "", ostype: "l26", bios: "seabios", agent: false, privileged: false, nesting: false, onboot: false, start: false,
+});
+
+/** Fields that may be refused, in the order of the form. */
+export const CREATE_FIELDS = ["node", "name", "vmid", "cores", "memory", "swap", "storage", "disk", "image", "bridge", "ip", "gateway", "sshKey"] as const;
+export type CreateField = (typeof CREATE_FIELDS)[number];
+export type CreateErrors = Partial<Record<CreateField, string>>;
+
+/** A whole number as the command reads it, of at least `min`. */
+const isWhole = (value: string, min: number) => /^(?:0|[1-9]\d{0,8})$/.test(value.trim()) && Number(value) >= min;
+const isGuestName = (value: string) => value.trim().length <= 63 && GUEST_NAME.test(value.trim());
+const IPV4 = "(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(?:\\.(?!$|/)|(?=$|/))){4}";
+const ADDRESS = new RegExp(`^${IPV4}$`);
+const CIDR = new RegExp(`^${IPV4}/(?:[1-9]|[12]\\d|3[0-2])$`);
+const PUBLIC_KEY = /^(?:ssh-ed25519|ssh-rsa|ecdsa-sha2-[a-z0-9]+|sk-[a-z0-9-]+@openssh\.com) AAAA[A-Za-z0-9+/]+={0,3}(?:[ \t].*)?$/;
+
+/** Message key of what is wrong in each field; `used` are the ids of the server. */
+export function validateCreate(kind: CreateKind, values: CreateValues, used: readonly number[]): CreateErrors {
+  const errors: CreateErrors = {};
+  const id = values.vmid.trim();
+  const key = values.sshKey.trim();
+  if (!values.node) errors.node = "pve.e.createNode";
+  if (!isGuestName(values.name)) errors.name = "pve.e.guestName";
+  if (id && !VMID.test(id)) errors.vmid = "pve.e.cloneId";
+  else if (id && used.includes(Number(id))) errors.vmid = "pve.e.cloneIdTaken";
+  if (!isWhole(values.cores, 1)) errors.cores = "pve.e.cores";
+  if (!isWhole(values.memory, 16)) errors.memory = "pve.e.memory";
+  if (kind === "ct" && !isWhole(values.swap, 0)) errors.swap = "pve.e.swap";
+  if (!values.storage) errors.storage = "pve.e.createStorage";
+  if (!isWhole(values.disk, 1)) errors.disk = "pve.e.disk";
+  if (kind === "ct" && !values.image) errors.image = "pve.e.template";
+  if (!values.bridge) errors.bridge = "pve.e.bridge";
+  if (kind === "vm") return errors;
+  if (values.address === "fixed") {
+    if (!CIDR.test(values.ip.trim())) errors.ip = "pve.e.ip";
+    if (values.gateway.trim() && !ADDRESS.test(values.gateway.trim())) errors.gateway = "pve.e.gateway";
+  }
+  if (key && !PUBLIC_KEY.test(key)) errors.sshKey = "pve.e.sshKey";
+  else if (key.length > OPTION_LIMIT) errors.sshKey = "pve.e.sshKeyLong";
+  return errors;
+}
+
+export function createRequest(connection: string, kind: CreateKind, values: CreateValues): OperationRequest {
+  const vm = kind === "vm";
+  const options: Options = { connection, node: values.node, [vm ? "name" : "hostname"]: values.name.trim() };
+  const give = (option: string, value: string) => {
+    if (value.trim()) options[option] = value.trim();
+  };
+  const turn = (option: string, on: boolean) => {
+    if (on) options[option] = true;
+  };
+  give("vmid", values.vmid);
+  give(vm ? "iso" : "template", values.image);
+  give("cores", values.cores);
+  give("memory", values.memory);
+  if (!vm) give("swap", values.swap);
+  give("storage", values.storage);
+  give("disk", values.disk);
+  give("bridge", values.bridge);
+  if (vm) {
+    options.ostype = values.ostype;
+    options.bios = values.bios;
+    turn("agent", values.agent);
+  } else {
+    options.ip = values.address === "dhcp" ? "dhcp" : values.ip.trim();
+    if (values.address === "fixed") give("gateway", values.gateway);
+    give("ssh-public-key", values.sshKey);
+    turn("privileged", values.privileged);
+    turn("nesting", values.nesting);
+  }
+  turn("onboot", values.onboot);
+  turn("start", values.start);
+  return { command: ["proxmox", kind, "create"], options, fixed: ["--yes"] };
+}
+
+/** Lines of the outcome of a creation: the id, the task and the state of the new guest. */
+export function createLines(view: OperationView, t: Translate): string[] {
+  const guest = taskData(view)?.guest;
+  return [...(guest ? [`ID: ${guest.vmid}`] : []), ...taskLines(view, t), ...(guest?.status ? [t("pve.r.state", { state: t(guestStateKey(guest.status)) })] : [])];
+}
+
+export interface SettingsValues {
+  cores: string;
+  memory: string;
+  swap: string;
+  name: string;
+  description: string;
+  onboot: boolean;
+}
+
+export const settingsValues = (config: ProxmoxGuestSettings): SettingsValues => ({
+  cores: String(config.cores ?? ""), memory: String(config.memoryMiB), swap: String(config.swapMiB ?? ""), name: config.name, description: oneLine(config.description), onboot: config.onBoot,
+});
+
+export const SETTINGS_FIELDS = ["cores", "memory", "swap", "name"] as const;
+export type SettingsErrors = Partial<Record<(typeof SETTINGS_FIELDS)[number], string>>;
+
+/** Message key of what is wrong in each field that changed: what the guest already has is no reason to refuse another change. */
+export function validateSettings(before: SettingsValues, values: SettingsValues): SettingsErrors {
+  const errors: SettingsErrors = {};
+  const changed = (field: keyof SettingsErrors) => values[field].trim() !== before[field].trim();
+  if (changed("cores") && !isWhole(values.cores, 1)) errors.cores = "pve.e.cores";
+  if (changed("memory") && !isWhole(values.memory, 16)) errors.memory = "pve.e.memory";
+  if (changed("swap") && !isWhole(values.swap, 0)) errors.swap = "pve.e.swap";
+  if (changed("name") && !isGuestName(values.name)) errors.name = "pve.e.guestName";
+  return errors;
+}
+
+/** The dry run that brings the present configuration: it asks for the automatic start the guest already has, and changes nothing. */
+export const settingsReadRequest = (connection: string, guest: Pick<ProxmoxGuestDetail, "vmid" | "onBoot">): OperationRequest => ({ command: ["proxmox", "guest", "set"], args: [String(guest.vmid)], options: { connection, onboot: String(guest.onBoot) } });
+
+/** The change with only what is different, or undefined. The automatic start goes as text, so the command shown to copy has its value. */
+export function settingsRequest(connection: string, vmid: number, before: SettingsValues, values: SettingsValues): OperationRequest | undefined {
+  const options: Options = {};
+  for (const field of ["cores", "memory", "swap", "name", "description"] as const) if (values[field].trim() !== before[field].trim()) options[field] = values[field].trim();
+  if (values.onboot !== before.onboot) options.onboot = String(values.onboot);
+  return Object.keys(options).length ? { command: ["proxmox", "guest", "set"], args: [String(vmid)], options: { connection, ...options }, fixed: ["--yes"] } : undefined;
+}
+
+export type GuestDisk = ProxmoxGuestDetail["disks"][number];
+export type ResizeMode = "add" | "final";
+const GIB = 1024 ** 3;
+
+/** GiB with up to two decimals: a present disk may not be a whole number of them. */
+export const toGib = (value: number) => Math.round((value / GIB) * 100) / 100;
+
+/** A disk that Proxmox can make larger: a volume of known size, not a CD drive nor a folder of the node. */
+export const canResize = (guest: Pick<ProxmoxGuestDetail, "template" | "status">, disk: GuestDisk) => !guest.template && guest.status !== "unknown" && !disk.cdrom && disk.storage !== null && disk.sizeBytes !== null;
+
+/** The size to send and the one the disk gets, or the message key of what is wrong. */
+export function resizeOf(mode: ResizeMode, value: string, currentBytes: number): { size: string; nextGiB: number } | { error: string } {
+  const amount = value.trim().replace(mode === "add" ? /^\+/ : /^$/, "");
+  if (!/^[1-9]\d{0,6}$/.test(amount)) return { error: mode === "add" ? "pve.e.resizeAdd" : "pve.e.disk" };
+  if (mode === "add") return { size: `+${amount}G`, nextGiB: toGib(currentBytes + Number(amount) * GIB) };
+  return Number(amount) * GIB > currentBytes ? { size: `${amount}G`, nextGiB: Number(amount) } : { error: "pve.e.resizeSmall" };
+}
+
+export const resizeRequest = (connection: string, vmid: number, disk: string, size: string): OperationRequest => ({ command: ["proxmox", "guest", "resize"], args: [String(vmid)], options: { connection, disk, size }, fixed: ["--yes"] });

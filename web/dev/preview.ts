@@ -367,6 +367,17 @@ async function api(request: Request, url: URL): Promise<Response> {
         const all = sample.proxmoxBackups(empty ? { backups: [] } : {});
         return json({ ...all, backups: all.backups.filter((backup) => vmid === null || String(backup.vmid) === vmid) });
       }
+      // Spec 0094: the images and the bridges of a node.
+      const creation = /^GET \/proxmox\/[^/]+\/(images|bridges)$/.exec(route);
+      if (creation) {
+        const node = url.searchParams.get("node");
+        const kind = url.searchParams.get("kind");
+        const here = (entry: { node: string }) => node === null || entry.node === node;
+        const { bridges, ...network } = sample.proxmoxBridges();
+        if (creation[1] === "bridges") return json({ ...network, bridges: bridges.filter(here) });
+        const all = sample.proxmoxImages(empty ? { images: [] } : {});
+        return json({ ...all, images: all.images.filter((image) => here(image) && (kind === null || image.kind === kind)) });
+      }
       // Spec 0093: the backup jobs, one of them with its machines, and the machines in none.
       const jobs = /^GET \/proxmox\/[^/]+\/backup-jobs(?:\/([^/]+))?$/.exec(route);
       if (jobs) {

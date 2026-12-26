@@ -2,7 +2,8 @@
  * Proxmox of the web (spec 0090, T031): the servers that were added, the
  * nodes with their use, the VMs and containers with filters kept in the
  * address (`?conn=`, `?q=`, `?node=`, `?type=`, `?state=`), the storage and, for each server that answers, its
- * backups (spec 0092) and its backup jobs (spec 0093).
+ * backups (spec 0092) and its backup jobs (spec 0093). The header of the VMs
+ * and containers creates a new one (spec 0094).
  * With more than one server a selector at the top narrows everything under
  * the servers. Without any, the page is the form that adds the first one.
  *
@@ -33,8 +34,9 @@ import { BackupSection, type LoadBackups } from "./BackupSection.tsx";
 import { ConnectionCard, ConnectionRemoveDialog, ConnectionTestDialog } from "./ConnectionCard.tsx";
 import { ConnectionForm } from "./ConnectionForm.tsx";
 import { GuestActionDialog, type GuestAsk } from "./GuestActionDialog.tsx";
+import { GuestCreateForm } from "./GuestCreateForm.tsx";
 import { GuestList } from "./GuestList.tsx";
-import { guestRows, guestStateKey, share } from "./model.ts";
+import { guestRows, guestStateKey, share, type CreateKind } from "./model.ts";
 import { JobSection, type LoadJobs } from "./JobSection.tsx";
 import { Meta } from "./Meta.tsx";
 
@@ -128,12 +130,14 @@ export function ProxmoxPage({ load = api.proxmox, loadBackups, loadJobs }: Proxm
   const [testing, setTesting] = useState<string>();
   const [removing, setRemoving] = useState<string>();
   const [ask, setAsk] = useState<GuestAsk>();
+  const [creating, setCreating] = useState<CreateKind>();
 
   const connections = useMemo(() => data.data?.connections ?? [], [data.data]);
   const several = connections.length > 1;
   const picked = several ? connections.find((connection) => connection.name === url.get("conn"))?.name : undefined;
   const shown = useMemo(() => (picked ? connections.filter((connection) => connection.name === picked) : connections), [connections, picked]);
 
+  const reachable = shown.filter((connection) => !connection.error);
   const guests = useMemo(() => guestRows(shown), [shown]);
   const nodes = shown.flatMap((connection) => connection.nodes.map((node) => ({ node, server: connection.name })));
   const storage = shown.flatMap((connection) => connection.storage.map((entry) => ({ entry, server: connection.name })));
@@ -257,9 +261,18 @@ export function ProxmoxPage({ load = api.proxmox, loadBackups, loadJobs }: Proxm
           </Panel>
         ) : null}
 
-        {shown.some((connection) => !connection.error) ? (
+        {reachable.length ? (
           <Panel aria-labelledby="sv-pve-guests" style={enter(4)} className="enter-rise h-auto">
-            <PanelHeader id="sv-pve-guests" title={t("pve.guests")} icon={conceptIcon("vm")} />
+            <PanelHeader id="sv-pve-guests" title={t("pve.guests")} icon={conceptIcon("vm")}>
+              <div className="flex flex-wrap gap-2">
+                {(["vm", "ct"] as const).map((kind) => (
+                  <Button key={kind} onClick={() => setCreating(kind)}>
+                    <Plus size={16} aria-hidden="true" />
+                    {t(`pve.cr.new.${kind}`)}
+                  </Button>
+                ))}
+              </div>
+            </PanelHeader>
             {guests.length ? (
               <div className="px-4 pt-3">
                 <FilterBar param="q" label={t("pve.filter.text")} placeholder={t("pve.filter.text")} aside={t("pve.count", { n: visible.length, m: guests.length })}>
@@ -319,6 +332,16 @@ export function ProxmoxPage({ load = api.proxmox, loadBackups, loadJobs }: Proxm
       ) : null}
       {testing ? <ConnectionTestDialog name={testing} onClose={closed(() => setTesting(undefined))} /> : null}
       {removing ? <ConnectionRemoveDialog name={removing} onClose={closed(() => setRemoving(undefined))} /> : null}
+      {creating ? (
+        <GuestCreateForm
+          kind={creating}
+          servers={reachable}
+          onClose={(changed) => {
+            setCreating(undefined);
+            if (changed) reload();
+          }}
+        />
+      ) : null}
       {ask ? <GuestActionDialog {...ask} onClose={closed(() => setAsk(undefined))} /> : null}
     </>
   );

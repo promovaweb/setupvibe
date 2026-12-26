@@ -36,8 +36,10 @@ import type {
   PlanStep,
   ProxmoxBackupJobsData,
   ProxmoxBackupsData,
+  ProxmoxBridgesData,
   ProxmoxData,
   ProxmoxGuestData,
+  ProxmoxImagesData,
   ProxmoxSnapshotsData,
   ProxmoxUncoveredData,
   QemuData,
@@ -147,6 +149,9 @@ export interface World {
   proxmoxJobs?: Record<string, ProxmoxBackupJobsData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** Guests outside every job (spec 0093), by connection, or how the read fails; without an entry, none. */
   proxmoxUncovered?: Record<string, ProxmoxUncoveredData | { status: number; code: string; details?: Record<string, unknown> }>;
+  /** ISOs and templates, and bridges, of GET /api/v1/proxmox/:connection/images and /bridges (spec 0094), filtered as the service does. */
+  proxmoxImages?: Record<string, ProxmoxImagesData | { status: number; code: string; details?: Record<string, unknown> }>;
+  proxmoxBridges?: Record<string, ProxmoxBridgesData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** Answer of POST /api/v1/proxmox/connections; without it every addition is refused. */
   onAddProxmox?: (body: any) => { status: number; data?: unknown; code?: string; details?: Record<string, unknown> };
   /** Answer of GET /api/v1/migration (spec 0048); absent, nothing to migrate. */
@@ -497,6 +502,17 @@ function answer(w: World, call: Call): Response {
     if ("status" in given) return fail(given.status, given.code, {}, given.details);
     const vmid = call.query.get("vmid");
     return ok({ ...given, backups: given.backups.filter((backup) => vmid === null || String(backup.vmid) === vmid) });
+  }
+  const creation = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/(images|bridges)$/) : null;
+  if (creation) {
+    const connection = decodeURIComponent(creation[1]!);
+    const fits = (entry: { node: string; kind?: string }) => ["node", "kind"].every((name) => !call.query.has(name) || entry[name as "node" | "kind"] === call.query.get(name));
+    if (creation[2] === "images") {
+      const given = w.proxmoxImages?.[connection] ?? { connection, images: [] };
+      return "status" in given ? fail(given.status, given.code, {}, given.details) : ok({ ...given, images: given.images.filter(fits) });
+    }
+    const given = w.proxmoxBridges?.[connection] ?? { connection, bridges: [], offlineNodes: [] };
+    return "status" in given ? fail(given.status, given.code, {}, given.details) : ok({ ...given, bridges: given.bridges.filter((bridge) => fits(bridge)) });
   }
   const jobs = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/backup-jobs(?:\/([^/]+))?$/) : null;
   if (jobs) {

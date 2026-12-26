@@ -870,6 +870,52 @@ export interface ProxmoxUncoveredData {
   guests: Array<{ vmid: number; name: string | null; type: "vm" | "lxc" }>;
 }
 
+/** An ISO or a container template of GET /api/v1/proxmox/:connection/images (spec 0094). */
+export interface ProxmoxImage {
+  /** Volume, `storage:iso/file` or `storage:vztmpl/file`: what a creation takes. */
+  volume: string;
+  name: string;
+  kind: "iso" | "template";
+  storage: string;
+  /** Node it was read from; a shared storage is read from one node only. */
+  node: string;
+  sizeBytes: number | null;
+}
+
+export interface ProxmoxImagesData {
+  connection: string;
+  images: ProxmoxImage[];
+}
+
+/** A network bridge of GET /api/v1/proxmox/:connection/bridges (spec 0094). */
+export interface ProxmoxBridge {
+  name: string;
+  node: string;
+  active: boolean;
+  /** With the mask when Proxmox sends it. */
+  address: string | null;
+  comment: string | null;
+}
+
+export interface ProxmoxBridgesData {
+  connection: string;
+  bridges: ProxmoxBridge[];
+  /** Nodes that were not read because they are not online. */
+  offlineNodes: string[];
+}
+
+/** The configuration that `proxmox guest set` changes, as its plan brings it (spec 0094). */
+export interface ProxmoxGuestSettings {
+  /** Per socket in a VM; null in a container without a limit. */
+  cores: number | null;
+  memoryMiB: number;
+  /** Null in a VM. */
+  swapMiB: number | null;
+  name: string;
+  description: string | null;
+  onBoot: boolean;
+}
+
 /** Body of POST /api/v1/proxmox/connections; the local mode sends only the name and the mode. */
 export interface ProxmoxNewConnection {
   name: string;

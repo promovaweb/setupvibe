@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -433,6 +433,40 @@ export function proxmoxCluster(): ProxmoxConnection {
       { name: "ssd-lvm", node: "pve3", type: "lvmthin", content: ["images", "rootdir"], usedBytes: 90 * GIB, totalBytes: 500 * GIB, active: true, shared: false },
     ],
   };
+}
+
+/** GET /api/v1/proxmox/:connection/images (spec 0094), of the two online nodes of `proxmoxCluster`; the service filters by kind and node. */
+export function proxmoxImages(extra: Partial<ProxmoxImagesData> = {}): ProxmoxImagesData {
+  return {
+    connection: "casa",
+    images: [
+      { volume: "local:iso/debian-13.1.0-amd64-netinst.iso", name: "debian-13.1.0-amd64-netinst.iso", kind: "iso", storage: "local", node: "pve1", sizeBytes: 700 * 1024 ** 2 },
+      { volume: "local:iso/ubuntu-26.04-live-server-amd64.iso", name: "ubuntu-26.04-live-server-amd64.iso", kind: "iso", storage: "local", node: "pve1", sizeBytes: 3 * GIB },
+      { volume: "local:iso/virtio-win.iso", name: "virtio-win.iso", kind: "iso", storage: "local", node: "pve3", sizeBytes: 600 * 1024 ** 2 },
+      { volume: "local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst", name: "debian-13-standard_13.1-2_amd64.tar.zst", kind: "template", storage: "local", node: "pve1", sizeBytes: 130 * 1024 ** 2 },
+      { volume: "local:vztmpl/alpine-3.23-default_20261201_amd64.tar.xz", name: "alpine-3.23-default_20261201_amd64.tar.xz", kind: "template", storage: "local", node: "pve3", sizeBytes: 4 * 1024 ** 2 },
+    ],
+    ...extra,
+  };
+}
+
+/** GET /api/v1/proxmox/:connection/bridges (spec 0094): two on pve1 and one, of another name, on pve3. */
+export function proxmoxBridges(extra: Partial<ProxmoxBridgesData> = {}): ProxmoxBridgesData {
+  return {
+    connection: "casa",
+    bridges: [
+      { name: "vmbr0", node: "pve1", active: true, address: "192.168.1.10/24", comment: null },
+      { name: "vmbr1", node: "pve1", active: true, address: null, comment: "Rede interna" },
+      { name: "vmbr3", node: "pve3", active: true, address: "192.168.1.13/24", comment: null },
+    ],
+    offlineNodes: ["pve2"],
+    ...extra,
+  };
+}
+
+/** The present configuration of a guest, as the plan of `proxmox guest set` brings it (spec 0094). */
+export function proxmoxSettings(extra: Partial<ProxmoxGuestSettings> = {}): ProxmoxGuestSettings {
+  return { cores: 4, memoryMiB: 8192, swapMiB: null, name: "web", description: "Site e proxy reverso", onBoot: true, ...extra };
 }
 
 export const CONTAINER_ID = "3f9a1c7e5b2d4f6a8c0e1b3d5f7a9c2e3f9a1c7e5b2d4f6a8c0e1b3d5f7a9c2e";

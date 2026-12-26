@@ -5,11 +5,12 @@
  * the list. Spec 0091 adds the clone, the removal, disabled while the guest is
  * not stopped, and the section of the snapshots. Spec 0092 adds the migration,
  * disabled on a server without another online node, and the backups of the
- * guest. A guest that is gone, a token without permission and a server that
+ * guest. Spec 0094 adds the edition of its resources and, on each disk that can
+ * grow, the action that makes it larger. A guest that is gone, a token without permission and a server that
  * does not answer each say so.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ArrowRightLeft, CircleCheck, Copy, RefreshCw, SearchX, Trash2, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowRightLeft, CircleCheck, Copy, Pencil, RefreshCw, SearchX, Trash2, Zap } from "lucide-react";
 import { Link, useLocation, useRoute } from "wouter";
 import { Facts } from "../../components/data/DetailPanel.tsx";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
@@ -29,10 +30,12 @@ import { uptime } from "../machine/MachinePage.tsx";
 import { ACTION_ICONS, GuestActionDialog } from "./GuestActionDialog.tsx";
 import { BackupSection, type LoadBackups } from "./BackupSection.tsx";
 import { CloneDialog } from "./CloneDialog.tsx";
+import { DiskResizeDialog } from "./DiskResizeDialog.tsx";
+import { GuestConfigDialog } from "./GuestConfigDialog.tsx";
 import { GuestRemoveDialog } from "./GuestRemoveDialog.tsx";
 import { Meta } from "./Meta.tsx";
 import { MigrateDialog } from "./MigrateDialog.tsx";
-import { actionsFor, failureKey, failureKind, guestHref, guestStateKey, guestTone, migrationTargets, osLabel, share, type GuestAction } from "./model.ts";
+import { actionsFor, canResize, failureKey, failureKind, guestHref, guestStateKey, guestTone, migrationTargets, osLabel, share, type GuestAction } from "./model.ts";
 import { SnapshotSection } from "./SnapshotSection.tsx";
 
 function DetailSkeleton() {
@@ -51,17 +54,22 @@ function DetailSkeleton() {
 }
 
 /** One disk or network: what it is and, under it, its details. */
-function Piece({ id, title, children, aside }: { id: string; title: ReactNode; children?: ReactNode; aside?: ReactNode }) {
+function Piece({ id, titleId, title, children, aside, action }: { id: string; titleId?: string; title: ReactNode; children?: ReactNode; aside?: ReactNode; action?: ReactNode }) {
   return (
     <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-rule px-4 py-3 last:border-b-0">
       <div className="min-w-0">
         <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-mono text-sm font-medium">{id}</span>
+          <span id={titleId} className="font-mono text-sm font-medium">{id}</span>
           <span className="min-w-0 text-sm break-words">{title}</span>
         </p>
         {children ? <p className="font-mono text-sm break-all text-ink-2">{children}</p> : null}
       </div>
-      {aside ? <span className="num text-sm font-medium">{aside}</span> : null}
+      {aside || action ? (
+        <div className="flex items-center gap-3">
+          {aside ? <span className="num text-sm font-medium">{aside}</span> : null}
+          {action}
+        </div>
+      ) : null}
     </li>
   );
 }
@@ -84,7 +92,8 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
   const connection = givenConnection ?? decodeURIComponent(params?.connection ?? "");
   const vmid = givenVmid ?? decodeURIComponent(params?.vmid ?? "");
   const [failure, setFailure] = useState<unknown>();
-  const [action, setAction] = useState<GuestAction | "clone" | "migrate" | "remove">();
+  const [action, setAction] = useState<GuestAction | "edit" | "clone" | "migrate" | "remove">();
+  const [growing, setGrowing] = useState<{ id: string; source: string; sizeBytes: number }>();
   const [cloned, setCloned] = useState<{ vmid: number; name: string }>();
   const [turn, setTurn] = useState(0);
   const [, navigate] = useLocation();
@@ -201,6 +210,15 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
             <div className="mx-4 flex flex-col gap-3 border-t border-rule py-4">
               {guest.status === "unknown" ? null : (
                 <div className="flex flex-col gap-1">
+                  <Button onClick={() => setAction("edit")}>
+                    <Pencil size={16} aria-hidden="true" />
+                    {t("pve.edit")}
+                  </Button>
+                  <p className="text-sm text-ink-2">{t("pve.cf.about")}</p>
+                </div>
+              )}
+              {guest.status === "unknown" ? null : (
+                <div className="flex flex-col gap-1">
                   <Button variant={guest.template ? "primary" : "outline"} onClick={() => setAction("clone")}>
                     <Copy size={16} aria-hidden="true" />
                     {t("pve.cl.action")}
@@ -269,7 +287,20 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
                 {guest.disks.length ? (
                   <ul className="mt-3 border-t border-rule">
                     {guest.disks.map((entry) => (
-                      <Piece key={entry.id} id={entry.id} title={entry.cdrom ? t("pve.cdrom") : entry.mountPoint} aside={size(entry.sizeBytes)}>
+                      <Piece
+                        key={entry.id}
+                        id={entry.id}
+                        titleId={`sv-pve-disk-${entry.id}`}
+                        title={entry.cdrom ? t("pve.cdrom") : entry.mountPoint}
+                        aside={size(entry.sizeBytes)}
+                        action={
+                          canResize(guest, entry) ? (
+                            <Button aria-describedby={`sv-pve-disk-${entry.id}`} onClick={() => setGrowing({ id: entry.id, source: entry.source, sizeBytes: entry.sizeBytes! })}>
+                              {t("pve.rs.action")}
+                            </Button>
+                          ) : undefined
+                        }
+                      >
                         {entry.source}
                       </Piece>
                     ))}
@@ -323,7 +354,20 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
           <DetailSkeleton />
         </div>
       )}
-      {guest && action === "clone" ? (
+      {guest && growing ? (
+        <DiskResizeDialog
+          connection={connection}
+          guest={guest}
+          disk={growing}
+          onClose={(changed) => {
+            setGrowing(undefined);
+            if (changed) reload();
+          }}
+        />
+      ) : null}
+      {guest && action === "edit" ? (
+        <GuestConfigDialog connection={connection} guest={guest} onClose={close} />
+      ) : guest && action === "clone" ? (
         <CloneDialog
           connection={connection}
           guest={guest}
@@ -344,7 +388,7 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
             close(changed);
           }}
         />
-      ) : guest && action && action !== "clone" && action !== "migrate" && action !== "remove" ? (
+      ) : guest && action && action !== "edit" && action !== "clone" && action !== "migrate" && action !== "remove" ? (
         <GuestActionDialog connection={connection} vmid={guest.vmid} name={guest.name} action={action} onClose={close} />
       ) : null}
     </>

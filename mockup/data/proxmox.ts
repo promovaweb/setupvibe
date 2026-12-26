@@ -1,12 +1,12 @@
 /**
- * Mockup data for the Proxmox screens (specs 0090 to 0093): the servers with
+ * Mockup data for the Proxmox screens (specs 0090 to 0094): the servers with
  * their nodes, guests and storage, and the detail of one VM with its
  * snapshots, the backups of both and the backup jobs. The pages take the sample through their `load`, so
- * the world only carries the shell; the shell answers the snapshots, the backups and the jobs from the
- * page props.
+ * the world only carries the shell; the shell answers the snapshots, the backups, the jobs, the images and the
+ * bridges from the page props.
  */
-import type { ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxData, ProxmoxGuestData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../web/src/lib/types.ts";
-import { proxmox, proxmoxBackups, proxmoxCluster, proxmoxConnection, proxmoxFailing, proxmoxGuest, proxmoxJobs, proxmoxSnapshots, proxmoxUncovered } from "../../web/tests/modules/fixtures.ts";
+import type { ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxData, ProxmoxGuestData, ProxmoxImagesData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../web/src/lib/types.ts";
+import { proxmox, proxmoxBackups, proxmoxBridges, proxmoxCluster, proxmoxConnection, proxmoxFailing, proxmoxGuest, proxmoxImages, proxmoxJobs, proxmoxSnapshots, proxmoxUncovered } from "../../web/tests/modules/fixtures.ts";
 import { buildWorld, DEFAULT_SEED, normalizeVariant, type MockupDataContext, type MockupWorldData } from "../lib/world.ts";
 
 const shell = (path: string, variant: "default" | "empty" | "error", context: MockupDataContext) =>
@@ -20,14 +20,17 @@ interface IndexSample {
   jobs: ProxmoxBackupJobsData | null;
   /** Machines in no job, for the notice of the section. */
   uncovered: ProxmoxUncoveredData | null;
+  /** ISOs, templates and bridges the creation of a guest offers (spec 0094). */
+  images: ProxmoxImagesData | null;
+  bridges: ProxmoxBridgesData | null;
 }
 
 export function index(rawVariant = "default", context: MockupDataContext = {}): IndexSample {
   const variant = normalizeVariant(rawVariant);
   const world = shell("/proxmox", variant, context);
-  if (variant === "empty") return { world, data: { connections: [] }, backups: null, jobs: null, uncovered: null };
-  if (variant === "error") return { world, data: null, backups: null, jobs: null, uncovered: null };
-  return { world, backups: proxmoxBackups(), jobs: proxmoxJobs(), uncovered: proxmoxUncovered(), data: proxmox(proxmoxConnection({ tlsVerify: false }), proxmoxFailing(), proxmoxFailing("cliente", "forbidden")) };
+  if (variant === "empty") return { world, data: { connections: [] }, backups: null, jobs: null, uncovered: null, images: null, bridges: null };
+  if (variant === "error") return { world, data: null, backups: null, jobs: null, uncovered: null, images: null, bridges: null };
+  return { world, backups: proxmoxBackups(), jobs: proxmoxJobs(), uncovered: proxmoxUncovered(), images: proxmoxImages(), bridges: proxmoxBridges(), data: proxmox(proxmoxConnection({ tlsVerify: false }), proxmoxFailing(), proxmoxFailing("cliente", "forbidden")) };
 }
 
 interface GuestSample {
