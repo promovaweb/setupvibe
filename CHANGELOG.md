@@ -4,6 +4,19 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.104] - 2026-12-25
+
+Proxmox VE na CLI, API, MCP, web e TUI
+
+### Adicionado
+
+- Proxmox VE: conexões por API com token ou locais por pvesh, nós, VMs, contêineres e armazenamento, com ligar, desligar, reiniciar e parar pela CLI, API, MCP, web e TUI (spec 0090)
+
+### Alterado
+
+- Web: rótulos em caixa normal no fluxo de logs e no mapa da stack, fonte mono só na saída dos programas e dados do Proxmox em peças separadas, pela revisão com o Hallmark
+- TUI: com onze módulos o Proxmox fica sem tecla numérica; nas edições linux, server e remote o Docker passa à tecla 9 e Configurações à tecla 0
+
 ## [2.0.0-dev.103] - 2026-12-25
 
 Teste instável da tela de stacks corrigido e log completo na verificação de cobertura

@@ -45,14 +45,14 @@ O instalador lê `version.json` da branch `v2` para saber qual versão baixar em
 
 ```bash
 SETUPVIBE_CHANNEL=beta sh install-setupvibe.sh
-SETUPVIBE_VERSION=2.0.0-dev.103 sh install-setupvibe.sh
+SETUPVIBE_VERSION=2.0.0-dev.104 sh install-setupvibe.sh
 ```
 
 No PowerShell:
 
 ```powershell
 $env:SETUPVIBE_CHANNEL = 'beta'; & $arquivo
-$env:SETUPVIBE_VERSION = '2.0.0-dev.103'; & $arquivo
+$env:SETUPVIBE_VERSION = '2.0.0-dev.104'; & $arquivo
 ```
 
 Para entender como os canais e as versões funcionam, leia [Canais e versões](../conceitos/canais-e-versoes.md).

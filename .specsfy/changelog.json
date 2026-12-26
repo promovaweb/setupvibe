@@ -12,6 +12,45 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.104",
+      "status": "released",
+      "date": "2026-12-25",
+      "target": null,
+      "summary": "Proxmox VE na CLI, API, MCP, web e TUI",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0000-903",
+          "type": "added",
+          "text": "Proxmox VE: conexões por API com token ou locais por pvesh, nós, VMs, contêineres e armazenamento, com ligar, desligar, reiniciar e parar pela CLI, API, MCP, web e TUI (spec 0090)",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T02:00:29Z"
+        },
+        {
+          "id": "i-0000-904",
+          "type": "changed",
+          "text": "Web: rótulos em caixa normal no fluxo de logs e no mapa da stack, fonte mono só na saída dos programas e dados do Proxmox em peças separadas, pela revisão com o Hallmark",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T02:00:29Z"
+        },
+        {
+          "id": "i-0000-905",
+          "type": "changed",
+          "text": "TUI: com onze módulos o Proxmox fica sem tecla numérica; nas edições linux, server e remote o Docker passa à tecla 9 e Configurações à tecla 0",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T02:00:30Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-26T02:00:30Z"
+    },
+    {
       "version": "2.0.0-dev.103",
       "status": "released",
       "date": "2026-12-25",

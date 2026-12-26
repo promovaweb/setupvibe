@@ -105,6 +105,17 @@ ficaram `running` passam a `interrupted`; a cada ciclo do coletor as
 operações com mais de 7 dias são apagadas com seus eventos
 (`pruneOperations`). Nenhuma credencial é gravada nelas.
 
+### Estruturas do Proxmox (`0007_proxmox_connections`, spec 0090)
+
+| Estrutura | Tipo | Campos | Chave e índices | Constraints |
+| --- | --- | --- | --- | --- |
+| `proxmox_connections` | tabela | `name`, `mode`, `url`, `token_id`, `tls_verify`, `created_at`, `tested_at`, `version` | PK `name` | `mode` em `api` ou `local`; `tls_verify` em 0 ou 1, padrão 1; no modo `api`, `url` e `token_id` preenchidos; no modo `local`, os dois nulos |
+
+Dono e retenção: a CLI, a API, a TUI e o MCP gravam pela mesma função
+(`shared/proxmox/connections.ts`). A linha fica até a pessoa remover a
+conexão. A tabela guarda só o identificador do token; o segredo fica no
+cofre cifrado, na credencial `proxmox.<nome>`, e sai junto com a conexão.
+
 Os demais dados do SetupVibe continuam em arquivos JSON e TOML de
 `~/.setupvibe/` (estado, credenciais cifradas, configurações), validados por
 `shared/state/schemas.ts`.
