@@ -7,6 +7,7 @@ import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
 import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "../src/lib/theme.ts";
+import { proxmoxJob } from "./modules/fixtures.ts";
 import type {
   ItemInfo,
   BundlesData,
@@ -33,10 +34,12 @@ import type {
   OperationStatus,
   Overview,
   PlanStep,
+  ProxmoxBackupJobsData,
   ProxmoxBackupsData,
   ProxmoxData,
   ProxmoxGuestData,
   ProxmoxSnapshotsData,
+  ProxmoxUncoveredData,
   QemuData,
   MigrationStatus,
   RunEvent,
@@ -140,6 +143,10 @@ export interface World {
   proxmoxSnapshots?: Record<string, ProxmoxSnapshotsData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** Backups of a connection (spec 0092), by its name, or how the read fails; a connection without an entry has none. */
   proxmoxBackups?: Record<string, ProxmoxBackupsData | { status: number; code: string; details?: Record<string, unknown> }>;
+  /** Backup jobs of a connection (spec 0093), by its name, or how the read fails; a connection without an entry has none. */
+  proxmoxJobs?: Record<string, ProxmoxBackupJobsData | { status: number; code: string; details?: Record<string, unknown> }>;
+  /** Guests outside every job (spec 0093), by connection, or how the read fails; without an entry, none. */
+  proxmoxUncovered?: Record<string, ProxmoxUncoveredData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** Answer of POST /api/v1/proxmox/connections; without it every addition is refused. */
   onAddProxmox?: (body: any) => { status: number; data?: unknown; code?: string; details?: Record<string, unknown> };
   /** Answer of GET /api/v1/migration (spec 0048); absent, nothing to migrate. */
@@ -490,6 +497,19 @@ function answer(w: World, call: Call): Response {
     if ("status" in given) return fail(given.status, given.code, {}, given.details);
     const vmid = call.query.get("vmid");
     return ok({ ...given, backups: given.backups.filter((backup) => vmid === null || String(backup.vmid) === vmid) });
+  }
+  const jobs = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/backup-jobs(?:\/([^/]+))?$/) : null;
+  if (jobs) {
+    const connection = decodeURIComponent(jobs[1]!);
+    if (jobs[2] === "uncovered") {
+      const given = w.proxmoxUncovered?.[connection] ?? { connection, guests: [] };
+      return "status" in given ? fail(given.status, given.code, {}, given.details) : ok(given);
+    }
+    const given = w.proxmoxJobs?.[connection] ?? { connection, jobs: [] };
+    if ("status" in given) return fail(given.status, given.code, {}, given.details);
+    if (jobs[2] === undefined) return ok(given);
+    const job = given.jobs.find((entry) => entry.id === decodeURIComponent(jobs[2]!));
+    return job ? ok(proxmoxJob(job, w.proxmox?.connections.find((entry) => entry.name === connection)?.guests)) : fail(404, "not_found");
   }
   const snapshots = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/guests\/([^/]+)\/snapshots$/) : null;
   if (snapshots) {

@@ -1,14 +1,14 @@
 /**
- * Rules of the Proxmox module that need no screen (specs 0090 to 0092): what
+ * Rules of the Proxmox module that need no screen (specs 0090 to 0093): what
  * the forms accept, which power actions a guest takes in its state, how a
  * state reads and the requests of the snapshots, the clone, the removals, the
- * backups and the migration. The rules mirror the ones of the command
+ * backups, the migration and the backup jobs. The rules mirror the ones of the command
  * (`shared/proxmox/`), which has the last word: here they only spare a trip to
  * the service.
  */
 import type { Tone } from "../../components/state/StatusBadge.tsx";
 import { ApiError } from "../../lib/api.ts";
-import type { OperationRequest, OperationView, ProxmoxBackup, ProxmoxConnection, ProxmoxGuest, ProxmoxNewConnection, ProxmoxStorage } from "../../lib/types.ts";
+import type { OperationRequest, OperationView, ProxmoxBackup, ProxmoxBackupJob, ProxmoxConnection, ProxmoxGuest, ProxmoxNewConnection, ProxmoxRetention, ProxmoxStorage } from "../../lib/types.ts";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
@@ -134,6 +134,8 @@ export interface TaskData {
   backup?: { volid: string } | null;
   /** Node of a guest after its migration. */
   node?: string;
+  /** Id of the backup job that was written. */
+  id?: string;
 }
 
 export const taskData = (view: OperationView | undefined): TaskData | undefined => (view?.result?.data as TaskData | null | undefined) ?? undefined;
@@ -360,3 +362,218 @@ export const migrateRequest = (connection: string, vmid: number, values: Migrate
   options: { connection, target: values.target, ...(values.localDisks ? { "with-local-disks": true as const } : {}), ...(values.storage ? { "target-storage": values.storage } : {}) },
   fixed: ["--yes"],
 });
+
+/* ------------------------------------------- Backup jobs and backup edition */
+
+/** Id of a job on the page: two servers may have the same one. */
+export const jobId = (connection: string, job: Pick<ProxmoxBackupJob, "id">) => `${connection}/${job.id}`;
+
+const WEEKDAY = "(?:mon|tue|wed|thu|fri|sat|sun)";
+const EVENT = new RegExp(`^(?:(${WEEKDAY}(?:(?:\\.\\.|,)${WEEKDAY})*)\\s+)?(\\d{1,2}):(\\d{2})$`, "i");
+
+/** A calendar event of Proxmox in words ("mon..fri 02:00" is "seg a sex às 02:00"); the less common ones stay as they are written. */
+export function scheduleText(schedule: string | null, t: Translate): string {
+  const event = schedule?.trim() ?? "";
+  if (!event) return "—";
+  if (/^daily$/i.test(event)) return t("pve.jb.when.daily", { time: "00:00" });
+  const parts = EVENT.exec(event);
+  if (!parts) return event;
+  const time = `${parts[2]!.padStart(2, "0")}:${parts[3]}`;
+  if (!parts[1]) return t("pve.jb.when.daily", { time });
+  const days = parts[1].toLowerCase().split(",").map((range) => range.split("..").map((day) => t(`pve.jb.day.${day}`)).join(t("pve.jb.when.to")));
+  return t("pve.jb.when.days", { days: days.join(", "), time });
+}
+
+export const KEEP_RULES = ["last", "hourly", "daily", "weekly", "monthly", "yearly"] as const;
+export type KeepRule = (typeof KEEP_RULES)[number];
+const KEEP_FIELD = { last: "keepLast", hourly: "keepHourly", daily: "keepDaily", weekly: "keepWeekly", monthly: "keepMonthly", yearly: "keepYearly" } as const;
+
+/** How many backups a job keeps, in words: "7 dias, 4 semanas". */
+export function retentionText(retention: ProxmoxRetention | null, t: Translate): string {
+  if (!retention) return t("pve.jb.keep.storage");
+  if (retention.keepAll) return t("pve.jb.keep.all");
+  const rules = KEEP_RULES.flatMap((rule) => {
+    const n = retention[KEEP_FIELD[rule]];
+    return n ? [t(`pve.jb.keep.${rule}${n === 1 ? ".one" : ""}`, { n })] : [];
+  });
+  // Every rule at 0 deletes nothing.
+  return rules.join(", ") || t("pve.jb.keep.all");
+}
+
+type NamedGuest = { vmid: number; name: string | null };
+
+/** `web (100), banco (101)`; past `most`, only how many are left. */
+export function guestNames(guests: readonly NamedGuest[], t: Translate, most = 12): string {
+  const names = guests.slice(0, most).map((guest) => (guest.name ? `${guest.name} (${guest.vmid})` : String(guest.vmid)));
+  return guests.length > most ? t("pve.jb.andMore", { names: names.join(", "), n: guests.length - most }) : names.join(", ");
+}
+
+/** The guests a job takes, short enough for a row. */
+export function selectionText(selection: ProxmoxBackupJob["selection"], guests: readonly NamedGuest[], t: Translate): string {
+  if (selection.kind === "pool") return t("pve.jb.pool", { name: selection.pool });
+  const ids = selection.kind === "all" ? selection.exclude : selection.vmids;
+  const names = ids.slice(0, 3).map((vmid) => guests.find((guest) => guest.vmid === vmid)?.name || String(vmid)).join(", ");
+  const text = ids.length > 3 ? t("pve.jb.andMore", { names, n: ids.length - 3 }) : names;
+  if (selection.kind === "vmid") return text || "—";
+  return ids.length ? t("pve.jb.allBut", { names: text }) : t("pve.jb.all");
+}
+
+/** Storages that take backups, one per name, on one node or, without it, on any. */
+export function jobStorages(storages: readonly ProxmoxStorage[], node: string): ProxmoxStorage[] {
+  const usable = storages.filter((entry) => entry.active && (!node || entry.node === node) && entry.content.includes("backup"));
+  return usable.filter((entry, index) => usable.findIndex((other) => other.name === entry.name) === index);
+}
+
+export interface JobValues {
+  schedule: string;
+  storage: string;
+  pick: ProxmoxBackupJob["selection"]["kind"];
+  vmids: number[];
+  exclude: number[];
+  pool: string;
+  /** Empty is any node. */
+  node: string;
+  mode: string;
+  /** Empty when the job does not say. */
+  compress: string;
+  /** `storage` leaves it to the storage, `all` deletes nothing and `rules` keeps the quantities of `keep`. */
+  retention: "storage" | "all" | "rules";
+  keep: Record<KeepRule, string>;
+  notes: string;
+  comment: string;
+  enabled: boolean;
+}
+
+/** The fields of these texts have one line: the breaks of a text written elsewhere become spaces. */
+export const oneLine = (text: string | null) => (text ?? "").replace(/\s*\r?\n\s*/g, " ");
+
+const keepValues = (retention: ProxmoxRetention | null) => Object.fromEntries(KEEP_RULES.map((rule) => [rule, String(retention?.[KEEP_FIELD[rule]] ?? "")])) as Record<KeepRule, string>;
+
+/** What the form of a new job opens with, and of a job that exists, its present values. */
+export function jobValues(job?: ProxmoxBackupJob): JobValues {
+  if (!job) return { schedule: "", storage: "", pick: "vmid", vmids: [], exclude: [], pool: "", node: "", mode: "snapshot", compress: "zstd", retention: "storage", keep: keepValues(null), notes: "", comment: "", enabled: true };
+  const { selection, retention } = job;
+  return {
+    schedule: job.schedule ?? "", storage: job.storage ?? "", pick: selection.kind,
+    vmids: selection.kind === "vmid" ? selection.vmids : [], exclude: selection.kind === "all" ? selection.exclude : [], pool: selection.kind === "pool" ? selection.pool : "",
+    node: job.node ?? "", mode: job.mode, compress: job.compress ?? "",
+    retention: !retention ? "storage" : retention.keepAll ? "all" : "rules", keep: keepValues(retention),
+    notes: oneLine(job.notesTemplate), comment: oneLine(job.comment), enabled: job.enabled,
+  };
+}
+
+export type JobField = "schedule" | "storage" | "guests" | "pool" | "keep";
+export type JobErrors = Partial<Record<JobField, string>>;
+
+/** The service takes options of up to this many characters, the list of ids included. */
+const OPTION_LIMIT = 1024;
+
+/** Message key of what is wrong in each field, in the order of the form. */
+export function validateJob(values: JobValues, storages: readonly Pick<ProxmoxStorage, "name">[]): JobErrors {
+  const errors: JobErrors = {};
+  if (!values.schedule.trim()) errors.schedule = "pve.e.jobSchedule";
+  if (!storages.some((entry) => entry.name === values.storage)) errors.storage = !storages.length ? "pve.e.jobNoStorage" : "pve.e.jobStorage";
+  if (values.pick === "vmid" && !values.vmids.length) errors.guests = "pve.e.jobGuests";
+  else if (values.pick !== "pool" && (values.pick === "all" ? values.exclude : values.vmids).join(",").length > OPTION_LIMIT) errors.guests = "pve.e.jobTooMany";
+  if (values.pick === "pool" && !values.pool.trim()) errors.pool = "pve.e.jobPool";
+  if (values.retention === "rules") {
+    const given = KEEP_RULES.map((rule) => values.keep[rule].trim()).filter(Boolean);
+    if (given.some((value) => !/^\d{1,9}$/.test(value))) errors.keep = "pve.e.jobKeep";
+    else if (!given.some((value) => Number(value) > 0)) errors.keep = "pve.e.jobKeepNone";
+  }
+  return errors;
+}
+
+type Options = NonNullable<OperationRequest["options"]>;
+const ids = (list: readonly number[]) => [...list].sort((a, b) => a - b).join(",");
+
+/** The creation, with the choices of the form; `compresses` is false on a Proxmox Backup Server. */
+export function jobCreateRequest(connection: string, values: JobValues, compresses: boolean): OperationRequest {
+  const notes = values.notes.trim();
+  const comment = values.comment.trim();
+  const options: Options = { connection, schedule: values.schedule.trim(), storage: values.storage };
+  if (values.pick === "vmid") options.vmid = ids(values.vmids);
+  else if (values.pick === "pool") options.pool = values.pool.trim();
+  else {
+    options.all = true;
+    if (values.exclude.length) options.exclude = ids(values.exclude);
+  }
+  if (values.node) options.node = values.node;
+  options.mode = values.mode;
+  if (compresses && values.compress) options.compress = values.compress;
+  if (values.retention === "all") options["keep-all"] = true;
+  if (values.retention === "rules") for (const rule of KEEP_RULES) if (Number(values.keep[rule]) > 0) options[`keep-${rule}`] = values.keep[rule].trim();
+  if (notes) options["notes-template"] = notes;
+  if (comment) options.comment = comment;
+  if (!values.enabled) options.disabled = true;
+  return { command: ["proxmox", "backup", "job", "create"], options, fixed: ["--yes"] };
+}
+
+const jobUpdate = (connection: string, id: string, options: Options): OperationRequest => ({ command: ["proxmox", "backup", "job", "update"], args: [id], options: { connection, ...options }, fixed: ["--yes"] });
+
+/** The update with only what changed from `before`, or undefined when nothing did. */
+export function jobUpdateRequest(connection: string, id: string, before: JobValues, values: JobValues, compresses: boolean): OperationRequest | undefined {
+  const options: Options = {};
+  const clear: string[] = [];
+  const now = (field: "schedule" | "storage" | "pool" | "node" | "mode" | "notes" | "comment") => (values[field].trim() === before[field].trim() ? undefined : values[field].trim());
+  const schedule = now("schedule");
+  if (schedule !== undefined) options.schedule = schedule;
+  const storage = now("storage");
+  if (storage !== undefined) options.storage = storage;
+
+  const moved = values.pick !== before.pick;
+  if (values.pick === "vmid" && (moved || ids(values.vmids) !== ids(before.vmids))) options.vmid = ids(values.vmids);
+  if (values.pick === "pool" && (moved || now("pool") !== undefined)) options.pool = values.pool.trim();
+  if (values.pick === "all" && (moved || ids(values.exclude) !== ids(before.exclude))) {
+    // On a job of all the guests, the exceptions alone are enough; without any, it goes back to all of them.
+    if (moved || !values.exclude.length) options.all = true;
+    if (values.exclude.length) options.exclude = ids(values.exclude);
+  }
+  const mode = now("mode");
+  if (mode !== undefined) options.mode = mode;
+  if (compresses && values.compress && values.compress !== before.compress) options.compress = values.compress;
+
+  if (values.retention === "storage" && before.retention !== "storage") clear.push("retention");
+  if (values.retention === "all" && before.retention !== "all") options["keep-all"] = true;
+  if (values.retention === "rules") {
+    for (const rule of KEEP_RULES) {
+      const count = Number(values.keep[rule] || 0);
+      // A rule that is not named keeps its value, so the one that was emptied goes as 0.
+      if (count !== (before.retention === "rules" ? Number(before.keep[rule] || 0) : 0)) options[`keep-${rule}`] = String(count);
+    }
+  }
+  for (const [field, option] of [["node", "node"], ["notes", "notes-template"], ["comment", "comment"]] as const) {
+    const next = now(field);
+    if (next === "") clear.push(option);
+    else if (next !== undefined) options[option] = next;
+  }
+  if (values.enabled !== before.enabled) options[values.enabled ? "enable" : "disable"] = true;
+  if (clear.length) options.clear = clear.join(",");
+  return Object.keys(options).length ? jobUpdate(connection, id, options) : undefined;
+}
+
+/** Turns a job on or off. */
+export const jobSwitchRequest = (connection: string, id: string, on: boolean): OperationRequest => jobUpdate(connection, id, { [on ? "enable" : "disable"]: true });
+
+/** The plan already carries the confirmation: the service refuses a run whose options differ from the plan. */
+export const jobRemoveRequest = (connection: string, id: string): OperationRequest => ({ command: ["proxmox", "backup", "job", "remove"], args: [id], options: { connection, confirm: id } });
+
+export interface BackupEdition {
+  notes: string;
+  protected: boolean;
+}
+
+/**
+ * The change of the notes and of the protection of a backup, with only what is
+ * different, or undefined. The protection goes as text, which the service takes
+ * as well as a boolean, so the command shown to copy has its value.
+ */
+export function backupUpdateRequest(connection: string, volid: string, before: BackupEdition, values: BackupEdition): OperationRequest | undefined {
+  const notes = values.notes.trim();
+  const options: Options = {};
+  if (notes !== before.notes.trim()) options.notes = notes;
+  if (values.protected !== before.protected) options.protected = String(values.protected);
+  if (!Object.keys(options).length) return undefined;
+  if (before.protected && !values.protected) options.confirm = volid;
+  return { command: ["proxmox", "backup", "update"], args: [volid], options: { connection, ...options }, fixed: ["--yes"] };
+}

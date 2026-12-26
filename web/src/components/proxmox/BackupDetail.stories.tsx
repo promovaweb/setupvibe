@@ -10,7 +10,7 @@ const meta: Meta<typeof BackupDetail> = {
   title: "Proxmox/BackupDetail",
   component: BackupDetail,
   decorators: [withMockService({ edition: "server" })],
-  args: { backup: free!, guests: proxmoxConnection().guests, closeHref: "/proxmox", onRestore: () => undefined, onRemove: () => undefined },
+  args: { backup: free!, guests: proxmoxConnection().guests, closeHref: "/proxmox", onEdit: () => undefined, onRestore: () => undefined, onRemove: () => undefined },
 };
 
 export default meta;

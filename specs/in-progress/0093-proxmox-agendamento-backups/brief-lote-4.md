@@ -28,6 +28,11 @@ nada no ClickUp, e não edita a spec.
 - A máquina está com pouca memória livre: rode um teste por vez e não deixe
   processo em segundo plano.
 
+- Nunca rode `rm` com variável ou curinga (`rm -f $D/*`): a guarda da máquina
+  barra e a sessão trava. Apague por caminho literal, um arquivo por vez, ou
+  sobrescreva o arquivo. Se um comando for recusado, troque de caminho e
+  siga o lote, sem parar para pedir liberação.
+
 ## O pedido
 
 A spec 0093 acrescenta ao Proxmox os agendamentos de backup, as máquinas

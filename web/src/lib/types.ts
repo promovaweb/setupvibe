@@ -812,6 +812,64 @@ export interface ProxmoxBackupsData {
   backups: ProxmoxBackup[];
 }
 
+/** Which guests a backup job takes (spec 0093). */
+export type ProxmoxJobSelection = { kind: "all"; exclude: number[] } | { kind: "vmid"; vmids: number[] } | { kind: "pool"; pool: string };
+
+/** How many backups a job keeps; a null rule is not set. */
+export interface ProxmoxRetention {
+  keepAll: boolean;
+  keepLast: number | null;
+  keepHourly: number | null;
+  keepDaily: number | null;
+  keepWeekly: number | null;
+  keepMonthly: number | null;
+  keepYearly: number | null;
+}
+
+/** A job of GET /api/v1/proxmox/:connection/backup-jobs (spec 0093). */
+export interface ProxmoxBackupJob {
+  id: string;
+  /** Calendar event of Proxmox, such as `mon..fri 02:00`. */
+  schedule: string | null;
+  enabled: boolean;
+  storage: string | null;
+  selection: ProxmoxJobSelection;
+  /** The only node it runs on; null is every node. */
+  node: string | null;
+  mode: string;
+  compress: string | null;
+  /** Null when the retention of the storage applies. */
+  retention: ProxmoxRetention | null;
+  notesTemplate: string | null;
+  comment: string | null;
+  /** ISO date; null on a job that is off, or when Proxmox does not say. */
+  nextRun: string | null;
+}
+
+export interface ProxmoxBackupJobsData {
+  connection: string;
+  jobs: ProxmoxBackupJob[];
+}
+
+/** A guest a job covers today; only the id is known of one that no longer exists. */
+export interface ProxmoxJobGuest {
+  vmid: number;
+  name: string | null;
+  type: "vm" | "lxc" | null;
+  node: string | null;
+}
+
+export interface ProxmoxBackupJobData {
+  connection: string;
+  job: ProxmoxBackupJob & { guests: ProxmoxJobGuest[] };
+}
+
+/** Guests that are in no backup job (spec 0093). */
+export interface ProxmoxUncoveredData {
+  connection: string;
+  guests: Array<{ vmid: number; name: string | null; type: "vm" | "lxc" }>;
+}
+
 /** Body of POST /api/v1/proxmox/connections; the local mode sends only the name and the mode. */
 export interface ProxmoxNewConnection {
   name: string;

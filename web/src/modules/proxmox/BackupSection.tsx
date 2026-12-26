@@ -2,7 +2,7 @@
  * The Backups section (spec 0092, T038), of a whole server on /proxmox and of
  * one guest on its page: its own read, so a failure here leaves the rest of
  * the page, the list with the open backup beside it (`?backup=`) and the
- * dialogs to make, restore and delete.
+ * dialogs to make, edit (spec 0093), restore and delete.
  */
 import { useState } from "react";
 import { ArrowRight, CircleCheck, DatabaseBackup } from "lucide-react";
@@ -17,6 +17,7 @@ import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { ProxmoxBackup, ProxmoxBackupsData, ProxmoxGuest } from "../../lib/types.ts";
 import { useUrlState } from "../../lib/url.ts";
+import { BackupEditDialog } from "./BackupEditDialog.tsx";
 import { BackupForm } from "./BackupForm.tsx";
 import { BackupDetail, BackupList } from "./BackupList.tsx";
 import { BackupRemoveDialog } from "./BackupRemoveDialog.tsx";
@@ -42,7 +43,7 @@ interface BackupSectionProps {
   load?: LoadBackups;
 }
 
-type Asked = { action: "create" } | { action: "restore" | "remove"; backup: ProxmoxBackup };
+type Asked = { action: "create" } | { action: "edit" | "restore" | "remove"; backup: ProxmoxBackup };
 
 export function BackupSection({ connection, guest, places, several, turn = 0, order = 4, onChanged, load = api.proxmoxBackups }: BackupSectionProps) {
   const { t } = useI18n();
@@ -125,8 +126,9 @@ export function BackupSection({ connection, guest, places, several, turn = 0, or
           </RegionState>
         </div>
       </Panel>
-      {open ? <BackupDetail backup={open} guests={known} closeHref={url.href({ backup: null })} {...actions} /> : null}
+      {open ? <BackupDetail backup={open} guests={known} closeHref={url.href({ backup: null })} onEdit={(backup) => setAsked({ action: "edit", backup })} {...actions} /> : null}
       {asked?.action === "create" ? <BackupForm connection={connection} guests={ready} fixed={guest !== undefined} places={places} onClose={close} /> : null}
+      {asked?.action === "edit" ? <BackupEditDialog connection={connection} backup={asked.backup} name={backupGuestName(asked.backup, known, t)} onClose={close} /> : null}
       {asked?.action === "restore" ? <BackupRestoreDialog connection={connection} backup={asked.backup} places={places} onClose={close} /> : null}
       {asked?.action === "remove" ? <BackupRemoveDialog connection={connection} backup={asked.backup} name={backupGuestName(asked.backup, known, t)} onClose={close} /> : null}
     </div>

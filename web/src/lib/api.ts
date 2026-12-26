@@ -39,12 +39,15 @@ import type {
   TailscalePanel, TailscalePrefs,
   OperationRequest,
   OperationView,
+  ProxmoxBackupJobData,
+  ProxmoxBackupJobsData,
   ProxmoxBackupsData,
   ProxmoxConnection,
   ProxmoxData,
   ProxmoxGuestData,
   ProxmoxNewConnection,
   ProxmoxSnapshotsData,
+  ProxmoxUncoveredData,
   QemuData,
   TailscaleData,
   UsersData,
@@ -212,6 +215,10 @@ export const api = {
   /** Backups of a connection, newest first, or only the ones of a guest (spec 0092). */
   proxmoxBackups: (connection: string, vmid?: number) =>
     request<ProxmoxBackupsData>("GET", `/proxmox/${encodeURIComponent(connection)}/backups${vmid === undefined ? "" : `?${query({ vmid })}`}`),
+  /** Backup jobs of a server (spec 0093), one of them with the guests it covers, and the guests in none. */
+  proxmoxBackupJobs: (connection: string) => request<ProxmoxBackupJobsData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs`),
+  proxmoxBackupJob: (connection: string, id: string) => request<ProxmoxBackupJobData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs/${encodeURIComponent(id)}`),
+  proxmoxUncovered: (connection: string) => request<ProxmoxUncoveredData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs/uncovered`),
   /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */
   addProxmoxConnection: (body: ProxmoxNewConnection) =>
     request<{ connection: Omit<ProxmoxConnection, "nodes" | "guests" | "storage" | "error"> }>("POST", "/proxmox/connections", { body }),

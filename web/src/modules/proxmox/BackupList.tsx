@@ -7,7 +7,7 @@
  * the id, and the storage is already the first word of the volume.
  */
 import { useMemo, useSyncExternalStore } from "react";
-import { ArchiveRestore, DatabaseBackup, Trash2 } from "lucide-react";
+import { ArchiveRestore, DatabaseBackup, Pencil, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
@@ -24,7 +24,7 @@ import { backupGuestName, backupId, backupType } from "./model.ts";
 const ROOMY = "(min-width: 90rem)";
 
 /** True from 90rem up, where every column fits; true as well where the browser cannot answer. */
-function useRoomy(): boolean {
+export function useRoomy(): boolean {
   return useSyncExternalStore(
     (listener) => {
       const query = typeof matchMedia === "function" ? matchMedia(ROOMY) : undefined;
@@ -158,13 +158,15 @@ function GuestName({ name, vmid }: { name: string; vmid: number | null }) {
 }
 
 interface BackupDetailProps extends BackupActions {
+  /** Opens the notes and the protection (spec 0093). */
+  onEdit(backup: ProxmoxBackup): void;
   backup: ProxmoxBackup;
   guests: KnownGuests;
   closeHref: string;
 }
 
-/** Everything about one backup, beside the list, with its two actions. */
-export function BackupDetail({ backup, guests, closeHref, onRestore, onRemove }: BackupDetailProps) {
+/** Everything about one backup, beside the list, with its three actions. */
+export function BackupDetail({ backup, guests, closeHref, onEdit, onRestore, onRemove }: BackupDetailProps) {
   const { t, language } = useI18n();
   const name = backupGuestName(backup, guests, t);
   const type = backupType(backup);
@@ -179,6 +181,10 @@ export function BackupDetail({ backup, guests, closeHref, onRestore, onRemove }:
           <Button disabled={type === null} aria-describedby={type === null ? "sv-pve-backup-type" : undefined} onClick={() => onRestore(backup)}>
             <ArchiveRestore size={16} aria-hidden="true" />
             {t("pve.bk.restore")}
+          </Button>
+          <Button onClick={() => onEdit(backup)}>
+            <Pencil size={16} aria-hidden="true" />
+            {t("pve.edit")}
           </Button>
           <Button variant="danger" disabled={backup.protected} aria-describedby={backup.protected ? "sv-pve-backup-protected" : undefined} onClick={() => onRemove(backup)}>
             <Trash2 size={16} aria-hidden="true" />

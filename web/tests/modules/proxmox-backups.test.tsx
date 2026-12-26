@@ -326,7 +326,7 @@ test("AC-022: a protected backup keeps Apagar disabled and says why", async () =
   const panel = within(await ui.findByRole("complementary", { name: "Backup de web" }));
   const remove = panel.getByRole("button", { name: "Apagar" });
   expect(disabled(remove)).toBe(true);
-  expect(reasonOf(remove)).toBe("Backup protegido. Tire a proteção no Proxmox antes de apagar.");
+  expect(reasonOf(remove)).toBe("Backup protegido. Tire a proteção em Editar antes de apagar.");
   fireEvent.click(remove);
   expect(ui.queryByRole("alertdialog") === null).toBe(true);
   expect(posts(w)).toEqual([]);

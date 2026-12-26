@@ -367,6 +367,15 @@ async function api(request: Request, url: URL): Promise<Response> {
         const all = sample.proxmoxBackups(empty ? { backups: [] } : {});
         return json({ ...all, backups: all.backups.filter((backup) => vmid === null || String(backup.vmid) === vmid) });
       }
+      // Spec 0093: the backup jobs, one of them with its machines, and the machines in none.
+      const jobs = /^GET \/proxmox\/[^/]+\/backup-jobs(?:\/([^/]+))?$/.exec(route);
+      if (jobs) {
+        const all = sample.proxmoxJobs(empty ? { jobs: [] } : {});
+        if (jobs[1] === undefined) return json(all);
+        if (jobs[1] === "uncovered") return json(sample.proxmoxUncovered());
+        const job = all.jobs.find((entry) => entry.id === decodeURIComponent(jobs[1]!));
+        return job ? json(sample.proxmoxJob(job)) : fail(404, "not_found");
+      }
       return fail(404, "not_found");
     }
   }

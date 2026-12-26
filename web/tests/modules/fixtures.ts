@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupsData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -386,6 +386,39 @@ export function proxmoxBackups(extra: Partial<ProxmoxBackupsData> = {}): Proxmox
     ],
     ...extra,
   };
+}
+
+/** GET /api/v1/proxmox/:connection/backup-jobs (spec 0093): one on, of two guests, and one off, of every guest but one. */
+export function proxmoxJobs(extra: Partial<ProxmoxBackupJobsData> = {}): ProxmoxBackupJobsData {
+  return {
+    connection: "casa",
+    jobs: [
+      {
+        id: "backup-1a2b3c4d-5e6f", schedule: "mon..fri 02:00", enabled: true, storage: "local", selection: { kind: "vmid", vmids: [100, 101] }, node: null, mode: "snapshot", compress: "zstd",
+        retention: { keepAll: false, keepLast: null, keepHourly: null, keepDaily: 7, keepWeekly: 4, keepMonthly: null, keepYearly: null }, notesTemplate: "{{guestname}}", comment: "Produção", nextRun: "2026-12-28T15:00:00.000Z",
+      },
+      {
+        id: "backup-7d8e9f0a-1b2c", schedule: "sat 03:00", enabled: false, storage: "local", selection: { kind: "all", exclude: [102] }, node: null, mode: "stop", compress: "gzip",
+        retention: null, notesTemplate: null, comment: null, nextRun: null,
+      },
+    ],
+    ...extra,
+  };
+}
+
+/** GET /api/v1/proxmox/:connection/backup-jobs/:id of a job, with the guests of the sample it covers. */
+export function proxmoxJob(job: ProxmoxBackupJob = proxmoxJobs().jobs[0]!, guests: ProxmoxGuest[] = proxmoxConnection().guests): ProxmoxBackupJobData {
+  const { selection } = job;
+  const known = guests.map(({ vmid, name, type, node }) => ({ vmid, name, type, node }));
+  const covered = selection.kind === "vmid"
+    ? selection.vmids.map((vmid) => known.find((guest) => guest.vmid === vmid) ?? { vmid, name: null, type: null, node: null })
+    : selection.kind === "all" ? known.filter((guest) => !selection.exclude.includes(guest.vmid)) : known.slice(0, 1);
+  return { connection: "casa", job: { ...job, guests: covered } };
+}
+
+/** GET /api/v1/proxmox/:connection/backup-jobs/uncovered: two guests outside every job. */
+export function proxmoxUncovered(extra: Partial<ProxmoxUncoveredData> = {}): ProxmoxUncoveredData {
+  return { connection: "casa", guests: [{ vmid: 102, name: "laboratorio", type: "vm" }, { vmid: 103, name: "janela", type: "vm" }], ...extra };
 }
 
 /** The server of `proxmoxConnection` with a second online node, so a guest can migrate, and a Proxmox Backup Server. */

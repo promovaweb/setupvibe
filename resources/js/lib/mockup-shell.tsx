@@ -21,7 +21,8 @@ import {
   THEME_KEY,
   themeFromTui,
 } from "../../../web/src/lib/theme.ts";
-import type { ItemInfo, ProxmoxBackupsData, ProxmoxSnapshotsData } from "../../../web/src/lib/types.ts";
+import type { ItemInfo, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
+import { proxmoxJob } from "../../../web/tests/modules/fixtures.ts";
 import type { MockupWorldData } from "../../../mockup/lib/world.ts";
 
 interface Originals {
@@ -47,6 +48,9 @@ let activeWorld: MockupWorldData | null = null;
 let activeSnapshots: ProxmoxSnapshotsData | null = null;
 /** Backups of the server or of the guest on the page (spec 0092), from the page props. */
 let activeBackups: ProxmoxBackupsData | null = null;
+/** Backup jobs of the server and the machines in none (spec 0093), from the page props. */
+let activeJobs: ProxmoxBackupJobsData | null = null;
+let activeUncovered: ProxmoxUncoveredData | null = null;
 
 /** What the plan of a Proxmox command tells the forms: the next free id, the conditions of a node. */
 const PROXMOX_PLANS: Record<string, Record<string, unknown>> = {
@@ -237,6 +241,15 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
     const vmid = query.get("vmid");
     return ok({ ...activeBackups, backups: activeBackups.backups.filter((backup) => vmid === null || String(backup.vmid) === vmid) });
   }
+  const jobs = method === "GET" ? /^\/api\/v1\/proxmox\/[^/]+\/backup-jobs(?:\/([^/]+))?$/.exec(pathname) : null;
+  if (jobs) {
+    if (!activeJobs) return fail(404, "connection_not_found");
+    if (jobs[1] === undefined) return ok(activeJobs);
+    if (jobs[1] === "uncovered") return ok(activeUncovered ?? { connection: activeJobs.connection, guests: [] });
+    const id = decodeURIComponent(jobs[1]);
+    const job = activeJobs.jobs.find((entry) => entry.id === id);
+    return job ? ok(proxmoxJob(job)) : fail(404, "not_found");
+  }
   if (method === "GET" && /^\/api\/v1\/proxmox\/[^/]+\/guests\/[^/]+\/snapshots$/.test(pathname)) {
     return activeSnapshots ? ok(activeSnapshots) : fail(404, "guest_not_found");
   }
@@ -396,7 +409,7 @@ export function MockupScreen({
   chrome?: "shell" | "auth";
   children: ReactNode;
 }) {
-  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null }>();
+  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null }>();
   const world = page.props.world;
 
   if (!world) {
@@ -409,6 +422,8 @@ export function MockupScreen({
   activeWorld = world;
   activeSnapshots = page.props.snapshots ?? null;
   activeBackups = page.props.backups ?? null;
+  activeJobs = page.props.jobs ?? null;
+  activeUncovered = page.props.uncovered ?? null;
   if (typeof window !== "undefined" && overrides.theme) {
     try {
       window.localStorage.setItem(THEME_KEY, themeFromTui(overrides.theme));

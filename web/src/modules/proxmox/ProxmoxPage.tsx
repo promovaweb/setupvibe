@@ -2,13 +2,13 @@
  * Proxmox of the web (spec 0090, T031): the servers that were added, the
  * nodes with their use, the VMs and containers with filters kept in the
  * address (`?conn=`, `?q=`, `?node=`, `?type=`, `?state=`), the storage and, for each server that answers, its
- * backups (spec 0092).
+ * backups (spec 0092) and its backup jobs (spec 0093).
  * With more than one server a selector at the top narrows everything under
  * the servers. Without any, the page is the form that adds the first one.
  *
  * Keys: `/` filters, `n` adds a server and `u` reads again.
  */
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { FilterX, Plus, RefreshCw, SearchX, ServerOff } from "lucide-react";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
@@ -35,6 +35,7 @@ import { ConnectionForm } from "./ConnectionForm.tsx";
 import { GuestActionDialog, type GuestAsk } from "./GuestActionDialog.tsx";
 import { GuestList } from "./GuestList.tsx";
 import { guestRows, guestStateKey, share } from "./model.ts";
+import { JobSection, type LoadJobs } from "./JobSection.tsx";
 import { Meta } from "./Meta.tsx";
 
 const STATES = ["running", "stopped", "paused", "suspended", "unknown"] as const;
@@ -111,9 +112,10 @@ interface ProxmoxPageProps {
   /** The read of the page; the mockup gives its own sample. */
   load?(): Promise<ProxmoxData>;
   loadBackups?: LoadBackups;
+  loadJobs?: LoadJobs;
 }
 
-export function ProxmoxPage({ load = api.proxmox, loadBackups }: ProxmoxPageProps) {
+export function ProxmoxPage({ load = api.proxmox, loadBackups, loadJobs }: ProxmoxPageProps) {
   const { t } = useI18n();
   const url = useUrlState();
   const data = useResource(load, []);
@@ -301,7 +303,12 @@ export function ProxmoxPage({ load = api.proxmox, loadBackups }: ProxmoxPageProp
         ) : null}
 
         {shown.map((connection) =>
-          connection.error ? null : <BackupSection key={connection.name} connection={connection.name} places={connection} several={several} turn={turn} order={6} onChanged={reload} load={loadBackups} />,
+          connection.error ? null : (
+            <Fragment key={connection.name}>
+              <BackupSection connection={connection.name} places={connection} several={several} turn={turn} order={6} onChanged={reload} load={loadBackups} />
+              <JobSection connection={connection.name} places={connection} several={several} turn={turn} order={7} onChanged={reload} load={loadJobs} />
+            </Fragment>
+          ),
         )}
       </RegionState>
 
