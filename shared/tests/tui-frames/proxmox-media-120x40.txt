@@ -14,17 +14,17 @@
  ╭─   g · Máquina│                                                                                  │────────────────╮
  │ [M] Nova máquin│  Mídia · 3               ○ Sem mídia                                             │força          █│
  │ pve1 · 2/4     │                         ▌◉ debian-13.iso  local · atual                          │Aumentar disco █│
- │ ▌ web-01       │                          ○ ubuntu-24.04.iso  isos                                │               █│
+ │ ▌ web-01       │                          ○ ubuntu-24.04.iso  isos                                │nit            █│
  │ ▌ VM 100 · CPU │                         local:iso/debian-13.iso · 668 MB                         │               █│
- │   cache        │                                                                                  │)              █│
- │   Contêiner 101│   Ver o plano    Cancelar                                                        │               █│
+ │   cache        │                                                                                  │               █│
+ │   Contêiner 101│   Ver o plano    Cancelar                                                        │)              █│
  │   proxy        │  Tab campo · ↑↓ opção · Enter mostra o plano · Esc cancela                       │               █│
  │   Contêiner 102│                                                                                  │               █│
  │   modelo       ╰──────────────────────────────────────────────────────────────────────────────────╯               █│
- │   VM 110 · 4.0 GB                      │ │ Mídia          ide2  local:iso/debian-13.iso                           ▀│
- │ pve2 · 1/1                             │ │ Ordem de boot  scsi0, ide2                                              │
- │   fila                       ● ligado  │ │ Redes          net0  vmbr0  BC:24:11:00:00:01                           │
- │   Contêiner 200 · CPU 5% · 2.0 GB      │ │ Tipo           VM 100                                                   │
+ │   VM 110 · 4.0 GB                      │ │                unused0  local-lvm:vm-100-disk-7  sem uso                │
+ │ pve2 · 1/1                             │ │ Mídia          ide2  local:iso/debian-13.iso                            │
+ │   fila                       ● ligado  │ │ Ordem de boot  scsi0, ide2                                              │
+ │   Contêiner 200 · CPU 5% · 2.0 GB      │ │ Redes          net0  vmbr0  BC:24:11:00:00:01                           │
  │                                        │ ╰─────────────────────────────────────────────────────────────────────────╯
  │                                        │ ╭─   p · Snapshots · 0 ──────────────────────────────────────────────────╮
  │                                        │ │ [n] Criar snapshot                                                      │

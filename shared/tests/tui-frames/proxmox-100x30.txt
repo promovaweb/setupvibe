@@ -11,16 +11,16 @@
  │ [M] Nova máquina               █│ │ [s] Desligar  [R] Reiniciar  [z] Suspender                █│
  │ pve1 · 2/4                     █│ │ [x] Parar à força  [p] Snapshots 0  [o] Backups 0         █│
  │ ▌ web-01              ● ligado █│ │ [l] Clonar  [m] Migrar  [i] Alterar  [r] Aumentar disco   █│
- │ ▌ VM 100 · CPU 5% · 2.0 GB     █│ │ [b] Discos  [w] Placas  [t] Mídia  [U] Boot  [d] Remover  █│
- │   banco            ○ desligado █│ │ Estado         ● ligado                                   █│
- │   VM 101 · 4.0 GB              █│ │ CPU            ━━━━━━━━━━━━━━ 5% de 2 núcleo(s)           █│
- │   proxy               ● ligado █│ │ Memória        ━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB            █│
- │   Contêiner 102 · CPU 5%       █│ │ Discos         scsi0  local-lvm:vm-disk-0  32 GB          █│
- │   modelo              ◇ modelo █│ │ Ordem de boot  padrão do Proxmox                          █│
- │   VM 110 · 4.0 GB              █│ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01    █│
- │ pve2 · 1/2                     █│ │ Tipo           VM 100                                     █│
- │   cache               ● ligado █│ │ Nó             pve1                                       █│
- │   Contêiner 200 · CPU 5%       ▀│ │ Sistema        Linux                                      █│
- │   homologa           ◐ pausado  │ │ Ligado há      1 h 0 min                                  █│
- │   VM 201 · 4.0 GB               │ │ Liga com o nó  sim                                         │
+ │ ▌ VM 100 · CPU 5% · 2.0 GB     █│ │ [b] Discos  [w] Placas  [t] Mídia  [U] Boot               █│
+ │   banco            ○ desligado █│ │ [,] Cloud-init  [d] Remover                               █│
+ │   VM 101 · 4.0 GB              █│ │ Estado         ● ligado                                   █│
+ │   proxy               ● ligado █│ │ CPU            ━━━━━━━━━━━━━━ 5% de 2 núcleo(s)           █│
+ │   Contêiner 102 · CPU 5%       █│ │ Memória        ━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB            █│
+ │   modelo              ◇ modelo █│ │ Discos         scsi0  local-lvm:vm-disk-0  32 GB          █│
+ │   VM 110 · 4.0 GB              █│ │ Ordem de boot  padrão do Proxmox                          █│
+ │ pve2 · 1/2                     █│ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01    █│
+ │   cache               ● ligado █│ │ Tipo           VM 100                                     █│
+ │   Contêiner 200 · CPU 5%       ▀│ │ Nó             pve1                                       █│
+ │   homologa           ◐ pausado  │ │ Sistema        Linux                                       │
+ │   VM 201 · 4.0 GB               │ │ Ligado há      1 h 0 min                                   │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

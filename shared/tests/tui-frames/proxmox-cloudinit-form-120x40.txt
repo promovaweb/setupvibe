@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 0/3  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ pve.casa:8006                  │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ ssd pve1       ╭─ Cloud-init de web-01 (100) ─────────────────────────────────────────────────────╮                │
+ ╰────────────────│                                                                                  │────────────────╯
+ ╭─   , · Cloud-i│  Usuário                deploy                                                   │────────────────╮
+ │ ▌ Editar       │  Chaves SSH · 2/2        ■ ssh-ed25519 ana@notebook                              │                │
+ │ ▌ Usuário, chav│                          ■ ssh-ed25519 ci@build                                  │                │
+ │   Regenerar ima│  Chave nova                                                                      │                │
+ │   Refaz a image│  IPv4 · net0            ○ Nenhum   ○ DHCP   ◉ Fixo                               │                │
+ │   Ver configura│  Endereço IPv4 · net0   192.168.1.10/24                                          │                │
+ │   O texto que o│  Gateway IPv4 · net0    192.168.1.1                                              │                │
+ │   Remover unida│  IPv6 · net0            ○ Nenhum   ◉ Automático   ○ DHCP   ○ Fixo                │1 · IPv6        │
+ │   O volume é ap│  IPv4 · net1            ◉ Nenhum   ○ DHCP   ○ Fixo                               │                │
+ │   guardados.   │  IPv6 · net1            ◉ Nenhum   ○ Automático   ○ DHCP   ○ Fixo                │                │
+ │                │  DNS                    1.1.1.1                                                  │                │
+ │                │  Domínio                                                                         │                │
+ │                │  Atualizar pacotes      ○ Não   ◉ Sim                                            │                │
+ │                │  Tirar a senha          ◉ Não   ○ Sim                                            │                │
+ │                │  Recebe as chaves. Vazio usa o padrão da imagem.                                 │                │
+ │                │                                                                                  │                │
+ │                │                                                                                  │                │
+ │                │   Ver o plano    Cancelar                                                        │                │
+ │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
+ │                │                                                                                  │                │
+ │                ╰──────────────────────────────────────────────────────────────────────────────────╯                │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

@@ -13,18 +13,18 @@
  ╭─   g · Máquina│                         A rede do nó em que a máquina entra · rede da casa ·     │────────────────╮
  │ [M] Nova máquin│                         192.168.1.10/24                                          │força          █│
  │ pve1 · 2/3     │  VLAN                   20                                                       │Aumentar disco █│
- │ ▌ web-01       │                         Vazio é sem VLAN.                                        │               █│
+ │ ▌ web-01       │                         Vazio é sem VLAN.                                        │nit            █│
  │ ▌ VM 100 · CPU │  Firewall               ○ Não   ◉ Sim                                            │               █│
- │   proxy        │                         Aplica a esta placa as regras do firewall do Proxmox.    │)              █│
- │   Contêiner 102│  Modelo                 ◉ VirtIO   ○ E1000   ○ RTL8139   ○ VMXNET3               │               █│
+ │   proxy        │                         Aplica a esta placa as regras do firewall do Proxmox.    │               █│
+ │   Contêiner 102│  Modelo                 ◉ VirtIO   ○ E1000   ○ RTL8139   ○ VMXNET3               │)              █│
  │   modelo       │                         VirtIO é o mais rápido. Use outro se o sistema não       │               █│
  │   VM 110 · 4.0 │                         reconhecer a placa.                                      │               █│
  │ pve2 · 0/0     │                                                                                  │               █│
  │                │   Ver o plano    Cancelar                                                        │               █│
- │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │               ▀│
+ │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
  │                │                                                                                  │                │
  │                ╰──────────────────────────────────────────────────────────────────────────────────╯                │
- │                                        │ │ Tipo           VM 100                                                   │
+ │                                        │ │                net1  vmbr1  BC:24:11:00:00:02                           │
  │                                        │ ╰─────────────────────────────────────────────────────────────────────────╯
  │                                        │ ╭─   p · Snapshots · 0 ──────────────────────────────────────────────────╮
  │                                        │ │ [n] Criar snapshot                                                      │

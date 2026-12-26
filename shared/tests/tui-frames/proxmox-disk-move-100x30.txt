@@ -12,15 +12,15 @@
  │ [M] N│  Apagar o volume        ◉ Não   ○ Sim                                            │     █│
  │ pve1 │  Formato                ◉ Manter   ○ raw   ○ qcow2   ○ vmdk                      │     █│
  │ ▌ web│  local-lvm:vm-100-disk-0                                                         │co   █│
- │ ▌ VM │                                                                                  │ver  █│
+ │ ▌ VM │                                                                                  │     █│
  │   cac│                                                                                  │     █│
  │   Con│   Ver o plano    Cancelar                                                        │     █│
  │   pro│  Tab campo · ↑↓ opção · Enter mostra o plano · Esc cancela                       │     █│
  │   Con│                                                                                  │     █│
  │   mod╰──────────────────────────────────────────────────────────────────────────────────╯     █│
- │   VM 110 · 4.0 GB               │ │                unused0  local-lvm:vm-100-disk-7  sem uso  █│
- │ pve2 · 1/1                      │ │ Mídia          ide2  local:iso/debian-13.iso              ▀│
- │   fila                ● ligado  │ │ Ordem de boot  scsi0, ide2                                 │
- │   Contêiner 200 · CPU 5%        │ │ Redes          net0  vmbr0  BC:24:11:00:00:01              │
- │                                 │ │ Tipo           VM 100                                      │
+ │   VM 110 · 4.0 GB               │ │                scsi1  local-lvm:vm-100-disk-1  100 GB     █│
+ │ pve2 · 1/1                      │ │                unused0  local-lvm:vm-100-disk-7  sem uso   │
+ │   fila                ● ligado  │ │ Mídia          ide2  local:iso/debian-13.iso               │
+ │   Contêiner 200 · CPU 5%        │ │ Ordem de boot  scsi0, ide2                                 │
+ │                                 │ │ Redes          net0  vmbr0  BC:24:11:00:00:01              │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

@@ -13,18 +13,18 @@
  ╭─   g · Máquina│                         Onde o disco fica guardado.                              │────────────────╮
  │ [M] Nova máquin│  Tamanho (GiB)                                                                   │força          █│
  │ pve1 · 2/3     │                         Dá para aumentar depois, mas não diminuir.               │Aumentar disco █│
- │ ▌ web-01       │  Barramento             ◉ SCSI   ○ VirtIO   ○ SATA                               │               █│
+ │ ▌ web-01       │  Barramento             ◉ SCSI   ○ VirtIO   ○ SATA                               │nit            █│
  │ ▌ VM 100 · CPU │                         SCSI serve para quase toda VM.                           │               █│
- │   proxy        │  SSD                    ◉ Não   ○ Sim                                            │)              █│
- │   Contêiner 102│                         Diz ao sistema da VM que o disco é um SSD.               │               █│
+ │   proxy        │  SSD                    ◉ Não   ○ Sim                                            │               █│
+ │   Contêiner 102│                         Diz ao sistema da VM que o disco é um SSD.               │)              █│
  │   modelo       │  Descarte               ◉ Não   ○ Sim                                            │               █│
  │   VM 110 · 4.0 │                         Devolve ao armazenamento o espaço que a VM libera.       │               █│
  │ pve2 · 0/0     │                                                                                  │               █│
  │                │   Ver o plano    Cancelar                                                        │               █│
- │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │               ▀│
+ │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
  │                │                                                                                  │                │
  │                ╰──────────────────────────────────────────────────────────────────────────────────╯                │
- │                                        │ │ Tipo           VM 100                                                   │
+ │                                        │ │                net1  vmbr1  BC:24:11:00:00:02                           │
  │                                        │ ╰─────────────────────────────────────────────────────────────────────────╯
  │                                        │ ╭─   p · Snapshots · 0 ──────────────────────────────────────────────────╮
  │                                        │ │ [n] Criar snapshot                                                      │

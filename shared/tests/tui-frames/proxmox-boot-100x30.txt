@@ -12,15 +12,15 @@
  │ [M] N│                             □ net0 · Rede · vmbr0                                │     █│
  │ pve1 │                         A VM tenta os marcados, de cima para baixo. As setas     │     █│
  │ ▌ web│                         escolhem.                                                │co   █│
- │ ▌ VM │                                                                                  │ver  █│
+ │ ▌ VM │                                                                                  │     █│
  │   cac│   Ver o plano    Cancelar                                                        │     █│
  │   Con│  Espaço põe ou tira · + sobe · - desce · Enter plano · Esc cancela               │     █│
  │   pro│                                                                                  │     █│
  │   Con╰──────────────────────────────────────────────────────────────────────────────────╯     █│
- │   modelo              ◇ modelo  │ │                scsi1  local-lvm:vm-100-disk-1  100 GB     █│
- │   VM 110 · 4.0 GB               │ │                unused0  local-lvm:vm-100-disk-7  sem uso  █│
- │ pve2 · 1/1                      │ │ Mídia          ide2  local:iso/debian-13.iso              ▀│
- │   fila                ● ligado  │ │ Ordem de boot  scsi0, ide2                                 │
- │   Contêiner 200 · CPU 5%        │ │ Redes          net0  vmbr0  BC:24:11:00:00:01              │
- │                                 │ │ Tipo           VM 100                                      │
+ │   modelo              ◇ modelo  │ │ Discos         scsi0  local-lvm:vm-100-disk-0  32 GB      █│
+ │   VM 110 · 4.0 GB               │ │                scsi1  local-lvm:vm-100-disk-1  100 GB     █│
+ │ pve2 · 1/1                      │ │                unused0  local-lvm:vm-100-disk-7  sem uso   │
+ │   fila                ● ligado  │ │ Mídia          ide2  local:iso/debian-13.iso               │
+ │   Contêiner 200 · CPU 5%        │ │ Ordem de boot  scsi0, ide2                                 │
+ │                                 │ │ Redes          net0  vmbr0  BC:24:11:00:00:01              │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

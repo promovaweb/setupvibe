@@ -13,16 +13,16 @@
  ╭─   g · Máquina│  Memória (MiB)          512                                                      │────────────────╮
  │ [M] Nova máquin│  Swap (MiB)             512                                                      │força          █│
  │ pve1 · 2/3     │  Armazenamento          ◉ local-lvm                                              │Aumentar disco █│
- │ ▌ web-01       │  Disco (GiB)                                                                     │               █│
+ │ ▌ web-01       │  Disco (GiB)                                                                     │nit            █│
  │ ▌ VM 100 · CPU │  Bridge                 ◉ vmbr0   ○ br9                                          │               █│
- │   proxy        │  Endereço               ◉ DHCP   ○ Fixo                                          │)              █│
- │   Contêiner 102│  Chave pública                                                                   │               █│
+ │   proxy        │  Endereço               ◉ DHCP   ○ Fixo                                          │               █│
+ │   Contêiner 102│  Chave pública                                                                   │)              █│
  │   modelo       │  Privilegiado           ◉ Não   ○ Sim                                            │               █│
  │   VM 110 · 4.0 │  Aninhamento            ◉ Não   ○ Sim                                            │               █│
  │ pve2 · 0/0     │  Início automático      ◉ Não   ○ Sim                                            │               █│
  │ pve3 · ✗ offlin│  Ligar depois de criar  ◉ Não   ○ Sim                                            │               █│
- │                │  Onde a máquina nova vai rodar.                                                  │               █│
- │                │                                                                                  │               ▀│
+ │                │  Onde a máquina nova vai rodar.                                                  │               ▀│
+ │                │                                                                                  │                │
  │                │                                                                                  │                │
  │                │   Ver o plano    Cancelar                                                        │                │
  │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │────────────────╯

@@ -14,17 +14,17 @@
  ╭─   g · Máquina│  Armazenamento · 2       ◉ nvme                                                  │────────────────╮
  │ [M] Nova máquin│                          ○ ssd                                                   │força          █│
  │ pve1 · 2/4     │                         Para onde o disco vai. Ele continua no nó pve1.          │Aumentar disco █│
- │ ▌ web-01       │  Apagar o volume        ◉ Não   ○ Sim                                            │               █│
+ │ ▌ web-01       │  Apagar o volume        ◉ Não   ○ Sim                                            │nit            █│
  │ ▌ VM 100 · CPU │                         O volume antigo fica guardado como disco sem uso e       │               █│
- │   cache        │                         continua ocupando espaço em local-lvm.                   │)              █│
- │   Contêiner 101│  Formato                ◉ Manter   ○ raw   ○ qcow2   ○ vmdk                      │               █│
+ │   cache        │                         continua ocupando espaço em local-lvm.                   │               █│
+ │   Contêiner 101│  Formato                ◉ Manter   ○ raw   ○ qcow2   ○ vmdk                      │)              █│
  │   proxy        │                         Manter deixa o Proxmox escolher pelo destino.            │               █│
  │   Contêiner 102│                                                                                  │               █│
  │   modelo       │   Ver o plano    Cancelar                                                        │               █│
- │   VM 110 · 4.0 │  Tab campo · ↑↓ opção · Enter mostra o plano · Esc cancela                       │               ▀│
+ │   VM 110 · 4.0 │  Tab campo · ↑↓ opção · Enter mostra o plano · Esc cancela                       │                │
  │ pve2 · 1/1     │                                                                                  │                │
  │   fila         ╰──────────────────────────────────────────────────────────────────────────────────╯                │
- │   Contêiner 200 · CPU 5% · 2.0 GB      │ │ Tipo           VM 100                                                   │
+ │   Contêiner 200 · CPU 5% · 2.0 GB      │ │ Redes          net0  vmbr0  BC:24:11:00:00:01                           │
  │                                        │ ╰─────────────────────────────────────────────────────────────────────────╯
  │                                        │ ╭─   p · Snapshots · 0 ──────────────────────────────────────────────────╮
  │                                        │ │ [n] Criar snapshot                                                      │

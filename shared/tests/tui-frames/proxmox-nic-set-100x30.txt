@@ -12,15 +12,15 @@
  │ [M] N│  Firewall               ○ Não   ◉ Sim                                            │     █│
  │ pve1 │                         Aplica a esta placa as regras do firewall do Proxmox.    │     █│
  │ ▌ web│  Modelo                 ◉ VirtIO   ○ E1000   ○ RTL8139   ○ VMXNET3               │co   █│
- │ ▌ VM │                         VirtIO é o mais rápido. Use outro se o sistema não       │ver  █│
+ │ ▌ VM │                         VirtIO é o mais rápido. Use outro se o sistema não       │     █│
  │   pro│                         reconhecer a placa.                                      │     █│
  │   Con│                                                                                  │     █│
  │   mod│   Ver o plano    Cancelar                                                        │     █│
  │   VM │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │     █│
  │ pve2 │                                                                                  │     █│
- │      ╰──────────────────────────────────────────────────────────────────────────────────╯uso  █│
+ │      ╰──────────────────────────────────────────────────────────────────────────────────╯     ▀│
+ │                                 │ │                unused0  local-lvm:vm-100-disk-7  sem uso   │
  │                                 │ │ Mídia          ide2  local:iso/debian-13.iso               │
  │                                 │ │ Ordem de boot  scsi0, ide2                                 │
  │                                 │ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01     │
- │                                 │ │                net1  vmbr1  BC:24:11:00:00:02              │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

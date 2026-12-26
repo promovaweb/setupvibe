@@ -1,8 +1,8 @@
 /**
  * Form dialog of the Proxmox screen (specs 0091, FR-010, 0092, FR-009, 0093,
- * FR-010, 0094, FR-010, and 0095, FR-010): the fields of a snapshot, a clone, a
+ * FR-010, 0094, FR-010, 0095, FR-010, and 0097, FR-008): the fields of a snapshot, a clone, a
  * backup, a restore, a migration, a backup job, a new guest, its resources, its
- * disks, its network cards and an image, in the look of the add server dialog,
+ * disks, its network cards, its cloud-init and an image, in the look of the add server dialog,
  * with the label on the left, the value on the right and a help line under it.
  *
  * A field with `options` is a choice: the options sit side by side when they
@@ -21,6 +21,7 @@
  * terminal has room for shows only the help of the current field, in a fixed
  * place under the fields. When not even so they fit, the fields scroll: the one
  * with the focus is always on the screen, and PgUp and PgDn go several at once.
+ * A form with a list of its own and many other fields asks for that with `long`.
  */
 import { BoxRenderable, InputRenderable, InputRenderableEvents, ScrollBoxRenderable, TextRenderable, type CliRenderer, type KeyEvent } from "@opentui/core";
 import type { Theme } from "../core/tui/theme.ts";
@@ -59,6 +60,8 @@ export interface FormLook {
   action?: (values: FormValues) => { label: string; keys: string } | undefined;
   /** Why there is nothing to fill now, under the fields that are left. */
   empty?: (values: FormValues) => { title: string; body: string; failed: boolean } | undefined;
+  /** The fields scroll even with a `multi` among them: how many there are depends on the machine. */
+  long?: boolean;
 }
 
 const LABEL_WIDTH = 23;
@@ -72,7 +75,7 @@ const COUNTER_LABEL = 8;
 
 export function proxmoxForm(
   renderer: CliRenderer, theme: Theme,
-  { title, fields, initial = {}, action, empty }: FormLook,
+  { title, fields, initial = {}, action, empty, long = false }: FormLook,
   submit: (values: FormValues) => FormProblem | "stay" | undefined, closed: () => void,
 ) {
   /** Fields on the screen, then the buttons. */
@@ -94,8 +97,8 @@ export function proxmoxForm(
   const compact = renderer.height < 2 * fields.length + 14 + (windowed ? 10 : 0) + 8 * Math.max(0, lists - 1);
 
   /** Lines for the fields when they do not all fit; a list already gives its own lines away. */
-  const room = Math.max(3, renderer.height - COMPACT_LINES);
-  const scrolls = compact && !windowed && fields.length >= room;
+  const room = Math.max(3, renderer.height - COMPACT_LINES - (long && renderer.height >= 28 ? 2 : 0));
+  const scrolls = compact && (long || (!windowed && fields.length >= room));
   /** Items of a list on the screen at once: what the other fields of the longest form leave. */
   const listRows = compact ? Math.max(3, Math.min(8, lists ? Math.floor((room - fields.length) / lists) : renderer.height - 21)) : 8;
   /** Columns of a text under the fields: the dialog without borders and padding. */
@@ -265,8 +268,10 @@ export function proxmoxForm(
       row.onMouseDown = (event) => { event.stopPropagation(); if (field.list) return choose(field.id, item.value); if (field.order) return toggleOrder(field, item.value); cursors[field.id] = from + i; mark(field, (value, was) => (value === item.value ? !was : was)); };
       text(row, lit ? "▌" : " ", theme.accent);
       if (field.order) text(row, on ? `${String(from + i + 1).padStart(2)} ` : "   ", theme.textDim);
-      const most = widest - (item.note && !field.multi ? item.note.length + 2 : 0) - (field.list && items.length > rows ? 3 : 0);
-      row.add(new TextRenderable(renderer, { content: `${field.list ? (on ? "◉" : "○") : on ? "■" : "□"} ${!field.multi && item.label.length > most ? `${item.label.slice(0, most - 1)}…` : item.label.padEnd(longest)}`, fg: on ? theme.accent : theme.text, selectable: false, wrapMode: "none", flexShrink: 1, minWidth: 0 }));
+      const most = widest - (item.note && !field.multi ? item.note.length + 2 : 0) - (!field.order && items.length > rows ? 3 : 0);
+      // A note of a `multi` gives its room away; without one the name is cut with a sign.
+      const cut = (!field.multi || (long && !item.note)) && item.label.length > most;
+      row.add(new TextRenderable(renderer, { content: `${field.list ? (on ? "◉" : "○") : on ? "■" : "□"} ${cut ? `${item.label.slice(0, most - 1)}…` : item.label.padEnd(longest)}`, fg: on ? theme.accent : theme.text, selectable: false, wrapMode: "none", flexShrink: 1, minWidth: 0 }));
       if (item.note) text(row, `  ${item.note}`, theme.textDim);
       if (field.order && on) for (const [symbol, step] of [["▲", -1], ["▼", 1]] as const) text(row, ` ${symbol}`, lit ? theme.accent : theme.textDim, {}, () => shift(field, item.value, step));
       const more = i === 0 && from > 0 ? "  ↑" : i === rows - 1 && from + rows < items.length ? "  ↓" : "";
@@ -289,6 +294,9 @@ export function proxmoxForm(
       box.add(row);
     }
   }
+
+  /** Lines the fields take in a form that scrolls: one each, and one for each item on the screen of a list. */
+  const linesOf = (ids: string[]) => ids.reduce((sum, id) => sum + Math.max(1, Math.min(listRows, fields.find((field) => field.id === id)?.multi?.(values()).length ?? 1)), 0);
 
   function paint() {
     // The field with the focus may have left the screen: a read that ended may take it away.
@@ -340,12 +348,13 @@ export function proxmoxForm(
     }
     if (sharedHelp && !(current in boxes)) sharedHelp.content = "";
     if (scroller) {
-      // Every field takes one line here.
       const shown = order().slice(0, -2);
       const at = shown.indexOf(current);
-      const height = scroller.height = Math.min(tall ? room - 1 : room, shown.length);
-      if (at >= 0 && at < scroller.scrollTop) scroller.scrollTo(at);
-      else if (at >= scroller.scrollTop + height) scroller.scrollTo(at - height + 1);
+      const from = linesOf(shown.slice(0, at));
+      const to = from + linesOf(shown.slice(at, at + 1));
+      const height = scroller.height = Math.min(tall ? room - 1 : room, linesOf(shown));
+      if (at >= 0 && from < scroller.scrollTop) scroller.scrollTo(from);
+      else if (to > scroller.scrollTop + height) scroller.scrollTo(to - height);
     }
     ok.bg = current === "ok" ? theme.accent : theme.keyBackground;
     ok.fg = current === "ok" ? theme.background : theme.keyText;
@@ -383,7 +392,8 @@ export function proxmoxForm(
     const leave = key.name === "escape" || (key.ctrl && key.name === "c");
     const field = fields.find((f) => f.id === current);
     const ready = field?.examples && (key.name === "up" || key.name === "down");
-    const page = scrolls && (key.name === "pageup" || key.name === "pagedown");
+    // In a list the page keys walk the list.
+    const page = scrolls && !field?.multi && (key.name === "pageup" || key.name === "pagedown");
     if (current in inputs && !enter && !leave && !ready && !page && key.name !== "tab") return;
     key.preventDefault();
     key.stopPropagation();

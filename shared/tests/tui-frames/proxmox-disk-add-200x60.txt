@@ -15,7 +15,7 @@
  ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
  ╭─   g · Máquinas · 3/3 ──────────────────────────────────╮ ╭─   Detalhes · web-01 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
  │ [M] Nova máquina                                         │ │ [s] Desligar  [R] Reiniciar  [z] Suspender  [x] Parar à força  [l] Clonar  [m] Migrar  [i] Alterar  [r] Aumentar disco  [b] Discos    │
- │ pve1 · 2/3                                               │ │ [w] Placas  [t] Mídia  [U] Boot  [d] Remover                                                                                          │
+ │ pve1 · 2/3                                               │ │ [w] Placas  [t] Mídia  [U] Boot  [,] Cloud-init  [d] Remover                                                                          │
  │ ▌ web-01                                       ● ligado  │ │ Estado         ● ligado                                                                                                               │
  │ ▌ VM 100 · CPU 5% · 2.0 GB                             ╭─ Adicionar disco em web-01 (100) ────────────────────────────────────────────────╮                                                        │
  │   proxy                                        ● ligado│                                                                                  │                                                        │

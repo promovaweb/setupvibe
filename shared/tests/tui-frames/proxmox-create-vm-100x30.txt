@@ -12,15 +12,15 @@
  │ [M] N│  Bridge                 ◉ vmbr0   ○ br9                                          │     █│
  │ pve1 │  Sistema                ‹ Linux atual ›  1/8                                     │     █│
  │ ▌ web│  Firmware               ◉ BIOS   ○ UEFI                                          │co   █│
- │ ▌ VM │  Agente do QEMU         ◉ Não   ○ Sim                                            │ver  █│
+ │ ▌ VM │  Agente do QEMU         ◉ Não   ○ Sim                                            │     █│
  │   pro│  Início automático      ◉ Não   ○ Sim                                            │     █│
  │   Con│  Ligar depois de criar  ◉ Não   ○ Sim                                            │     █│
  │   mod│  Onde a máquina nova vai rodar.                                                  │     █│
  │   VM │                                                                                  │     █│
  │ pve2 │                                                                                  │     █│
  │ pve3 │   Ver o plano    Cancelar                                                        │     █│
- │      │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │     ▀│
+ │      │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │      │
  │      │                                                                                  │      │
  │      ╰──────────────────────────────────────────────────────────────────────────────────╯      │
- │                                 │ │ Nó             pve1                                        │
+ │                                 │ │ Tipo           VM 100                                      │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

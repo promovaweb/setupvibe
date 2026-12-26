@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 0/3  Contêineres ━━━━━━━━ 1/1 █│ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%  █│ │ ▌ pve.casa:8006            │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━  50% █│ │                            │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━  50%  │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   , · Cloud-init · web-01 (100) ─────────────────────────────────────────╮
+ │ ▌ Editar                                                                  █│
+ │   Regenerar imagem                                                        █│
+ │   Ver configuração                                                        █│
+ │   Remover unidade                                                         █│
+ │ ! Ainda não estão na imagem: Usuário.                                     █│
+ │ Unidade        ide2  local-lvm:vm-100-cloudinit                           █│
+ │ Usuário        deploy                                                     █│
+ │ Senha          definida                                                   ▀│
+ │ Chaves SSH     ssh-ed25519 ana@notebook                                    │
+ │                ssh-ed25519 ci@build                                        │
+ │ Rede net0      192.168.1.10/24 · gateway 192.168.1.1 · IPv6 automático     │
+ ╰────────────────────────────────────────────────────────────────────────────╯

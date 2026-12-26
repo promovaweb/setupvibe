@@ -157,3 +157,28 @@ hc send t5zj 'Lote 5 da 0097 (Proxmox manuais do cloud-init): <resumo em uma lin
 ```
 
 
+
+## Avisos dos lotes anteriores
+
+- Na TUI a tecla do cloud-init é `,` na máquina selecionada (ou o botão
+  `[,] Cloud-init` do detalhe); as ações ficam em lista dentro da tela:
+  Editar, Adicionar unidade, Regenerar imagem, Ver configuração e Remover
+  unidade.
+- `proxmox guest cloudinit <vmid>` é leitura e grupo ao mesmo tempo: os
+  outros quatro são `set`, `drive`, `regenerate` e `dump`.
+- A leitura traz `sshKeys` com `type`, `comment`, `fingerprint` e `key` (o
+  texto público). `--ssh-key` vazio é recusado e indica `--no-ssh-keys`.
+- `--drive` com `--remove` é recusado. O Proxmox apaga sozinho o volume da
+  unidade removida.
+- Na API, `ssh-key`, `ip` e `ip6` aceitam lista ou texto com um valor por
+  linha; `upgrade` aceita `on`, `off` ou booleano; `password` e
+  `cipassword` dão 400 `invalid_argument`. A rota `cloudinit-dump` devolve
+  `connection`, `vmid`, `type` e `text`.
+- No MCP, `proxmox_guest_cloudinit_action` tem `ssh_keys`, `ip` e `ip6`
+  como listas, e o esquema recusa campo desconhecido.
+- Na web, quando a VM só tem chaves que não dão para ler, a lista abre
+  vazia e a web não consegue tirá-las: o caminho é `--no-ssh-keys` na CLI.
+- Privilégios, pela leitura dos fontes no lote 1: tabela no
+  `relatorio-lote-1.md`. O `dump` do tipo `meta` pede também
+  `VM.Config.Cloudinit` quando há senha gravada.
+- A máquina está com pouca memória: rode um comando por vez.
