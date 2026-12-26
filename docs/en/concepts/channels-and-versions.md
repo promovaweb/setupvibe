@@ -11,13 +11,13 @@ SetupVibe 2 publishes releases from the `v2` branch and keeps `version.json` at 
 
 Each channel in `version.json` declares three fields:
 
-- `version`: latest version published in that channel (for example `2.0.0-dev.105`).
+- `version`: latest version published in that channel (for example `2.0.0-dev.106`).
 - `minimum`: minimum supported version before the binary warns that an upgrade is needed.
 - `changelog`: link to `CHANGELOG.md` on the `v2` branch.
 
 ## Picking a version on install and `upgrade`
 
-During installation, pick a channel with `SETUPVIBE_CHANNEL` or pin an exact tag with `SETUPVIBE_VERSION` (without the leading `v`, for example `2.0.0-dev.105`). When `SETUPVIBE_VERSION` is set, it overrides the channel.
+During installation, pick a channel with `SETUPVIBE_CHANNEL` or pin an exact tag with `SETUPVIBE_VERSION` (without the leading `v`, for example `2.0.0-dev.106`). When `SETUPVIBE_VERSION` is set, it overrides the channel.
 
 Once installed, use `upgrade` to check or switch versions:
 
@@ -25,7 +25,7 @@ Once installed, use `upgrade` to check or switch versions:
 setupvibe linux upgrade --check
 setupvibe linux upgrade --dry-run
 setupvibe linux upgrade --channel beta --dry-run
-setupvibe linux upgrade --version 2.0.0-dev.105 --dry-run
+setupvibe linux upgrade --version 2.0.0-dev.106 --dry-run
 ```
 
 Before replacing the executable, `upgrade` downloads `SHA256SUMS` from the release, verifies the SHA-256 digest and, when `cosign` is installed, verifies the keyless Sigstore bundle (`SHA256SUMS.sigstore.json`) issued by `.github/workflows/v2.yml`.

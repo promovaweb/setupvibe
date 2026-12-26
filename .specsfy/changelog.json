@@ -12,6 +12,63 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.106",
+      "status": "released",
+      "date": "2026-12-26",
+      "target": null,
+      "summary": "Proxmox: backups, restauração e migração de VMs e contêineres na CLI, API, MCP, web e TUI.",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0000-911",
+          "type": "added",
+          "text": "Proxmox: backups de VMs e contêineres com `proxmox backup list|create|remove|restore`, na CLI, na API, no MCP, na web e na TUI (spec 0092). A restauração vai para um ID novo por padrão, com endereços MAC novos.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T05:18:34Z"
+        },
+        {
+          "id": "i-0000-912",
+          "type": "added",
+          "text": "Proxmox: migração entre nós do cluster com `proxmox guest migrate`, online para VM ligada e com reinício para contêiner ligado.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T05:18:34Z"
+        },
+        {
+          "id": "i-0000-913",
+          "type": "added",
+          "text": "API: rota `GET /api/v1/proxmox/:connection/backups` e quatro operações novas; MCP com quatro tools novas do Proxmox.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T05:18:35Z"
+        },
+        {
+          "id": "i-0000-914",
+          "type": "changed",
+          "text": "Apagar backup e restaurar por cima de uma máquina pedem a confirmação digitada (volume ou ID); criar um backup não apaga backups antigos pela retenção do armazenamento.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T05:18:35Z"
+        },
+        {
+          "id": "i-0000-915",
+          "type": "changed",
+          "text": "Dicas de permissão do Proxmox na TUI e na web citam os papéis que snapshots, clone, backups e migração pedem, e o estado vazio dos backups avisa quando o token pode estar escondendo backups.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T05:18:35Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-26T05:18:35Z"
+    },
+    {
       "version": "2.0.0-dev.105",
       "status": "released",
       "date": "2026-12-25",

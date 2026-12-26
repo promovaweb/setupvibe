@@ -4,6 +4,21 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.106] - 2026-12-26
+
+Proxmox: backups, restauração e migração de VMs e contêineres na CLI, API, MCP, web e TUI.
+
+### Adicionado
+
+- Proxmox: backups de VMs e contêineres com `proxmox backup list|create|remove|restore`, na CLI, na API, no MCP, na web e na TUI (spec 0092). A restauração vai para um ID novo por padrão, com endereços MAC novos.
+- Proxmox: migração entre nós do cluster com `proxmox guest migrate`, online para VM ligada e com reinício para contêiner ligado.
+- API: rota `GET /api/v1/proxmox/:connection/backups` e quatro operações novas; MCP com quatro tools novas do Proxmox.
+
+### Alterado
+
+- Apagar backup e restaurar por cima de uma máquina pedem a confirmação digitada (volume ou ID); criar um backup não apaga backups antigos pela retenção do armazenamento.
+- Dicas de permissão do Proxmox na TUI e na web citam os papéis que snapshots, clone, backups e migração pedem, e o estado vazio dos backups avisa quando o token pode estar escondendo backups.
+
 ## [2.0.0-dev.105] - 2026-12-25
 
 Proxmox: snapshots, clone e remoção de VMs e contêineres na CLI, API, MCP, web e TUI.
