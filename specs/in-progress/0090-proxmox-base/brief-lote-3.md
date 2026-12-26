@@ -31,6 +31,18 @@ Os lotes 1 e 2 entregaram o núcleo, os commands, as rotas
 energia em `POST /api/v1/operations`. Leia os relatórios dos lotes 1 e 2 na
 pasta da spec para ver os formatos exatos.
 
+## Contratos da API que a web precisa seguir
+
+- `POST /api/v1/proxmox/connections` aceita `tokenSecret` só com sessão do
+  navegador; erro de campo vem como 422 `invalid_field` com `details.field`
+  (`name`, `url`, `tokenId`, `tokenSecret`, `mode`) e nome repetido como 409.
+  Mostre o erro no campo, com texto próprio da web quando a mensagem citar
+  opção da CLI.
+- Em `proxmox connection remove` e `proxmox guest stop`, envie `confirm`
+  (o nome ou o vmid) nas opções do plano e da execução; se for só na
+  execução, a API responde `plan_mismatch`.
+- Conexão com erro vem com `error: { kind, message }` e listas vazias.
+
 ## Leia antes
 
 1. `setupvibe/specs/in-progress/0090-proxmox-base/spec.md`: AC-019, AC-026,

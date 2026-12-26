@@ -262,6 +262,42 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Removes a Swarm stack and optionally its saved files; dry run by default and needs confirm: true to execute.",
       "name": "docker_stack_remove",
     },
+    {
+      "description": "Registered Proxmox servers with address, token id, TLS check, last test and version, never the secret.",
+      "name": "proxmox_connections",
+    },
+    {
+      "description": "Nodes of a Proxmox server with state, CPU, memory, root disk and uptime.",
+      "name": "proxmox_nodes",
+    },
+    {
+      "description": "VMs and LXC containers with vmid, node, state, CPU, memory, disk, uptime and tags; filters by node, type and status.",
+      "name": "proxmox_guests",
+    },
+    {
+      "description": "One VM or container: state, node, cores, memory, disks, networks, system and uptime.",
+      "name": "proxmox_guest",
+    },
+    {
+      "description": "Storage of each node with type, content, use and state.",
+      "name": "proxmox_storage",
+    },
+    {
+      "description": "Registers a Proxmox server; the token secret comes from an environment variable or the vault, never from the call. Dry run by default and needs confirm: true.",
+      "name": "proxmox_connection_add",
+    },
+    {
+      "description": "Reads the version and the nodes of a server and records the date of the test.",
+      "name": "proxmox_connection_test",
+    },
+    {
+      "description": "Forgets a server and its token secret, without changing the server; dry run by default and needs confirm: true.",
+      "name": "proxmox_connection_remove",
+    },
+    {
+      "description": "Starts, shuts down, stops, reboots, suspends or resumes a VM or container; dry run by default and needs confirm: true.",
+      "name": "proxmox_guest_action",
+    },
   ],
 }
 `;

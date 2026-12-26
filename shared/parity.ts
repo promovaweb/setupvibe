@@ -225,6 +225,29 @@ const ROWS: readonly ParityRow[] = Object.freeze([
     ],
   },
   {
+    // Spec 0090: `owner` leaves the row when the TUI registers the Proxmox screen.
+    tui: "proxmox", kind: "module", web: "/proxmox", editions: ALL, owner: "SPEC-0090",
+    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, disks and networks", "storage with type, content, use and state"],
+    actions: [
+      read("proxmox connection list", undefined, "GET /api/v1/proxmox"),
+      read("proxmox nodes", undefined, "GET /api/v1/proxmox"),
+      read("proxmox guests", undefined, "GET /api/v1/proxmox"),
+      read("proxmox guest show", undefined, "GET /api/v1/proxmox/:connection/guests/:vmid"),
+      read("proxmox storage", undefined, "GET /api/v1/proxmox"),
+      // Not an operation: the operations are stored and this one carries the token secret.
+      { label: "add connection", command: ["proxmox", "connection", "add"], route: "POST /api/v1/proxmox/connections", changes: true },
+      op("test connection", undefined, ["proxmox", "connection", "test"], { changes: false }),
+      // `--confirm <name>` here and `--confirm <vmid>` in stop come from the request, in the plan and in the run.
+      op("remove connection", undefined, ["proxmox", "connection", "remove"]),
+      op("start", undefined, ["proxmox", "guest", "start"], { required: ["--yes"] }),
+      op("shutdown", undefined, ["proxmox", "guest", "shutdown"], { required: ["--yes"] }),
+      op("stop", undefined, ["proxmox", "guest", "stop"]),
+      op("reboot", undefined, ["proxmox", "guest", "reboot"], { required: ["--yes"] }),
+      op("suspend", undefined, ["proxmox", "guest", "suspend"], { required: ["--yes"] }),
+      op("resume", undefined, ["proxmox", "guest", "resume"], { required: ["--yes"] }),
+    ],
+  },
+  {
     tui: "service", kind: "module", web: "/settings", editions: ALL, owner: "SPEC-0033",
     data: ["state of the service", "URL", "API, Docker, key, MCP URL and color palette (/settings/appearance)"],
     actions: [

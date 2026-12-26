@@ -181,7 +181,9 @@ describe("tool handlers (task 16)", () => {
       "docker_service_remove", "docker_service_restart", "docker_service_scale", "docker_services",
       "docker_stack_adopt", "docker_stack_candidates", "docker_stack_deploy", "docker_stack_graph", "docker_stack_release", "docker_stack_remove", "docker_stack_save", "docker_stack_show", "docker_stacks",
       "docker_volume_remove", "docker_volumes",
-      "doctor", "health", "init", "install", "item", "language_set", "language_versions", "languages", "list", "logs", "machine", "migrate", "migration_status", "remove", "report", "system", "tailscale", "tailscale_manage", "update", "upgrade",
+      "doctor", "health", "init", "install", "item", "language_set", "language_versions", "languages", "list", "logs", "machine", "migrate", "migration_status",
+      "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_guest", "proxmox_guest_action", "proxmox_guests", "proxmox_nodes", "proxmox_storage",
+      "remove", "report", "system", "tailscale", "tailscale_manage", "update", "upgrade",
     ]);
     // Spec 0049: tailscale_manage joins the four editions with the service.
     // Spec 0051: bundles and bundle_install.
@@ -189,7 +191,8 @@ describe("tool handlers (task 16)", () => {
     // Spec 0068: upgrade, self-updater from root SEMVER.
     // Spec 0087: 17 docker_* tools for parity across CLI, TUI, web and MCP.
     // Spec 0088 + 0089: 9 docker_stack* tools for Swarm stack parity (export removed).
-    expect(catalog.tools.length).toBe(49);
+    // Spec 0090: 9 proxmox_* tools.
+    expect(catalog.tools.length).toBe(58);
     expect(catalog.resources.map((r) => r.name)).toEqual(["inventory", "selection"]);
   });
 

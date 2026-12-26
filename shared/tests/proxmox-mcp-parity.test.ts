@@ -1,0 +1,273 @@
+/**
+ * Proxmox tools of the MCP: the same nine over stdio and HTTP, the same data
+ * as the commands, the plan and the confirmation of the changes and no way in
+ * for the token secret (spec 0090, AC-018, AC-024 and AC-025).
+ */
+import "../../main.ts";
+import type { Database } from "bun:sqlite";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { z } from "zod";
+import { createProxmoxCommand } from "../commands/proxmox";
+import { AppError } from "../core/app/errors";
+import { withEdition, type EditionId } from "../core/app/edition";
+import { ExitCode } from "../core/app/exit-codes";
+import { commandShape } from "../core/cli/lookup";
+import type { Command, Result } from "../core/cli/registry";
+import { getCredential, setCredential } from "../core/config/credentials";
+import { HOME_VARIABLE, MASTER_KEY_VARIABLE } from "../core/config/paths";
+import { buildServer } from "../core/mcp/server";
+import { registerSetupVibeTools, type CliRun } from "../mcp/tools";
+import { addConnection, listConnections } from "../proxmox/connections";
+import { openServiceDb } from "../service/db";
+import { startMcpFixture } from "./fixtures/service-mcp";
+
+const TOOLS = [
+  "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections",
+  "proxmox_guest", "proxmox_guest_action", "proxmox_guests", "proxmox_nodes", "proxmox_storage",
+];
+const READS = ["proxmox_connections", "proxmox_guest", "proxmox_guests", "proxmox_nodes", "proxmox_storage"];
+const WITH = ["remote", "omarchy", "linux", "server"] as const;
+const WITHOUT = ["macos", "windows", "wsl"] as const;
+const SECRET = "test-secret-0000";
+const UPID = "UPID:pve1:0001:0002:0003:qmshutdown:100:root@pam:";
+
+const saved = { home: process.env[HOME_VARIABLE], key: process.env[MASTER_KEY_VARIABLE] };
+let home: string;
+let db: Database;
+let status: string;
+let requests: string[];
+let calls: string[][];
+
+/** One simulated node with VM 100. */
+async function pve(raw: string, init: { method: string }): Promise<Response> {
+  const path = decodeURIComponent(new URL(raw).pathname.replace("/api2/json", ""));
+  requests.push(`${init.method} ${path}`);
+  const data = (() => {
+    if (path === "/version") return { version: "9.1.1", release: "9.1" };
+    if (path === "/nodes") return [{ node: "pve1", status: "online", cpu: 0.1, maxcpu: 8 }];
+    if (path === "/cluster/resources" && raw.includes("type=storage")) return [{ storage: "local", node: "pve1", plugintype: "dir", content: "iso", status: "available" }];
+    if (path === "/cluster/resources") return [{ vmid: 100, type: "qemu", node: "pve1", name: "web", status }];
+    if (path.endsWith("/status/current")) return { status, qmpstatus: status };
+    if (path.endsWith("/config")) return { name: "web", ostype: "l26", net0: "virtio=BC:24:11:00:00:01,bridge=vmbr0" };
+    if (init.method === "POST") return ((status = "stopped"), UPID);
+    if (path.includes("/tasks/")) return { status: "stopped", exitstatus: "OK" };
+    throw new Error(`no route ${path}`);
+  })();
+  return Response.json({ data });
+}
+
+/** Runs the `proxmox` command of an argv in process, as `--json` answers it. */
+async function runCli(argv: string[]): Promise<CliRun> {
+  calls.push(argv);
+  const rest = argv.slice(2);
+  let command: Command = createProxmoxCommand({ db, fetch: pve, sleep: async () => {}, env: { PVE_TOKEN: SECRET } });
+  while (command.subcommands?.some((c) => c.name === rest[0])) {
+    const name = rest.shift();
+    command = command.subcommands.find((c) => c.name === name)!;
+  }
+  const args: string[] = [];
+  const options: Record<string, string | boolean> = {};
+  while (rest.length) {
+    const token = rest.shift()!;
+    if (!token.startsWith("--")) args.push(token);
+    else {
+      const definition = command.options?.find((o) => o.name === token);
+      if (!definition) throw new Error(`unknown option ${token}`);
+      options[token.slice(2)] = definition.argument ? rest.shift()! : true;
+    }
+  }
+  try {
+    const r = (await withEdition(argv[0] as EditionId, () => command.run!({ args, options, json: false, path: ["proxmox"], stdout: () => {}, stderr: () => {}, interactive: false }))) as Result;
+    return { exitCode: r.code ?? 0, envelope: { ok: true, data: JSON.parse(JSON.stringify(r.data)) } };
+  } catch (e) {
+    if (!(e instanceof AppError)) throw e;
+    return { exitCode: e.code, envelope: { ok: false, error: e.toJSON() } };
+  }
+}
+
+type Reply = { structuredContent: Record<string, any>; isError?: boolean };
+type Registered = { inputSchema: Record<string, z.ZodType>; annotations?: Record<string, boolean>; call(input?: Record<string, unknown>): Promise<Reply> };
+
+/** Registered tools; a call goes through the input schema, as the SDK does. */
+function tools(defaultEdition: EditionId | undefined = "server"): Record<string, Registered> {
+  const out: Record<string, Registered> = {};
+  const server = {
+    registerTool: (name: string, definition: Omit<Registered, "call">, handler: (input: unknown) => Promise<Reply>) =>
+      void (out[name] = { ...definition, call: async (input = {}) => handler(z.object(definition.inputSchema).parse(input)) }),
+    registerResource: () => {},
+  };
+  registerSetupVibeTools({ server, catalog: { tools: [], resources: [] }, defaultEdition } as never, runCli);
+  return out;
+}
+const proxmoxNames = (names: string[]) => names.filter((n) => n.startsWith("proxmox_")).sort();
+const writes = () => requests.filter((r) => r.startsWith("POST"));
+
+beforeEach(() => {
+  home = mkdtempSync(join(tmpdir(), "sv-pve-mcp-"));
+  process.env[HOME_VARIABLE] = join(home, ".setupvibe");
+  delete process.env[MASTER_KEY_VARIABLE];
+  db = openServiceDb({ path: join(home, "service.db") });
+  addConnection({ name: "casa", url: "https://pve.casa", tokenId: "root@pam!setupvibe", secret: SECRET }, { db });
+  status = "running";
+  requests = [];
+  calls = [];
+});
+afterEach(() => {
+  db.close();
+  rmSync(home, { recursive: true, force: true });
+  for (const [name, value] of [[HOME_VARIABLE, saved.home], [MASTER_KEY_VARIABLE, saved.key]] as const) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
+});
+
+describe("reads and connections", () => {
+  // SPECSFY: AC-018
+  test("AC-018 the nine tools exist, the reads are marked as such and each one returns the data of its command", async () => {
+    const t = tools();
+    expect(proxmoxNames(Object.keys(t))).toEqual(TOOLS);
+    for (const name of TOOLS) expect(t[name]!.annotations?.readOnlyHint === true, name).toBe(READS.includes(name));
+    const pairs: Array<[string, Record<string, unknown>, string[]]> = [
+      ["proxmox_connections", {}, ["connection", "list"]],
+      ["proxmox_nodes", { connection: "casa" }, ["nodes"]],
+      ["proxmox_guests", { connection: "casa", node: "pve1", type: "vm", status: "running" }, ["guests"]],
+      ["proxmox_guest", { connection: "casa", vmid: 100 }, ["guest", "show", "100"]],
+      ["proxmox_storage", { connection: "casa", node: "pve1" }, ["storage"]],
+    ];
+    for (const [name, input, command] of pairs) {
+      const reply = await t[name]!.call(input);
+      expect(reply.isError, name).toBe(false);
+      expect(reply.structuredContent.data, name).toEqual((await runCli(["server", "proxmox", ...command])).envelope!.data as never);
+    }
+    expect(calls).toContainEqual(["server", "proxmox", "guests", "--connection", "casa", "--node", "pve1", "--type", "vm", "--status", "running"]);
+  });
+
+  // SPECSFY: AC-018
+  test("AC-018 every leaf command of proxmox is behind a tool", async () => {
+    const t = tools();
+    await t.proxmox_connections!.call();
+    await t.proxmox_nodes!.call();
+    await t.proxmox_guests!.call();
+    await t.proxmox_guest!.call({ vmid: 100 });
+    await t.proxmox_storage!.call();
+    await t.proxmox_connection_add!.call({ name: "outra", mode: "local" });
+    await t.proxmox_connection_test!.call({ name: "casa" });
+    await t.proxmox_connection_remove!.call({ name: "casa" });
+    for (const action of ["start", "shutdown", "stop", "reboot", "suspend", "resume"]) await t.proxmox_guest_action!.call({ vmid: 100, action });
+    const leaves: string[] = [];
+    const walk = (c: Command, path: string[]) => {
+      if (c.run) leaves.push([...path, c.name].join(" "));
+      for (const s of c.subcommands ?? []) walk(s, [...path, c.name]);
+    };
+    walk(createProxmoxCommand({ db }), []);
+    const called = calls.map((argv) => leaves.find((leaf) => argv.slice(1).join(" ").startsWith(leaf) && commandShape("server", leaf.split(" "))));
+    expect([...new Set(called)].sort()).toEqual(leaves.sort());
+  });
+
+  // SPECSFY: AC-018
+  test("AC-018 adding takes token_env or a saved credential, never the secret", async () => {
+    const add = tools().proxmox_connection_add!;
+    expect(Object.keys(add.inputSchema).sort()).toEqual(["confirm", "dry_run", "edition", "insecure", "mode", "name", "token_env", "token_id", "url"]);
+    const api = { name: "nova", mode: "api", url: "https://pve.nova", token_id: "root@pam!setupvibe" };
+    // A pasted secret (a UUID) is not the name of a variable.
+    await expect(add.call({ ...api, token_env: "00000000-0000-4000-8000-000000000000" })).rejects.toThrow();
+    const plan = await add.call({ ...api, token_env: "PVE_TOKEN" });
+    expect(plan.structuredContent.data).toMatchObject({ dryRun: true, connection: { name: "nova" } });
+    expect((await add.call({ ...api, token_env: "PVE_TOKEN", dry_run: false })).structuredContent.exitCode).toBe(ExitCode.USAGE);
+    expect(listConnections({ db }).map((c) => c.name)).toEqual(["casa"]);
+    const added = await add.call({ ...api, token_env: "PVE_TOKEN", dry_run: false, confirm: true });
+    expect(added.isError, JSON.stringify(added)).toBe(false);
+    expect(getCredential("proxmox.nova")).toBe(SECRET);
+    expect((await add.call({ ...api, name: "vazia", dry_run: false, confirm: true })).isError).toBe(true);
+    setCredential("proxmox.guardada", SECRET);
+    expect((await add.call({ ...api, name: "guardada", insecure: true, dry_run: false, confirm: true })).structuredContent.data.connection).toMatchObject({ tlsVerify: false });
+    expect(JSON.stringify([calls, plan, added])).not.toContain(SECRET);
+  });
+
+  // SPECSFY: AC-018
+  test("AC-018 testing reads the version and removing needs the confirmation", async () => {
+    const t = tools();
+    expect((await t.proxmox_connection_test!.call({ name: "casa" })).structuredContent.data).toMatchObject({ version: "9.1.1", nodes: 1 });
+    expect((await t.proxmox_connection_remove!.call({ name: "casa" })).structuredContent.data).toMatchObject({ dryRun: true, name: "casa" });
+    expect((await t.proxmox_connection_remove!.call({ name: "casa", dry_run: false })).structuredContent.exitCode).toBe(ExitCode.USAGE);
+    expect(listConnections({ db })).toHaveLength(1);
+    expect((await t.proxmox_connection_remove!.call({ name: "casa", dry_run: false, confirm: true })).structuredContent.data).toMatchObject({ removed: true });
+    expect(listConnections({ db })).toHaveLength(0);
+  });
+});
+
+describe("proxmox_guest_action", () => {
+  // SPECSFY: AC-024
+  test("AC-024 returns the plan by default, without a write request", async () => {
+    const reply = await tools().proxmox_guest_action!.call({ connection: "casa", vmid: 100, action: "shutdown" });
+    expect(reply.isError).toBe(false);
+    expect(reply.structuredContent.data).toMatchObject({ dryRun: true, plan: { vmid: 100, action: "shutdown", node: "pve1", status: "running" } });
+    expect(writes()).toEqual([]);
+  });
+
+  // SPECSFY: AC-024
+  test("AC-024 runs with dry_run false and confirm true and brings the UPID and the new state", async () => {
+    const action = tools().proxmox_guest_action!;
+    const refused = await action.call({ connection: "casa", vmid: 100, action: "shutdown", dry_run: false });
+    expect([refused.isError, refused.structuredContent.exitCode]).toEqual([true, ExitCode.USAGE]);
+    expect(calls).toEqual([]);
+    const done = await action.call({ connection: "casa", vmid: 100, action: "shutdown", timeout: 30, dry_run: false, confirm: true });
+    expect(done.isError, JSON.stringify(done)).toBe(false);
+    expect(done.structuredContent.data).toMatchObject({ changed: true, upid: UPID, exitStatus: "OK", status: "stopped" });
+    expect(calls.at(-1)).toEqual(["server", "proxmox", "guest", "shutdown", "100", "--connection", "casa", "--timeout", "30", "--yes"]);
+    expect(writes()).toEqual(["POST /nodes/pve1/qemu/100/status/shutdown"]);
+  });
+
+  // SPECSFY: AC-024
+  test("AC-024 stop needs confirm_name equal to the vmid", async () => {
+    const action = tools().proxmox_guest_action!;
+    const stop = { connection: "casa", vmid: 100, action: "stop" };
+    for (const input of [{ ...stop, dry_run: false, confirm: true }, { ...stop, dry_run: false, confirm: true, confirm_name: "101" }, { ...stop, confirm_name: "101" }]) {
+      const refused = await action.call(input);
+      expect([refused.isError, refused.structuredContent.exitCode]).toEqual([true, ExitCode.USAGE]);
+      expect(refused.structuredContent.error).toContain("confirm_name");
+    }
+    expect(requests).toEqual([]);
+    expect((await action.call(stop)).structuredContent.data).toMatchObject({ dryRun: true });
+    const done = await action.call({ ...stop, dry_run: false, confirm: true, confirm_name: "100" });
+    expect(done.isError, JSON.stringify(done)).toBe(false);
+    expect(writes()).toEqual(["POST /nodes/pve1/qemu/100/status/stop"]);
+  });
+});
+
+describe("reach of the tools", () => {
+  // SPECSFY: AC-025
+  test("AC-025 the four editions register the nine tools over stdio and HTTP, whatever the Docker access", () => {
+    for (const edition of WITH) {
+      for (const dockerTools of ["all", "actions", "none"] as const) {
+        expect(proxmoxNames(buildServer({ defaultEdition: edition, dockerTools }).catalog.tools.map((t) => t.name)), `${edition} ${dockerTools}`).toEqual(TOOLS);
+      }
+    }
+  });
+
+  // SPECSFY: AC-025
+  test("AC-025 the service lists them over HTTP and records a confirmed action as an operation", async () => {
+    const fx = await startMcpFixture({ edition: "server" });
+    try {
+      const client = await fx.client();
+      expect(proxmoxNames((await client.listTools()).tools.map((t) => t.name))).toEqual(TOOLS);
+      const reply = (await client.callTool({ name: "proxmox_guest_action", arguments: { vmid: 100, action: "shutdown", dry_run: false, confirm: true } })) as { isError?: boolean };
+      expect(reply.isError).toBe(false);
+      expect(fx.exec.runs.map((r) => r.argv)).toEqual([["server", "proxmox", "guest", "shutdown", "100", "--yes", "--json"]]);
+      expect(fx.db.query("SELECT mode, actor, status, command FROM operations").all()).toEqual([{ mode: "run", actor: "mcp", status: "succeeded", command: '["proxmox","guest","shutdown"]' }]);
+    } finally {
+      await fx.stop();
+    }
+  });
+
+  // SPECSFY: AC-025
+  test("AC-025 macos, windows and wsl have no proxmox tool and refuse the call of a server without an edition", async () => {
+    for (const edition of WITHOUT) expect(proxmoxNames(buildServer({ defaultEdition: edition }).catalog.tools.map((t) => t.name)), edition).toEqual([]);
+    const reply = await tools(undefined).proxmox_nodes?.call({ edition: "macos" });
+    expect(reply?.structuredContent).toMatchObject({ ok: false, exitCode: ExitCode.USAGE });
+    expect(calls).toEqual([]);
+  });
+});

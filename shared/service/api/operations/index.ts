@@ -367,6 +367,8 @@ export const operationRoutes: ApiRoute[] = [
     success: 201,
     errors: [400, 403, 409, 413, 429],
     handler: async ({ ctx, runtime }) => {
+      // The plan of a command may wait for another server (a Proxmox that is down takes 10 s): no idle limit here.
+      ctx.server?.timeout(ctx.request, 0);
       const body = await readOperationBody(ctx).catch((error) => {
         if (error instanceof ApiError) auditOperation(runtime.log, "operation_refused", { command: undefined, status: error.code, actor: actorFor(ctx, runtime), ip: ctx.ip, code: error.status });
         throw error;

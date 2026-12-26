@@ -1196,21 +1196,21 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T017 [TEST] [TDD] [US-004] Escrever o teste RED de AC-017 (rotas da API) em `shared/tests/proxmox-api.test.ts`, com o marcador `SPECSFY: AC-017` — Refs: AC-017, US-004, FR-005, FR-006, FR-007, FR-008, FR-010, FR-012, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T017 [TEST] [TDD] [US-004] Escrever o teste RED de AC-017 (rotas da API) em `shared/tests/proxmox-api.test.ts`, com o marcador `SPECSFY: AC-017` — Refs: AC-017, US-004, FR-005, FR-006, FR-007, FR-008, FR-010, FR-012, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T018 [TEST] [TDD] [US-004] Escrever o teste RED de AC-018 (tools do MCP) em `shared/tests/proxmox-mcp-parity.test.ts`, com o marcador `SPECSFY: AC-018` — Refs: AC-018, US-004, FR-007, FR-013, NFR-001, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-mcp-parity.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T018 [TEST] [TDD] [US-004] Escrever o teste RED de AC-018 (tools do MCP) em `shared/tests/proxmox-mcp-parity.test.ts`, com o marcador `SPECSFY: AC-018` — Refs: AC-018, US-004, FR-007, FR-013, NFR-001, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-mcp-parity.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T019 [TEST] [TDD] [US-004] Escrever o teste RED de AC-019 (página Proxmox na web) em `web/tests/modules/proxmox.test.tsx`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-004, FR-005, FR-006, FR-008, FR-011, FR-014 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1237,37 +1237,37 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T036 [TEST] [TDD] [US-004] Escrever o teste RED de AC-022 (API com conexão fora do ar e sem autenticação) em `shared/tests/proxmox-api.test.ts`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-004, FR-012, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T036 [TEST] [TDD] [US-004] Escrever o teste RED de AC-022 (API com conexão fora do ar e sem autenticação) em `shared/tests/proxmox-api.test.ts`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-004, FR-012, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T037 [TEST] [TDD] [US-004] Escrever o teste RED de AC-023 (OpenAPI das rotas do Proxmox) em `shared/tests/proxmox-api.test.ts`, com o marcador `SPECSFY: AC-023` — Refs: AC-023, US-004, FR-012 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T037 [TEST] [TDD] [US-004] Escrever o teste RED de AC-023 (OpenAPI das rotas do Proxmox) em `shared/tests/proxmox-api.test.ts`, com o marcador `SPECSFY: AC-023` — Refs: AC-023, US-004, FR-012 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T038 [TEST] [TDD] [US-004] Escrever o teste RED de AC-024 (ação de energia pelo MCP) em `shared/tests/proxmox-mcp-parity.test.ts`, com o marcador `SPECSFY: AC-024` — Refs: AC-024, US-004, FR-010, FR-013 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-mcp-parity.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T038 [TEST] [TDD] [US-004] Escrever o teste RED de AC-024 (ação de energia pelo MCP) em `shared/tests/proxmox-mcp-parity.test.ts`, com o marcador `SPECSFY: AC-024` — Refs: AC-024, US-004, FR-010, FR-013 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-mcp-parity.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T039 [TEST] [TDD] [US-004] Escrever o teste RED de AC-025 (MCP por HTTP e edições sem Proxmox) em `shared/tests/proxmox-mcp-parity.test.ts`, com o marcador `SPECSFY: AC-025` — Refs: AC-025, US-004, FR-013, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-mcp-parity.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T039 [TEST] [TDD] [US-004] Escrever o teste RED de AC-025 (MCP por HTTP e edições sem Proxmox) em `shared/tests/proxmox-mcp-parity.test.ts`, com o marcador `SPECSFY: AC-025` — Refs: AC-025, US-004, FR-013, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-mcp-parity.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T040 [TEST] [TDD] [US-004] Escrever o teste RED de AC-026 (formulário Adicionar servidor) em `web/tests/modules/proxmox.test.tsx`, com o marcador `SPECSFY: AC-026` — Refs: AC-026, US-004, FR-002, FR-014, NFR-001 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1381,21 +1381,21 @@ Pending.
 
 #### Fase 5 — US-004 API e MCP (P1)
 
-- [ ] T029 [CODE] [US-004] Implementar as rotas de leitura e de adição de conexão em `shared/service/api/routes/proxmox.ts`, incluir os commands de escrita na lista de operações de `shared/parity.ts`, redigir o cabeçalho do token nos logs e descrever as rotas na OpenAPI — Refs: US-004, FR-012, NFR-001, NFR-002, AC-017, AC-022, AC-023 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T035, T036, T037, T038, T039, T040, T041, T042, T043, T044
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar os testes do lote citados no brief.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T029 [CODE] [US-004] Implementar as rotas de leitura e de adição de conexão em `shared/service/api/routes/proxmox.ts`, incluir os commands de escrita na lista de operações de `shared/parity.ts`, redigir o cabeçalho do token nos logs e descrever as rotas na OpenAPI — Refs: US-004, FR-012, NFR-001, NFR-002, AC-017, AC-022, AC-023 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T035, T036, T037, T038, T039, T040, T041, T042, T043, T044
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar os testes do lote citados no brief.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T030 [CODE] [US-004] Registrar as nove tools do Proxmox em stdio e HTTP em `shared/mcp/tools.ts` e atualizar os testes de paridade e os snapshots — Refs: US-004, FR-013, NFR-003, AC-018, AC-024, AC-025 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T035, T036, T037, T038, T039, T040, T041, T042, T043, T044
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar os testes do lote citados no brief.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T030 [CODE] [US-004] Registrar as nove tools do Proxmox em stdio e HTTP em `shared/mcp/tools.ts` e atualizar os testes de paridade e os snapshots — Refs: US-004, FR-013, NFR-003, AC-018, AC-024, AC-025 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T035, T036, T037, T038, T039, T040, T041, T042, T043, T044
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar os testes do lote citados no brief.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase de interface
 

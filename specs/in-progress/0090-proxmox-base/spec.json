@@ -131,6 +131,46 @@
       "status": "done",
       "agent": "claude-code",
       "updatedAt": "2026-12-26T00:26:12Z"
+    },
+    "T017": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T00:32:50Z"
+    },
+    "T018": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T00:32:50Z"
+    },
+    "T036": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T00:32:51Z"
+    },
+    "T037": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T00:32:51Z"
+    },
+    "T038": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T00:32:51Z"
+    },
+    "T039": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T00:32:51Z"
+    },
+    "T029": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T00:32:51Z"
+    },
+    "T030": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T00:32:51Z"
     }
   },
   "stages": {},

@@ -41,8 +41,8 @@ const NODE_OPTION: OptionDefinition = { name: "--node", description: "Show only 
 const NAME_ARGUMENT = { name: "name", description: "Connection name.", required: true } as const;
 const VMID_ARGUMENT = { name: "vmid", description: "Numeric id of the VM or container.", required: true } as const;
 
-/** Exit code of each failure of the module. */
-function asAppError(e: unknown): unknown {
+/** Exit code of each failure of the module; the API answers with the status of that code. */
+export function asAppError(e: unknown): unknown {
   if (!(e instanceof ProxmoxError)) return e;
   const details = { kind: e.kind, ...e.details };
   if (e.kind === "not-found") return error.notFound(e.message, details);
@@ -76,11 +76,13 @@ function choice<T extends string>(ctx: Context, name: string, values: readonly T
   return value as T;
 }
 
-function vmidOf(ctx: Context): number {
-  const raw = ctx.args[0] ?? "";
+/** Checks a vmid given as text. */
+export function parseVmid(raw: string): number {
   if (!/^[1-9]\d{2,8}$/.test(raw)) throw error.usage(`Invalid vmid "${raw}". Use the number of the VM or container, 100 or higher.`, { argument: "vmid" });
   return Number(raw);
 }
+
+const vmidOf = (ctx: Context) => parseVmid(ctx.args[0] ?? "");
 
 function timeoutOf(ctx: Context): number {
   const raw = textOption(ctx, "timeout");
@@ -89,8 +91,8 @@ function timeoutOf(ctx: Context): number {
   return Number(raw) * 1000;
 }
 
-/** Writes the start and the end of a change to the run log. */
-async function logged<T>(ctx: Context, action: string, item: string, work: (info: (message: string) => void) => Promise<T> | T): Promise<{ value: T; log: string }> {
+/** Writes the start and the end of a change to the run log; `json` also prints them on stdout. */
+export async function logged<T>(ctx: Pick<Context, "json">, action: string, item: string, work: (info: (message: string) => void) => Promise<T> | T): Promise<{ value: T; log: string }> {
   const log = openRunLog(`proxmox-${action.replaceAll(" ", "-")}`, { json: ctx.json });
   const started = Date.now();
   log.event({ item, action, status: "start" });

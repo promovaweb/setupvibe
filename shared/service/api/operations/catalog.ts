@@ -65,6 +65,7 @@ export const MACHINE_COMMANDS: readonly CatalogEntry[] = Object.freeze([
   { path: ["security", "apply"] },
   { path: ["security", "remove"] },
   { path: ["tailscale", "serve", "add"] },
+  { path: ["proxmox", "connection", "add"] },
   { path: ["tailscale", "serve", "remove"] },
   { path: ["tailscale", "funnel", "on"] },
   { path: ["tailscale", "funnel", "off"] },

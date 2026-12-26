@@ -7,7 +7,8 @@
  * output format of `setupvibe auto --json` (spec section 9).
  *
  * Secrets are never logged: values of known secret variables are masked
- * before writing.
+ * before writing, and so is the API token of a Proxmox `Authorization` header
+ * (spec 0090).
  */
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
@@ -27,9 +28,12 @@ export interface LogEvent {
 /** Environment variables whose values must never reach a log. */
 export const SECRET_VARIABLES = ["TAILSCALE_AUTHKEY", "GH_TOKEN", "GITHUB_TOKEN", "SETUPVIBE_SWARM_TOKEN", "SETUPVIBE_MASTER_KEY"] as const;
 
-/** Replaces the values of secret variables found in `text` with `***`. */
+/** Value of the Proxmox header, `PVEAPIToken=user@realm!id=secret`. */
+const PROXMOX_TOKEN = /PVEAPIToken=[^\s"'\\,]+/gi;
+
+/** Replaces the values of secret variables and Proxmox API tokens found in `text` with `***`. */
 export function maskSecrets(text: string, env: Record<string, string | undefined> = process.env): string {
-  let out = text;
+  let out = text.replace(PROXMOX_TOKEN, "PVEAPIToken=***");
   for (const name of SECRET_VARIABLES) {
     const value = env[name];
     if (value && value.length >= 4) out = out.replaceAll(value, "***");

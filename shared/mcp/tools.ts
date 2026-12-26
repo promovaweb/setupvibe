@@ -25,6 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
+ * | proxmox_* | nine tools over `proxmox` (spec 0090), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -72,6 +73,9 @@ import { commandShape } from "../core/cli/lookup.ts";
 import { lastEnvelope as finalEnvelope } from "../core/cli/envelope.ts";
 import { declaresElevation, elevationArgs, ELEVATION_NOTICE } from "../commands/elevation.ts";
 import { MAX_MCP_LOG_TAIL } from "../docker/logs.ts";
+import { GUEST_ACTIONS } from "../proxmox/actions.ts";
+import { CONNECTION_NAME_PATTERN } from "../proxmox/connections.ts";
+import { GUEST_STATUSES, GUEST_TYPES } from "../proxmox/resources.ts";
 
 /** Result of a CLI run with `--json`. */
 export interface CliRun {
@@ -834,6 +838,126 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       ...(dry_run !== false ? ["--dry-run"] : []),
     ],
   });
+
+  // Spec 0090: the nine Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
+  const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
+  const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
+  const pveVmid = z.number().int().min(100).max(999_999_999).describe("Numeric id of the VM or container.");
+  const pveDryRun = z.boolean().default(true).describe("Preview the plan without changing anything.");
+  const pveConfirm = z.boolean().default(false).describe("The user reviewed the plan and confirmed execution.");
+  const pveGuard = (action: string) => ({ dry_run, confirm }: Record<string, unknown>) =>
+    dry_run === false && !confirm
+      ? json({ exitCode: 2, ok: false, error: `${action} needs confirm: true. Show the dry-run plan to the user and ask first.` }, true)
+      : undefined;
+  /** `--name value` of each field that was sent. */
+  const pveOptions = (values: Record<string, unknown>) => Object.entries(values).flatMap(([name, value]) => (value === undefined ? [] : [`--${name}`, String(value)]));
+
+  command({
+    name: "proxmox_connections", path: ["proxmox", "connection", "list"], title: "Proxmox connections",
+    summary: "Registered Proxmox servers with address, token id, TLS check, last test and version, never the secret.",
+    description: "Runs proxmox connection list. Read-only; it does not call the servers.",
+    input: {}, annotations: { readOnlyHint: true },
+    args: () => ["proxmox", "connection", "list"],
+  });
+  command({
+    name: "proxmox_nodes", path: ["proxmox", "nodes"], title: "Proxmox nodes",
+    summary: "Nodes of a Proxmox server with state, CPU, memory, root disk and uptime.",
+    description: "Runs proxmox nodes. Read-only.",
+    input: { connection: pveConnection }, annotations: { readOnlyHint: true },
+    args: ({ connection }) => ["proxmox", "nodes", ...pveOptions({ connection })],
+  });
+  command({
+    name: "proxmox_guests", path: ["proxmox", "guests"], title: "Proxmox VMs and containers",
+    summary: "VMs and LXC containers with vmid, node, state, CPU, memory, disk, uptime and tags; filters by node, type and status.",
+    description: "Runs proxmox guests. A guest on an offline node has the status unknown. Read-only.",
+    input: {
+      connection: pveConnection,
+      node: pveNode,
+      type: z.enum(GUEST_TYPES).optional().describe("Only VMs or only containers."),
+      status: z.enum(GUEST_STATUSES).optional().describe("Only guests in this state."),
+    },
+    annotations: { readOnlyHint: true },
+    args: ({ connection, node, type, status }) => ["proxmox", "guests", ...pveOptions({ connection, node, type, status })],
+  });
+  command({
+    name: "proxmox_guest", path: ["proxmox", "guest", "show"], title: "Proxmox VM or container",
+    summary: "One VM or container: state, node, cores, memory, disks, networks, system and uptime.",
+    description: "Runs proxmox guest show <vmid>. Read-only.",
+    input: { connection: pveConnection, vmid: pveVmid }, annotations: { readOnlyHint: true },
+    args: ({ connection, vmid }) => ["proxmox", "guest", "show", String(vmid), ...pveOptions({ connection })],
+  });
+  command({
+    name: "proxmox_storage", path: ["proxmox", "storage"], title: "Proxmox storage",
+    summary: "Storage of each node with type, content, use and state.",
+    description: "Runs proxmox storage. Read-only.",
+    input: { connection: pveConnection, node: pveNode }, annotations: { readOnlyHint: true },
+    args: ({ connection, node }) => ["proxmox", "storage", ...pveOptions({ connection, node })],
+  });
+  command({
+    name: "proxmox_connection_add", path: ["proxmox", "connection", "add"], title: "Add Proxmox connection",
+    summary: "Registers a Proxmox server; the token secret comes from an environment variable or the vault, never from the call. Dry run by default and needs confirm: true.",
+    description: "Runs proxmox connection add <name>. Never ask the user for the token secret: with mode api, give in token_env the name of an environment variable of the SetupVibe process that holds it, or have the user save it first with setupvibe credentials set proxmox.<name>. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      name: pveName.describe("Name of the new connection: up to 32 lower-case letters, digits and hyphens."),
+      mode: z.enum(["api", "local"]).describe("api reaches the server with a token; local runs pvesh on this machine, which must be a Proxmox node."),
+      url: z.string().regex(/^https:\/\/\S+$/).optional().describe("Address of the server, https://host[:port] (port 8006 by default); only with api."),
+      token_id: z.string().regex(/^[^\s-]\S*$/).optional().describe("API token identifier, user@realm!id, without the secret; only with api."),
+      token_env: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).optional().describe("Name of the environment variable that holds the token secret; leave it out when the credential proxmox.<name> is already in the vault."),
+      insecure: z.boolean().default(false).describe("Do not check the TLS certificate, for a self-signed one."),
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    guard: pveGuard("Adding a connection"),
+    args: ({ name, mode, url, token_id, token_env, insecure, dry_run }) => [
+      "proxmox", "connection", "add", String(name), ...(mode === "local" ? ["--local"] : []),
+      ...pveOptions({ url, "token-id": token_id, "token-env": token_env }),
+      ...(insecure ? ["--insecure"] : []), ...(dry_run !== false ? ["--dry-run"] : []),
+    ],
+  });
+  command({
+    name: "proxmox_connection_test", path: ["proxmox", "connection", "test"], title: "Test Proxmox connection",
+    summary: "Reads the version and the nodes of a server and records the date of the test.",
+    description: "Runs proxmox connection test <name>. It changes nothing in the server; the connection keeps the version and the date.",
+    input: { name: pveName.describe("Connection name.") },
+    args: ({ name }) => ["proxmox", "connection", "test", String(name)],
+  });
+  command({
+    name: "proxmox_connection_remove", path: ["proxmox", "connection", "remove"], title: "Remove Proxmox connection",
+    summary: "Forgets a server and its token secret, without changing the server; dry run by default and needs confirm: true.",
+    description: "Runs proxmox connection remove <name> --confirm <name>. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: { name: pveName.describe("Connection name."), dry_run: pveDryRun, confirm: pveConfirm },
+    annotations: { destructiveHint: true },
+    guard: pveGuard("Removing a connection"),
+    args: ({ name, dry_run }) => ["proxmox", "connection", "remove", String(name), ...(dry_run !== false ? ["--dry-run"] : ["--confirm", String(name)])],
+  });
+  command({
+    name: "proxmox_guest_action", path: ["proxmox", "guest"], title: "Power action on a Proxmox guest",
+    summary: "Starts, shuts down, stops, reboots, suspends or resumes a VM or container; dry run by default and needs confirm: true.",
+    description: "Runs proxmox guest <action> <vmid>, follows the Proxmox task and returns its UPID and the new state. Prefer shutdown: stop cuts the power at once and also needs confirm_name with the vmid. suspend and resume are only for VMs. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      vmid: pveVmid,
+      action: z.enum(GUEST_ACTIONS).describe("Power action."),
+      timeout: z.number().int().min(1).max(99_999).optional().describe("Seconds to wait for the Proxmox task (120 by default)."),
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+      confirm_name: z.string().optional().describe("Only for stop: the vmid again, typed by the user."),
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const { action, vmid, dry_run, confirm_name } = input;
+      if (action === "stop" && (dry_run === false || confirm_name !== undefined) && confirm_name !== String(vmid)) {
+        return json({ exitCode: 2, ok: false, error: `stop cuts the power at once: it needs confirm_name equal to the vmid (${vmid}). Ask the user first, or use shutdown.` }, true);
+      }
+      return pveGuard("A power action")(input);
+    },
+    args: ({ connection, vmid, action, timeout, dry_run }) => [
+      "proxmox", "guest", String(action), String(vmid), ...pveOptions({ connection, timeout }),
+      ...(dry_run !== false ? ["--dry-run"] : action === "stop" ? ["--confirm", String(vmid)] : ["--yes"]),
+    ],
+  });
+
   catalog.resources.push({ uri: `${scheme}://inventory`, name: "inventory", description: "The edition inventory (items, versions, install methods) as JSON." });
   server.registerResource("inventory", `${scheme}://inventory`, { title: "Inventory", description: "The edition inventory as JSON.", mimeType: "application/json" }, async (uri) => ({
     contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(edition(mcpEdition(undefined, defaultEdition)).inventory, null, 2) }],

@@ -188,7 +188,7 @@ export function planConnection(input: AddConnectionInput, deps: ProxmoxDeps = {}
   const name = validateConnectionName(input.name);
   const base = { name, createdAt: (deps.now?.() ?? new Date()).toISOString(), testedAt: null, version: null };
   const free = () => {
-    if (getConnection(name, deps)) throw error.usage(`The name "${name}" already exists. Choose another one or remove that connection first.`, { field: "name" });
+    if (getConnection(name, deps)) throw error.usage(`The name "${name}" already exists. Choose another one or remove that connection first.`, { field: "name", reason: "exists" });
   };
   if (input.local) {
     if (input.url !== undefined || input.tokenId !== undefined || input.secret !== undefined || input.insecure) {

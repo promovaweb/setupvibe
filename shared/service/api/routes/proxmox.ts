@@ -1,0 +1,197 @@
+/**
+ * Proxmox routes of the API (spec 0090, FR-012, NFR-001 and NFR-002), only in
+ * the editions with the `proxmox` capability.
+ *
+ * `GET /api/v1/proxmox` reads every connection in parallel: one that fails
+ * brings its `error` and empty lists, and the others keep their data. The
+ * guest detail answers the same data as `proxmox guest show --json`.
+ *
+ * `POST /api/v1/proxmox/connections` is not an operation because it takes the
+ * token secret in the body, and the operations are stored. It runs the same
+ * validation and writes the same run log as `proxmox connection add`; the
+ * secret goes only to the vault and no answer, message or log carries it. The
+ * test, the removal and the power actions go through `POST
+ * /api/v1/operations` (shared/parity.ts).
+ */
+import { z } from "zod";
+import { asAppError, logged, parseVmid } from "../../../commands/proxmox.ts";
+import { EDITION_CAPABILITIES, type EditionId } from "../../../core/app/edition.ts";
+import { AppError } from "../../../core/app/errors.ts";
+import { ExitCode, exitCodeName } from "../../../core/app/exit-codes.ts";
+import { addConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
+import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
+import { ProxmoxError } from "../../../proxmox/transport.ts";
+import { readJson } from "../../router.ts";
+import { ApiError, apiError } from "../errors.ts";
+import type { ApiInput, ApiRoute, ApiRuntime } from "../runtime.ts";
+
+/** Way to the servers, replaceable in tests; the database is the one of the service. */
+export const proxmoxDeps: ProxmoxDeps = {};
+
+const depsOf = (runtime: ApiRuntime): ProxmoxDeps => ({ db: runtime.db(), ...proxmoxDeps });
+
+/** Largest body of the addition of a connection. */
+const CONNECTION_BODY_LIMIT = 16 * 1024;
+
+export interface ProxmoxConnectionView extends Pick<ProxmoxConnection, "name" | "mode" | "url" | "tokenId" | "tlsVerify" | "testedAt" | "version"> {
+  nodes: ProxmoxNode[];
+  guests: ProxmoxGuest[];
+  storage: ProxmoxStorage[];
+  error: { kind: string; message: string } | null;
+}
+
+/** `kind` of a Proxmox failure, or the name of the exit code (`credentials` without the secret in the vault). */
+function failure(e: unknown): { kind: string; message: string } {
+  if (e instanceof ProxmoxError) return { kind: e.kind, message: e.message };
+  if (e instanceof AppError) return { kind: exitCodeName(e.code).toLowerCase(), message: e.message };
+  throw e;
+}
+
+async function readConnection(connection: ProxmoxConnection, deps: ProxmoxDeps): Promise<ProxmoxConnectionView> {
+  const { name, mode, url, tokenId, tlsVerify, testedAt, version } = connection;
+  const view = { name, mode, url, tokenId, tlsVerify, testedAt, version };
+  try {
+    const transport = openTransport(connection, deps);
+    const [nodes, guests, storage] = await Promise.all([listNodes(transport), listGuests(transport), listStorage(transport)]);
+    return { ...view, nodes, guests, storage, error: null };
+  } catch (e) {
+    return { ...view, nodes: [], guests: [], storage: [], error: failure(e) };
+  }
+}
+
+/** Every connection with its nodes, guests and storage, or its error. */
+export async function proxmoxOverview(deps: ProxmoxDeps): Promise<{ connections: ProxmoxConnectionView[] }> {
+  return { connections: await Promise.all(listConnections(deps).map((connection) => readConnection(connection, deps))) };
+}
+
+/** A server that is down takes up to 10 s per request, the idle limit of the HTTP server: the route waits for it. */
+const waitForServer = ({ ctx }: ApiInput) => ctx.server?.timeout(ctx.request, 0);
+
+/* --------------------------------------------------------------- Addition */
+
+const connectionBody = z.strictObject({
+  name: z.string().describe("Name of the connection: up to 32 lower-case letters, digits and hyphens."),
+  mode: z.enum(["api", "local"]).describe("`api` reaches the server with a token; `local` runs pvesh on this machine, which must be a Proxmox node."),
+  url: z.string().optional().describe("Address of the server, https://host[:port]; the default port is 8006. Only with `api`."),
+  tokenId: z.string().optional().describe("API token identifier, user@realm!id, without the secret. Only with `api`."),
+  tokenSecret: z.string().optional().meta({ writeOnly: true }).describe("Secret of the API token, kept only in the encrypted vault and never returned. Leave it out when the credential proxmox.<name> is already in the vault."),
+  insecure: z.boolean().optional().describe("Do not check the TLS certificate, for a self-signed one."),
+});
+
+/** Field of the body for each `field` of the validation of the command. */
+const BODY_FIELD: Record<string, string> = { name: "name", url: "url", "token-id": "tokenId", secret: "tokenSecret", local: "mode" };
+
+const invalid = (field: string, message: string) => new ApiError("invalid_field", message, { field }, {}, 422);
+
+/** The refusals of the command as 409 for a repeated name and 422 for an invalid field. */
+function additionError(e: unknown): unknown {
+  if (!(e instanceof AppError)) return e;
+  if (e.details?.reason === "exists") return new ApiError("conflict", e.message, { field: "name" }, {}, 409);
+  if (e.code === ExitCode.USAGE) return invalid(BODY_FIELD[String(e.details?.field)] ?? "body", e.message);
+  // `local` on a machine without pvesh.
+  if (e.code === ExitCode.NOT_FOUND) return invalid("mode", e.message);
+  return e;
+}
+
+async function createConnection({ ctx, runtime }: ApiInput): Promise<{ connection: ProxmoxConnection }> {
+  const parsed = connectionBody.safeParse(await readJson(ctx.request, CONNECTION_BODY_LIMIT));
+  if (!parsed.success) {
+    // Only the name of a known field goes back: a pasted value or key may be the secret.
+    const field = String(parsed.error.issues[0]?.path[0] ?? "body");
+    throw invalid(field, field === "body" ? "The body takes name, mode, url, tokenId, tokenSecret and insecure." : `Invalid or missing field: ${field}.`);
+  }
+  const { name, mode, url, tokenId, tokenSecret, insecure } = parsed.data;
+  // Like stdin_secret of the operations: a secret in the body needs a signed-in session.
+  if (tokenSecret !== undefined && (ctx.principal as { kind?: string } | undefined)?.kind !== "session") {
+    throw apiError("session_required", "tokenSecret is accepted only from a signed-in session, not with the API key. With the key, store the credential proxmox.<name> first and leave tokenSecret out.", { field: "tokenSecret" });
+  }
+  const deps = depsOf(runtime);
+  const input = { name, local: mode === "local", url, tokenId, secret: tokenSecret, insecure };
+  try {
+    planConnection(input, deps);
+    const { value } = await logged({ json: false }, "connection add", name, () => addConnection(input, deps));
+    return { connection: value };
+  } catch (e) {
+    throw additionError(e);
+  }
+}
+
+/* ---------------------------------------------------------------- Schemas */
+
+const count = z.number().nullable();
+const word = z.string().nullable();
+const usage = { cpu: count.describe("Used fraction of the CPU, 0 to 1."), cores: count, memUsedBytes: count, memTotalBytes: count, diskUsedBytes: count, diskTotalBytes: count, uptimeSeconds: count };
+const nodeSchema = z.object({ name: z.string(), status: z.enum(["online", "offline", "unknown"]), ...usage });
+const guestFields = { vmid: z.number(), name: z.string(), type: z.enum(GUEST_TYPES), node: z.string(), status: z.enum(GUEST_STATUSES), ...usage, tags: z.array(z.string()), template: z.boolean() };
+const storageSchema = z.object({ name: z.string(), node: z.string(), type: z.string(), content: z.array(z.string()), usedBytes: count, totalBytes: count, active: z.boolean(), shared: z.boolean() });
+const connectionFields = { name: z.string(), mode: z.enum(["api", "local"]), url: word, tokenId: word, tlsVerify: z.boolean(), testedAt: word, version: word };
+const overviewSchema = z.object({
+  connections: z.array(z.object({
+    ...connectionFields,
+    nodes: z.array(nodeSchema),
+    guests: z.array(z.object(guestFields)),
+    storage: z.array(storageSchema),
+    error: z.object({ kind: z.string().describe("unauthorized, forbidden, tls, unreachable, timeout, not-found, unexpected-response, permission or credentials."), message: z.string() }).nullable().describe("Why this connection could not be read; its lists are then empty."),
+  })),
+});
+const detailSchema = z.object({
+  connection: z.string(),
+  guest: z.object({
+    ...guestFields,
+    os: word,
+    onBoot: z.boolean(),
+    description: word,
+    disks: z.array(z.object({ id: z.string(), source: z.string(), storage: word, sizeBytes: count, cdrom: z.boolean(), mountPoint: word })),
+    networks: z.array(z.object({ id: z.string(), name: word, model: word, mac: word, bridge: word, vlan: count, ip: word, ip6: word })),
+  }),
+});
+const createdSchema = z.object({ connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }) });
+
+const available = (edition: EditionId) => EDITION_CAPABILITIES[edition].includes("proxmox");
+
+export const proxmoxRoutes: ApiRoute[] = [
+  {
+    method: "GET",
+    path: "/api/v1/proxmox",
+    summary: "Proxmox connections with the nodes, VMs, containers and storage of each one, or its error.",
+    tag: "proxmox",
+    available,
+    data: overviewSchema,
+    handler: (input) => {
+      waitForServer(input);
+      return proxmoxOverview(depsOf(input.runtime));
+    },
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/guests/:vmid",
+    summary: "State, hardware, disks, networks and system of one VM or container.",
+    tag: "proxmox",
+    available,
+    data: detailSchema,
+    errors: [400, 404, 503],
+    handler: async (input) => {
+      waitForServer(input);
+      const deps = depsOf(input.runtime);
+      try {
+        const vmid = parseVmid(input.params.vmid ?? "");
+        const connection = requireConnection(input.params.connection ?? "", deps);
+        return { connection: connection.name, guest: await getGuest(openTransport(connection, deps), connection.name, vmid) };
+      } catch (e) {
+        throw asAppError(e);
+      }
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/proxmox/connections",
+    summary: "Add a Proxmox connection, with the token secret in the body.",
+    tag: "proxmox",
+    available,
+    body: connectionBody,
+    data: createdSchema,
+    success: 201,
+    errors: [400, 403, 409, 413, 422],
+    handler: createConnection,
+  },
+];
