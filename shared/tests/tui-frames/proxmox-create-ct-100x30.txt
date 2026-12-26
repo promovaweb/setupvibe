@@ -11,7 +11,7 @@
  ╭─   g│  Disco (GiB)                                                                     │──────╮
  │ [M] N│  Bridge                 ◉ vmbr0   ○ br9                                          │     █│
  │ pve1 │  Endereço               ◉ DHCP   ○ Fixo                                          │     █│
- │ ▌ web│  Chave pública                                                                   │     █│
+ │ ▌ web│  Chave pública                                                                   │co   █│
  │ ▌ VM │  Privilegiado           ◉ Não   ○ Sim                                            │     █│
  │   pro│  Aninhamento            ◉ Não   ○ Sim                                            │     █│
  │   Con│  Início automático      ◉ Não   ○ Sim                                            │     █│

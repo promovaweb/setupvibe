@@ -856,14 +856,13 @@ export function downloadRequest(connection: string, values: DownloadValues): Ope
 /** The plan already carries the confirmation: the service refuses a run whose options differ from the plan. */
 export const imageRemoveRequest = (connection: string, image: Pick<ProxmoxImage, "volume" | "node">): OperationRequest => ({ command: ["proxmox", "image", "remove"], args: [image.volume], options: { connection, node: image.node, confirm: image.volume } });
 
-type HardwareGuest = Pick<ProxmoxGuestDetail, "type" | "status" | "template" | "disks">;
+type HardwareGuest = Pick<ProxmoxGuestDetail, "type" | "status" | "template" | "disks" | "bootDisk">;
 
 /**
- * The disk a VM most likely starts from. The API does not tell the boot order,
- * so this is the rule the command uses without one; the command reads the
- * order and has the last word.
+ * The disk a VM starts from: the one the service read from the boot order.
+ * Without that field, the rule the command uses when no order is set.
  */
-export const bootDisk = (guest: Pick<HardwareGuest, "type" | "disks">): string | undefined => (guest.type === "vm" ? ["scsi0", "virtio0", "sata0", "ide0"].find((id) => guest.disks.some((disk) => disk.id === id && !disk.cdrom)) : undefined);
+export const bootDisk = (guest: Pick<HardwareGuest, "type" | "disks"> & { bootDisk?: string | null }): string | undefined => (guest.bootDisk !== undefined ? guest.bootDisk ?? undefined : guest.type === "vm" ? ["scsi0", "virtio0", "sata0", "ide0"].find((id) => guest.disks.some((disk) => disk.id === id && !disk.cdrom)) : undefined);
 
 /** A disk that can be taken out: not the one it starts from, the main one of a container nor a CD drive. */
 export const canRemoveDisk = (guest: HardwareGuest, disk: GuestDisk) => !guest.template && guest.status !== "unknown" && !disk.cdrom && disk.id !== "rootfs" && disk.id !== bootDisk(guest);

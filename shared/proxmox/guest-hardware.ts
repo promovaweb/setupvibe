@@ -15,7 +15,7 @@ import { withConnectionLock, type GuestActionOptions } from "./actions.ts";
 import { requireStorage, sendInstant, type FieldChange, type InstantRequest } from "./backups.ts";
 import { sendFollowed, type FollowedTask } from "./images.ts";
 import { checkAddress, checkBridge, CREATE_TIMEOUT_MS, wholeNumber } from "./provision.ts";
-import { configSchema, currentStatus, disksOf, findGuest, guestPath, listStorage, networksOf, NIC_MODEL, read, requireReachable, unusedDisksOf, type GuestDisk, type GuestNetwork, type GuestStatus, type GuestType, type ProxmoxGuest } from "./resources.ts";
+import { bootDiskOf, configSchema, currentStatus, disksOf, findGuest, guestPath, listStorage, networksOf, NIC_MODEL, read, requireReachable, unusedDisksOf, type GuestDisk, type GuestNetwork, type GuestStatus, type GuestType, type ProxmoxGuest } from "./resources.ts";
 import { ProxmoxError, type ProxmoxTransport } from "./transport.ts";
 
 type GuestConfig = Record<string, unknown>;
@@ -104,7 +104,7 @@ export interface DiskAddResult extends FollowedTask {
 }
 
 /** Checks a mount path and takes the spare slashes out. */
-function mountPathOf(raw: string, disks: GuestDisk[]): string {
+export function mountPathOf(raw: string, disks: GuestDisk[]): string {
   const option = "--path";
   if (!raw.startsWith("/")) throw error.usage(`Invalid --path "${raw}". The mount path starts with /, such as /data.`, { option });
   // A comma would start another property of the disk.
@@ -193,15 +193,6 @@ export interface DiskRemoveResult extends FollowedTask {
 
 const UNUSED = /^unused\d+$/;
 
-/** Disk a VM starts from; null when it starts from something else. */
-function bootDisk(config: GuestConfig): string | null {
-  const disks = disksOf(config, "vm").filter((d) => !d.cdrom).map((d) => d.id);
-  const order = typeof config.boot === "string" ? config.boot.match(/(?:^|,)order=([^,]*)/)?.[1] : undefined;
-  if (order !== undefined) return order.split(";").find((id) => disks.includes(id)) ?? null;
-  // Before the boot order, `bootdisk` named it.
-  return [config.bootdisk, "scsi0", "virtio0", "sata0", "ide0"].find((id): id is string => typeof id === "string" && disks.includes(id)) ?? null;
-}
-
 /** What the removal would do. Never writes. */
 export async function planDiskRemove(transport: ProxmoxTransport, request: DiskRemoveRequest): Promise<DiskRemovePlan> {
   const { connection, vmid } = request;
@@ -218,7 +209,7 @@ export async function planDiskRemove(transport: ProxmoxTransport, request: DiskR
   if (!spare && !disk) throw new ProxmoxError("not-found", `${label(guest)} has no disk "${id}". Existing: ${existing}.`, { vmid, disk: id });
   if (id === "rootfs") throw error.usage("rootfs is the main disk of the container: it only goes with the container.", { option });
   if (disk?.cdrom) throw error.usage(`"${id}" is a CD drive, not a disk.`, { option });
-  if (guest.type === "vm" && id === bootDisk(config)) throw error.usage(`"${id}" is the boot disk of ${label(guest)}: change the boot order in Proxmox before removing it.`, { option });
+  if (id === bootDiskOf(config, guest.type)) throw error.usage(`"${id}" is the boot disk of ${label(guest)}: change the boot order in Proxmox before removing it.`, { option });
 
   const volume = spare?.volume ?? disk!.source;
   const storage = spare ? volume.slice(0, volume.indexOf(":")) : disk!.storage;

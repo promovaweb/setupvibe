@@ -12,7 +12,7 @@
  │                                                        │                         Onde a máquina nova vai rodar.                           │               │ │                                      │
  ╰────────────────────────────────────────────────────────│  Nome                                                                            │───────────────╯ ╰──────────────────────────────────────╯
  ╭─   g · Máquinas · 3/3 ────────────────────────────────│                         O nome da máquina nova, sem espaço.                      │────────────────────────────────────────────────────────╮
- │ [M] Nova máquina                                       │  ID                                                                              │ Migrar  [i] Alterar  [r] Disco  [d] Remover            │
+ │ [M] Nova máquina                                       │  ID                                                                              │ Migrar  [i] Alterar  [r] Aumentar disco  [b] Discos    │
  │ pve1 · 2/3                                             │                         Vazio usa o próximo livre.                               │                                                        │
  │ ▌ web-01                                       ● ligado│  Núcleos                2                                                        │                                                        │
  │ ▌ VM 100 · CPU 5% · 2.0 GB                             │                         Quantos a máquina pode usar.                             │                                                        │

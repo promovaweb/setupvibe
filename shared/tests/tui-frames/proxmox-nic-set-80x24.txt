@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭╭─ Alterar net0 de web-01 (100) ───────────────────────────────────────────╮╮
+ ││  Bridge                 ◉ vmbr0   ○ vmbr1                                ││
+ ││                         A rede do nó em que a máquina entra · rede da    ││
+ ││                         casa · 192.168.1.10/24                           ││
+ ││  VLAN                   20                                               ││
+ ││                         Vazio é sem VLAN.                                ││
+ ││  Firewall               ○ Não   ◉ Sim                                    ││
+ ╰│                         Aplica a esta placa as regras do firewall do     │╯
+ ╭│                         Proxmox.                                         │╮
+ ││  Modelo                 ◉ VirtIO   ○ E1000   ○ RTL8139   ○ VMXNET3       ││
+ ││                         VirtIO é o mais rápido. Use outro se o sistema   ││
+ ││                         não reconhecer a placa.                          ││
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
+ │╰──────────────────────────────────────────────────────────────────────────╯│
+ │   VM 110 · 4.0 GB        │ │ Memória        ━━━━━━ 2.0 GB de 4.0 GB        │
+ │ pve2 · 0/0               │ │ Discos         scsi0  local-lvm:vm-100-disk-  │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━ 1/1 █│ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │ ▌ pve.casa:8006                  │
+ │ pve2  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │                                  │
+ │ isos ╭─ Baixar imagem em casa ──────────────────────────────────────────────────────────╮      │
+ │ local│                                                                                  │      │
+ │ local│  Origem                 ◉ URL   ○ Catálogo                                       │      │
+ │ ssd p│  Nó                     ◉ pve1   ○ pve2                                          │      │
+ ╰──────│  Endereço                                                                        │──────╯
+ ╭─   y│  Nome do arquivo                                                                 │──────╮
+ │ [n] B│  Tipo                   ◉ Pelo nome   ○ ISO   ○ Template                         │      │
+ │ ISOs │  Armazenamento          ◉ isos   ○ local                                         │      │
+ │ ▌ alp│  Uma ISO ou um template, de um link da internet.                                 │      │
+ │ ▌ loc│                                                                                  │      │
+ │ ▌ loc│                                                                                  │      │
+ │   deb│   Ver o plano    Cancelar                                                        │      │
+ │   loc│  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │      │
+ │ Templ│                                                                                  │      │
+ │   deb╰──────────────────────────────────────────────────────────────────────────────────╯      │
+ │   local · pve1 · 124 MB                                                                        │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

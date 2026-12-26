@@ -203,10 +203,12 @@ describe("read of the catalog", () => {
     expect(reply.status, reply.text).toBe(200);
     expect(reply.json.data.guest.networks).toEqual([{ id: "net0", name: null, model: "virtio", mac: MAC, bridge: "vmbr0", vlan: 20, firewall: true, ip: null, gateway: null, ip6: null }]);
     expect(reply.json.data.guest.unusedDisks).toEqual([{ id: "unused0", volume: "local-lvm:vm-100-disk-9" }]);
+    expect(reply.json.data.guest.bootDisk).toBe("scsi0");
     expect(reply.json.data.guest.disks.map((d: { id: string }) => d.id)).toEqual(["scsi0", "scsi1"]);
     const guest = (openApiDocument("server").paths as Record<string, any>)["/api/v1/proxmox/{connection}/guests/{vmid}"].get.responses["200"].content["application/json"].schema.properties.data.properties.guest.properties;
     expect(Object.keys(guest.networks.items.properties).sort()).toEqual(Object.keys(reply.json.data.guest.networks[0]).sort());
     expect(Object.keys(guest.unusedDisks.items.properties).sort()).toEqual(["id", "volume"]);
+    expect(Object.keys(guest)).toContain("bootDisk");
   });
 });
 

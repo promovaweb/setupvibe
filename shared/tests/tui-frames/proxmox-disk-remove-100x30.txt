@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━ 1/1 █│ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │ ▌ pve.casa:8006                  │
+ │ pve2  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │                                  │
+ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%            █│ │                                  │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%            █│ │                                  │
+ │ local╭─ Remover disco de web-01 (100) ──────────────────────────────────────────────────╮      │
+ │ ssd p│                                                                                  │      │
+ ╰──────│  Disco                  ◉ scsi1 · 100 GiB   ○ unused0 · sem uso                  │──────╯
+ ╭─   g│                         local-lvm:vm-100-disk-1                                  │──────╮
+ │ [M] N│  Apagar o volume        ◉ Não   ○ Sim                                            │     █│
+ │ pve1 │                         Com Não, os dados ficam guardados num disco sem uso.     │     █│
+ │ ▌ web│                                                                                  │co   █│
+ │ ▌ VM │   Ver o plano    Cancelar                                                        │     █│
+ │   pro│  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │     █│
+ │   Con│                                                                                  │     █│
+ │   mod╰──────────────────────────────────────────────────────────────────────────────────╯     █│
+ │   VM 110 · 4.0 GB               │ │ Discos         scsi0  local-lvm:vm-100-disk-0  32 GB      █│
+ │ pve2 · 0/0                      │ │                scsi1  local-lvm:vm-100-disk-1  100 GB     █│
+ │                                 │ │                unused0  local-lvm:vm-100-disk-7  sem uso  █│
+ │                                 │ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01    █│
+ │                                 │ │                net1  vmbr1  BC:24:11:00:00:02             ▀│
+ │                                 │ │ Tipo           VM 100                                      │
+ │                                 │ │ Nó             pve1                                        │
+ ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

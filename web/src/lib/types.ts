@@ -763,6 +763,8 @@ export interface ProxmoxGuestDetail extends ProxmoxGuest {
   networks: Array<{ id: string; name: string | null; model: string | null; mac: string | null; bridge: string | null; vlan: number | null; firewall: boolean; ip: string | null; gateway: string | null; ip6: string | null }>;
   /** Volumes kept after their disk was taken out (spec 0095); they can only be deleted. */
   unusedDisks: Array<{ id: string; volume: string }>;
+  /** The disk a VM starts from, by its boot order; null in a container. Absent in a service older than spec 0095. */
+  bootDisk?: string | null;
 }
 
 export interface ProxmoxGuestData {

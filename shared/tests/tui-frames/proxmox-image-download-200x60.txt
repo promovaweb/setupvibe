@@ -1,0 +1,56 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1         │ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · dir · iso                                     │ │ ▌ pve.casa:8006                      │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · dir · iso, vztmpl                             │ │                                      │
+ │                                                                                    │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · lvmthin · images, rootdir                     │ │                                      │
+ │                                                                                    │ │ ssd pve1        ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · lvmthin · images                              │ │                                      │
+ │                                                                                    │ │ local pve2      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · dir · iso, vztmpl                             │ │                                      │
+ │                                                                                    │ │ tank pve2       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · zfspool · images, rootdir                     │ │                                      │
+ ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
+ ╭─   y · Imagens · 3 · casa ──────────────────────────────────────────╮ ╭─   Detalhes · alpine.iso ────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ [n] Baixar imagem  [d] Apagar                                        │ │ local:iso/alpine.iso                                                                                                      │
+ │ ISOs · 2                                                             │ │ Tipo           ISO                                                                                                        │
+ │ ▌ alpine.iso                                           ╭─ Baixar imagem em casa ──────────────────────────────────────────────────────────╮                                                        │
+ │ ▌ local · pve2 · 57 MB                                 │                                                                                  │                                                        │
+ │   debian-13.iso                                        │  Origem                 ◉ URL   ○ Catálogo                                       │                                                        │
+ │   local · pve1 · 668 MB                                │                         Uma ISO ou um template, de um link da internet.          │                                                        │
+ │ Templates · 1                                          │  Nó                     ◉ pve1   ○ pve2                                          │                                                        │
+ │   debian-13-standard_13.0-1_amd64.tar.zst              │                         O nó baixa o arquivo pela rede dele.                     │                                                        │
+ │   local · pve1 · 124 MB                                │  Endereço                                                                        │                                                        │
+ │                                                        │                         O link http ou https que baixa o arquivo.                │                                                        │
+ │                                                        │  Nome do arquivo                                                                 │                                                        │
+ │                                                        │                         Vazio usa o final do endereço.                           │                                                        │
+ │                                                        │  Tipo                   ◉ Pelo nome   ○ ISO   ○ Template                         │                                                        │
+ │                                                        │                         O final do nome diz se é ISO ou template.                │                                                        │
+ │                                                        │  Armazenamento          ◉ isos   ○ local                                         │                                                        │
+ │                                                        │                         Onde a imagem fica guardada.                             │                                                        │
+ │                                                        │                                                                                  │                                                        │
+ │                                                        │   Ver o plano    Cancelar                                                        │                                                        │
+ │                                                        │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                                                        │
+ │                                                        │                                                                                  │                                                        │
+ │                                                        ╰──────────────────────────────────────────────────────────────────────────────────╯                                                        │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ ╰──────────────────────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

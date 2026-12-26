@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/2  Contêineres ━━━━━━━━ 1/1 █│ │ ▌ casa        ✓ conectado  │
+ │╭─ Baixar imagem em casa ──────────────────────────────────────────────────╮│
+ ││  Origem                 ◉ URL   ○ Catálogo                               ││
+ ││  Nó                     ◉ pve1   ○ pve2                                  ││
+ ╰│  Endereço                                                                │╯
+ ╭│  Nome do arquivo                                                         │╮
+ ││  Tipo                   ◉ Pelo nome   ○ ISO   ○ Template                 ││
+ ││  Armazenamento          ◉ isos   ○ local                                 ││
+ ││  Uma ISO ou um template, de um link da internet.                         ││
+ ││                                                                          ││
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
+ │╰──────────────────────────────────────────────────────────────────────────╯│
+ │   debian-13-standard_13.0-1_amd64.tar.zst                                  │
+ │   local · pve1 · 124 MB                                                    │
+ │                                                                            │
+ ╰────────────────────────────────────────────────────────────────────────────╯

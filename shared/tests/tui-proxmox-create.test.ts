@@ -359,12 +359,12 @@ describe("Creating a guest in the Proxmox module of the TUI", () => {
   test("AC-029 the help and the parity table name the keys, and none of them repeats another of the guests", async () => {
     const actions = withEdition("linux", () => parityRows("linux")).find((row) => row.tui === "proxmox")!.actions;
     const keys = Object.fromEntries(actions.map((action) => [action.label, action.key]));
-    expect(keys).toMatchObject({ "proxmox image list": "M", "proxmox bridges": "M", "create VM": "M", "create container": "M", "update guest": "i", "resize disk": "r" });
+    expect(keys).toMatchObject({ "proxmox image list": "y", "proxmox bridges": "M", "create VM": "M", "create container": "M", "update guest": "i", "resize disk": "r" });
     const others = ["start", "shutdown", "stop", "reboot", "suspend", "resume", "create snapshot", "clone guest", "remove guest", "migrate guest"].map((label) => keys[label]);
     for (const key of ["M", "i", "r"]) expect(others).not.toContain(key);
     const h = await fixture({ width: 200, height: 60 });
     await h.key("?");
-    for (const row of [/M +nova máquina/, /i +alterar/, /r +disco/]) expect(h.frame()).toMatch(row);
+    for (const row of [/M +nova máquina/, /i +alterar/, /r +aumentar disco/]) expect(h.frame()).toMatch(row);
   });
 
   // SPECSFY: AC-029
@@ -473,7 +473,7 @@ describe("Changing a guest in the TUI", () => {
     // SPECSFY: AC-030
     test(`AC-030 ${width}×${height}: +10 on a disk shows the size of now and the next one, and runs the resize`, async () => {
       const h = await fixture({ width, height });
-      expect(h.frame()).toContain("[r] Disco");
+      expect(h.frame()).toContain("[r] Aumentar disco");
       await h.key("r");
       await h.see("Aumentar disco de web-01 (100)");
       expect(h.frame()).toContain("scsi0 · 32 GiB");
@@ -501,7 +501,7 @@ describe("Changing a guest in the TUI", () => {
   test("AC-030 the disk of a container is rootfs, the final size also works and an answer without a task is a success", async () => {
     const h = await fixture({ before: (server) => { server.resizeTask = false; } });
     await h.container();
-    await h.click("[r] Disco");
+    await h.click("[r] Aumentar disco");
     await h.see("rootfs · 8 GiB");
     await h.click("Tamanho (GiB)");
     await h.type("42");
@@ -522,7 +522,7 @@ describe("Changing a guest in the TUI", () => {
     await h.keys("j", "j");
     await h.see("Detalhes · modelo");
     expect(h.frame()).toContain("[i] Alterar");
-    expect(h.frame()).not.toContain("[r] Disco");
+    expect(h.frame()).not.toContain("[r] Aumentar disco");
     await h.key("r");
     await h.see("O disco de um modelo não aumenta.");
     await h.key("ESCAPE");

@@ -1,8 +1,9 @@
 /**
  * Form dialog of the Proxmox screen (specs 0091, FR-010, 0092, FR-009, 0093,
- * FR-010, and 0094, FR-010): the fields of a snapshot, a clone, a backup, a
- * restore, a migration, a backup job, a new guest, its resources and its disk, in the look of the add server dialog, with the
- * label on the left, the value on the right and a help line under it.
+ * FR-010, 0094, FR-010, and 0095, FR-010): the fields of a snapshot, a clone, a
+ * backup, a restore, a migration, a backup job, a new guest, its resources, its
+ * disks, its network cards and an image, in the look of the add server dialog,
+ * with the label on the left, the value on the right and a help line under it.
  *
  * A field with `options` is a choice: the options sit side by side when they
  * fit, and become `‹ value ›  2/5` when they do not. The options may depend
@@ -12,8 +13,9 @@
  * any field and Esc cancels; every field and button also takes a click.
  * `submit` returns the refused field to keep the form open, or nothing.
  *
- * Three more kinds of field: `multi` is a list of boxes in a window that
- * scrolls, `counters` are small numbers side by side and `examples` are ready
+ * Four more kinds of field: `multi` is a list of boxes in a window that
+ * scrolls, `list` is a choice of one item in the same kind of window, for names
+ * too long or too many to sit side by side, `counters` are small numbers side by side and `examples` are ready
  * texts that the arrows bring to a text field. A form with more fields than the
  * terminal has room for shows only the help of the current field, in a fixed
  * place under the fields. When not even so they fit, the fields scroll: the one
@@ -33,6 +35,8 @@ export interface FormField {
   maxLength?: number;
   /** List where any number of items can be marked; the value is the marked ones, separated by commas. */
   multi?: (values: FormValues) => Array<{ value: string; label: string; note?: string }>;
+  /** Long list where one item is chosen: the arrows and the page keys walk it, and the choice follows. */
+  list?: (values: FormValues) => Array<{ value: string; label: string }>;
   /** Numbers of up to four digits, each one a value of its own. */
   counters?: Array<{ id: string; label: TextKey }>;
   /** Ready texts of a text field. */
@@ -80,13 +84,14 @@ export function proxmoxForm(
   const choices: Record<string, BoxRenderable> = {};
   /** Item with the cursor of each list and counter with the focus of each group. */
   const cursors: Record<string, number> = {};
-  const compact = renderer.height < 2 * fields.length + 14 + (fields.some((field) => field.multi) ? 10 : 0);
-  /** Items of a list on the screen at once: what the other fields of the longest form leave. */
-  const listRows = compact ? Math.max(3, Math.min(8, renderer.height - 21)) : 8;
+  const windowed = fields.some((field) => field.multi || field.list);
+  const compact = renderer.height < 2 * fields.length + 14 + (windowed ? 10 : 0);
 
   /** Lines for the fields when they do not all fit; a list already gives its own lines away. */
   const room = Math.max(3, renderer.height - COMPACT_LINES);
-  const scrolls = compact && !fields.some((field) => field.multi) && fields.length >= room;
+  const scrolls = compact && !windowed && fields.length >= room;
+  /** Items of a list on the screen at once: what the other fields of the longest form leave. */
+  const listRows = compact ? Math.max(3, Math.min(8, fields.some((field) => field.list) ? room - fields.length : renderer.height - 21)) : 8;
   /** Columns of a text under the fields: the dialog without borders and padding. */
   const columns = Math.min(84, Math.floor(renderer.width * 0.94)) - 6;
 
@@ -122,8 +127,8 @@ export function proxmoxForm(
       chosen[id] = initial[id] ?? "";
       choices[id] = new BoxRenderable(renderer, { flexDirection: "row", height: 1, flexGrow: 1 });
       line.add(choices[id]);
-    } else if (field.multi || field.counters) {
-      if (field.multi) chosen[id] = initial[id] ?? "";
+    } else if (field.multi || field.counters || field.list) {
+      if (!field.counters) chosen[id] = initial[id] ?? "";
       for (const counter of field.counters ?? []) chosen[counter.id] = initial[counter.id] ?? "";
       cursors[id] = 0;
       choices[id] = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1 });
@@ -198,21 +203,28 @@ export function proxmoxForm(
 
   function paintList(field: FormField, active: boolean) {
     const box = choices[field.id]!;
-    const items = field.multi!(values());
-    const now = marked(field.id);
+    const items: Array<{ value: string; label: string; note?: string }> = (field.multi ?? field.list)!(values());
+    if (field.list) {
+      // The cursor is the choice; one that is no longer on the list goes back to the first item.
+      cursors[field.id] = Math.max(0, items.findIndex((item) => item.value === chosen[field.id]));
+      chosen[field.id] = items[cursors[field.id]!]?.value ?? "";
+    }
+    const now = field.list ? [chosen[field.id]!] : marked(field.id);
     const at = cursors[field.id] = Math.max(0, Math.min(items.length - 1, cursors[field.id]!));
     const rows = Math.min(listRows, items.length);
     // The cursor stays near the middle of the window.
     const from = Math.max(0, Math.min(items.length - rows, at - Math.floor(rows / 2)));
-    labels[field.id]!.content = `${tr(field.label)} · ${now.length}/${items.length}`;
+    labels[field.id]!.content = `${tr(field.label)} · ${field.list ? "" : `${now.length}/`}${items.length}`;
+    /** Room of a name of a `list`: the label, the cursor and the mark take the rest. */
+    const widest = columns - LABEL_WIDTH - 3;
     if (!items.length) text(box, tr("px.f.noItems"), theme.textDim);
     items.slice(from, from + rows).forEach((item, i) => {
       const lit = active && from + i === at;
       const on = now.includes(item.value);
       const row = new BoxRenderable(renderer, { flexDirection: "row", height: 1, backgroundColor: lit ? theme.surfaceHigh : theme.surface });
-      row.onMouseDown = (event) => { event.stopPropagation(); cursors[field.id] = from + i; mark(field, (value, was) => (value === item.value ? !was : was)); };
+      row.onMouseDown = (event) => { event.stopPropagation(); if (field.list) return choose(field.id, item.value); cursors[field.id] = from + i; mark(field, (value, was) => (value === item.value ? !was : was)); };
       text(row, lit ? "▌" : " ", theme.accent);
-      row.add(new TextRenderable(renderer, { content: `${on ? "■" : "□"} ${item.label}`, fg: on ? theme.accent : theme.text, selectable: false, wrapMode: "none", flexShrink: 1, minWidth: 0 }));
+      row.add(new TextRenderable(renderer, { content: `${field.list ? (on ? "◉" : "○") : on ? "■" : "□"} ${field.list && item.label.length > widest ? `${item.label.slice(0, widest - 1)}…` : item.label}`, fg: on ? theme.accent : theme.text, selectable: false, wrapMode: "none", flexShrink: 1, minWidth: 0 }));
       if (item.note) text(row, `  ${item.note}`, theme.textDim);
       const more = i === 0 && from > 0 ? "  ↑" : i === rows - 1 && from + rows < items.length ? "  ↓" : "";
       if (more) text(row, more, theme.accent);
@@ -256,7 +268,7 @@ export function proxmoxForm(
       const box = choices[id];
       if (box && !field.options) {
         for (const child of box.getChildren()) child.destroyRecursively();
-        if (field.multi) paintList(field, active); else paintCounters(field, active);
+        if (field.multi || field.list) paintList(field, active); else paintCounters(field, active);
       } else if (box) {
         const options = field.options!(values());
         // A choice that another field took away goes back to the first one.
@@ -350,6 +362,11 @@ export function proxmoxForm(
       if (key.name === "a" || key.name === "n") return mark(field, () => key.name === "a");
       cursors[current]! += key.name === "pageup" ? -listRows : key.name === "pagedown" ? listRows : step;
       return paint();
+    }
+    if (field?.list) {
+      const items = field.list(values());
+      const at = cursors[current]! + (key.name === "pageup" ? -listRows : key.name === "pagedown" ? listRows : step);
+      return choose(current, items[Math.max(0, Math.min(items.length - 1, at))]?.value ?? "");
     }
     if (field?.counters) {
       const counter = field.counters[cursors[current]!]!.id;

@@ -358,6 +358,7 @@ export function proxmoxGuest(extra: Partial<ProxmoxGuestData["guest"]> = {}): Pr
       ],
       networks: [{ id: "net0", name: null, model: "virtio", mac: "BC:24:11:0A:1B:2C", bridge: "vmbr0", vlan: 20, firewall: true, ip: null, gateway: null, ip6: null }],
       unusedDisks: [],
+      bootDisk: "scsi0",
       ...extra,
     },
   };

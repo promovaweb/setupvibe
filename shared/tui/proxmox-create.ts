@@ -131,7 +131,7 @@ export function provisionResult(job: ProvisionJob, data: unknown): Line[] {
 /* ---------------------------------------------------------------- Rules */
 
 /** Whether a rule of the command takes a value; it throws when it does not. */
-function takes(rule: () => unknown): boolean {
+export function takes(rule: () => unknown): boolean {
   try {
     rule();
     return true;
@@ -140,9 +140,9 @@ function takes(rule: () => unknown): boolean {
   }
 }
 
-const isWhole = (value: string | undefined, min: number) => takes(() => wholeNumber(value ?? "", "", min));
+export const isWhole = (value: string | undefined, min: number) => takes(() => wholeNumber(value ?? "", "", min));
 const isName = (value: string | undefined) => (value ?? "").length <= 63 && GUEST_NAME_PATTERN.test(value ?? "");
-const problem = (field: string, key: TextKey, values: Record<string, string | number> = {}): FormProblem => ({ field, message: tr(key, values) });
+export const problem = (field: string, key: TextKey, values: Record<string, string | number> = {}): FormProblem => ({ field, message: tr(key, values) });
 
 /* ------------------------------------------------------------- Creation */
 
@@ -154,13 +154,13 @@ export const kindFields = (): FormField[] => [
 /** The defaults of the command. */
 export const createDefaults = (kind: CreateKind): FormValues => ({ cores: kind === "vm" ? "2" : "1", memory: kind === "vm" ? "2048" : "512", swap: "512", bridge: "vmbr0", ostype: "l26", bios: "seabios", address: "dhcp" });
 
-const onlineNodes = (view: ConnectionView | undefined): string[] => (view?.nodes ?? []).filter((n) => n.status === "online").map((n) => n.name);
+export const onlineNodes = (view: ConnectionView | undefined): string[] => (view?.nodes ?? []).filter((n) => n.status === "online").map((n) => n.name);
 
 /** Why there is nothing to create a guest on. */
 export const creationRefusal = (view: ConnectionView | undefined): Failure | undefined => (onlineNodes(view).length ? undefined : { kind: "no-node", message: tr("px.err.no-node") });
 
 /** What went wrong in a read, with the message of the server. */
-const causeOf = (failure: Failure) => {
+export const causeOf = (failure: Failure) => {
   const { cause } = failureText(failure);
   return cause === failure.message ? cause : `${cause} ${failure.message}`;
 };

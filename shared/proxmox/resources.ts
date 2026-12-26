@@ -85,6 +85,8 @@ export interface ProxmoxGuestDetail extends ProxmoxGuest {
   onBoot: boolean;
   description: string | null;
   disks: GuestDisk[];
+  /** Disk a VM starts from, which cannot be removed; null on a container or when it starts from something else. */
+  bootDisk: string | null;
   unusedDisks: UnusedDisk[];
   networks: GuestNetwork[];
 }
@@ -182,6 +184,16 @@ export function disksOf(config: Record<string, unknown>, type: GuestType): Guest
       mountPoint: type === "lxc" ? (id === "rootfs" ? "/" : (pairs.mp ?? null)) : null,
     };
   });
+}
+
+/** Disk a VM starts from; null when it starts from something else, and on a container. */
+export function bootDiskOf(config: Record<string, unknown>, type: GuestType): string | null {
+  if (type !== "vm") return null;
+  const disks = disksOf(config, type).filter((d) => !d.cdrom).map((d) => d.id);
+  const order = typeof config.boot === "string" ? config.boot.match(/(?:^|,)order=([^,]*)/)?.[1] : undefined;
+  if (order !== undefined) return order.split(";").find((id) => disks.includes(id)) ?? null;
+  // Before the boot order, `bootdisk` named it.
+  return [config.bootdisk, "scsi0", "virtio0", "sata0", "ide0"].find((id): id is string => typeof id === "string" && disks.includes(id)) ?? null;
 }
 
 export function unusedDisksOf(config: Record<string, unknown>): UnusedDisk[] {
@@ -299,6 +311,7 @@ export async function getGuest(transport: ProxmoxTransport, connection: string, 
     onBoot: flag.safeParse(config.onboot).data ?? false,
     description: word("description"),
     disks: disksOf(config, guest.type),
+    bootDisk: bootDiskOf(config, guest.type),
     unusedDisks: unusedDisksOf(config),
     networks: networksOf(config),
   };

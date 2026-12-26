@@ -12,7 +12,7 @@
  ╰────────────────│  Núcleos                1                                                        │────────────────╯
  ╭─   g · Máquina│  Memória (MiB)          512                                                      │────────────────╮
  │ [M] Nova máquin│  Swap (MiB)             512                                                      │força          █│
- │ pve1 · 2/3     │  Armazenamento          ◉ local-lvm                                              │Disco          █│
+ │ pve1 · 2/3     │  Armazenamento          ◉ local-lvm                                              │Aumentar disco █│
  │ ▌ web-01       │  Disco (GiB)                                                                     │               █│
  │ ▌ VM 100 · CPU │  Bridge                 ◉ vmbr0   ○ br9                                          │               █│
  │   proxy        │  Endereço               ◉ DHCP   ○ Fixo                                          │)              █│

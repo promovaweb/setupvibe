@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━╭─ Adicionar placa em proxy (102) ─────────────────────────────────────────────────╮tado  │
+ │ pve1 │                                                                                  │      │
+ │ pve2 │  Bridge                 ◉ vmbr0   ○ vmbr1                                        │      │
+ │ isos │                         A rede do nó em que a máquina entra · rede da casa ·     │      │
+ │ local│                         192.168.1.10/24                                          │      │
+ │ local│  VLAN                                                                            │      │
+ │ ssd p│                         Vazio é sem VLAN.                                        │      │
+ ╰──────│  Firewall               ◉ Não   ○ Sim                                            │──────╯
+ ╭─   g│                         Aplica a esta placa as regras do firewall do Proxmox.    │──────╮
+ │ [M] N│  Endereço               ○ DHCP   ◉ Fixo                                          │     █│
+ │ pve1 │                         Você escolhe um IPv4 livre na sua rede.                  │r    █│
+ │   web│  Endereço com máscara                                                            │as   █│
+ │   VM │                         Como 192.168.1.50/24.                                    │     █│
+ │ ▌ pro│  Gateway                                                                         │     █│
+ │ ▌ Con│                         Opcional. O roteador da rede, como 192.168.1.1.          │     █│
+ │   mod│                                                                                  │     █│
+ │   VM │   Ver o plano    Cancelar                                                        │/    █│
+ │ pve2 │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │     █│
+ │      │                                                                                  │B  / █│
+ │      ╰──────────────────────────────────────────────────────────────────────────────────╯00:  █│
+ │                                 │ │                00:03                                      ▀│
+ │                                 │ │ Tipo           Contêiner 102                               │
+ │                                 │ │ Nó             pve1                                        │
+ ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

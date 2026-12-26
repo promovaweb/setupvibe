@@ -1,0 +1,56 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1         │ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · dir · iso                                     │ │ ▌ pve.casa:8006                      │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · dir · iso, vztmpl                             │ │                                      │
+ │                                                                                    │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · lvmthin · images, rootdir                     │ │                                      │
+ │                                                                                    │ │ ssd pve1        ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · lvmthin · images                              │ │                                      │
+ │                                                                                    │ │ local pve2      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · dir · iso, vztmpl                             │ │                                      │
+ │                                                                                    │ │ tank pve2       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · zfspool · images, rootdir                     │ │                                      │
+ ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
+ ╭─   g · Máquinas · 3/3 ──────────────────────────────────╮ ╭─   Detalhes · proxy ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ [M] Nova máquina                                         │ │ [s] Desligar  [R] Reiniciar  [x] Parar à força  [l] Clonar  [m] Migrar  [i] Alterar  [r] Aumentar disco  [b] Discos  [w] Placas       │
+ │ pve1 · 2/3                                             ╭─ Adicionar placa em proxy (102) ─────────────────────────────────────────────────╮                                                        │
+ │   web-01                                       ● ligado│                                                                                  │                                                        │
+ │   VM 100 · CPU 5% · 2.0 GB                             │  Bridge                 ◉ vmbr0   ○ vmbr1                                        │                                                        │
+ │ ▌ proxy                                        ● ligado│                         A rede do nó em que a máquina entra · rede da casa ·     │                                                        │
+ │ ▌ Contêiner 102 · CPU 5% · 2.0 GB                      │                         192.168.1.10/24                                          │                                                        │
+ │   modelo                                       ◇ modelo│  VLAN                                                                            │                                                        │
+ │   VM 110 · 4.0 GB                                      │                         Vazio é sem VLAN.                                        │                                                        │
+ │ pve2 · 0/0                                             │  Firewall               ◉ Não   ○ Sim                                            │                                                        │
+ │                                                        │                         Aplica a esta placa as regras do firewall do Proxmox.    │                                                        │
+ │                                                        │  Endereço               ○ DHCP   ◉ Fixo                                          │                                                        │
+ │                                                        │                         Você escolhe um IPv4 livre na sua rede.                  │                                                        │
+ │                                                        │  Endereço com máscara                                                            │                                                        │
+ │                                                        │                         Como 192.168.1.50/24.                                    │                                                        │
+ │                                                        │  Gateway                                                                         │                                                        │
+ │                                                        │                         Opcional. O roteador da rede, como 192.168.1.1.          │                                                        │
+ │                                                        │                                                                                  │                                                        │
+ │                                                        │   Ver o plano    Cancelar                                                        │                                                        │
+ │                                                        │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                                                        │
+ │                                                        │                                                                                  │                                                        │
+ │                                                        ╰──────────────────────────────────────────────────────────────────────────────────╯                                                        │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ │                                                          │ ╭─   p · Snapshots · 0 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │                                                          │ │ [n] Criar snapshot                                                                                                                    │
+ │                                                          │ │ ○ Nenhum snapshot ainda                                                                                                               │
+ │                                                          │ │ Crie um antes de uma mudança grande para poder voltar.                                                                                │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ │                                                          │ ╭─   o · Backups · 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │                                                          │ │ [o] Escolher                                                                                                                          │
+ │                                                          │ │ ○ Nenhum backup ainda                                                                                                                 │
+ │                                                          │ │ Um backup recupera a máquina mesmo se ela for apagada. Sem o papel PVEDatastoreUser, o Proxmox esconde os backups que existem.        │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ ╰──────────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

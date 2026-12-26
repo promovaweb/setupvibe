@@ -1,6 +1,6 @@
 /**
- * Proxmox screen (specs 0090, FR-015, 0091, FR-010, 0092, FR-009, 0093, FR-010, and 0094,
- * FR-010), in the editions with the `proxmox` capability.
+ * Proxmox screen (specs 0090, FR-015, 0091, FR-010, 0092, FR-009, 0093, FR-010, 0094,
+ * FR-010, and 0095, FR-010), in the editions with the `proxmox` capability.
  *
  *   notice, filter field or what asks for attention
  *   ┌ Summary ───────────────────┐ ┌ c · Servers · 1 ──┐
@@ -38,6 +38,10 @@
  * `r`, open with what it has now, read at that moment. When one of these is refused or
  * fails, Enter goes back to the form as it was filled.
  *
+ * The images of the server (ISOs and container templates) have a panel in the
+ * same place, on `y`, where one is downloaded or deleted. The disks of a guest,
+ * on `b`, and its network cards, on `w`, start in the choice of what to do.
+ *
  * Every server is read on its own, on entry, on `u`, after an action and
  * every 15 s while the screen is open. An action goes on when the person
  * leaves the screen, and its progress or result is there on the way back.
@@ -51,6 +55,7 @@ import type { BackupCreateResult, ProxmoxBackup } from "../proxmox/backups.ts";
 import type { CloneResult } from "../proxmox/lifecycle.ts";
 import { GUEST_STATUSES, GUEST_TYPES, type GuestStatus, type ProxmoxGuestDetail } from "../proxmox/resources.ts";
 import type { GuestSettings } from "../proxmox/guest-config.ts";
+import { IMAGE_KINDS, type ProxmoxImage } from "../proxmox/provision.ts";
 import type { ProxmoxSnapshot } from "../proxmox/snapshots.ts";
 import { formatDuration } from "../system/info.ts";
 import { formatBytes } from "../tailscale/status.ts";
@@ -66,14 +71,18 @@ import {
   scheduleTyped, selectionWords, storageTypeOf, updateOptions, type PlannedChange, type ScheduleJob,
 } from "./proxmox-jobs.ts";
 import {
-  commandText, connectionExists, connectionsOf, connectionState, emptyView, failureOf, failureText, guestActions, guestGroups, guestRequest, guestState, osLabel, percentOf, readBackups, readGuest, readJobGuests, readJobs, readPlaces, readSnapshots, readView, rowKey,
-  runProxmox, storageRows, totalsOf, type CommandRequest, type ConnectionView, type Failure, type GuestFilters, type GuestRow, type JobsRead, type NodePlaces,
+  commandText, connectionExists, connectionsOf, connectionState, emptyView, failureOf, failureText, guestActions, guestGroups, guestRequest, guestState, osLabel, percentOf, readBackups, readBridges, readCatalog, readGuest, readImages, readJobGuests, readJobs, readPlaces, readSnapshots, readView, rowKey,
+  runProxmox, storageRows, totalsOf, type BridgesRead, type CatalogRead, type CommandRequest, type ConnectionView, type Failure, type GuestFilters, type GuestRow, type JobsRead, type NodePlaces,
 } from "./proxmox-data.ts";
 import {
   checkCreate, checkResize, checkSettings, createDefaults, createFields, creationRefusal, isProvisionJob, kindFields, noTemplate, PROVISION_KEYS, provisionAbout, provisionFailure, provisionKeyOf, provisionLines, provisionRequest, provisionResult, provisionTitle,
   resizeFields, resizeRefusal, resizeSize, settingsFields, settingsOptions, settingsReadRequest, settingsValues, type CreateKind, type Line, type ProvisionJob,
 } from "./proxmox-create.ts";
 import { proxmoxServerDialog, type NewServer, type ServerField } from "./proxmox-dialog.ts";
+import {
+  checkChoice, checkDisk, checkDownload, checkNic, choiceFields, diskDefaults, diskFields, diskOptions, diskRemoval, diskRemoveFields, downloadFields, downloadName, downloadOptions, HARDWARE_KEYS, hardwareAbout, hardwareFailure, hardwareKeyOf, hardwareLines, hardwareRefusal,
+  hardwareRequest, hardwareResult, hardwareTitle, hardwareTyped, imageId, isHardwareJob, nicFields, nicOptions, nicValues, noCatalog, sortedImages, type HardwareJob,
+} from "./proxmox-hardware.ts";
 import { proxmoxForm, type FormValues } from "./proxmox-form.ts";
 import {
   aboutText, checkClone, checkSnapshot, cloneFields, cloneValues, LIFECYCLE_KEYS, lifecycleFailure, lifecycleKey, lifecycleRequest, lifecycleTitle, lifecycleTyped, snapshotFields, type LifecycleJob,
@@ -93,17 +102,17 @@ const TALL = 23;
 const DETAIL_ROWS = 15;
 /** Least rows of the snapshots and of the backups. */
 const PANEL_ROWS = 8;
-/** Pause between two reads of the same backups: a storage with many of them takes long to list. */
+/** Pause between two reads of the same backups or images: a storage with many of them takes long to list. */
 const BACKUPS_MS = 60_000;
-/** From this width the backup jobs have the detail beside them. */
+/** From this width the backup jobs and the images have the detail beside them. */
 const JOBS_SPLIT = 110;
-/** Height of the servers and the summary over the jobs in a short terminal. */
+/** Height of the servers and the summary over the jobs and the images in a short terminal. */
 const JOBS_TOP = 6;
 
 /** Key of each power action; `x` also removes a server when the servers have the focus. */
 const ACTION_KEYS: Record<GuestAction, string> = { start: "S", shutdown: "s", reboot: "R", suspend: "z", resume: "v", stop: "x" };
 
-type Job = { kind: "guest"; action: GuestAction; row: GuestRow } | { kind: "test" | "remove"; name: string } | LifecycleJob | BackupJob | ScheduleJob | ProvisionJob;
+type Job = { kind: "guest"; action: GuestAction; row: GuestRow } | { kind: "test" | "remove"; name: string } | LifecycleJob | BackupJob | ScheduleJob | ProvisionJob | HardwareJob;
 /** What the screen reads of the plan of any action. */
 type Plan = Pick<GuestActionPlan, "node" | "status" | "method" | "path" | "connection"> & {
   noop?: boolean;
@@ -146,7 +155,7 @@ type Outcome = { ok: true; data: unknown } | { ok: false; failure: Failure };
 export function createProxmoxScreen(): Screen {
   let ctx: ScreenContext;
   let top: BoxRenderable, body: BoxRenderable, empty: ScrollBoxRenderable;
-  let summary: ScrollBoxRenderable, storage: ScrollBoxRenderable, servers: ScrollBoxRenderable, list: ScrollBoxRenderable, right: BoxRenderable, detail: ScrollBoxRenderable, snaps: ScrollBoxRenderable, backs: ScrollBoxRenderable, schedules: ScrollBoxRenderable;
+  let summary: ScrollBoxRenderable, storage: ScrollBoxRenderable, servers: ScrollBoxRenderable, list: ScrollBoxRenderable, right: BoxRenderable, detail: ScrollBoxRenderable, snaps: ScrollBoxRenderable, backs: ScrollBoxRenderable, schedules: ScrollBoxRenderable, pictures: ScrollBoxRenderable;
   let status: TextRenderable, filterRow: BoxRenderable, filterInput: InputRenderable;
   let progressLine: TextRenderable | undefined;
   let editor: InputRenderable | undefined;
@@ -154,7 +163,7 @@ export function createProxmoxScreen(): Screen {
   let dialog: { close: () => void } | undefined;
 
   let mode: Mode = "browse";
-  let focus: "servers" | "guests" | "snapshots" | "backups" | "jobs" = "guests";
+  let focus: "servers" | "guests" | "snapshots" | "backups" | "jobs" | "images" = "guests";
   /** Which of the two is under the detail when only one fits. */
   let lower: "snapshots" | "backups" = "snapshots";
   let views: ConnectionView[] | undefined;
@@ -181,6 +190,12 @@ export function createProxmoxScreen(): Screen {
   /** Guests of the selected job, by `server job`. */
   let covered: { key: string; guests?: JobGuest[]; failure?: Failure } = { key: "" };
   let coveredVersion = 0;
+  /** Images of the server `key`. */
+  let images: { key: string; list?: ProxmoxImage[]; failure?: Failure } = { key: "" };
+  let imagePick = "";
+  let imagesAt = 0;
+  let imagesStale = false;
+  let imagesVersion = 0;
   /** Guest to select as soon as it is on the list: the one a clone or a restore created. */
   let awaited = "";
   /** Forms that led to a plan and did not end well come back as they were left. */
@@ -223,6 +238,10 @@ export function createProxmoxScreen(): Screen {
   const jobList = () => (jobs.key === serverName ? jobs.read?.jobs : undefined);
   const schedule = () => jobList()?.find((j) => j.id === jobPick);
   const coveredKey = () => `${serverName} ${jobPick}`;
+  const imageList = () => (images.key === serverName ? images.list : undefined);
+  const image = () => imageList()?.find((i) => imageId(i) === imagePick);
+  /** The jobs and the images belong to the server and take the place of the guests. */
+  const ofServer = () => focus === "jobs" || focus === "images";
   const viewOf = (row: GuestRow) => views?.find((v) => v.connection.name === row.connection);
   const many = () => (views?.length ?? 0) > 1;
   const color = (tone: Tone): Theme["text"] => {
@@ -232,14 +251,14 @@ export function createProxmoxScreen(): Screen {
   const actionTitle = (id: GuestAction | "test" | "remove") => tr(`px.a.${id}` as TextKey);
   const isLifecycle = (current: Job): current is LifecycleJob => current.kind === "snapshot" || current.kind === "clone" || current.kind === "erase";
   const guestLabel = (row: GuestRow) => `${clean(row.name) || "-"} (${row.vmid})`;
-  const jobTitle = (current: Job) => isProvisionJob(current) ? provisionTitle(current) : isScheduleJob(current) ? scheduleTitle(current) : isBackupJob(current) ? backupTitle(current) : isLifecycle(current) ? lifecycleTitle(current) : actionTitle(current.kind === "guest" ? current.action : current.kind);
-  const jobTarget = (current: Job) => !("row" in current) ? current.name : `${current.kind === "snapshot" ? `${current.name} · ` : ""}${guestLabel(current.row)}`;
-  const jobKey = (current: Job) => isProvisionJob(current) ? provisionKeyOf(current) : isScheduleJob(current) ? scheduleKeyOf(current) : isBackupJob(current) ? backupKeyOf(current) : isLifecycle(current) ? lifecycleKey(current) : current.kind === "guest" ? ACTION_KEYS[current.action] : "x";
+  const jobTitle = (current: Job) => isHardwareJob(current) ? hardwareTitle(current) : isProvisionJob(current) ? provisionTitle(current) : isScheduleJob(current) ? scheduleTitle(current) : isBackupJob(current) ? backupTitle(current) : isLifecycle(current) ? lifecycleTitle(current) : actionTitle(current.kind === "guest" ? current.action : current.kind);
+  const jobTarget = (current: Job) => !("row" in current) ? clean(current.name) : `${current.kind === "snapshot" ? `${current.name} · ` : ""}${guestLabel(current.row)}`;
+  const jobKey = (current: Job) => isHardwareJob(current) ? hardwareKeyOf(current) : isProvisionJob(current) ? provisionKeyOf(current) : isScheduleJob(current) ? scheduleKeyOf(current) : isBackupJob(current) ? backupKeyOf(current) : isLifecycle(current) ? lifecycleKey(current) : current.kind === "guest" ? ACTION_KEYS[current.action] : "x";
   /** Text the person types to confirm: a vmid, a name or a volume, for what deletes data or cuts the power. */
-  const typed = (current: Job) => isProvisionJob(current) ? undefined : isScheduleJob(current) ? scheduleTyped(current) : isBackupJob(current) ? backupTyped(current) : isLifecycle(current) ? lifecycleTyped(current) : current.kind === "remove" ? current.name : current.kind === "guest" && current.action === "stop" ? String(current.row.vmid) : undefined;
+  const typed = (current: Job) => isHardwareJob(current) ? hardwareTyped(current) : isProvisionJob(current) ? undefined : isScheduleJob(current) ? scheduleTyped(current) : isBackupJob(current) ? backupTyped(current) : isLifecycle(current) ? lifecycleTyped(current) : current.kind === "remove" ? current.name : current.kind === "guest" && current.action === "stop" ? String(current.row.vmid) : undefined;
   /** Proxmox answers these at once: there is no task to follow. */
   const instant = (current: Job) => isScheduleJob(current) || current.kind === "editBackup";
-  const request = (current: Job): CommandRequest => isProvisionJob(current) ? provisionRequest(current) : isScheduleJob(current) ? scheduleRequest(current) : isBackupJob(current) ? backupRequest(current) : isLifecycle(current) ? lifecycleRequest(current) : current.kind === "guest" ? guestRequest(current.row.connection, current.row.vmid, current.action)
+  const request = (current: Job): CommandRequest => isHardwareJob(current) ? hardwareRequest(current) : isProvisionJob(current) ? provisionRequest(current) : isScheduleJob(current) ? scheduleRequest(current) : isBackupJob(current) ? backupRequest(current) : isLifecycle(current) ? lifecycleRequest(current) : current.kind === "guest" ? guestRequest(current.row.connection, current.row.vmid, current.action)
     : { path: ["connection", current.kind], args: [current.name], options: current.kind === "remove" ? { confirm: current.name } : {} };
 
   /* ------------------------------------------------------------- Pieces */
@@ -321,8 +340,8 @@ export function createProxmoxScreen(): Screen {
     const nodes = views?.reduce((sum, view) => sum + view.nodes.length, 0) ?? 0;
     const stores = storageRows(views ?? []).length;
     const wanted = 2 + Math.max(1 + nodes + (wide ? 0 : stores), 2 * (views?.length ?? 1), wide ? 2 * stores : 0, 3);
-    // The jobs take the lines that the summary scrolls anyway.
-    const most = height <= 24 ? (focus === "jobs" ? JOBS_TOP : 8) : height < 32 ? 9 : Math.floor(height * 0.32);
+    // The jobs and the images take the lines that the summary scrolls anyway.
+    const most = height <= 24 ? (ofServer() ? JOBS_TOP : 8) : height < 32 ? 9 : Math.floor(height * 0.32);
     const topHeight = Math.min(wanted, most);
     // Header, module bar, notice and key bar take five lines.
     const bodyHeight = height - 5 - topHeight;
@@ -370,20 +389,21 @@ export function createProxmoxScreen(): Screen {
       storage.visible = size.wide;
       if (size.wide) storage.width = size.storageWidth;
       const browsing = mode === "browse" || mode === "filter";
-      const onJobs = focus === "jobs";
+      const onServer = ofServer();
       const split = ctx.renderer.width >= JOBS_SPLIT;
-      if (onJobs) {
+      if (onServer) {
         const total = ctx.renderer.width - 2;
         size.listWidth = split ? Math.max(46, Math.min(72, Math.floor(total * 0.4))) : total;
         size.detailWidth = split ? total - size.listWidth - 1 : total;
       }
-      list.visible = !onJobs;
-      schedules.visible = onJobs && (split || browsing);
-      right.visible = !onJobs || split || !browsing;
-      list.width = schedules.width = size.listWidth;
+      list.visible = !onServer;
+      schedules.visible = focus === "jobs" && (split || browsing);
+      pictures.visible = focus === "images" && (split || browsing);
+      right.visible = !onServer || split || !browsing;
+      list.width = schedules.width = pictures.width = size.listWidth;
       right.width = detail.width = snaps.width = backs.width = detailWidth = size.detailWidth;
       const alone = !size.tall && browsing && (focus === "snapshots" || focus === "backups");
-      const under = size.tall && focus !== "servers" && !onJobs && guest() !== undefined;
+      const under = size.tall && focus !== "servers" && !onServer && guest() !== undefined;
       snaps.visible = alone ? focus === "snapshots" : under && (size.both || lower === "snapshots");
       backs.visible = alone ? focus === "backups" : under && (size.both || lower === "backups");
       detail.visible = !alone;
@@ -396,7 +416,8 @@ export function createProxmoxScreen(): Screen {
       if (backs.visible) paintBackups(size);
       paintSummary(size);
       paintServers(size);
-      if (onJobs) paintJobs(size, !split);
+      if (focus === "jobs") paintJobs(size, !split);
+      else if (focus === "images") paintImages(size, !split);
       else paintList(size);
       // A field being typed stays where it is; everything else is drawn again.
       if (!editor && detail.visible) paintDetail(size);
@@ -692,6 +713,63 @@ export function createProxmoxScreen(): Screen {
     }
   }
 
+  /** The images of the server, by kind. `alone` puts the volume in the selected row, which has no detail beside it. */
+  function paintImages({ listWidth }: ReturnType<typeof layout>, alone: boolean) {
+    const { theme } = ctx;
+    const found = imageList();
+    const failure = images.key === serverName ? images.failure : undefined;
+    clear(pictures);
+    title(pictures, listWidth, "images", [HARDWARE_KEYS.images, tr("px.im.title"), found ? String(found.length) : "", clean(serverName)]);
+    look(pictures, theme.accent, mode === "browse" || mode === "filter");
+    if (found) buttons([
+      [`[${HARDWARE_KEYS.download}] ${tr("px.a.imageDownload")}`, () => openDownloadForm()],
+      ...(image() ? [[`[${HARDWARE_KEYS.remove}] ${tr("px.sn.delete")}`, beginImageRemoval] as [string, () => void]] : []),
+    ], pictures);
+    if (failure) {
+      line(pictures, `✗ ${tr("px.c.failed")}`, theme.error);
+      return paintFailure(failure, pictures, listWidth - 7);
+    }
+    if (!found) return void line(pictures, tr("px.im.reading"), theme.accent);
+    if (!found.length) {
+      line(pictures, tr("px.im.none"), theme.textStrong);
+      return void line(pictures, tr("px.im.noneBody"), theme.textDim, undefined, false, listWidth - 7);
+    }
+    const inner = listWidth - 5;
+    for (const kind of IMAGE_KINDS) {
+      const items = found.filter((i) => i.kind === kind);
+      if (!items.length) continue;
+      line(pictures, new StyledText([bold(fg(theme.textStrong)(tr(`px.im.group.${kind}`))), fg(theme.textDim)(` · ${items.length}`)]));
+      for (const item of items) {
+        const id = imageId(item);
+        const picked = id === imagePick;
+        const mark = fg(picked ? theme.accent : theme.border)(picked ? "▌ " : "  ");
+        const under = [`${clean(item.storage)} · ${clean(item.node)} · ${sizeText(item.sizeBytes)}`, ...(picked && alone ? wrapped(clean(item.volume), inner - 2) : [])];
+        const node = line(pictures, new StyledText([
+          mark, bold(fg(picked ? theme.accent : theme.textStrong)(fit(clean(item.name), inner - 2))),
+          ...under.flatMap((text) => [fg(theme.textDim)("\n"), mark, fg(theme.textDim)(fit(text, inner - 2))]),
+        ]), undefined, () => pickImage(id), picked);
+        // The first one brings the buttons and the heading over it.
+        if (picked && item === found[0]) pictures.scrollTop = 0;
+        else if (picked) pictures.scrollChildIntoView(node);
+      }
+    }
+  }
+
+  function paintImageDetail() {
+    const { theme } = ctx;
+    const item = image();
+    if (!item) {
+      if (images.key === serverName && images.failure) return void line(detail, `✗ ${tr("px.c.failed")}`, theme.error);
+      return void line(detail, tr(imageList() ? "px.im.none" : "px.im.reading"), theme.textDim);
+    }
+    // The volume is the identity of the image: it has the whole width.
+    detail.add(new TextRenderable(ctx.renderer, { content: clean(item.volume), fg: theme.textStrong, bg: theme.surface, wrapMode: "char", flexShrink: 0 }));
+    field("px.d.type", tr(`px.im.kind.${item.kind}`));
+    field("px.d.size", sizeText(item.sizeBytes));
+    field("px.cl.storage", clean(item.storage));
+    field("px.d.node", clean(item.node));
+  }
+
   /** A value of the detail that only breaks at spaces. */
   const whole = (text: string) => wrapped(text, detailWidth - 21).join("\n");
 
@@ -734,7 +812,7 @@ export function createProxmoxScreen(): Screen {
     clear(detail);
     progressLine = mismatch = purgeBox = commandLine = undefined;
     const working = job && mode !== "browse" && mode !== "filter" ? job : undefined;
-    const now = working ? `${mode === "type" ? "plan" : mode}:${jobTitle(working)}:${jobTarget(working)}` : focus === "servers" ? `server:${serverName}` : focus === "jobs" ? `job:${jobPick}` : `guest:${guestKey}`;
+    const now = working ? `${mode === "type" ? "plan" : mode}:${jobTitle(working)}:${jobTarget(working)}` : focus === "servers" ? `server:${serverName}` : focus === "jobs" ? `job:${jobPick}` : focus === "images" ? `image:${imagePick}` : `guest:${guestKey}`;
     if (now !== subject) detail.scrollTop = 0;
     subject = now;
     if (working) {
@@ -749,10 +827,11 @@ export function createProxmoxScreen(): Screen {
       return;
     }
     const row = guest();
-    title(detail, detailWidth, "details", [tr("px.details"), focus === "servers" ? serverName : focus === "jobs" ? clean(jobPick) : row ? clean(row.name) : ""]);
+    title(detail, detailWidth, "details", [tr("px.details"), focus === "servers" ? serverName : focus === "jobs" ? clean(jobPick) : focus === "images" ? clean(image()?.name ?? "") : row ? clean(row.name) : ""]);
     look(detail, theme.accent, false);
     if (focus === "servers") paintServerDetail();
     else if (focus === "jobs") paintJobDetail();
+    else if (focus === "images") paintImageDetail();
     else if (row) paintGuestDetail(row, detailWidth);
     else line(detail, views === undefined || views.some((view) => view.loading) ? tr("px.reading") : tr("px.pick"), theme.textDim);
   }
@@ -763,7 +842,7 @@ export function createProxmoxScreen(): Screen {
     if (!view) return void line(detail, tr("px.reading"), theme.accent);
     const { connection, failure } = view;
     const state = connectionState(view);
-    buttons([[`[t] ${tr("px.a.test")}`, () => begin({ kind: "test", name: connection.name })], [`[x] ${tr("px.a.remove")}`, () => begin({ kind: "remove", name: connection.name })], [`[a] ${tr("px.a.add")}`, openDialog], ...(creationRefusal(view) ? [] : [[`[${PROVISION_KEYS.create}] ${tr("px.a.new")}`, openKindForm] as [string, () => void]]), [`[${JOB_KEYS.panel}] ${tr("px.jb.title")}`, openJobs]]);
+    buttons([[`[t] ${tr("px.a.test")}`, () => begin({ kind: "test", name: connection.name })], [`[x] ${tr("px.a.remove")}`, () => begin({ kind: "remove", name: connection.name })], [`[a] ${tr("px.a.add")}`, openDialog], ...(creationRefusal(view) ? [] : [[`[${PROVISION_KEYS.create}] ${tr("px.a.new")}`, openKindForm] as [string, () => void]]), [`[${JOB_KEYS.panel}] ${tr("px.jb.title")}`, openJobs], [`[${HARDWARE_KEYS.images}] ${tr("px.im.title")}`, openImages]]);
     field("px.d.state", `${state.symbol} ${state.word}`, state.tone);
     if (failure) paintFailure(failure);
     field("px.d.address", connection.url ?? tr("px.c.local"));
@@ -807,8 +886,10 @@ export function createProxmoxScreen(): Screen {
         [`[${LIFECYCLE_KEYS.clone}] ${tr("px.a.clone")}`, openCloneForm],
         [`[${BACKUP_KEYS.migrate}] ${tr("px.a.migrate")}`, openMigrateForm],
         [`[${PROVISION_KEYS.settings}] ${tr("px.jb.edit")}`, () => openSettingsForm()],
-        // The disk of a template does not grow.
-        ...(row.template ? [] : [[`[${PROVISION_KEYS.resize}] ${tr("px.d.disk")}`, () => openResizeForm()] as [string, () => void]]),
+        // The hardware of a template does not change.
+        ...(row.template ? [] : [
+          [`[${PROVISION_KEYS.resize}] ${tr("px.a.resize")}`, () => openResizeForm()], [`[${HARDWARE_KEYS.disks}] ${tr("px.d.disks")}`, () => openHardware("disks")], [`[${HARDWARE_KEYS.nics}] ${tr("px.nc.cards")}`, () => openHardware("nics")],
+        ] as Array<[string, () => void]>),
         [`[${LIFECYCLE_KEYS.erase}] ${tr("px.a.erase")}`, () => begin({ kind: "erase", row, purge: false })],
       ]);
     }
@@ -824,6 +905,7 @@ export function createProxmoxScreen(): Screen {
     if (more) {
       const disks = more.disks.filter((disk) => !disk.cdrom);
       disks.forEach((disk, i) => field(i ? " " as TextKey : "px.d.disks", [disk.id, clean(disk.source), disk.sizeBytes === null ? "" : formatBytes(disk.sizeBytes), disk.mountPoint ?? ""].filter(Boolean).join("  ")));
+      more.unusedDisks.forEach((disk, i) => field(i || disks.length ? " " as TextKey : "px.d.disks", [disk.id, clean(disk.volume), tr("px.dk.unused")].join("  "), "dim"));
       more.networks.forEach((net, i) => field(i ? " " as TextKey : "px.d.networks", [net.id, net.bridge ?? "", net.vlan === null ? "" : `VLAN ${net.vlan}`, net.ip ?? net.ip6 ?? "", net.mac ?? ""].filter(Boolean).map(clean).join("  ")));
     } else if (infoFailure && infoKey === rowKey(row)) paintFailure(infoFailure);
     else if (row.status !== "unknown") line(detail, tr("px.readingGuest"), theme.accent);
@@ -856,7 +938,7 @@ export function createProxmoxScreen(): Screen {
       buttons([[tr("px.b.back"), cancel]]);
       return;
     }
-    const about = isProvisionJob(current) ? provisionAbout(current, plan.data) : isScheduleJob(current) ? scheduleAbout(current, plan.data) : isBackupJob(current) ? backupAbout(current, plan.data) : isLifecycle(current) ? aboutText(current, plan.data?.warning) : tr(`px.about.${current.kind === "guest" ? current.action : "remove"}` as TextKey);
+    const about = isHardwareJob(current) ? hardwareAbout(current, plan.data, server()?.connection.name === plan.data?.connection ? server() : undefined) : isProvisionJob(current) ? provisionAbout(current, plan.data) : isScheduleJob(current) ? scheduleAbout(current, plan.data) : isBackupJob(current) ? backupAbout(current, plan.data) : isLifecycle(current) ? aboutText(current, plan.data?.warning) : tr(`px.about.${current.kind === "guest" ? current.action : "remove"}` as TextKey);
     line(detail, about, typed(current) === undefined && !about.startsWith("!") ? theme.text : theme.warn, undefined, false, detailWidth - 7);
     // The confirmation comes first: in a short terminal the details are the part that scrolls.
     const value = typed(current);
@@ -873,7 +955,7 @@ export function createProxmoxScreen(): Screen {
       buttons([[tr("px.b.confirm", { key: jobKey(current) }), () => void perform()], [tr("px.b.cancel"), cancel]]);
       return paintPlanDetails(current);
     }
-    if (current.kind === "unbackup" || current.kind === "editBackup") {
+    if (current.kind === "unbackup" || current.kind === "editBackup" || current.kind === "imageRemove") {
       line(detail, tr("px.typeVolume"), theme.warn);
       // Broken anywhere, so that no part of what has to be typed is cut.
       detail.add(new TextRenderable(ctx.renderer, { content: clean(value), fg: theme.textStrong, bg: theme.surface, wrapMode: "char", flexShrink: 0 }));
@@ -915,10 +997,10 @@ export function createProxmoxScreen(): Screen {
   function paintPlanDetails(current: Job) {
     const { theme } = ctx;
     line(detail, tr("px.planHead"), theme.textDim);
-    if (plan.data && isProvisionJob(current)) {
+    if (plan.data && (isProvisionJob(current) || isHardwareJob(current))) {
       const { connection, node, status: before, method, path } = plan.data;
-      paintLines(provisionLines(current, plan.data));
-      field("px.d.target", [...(current.kind === "create" ? [] : [jobTarget(current)]), clean(connection), clean(node)].join(" · "));
+      paintLines(isHardwareJob(current) ? hardwareLines(current, plan.data) : provisionLines(current, plan.data));
+      field("px.d.target", [...("row" in current ? [jobTarget(current)] : []), clean(connection), clean(node)].join(" · "));
       if (before) field("px.d.state", [stateChunk(before)]);
       field("px.d.request", `${method} ${path}`);
     } else if (plan.data && isScheduleJob(current)) paintJobPlan(current, plan.data);
@@ -1027,6 +1109,7 @@ export function createProxmoxScreen(): Screen {
   const elapsed = () => tr("px.elapsed", { s: Math.floor((Date.now() - since) / 1000) });
   const steps = (current: Job): TextKey[] => {
     if (current.kind === "settings" || current.kind === "resize") return ["px.step.request", current.kind === "settings" ? "px.step.settings" : "px.step.disk"];
+    if (isHardwareJob(current)) return ["px.step.request", !("row" in current) ? "px.step.task" : current.kind === "diskAdd" ? "px.step.disk" : current.kind === "diskRemove" ? "px.step.diskGone" : "px.step.nic"];
     if (isScheduleJob(current)) return ["px.step.request", current.kind === "jobRemove" ? "px.step.jobGone" : "px.step.job"];
     if (current.kind === "editBackup") return ["px.step.request", "px.step.edited"];
     if (current.kind === "test" || current.kind === "remove") return [current.kind === "test" ? "px.step.test" : "px.step.remove"];
@@ -1059,7 +1142,7 @@ export function createProxmoxScreen(): Screen {
     const { ok } = outcome;
     marked(detail, ok ? "✓" : "✗", t`${bold(fg(ok ? theme.ok : theme.error)(jobTitle(current)))}${fg(theme.textDim)(` · ${jobTarget(current)} · ${tr(ok ? "px.done" : "px.failed")}`)}`, ok ? theme.ok : theme.error);
     if (!outcome.ok) paintFailure(outcome.failure);
-    else if (current.kind === "settings" || current.kind === "resize") paintProvisionResult(current, outcome.data as { changed: boolean; upid?: string; exitStatus?: string; log?: string });
+    else if (isHardwareJob(current) || current.kind === "settings" || current.kind === "resize") paintProvisionResult(current, outcome.data as { changed: boolean; upid?: string; exitStatus?: string; log?: string });
     else if (instant(current)) paintInstantResult(current, outcome.data as InstantResult);
     else if (current.kind !== "test" && current.kind !== "remove") {
       const result = outcome.data as Pick<GuestActionResult, "upid" | "exitStatus"> & { plan: Plan; status?: GuestStatus; snapshot?: ProxmoxSnapshot | null; guest?: CloneResult["guest"]; backup?: BackupCreateResult["backup"]; node?: string; log?: string };
@@ -1100,10 +1183,10 @@ export function createProxmoxScreen(): Screen {
     buttons(!ok && again ? [[tr("px.b.form"), reopen], [tr("px.b.list"), back]] : [[tr("px.b.back"), back]]);
   }
 
-  /** Resources and disk: what changed and, when Proxmox made one, the task. */
-  function paintProvisionResult(current: ProvisionJob, result: { changed: boolean; upid?: string; exitStatus?: string; log?: string }) {
+  /** Resources, disks, network cards and images: what changed and, when Proxmox made one, the task. */
+  function paintProvisionResult(current: ProvisionJob | HardwareJob, result: { changed: boolean; upid?: string; exitStatus?: string; log?: string }) {
     if (!result.changed) line(detail, tr("px.planNoop"), ctx.theme.ok);
-    paintLines(provisionResult(current, result));
+    paintLines(isHardwareJob(current) ? hardwareResult(current, result) : provisionResult(current, result));
     if (result.exitStatus) field("px.d.task", clean(result.exitStatus), result.exitStatus.startsWith("WARN") ? "warn" : "ok");
     if (result.upid) field("UPID" as TextKey, clean(result.upid));
     if (result.log) field("px.d.log", result.log, "dim");
@@ -1159,6 +1242,7 @@ export function createProxmoxScreen(): Screen {
     }
     settle();
     if (focus === "jobs") refreshJobs();
+    if (focus === "images" && (imagesStale || images.key !== serverName || Date.now() - imagesAt >= BACKUPS_MS)) refreshImages();
     paint();
     for (const { connection } of views) {
       const id = `${connection.name} ${connection.createdAt}`;
@@ -1190,6 +1274,28 @@ export function createProxmoxScreen(): Screen {
       readCovered();
       paint();
     });
+  }
+
+  /** Reads the images of the server; what is on the screen stays until the answer comes. */
+  function refreshImages() {
+    const key = serverName;
+    const version = ++imagesVersion;
+    if (!key) return;
+    imagesStale = false;
+    imagesAt = Date.now();
+    void readImages(key).then((found) => ({ key, list: sortedImages(found) }), (e: unknown) => ({ key, failure: imageReadFailure(e) })).then((next) => {
+      if (version !== imagesVersion) return;
+      images = next;
+      const found = imageList() ?? [];
+      // A shared storage answers through one node, which may not be the one of the download.
+      if (!image()) imagePick = [found.find((i) => imagePick.endsWith(` ${i.volume}`)) ?? found[0]].map((i) => (i ? imageId(i) : ""))[0]!;
+      paint();
+    });
+  }
+
+  function imageReadFailure(e: unknown): Failure {
+    const failure = failureOf(e);
+    return failure.kind === "forbidden" ? { ...failure, kind: "forbidden-image" } : failure;
   }
 
   function readCovered() {
@@ -1305,11 +1411,37 @@ export function createProxmoxScreen(): Screen {
     paint();
   }
 
-  /** Gives the place of the guests to the jobs of the server with the focus, or of the one of the selected guest. */
+  /** The panels of a server open on the one with the focus, or on the one of the selected guest. */
+  function followServer() {
+    const row = guest();
+    if (focus !== "servers" && !ofServer() && row) serverName = row.connection;
+  }
+
+  /** Gives the place of the guests to the images of the server. */
+  function openImages() {
+    if (mode === "running" || !views?.length) return;
+    followServer();
+    if (images.key !== serverName) imagePick = "";
+    pickImage(imagePick);
+  }
+
+  function pickImage(id: string) {
+    if (mode === "running") return;
+    leaveEditor();
+    closeFilter();
+    mode = "browse";
+    notice = "";
+    const entered = focus !== "images";
+    focus = "images";
+    imagePick = id;
+    if (entered) refreshImages();
+    paint();
+  }
+
+  /** Gives the place of the guests to the jobs of the server. */
   function openJobs() {
     if (mode === "running" || !views?.length) return;
-    const row = guest();
-    if (focus !== "servers" && focus !== "jobs" && row) serverName = row.connection;
+    followServer();
     if (jobs.key !== serverName) jobPick = "";
     pickJob(jobPick);
   }
@@ -1344,7 +1476,7 @@ export function createProxmoxScreen(): Screen {
     editor = undefined;
   }
 
-  const jobFailure = (current: Job, e: unknown) => (isProvisionJob(current) ? provisionFailure(current, failureOf(e)) : isScheduleJob(current) ? scheduleFailure(failureOf(e)) : isBackupJob(current) ? backupFailure(current, failureOf(e)) : isLifecycle(current) ? lifecycleFailure(current, failureOf(e)) : failureOf(e));
+  const jobFailure = (current: Job, e: unknown) => (isHardwareJob(current) ? hardwareFailure(current, failureOf(e)) : isProvisionJob(current) ? provisionFailure(current, failureOf(e)) : isScheduleJob(current) ? scheduleFailure(failureOf(e)) : isBackupJob(current) ? backupFailure(current, failureOf(e)) : isLifecycle(current) ? lifecycleFailure(current, failureOf(e)) : failureOf(e));
 
   /** `form` opens again the form the action came from. */
   function begin(next: Job, form?: () => void) {
@@ -1405,7 +1537,7 @@ export function createProxmoxScreen(): Screen {
     if (mode !== "type" || !editor || !job) return;
     const value = typed(job)!;
     if (editor.value.trim() !== value) {
-      if (mismatch) mismatch.content = job.kind === "unbackup" || unprotects(job) ? tr("px.mismatchVolume") : tr("px.mismatch", { value });
+      if (mismatch) mismatch.content = job.kind === "unbackup" || job.kind === "imageRemove" || unprotects(job) ? tr("px.mismatchVolume") : tr("px.mismatch", { value });
       return;
     }
     void perform();
@@ -1438,6 +1570,11 @@ export function createProxmoxScreen(): Screen {
         focus = "guests";
         drafts.delete(createDraft(current.guest, current.connection));
       }
+      if (current.kind === "imageDownload") {
+        const { plan: ran, volume } = result.data as { plan: { node: string }; volume: string };
+        imagePick = imageId({ node: ran.node, volume });
+        drafts.delete(downloadDraft(current.connection));
+      }
       if (current.kind === "snapshot" && current.action === "create") snapName = current.name;
       if (current.kind === "backup") {
         const { backup: made } = result.data as BackupCreateResult;
@@ -1455,10 +1592,11 @@ export function createProxmoxScreen(): Screen {
       if (failure.kind === "task-running") {
         again = undefined;
         if (current.kind === "create") drafts.delete(createDraft(current.guest, current.connection));
+        if (current.kind === "imageDownload") drafts.delete(downloadDraft(current.connection));
       }
     }
     mode = "result";
-    backupsStale = true;
+    backupsStale = imagesStale = true;
     if (live) load();
   }
 
@@ -1632,7 +1770,7 @@ export function createProxmoxScreen(): Screen {
   }
 
   /** Reads what a form of the selected guest opens with; if the person goes somewhere else in the meantime, nothing opens. */
-  function readForForm<T>(row: GuestRow, read: () => Promise<T>, refused: ProvisionJob, open: (value: T) => void) {
+  function readForForm<T>(row: GuestRow, read: () => Promise<T>, refused: ProvisionJob | HardwareJob, open: (value: T) => void) {
     beforeForm();
     const version = ++formVersion;
     const here = () => version === formVersion && usable() && mode === "browse" && !dialog && guestKey === rowKey(row);
@@ -1675,6 +1813,125 @@ export function createProxmoxScreen(): Screen {
         return undefined;
       }, () => { dialog = undefined; });
     });
+  }
+
+  const downloadDraft = (connection: string) => `imageDownload ${connection}`;
+
+  function openDownloadForm() {
+    const view = server();
+    if (dialog || mode === "running" || !view || !imageList()) return;
+    const { name } = view.connection;
+    const refusal = creationRefusal(view);
+    if (refusal) return refuse({ kind: "imageDownload", connection: name, name, options: {} }, view.failure ?? refusal);
+    beforeForm();
+    const draft = downloadDraft(name);
+    /** Each catalog is read once, when the form asks for it, and again when the person does. */
+    const read = new Map<string, CatalogRead | undefined>();
+    const readNode = (node: string) => {
+      read.set(node, undefined);
+      void readCatalog(name, node).then((found) => {
+        read.set(node, found);
+        form.fill("filename", "");
+      });
+    };
+    const catalogs = (node: string) => {
+      if (node && !read.has(node)) readNode(node);
+      return read.get(node);
+    };
+    const form = proxmoxForm(ctx.renderer, ctx.theme, {
+      title: tr("px.f.downloadIn", { name }), fields: downloadFields(view, catalogs), initial: drafts.get(draft) ?? { source: "url" },
+      empty: (values) => noCatalog(values, catalogs),
+      action: (values) => (noCatalog(values, catalogs) ? { label: tr("px.f.readAgain"), keys: tr("px.f.keysAgain") } : undefined),
+    }, (values) => {
+      if (noCatalog(values, catalogs)) {
+        readNode(values.node ?? "");
+        return "stay";
+      }
+      const problem = checkDownload(values, catalogs, imageList() ?? []);
+      if (problem) return problem;
+      drafts.set(draft, values);
+      begin({ kind: "imageDownload", connection: name, name: downloadName(values), options: downloadOptions(values) }, openDownloadForm);
+      return undefined;
+    }, () => { dialog = undefined; });
+    dialog = form;
+  }
+
+  function beginImageRemoval() {
+    const item = image();
+    if (item) begin({ kind: "imageRemove", connection: serverName, name: item.name, image: item });
+  }
+
+  /** What the forms of the disks and of the cards open with. */
+  interface Hardware { found: ProxmoxGuestDetail; bridges?: BridgesRead }
+
+  function readHardware(row: GuestRow, what: "disks" | "nics", open: (read: Hardware) => void) {
+    readForForm(row, async (): Promise<Hardware> => {
+      const [found, bridges] = await Promise.all([readGuest(row.connection, row.vmid), what === "nics" ? readBridges(row.connection, row.node) : undefined]);
+      return { found, bridges };
+    }, { kind: what === "disks" ? "diskAdd" : "nicAdd", row, options: {} }, open);
+  }
+
+  /** Asks what to do with the disks or the cards of the selected guest; the form of the answer opens when this one closes. */
+  function openHardware(what: "disks" | "nics") {
+    const row = guest();
+    if (dialog || mode === "running" || !row || row.status === "unknown") return;
+    const refusal = hardwareRefusal(row);
+    if (refusal) return refuse({ kind: what === "disks" ? "diskAdd" : "nicAdd", row, options: {} }, refusal);
+    readHardware(row, what, (read) => {
+      let chosen: FormValues | undefined;
+      const goes = (values: FormValues) => (what === "nics" && values.do === "remove" ? undefined : { label: tr("px.f.next"), keys: tr(values.do === "set" ? "px.f.keysNextTab" : "px.f.keysNext") });
+      dialog = proxmoxForm(ctx.renderer, ctx.theme, { title: tr(what === "disks" ? "px.f.disksOf" : "px.f.nicsOf", { name: guestLabel(row) }), fields: choiceFields(what, read.found), action: goes }, (values) => {
+        const problem = checkChoice(what, read.found, values);
+        if (!problem) chosen = values;
+        return problem;
+      }, () => {
+        dialog = undefined;
+        if (!chosen || !live) return;
+        const card = read.found.networks.find((n) => n.id === chosen!.nic);
+        if (what === "disks") openDiskForm(row, chosen.do === "remove" ? "diskRemove" : "diskAdd", read);
+        else if (chosen.do === "remove" && card) begin({ kind: "nicRemove", row, options: { nic: card.id }, only: read.found.networks.length === 1 });
+        else openNicForm(row, read, chosen.do === "set" ? chosen.nic : undefined);
+      });
+    });
+  }
+
+  /** `filled` is what the form had when its change was refused or failed. */
+  function openDiskForm(row: GuestRow, kind: "diskAdd" | "diskRemove", { found }: Hardware, filled?: FormValues) {
+    const removes = kind === "diskRemove";
+    // After a change that stopped halfway there may be nothing left to remove.
+    if (removes && checkChoice("disks", found, { do: "remove" })) return refuse({ kind, row, options: {}, destroy: false }, { kind: "usage", message: tr("px.e.noDisk") });
+    dialog = proxmoxForm(ctx.renderer, ctx.theme, {
+      title: tr(`px.f.${kind}`, { name: guestLabel(row) }), fields: removes ? diskRemoveFields(found) : diskFields(row, viewOf(row)), initial: filled ?? (removes ? {} : diskDefaults()),
+    }, (values) => {
+      const problem = removes ? undefined : checkDisk(row, found, values);
+      if (problem) return problem;
+      begin(removes ? { kind, row, ...diskRemoval(values) } : { kind: "diskAdd", row, options: diskOptions(row, values) }, () => readHardware(row, "disks", (read) => openDiskForm(row, kind, read, values)));
+      return undefined;
+    }, () => { dialog = undefined; });
+  }
+
+  /** Form of a new card or, with `nic`, of a card that exists. */
+  function openNicForm(row: GuestRow, { found, bridges: first }: Hardware, nic?: string, filled?: FormValues) {
+    const card = nic === undefined ? undefined : found.networks.find((n) => n.id === nic);
+    if (nic !== undefined && !card) return refuse({ kind: "nicSet", row, options: {} }, { kind: "not-found", message: nic });
+    const before = card && nicValues(card);
+    let bridges = first;
+    const form = proxmoxForm(ctx.renderer, ctx.theme, {
+      title: card ? tr("px.f.nicSet", { nic: card.id, name: guestLabel(row) }) : tr("px.f.nicAdd", { name: guestLabel(row) }), fields: nicFields(row, () => bridges, card), initial: filled ?? before ?? nicValues(),
+    }, (values) => {
+      const problem = checkNic(row, () => bridges, values, before);
+      if (problem?.field === "bridge" && bridges?.failure) {
+        void readBridges(row.connection, row.node).then((next) => {
+          bridges = next;
+          form.fill("vlan", "");
+        });
+      }
+      if (problem) return problem;
+      const options = nicOptions(row, values, before);
+      begin(card ? { kind: "nicSet", row, options: { nic: card.id, ...options } } : { kind: "nicAdd", row, options }, () => readHardware(row, "nics", (read) => openNicForm(row, read, nic, values)));
+      return undefined;
+    }, () => { dialog = undefined; });
+    dialog = form;
   }
 
   function openBackupForm() {
@@ -1820,11 +2077,11 @@ export function createProxmoxScreen(): Screen {
   const cycle = <T>(values: readonly T[], current: T | undefined): T | undefined => values[current === undefined ? 0 : values.indexOf(current) + 1];
 
   function move(delta: number) {
-    const keys = focus === "servers" ? (views ?? []).map((view) => view.connection.name) : focus === "snapshots" ? (snapshotList() ?? []).map((s) => s.name) : focus === "backups" ? (backupList() ?? []).map(backupId) : focus === "jobs" ? (jobList() ?? []).map((j) => j.id) : rows().map(rowKey);
-    const at = keys.indexOf(focus === "servers" ? serverName : focus === "snapshots" ? snapName : focus === "backups" ? backupPick : focus === "jobs" ? jobPick : guestKey);
+    const keys = focus === "servers" ? (views ?? []).map((view) => view.connection.name) : focus === "snapshots" ? (snapshotList() ?? []).map((s) => s.name) : focus === "backups" ? (backupList() ?? []).map(backupId) : focus === "jobs" ? (jobList() ?? []).map((j) => j.id) : focus === "images" ? (imageList() ?? []).map(imageId) : rows().map(rowKey);
+    const at = keys.indexOf(focus === "servers" ? serverName : focus === "snapshots" ? snapName : focus === "backups" ? backupPick : focus === "jobs" ? jobPick : focus === "images" ? imagePick : guestKey);
     const next = keys[Math.max(0, Math.min(keys.length - 1, at + delta))];
     if (next === undefined) return;
-    if (focus === "servers") pickServer(next); else if (focus === "snapshots") pickSnapshot(next); else if (focus === "backups") pickBackup(next); else if (focus === "jobs") pickJob(next); else pickGuest(next);
+    if (focus === "servers") pickServer(next); else if (focus === "snapshots") pickSnapshot(next); else if (focus === "backups") pickBackup(next); else if (focus === "jobs") pickJob(next); else if (focus === "images") pickImage(next); else pickGuest(next);
   }
 
   const hint = (key: string, action: TextKey, press?: string): ScreenKey => ({ key, action: tr(action), ...(press ? { press } : {}) });
@@ -1849,7 +2106,7 @@ export function createProxmoxScreen(): Screen {
       if (views && !views.length) return [hint("a", "px.key.add", "a"), hint("u", "key.refresh", "u")];
       const fresh = creationRefusal(creationView()) ? [] : [hint(PROVISION_KEYS.create, "px.key.new", PROVISION_KEYS.create)];
       if (focus === "servers") {
-        return [hint("a", "px.key.add", "a"), hint("t", "px.key.test", "t"), hint("x", "px.key.remove", "x"), ...fresh, hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint("g", "px.key.guests", "g"), hint("u", "key.refresh", "u"), hint("↑↓", "px.key.select"), hint("PgUp/Dn", "px.key.scroll")];
+        return [hint("a", "px.key.add", "a"), hint("t", "px.key.test", "t"), hint("x", "px.key.remove", "x"), ...fresh, hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images), hint("g", "px.key.guests", "g"), hint("u", "key.refresh", "u"), hint("↑↓", "px.key.select"), hint("PgUp/Dn", "px.key.scroll")];
       }
       const row = guest();
       const { panel, create, rollback, remove, clone, erase } = LIFECYCLE_KEYS;
@@ -1874,13 +2131,19 @@ export function createProxmoxScreen(): Screen {
           hint("Esc", "px.key.guests", "escape"), hint("u", "key.refresh", "u"), hint("Tab", "px.key.panel", "tab"), hint("↑↓", "px.key.select"), hint("PgUp/Dn", "px.key.scroll"),
         ];
       }
+      if (focus === "images") {
+        return [
+          ...(imageList() ? [hint(HARDWARE_KEYS.download, "px.key.download", HARDWARE_KEYS.download)] : []), ...(image() ? [hint(HARDWARE_KEYS.remove, "px.key.delete", HARDWARE_KEYS.remove)] : []),
+          hint("Esc", "px.key.guests", "escape"), hint("u", "key.refresh", "u"), hint("Tab", "px.key.panel", "tab"), hint("↑↓", "px.key.select"), hint("PgUp/Dn", "px.key.scroll"),
+        ];
+      }
       return [
         ...fresh,
         ...(row ? guestActions(row) : []).map((action): ScreenKey => ({ key: ACTION_KEYS[action], action: actionTitle(action).toLowerCase(), press: ACTION_KEYS[action] })),
         ...(row ? [hint(panel, "px.key.snapshots", panel), hint(BACKUP_KEYS.panel, "px.key.backups", BACKUP_KEYS.panel)] : []),
-        hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel),
+        hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images),
         ...(takesSnapshots(row) ? [hint(create, "px.a.snap.create", create)] : []).map((entry) => ({ ...entry, action: entry.action.toLowerCase() })),
-        ...(row && row.status !== "unknown" ? [hint(clone, "px.key.clone", clone), hint(BACKUP_KEYS.migrate, "px.key.migrate", BACKUP_KEYS.migrate), hint(PROVISION_KEYS.settings, "px.key.edit", PROVISION_KEYS.settings), ...(row.template ? [] : [hint(PROVISION_KEYS.resize, "px.key.disk", PROVISION_KEYS.resize)]), hint(erase, "px.key.remove", erase)] : []),
+        ...(row && row.status !== "unknown" ? [hint(clone, "px.key.clone", clone), hint(BACKUP_KEYS.migrate, "px.key.migrate", BACKUP_KEYS.migrate), hint(PROVISION_KEYS.settings, "px.key.edit", PROVISION_KEYS.settings), ...(row.template ? [] : [hint(PROVISION_KEYS.resize, "px.key.disk", PROVISION_KEYS.resize), hint(HARDWARE_KEYS.disks, "px.key.disks", HARDWARE_KEYS.disks), hint(HARDWARE_KEYS.nics, "px.key.nics", HARDWARE_KEYS.nics)]), hint(erase, "px.key.remove", erase)] : []),
         hint("/", "key.filter", "/"), hint("f", "px.key.type", "f"), hint("e", "px.key.state", "e"),
         hint("c", "px.key.servers", "c"), hint("a", "px.key.add", "a"), hint("u", "key.refresh", "u"),
         hint("Tab", "px.key.panel", "tab"), hint("↑↓", "px.key.select"), hint("PgUp/Dn", "px.key.scroll"),
@@ -1909,9 +2172,10 @@ export function createProxmoxScreen(): Screen {
       [summary, storage, servers] = [box(), box(), box()];
       for (const node of [summary, storage, servers]) top.add(node);
       body = new BoxRenderable(renderer, { flexDirection: "row", gap: 1, flexGrow: 1, minHeight: 0 });
-      [list, detail, snaps, backs, schedules] = [box(), box(), box(), box(), box()];
+      [list, detail, snaps, backs, schedules, pictures] = [box(), box(), box(), box(), box(), box()];
       body.add(list);
       body.add(schedules);
+      body.add(pictures);
       right = new BoxRenderable(renderer, { flexDirection: "column", flexShrink: 0, minHeight: 0 });
       right.add(detail);
       right.add(snaps);
@@ -1969,7 +2233,7 @@ export function createProxmoxScreen(): Screen {
       // While an action runs, only the global keys act.
       if (mode === "running") return !global && key !== "escape" && key !== "backspace";
       if (key === "pageup" || key === "pagedown") {
-        const panel = mode === "browse" && focus === "snapshots" ? snaps : mode === "browse" && focus === "backups" ? backs : focus === "jobs" && !right.visible ? schedules : detail;
+        const panel = mode === "browse" && focus === "snapshots" ? snaps : mode === "browse" && focus === "backups" ? backs : ofServer() && !right.visible ? (focus === "jobs" ? schedules : pictures) : detail;
         panel.scrollBy((key === "pageup" ? -1 : 1) * Math.max(1, panel.height - 3));
         return true;
       }
@@ -1988,18 +2252,24 @@ export function createProxmoxScreen(): Screen {
         return true;
       }
       if (key === "a") openDialog();
-      else if (key === "u") { notice = ""; backupsStale = true; load(); readInfo(); }
+      else if (key === "u") { notice = ""; backupsStale = imagesStale = true; load(); readInfo(); }
       else if (!views?.length) return false;
       else if (key === PROVISION_KEYS.create && (focus === "guests" || focus === "servers")) openKindForm();
       else if (key === LIFECYCLE_KEYS.panel || (key === "tab" && focus === "guests" && guest())) pickSnapshot(snapName);
       else if (key === BACKUP_KEYS.panel || (key === "tab" && focus === "snapshots")) pickBackup(backupPick);
       else if (key === JOB_KEYS.panel || (key === "tab" && focus === "backups")) openJobs();
+      else if (key === HARDWARE_KEYS.images) openImages();
       else if (key === "c" || (key === "tab" && focus !== "servers")) pickServer(serverName);
-      else if (key === "g" || key === "tab" || ((focus === "snapshots" || focus === "backups" || focus === "jobs") && (key === "escape" || key === "backspace"))) pickGuest(guestKey);
+      else if (key === "g" || key === "tab" || ((focus === "snapshots" || focus === "backups" || ofServer()) && (key === "escape" || key === "backspace"))) pickGuest(guestKey);
       else if (key === BACKUP_KEYS.create && focus === "backups") openBackupForm();
       else if (key === JOB_KEYS.create && focus === "jobs") openJobForm();
+      else if (key === HARDWARE_KEYS.download && focus === "images") openDownloadForm();
       else if (key === LIFECYCLE_KEYS.create && focus !== "servers") openSnapshotForm();
       else if (["up", "down", "j", "k"].includes(key)) move(key === "up" || key === "k" ? -1 : 1);
+      else if (focus === "images") {
+        if (key !== HARDWARE_KEYS.remove || !image()) return false;
+        beginImageRemoval();
+      }
       // The guests are not on the screen: their filters would change without a sign.
       else if (focus === "jobs") {
         const item = schedule();
@@ -2034,6 +2304,7 @@ export function createProxmoxScreen(): Screen {
         if (key === BACKUP_KEYS.migrate) { openMigrateForm(); return true; }
         if (key === PROVISION_KEYS.settings) { openSettingsForm(); return true; }
         if (key === PROVISION_KEYS.resize) { openResizeForm(); return true; }
+        if (key === HARDWARE_KEYS.disks || key === HARDWARE_KEYS.nics) { openHardware(key === HARDWARE_KEYS.disks ? "disks" : "nics"); return true; }
         if (row && row.status !== "unknown" && (key === LIFECYCLE_KEYS.clone || key === LIFECYCLE_KEYS.erase)) {
           if (key === LIFECYCLE_KEYS.clone) openCloneForm(); else begin({ kind: "erase", row, purge: false });
           return true;

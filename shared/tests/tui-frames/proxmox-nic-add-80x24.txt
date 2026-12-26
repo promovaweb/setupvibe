@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/2  Contêineres ━━━━━━━━ 1/1 █│ │ ▌ casa        ✓ conectado  │
+ │╭─ Adicionar placa em proxy (102) ─────────────────────────────────────────╮│
+ ││  Bridge                 ◉ vmbr0   ○ vmbr1                                ││
+ ││  VLAN                                                                    ││
+ ││  Firewall               ◉ Não   ○ Sim                                    ││
+ ││  Endereço               ○ DHCP   ◉ Fixo                                  ││
+ ╰│  Endereço com máscara                                                    │╯
+ ╭│  Gateway                                                                 │╮
+ ││  Você escolhe um IPv4 livre na sua rede.                                 ││
+ ││                                                                          ││
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
+ │╰──────────────────────────────────────────────────────────────────────────╯│
+ │   modelo       ◇ modelo  │ │ CPU            ━━━━━━ 5% de 1 núcleo(s)       │
+ │   VM 110 · 4.0 GB        │ │ Memória        ━━━━━━ 2.0 GB de 4.0 GB        │
+ │ pve2 · 0/0               │ │ Discos         mp0  local-lvm:vm-102-disk-1   │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

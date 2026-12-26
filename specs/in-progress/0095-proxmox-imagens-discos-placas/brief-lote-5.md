@@ -144,3 +144,29 @@ Ao terminar ou travar, avise o orquestrador com:
 hc send t5zj 'Lote 5 da 0095 (Proxmox manuais de imagens, discos e placas): <resumo em uma linha>. Relatório em setupvibe/specs/in-progress/0095-proxmox-imagens-discos-placas/relatorio-lote-5.md'
 ```
 
+
+## Avisos dos lotes anteriores
+
+- `proxmox image remove` ganhou `--node`, para a mesma imagem em mais de um
+  nó.
+- `guest show --json`, a API e o MCP trazem, em cada placa, `firewall` e
+  `gateway`, e no guest `unusedDisks` e `bootDisk`.
+- Na API, executar `image remove` sem `--confirm` igual ao volume, ou
+  `guest disk remove` com `--destroy` (ou num `unusedN`) sem `--confirm`
+  igual ao ID, responde 400 `invalid_argument`. Conexão que não existe
+  responde 404 `connection_not_found`.
+- No MCP, executar pede `confirm: true`; apagar imagem ou volume pede também
+  `confirm_name`.
+- Na TUI as teclas novas são `y` (Imagens, com `n` Baixar e `d` Apagar no
+  painel), `b` (Discos) e `w` (Placas). `[r]` passou a se chamar Aumentar
+  disco. `proxmox image list` usa `y` na tabela de paridade.
+- `--ssd` com `--bus virtio` é recusado. `nic set --ip dhcp` tira o
+  gateway; não há como tirar só o gateway.
+- `disk add` espera até 600 s e `image download` até 1800 s. O ponto de
+  montagem de contêiner vai sem tarefa, com o prazo de 10 s da API: num
+  armazenamento lento o erro pede para reler a máquina.
+- O capítulo 12 de `docs/user/` precisa citar a rota do catálogo
+  (`service-docs-chapter.test.ts` falha sem isso).
+- O Proxmox aceita template `.tar`, `.tar.gz`, `.tar.xz`, `.tar.zst` e
+  `.tar.bz2`; o SetupVibe aceita `.tar.gz`, `.tar.xz` e `.tar.zst`.
+- A máquina está com pouca memória: rode um comando por vez.

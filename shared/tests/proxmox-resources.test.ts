@@ -150,6 +150,7 @@ describe("proxmox reads", () => {
       { id: "ide2", source: "local:iso/debian.iso", storage: "local", sizeBytes: 600 * 1024 ** 2, cdrom: true, mountPoint: null },
       { id: "scsi0", source: "local-lvm:vm-100-disk-0", storage: "local-lvm", sizeBytes: 32 * GIB, cdrom: false, mountPoint: null },
     ]);
+    expect(data.guest.bootDisk).toBe("scsi0");
     expect(data.guest.networks).toEqual([{ id: "net0", name: null, model: "virtio", mac: "BC:24:11:00:00:01", bridge: "vmbr0", vlan: 20, firewall: true, ip: null, gateway: null, ip6: null }]);
     for (const part of ["web", "running", "pve1", "scsi0", "net0", "vmbr0", "l26", "2 h"]) expect(text).toContain(part);
     expect(JSON.stringify(data)).not.toContain("cipassword");
@@ -164,6 +165,7 @@ describe("proxmox reads", () => {
       { id: "mp0", source: "/srv/data", storage: null, sizeBytes: null, cdrom: false, mountPoint: "/data" },
       { id: "rootfs", source: "local-lvm:vm-200-disk-0", storage: "local-lvm", sizeBytes: 8 * GIB, cdrom: false, mountPoint: "/" },
     ]);
+    expect(data.guest.bootDisk).toBeNull();
     expect(data.guest.networks).toEqual([{ id: "net0", name: "eth0", model: "veth", mac: "BC:24:11:00:00:02", bridge: "vmbr0", vlan: null, firewall: false, ip: "dhcp", gateway: null, ip6: null }]);
   });
 

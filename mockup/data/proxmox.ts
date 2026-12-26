@@ -58,6 +58,7 @@ export function guest(rawVariant = "default", context: MockupDataContext = {}): 
   const data = proxmoxGuest({
     disks: [...disks, { id: "scsi1", source: "local-lvm:vm-100-disk-1", storage: "local-lvm", sizeBytes: 50 * 1024 ** 3, cdrom: false, mountPoint: null }],
     unusedDisks: [{ id: "unused0", volume: "local-lvm:vm-100-disk-7" }],
+    bootDisk: "scsi0",
     networks,
   });
   return { world, data, bridges: proxmoxBridges(), snapshots: proxmoxSnapshots(), backups: proxmoxBackups(), places };

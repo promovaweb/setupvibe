@@ -143,6 +143,22 @@ export interface ImageDownloadResult {
 
 const EXTENSIONS: Array<[ImageKind, RegExp]> = [["iso", /.\.(?:iso|img)$/i], ["template", /.\.tar\.(?:gz|xz|zst)$/i]];
 
+/** Name of a file that Proxmox takes. */
+export const IMAGE_FILENAME = /^[\w.-]{1,255}$/;
+
+/** Kind of an image by the extension of its file; undefined when it is neither an ISO nor a template. */
+export const imageKindOf = (filename: string): ImageKind | undefined => EXTENSIONS.find(([, extension]) => extension.test(filename))?.[0];
+
+/** Last part of an address, which may not be a file name. */
+export function urlFilename(url: URL): string {
+  const last = url.pathname.split("/").pop()!;
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+}
+
 /** What a URL and its options ask for, checked without a request. */
 function urlSource(request: ImageDownloadRequest) {
   const option = "--url";
@@ -158,17 +174,12 @@ function urlSource(request: ImageDownloadRequest) {
 
   let filename = request.filename?.trim();
   if (filename === undefined) {
-    const last = url.pathname.split("/").pop()!;
-    try {
-      filename = decodeURIComponent(last);
-    } catch {
-      filename = last;
-    }
-    if (!/^[\w.-]{1,255}$/.test(filename)) throw error.usage("The address in --url does not end in a file name that Proxmox takes: give one with --filename.", { option: "--filename" });
-  } else if (!/^[\w.-]{1,255}$/.test(filename)) {
+    filename = urlFilename(url);
+    if (!IMAGE_FILENAME.test(filename)) throw error.usage("The address in --url does not end in a file name that Proxmox takes: give one with --filename.", { option: "--filename" });
+  } else if (!IMAGE_FILENAME.test(filename)) {
     throw error.usage(`Invalid --filename "${filename}". Use only letters, digits, dots, hyphens and underscores, up to 255.`, { option: "--filename" });
   }
-  const kind = EXTENSIONS.find(([, extension]) => extension.test(filename))?.[0];
+  const kind = imageKindOf(filename);
   if (!kind) throw error.usage(`"${filename}" is not an ISO (.iso, .img) or a container template (.tar.gz, .tar.xz, .tar.zst). If the address does not end in the file name, give it with --filename.`, { option: "--filename" });
   if (asked !== undefined && asked !== kind) throw error.usage(`--kind ${asked} does not match the file "${filename}", which has the extension of ${kind === "iso" ? "an ISO" : "a container template"}.`, { option: "--kind" });
   return { url: url.href, filename, kind, checksum, algorithm };

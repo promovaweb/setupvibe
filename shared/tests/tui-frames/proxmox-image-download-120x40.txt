@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ pve.casa:8006                  │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
+ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ ssd pve1       ╭─ Baixar imagem em casa ──────────────────────────────────────────────────────────╮                │
+ │ local pve2     │                                                                                  │                │
+ │ tank pve2      │  Origem                 ◉ URL   ○ Catálogo                                       │                │
+ ╰────────────────│                         Uma ISO ou um template, de um link da internet.          │────────────────╯
+ ╭─   y · Imagens│  Nó                     ◉ pve1   ○ pve2                                          │────────────────╮
+ │ [n] Baixar imag│                         O nó baixa o arquivo pela rede dele.                     │                │
+ │ ISOs · 2       │  Endereço                                                                        │                │
+ │ ▌ alpine.iso   │                         O link http ou https que baixa o arquivo.                │                │
+ │ ▌ local · pve2 │  Nome do arquivo                                                                 │                │
+ │   debian-13.iso│                         Vazio usa o final do endereço.                           │                │
+ │   local · pve1 │  Tipo                   ◉ Pelo nome   ○ ISO   ○ Template                         │                │
+ │ Templates · 1  │                         O final do nome diz se é ISO ou template.                │                │
+ │   debian-13-sta│  Armazenamento          ◉ isos   ○ local                                         │                │
+ │   local · pve1 │                         Onde a imagem fica guardada.                             │                │
+ │                │                                                                                  │                │
+ │                │   Ver o plano    Cancelar                                                        │                │
+ │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
+ │                │                                                                                  │                │
+ │                ╰──────────────────────────────────────────────────────────────────────────────────╯                │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

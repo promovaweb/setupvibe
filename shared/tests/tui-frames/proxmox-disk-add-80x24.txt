@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭╭─ Adicionar disco em web-01 (100) ────────────────────────────────────────╮╮
+ ││  Armazenamento          ◉ local-lvm   ○ ssd                              ││
+ ││                         Onde o disco fica guardado.                      ││
+ ││  Tamanho (GiB)                                                           ││
+ ││                         Dá para aumentar depois, mas não diminuir.       ││
+ ││  Barramento             ◉ SCSI   ○ VirtIO   ○ SATA                       ││
+ ││                         SCSI serve para quase toda VM.                   ││
+ ╰│  SSD                    ◉ Não   ○ Sim                                    │╯
+ ╭│                         Diz ao sistema da VM que o disco é um SSD.       │╮
+ ││  Descarte               ◉ Não   ○ Sim                                    ││
+ ││                         Devolve ao armazenamento o espaço que a VM       ││
+ ││                         libera.                                          ││
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
+ │╰──────────────────────────────────────────────────────────────────────────╯│
+ │   VM 110 · 4.0 GB        │ │ Memória        ━━━━━━ 2.0 GB de 4.0 GB        │
+ │ pve2 · 0/0               │ │ Discos         scsi0  local-lvm:vm-100-disk-  │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

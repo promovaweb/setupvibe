@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━ 1/1 █│ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │ ▌ pve.casa:8006                  │
+ │ pve2 ╭─ Alterar net0 de web-01 (100) ───────────────────────────────────────────────────╮      │
+ │ isos │                                                                                  │      │
+ │ local│  Bridge                 ◉ vmbr0   ○ vmbr1                                        │      │
+ │ local│                         A rede do nó em que a máquina entra · rede da casa ·     │      │
+ │ ssd p│                         192.168.1.10/24                                          │      │
+ ╰──────│  VLAN                   20                                                       │──────╯
+ ╭─   g│                         Vazio é sem VLAN.                                        │──────╮
+ │ [M] N│  Firewall               ○ Não   ◉ Sim                                            │     █│
+ │ pve1 │                         Aplica a esta placa as regras do firewall do Proxmox.    │     █│
+ │ ▌ web│  Modelo                 ◉ VirtIO   ○ E1000   ○ RTL8139   ○ VMXNET3               │co   █│
+ │ ▌ VM │                         VirtIO é o mais rápido. Use outro se o sistema não       │     █│
+ │   pro│                         reconhecer a placa.                                      │     █│
+ │   Con│                                                                                  │     █│
+ │   mod│   Ver o plano    Cancelar                                                        │     █│
+ │   VM │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │     █│
+ │ pve2 │                                                                                  │     █│
+ │      ╰──────────────────────────────────────────────────────────────────────────────────╯uso  █│
+ │                                 │ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01    █│
+ │                                 │ │                net1  vmbr1  BC:24:11:00:00:02             ▀│
+ │                                 │ │ Tipo           VM 100                                      │
+ │                                 │ │ Nó             pve1                                        │
+ ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

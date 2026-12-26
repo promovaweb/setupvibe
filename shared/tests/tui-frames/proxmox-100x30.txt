@@ -10,8 +10,8 @@
  ╭─   g · Máquinas · 7/7 ─────────╮ ╭─   Detalhes · web-01 ─────────────────────────────────────╮
  │ [M] Nova máquina               █│ │ [s] Desligar  [R] Reiniciar  [z] Suspender                 │
  │ pve1 · 2/4                     █│ │ [x] Parar à força  [p] Snapshots 0  [o] Backups 0          │
- │ ▌ web-01              ● ligado █│ │ [l] Clonar  [m] Migrar  [i] Alterar  [r] Disco             │
- │ ▌ VM 100 · CPU 5% · 2.0 GB     █│ │ [d] Remover                                                │
+ │ ▌ web-01              ● ligado █│ │ [l] Clonar  [m] Migrar  [i] Alterar  [r] Aumentar disco    │
+ │ ▌ VM 100 · CPU 5% · 2.0 GB     █│ │ [b] Discos  [w] Placas  [d] Remover                        │
  │   banco            ○ desligado █│ │ Estado         ● ligado                                    │
  │   VM 101 · 4.0 GB              █│ │ CPU            ━━━━━━━━━━━━━━ 5% de 2 núcleo(s)            │
  │   proxy               ● ligado █│ │ Memória        ━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB             │

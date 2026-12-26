@@ -12,7 +12,7 @@
  │                                                        │  ID                                                                              │               │ │                                      │
  ╰────────────────────────────────────────────────────────│                         Vazio usa o próximo livre.                               │───────────────╯ ╰──────────────────────────────────────╯
  ╭─   g · Máquinas · 3/3 ────────────────────────────────│  Template               ◉ debian-13-standard_13.0-1_amd64.tar.zst                │────────────────────────────────────────────────────────╮
- │ [M] Nova máquina                                       │                         local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst ·   │ Migrar  [i] Alterar  [r] Disco  [d] Remover            │
+ │ [M] Nova máquina                                       │                         local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst ·   │ Migrar  [i] Alterar  [r] Aumentar disco  [b] Discos    │
  │ pve1 · 2/3                                             │                         124 MB                                                   │                                                        │
  │ ▌ web-01                                       ● ligado│  Núcleos                1                                                        │                                                        │
  │ ▌ VM 100 · CPU 5% · 2.0 GB                             │                         Quantos a máquina pode usar.                             │                                                        │

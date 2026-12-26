@@ -1,8 +1,9 @@
 /**
  * Dialog, AlertDialog and Sheet, in the shape of the shadcn/ui primitives, on
  * the native `<dialog>` opened with `showModal()`: the browser traps the
- * focus, makes the page behind inert and returns the focus to the control
- * that opened it. Nothing is injected into the page, which the
+ * focus and makes the page behind inert. The dialog is unmounted when it
+ * closes, so the browser has nothing to return the focus from: the component
+ * remembers the control that opened it and gives the focus back. Nothing is injected into the page, which the
  * `style-src 'self'` policy of the service would refuse.
  *
  * A dialog is mounted only while open. `Esc` closes the top one: the native
@@ -72,10 +73,14 @@ export function Dialog({
     if (!dialog) return;
     const entry = () => close.current();
     stack.push(entry);
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog.open) dialog.showModal();
     return () => {
       stack.splice(stack.indexOf(entry), 1);
       if (dialog.open) dialog.close();
+      // Only when the focus was left nowhere: an action that moved it elsewhere keeps its choice.
+      const lost = !document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected;
+      if (opener?.isConnected && lost) opener.focus();
     };
   }, []);
 

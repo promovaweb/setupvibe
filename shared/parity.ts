@@ -240,11 +240,11 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       read("proxmox backup job show", "h", "GET /api/v1/proxmox/:connection/backup-jobs/:id"),
       read("proxmox backup uncovered", "h", "GET /api/v1/proxmox/:connection/backup-jobs/uncovered"),
       read("proxmox storage", "u", "GET /api/v1/proxmox"),
-      // Spec 0094: the forms of the creation read them, so they share its key in the TUI.
-      read("proxmox image list", "M", "GET /api/v1/proxmox/:connection/images"),
+      // Spec 0095: the panel of images. The forms of the creation (0094) read them too.
+      read("proxmox image list", "y", "GET /api/v1/proxmox/:connection/images"),
       read("proxmox bridges", "M", "GET /api/v1/proxmox/:connection/bridges"),
-      // Spec 0095: the keys of the catalog, images, disks and network cards come with the panels of the TUI.
-      read("proxmox image catalog", undefined, "GET /api/v1/proxmox/:connection/image-catalog"),
+      // Spec 0095: the download, inside the images panel, reads the catalog.
+      read("proxmox image catalog", "n", "GET /api/v1/proxmox/:connection/image-catalog"),
       // Not an operation: the operations are stored and this one carries the token secret.
       { label: "add connection", key: "a", command: ["proxmox", "connection", "add"], route: "POST /api/v1/proxmox/connections", changes: true },
       op("test connection", "t", ["proxmox", "connection", "test"], { changes: false }),
@@ -276,14 +276,14 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("create container", "M", ["proxmox", "ct", "create"], { required: ["--yes"] }),
       op("update guest", "i", ["proxmox", "guest", "set"], { required: ["--yes"] }),
       op("resize disk", "r", ["proxmox", "guest", "resize"], { required: ["--yes"] }),
-      op("download image", undefined, ["proxmox", "image", "download"], { required: ["--yes"] }),
-      op("remove image", undefined, ["proxmox", "image", "remove"]),
-      op("add disk", undefined, ["proxmox", "guest", "disk", "add"], { required: ["--yes"] }),
+      op("download image", "n", ["proxmox", "image", "download"], { required: ["--yes"] }),
+      op("remove image", "d", ["proxmox", "image", "remove"]),
+      op("add disk", "b", ["proxmox", "guest", "disk", "add"], { required: ["--yes"] }),
       // With `--destroy`, or on an unused disk, the command asks for `--confirm` and `--yes` does not replace it.
-      op("remove disk", undefined, ["proxmox", "guest", "disk", "remove"], { required: ["--yes"] }),
-      op("add network card", undefined, ["proxmox", "guest", "nic", "add"], { required: ["--yes"] }),
-      op("update network card", undefined, ["proxmox", "guest", "nic", "set"], { required: ["--yes"] }),
-      op("remove network card", undefined, ["proxmox", "guest", "nic", "remove"], { required: ["--yes"] }),
+      op("remove disk", "b", ["proxmox", "guest", "disk", "remove"], { required: ["--yes"] }),
+      op("add network card", "w", ["proxmox", "guest", "nic", "add"], { required: ["--yes"] }),
+      op("update network card", "w", ["proxmox", "guest", "nic", "set"], { required: ["--yes"] }),
+      op("remove network card", "w", ["proxmox", "guest", "nic", "remove"], { required: ["--yes"] }),
     ],
   },
   {

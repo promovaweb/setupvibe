@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/2  Contêineres ━━━━━━━━ 1/1 █│ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%  █│ │ ▌ pve.casa:8006            │
+ │╭─ Remover disco de web-01 (100) ──────────────────────────────────────────╮│
+ ││  Disco                  ◉ scsi1 · 100 GiB   ○ unused0 · sem uso          ││
+ ││                         local-lvm:vm-100-disk-1                          ││
+ ││  Apagar o volume        ◉ Não   ○ Sim                                    ││
+ ╰│                         Com Não, os dados ficam guardados num disco      │╯
+ ╭│                         sem uso.                                         │╮
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
+ │╰──────────────────────────────────────────────────────────────────────────╯│
+ │   proxy        ● ligado  │ │ [w] Placas  [d] Remover                       │
+ │   Contêiner 102          │ │ Estado         ● ligado                       │
+ │   modelo       ◇ modelo  │ │ CPU            ━━━━━━ 5% de 2 núcleo(s)       │
+ │   VM 110 · 4.0 GB        │ │ Memória        ━━━━━━ 2.0 GB de 4.0 GB        │
+ │ pve2 · 0/0               │ │ Discos         scsi0  local-lvm:vm-100-disk-  │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

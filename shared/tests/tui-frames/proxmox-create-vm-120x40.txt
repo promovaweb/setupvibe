@@ -12,7 +12,7 @@
  ╰────────────────│  Núcleos                2                                                        │────────────────╯
  ╭─   g · Máquina│  Memória (MiB)          2048                                                     │────────────────╮
  │ [M] Nova máquin│  Armazenamento          ◉ local-lvm   ○ ssd                                      │força          █│
- │ pve1 · 2/3     │  Disco (GiB)                                                                     │Disco          █│
+ │ pve1 · 2/3     │  Disco (GiB)                                                                     │Aumentar disco █│
  │ ▌ web-01       │  ISO                    ◉ Sem mídia   ○ debian-13.iso                            │               █│
  │ ▌ VM 100 · CPU │  Bridge                 ◉ vmbr0   ○ br9                                          │               █│
  │   proxy        │  Sistema                ‹ Linux atual ›  1/8                                     │)              █│

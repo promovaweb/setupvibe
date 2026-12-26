@@ -1,6 +1,6 @@
 /**
  * Data of the Proxmox screen and of its Home card (specs 0090, FR-015,
- * 0091, FR-010, 0092, FR-009, 0093, FR-010, and 0094, FR-010).
+ * 0091, FR-010, 0092, FR-009, 0093, FR-010, 0094, FR-010, and 0095, FR-010).
  *
  * Reads go straight to `shared/proxmox/`, the functions the commands use.
  * Every connection is read on its own, so a server that is down does not hold
@@ -20,6 +20,7 @@ import type { GuestAction } from "../proxmox/actions.ts";
 import { getBackupJob, listBackupJobs, listUncoveredGuests, type BackupJob, type JobGuest, type UncoveredGuest } from "../proxmox/backup-jobs.ts";
 import { listBackups, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { getConnection, listConnections, openTransport, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
+import { listCatalog, type CatalogTemplate } from "../proxmox/images.ts";
 import { listBridges, listImages, type ImageKind, type ProxmoxBridge, type ProxmoxImage } from "../proxmox/provision.ts";
 import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../proxmox/snapshots.ts";
@@ -145,6 +146,33 @@ export async function readPlaces(connection: string, node: string, kind: ImageKi
     return { ...images, ...bridges };
   } catch (e) {
     return { imagesFailure: failureOf(e), bridgesFailure: failureOf(e) };
+  }
+}
+
+/** ISOs and templates of every node of a connection. */
+export async function readImages(connection: string): Promise<ProxmoxImage[]> {
+  return listImages(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps));
+}
+
+export interface CatalogRead { templates?: CatalogTemplate[]; failure?: Failure }
+
+/** Templates that Proxmox offers to a node. Never throws. */
+export async function readCatalog(connection: string, node: string): Promise<CatalogRead> {
+  try {
+    return { templates: (await listCatalog(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), { node })).templates };
+  } catch (e) {
+    return { failure: failureOf(e) };
+  }
+}
+
+export interface BridgesRead { bridges?: ProxmoxBridge[]; failure?: Failure }
+
+/** Bridges of a node. Never throws. */
+export async function readBridges(connection: string, node: string): Promise<BridgesRead> {
+  try {
+    return { bridges: (await listBridges(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), { node })).bridges };
+  } catch (e) {
+    return { failure: failureOf(e) };
   }
 }
 
