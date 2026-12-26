@@ -1,0 +1,18 @@
+const CODE = [
+  [26, "US-001", "Implementar a troca e a retirada de mídia e a leitura e a gravação da ordem de boot, com validação e plano, em `shared/proxmox/guest-media.ts`, e `bootOrder` no detalhe do guest em `shared/proxmox/resources.ts`", ["FR-001", "FR-002", "NFR-001", "NFR-002"], FILES.med, 0],
+  [27, "US-002", "Implementar a mudança de armazenamento de disco de VM e de volume de contêiner, com plano e espera da tarefa, em `shared/proxmox/guest-hardware.ts`", ["FR-003", "NFR-001", "NFR-002"], FILES.mov, 0],
+  [28, "US-003", "Implementar a execução de um agendamento, com as máquinas por nó, o envio de um backup por nó e a espera das tarefas, em `shared/proxmox/backup-jobs.ts`", ["FR-004", "NFR-001", "NFR-002"], FILES.run, 0],
+  [29, "US-001", "Registrar os commands `proxmox guest media`, `proxmox guest boot`, `proxmox guest disk move` e `proxmox backup job run` em `shared/commands/proxmox.ts`, com `--connection`, `--json`, `--dry-run` e `--yes`", ["FR-001", "FR-002", "FR-003", "FR-004"], FILES.med, 0],
+  [30, "US-004", "Aceitar os quatro commands em `shared/service/api/operations/catalog.ts`, expor `bootOrder` no esquema do guest em `shared/service/api/routes/proxmox.ts` e descrever as operações em `shared/service/api/openapi.ts`", ["FR-005", "NFR-001"], FILES.api, 0],
+  [31, "US-004", "Registrar as tools `proxmox_guest_media` e `proxmox_guest_boot` e as ações `move` e `run` em `shared/mcp/tools.ts`, e os commands novos em `shared/parity.ts`, com `dry_run` verdadeiro por padrão", ["FR-006", "NFR-002", "NFR-003"], FILES.mcp, 0],
+  [32, "US-004", "Implementar a ação de edição da mídia, que abre com a mídia atual, em `web/src/modules/proxmox/GuestMediaDialog.tsx` e a ação de edição da ordem de boot em `web/src/modules/proxmox/GuestBootDialog.tsx`, com stories e os dados em `mockup/data/proxmox.ts`", ["FR-007", "FR-001", "FR-002"], FILES.web, 1],
+  [33, "US-004", "Implementar o modo Mover em `web/src/modules/proxmox/GuestDiskDialog.tsx` e Rodar agora em `web/src/modules/proxmox/JobRunDialog.tsx`, com stories", ["FR-007", "FR-003", "FR-004"], FILES.web, 1],
+  [34, "US-004", "Ligar Trocar mídia, Ordem de boot e Mover em `web/src/modules/proxmox/GuestDetailPage.tsx`, Rodar agora em `web/src/modules/proxmox/JobList.tsx`, os tipos em `web/src/lib/types.ts` e os textos em `web/src/i18n/web-messages.ts`", ["FR-007", "NFR-002"], FILES.web, 1],
+  [35, "US-004", "Implementar as telas de mídia, ordem de boot, mover disco e rodar agendamento em `shared/tui/proxmox-media.ts`, a ligação em `shared/tui/proxmox.ts`, os textos em `shared/tui/i18n.ts` e os quadros de referência", ["FR-008", "NFR-001", "NFR-003"], FILES.tui, 1],
+];
+const code = CODE.map(([n, us, text, ids, verify, vis]) => `- [ ] T${pad(n)} [CODE] [${us}] ${text} — Refs: ${acsOf(...ids)}, ${us}, ${ids.join(", ")} — Depends: ${allTdd}\n${sub("bun test " + verify, vis)}`).join("\n");
+const allCode = CODE.map(([n]) => `T${pad(n)}`).join(", ");
+const tail = `- [ ] T036 [DOC] [US-004] Documentar os commands, as tools, as telas e os privilégios do token nos manuais das quatro edições em português e inglês, a partir de \`linux/docs/cli.md\`, com \`docs/comandos.md\` e a página \`docs/conceitos/proxmox.md\` — Refs: ${acsOf("FR-005", "FR-006")}, US-004, FR-005, FR-006 — Depends: ${allCode}
+${sub("bun run docs:coverage", 1)}
+- [ ] T037 [TEST] [US-004] Rodar \`bun run validate\`, \`bun run coverage\` e \`bun run docs:coverage\` pelo orquestrador, com a regressão de paridade em \`${FILES.mcp}\`, e registrar a evidência na seção 12 — Refs: ${acsOf("NFR-003")}, US-004, NFR-003 — Depends: T036
+${sub("bun run validate", 0)}`;
