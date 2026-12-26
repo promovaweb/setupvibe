@@ -4,6 +4,26 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.109] - 2026-12-26
+
+Proxmox: catálogo, download e remoção de imagens, discos e placas de rede na CLI, API, MCP, web e TUI.
+
+### Adicionado
+
+- Proxmox: `proxmox image catalog` lista os templates do catálogo do Proxmox, `proxmox image download` baixa uma ISO ou um template por URL, ou um template do catálogo, pelo próprio nó, e `proxmox image remove` apaga a imagem com o volume digitado (spec 0095). Endereço com usuário e senha é recusado.
+- Proxmox: `proxmox guest disk add` cria um disco de VM ou um ponto de montagem de contêiner e `proxmox guest disk remove` destaca o disco, que fica guardado como disco sem uso, ou apaga o volume com o ID digitado. O disco de boot, o `rootfs` e o leitor de CD não saem.
+- Proxmox: `proxmox guest nic add`, `nic set` e `nic remove` acrescentam, alteram e removem placas de rede, com bridge, VLAN, firewall, modelo e endereço; a alteração envia só o que mudou e mantém o MAC.
+- API e MCP: rota `GET /api/v1/proxmox/:connection/image-catalog`, sete operações novas e quatro tools, `proxmox_image_catalog`, `proxmox_image_manage`, `proxmox_guest_disk` e `proxmox_guest_nic` (78 no total). A leitura do guest traz o firewall e o gateway de cada placa, os discos sem uso e o disco de boot.
+- Web: seção Imagens na página do Proxmox, com Baixar imagem e Apagar, e no detalhe da máquina Adicionar disco, Remover, Adicionar placa, Editar e Remover. TUI: teclas `y` (Imagens), `b` (Discos) e `w` (Placas) na aba Proxmox.
+
+### Alterado
+
+- TUI: a tecla `r` da aba Proxmox passa a se chamar Aumentar disco. `proxmox guest show` lista também os discos sem uso.
+
+### Corrigido
+
+- Web: ao fechar um diálogo, o foco volta ao botão que o abriu.
+
 ## [2.0.0-dev.108] - 2026-12-26
 
 Proxmox: criar VM e contêiner, alterar recursos e aumentar disco na CLI, API, MCP, web e TUI.
