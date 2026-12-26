@@ -55,6 +55,13 @@ cause, the command and the exit code involved.
 | a disk removed by `proxmox guest disk remove` still takes up space | [Volume kept as an unused disk](#volume-kept-as-an-unused-disk) |
 | a new disk of `proxmox guest disk` does not show in the machine, or `it does not show as an unused disk` | [Disk or card that only applies after a restart](#disk-or-card-that-only-applies-after-a-restart) |
 | a machine loses access after `proxmox guest nic` | [Machine without network after changing the card](#machine-without-network-after-changing-the-card) |
+| `There is no ISO` in `proxmox guest media` | [ISO that is on another node](#iso-that-is-on-another-node) |
+| a VM goes back to the installer after the system was installed | [VM that goes back to the installer](#vm-that-goes-back-to-the-installer) |
+| the new order of `proxmox guest boot` does not apply | [Boot order that does not apply yet](#boot-order-that-does-not-apply-yet) |
+| `does not take`, `is already on` or `container that is on` in `proxmox guest disk move`, or a refusal by snapshot or protection | [Disk that does not change storage](#disk-that-does-not-change-storage) |
+| a disk moved by `proxmox guest disk move` still takes up space on the source | [Old volume of a moved disk](#old-volume-of-a-moved-disk) |
+| `The backup job ... failed on` in `proxmox backup job run` | [Job that failed on one node](#job-that-failed-on-one-node) |
+| `The backup did not finish` in `proxmox backup job run` | [Job that exceeds the time](#job-that-exceeds-the-time) |
 
 ## Sudo without a password
 
@@ -488,7 +495,7 @@ counts in the limit of 5 attempts per address in 15 minutes.
 
 **Cause.** In that order: the token was deleted or its secret changed; the token lacks a privilege; the server uses the certificate Proxmox creates by itself; or, in local mode, the user is not root and has no sudo rule for `pvesh`.
 
-**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images needs `Datastore.Allocate`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
+**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Changing the CD media needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images needs `Datastore.Allocate`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -513,7 +520,7 @@ In local mode, run as root or allow `pvesh` in sudoers with `<user> ALL=(root) N
 {{bin}} proxmox storage
 ```
 
-In Proxmox, move the disk to storage that supports snapshots, such as LVM-thin, ZFS or a `qcow2` file, and try again. If you cannot move it, make a backup before the change with `{{bin}} proxmox backup create 100`.
+Move the disk to storage that supports snapshots, such as LVM-thin or ZFS, with `{{bin}} proxmox guest disk move 100 --disk scsi0 --storage ssd`, and try again. On a folder, use `--format qcow2`. If you cannot move it, make a backup before the change with `{{bin}} proxmox backup create 100`.
 
 **Exit code.** `5`.
 
@@ -683,7 +690,7 @@ A backup already deleted does not come back.
 {{bin}} proxmox guest migrate 100 --target pve2 --with-local-disks --yes
 ```
 
-With a local CD, take the image out of the VM in Proxmox and try again. With a single node, back the machine up and restore it on the other server.
+With a local CD, take the image out with `{{bin}} proxmox guest media 100 --eject` and try again. With a single node, back the machine up and restore it on the other server.
 
 **Exit code.** `2`.
 
@@ -892,14 +899,15 @@ You can also turn on **ISO image** or **Container template** on a file storage, 
 
 **Cause.** The ISO is in the CD drive of the VM. SetupVibe says so in the plan, but does not refuse.
 
-**Command.** See in the plan which VMs use the image. In Proxmox, take the ISO out of the CD drive of each one, under **Hardware**. Then delete it:
+**Command.** See in the plan which VMs use the image. Take the ISO out of the CD drive of each one and then delete it:
 
 ```bash
+{{bin}} proxmox guest media 100 --eject --yes
 {{bin}} proxmox image remove local:iso/debian-13.iso --dry-run
 {{bin}} proxmox image remove local:iso/debian-13.iso --confirm local:iso/debian-13.iso
 ```
 
-If the ISO is already gone, take it out of the CD drive of the VM and start it again.
+If the ISO is already gone, take it out of the CD drive of the VM with `{{bin}} proxmox guest media 100 --eject` and start it again.
 
 **Exit code.** `0` in the removal.
 
@@ -916,7 +924,7 @@ If the ISO is already gone, take it out of the CD drive of the VM and start it a
 {{bin}} proxmox guest disk remove 100 --disk scsi1 --dry-run
 ```
 
-To take out the boot disk of a VM, first change the order in **Options** and **Boot Order**, in Proxmox. The protection is in **Options** and **Protection**. The `rootfs` only leaves together with the container.
+To take out the boot disk of a VM, first change the order, without it, with `{{bin}} proxmox guest boot 100 --order scsi1`. The protection is in **Options** and **Protection**, in Proxmox. The `rootfs` only leaves together with the container.
 
 **Exit code.** `2`; `5` when the refusal comes from Proxmox.
 
@@ -972,3 +980,127 @@ If you asked for `--destroy`, the volume was not deleted: after the restart, rem
 If nothing works, go in through the Proxmox console. A card created again has another MAC: check the address reservation on your router.
 
 **Exit code.** none; the change exits with `0`.
+
+## ISO that is on another node
+
+**Symptom.** `proxmox guest media` ends with `There is no ISO`, but the image shows in `proxmox image list`.
+
+**Cause.** The ISO is on a storage only another node reaches. The VM uses only the ISOs of its own node.
+
+**Command.** See the node of the VM and the ISOs it has. If the image is missing, download it on that node:
+
+```bash
+{{bin}} proxmox guest show 100
+{{bin}} proxmox image list --kind iso --node pve1
+{{bin}} proxmox image download --node pve1 --storage local --url https://example.com/debian-13.iso --dry-run
+```
+
+On a shared storage, the same ISO serves every node.
+
+**Exit code.** `6`.
+
+## VM that goes back to the installer
+
+**Symptom.** The system was installed, but the VM opens the installer again at each start.
+
+**Cause.** The ISO is still in the drive, and the CD comes before the disk in the boot order.
+
+**Command.** Take the ISO out or leave the disk in the first place:
+
+```bash
+{{bin}} proxmox guest boot 100
+{{bin}} proxmox guest media 100 --eject --yes
+{{bin}} proxmox guest boot 100 --order scsi0,ide2 --yes
+```
+
+Then restart the VM.
+
+**Exit code.** none; the changes exit with `0`.
+
+## Boot order that does not apply yet
+
+**Symptom.** The order changed, but the VM still starts as before.
+
+**Cause.** The VM was running. The new order applies at the next start.
+
+**Command.** Check the order, shut down and start again:
+
+```bash
+{{bin}} proxmox guest boot 100
+{{bin}} proxmox guest shutdown 100 --yes
+{{bin}} proxmox guest start 100 --yes
+```
+
+If the VM does not start its system, see whether the disk of the system is in the order.
+
+**Exit code.** none; the change exits with `0`.
+
+## Disk that does not change storage
+
+**Symptom.** `proxmox guest disk move` is refused, or the task ends with `with snapshots and delete the source` or `protected container`.
+
+**Cause.** The container is running or protected, the target does not take disks of that machine or is the present one, or the disk has snapshots and you asked for `--delete-source`.
+
+**Command.** See the `CONTENT` column of the target, shut the container down and try again without `--delete-source`:
+
+```bash
+{{bin}} proxmox storage --node pve1
+{{bin}} proxmox guest shutdown 200 --yes
+{{bin}} proxmox guest disk move 200 --disk rootfs --storage ssd --dry-run
+```
+
+A VM needs `images` in the content, and a container, `rootdir`. The protection is in **Options** and **Protection**, in Proxmox. The snapshots stay on the old volume.
+
+**Exit code.** `2` when SetupVibe refuses; `5` when the refusal comes from Proxmox.
+
+## Old volume of a moved disk
+
+**Symptom.** The disk changed storage, but the source one did not get any space back.
+
+**Cause.** Without `--delete-source`, the old volume is kept as an unused disk.
+
+**Command.** Check that the machine works on the target. Then delete the old volume:
+
+```bash
+{{bin}} proxmox guest show 100
+{{bin}} proxmox guest disk remove 100 --disk unused0 --dry-run
+{{bin}} proxmox guest disk remove 100 --disk unused0 --confirm 100
+```
+
+If you asked for `--delete-source` and the volume is still there, read the log of the task in Proxmox.
+
+**Exit code.** none; the change exits with `0`.
+
+## Job that failed on one node
+
+**Symptom.** `proxmox backup job run` ends with `The backup job backup-1a2b3c4d-5e6f failed on 1 of 2 nodes`.
+
+**Cause.** One node failed and the others finished. Most often the storage lacks space or the token lacks a privilege.
+
+**Command.** Read the message of the node, fix the cause and run only on it:
+
+```bash
+{{bin}} proxmox storage --node pve2
+{{bin}} proxmox backup job run backup-1a2b3c4d-5e6f --node pve2 --dry-run
+{{bin}} proxmox backup job run backup-1a2b3c4d-5e6f --node pve2 --yes
+```
+
+The backups of the other nodes are ready and do not have to be made again. The log of the task, in Proxmox, tells which machine failed.
+
+**Exit code.** the one of the first failure: `5`, or `7` for a missing permission.
+
+## Job that exceeds the time
+
+**Symptom.** `proxmox backup job run` ends with `The backup did not finish in 14400 s`.
+
+**Cause.** The backup of a node exceeded `--timeout`. The task goes on in Proxmox, and SetupVibe moves on to the next node.
+
+**Command.** Do not repeat the job. Follow the task by its UPID and check the backups:
+
+```bash
+{{bin}} proxmox backup list --vmid 100
+```
+
+Next time, use a longer limit, as in `{{bin}} proxmox backup job run backup-1a2b3c4d-5e6f --timeout 28800`.
+
+**Exit code.** `5`.

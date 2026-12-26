@@ -149,7 +149,8 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Proxmox | `f` | switches the type filter: all, VMs and containers |
 | Proxmox | `e` | switches the state filter |
 | Proxmox | `a` | opens the **Add server** form |
-| Proxmox | `t` | tests the selected server at once and records the version and the date |
+| Proxmox | `t` | on servers, tests the selected one at once and records the version and the date; on guests, changes the media in the CD drive of a VM, with form, plan and confirmation |
+| Proxmox | `U` | changes the boot order of the VM, with form, plan and confirmation |
 | Proxmox | `S` | starts the selected guest, with plan and confirmation |
 | Proxmox | `s` | shuts the guest down through its system, with plan and confirmation |
 | Proxmox | `R` | reboots the guest, with plan and confirmation |
@@ -164,8 +165,8 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Proxmox | `w` | on guests, adds, changes or removes a network card; on backup jobs, turns the job on or off, with plan and confirmation |
 | Proxmox | `M` | on servers and guests, creates a VM or container, with form, plan and confirmation |
 | Proxmox | `n` | creates a snapshot of the guest; on backups, makes a backup; on backup jobs, creates a job; on images, downloads an image, with form, plan and confirmation |
-| Proxmox | `r` | on guests, grows a disk; on backups, restores the selected backup, with form, plan and confirmation |
-| Proxmox | `b` | on guests, adds or removes a disk, with form and plan; on snapshots, takes the guest back to the snapshot and requires typing its name |
+| Proxmox | `r` | on guests, grows a disk; on backups, restores the selected backup, with form, plan and confirmation; on backup jobs, runs the job now, with plan and confirmation |
+| Proxmox | `b` | on guests, adds, moves or removes a disk, with form and plan; on snapshots, takes the guest back to the snapshot and requires typing its name |
 | Proxmox | `d` | on guests, removes the stopped guest and requires typing the ID; on snapshots, deletes the snapshot and requires typing its name; on backups, deletes the backup and requires typing its volume; on backup jobs, deletes the job and requires typing its ID; on images, deletes the image and requires typing its volume |
 | Proxmox | `l` | clones the guest or the template, with form, plan and confirmation |
 | Proxmox | `m` | migrates the guest to another node, with form, plan and confirmation |
@@ -347,7 +348,11 @@ If the node has no container template, the screen says to download one in **Imag
 
 `i` on a guest changes cores, memory, swap (containers only), name, description and automatic start, and sends only what changed. If the guest is not off, cores and memory may only take effect after a restart, and the plan says so. A description with several lines becomes a single one when you change it here. `r` grows a disk: `+10` adds 10 GiB and `50` is the final size. The disk does not shrink afterwards and, in a VM, the partition inside is grown apart.
 
-`b` on a guest opens the disks. The screen asks **What to do**. **Add** asks for the storage and the size in GiB. The VM also has **Bus**, **SSD** and **Discard**, and the container, **Mount path** and **Goes in the backup**. **Remove** lists the disks that can leave, without the boot one, the main one of the container and the CD drive. The volume is kept as an unused disk. With **Delete the volume**, or on an unused disk, the data is deleted and the screen asks for the ID of the guest.
+`b` on a guest opens the disks. The screen asks **What to do**. **Add** asks for the storage and the size in GiB. The VM also has **Bus**, **SSD** and **Discard**, and the container, **Mount path** and **Goes in the backup**. **Move** asks for the disk and the target storage, on the same node. The VM also has **Format**. The old volume is kept as an unused disk, unless you choose to delete it. A VM can stay on, but a container has to be off. **Remove** lists the disks that can leave, without the boot one, the main one of the container and the CD drive. The volume is kept as an unused disk. With **Delete the volume**, or on an unused disk, the data is deleted and the screen asks for the ID of the guest.
+
+`t` on a VM opens the media of the CD drive. Choose an ISO of the node or **No media**, which leaves the drive empty. If the VM has more than one drive, the screen asks which one. If it has none, the drive is made, and on a VM that is not off it may show only after a restart. With no ISO on the node, the screen shows how to bring one through **Images**.
+
+`U` on a VM opens the boot order, with disks, CD, network, USB and PCI. `Space` puts a device in or takes it out, `+` moves it up and `-` moves it down. With the mouse, a click on the row puts it in or takes it out, and the `▲` `▼` arrows move it. The new order applies at the next start, and the plan warns when no disk is in it. The details of a VM show the media and the boot order.
 
 `w` on a guest opens the network cards, with **Add**, **Change** and **Remove**. The form has the bridge, the VLAN and the firewall. The VM also has the model, and the container, the address and the gateway. A change sends only what is different, and the MAC stays. On a guest that is not off, the change may cut the access to it, and the plan says so.
 
@@ -357,11 +362,13 @@ If the node has no container template, the screen says to download one in **Imag
 
 `h` opens the **Backup jobs** panel of the server, in the place of the guests. Each job shows the ID, the schedule in words, the machines, the retention, the next run in UTC and the state, `●` on or `○` off. The line `! Without a scheduled backup` names the machines outside every job, and the detail has **Covers today**, with the machines of the chosen job. The list is read again with the servers.
 
-In the **Backup jobs** panel, `n` creates, `i` edits and `w` turns on or off. `d` deletes and asks for the ID typed; the backups already made are kept. The form asks for the schedule, on the clock of the server (the arrows bring examples), the storage and the machines: **Choose**, **All** or **Pool**. When creating, the ones without a scheduled backup come marked. `Space` marks, `a` marks all and `n` clears. The retention can be **Of the storage**, **All** or **By quantity**, with numbers for Last, Hours, Days, Weeks, Months and Years. What goes beyond it is deleted at each run, except the protected backups. There are also the node, how to copy, the compression, the notes template, the comment and **On**. A text with several lines becomes a single one when you change it here.
+In the **Backup jobs** panel, `n` creates, `i` edits, `w` turns on or off and `r` runs now. `d` deletes and asks for the ID typed; the backups already made are kept. The form asks for the schedule, on the clock of the server (the arrows bring examples), the storage and the machines: **Choose**, **All** or **Pool**. When creating, the ones without a scheduled backup come marked. `Space` marks, `a` marks all and `n` clears. The retention can be **Of the storage**, **All** or **By quantity**, with numbers for Last, Hours, Days, Weeks, Months and Years. What goes beyond it is deleted at each run, except the protected backups. There are also the node, how to copy, the compression, the notes template, the comment and **On**. A text with several lines becomes a single one when you change it here.
+
+`r` on a job makes its backups at once, without changing the schedule. The plan shows the machines of each node, what is left out and whether the retention deletes old backups. The nodes run one at a time, and a failure does not stop the next ones. At the end, the screen shows the result of each node, as in `failed on 1 of 2 nodes`.
 
 `m` on the guests opens the migration: target node and storage. A running VM moves without stopping, and a running container restarts. When the VM has local disks, the plan shows them, and `Tab` accepts their copy.
 
-All actions run the `proxmox` command with `--dry-run` and show the plan: the same key confirms and any other key cancels. A force stop asks for the ID of the guest, and removing a server asks for its name, because the first cuts the power and the second deletes the kept token. Only the actions the state allows appear: a template has no power action and takes no new snapshot, but it can be cloned, edited and removed, only without changing disks or cards, and a container has no `z` or `v`. The action goes on if you leave the screen, and the result carries the identifier of the task in Proxmox.
+All actions run the `proxmox` command with `--dry-run` and show the plan: the same key confirms and any other key cancels. A force stop asks for the ID of the guest, and removing a server asks for its name, because the first cuts the power and the second deletes the kept token. Only the actions the state allows appear: a template has no power action and takes no new snapshot, but it can be cloned, edited and removed, only without changing disks, cards, media or boot order, and a container has no `z`, `v`, media or boot order. The action goes on if you leave the screen, and the result carries the identifier of the task in Proxmox.
 
 A failing server shows the cause and what to do, and the others stay visible. The web has the same module at `/proxmox`, with the same data and actions.
 

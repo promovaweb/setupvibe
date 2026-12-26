@@ -160,7 +160,8 @@ A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
 | Proxmox | `f` | alterna o filtro de tipo: todos, VMs e contêineres |
 | Proxmox | `e` | alterna o filtro de estado |
 | Proxmox | `a` | abre o formulário **Adicionar servidor** |
-| Proxmox | `t` | testa o servidor selecionado na hora e anota a versão e a data |
+| Proxmox | `t` | nos servidores, testa o selecionado na hora e anota a versão e a data; nas máquinas, troca a mídia do leitor de CD de uma VM, com formulário, plano e confirmação |
+| Proxmox | `U` | muda a ordem de boot da VM, com formulário, plano e confirmação |
 | Proxmox | `S` | liga a máquina selecionada, com plano e confirmação |
 | Proxmox | `s` | desliga a máquina pelo sistema, com plano e confirmação |
 | Proxmox | `R` | reinicia a máquina, com plano e confirmação |
@@ -175,8 +176,8 @@ A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
 | Proxmox | `w` | nas máquinas, adiciona, altera ou remove uma placa de rede; nos agendamentos, liga ou desliga o agendamento, com plano e confirmação |
 | Proxmox | `M` | nos servidores e nas máquinas, cria uma VM ou um contêiner, com formulário, plano e confirmação |
 | Proxmox | `n` | cria um snapshot da máquina; nos backups, faz um backup; nos agendamentos, cria um agendamento; nas imagens, baixa uma imagem, com formulário, plano e confirmação |
-| Proxmox | `r` | nas máquinas, aumenta um disco; nos backups, restaura o backup selecionado, com formulário, plano e confirmação |
-| Proxmox | `b` | nas máquinas, adiciona ou remove um disco, com formulário e plano; nos snapshots, volta a máquina ao snapshot e exige digitar o nome dele |
+| Proxmox | `r` | nas máquinas, aumenta um disco; nos backups, restaura o backup selecionado, com formulário, plano e confirmação; nos agendamentos, roda o agendamento agora, com plano e confirmação |
+| Proxmox | `b` | nas máquinas, adiciona, move ou remove um disco, com formulário e plano; nos snapshots, volta a máquina ao snapshot e exige digitar o nome dele |
 | Proxmox | `d` | nas máquinas, remove a máquina desligada e exige digitar o ID; nos snapshots, apaga o snapshot e exige digitar o nome; nos backups, apaga o backup e exige digitar o volume; nos agendamentos, apaga o agendamento e exige digitar o ID; nas imagens, apaga a imagem e exige digitar o volume |
 | Proxmox | `l` | clona a máquina ou o modelo, com formulário, plano e confirmação |
 | Proxmox | `m` | migra a máquina para outro nó, com formulário, plano e confirmação |
@@ -354,7 +355,11 @@ Se o nó não tem template de contêiner, a tela manda baixar um em **Imagens**,
 
 `i` numa máquina altera núcleos, memória, swap (só em contêiner), nome, descrição e início automático, e envia só o que mudou. Se ela não está desligada, núcleos e memória podem valer só depois de reiniciar, e o plano avisa. Uma descrição com várias linhas passa a ter uma só quando você a muda aqui. `r` aumenta um disco: `+10` soma 10 GiB e `50` é o tamanho final. O disco não diminui depois e, numa VM, a partição de dentro é aumentada à parte.
 
-`b` numa máquina abre os discos. A tela pergunta **O que fazer**. **Adicionar** pede o armazenamento e o tamanho em GiB. A VM tem ainda **Barramento**, **SSD** e **Descarte**, e o contêiner, **Caminho de montagem** e **Entra no backup**. **Remover** lista os discos que podem sair, sem o de boot, o principal do contêiner e o CD. O volume fica guardado como disco sem uso. Com **Apagar o volume**, ou num disco sem uso, os dados são apagados e a tela pede o ID da máquina.
+`b` numa máquina abre os discos. A tela pergunta **O que fazer**. **Adicionar** pede o armazenamento e o tamanho em GiB. A VM tem ainda **Barramento**, **SSD** e **Descarte**, e o contêiner, **Caminho de montagem** e **Entra no backup**. **Mover** pede o disco e o armazenamento de destino, no mesmo nó. A VM tem ainda **Formato**. O volume antigo fica guardado como disco sem uso, a menos que você escolha apagar. Uma VM pode ficar ligada, mas um contêiner precisa estar desligado. **Remover** lista os discos que podem sair, sem o de boot, o principal do contêiner e o CD. O volume fica guardado como disco sem uso. Com **Apagar o volume**, ou num disco sem uso, os dados são apagados e a tela pede o ID da máquina.
+
+`t` numa VM abre a mídia do leitor de CD. Escolha uma ISO do nó ou **Sem mídia**, que deixa o leitor vazio. Se a VM tem mais de um leitor, a tela pergunta qual. Se não tem nenhum, o leitor é criado, e numa VM que não está desligada ele pode aparecer só depois de reiniciar. Sem nenhuma ISO no nó, a tela mostra como trazer uma pelas **Imagens**.
+
+`U` numa VM abre a ordem de boot, com discos, CD, rede, USB e PCI. `Espaço` põe ou tira um dispositivo, `+` sobe e `-` desce. Com o mouse, o clique na linha põe ou tira, e as setas `▲` `▼` movem. A ordem nova vale no próximo início, e o plano avisa quando nenhum disco está nela. Os detalhes de uma VM mostram a mídia e a ordem de boot.
 
 `w` numa máquina abre as placas de rede, com **Adicionar**, **Alterar** e **Remover**. O formulário traz a bridge, a VLAN e o firewall. A VM tem ainda o modelo, e o contêiner, o endereço e o gateway. Ao alterar, só vai o que mudou, e o MAC fica. Numa máquina que não está desligada, a mudança pode cortar o acesso a ela, e o plano avisa.
 
@@ -364,11 +369,13 @@ Se o nó não tem template de contêiner, a tela manda baixar um em **Imagens**,
 
 `h` abre o painel **Agendamentos** do servidor, no lugar das máquinas. Cada agendamento mostra o ID, o horário em palavras, as máquinas, a retenção, a próxima execução em UTC e o estado, `●` ligado ou `○` desligado. A faixa `! Sem backup agendado` cita as máquinas fora de todo agendamento, e o detalhe traz **Cobre hoje**, com as máquinas do agendamento escolhido. A lista é relida com os servidores.
 
-No painel **Agendamentos**, `n` cria, `i` altera e `w` liga ou desliga. `d` apaga e pede o ID digitado; os backups já feitos ficam. O formulário pede o horário, no relógio do servidor (as setas trazem exemplos), o armazenamento e as máquinas: **Escolher**, **Todas** ou **Pool**. Ao criar, as que estão sem backup agendado já vêm marcadas. `Espaço` marca, `a` marca todas e `n` limpa. A retenção pode ser **Do armazenamento**, **Todos** ou **Quantidade**, com números para Últimos, Horas, Dias, Semanas, Meses e Anos. O que passa dela é apagado a cada execução, menos os backups protegidos. Há ainda o nó, como copiar, a compressão, o modelo de anotações, o comentário e **Ligado**. Um texto com várias linhas passa a ter uma só quando você o muda aqui.
+No painel **Agendamentos**, `n` cria, `i` altera, `w` liga ou desliga e `r` roda agora. `d` apaga e pede o ID digitado; os backups já feitos ficam. O formulário pede o horário, no relógio do servidor (as setas trazem exemplos), o armazenamento e as máquinas: **Escolher**, **Todas** ou **Pool**. Ao criar, as que estão sem backup agendado já vêm marcadas. `Espaço` marca, `a` marca todas e `n` limpa. A retenção pode ser **Do armazenamento**, **Todos** ou **Quantidade**, com números para Últimos, Horas, Dias, Semanas, Meses e Anos. O que passa dela é apagado a cada execução, menos os backups protegidos. Há ainda o nó, como copiar, a compressão, o modelo de anotações, o comentário e **Ligado**. Um texto com várias linhas passa a ter uma só quando você o muda aqui.
+
+`r` num agendamento faz os backups dele na hora, sem mudar o horário. O plano mostra as máquinas de cada nó, o que fica de fora e se a retenção apaga backups antigos. Os nós rodam um por vez, e uma falha não para os seguintes. No fim, a tela mostra o resultado de cada nó, como em `falhou em 1 de 2 nós`.
 
 `m` nas máquinas abre a migração: nó de destino e armazenamento. Uma VM ligada muda sem desligar, e um contêiner ligado reinicia. Quando a VM tem discos locais, o plano os mostra, e `Tab` aceita a cópia deles.
 
-Todas as ações rodam o command `proxmox` com `--dry-run` e mostram o plano: a mesma tecla confirma e qualquer outra cancela. Parar à força pede o ID da máquina, e remover um servidor pede o nome dele, porque a primeira corta a energia e a segunda apaga o token guardado. Só aparecem as ações que o estado permite: um modelo não tem ação de energia nem snapshot novo, mas pode ser clonado, alterado e removido, só não muda discos nem placas, e contêiner não tem `z` nem `v`. A ação continua se você sair da tela, e o resultado traz o identificador da tarefa no Proxmox.
+Todas as ações rodam o command `proxmox` com `--dry-run` e mostram o plano: a mesma tecla confirma e qualquer outra cancela. Parar à força pede o ID da máquina, e remover um servidor pede o nome dele, porque a primeira corta a energia e a segunda apaga o token guardado. Só aparecem as ações que o estado permite: um modelo não tem ação de energia nem snapshot novo, mas pode ser clonado, alterado e removido, só não muda discos, placas, mídia nem ordem de boot, e contêiner não tem `z`, `v`, mídia nem ordem de boot. A ação continua se você sair da tela, e o resultado traz o identificador da tarefa no Proxmox.
 
 Um servidor com falha mostra a causa e o que fazer, e os outros seguem visíveis. A web tem o mesmo módulo em `/proxmox`, com os mesmos dados e ações.
 

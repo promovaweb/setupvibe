@@ -431,7 +431,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra e remove |
+| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos, mídia de CD, ordem de boot e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra e remove |
 | Docker | `/docker` | `9` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
@@ -578,6 +578,21 @@ apaga também os dados e pede o ID da máquina. Um disco sem uso só pode ser
 apagado, com o ID digitado. O disco de boot e o principal de um contêiner não
 têm o botão.
 
+**Mover**, em cada disco, pede o **Armazenamento de destino**, no mesmo nó. Uma VM
+tem ainda **Formato** e pode ficar ligada durante a cópia. Um contêiner precisa
+estar desligado. A chave **Apagar o volume antigo** libera o espaço no fim. Sem
+ela, o volume antigo passa a aparecer como **Sem uso**.
+
+No leitor de CD de uma VM, **Trocar mídia** oferece as ISOs do nó e **Sem mídia**,
+que deixa o leitor vazio. Numa VM sem leitor, o botão é **Inserir mídia**, e o
+leitor é criado. Se o nó não tem nenhuma ISO, a janela mostra o caminho para
+**Baixar imagem**.
+
+**Ordem de boot**, na página de uma VM, mostra os dispositivos por onde ela tenta
+iniciar. Ligue os que devem entrar e use **Subir** e **Descer**. A janela avisa
+quando nenhum disco está na ordem. Se a VM estiver ligada, a ordem nova vale no
+próximo início. Contêineres não têm mídia nem ordem de boot.
+
 Em cada placa de rede há **Editar** e **Remover**, e **Adicionar placa** cria
 outra. O formulário traz a bridge, a VLAN e o firewall. Uma VM tem ainda o
 modelo, e um contêiner, o endereço e o gateway. Editar mantém o endereço MAC. Se
@@ -613,6 +628,11 @@ quantidade**. A cada execução, os backups que passam dela são apagados, menos
 protegidos. Abra um agendamento para ver as **Máquinas cobertas** e usar **Editar
 agendamento** ou **Apagar agendamento**. Apagar pede o ID digitado e mantém os
 backups já feitos.
+
+**Rodar agora** faz os backups de um agendamento sem esperar o horário, que não
+muda. O plano mostra as máquinas de cada nó, o que fica de fora e se a retenção
+apaga backups antigos. Os nós rodam um por vez. Se um falhar, os outros rodam
+mesmo assim, e a janela traz o **Resultado por nó**.
 
 **Migrar** leva a máquina para outro nó do cluster. A janela mostra se ela
 continua ligada, reinicia ou muda desligada e, quando há discos locais, oferece
@@ -790,7 +810,7 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/logs` | sessão ou chave | execuções, da mais nova para a mais antiga, e os eventos de uma delas |
 | `GET /api/v1/qemu` | sessão ou chave | VMs do QEMU, mídias e conferência do host; só na Omarchy |
 | `GET /api/v1/proxmox` | sessão ou chave | conexões do Proxmox, cada uma com nós, VMs, contêineres e armazenamento; a conexão com falha traz `error` com `kind` e `message` e não derruba as outras |
-| `GET /api/v1/proxmox/:connection/guests/:vmid` | sessão ou chave | uma VM ou um contêiner com recursos, discos, discos sem uso e redes; conexão ou número desconhecido devolve 404 |
+| `GET /api/v1/proxmox/:connection/guests/:vmid` | sessão ou chave | uma VM ou um contêiner com recursos, discos, discos sem uso e redes; `bootOrder` traz a ordem de boot de uma VM (`null` num contêiner, lista vazia quando vale a padrão do Proxmox) e `bootDevices`, os dispositivos que podem entrar nela; conexão ou número desconhecido devolve 404 |
 | `GET /api/v1/proxmox/:connection/guests/:vmid/snapshots` | sessão ou chave | snapshots da máquina, do mais novo para o mais antigo, com nome, descrição, data, snapshot anterior e memória; conexão ou número desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/backups` | sessão ou chave | backups do servidor, do mais novo para o mais antigo, com volume, máquina, data, tamanho, armazenamento, nó, proteção e notas; aceita `vmid` e `storage`; conexão ou armazenamento desconhecido devolve 404, `vmid` inválido ou armazenamento que não aceita backups, 400, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/backup-jobs` | sessão ou chave | agendamentos de backup do servidor, com horário, estado, armazenamento, máquinas, retenção e próxima execução; conexão desconhecida devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
@@ -938,9 +958,10 @@ voltou com a recusa do próprio command:
 ```
 
 Testar e remover um servidor Proxmox, baixar e apagar imagens, criar uma VM ou um
-contêiner, mudar recursos, adicionar, aumentar e remover discos, adicionar,
-alterar e remover placas de rede, controlar a energia de uma máquina, criar snapshots, fazer,
-agendar, restaurar e apagar backups, clonar, migrar e remover também passam por
+contêiner, mudar recursos, adicionar, aumentar, mover e remover discos, trocar a
+mídia de CD, mudar a ordem de boot, adicionar, alterar e remover placas de rede,
+controlar a energia de uma máquina, criar snapshots, fazer, agendar, rodar um
+agendamento, restaurar e apagar backups, clonar, migrar e remover também passam por
 aqui. O plano de desligar a VM `100` do servidor `casa`:
 
 ```bash
@@ -999,6 +1020,36 @@ O plano de apagar o volume de um disco sem uso:
 ```bash
 curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","disk","remove"],"args":["100"],"options":{"connection":"casa","disk":"unused0","confirm":"100"}}' "$SV/api/v1/operations"
 ```
+
+O plano de levar o disco `scsi1` para o armazenamento `ssd`:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","disk","move"],"args":["100"],"options":{"connection":"casa","disk":"scsi1","storage":"ssd"}}' "$SV/api/v1/operations"
+```
+
+O plano de pôr uma ISO no CD da VM. Para tirar, envie `"eject":true` no lugar de `iso`:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","media"],"args":["100"],"options":{"connection":"casa","iso":"local:iso/debian-13.iso"}}' "$SV/api/v1/operations"
+```
+
+O plano de iniciar pelo CD e, depois, pelo disco:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","boot"],"args":["100"],"options":{"connection":"casa","order":"ide2,scsi0"}}' "$SV/api/v1/operations"
+```
+
+O plano de rodar um agendamento agora:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","backup","job","run"],"args":["backup-1a2b3c4d-5e6f"],"options":{"connection":"casa"}}' "$SV/api/v1/operations"
+```
+
+`proxmox guest media` sem `iso` e sem `eject`, ou com os dois, e `proxmox guest
+boot` sem `order` recebem `400 invalid_argument`: a ordem atual está em
+`GET /api/v1/proxmox/:connection/guests/:vmid`. As outras recusas do command chegam
+no plano, com `status` em `failed` e `plan` em `null`. Se um agendamento falha num
+nó, a operação termina com falha, e o resultado diz o que aconteceu em cada um.
 
 O plano de pôr a placa `net0` na VLAN 20 da bridge `vmbr1`:
 
@@ -1209,8 +1260,8 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 64 tools com o acesso ao Docker desligado: 58 da
-edição, entre elas as vinte e nove do Proxmox, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 66 tools com o acesso ao Docker desligado: 60 da
+edição, entre elas as trinta e uma do Proxmox, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
@@ -1221,8 +1272,9 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_backup_jobs`, `proxmox_backup_uncovered`, `proxmox_backup_job_action`,
 `proxmox_backup_update`, `proxmox_guest_migrate`, `proxmox_images`,
 `proxmox_bridges`, `proxmox_guest_create`, `proxmox_guest_config`,
-`proxmox_image_catalog`, `proxmox_image_manage`, `proxmox_guest_disk` e
-`proxmox_guest_nic`. O segredo do token nunca passa por elas.
+`proxmox_image_catalog`, `proxmox_image_manage`, `proxmox_guest_disk`,
+`proxmox_guest_media`, `proxmox_guest_boot` e `proxmox_guest_nic`. O segredo do
+token nunca passa por elas.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
 `docker_volumes` e `docker_images`), `docker_logs` (até 1000 linhas, com `since`),
@@ -1309,7 +1361,7 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | um servidor Proxmox mostra que o certificado não foi aceito | o Proxmox usa um certificado próprio | instale um certificado válido ou remova e adicione o servidor aceitando sem verificar |
 | um servidor Proxmox recusa o token | o token foi apagado, trocado ou não tem permissão | confira o token e as permissões no Proxmox; se o segredo mudou, remova e adicione o servidor |
 | o Proxmox local pede permissão | a conta do serviço não executa o `pvesh` como root | crie a regra de sudo do `pvesh` ou conecte por token |
-| o Proxmox recusa um snapshot com `snapshot feature is not available` | o armazenamento de um disco não aceita snapshots | mova o disco no Proxmox para LVM-thin, ZFS ou `qcow2` |
+| o Proxmox recusa um snapshot com `snapshot feature is not available` | o armazenamento de um disco não aceita snapshots | use **Mover**, na página da máquina, para levar o disco a LVM-thin, ZFS ou `qcow2` |
 | um clone termina com aviso de tempo esgotado | a cópia passou de 600 segundos e continua no Proxmox | acompanhe a tarefa pelo UPID e não repita o clone |
 | o formulário diz que o nó não tem ISO, template ou bridge | não há nada disso nele, ou o token não tem `Datastore.Audit` ou, para as bridges a partir do Proxmox VE 8, `SDN.Use` | baixe a imagem na seção **Imagens**, crie a bridge no Proxmox e confira os privilégios |
 | criar ou editar uma máquina, ou mudar discos e placas, falha por falta de permissão | o token não tem os privilégios da ação | dê ao token os papéis `PVEAuditor`, `PVEVMAdmin`, `PVEDatastoreUser` e, a partir do Proxmox VE 8, `PVESDNUser`, ou os privilégios da página de conceito |
@@ -1317,6 +1369,10 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | o catálogo de templates aparece vazio | o nó nunca carregou a lista | rode `pveam update` no nó, como root, e leia de novo |
 | um disco novo ou removido não muda na página da máquina | ela estava ligada, e a mudança ficou pendente | reinicie a máquina e abra a página de novo |
 | uma máquina perde a rede depois de editar a placa | a bridge, a VLAN ou o endereço novo não é o da sua rede | edite a placa de novo com os valores antigos |
+| **Trocar mídia** não mostra uma ISO que existe | ela está em outro nó, e a VM usa só as do nó dela | baixe a imagem no nó da VM, na seção **Imagens** |
+| uma VM volta ao instalador a cada início | a ISO continua no CD, que vem antes do disco | use **Trocar mídia** com **Sem mídia** ou ponha o disco em primeiro em **Ordem de boot** |
+| **Mover** aparece desabilitado num contêiner | ele está ligado | desligue o contêiner e abra a página de novo |
+| **Rodar agora** termina com falha em um dos nós | o backup falhou só nele, e os outros terminaram | leia a mensagem no **Resultado por nó**, corrija a causa e rode de novo só nele, pelo terminal, com `proxmox backup job run <id> --node <nó>` |
 | uma criação termina com aviso de tempo esgotado | ela passou de 600 segundos e continua no Proxmox | acompanhe a tarefa pelo UPID e não repita a criação |
 | um backup termina com `job errors` | falta espaço ou o armazenamento chegou ao limite de backups | veja o log da tarefa no Proxmox; apague um backup antigo ou escolha outro armazenamento |
 | a seção **Backups** aparece vazia, mas os backups existem | o token não tem `VM.Backup` ou `Datastore.AllocateSpace` | dê os dois privilégios ao token no Proxmox |

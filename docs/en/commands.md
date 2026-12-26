@@ -231,7 +231,10 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox guest resize`](#proxmox-guest-resize) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest disk`](#proxmox-guest-disk) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest disk add`](#proxmox-guest-disk-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest disk move`](#proxmox-guest-disk-move) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest disk remove`](#proxmox-guest-disk-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest media`](#proxmox-guest-media) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest boot`](#proxmox-guest-boot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest nic`](#proxmox-guest-nic) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest nic add`](#proxmox-guest-nic-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest nic set`](#proxmox-guest-nic-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -259,6 +262,7 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox backup job show`](#proxmox-backup-job-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox backup job create`](#proxmox-backup-job-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox backup job update`](#proxmox-backup-job-update) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox backup job run`](#proxmox-backup-job-run) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox backup job remove`](#proxmox-backup-job-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox backup uncovered`](#proxmox-backup-uncovered) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox image`](#proxmox-image) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -3982,7 +3986,7 @@ setupvibe server proxmox guests --type lxc --status stopped
 
 ### `proxmox guest`
 
-Read, edit, clone or remove a machine, or change its disks, network cards or power state.
+Read, edit, clone or remove a machine, or change its disks, media, boot order, network cards or power state.
 
 ```bash
 setupvibe server proxmox guest <subcommand> [options]
@@ -4229,7 +4233,7 @@ setupvibe server proxmox guest resize 100 --disk scsi0 --size +10G --dry-run
 
 ### `proxmox guest disk`
 
-Add or remove disks of a machine.
+Add, move or remove disks of a machine.
 
 ```bash
 setupvibe server proxmox guest disk <subcommand> [options]
@@ -4277,6 +4281,35 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 setupvibe server proxmox guest disk add 100 --storage local-lvm --size 50 --dry-run
 ```
 
+### `proxmox guest disk move`
+
+Move a disk of a machine to another storage of the same node.
+
+```bash
+setupvibe server proxmox guest disk move <vmid> [--connection <name>] [--disk <disk>] [--storage <storage>] [--delete-source] [--format <raw|qcow2|vmdk>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--disk` `<disk>` | – | text | – | no | R, O, L, S | Disk to move, such as `scsi1`, `rootfs` or `mp0`. Without it, the command refuses and lists the disks. |
+| `--storage` `<storage>` | – | text | – | no | R, O, L, S | Target storage, which has to take disks of a VM (`images`) or of a container (`rootdir`). Without it, the command refuses. |
+| `--delete-source` | – | boolean | off | no | R, O, L, S | Deletes the old volume after the copy, with no way back. |
+| `--format` `<format>` | – | `raw`, `qcow2`, `vmdk` | – | no | R, O, L, S | Format of the new volume. Only for VMs. Without it, Proxmox chooses by the target. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `3600` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest disk move 100 --disk scsi1 --storage ssd --dry-run
+```
+
 ### `proxmox guest disk remove`
 
 Take a disk out of a machine and keep or delete its volume.
@@ -4302,6 +4335,58 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server proxmox guest disk remove 100 --disk scsi1 --dry-run
+```
+
+### `proxmox guest media`
+
+Put an ISO in the CD drive of a VM or leave the drive empty.
+
+```bash
+setupvibe server proxmox guest media <vmid> [--connection <name>] [--iso <volume>] [--eject] [--drive <drive>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--iso` `<volume>` | – | volume `storage:iso/file` | – | no | R, O, L, S | ISO to put in the drive, as shown by `proxmox image list`. Use this or `--eject`. |
+| `--eject` | – | boolean | off | no | R, O, L, S | Leaves the drive empty. Use this or `--iso`. |
+| `--drive` `<drive>` | – | text | – | no | R, O, L, S | Drive to change, such as `ide2`. Without it, the first one of the VM applies. On a VM without a drive, it is the position of the new one; without it, `ide2`. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest media 100 --iso local:iso/debian-13.iso --dry-run
+```
+
+### `proxmox guest boot`
+
+See or change the boot order of a VM.
+
+```bash
+setupvibe server proxmox guest boot <vmid> [--connection <name>] [--order <devices>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--order` `<devices>` | – | comma-separated list | – | no | R, O, L, S | New order, such as `scsi0,ide2,net0`. What is not in the list leaves the order. Without it, the command only reads. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest boot 100 --order scsi0,ide2 --dry-run
 ```
 
 ### `proxmox guest nic`
@@ -4883,7 +4968,7 @@ setupvibe server proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-
 
 ### `proxmox backup job`
 
-Schedule automatic backups and keep the jobs.
+Schedule automatic backups, keep the jobs and run one of them at once.
 
 ```bash
 setupvibe server proxmox backup job <subcommand> [options]
@@ -5029,6 +5114,32 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server proxmox backup job update backup-1a2b3c4d-5e6f --schedule daily --dry-run
+```
+
+### `proxmox backup job run`
+
+Run a job now, without changing its schedule.
+
+```bash
+setupvibe server proxmox backup job run <id> [--connection <name>] [--node <node>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Runs only on this node. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `14400` | no | R, O, L, S | Seconds to wait for the Proxmox task on each node. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with the machines of each node, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox backup job run backup-1a2b3c4d-5e6f --dry-run
 ```
 
 ### `proxmox backup job remove`

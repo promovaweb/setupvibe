@@ -176,6 +176,11 @@
       "status": "done",
       "agent": "claude-code",
       "updatedAt": "2026-12-26T19:03:28Z"
+    },
+    "T036": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T19:16:24Z"
     }
   },
   "stages": {},

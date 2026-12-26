@@ -832,7 +832,7 @@ Feature: Estados da TUI
 - Agendamento com máquinas em vários nós: um backup por nó, em sequência;
   a falha de um não impede os outros e o command termina com falha.
 - Nó offline: as máquinas dele ficam de fora, com aviso no plano.
-- Token sem `VM.Config.CDROM`, `VM.Config.Options`, `VM.Config.Disk`,
+- Token sem `VM.Config.CDROM`, `VM.Config.Disk` (também para a ordem de boot),
   `Datastore.AllocateSpace`, `VM.Backup` ou `Datastore.Allocate`: a ação
   falha com a permissão que falta.
 
@@ -1353,13 +1353,13 @@ Pending.
 
 #### Fase 3 — Documentação e regressão
 
-- [ ] T036 [DOC] [US-004] Documentar os commands, as tools, as telas e os privilégios do token nos manuais das quatro edições em português e inglês, a partir de `linux/docs/cli.md`, com `docs/comandos.md` e a página `docs/conceitos/proxmox.md` — Refs: AC-013, AC-014, AC-015, AC-016, AC-017, AC-018, US-004, FR-005, FR-006 — Depends: T026, T027, T028, T029, T030, T031, T032, T033, T034, T035
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run docs:coverage`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T036 [DOC] [US-004] Documentar os commands, as tools, as telas e os privilégios do token nos manuais das quatro edições em português e inglês, a partir de `linux/docs/cli.md`, com `docs/comandos.md` e a página `docs/conceitos/proxmox.md` — Refs: AC-013, AC-014, AC-015, AC-016, AC-017, AC-018, US-004, FR-005, FR-006 — Depends: T026, T027, T028, T029, T030, T031, T032, T033, T034, T035
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run docs:coverage`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T037 [TEST] [US-004] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/proxmox-media-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-016, AC-018, AC-023, US-004, NFR-003 — Depends: T036
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1404,8 +1404,8 @@ T037 fica com o orquestrador, junto do commit e da release.
 
 #### Suposições
 
-- O token da conexão tem `VM.Config.CDROM`, `VM.Config.Options`,
-  `VM.Config.Disk`, `Datastore.AllocateSpace` e `VM.Backup` para o que for
+- O token da conexão tem `VM.Config.CDROM`, `VM.Config.Disk` (ordem de boot),
+  `Datastore.AllocateSpace` e `VM.Backup` para o que for
   usar. A lista vem da documentação da API e não foi conferida num
   servidor; o lote dos manuais confere nos fontes públicos do Proxmox.
 - Os parâmetros de `move_disk`, `move_volume` e `vzdump` seguem a

@@ -293,10 +293,10 @@ dados dela, e a tela avisa para exportar antes.
 
 Nas edições Remote, Omarchy, Linux e Server, o módulo **Proxmox** mostra os seus
 servidores Proxmox VE, baixa ISOs e templates, cria VMs e contêineres LXC, muda
-os recursos, os discos e as placas de rede, controla a energia deles, cria
-snapshots, faz, agenda e restaura backups, clona, migra e remove máquinas. A
-página de conceito [Proxmox](../conceitos/proxmox.md) explica como criar o token com a permissão
-mínima e a diferença entre conectar pela rede e usar o próprio nó.
+os recursos, os discos, a mídia de CD, a ordem de boot e as placas de rede,
+controla a energia deles, cria snapshots, faz, agenda e restaura backups, clona,
+migra e remove máquinas. A página de conceito [Proxmox](../conceitos/proxmox.md)
+explica como criar o token com a permissão mínima e a diferença entre conectar pela rede e usar o próprio nó.
 
 Sem nenhum servidor, a tela convida a cadastrar o primeiro. `a` abre o
 formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
@@ -330,12 +330,14 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `n` | cria um snapshot da máquina; nos backups, faz um backup; nos agendamentos, cria um agendamento; nas imagens, baixa uma imagem |
 | `i` | nas máquinas, altera núcleos, memória, swap, nome, descrição e início automático; nos backups, muda as anotações e a proteção; nos agendamentos, altera o agendamento |
 | `w` | nas máquinas, adiciona, altera ou remove uma placa de rede; nos agendamentos, liga ou desliga o agendamento |
-| `r` | nas máquinas, aumenta um disco; nos backups, restaura o backup |
-| `b` | nas máquinas, adiciona ou remove um disco; nos snapshots, volta a máquina ao snapshot |
+| `r` | nas máquinas, aumenta um disco; nos backups, restaura o backup; nos agendamentos, roda o agendamento agora |
+| `U` | muda a ordem de boot de uma VM |
+| `b` | nas máquinas, adiciona, move ou remove um disco; nos snapshots, volta a máquina ao snapshot |
 | `d` | nos snapshots, apaga o snapshot; nos backups, apaga o backup; nos agendamentos, apaga o agendamento; nas imagens, apaga a imagem; nas máquinas, remove a máquina desligada |
 | `l` | clona a máquina ou o modelo |
 | `m` | migra a máquina para outro nó |
-| `a` e `t` | adicionam e testam um servidor |
+| `a` | adiciona um servidor |
+| `t` | nos servidores, testa o servidor; nas máquinas, troca a mídia do CD de uma VM |
 | `PgUp` `PgDn` | rolam os detalhes, os snapshots, os backups, os agendamentos ou o plano |
 | `u` | relê os servidores |
 
@@ -370,6 +372,18 @@ como **sem uso**, e os dados continuam lá. Só **Apagar o volume** os apaga, e 
 tela pede o número da máquina. Numa máquina ligada, o disco novo pode aparecer
 só depois de reiniciar.
 
+Em **Mover**, na mesma tecla, você leva um disco para outro armazenamento do nó.
+Uma VM pode ficar ligada, e um contêiner precisa estar desligado. O volume antigo
+fica guardado como **sem uso** até você apagar, ou é apagado no fim da cópia se
+você escolher isso.
+
+Para trocar o CD de uma VM, aperte `t` e escolha uma ISO, ou **Sem mídia** para
+deixar o leitor vazio. Se ela não tem leitor, ele é criado. Para mudar por onde
+ela inicia, aperte `U`: `Espaço` põe ou tira um dispositivo da ordem, `+` sobe e
+`-` desce. Ao instalar um sistema, deixe o CD antes do disco. Depois, tire a ISO
+ou ponha o disco em primeiro, para a VM não voltar ao instalador. Numa VM ligada,
+a ordem nova vale no próximo início.
+
 Para mudar a rede, aperte `w`. Você adiciona, altera ou remove uma placa, com a
 bridge, a VLAN e o firewall. Numa máquina ligada, a mudança pode cortar o acesso
 a ela. Se isso acontecer, volte aos valores antigos pela mesma tecla.
@@ -398,6 +412,11 @@ O painel mostra a próxima execução de cada agendamento e avisa, em
 `! Sem backup agendado`, quais máquinas ficaram de fora. Use `w` para desligar um
 agendamento por um tempo e ligar de novo. Apagar, com `d`, pede o ID digitado e
 mantém os backups já feitos.
+
+Para fazer os backups na hora, sem esperar o horário, escolha o agendamento e
+aperte `r`. O plano mostra as máquinas de cada nó. Os nós rodam um por vez e, se
+um falhar, os outros rodam mesmo assim. No fim, a tela mostra o resultado de cada
+um. O horário não muda, e a retenção apaga os backups antigos que passam dela.
 
 Para recuperar, escolha o backup e aperte `r`. O padrão cria uma máquina nova e
 não mexe na original. **Substituir** restaura por cima da máquina atual: ela

@@ -17,7 +17,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-O servidor expõe 76 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
+O servidor expõe 86 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
 
 ## Como o servidor responde
 
@@ -114,7 +114,7 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_backup_restore` | restaura um backup numa máquina nova ou por cima de uma desligada | só com `dry_run: false` e `confirm: true` |
 | `proxmox_backup_jobs` | agendamentos de backup do cluster, ou um deles com as máquinas | não |
 | `proxmox_backup_uncovered` | máquinas que não estão em nenhum agendamento de backup | não |
-| `proxmox_backup_job_action` | cria, altera, liga, desliga ou apaga um agendamento de backup | só com `dry_run: false` e `confirm: true` |
+| `proxmox_backup_job_action` | cria, altera, liga, desliga, roda agora ou apaga um agendamento de backup | só com `dry_run: false` e `confirm: true` |
 | `proxmox_backup_update` | muda as notas ou a proteção de um backup | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_migrate` | leva uma máquina para outro nó do cluster | só com `dry_run: false` e `confirm: true` |
 | `proxmox_images` | ISOs e templates de contêiner do armazenamento | não |
@@ -123,7 +123,9 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_guest_config` | muda recursos e dados de uma máquina ou aumenta um disco | só com `dry_run: false` e `confirm: true` |
 | `proxmox_image_catalog` | templates de contêiner que o Proxmox oferece para baixar | não |
 | `proxmox_image_manage` | baixa uma ISO ou um template para o nó, ou apaga uma imagem | só com `dry_run: false` e `confirm: true` |
-| `proxmox_guest_disk` | adiciona, tira ou apaga um disco de uma máquina | só com `dry_run: false` e `confirm: true` |
+| `proxmox_guest_disk` | adiciona, move, tira ou apaga um disco de uma máquina | só com `dry_run: false` e `confirm: true` |
+| `proxmox_guest_media` | põe uma ISO no leitor de CD de uma VM ou deixa o leitor vazio | só com `dry_run: false` e `confirm: true` |
+| `proxmox_guest_boot` | mostra a ordem de boot de uma VM ou muda essa ordem | só com `order`, `dry_run: false` e `confirm: true` |
 | `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
 
 ### Tool `about`
@@ -1613,7 +1615,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com `data.connection` e `data.guest`: os campos de `proxmox_guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso) e `bootDisk`. Cada rede traz também `firewall` e `gateway`.
+**Saída.** Envelope com `data.connection` e `data.guest`: os campos de `proxmox_guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso), `bootDisk`, `bootOrder` (a ordem de boot: `null` num contêiner e lista vazia quando vale a padrão do Proxmox) e `bootDevices` (os dispositivos que podem entrar nela). Cada rede traz também `firewall` e `gateway`.
 
 **Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
 
@@ -2029,20 +2031,21 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `proxmox_backup_job_action`
 
-**Finalidade.** Cria, altera ou apaga um agendamento de backup. Para ligar ou desligar, use `update` com `enabled`. Apagar mantém os backups já feitos.
+**Finalidade.** Cria, altera, roda agora ou apaga um agendamento de backup. Para ligar ou desligar, use `update` com `enabled`. Apagar mantém os backups já feitos.
 
 **Entrada.**
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
-- `action`: `create`, `update` ou `remove`; obrigatório: sim; padrão: nenhum. Criar, alterar ou apagar.
-- `id`: string; obrigatório: não; padrão: nenhum. Só para `update` e `remove`, que exigem o campo: ID do agendamento.
+- `action`: `create`, `update`, `run` ou `remove`; obrigatório: sim; padrão: nenhum. Criar, alterar, rodar agora ou apagar.
+- `id`: string; obrigatório: não; padrão: nenhum. Só para `update`, `run` e `remove`, que exigem o campo: ID do agendamento.
 - `schedule`: string; obrigatório: não; padrão: nenhum. Quando roda, no formato de calendário do Proxmox, como `mon..fri 02:00`; obrigatório em `create`.
 - `storage`: string; obrigatório: não; padrão: nenhum. Armazenamento dos backups; obrigatório em `create`.
 - `vmid`: array de integer; obrigatório: não; padrão: nenhum. Números das máquinas. `create` exige um entre `vmid`, `all` e `pool`.
 - `all`: boolean; obrigatório: não; padrão: nenhum. `true` copia todas as máquinas, inclusive as criadas depois.
 - `exclude`: array de integer; obrigatório: não; padrão: nenhum. Exceções de `all`.
 - `pool`: string; obrigatório: não; padrão: nenhum. Copia as máquinas deste pool do Proxmox.
-- `node`: string; obrigatório: não; padrão: nenhum. Roda só neste nó; as máquinas dos outros ficam de fora.
+- `node`: string; obrigatório: não; padrão: nenhum. Roda só neste nó; as máquinas dos outros ficam de fora. Em `run`, vale só para esta vez.
+- `timeout`: integer; obrigatório: não; padrão: nenhum. Só para `run`: segundos de espera pelo backup de cada nó, de 1 a 99999; sem ele, valem 14400.
 - `mode`: `snapshot`, `suspend` ou `stop`; obrigatório: não; padrão: nenhum. Como copiar; em `create`, sem ele, vale `snapshot`.
 - `compress`: `zstd`, `gzip`, `lzo` ou `none`; obrigatório: não; padrão: nenhum. Compressão; em `create`, sem ele, vale `zstd`. Um Proxmox Backup Server não a usa.
 - `keep_last`: integer; obrigatório: não; padrão: nenhum. Retenção, de 0 a 999999999: quantos dos backups mais novos de cada máquina guardar.
@@ -2062,11 +2065,11 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano, ou `data.plan`, `data.changed`, `data.id` e `data.log` na execução. `create` e `update` trazem também `data.job`, com o agendamento lido de volta, e `remove` traz `data.removed` e `data.confirmed`. Em `update`, `data.plan.changes` lista cada campo com o valor atual e o novo.
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano, ou `data.plan`, `data.changed`, `data.id` e `data.log` na execução. `create` e `update` trazem também `data.job`, com o agendamento lido de volta, e `remove` traz `data.removed` e `data.confirmed`. `run` traz `data.failed`, com quantos nós falharam, e `data.runs`, com `node`, `vmids`, `upid`, `ok`, `message` e `errorKind` de cada nó. Se um nó falha, a resposta vem com `isError: true` e os mesmos dados. Em `update`, `data.plan.changes` lista cada campo com o valor atual e o novo.
 
-**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, envia o pedido ao Proxmox e grava o registro em `~/.setupvibe/logs/`. Nenhum backup é feito na hora. A cada execução do agendamento, o Proxmox apaga os backups além da retenção, menos os protegidos. O token precisa de `Sys.Modify` em `/` e, em `create` e `update`, de `Datastore.Allocate` no armazenamento, além de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Com pool, precisa também de `Pool.Audit` e, em `create` e `update`, de `VM.Backup` no pool.
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, envia o pedido ao Proxmox e grava o registro em `~/.setupvibe/logs/`. Só `run` faz backups na hora, um nó depois do outro, sem mudar o horário. A cada execução do agendamento, o Proxmox apaga os backups além da retenção, menos os protegidos. Em `create`, `update` e `remove`, o token precisa de `Sys.Modify` em `/` e, em `create` e `update`, de `Datastore.Allocate` no armazenamento, além de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Com pool, precisa também de `Pool.Audit` e, em `create` e `update`, de `VM.Backup` no pool. Em `run`, precisa de `VM.Backup` nas máquinas, de `Datastore.AllocateSpace` no armazenamento e, com retenção própria, de `Datastore.Allocate` nele.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `remove` também recusa sem `confirm_name` igual ao ID. Campo de outra ação, falta de um campo obrigatório, mais de uma forma de escolher as máquinas, `keep_all` com outra retenção, armazenamento que não aceita backups e `update` sem nada a mudar devolvem `2`. Agendamento, máquina, armazenamento ou nó inexistente devolve `6`. O horário que o Proxmox não aceita devolve `5` na execução, com a mensagem dele; o plano não confere o horário. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `remove` também recusa sem `confirm_name` igual ao ID. Campo de outra ação, falta de um campo obrigatório, mais de uma forma de escolher as máquinas, `keep_all` com outra retenção, armazenamento que não aceita backups e `update` sem nada a mudar devolvem `2`. Em `run`, só `node` e `timeout` acompanham `id`; um nó sem máquinas do agendamento devolve `2`, e uma falha num nó não para os seguintes: o código é o da primeira. Agendamento, máquina, armazenamento ou nó inexistente devolve `6`. O horário que o Proxmox não aceita devolve `5` na execução, com a mensagem dele; o plano não confere o horário. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
 
 **Exemplos.**
 
@@ -2074,6 +2077,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Criar com retenção:** `proxmox_backup_job_action { "action": "create", "schedule": "daily", "storage": "local", "all": true, "exclude": [200], "keep_daily": 7, "keep_weekly": 4, "dry_run": false, "confirm": true }` agenda todas as máquinas, menos a 200, e guarda 7 dias e 4 semanas.
 - **Desligar um agendamento:** `proxmox_backup_job_action { "action": "update", "id": "backup-1a2b3c4d-5e6f", "enabled": false, "dry_run": false, "confirm": true }` mantém o agendamento guardado, sem rodar.
 - **Voltar à retenção do armazenamento:** `proxmox_backup_job_action { "connection": "casa", "action": "update", "id": "backup-1a2b3c4d-5e6f", "schedule": "sat 03:00", "clear": ["retention"], "dry_run": false, "confirm": true }` muda o horário e tira a retenção própria.
+- **Rodar agora:** `proxmox_backup_job_action { "action": "run", "id": "backup-1a2b3c4d-5e6f", "dry_run": false, "confirm": true }` faz os backups do agendamento e devolve o resultado de cada nó.
 - **Apagar um agendamento:** `proxmox_backup_job_action { "action": "remove", "id": "backup-1a2b3c4d-5e6f", "dry_run": false, "confirm": true, "confirm_name": "backup-1a2b3c4d-5e6f" }` apaga o agendamento, com o ID repetido pela pessoa, e mantém os backups.
 
 ### Tool `proxmox_backup_update`
@@ -2343,22 +2347,24 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `proxmox_guest_disk`
 
-**Finalidade.** Adiciona um disco a uma VM ou um ponto de montagem a um contêiner, ou tira um deles.
+**Finalidade.** Adiciona um disco a uma VM ou um ponto de montagem a um contêiner, leva um disco para outro armazenamento do nó ou tira um da máquina.
 
 **Entrada.**
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
-- `action`: `add` ou `remove`; obrigatório: sim; padrão: nenhum. `add` cria um disco; `remove` tira um da máquina.
+- `action`: `add`, `move` ou `remove`; obrigatório: sim; padrão: nenhum. `add` cria um disco; `move` leva um para outro armazenamento; `remove` tira um da máquina.
 - `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
-- `storage`: string; obrigatório: não; padrão: nenhum. Só com `add`, que precisa dele: armazenamento com `images` no conteúdo para VM e `rootdir` para contêiner.
+- `storage`: string; obrigatório: não; padrão: nenhum. Só com `add` e `move`, que precisam dele: armazenamento que recebe o disco, com `images` no conteúdo para VM e `rootdir` para contêiner.
 - `size`: integer; obrigatório: não; padrão: nenhum. Só com `add`, que precisa dele: tamanho em GiB.
 - `bus`: `scsi`, `virtio` ou `sata`; obrigatório: não; padrão: nenhum. Só com `add` numa VM: barramento; sem ele, vale `scsi`.
 - `ssd`: boolean; obrigatório: não; padrão: nenhum. Só com `add` numa VM, em `scsi` ou `sata`: diz ao sistema que o disco é um SSD.
 - `discard`: boolean; obrigatório: não; padrão: nenhum. Só com `add` numa VM: devolve ao armazenamento o espaço liberado.
 - `path`: string; obrigatório: não; padrão: nenhum. Só com `add` num contêiner, que precisa dele: pasta em que o disco é montado, como `/data`.
 - `no_backup`: boolean; obrigatório: não; padrão: nenhum. Só com `add` num contêiner: deixa o disco fora dos backups.
-- `timeout`: integer; obrigatório: não; padrão: nenhum. Só com `add`: segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 600.
-- `disk`: string; obrigatório: não; padrão: nenhum. Só com `remove`, que precisa dele: disco como aparece em `proxmox_guest`, por exemplo `scsi1`, `mp0` ou `unused0`.
+- `timeout`: integer; obrigatório: não; padrão: nenhum. Só com `add` e `move`: segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 600 em `add` e 3600 em `move`.
+- `disk`: string; obrigatório: não; padrão: nenhum. Só com `move` e `remove`, que precisam dele: disco como aparece em `proxmox_guest`, por exemplo `scsi1`, `mp0` ou, em `remove`, `unused0`.
+- `delete_source`: boolean; obrigatório: não; padrão: nenhum. Só com `move`: apaga o volume antigo depois da cópia, sem volta.
+- `format`: `raw`, `qcow2` ou `vmdk`; obrigatório: não; padrão: nenhum. Só com `move` numa VM: formato do volume novo; sem ele, o Proxmox escolhe.
 - `destroy`: boolean; obrigatório: não; padrão: nenhum. Só com `remove`: apaga também o volume, sem volta.
 - `confirm_name`: string; obrigatório: não; padrão: nenhum. Só com um `remove` que apaga o volume: o número da máquina de novo, digitado pela pessoa.
 - `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
@@ -2366,19 +2372,78 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano. Na execução de `add`, `data.plan`, `data.changed`, `data.disk` e `data.log`. Na de `remove`, `data.plan`, `data.changed`, `data.destroyed`, `data.unused`, `data.tasks` e `data.log`. As duas trazem `data.upid` e `data.exitStatus` quando houve tarefa.
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano. Na execução de `add`, `data.plan`, `data.changed`, `data.disk` e `data.log`. Na de `move`, `data.plan`, `data.changed`, `data.disk`, `data.unused` (a posição do volume antigo guardado) e `data.log`. Na de `remove`, `data.plan`, `data.changed`, `data.destroyed`, `data.unused`, `data.tasks` e `data.log`. As três trazem `data.upid` e `data.exitStatus` quando houve tarefa.
 
-**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, muda a máquina no Proxmox e registra o log em `~/.setupvibe/logs/`. O token precisa de `VM.Config.Disk` na máquina e, para criar ou apagar o volume, de `Datastore.AllocateSpace` no armazenamento. As duas ações leem com `VM.Audit`, `Datastore.Audit` e `Sys.Audit`.
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, muda a máquina no Proxmox e registra o log em `~/.setupvibe/logs/`. O token precisa de `VM.Config.Disk` na máquina e, para criar, mover ou apagar o volume, de `Datastore.AllocateSpace` no armazenamento, que em `move` é o de destino. As três ações leem com `VM.Audit`, `Datastore.Audit` e `Sys.Audit`.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Com `destroy` ou num disco `unused`, também recusa sem `confirm_name` igual a `vmid`; nos outros casos, `confirm_name` é recusado. Campo da outra ação, campo de VM num contêiner ou o contrário, modelo, caminho já usado, `rootfs`, CD, disco de boot e `destroy` numa pasta do nó devolvem `2`. Máquina, disco ou armazenamento inexistente devolve `6`; nó offline, armazenamento inativo, tarefa com erro ou tempo esgotado, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Numa máquina ligada, a mudança pode ficar pendente até reiniciar. Se `data.unused` vier `null` numa remoção sem `destroy`, o volume ainda não aparece como disco sem uso.
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Com `destroy` ou num disco `unused`, também recusa sem `confirm_name` igual a `vmid`; nos outros casos, `confirm_name` é recusado. Campo de outra ação, campo de VM num contêiner ou o contrário, modelo, caminho já usado, `rootfs`, CD, disco de boot e `destroy` numa pasta do nó devolvem `2`. Em `move`, também devolvem `2` o destino igual ao atual ou que não aceita o disco, `format` num contêiner e um contêiner ligado. Máquina, disco ou armazenamento inexistente devolve `6`; nó offline, armazenamento inativo, tarefa com erro ou tempo esgotado, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Numa máquina ligada, a mudança pode ficar pendente até reiniciar. Se `data.unused` vier `null` numa remoção sem `destroy`, o volume ainda não aparece como disco sem uso. O Proxmox recusa `delete_source` num disco com snapshots.
 
 **Exemplos.**
 
 - **Ver o plano:** `proxmox_guest_disk { "action": "add", "vmid": 100, "storage": "local-lvm", "size": 50 }` mostra a posição do disco novo.
 - **Adicionar a uma VM:** `proxmox_guest_disk { "action": "add", "vmid": 100, "storage": "local-lvm", "size": 50, "ssd": true, "discard": true, "dry_run": false, "confirm": true }` cria o disco e o liga à VM.
 - **Adicionar a um contêiner:** `proxmox_guest_disk { "connection": "casa", "action": "add", "vmid": 200, "storage": "local-lvm", "size": 8, "path": "/data", "dry_run": false, "confirm": true }` monta o disco em `/data`.
+- **Mover um disco:** `proxmox_guest_disk { "action": "move", "vmid": 100, "disk": "scsi1", "storage": "ssd", "dry_run": false, "confirm": true }` leva o disco para `ssd` e guarda o volume antigo.
 - **Tirar e guardar o volume:** `proxmox_guest_disk { "action": "remove", "vmid": 100, "disk": "scsi1", "dry_run": false, "confirm": true }` devolve em `data.unused` a posição do volume guardado.
 - **Apagar um disco sem uso:** `proxmox_guest_disk { "action": "remove", "vmid": 100, "disk": "unused0", "dry_run": false, "confirm": true, "confirm_name": "100" }` apaga o volume depois que a pessoa digitou o número.
+
+### Tool `proxmox_guest_media`
+
+**Finalidade.** Põe uma ISO no leitor de CD de uma VM ou deixa o leitor vazio. Se a VM não tem leitor, ele é criado.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM, de 100 a 999999999.
+- `iso`: string; obrigatório: não; padrão: nenhum. Volume da ISO, como aparece em `proxmox_images`, por exemplo `local:iso/debian-13.iso`. Envie este campo ou `eject: true`, um dos dois.
+- `eject`: boolean; obrigatório: não; padrão: nenhum. `true` deixa o leitor vazio.
+- `drive`: string; obrigatório: não; padrão: nenhum. Leitor a mudar, como `ide2`; sem ele, vale o primeiro da VM. Numa VM sem leitor, é a posição do leitor novo; sem ele, `ide2`.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano. `data.plan` diz o leitor em `drive`, a mídia atual em `current`, a nova em `next` e, em `creates`, se o leitor é novo. Na execução, `data.plan`, `data.changed` e `data.log`, com `data.upid` e `data.exitStatus` quando houve tarefa. `data.changed` vem `false` quando o leitor já estava assim.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, muda o leitor de CD da VM e registra o log em `~/.setupvibe/logs/`. A ISO continua no armazenamento. O token precisa de `VM.Config.CDROM` na VM e, para pôr uma ISO, de `Datastore.Audit` ou `Datastore.AllocateSpace` no armazenamento dela. Para ler, usa `VM.Audit`, `Datastore.Audit` e `Sys.Audit`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Sem `iso` e sem `eject: true`, com os dois, contêiner, `drive` que é um disco ou o leitor do cloud-init e posição inválida para um leitor novo devolvem `2`. VM inexistente, ISO que não está no nó da VM ou `drive` que ela não tem devolve `6`, com os que existem. Nó offline ou tarefa com erro devolve `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Numa VM ligada, um leitor novo pode aparecer só depois de reiniciar. A ordem de boot não muda: use `proxmox_guest_boot`.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_guest_media { "vmid": 100, "iso": "local:iso/debian-13.iso" }` mostra a mídia atual, a nova e o leitor.
+- **Pôr uma ISO:** `proxmox_guest_media { "vmid": 100, "iso": "local:iso/debian-13.iso", "dry_run": false, "confirm": true }` põe a ISO no primeiro leitor da VM.
+- **Tirar a ISO:** `proxmox_guest_media { "vmid": 100, "eject": true, "dry_run": false, "confirm": true }` deixa o leitor vazio.
+- **Escolher o leitor:** `proxmox_guest_media { "vmid": 100, "iso": "local:iso/debian-13.iso", "drive": "sata1", "dry_run": false, "confirm": true }` muda só o leitor `sata1`.
+- **Escolher a conexão:** `proxmox_guest_media { "connection": "casa", "vmid": 100, "eject": true }` mostra o plano no servidor `casa`.
+
+### Tool `proxmox_guest_boot`
+
+**Finalidade.** Mostra a ordem de boot de uma VM e, com `order`, muda essa ordem. Use sem `order` antes, para saber os dispositivos que a VM tem.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM, de 100 a 999999999.
+- `order`: array de string; obrigatório: não; padrão: nenhum. Ordem nova, do primeiro ao último, como `scsi0`, `ide2` e `net0`. O que não estiver na lista sai da ordem. Sem este campo, a tool só lê.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. Com `order`, `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `order` e `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Sem `order`, envelope com `data.connection`, `data.vmid`, `data.order` e `data.devices`, cada um com `id`, `kind` (`disk`, `cdrom`, `net`, `usb` ou `pci`) e `label`. `data.order` vazio quer dizer que a VM usa a ordem padrão do Proxmox. Com `order`, `data.dryRun`, `data.plan` e `data.steps` no plano, ou `data.plan`, `data.changed`, `data.order` e `data.log` na execução, com `data.upid` e `data.exitStatus` quando houve tarefa.
+
+**Efeitos e permissões.** Sem `order` ou com `dry_run: true`, só lê o estado atual. Na execução, muda a ordem na configuração da VM e registra o log em `~/.setupvibe/logs/`. Para ler, o token precisa de `VM.Audit` e `Sys.Audit`. Para mudar, precisa também de `VM.Config.Disk` na VM.
+
+**Recusas e limites.** Com `order`, sem `confirm: true` e com `dry_run: false`, recusa com `exitCode: 2`. Contêiner, `order` vazia, dispositivo repetido e disco `unused` devolvem `2`. VM inexistente ou dispositivo que ela não tem devolve `6`, com os que existem. Nó offline ou tarefa com erro devolve `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Numa VM ligada, a ordem nova vale no próximo início. Sem nenhum disco na ordem, a VM pode não iniciar o sistema, e o plano avisa.
+
+**Exemplos.**
+
+- **Ver a ordem:** `proxmox_guest_boot { "vmid": 100 }` traz a ordem atual e os dispositivos que podem entrar nela.
+- **Ver o plano:** `proxmox_guest_boot { "vmid": 100, "order": ["scsi0", "ide2"] }` mostra a ordem atual e a nova.
+- **Iniciar pelo CD:** `proxmox_guest_boot { "vmid": 100, "order": ["ide2", "scsi0"], "dry_run": false, "confirm": true }` tenta o CD antes do disco, para instalar um sistema.
+- **Deixar só o disco:** `proxmox_guest_boot { "vmid": 100, "order": ["scsi0"], "dry_run": false, "confirm": true }` tira o CD e a rede da ordem.
+- **Escolher a conexão:** `proxmox_guest_boot { "connection": "casa", "vmid": 100 }` lê a VM do servidor `casa`.
 
 ### Tool `proxmox_guest_nic`
 

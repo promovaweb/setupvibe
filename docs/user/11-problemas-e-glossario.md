@@ -42,7 +42,7 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `refused the API token` no `proxmox` | token apagado, trocado ou segredo errado | `setupvibe linux proxmox connection remove <nome> --confirm <nome>` e adicionar de novo |
 | `The certificate of ... is not trusted` no `proxmox` | o Proxmox usa um certificado próprio | instalar um certificado válido ou adicionar com `--insecure` numa rede de confiança |
 | `This user cannot run pvesh as root` | modo local sem root e sem regra de sudo | rodar como root ou criar a regra de sudo do `pvesh` |
-| `snapshot feature is not available` no `proxmox` | o armazenamento de um disco não aceita snapshots | no Proxmox, mover o disco para LVM-thin, ZFS ou `qcow2` |
+| `snapshot feature is not available` no `proxmox` | o armazenamento de um disco não aceita snapshots | levar o disco para LVM-thin, ZFS ou `qcow2` com `setupvibe linux proxmox guest disk move <vmid> --disk scsi0 --storage <armazenamento>` |
 | `The clone did not finish in 600 s` no `proxmox` | a cópia dos discos passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir o clone |
 | `shut it down before removing it` no `proxmox` | a máquina não está desligada | `setupvibe linux proxmox guest shutdown <vmid>` e remover de novo |
 | `The Proxmox task failed: job errors` ao fazer um backup | falta de espaço ou o limite de backups do armazenamento; o log da tarefa, no Proxmox, diz qual | apagar um backup antigo, aumentar o limite no Proxmox ou usar outro `--storage` |
@@ -61,13 +61,21 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `The download did not finish in 1800 s` no `proxmox` | o arquivo é grande ou a rede é lenta; o download continua no Proxmox | acompanhar a tarefa pelo UPID e, na próxima vez, aumentar `--timeout` |
 | `already exists on node` no `proxmox image download` | o armazenamento já tem um arquivo com esse nome | usar o que está lá, ou apagar com `proxmox image remove` e baixar de novo |
 | `does not take` ao baixar uma imagem no `proxmox` | o armazenamento não aceita ISOs ou templates | escolher um com `iso` ou `vztmpl` em `setupvibe linux proxmox storage` |
-| uma VM não liga depois que uma ISO foi apagada | a ISO ainda está no CD da VM | tirar a ISO do CD no Proxmox, em **Hardware** |
+| uma VM não liga depois que uma ISO foi apagada | a ISO ainda está no CD da VM | `setupvibe linux proxmox guest media <vmid> --eject` |
 | baixar ou apagar uma imagem sai com 7 | o token não tem os privilégios do armazenamento ou, por endereço, `Sys.AccessNetwork` no nó | dar os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md) |
-| `is the boot disk of` no `proxmox guest disk remove` | a VM liga por esse disco | mudar a ordem de boot no Proxmox antes de remover |
+| `is the boot disk of` no `proxmox guest disk remove` | a VM liga por esse disco | tirar o disco da ordem antes, com `setupvibe linux proxmox guest boot <vmid> --order scsi1` |
 | `protection mode enabled` ao remover um disco no `proxmox` | a proteção da máquina está ligada no Proxmox | desligar em **Options** e **Protection** |
 | um disco removido do Proxmox ainda ocupa espaço | o volume ficou guardado como disco sem uso | `setupvibe linux proxmox guest disk remove <vmid> --disk unused0 --confirm <vmid>` |
 | um disco ou uma placa nova do Proxmox não aparece na máquina | ela estava ligada, e a mudança ficou pendente | `setupvibe linux proxmox guest reboot <vmid>` |
 | uma máquina perde a rede depois do `proxmox guest nic` | a bridge, a VLAN ou o endereço novo não é o da sua rede | voltar aos valores antigos com `proxmox guest nic set` ou entrar pelo console do Proxmox |
+| `There is no ISO` no `proxmox guest media` | a ISO está em outro nó, e a VM usa só as do nó dela | `setupvibe linux proxmox image list --kind iso --node <nó>` e baixar a que falta |
+| uma VM volta ao instalador a cada início | a ISO continua no CD, que vem antes do disco na ordem de boot | `setupvibe linux proxmox guest media <vmid> --eject` ou pôr o disco em primeiro com `proxmox guest boot` |
+| a ordem de boot nova não vale | a VM estava ligada, e a ordem vale no próximo início | desligar com `setupvibe linux proxmox guest shutdown <vmid>` e ligar de novo |
+| `container that is on` no `proxmox guest disk move` | o Proxmox não move o disco de um contêiner ligado | `setupvibe linux proxmox guest shutdown <vmid>` e repetir |
+| mover um disco falha com `with snapshots and delete the source` | o disco tem snapshots, e o Proxmox não apaga o volume antigo dele | repetir sem `--delete-source` |
+| o disco mudou de armazenamento, mas o antigo não ganhou espaço | o volume antigo ficou guardado como disco sem uso | `setupvibe linux proxmox guest disk remove <vmid> --disk unused0 --confirm <vmid>` |
+| `failed on 1 of 2 nodes` no `proxmox backup job run` | o backup falhou num nó e terminou no outro | corrigir a causa e rodar só nele, com `--node <nó>` |
+| `The backup did not finish in 14400 s` no `proxmox backup job run` | o backup passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir, e aumentar `--timeout` na próxima vez |
 | `is already in use` ao criar uma máquina no `proxmox` | o número de `--vmid` é de outra máquina | escolher outro ou deixar `--vmid` de fora |
 | `No bridge` no `proxmox` | o nó não tem uma bridge com esse nome | usar uma das que aparecem em `setupvibe linux proxmox bridges --node <nó>` |
 | `The creation did not finish in 600 s` no `proxmox` | a criação passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir a criação |
@@ -183,6 +191,8 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | backup protegido | backup que ninguém apaga, nem a retenção, até a proteção ser tirada |
 | volume | endereço de um disco, de uma imagem ou de um backup no Proxmox, no formato `storage:caminho` |
 | disco sem uso | volume que saiu de uma máquina e continua guardado com ela, como `unused0`, até ser apagado |
+| mídia | ISO que está no leitor de CD de uma VM; `proxmox guest media` põe, troca ou tira |
+| ordem de boot | lista de dispositivos por onde uma VM tenta iniciar, do primeiro ao último, como `scsi0` e `ide2` |
 | catálogo do Proxmox | lista de templates de contêiner que um nó pode baixar, atualizada nele com `pveam update` |
 | cluster do Proxmox | grupo de nós que trabalham juntos; uma máquina pode ir de um nó para outro |
 | migração do Proxmox | mudança de uma máquina para outro nó do mesmo cluster, com `proxmox guest migrate` |

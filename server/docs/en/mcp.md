@@ -17,7 +17,7 @@ For a real Server `install` or `update` on a graphical Linux system, send
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-The server exposes 76 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
+The server exposes 86 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
 
 ## How the server answers
 
@@ -114,7 +114,7 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `proxmox_backup_restore` | restores a backup to a new machine or over a stopped one | only with `dry_run: false` and `confirm: true` |
 | `proxmox_backup_jobs` | backup jobs of the cluster, or one of them with its machines | no |
 | `proxmox_backup_uncovered` | machines that are in no backup job | no |
-| `proxmox_backup_job_action` | creates, changes, turns on or off or deletes a backup job | only with `dry_run: false` and `confirm: true` |
+| `proxmox_backup_job_action` | creates, changes, turns on or off, runs now or deletes a backup job | only with `dry_run: false` and `confirm: true` |
 | `proxmox_backup_update` | changes the notes or the protection of a backup | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_migrate` | moves a machine to another node of the cluster | only with `dry_run: false` and `confirm: true` |
 | `proxmox_images` | ISOs and container templates of the storage | no |
@@ -123,7 +123,9 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `proxmox_guest_config` | changes resources and data of a machine or grows a disk | only with `dry_run: false` and `confirm: true` |
 | `proxmox_image_catalog` | container templates that Proxmox offers to download | no |
 | `proxmox_image_manage` | downloads an ISO or a template to the node, or deletes an image | only with `dry_run: false` and `confirm: true` |
-| `proxmox_guest_disk` | adds, takes out or deletes a disk of a machine | only with `dry_run: false` and `confirm: true` |
+| `proxmox_guest_disk` | adds, moves, takes out or deletes a disk of a machine | only with `dry_run: false` and `confirm: true` |
+| `proxmox_guest_media` | puts an ISO in the CD drive of a VM or leaves the drive empty | only with `dry_run: false` and `confirm: true` |
+| `proxmox_guest_boot` | shows the boot order of a VM or changes it | only with `order`, `dry_run: false` and `confirm: true` |
 | `proxmox_guest_nic` | adds, changes or removes a network card of a machine | only with `dry_run: false` and `confirm: true` |
 
 ### Tool `about`
@@ -1613,7 +1615,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-**Output.** Envelope with `data.connection` and `data.guest`: the fields of `proxmox_guests` plus `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (the volumes kept without use) and `bootDisk`. Each network also carries `firewall` and `gateway`.
+**Output.** Envelope with `data.connection` and `data.guest`: the fields of `proxmox_guests` plus `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (the volumes kept without use), `bootDisk`, `bootOrder` (the boot order: `null` on a container and an empty list when the default of Proxmox applies) and `bootDevices` (the devices that can be in it). Each network also carries `firewall` and `gateway`.
 
 **Effects and permissions.** Read-only. On an API connection, the token needs `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
 
@@ -2029,20 +2031,21 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 ### Tool `proxmox_backup_job_action`
 
-**Purpose.** Creates, changes or deletes a backup job. To turn it on or off, use `update` with `enabled`. Deleting keeps the backups already made.
+**Purpose.** Creates, changes, runs now or deletes a backup job. To turn it on or off, use `update` with `enabled`. Deleting keeps the backups already made.
 
 **Input.**
 
 - `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
-- `action`: `create`, `update` or `remove`; required: yes; default: none. Create, change or delete.
-- `id`: string; required: no; default: none. Only for `update` and `remove`, which need it: ID of the job.
+- `action`: `create`, `update`, `run` or `remove`; required: yes; default: none. Create, change, run now or delete.
+- `id`: string; required: no; default: none. Only for `update`, `run` and `remove`, which need it: ID of the job.
 - `schedule`: string; required: no; default: none. When it runs, in the calendar format of Proxmox, such as `mon..fri 02:00`; required in `create`.
 - `storage`: string; required: no; default: none. Storage of the backups; required in `create`.
 - `vmid`: array of integer; required: no; default: none. Numbers of the machines. `create` needs one of `vmid`, `all` and `pool`.
 - `all`: boolean; required: no; default: none. `true` backs up every machine, also the ones created later.
 - `exclude`: array of integer; required: no; default: none. Exceptions to `all`.
 - `pool`: string; required: no; default: none. Backs up the machines of this Proxmox pool.
-- `node`: string; required: no; default: none. Runs only on this node; the machines of the others are left out.
+- `node`: string; required: no; default: none. Runs only on this node; the machines of the others are left out. In `run`, it applies only this time.
+- `timeout`: integer; required: no; default: none. Only for `run`: seconds to wait for the backup of each node, from 1 to 99999; without it, 14400 apply.
 - `mode`: `snapshot`, `suspend` or `stop`; required: no; default: none. How to copy; in `create`, without it, `snapshot` applies.
 - `compress`: `zstd`, `gzip`, `lzo` or `none`; required: no; default: none. Compression; in `create`, without it, `zstd` applies. A Proxmox Backup Server does not use it.
 - `keep_last`: integer; required: no; default: none. Retention, from 0 to 999999999: how many of the newest backups of each machine to keep.
@@ -2062,11 +2065,11 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan, or `data.plan`, `data.changed`, `data.id` and `data.log` in the real run. `create` and `update` also carry `data.job`, with the job read back, and `remove` carries `data.removed` and `data.confirmed`. In `update`, `data.plan.changes` lists each field with the present value and the new one.
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan, or `data.plan`, `data.changed`, `data.id` and `data.log` in the real run. `create` and `update` also carry `data.job`, with the job read back, and `remove` carries `data.removed` and `data.confirmed`. `run` carries `data.failed`, with how many nodes failed, and `data.runs`, with `node`, `vmids`, `upid`, `ok`, `message` and `errorKind` of each node. If a node fails, the answer comes with `isError: true` and the same data. In `update`, `data.plan.changes` lists each field with the present value and the new one.
 
-**Effects and permissions.** With `dry_run: true`, it only reads the current state. In the real run, sends the request to Proxmox and writes the log in `~/.setupvibe/logs/`. No backup is made at once. At each run of the job, Proxmox deletes the backups beyond the retention, except the protected ones. The token needs `Sys.Modify` on `/` and, in `create` and `update`, `Datastore.Allocate` on the storage, plus `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. With a pool, it also needs `Pool.Audit` and, in `create` and `update`, `VM.Backup` on the pool.
+**Effects and permissions.** With `dry_run: true`, it only reads the current state. In the real run, sends the request to Proxmox and writes the log in `~/.setupvibe/logs/`. Only `run` makes backups at once, one node after the other, without changing the schedule. At each run of the job, Proxmox deletes the backups beyond the retention, except the protected ones. In `create`, `update` and `remove`, the token needs `Sys.Modify` on `/` and, in `create` and `update`, `Datastore.Allocate` on the storage, plus `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. With a pool, it also needs `Pool.Audit` and, in `create` and `update`, `VM.Backup` on the pool. In `run`, it needs `VM.Backup` on the machines, `Datastore.AllocateSpace` on the storage and, with an own retention, `Datastore.Allocate` on it.
 
-**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. `remove` also refuses without `confirm_name` equal to the ID. A field of another action, a missing required field, more than one way of choosing the machines, `keep_all` with another retention, a storage that does not take backups and `update` with nothing to change return `2`. An unknown job, machine, storage or node returns `6`. A schedule Proxmox does not take returns `5` in the real run, with its message; the plan does not check the schedule. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. `remove` also refuses without `confirm_name` equal to the ID. A field of another action, a missing required field, more than one way of choosing the machines, `keep_all` with another retention, a storage that does not take backups and `update` with nothing to change return `2`. In `run`, only `node` and `timeout` go with `id`; a node without machines of the job returns `2`, and a failure on one node does not stop the next ones: the code is the one of the first failure. An unknown job, machine, storage or node returns `6`. A schedule Proxmox does not take returns `5` in the real run, with its message; the plan does not check the schedule. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
 
 **Examples.**
 
@@ -2074,6 +2077,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Create with retention:** `proxmox_backup_job_action { "action": "create", "schedule": "daily", "storage": "local", "all": true, "exclude": [200], "keep_daily": 7, "keep_weekly": 4, "dry_run": false, "confirm": true }` schedules every machine but 200, and keeps 7 days and 4 weeks.
 - **Turn a job off:** `proxmox_backup_job_action { "action": "update", "id": "backup-1a2b3c4d-5e6f", "enabled": false, "dry_run": false, "confirm": true }` keeps the job stored, without running.
 - **Go back to the retention of the storage:** `proxmox_backup_job_action { "connection": "casa", "action": "update", "id": "backup-1a2b3c4d-5e6f", "schedule": "sat 03:00", "clear": ["retention"], "dry_run": false, "confirm": true }` changes the schedule and takes the own retention out.
+- **Run now:** `proxmox_backup_job_action { "action": "run", "id": "backup-1a2b3c4d-5e6f", "dry_run": false, "confirm": true }` makes the backups of the job and returns the result of each node.
 - **Delete a job:** `proxmox_backup_job_action { "action": "remove", "id": "backup-1a2b3c4d-5e6f", "dry_run": false, "confirm": true, "confirm_name": "backup-1a2b3c4d-5e6f" }` deletes the job, with the ID repeated by the user, and keeps the backups.
 
 ### Tool `proxmox_backup_update`
@@ -2343,22 +2347,24 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 ### Tool `proxmox_guest_disk`
 
-**Purpose.** Adds a disk to a VM or a mount point to a container, or takes one out.
+**Purpose.** Adds a disk to a VM or a mount point to a container, moves a disk to another storage of the node or takes one out.
 
 **Input.**
 
 - `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
-- `action`: `add` or `remove`; required: yes; default: none. `add` makes a disk; `remove` takes one out of the machine.
+- `action`: `add`, `move` or `remove`; required: yes; default: none. `add` makes a disk; `move` takes one to another storage; `remove` takes one out of the machine.
 - `vmid`: integer; required: yes; default: none. Number of the VM or container, from 100 to 999999999.
-- `storage`: string; required: no; default: none. Only with `add`, which needs it: storage with `images` in its content for a VM and `rootdir` for a container.
+- `storage`: string; required: no; default: none. Only with `add` and `move`, which need it: storage that receives the disk, with `images` in its content for a VM and `rootdir` for a container.
 - `size`: integer; required: no; default: none. Only with `add`, which needs it: size in GiB.
 - `bus`: `scsi`, `virtio` or `sata`; required: no; default: none. Only with `add` on a VM: bus; without it, `scsi` applies.
 - `ssd`: boolean; required: no; default: none. Only with `add` on a VM, on `scsi` or `sata`: tells the system that the disk is an SSD.
 - `discard`: boolean; required: no; default: none. Only with `add` on a VM: gives the freed space back to the storage.
 - `path`: string; required: no; default: none. Only with `add` on a container, which needs it: folder where the disk is mounted, such as `/data`.
 - `no_backup`: boolean; required: no; default: none. Only with `add` on a container: leaves the disk out of the backups.
-- `timeout`: integer; required: no; default: none. Only with `add`: seconds to wait for the task, from 1 to 99999; without it, 600 apply.
-- `disk`: string; required: no; default: none. Only with `remove`, which needs it: disk as shown by `proxmox_guest`, for example `scsi1`, `mp0` or `unused0`.
+- `timeout`: integer; required: no; default: none. Only with `add` and `move`: seconds to wait for the task, from 1 to 99999; without it, 600 apply in `add` and 3600 in `move`.
+- `disk`: string; required: no; default: none. Only with `move` and `remove`, which need it: disk as shown by `proxmox_guest`, for example `scsi1`, `mp0` or, in `remove`, `unused0`.
+- `delete_source`: boolean; required: no; default: none. Only with `move`: deletes the old volume after the copy, with no way back.
+- `format`: `raw`, `qcow2` or `vmdk`; required: no; default: none. Only with `move` on a VM: format of the new volume; without it, Proxmox chooses.
 - `destroy`: boolean; required: no; default: none. Only with `remove`: also deletes the volume, with no way back.
 - `confirm_name`: string; required: no; default: none. Only with a `remove` that deletes the volume: the number of the machine again, typed by the user.
 - `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
@@ -2366,19 +2372,78 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan. In the real run of `add`, `data.plan`, `data.changed`, `data.disk` and `data.log`. In the one of `remove`, `data.plan`, `data.changed`, `data.destroyed`, `data.unused`, `data.tasks` and `data.log`. Both carry `data.upid` and `data.exitStatus` when there was a task.
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan. In the real run of `add`, `data.plan`, `data.changed`, `data.disk` and `data.log`. In the one of `move`, `data.plan`, `data.changed`, `data.disk`, `data.unused` (the position of the old volume that was kept) and `data.log`. In the one of `remove`, `data.plan`, `data.changed`, `data.destroyed`, `data.unused`, `data.tasks` and `data.log`. All three carry `data.upid` and `data.exitStatus` when there was a task.
 
-**Effects and permissions.** With `dry_run: true`, it only reads the current state. In the real run, it changes the machine in Proxmox and writes the log in `~/.setupvibe/logs/`. The token needs `VM.Config.Disk` on the machine and, to create or delete the volume, `Datastore.AllocateSpace` on the storage. Both actions read with `VM.Audit`, `Datastore.Audit` and `Sys.Audit`.
+**Effects and permissions.** With `dry_run: true`, it only reads the current state. In the real run, it changes the machine in Proxmox and writes the log in `~/.setupvibe/logs/`. The token needs `VM.Config.Disk` on the machine and, to create, move or delete the volume, `Datastore.AllocateSpace` on the storage, which in `move` is the target one. All three actions read with `VM.Audit`, `Datastore.Audit` and `Sys.Audit`.
 
-**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. With `destroy` or on an `unused` disk, it also refuses without `confirm_name` equal to `vmid`; in the other cases, `confirm_name` is refused. A field of the other action, a VM field on a container or the other way round, a template, a path already used, `rootfs`, a CD drive, the boot disk and `destroy` on a folder of the node return `2`. An unknown machine, disk or storage returns `6`; an offline node, inactive storage, a failed task or a timeout, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. On a running machine, the change may stay pending until a restart. If `data.unused` comes as `null` in a removal without `destroy`, the volume does not show as an unused disk yet.
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. With `destroy` or on an `unused` disk, it also refuses without `confirm_name` equal to `vmid`; in the other cases, `confirm_name` is refused. A field of another action, a VM field on a container or the other way round, a template, a path already used, `rootfs`, a CD drive, the boot disk and `destroy` on a folder of the node return `2`. In `move`, a target equal to the present one or that does not take the disk, `format` on a container and a running container also return `2`. An unknown machine, disk or storage returns `6`; an offline node, inactive storage, a failed task or a timeout, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. On a running machine, the change may stay pending until a restart. If `data.unused` comes as `null` in a removal without `destroy`, the volume does not show as an unused disk yet. Proxmox refuses `delete_source` on a disk with snapshots.
 
 **Examples.**
 
 - **See the plan:** `proxmox_guest_disk { "action": "add", "vmid": 100, "storage": "local-lvm", "size": 50 }` shows the position of the new disk.
 - **Add to a VM:** `proxmox_guest_disk { "action": "add", "vmid": 100, "storage": "local-lvm", "size": 50, "ssd": true, "discard": true, "dry_run": false, "confirm": true }` makes the disk and attaches it to the VM.
 - **Add to a container:** `proxmox_guest_disk { "connection": "casa", "action": "add", "vmid": 200, "storage": "local-lvm", "size": 8, "path": "/data", "dry_run": false, "confirm": true }` mounts the disk at `/data`.
+- **Move a disk:** `proxmox_guest_disk { "action": "move", "vmid": 100, "disk": "scsi1", "storage": "ssd", "dry_run": false, "confirm": true }` moves the disk to `ssd` and keeps the old volume.
 - **Take out and keep the volume:** `proxmox_guest_disk { "action": "remove", "vmid": 100, "disk": "scsi1", "dry_run": false, "confirm": true }` returns in `data.unused` the position of the kept volume.
 - **Delete an unused disk:** `proxmox_guest_disk { "action": "remove", "vmid": 100, "disk": "unused0", "dry_run": false, "confirm": true, "confirm_name": "100" }` deletes the volume after the user typed the number.
+
+### Tool `proxmox_guest_media`
+
+**Purpose.** Puts an ISO in the CD drive of a VM or leaves the drive empty. If the VM has no drive, one is made.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `vmid`: integer; required: yes; default: none. Number of the VM, from 100 to 999999999.
+- `iso`: string; required: no; default: none. Volume of the ISO, as shown by `proxmox_images`, for example `local:iso/debian-13.iso`. Send this field or `eject: true`, one of them.
+- `eject`: boolean; required: no; default: none. `true` leaves the drive empty.
+- `drive`: string; required: no; default: none. Drive to change, such as `ide2`; without it, the first one of the VM applies. On a VM without a drive, it is the position of the new one; without it, `ide2`.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan. `data.plan` has the drive in `drive`, the present media in `current`, the new one in `next` and, in `creates`, whether the drive is new. In the real run, `data.plan`, `data.changed` and `data.log`, with `data.upid` and `data.exitStatus` when there was a task. `data.changed` comes as `false` when the drive was already like that.
+
+**Effects and permissions.** With `dry_run: true`, it only reads the current state. In the real run, it changes the CD drive of the VM and writes the log in `~/.setupvibe/logs/`. The ISO stays on the storage. The token needs `VM.Config.CDROM` on the VM and, to put an ISO in, `Datastore.Audit` or `Datastore.AllocateSpace` on its storage. To read, it uses `VM.Audit`, `Datastore.Audit` and `Sys.Audit`.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. Without `iso` and `eject: true`, with both, a container, a `drive` that is a disk or the cloud-init drive and an invalid position for a new drive return `2`. An unknown VM, an ISO that is not on the node of the VM or a `drive` it does not have returns `6`, with the existing ones. An offline node or a failed task returns `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. On a running VM, a new drive may show only after a restart. The boot order does not change: use `proxmox_guest_boot`.
+
+**Examples.**
+
+- **See the plan:** `proxmox_guest_media { "vmid": 100, "iso": "local:iso/debian-13.iso" }` shows the present media, the new one and the drive.
+- **Put an ISO in:** `proxmox_guest_media { "vmid": 100, "iso": "local:iso/debian-13.iso", "dry_run": false, "confirm": true }` puts the ISO in the first drive of the VM.
+- **Take the ISO out:** `proxmox_guest_media { "vmid": 100, "eject": true, "dry_run": false, "confirm": true }` leaves the drive empty.
+- **Choose the drive:** `proxmox_guest_media { "vmid": 100, "iso": "local:iso/debian-13.iso", "drive": "sata1", "dry_run": false, "confirm": true }` changes only the `sata1` drive.
+- **Choose the connection:** `proxmox_guest_media { "connection": "casa", "vmid": 100, "eject": true }` shows the plan on the server `casa`.
+
+### Tool `proxmox_guest_boot`
+
+**Purpose.** Shows the boot order of a VM and, with `order`, changes it. Use it without `order` first, to know the devices the VM has.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `vmid`: integer; required: yes; default: none. Number of the VM, from 100 to 999999999.
+- `order`: array of string; required: no; default: none. New order, from the first to the last, such as `scsi0`, `ide2` and `net0`. What is not in the list leaves the order. Without this field, the tool only reads.
+- `dry_run`: boolean; required: no; default: `true`. With `order`, `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `order` and `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Without `order`, envelope with `data.connection`, `data.vmid`, `data.order` and `data.devices`, each one with `id`, `kind` (`disk`, `cdrom`, `net`, `usb` or `pci`) and `label`. An empty `data.order` means that the VM uses the default order of Proxmox. With `order`, `data.dryRun`, `data.plan` and `data.steps` in the plan, or `data.plan`, `data.changed`, `data.order` and `data.log` in the real run, with `data.upid` and `data.exitStatus` when there was a task.
+
+**Effects and permissions.** Without `order` or with `dry_run: true`, it only reads the current state. In the real run, it changes the order in the configuration of the VM and writes the log in `~/.setupvibe/logs/`. To read, the token needs `VM.Audit` and `Sys.Audit`. To change, it also needs `VM.Config.Disk` on the VM.
+
+**Refusals and limits.** With `order`, without `confirm: true` and with `dry_run: false`, refuses with `exitCode: 2`. A container, an empty `order`, a repeated device and an `unused` disk return `2`. An unknown VM or a device it does not have returns `6`, with the existing ones. An offline node or a failed task returns `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. On a running VM, the new order applies at the next start. With no disk in the order, the VM may not start its system, and the plan says so.
+
+**Examples.**
+
+- **See the order:** `proxmox_guest_boot { "vmid": 100 }` brings the present order and the devices that can be in it.
+- **See the plan:** `proxmox_guest_boot { "vmid": 100, "order": ["scsi0", "ide2"] }` shows the present order and the new one.
+- **Start from the CD:** `proxmox_guest_boot { "vmid": 100, "order": ["ide2", "scsi0"], "dry_run": false, "confirm": true }` tries the CD before the disk, to install a system.
+- **Leave only the disk:** `proxmox_guest_boot { "vmid": 100, "order": ["scsi0"], "dry_run": false, "confirm": true }` takes the CD and the network out of the order.
+- **Choose the connection:** `proxmox_guest_boot { "connection": "casa", "vmid": 100 }` reads the VM of the server `casa`.
 
 ### Tool `proxmox_guest_nic`
 

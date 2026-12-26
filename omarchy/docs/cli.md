@@ -9459,7 +9459,7 @@ O Proxmox não mede o uso interno do disco de uma VM, então a tabela mostra só
 
 ### `{{bin}} proxmox guest`
 
-Reúne a consulta de uma VM ou de um contêiner, as ações de energia, os recursos, os discos, as placas de rede, o clone, a migração e a remoção: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `set`, `resize`, `disk`, `nic`, `clone`, `migrate` e `remove`.
+Reúne a consulta de uma VM ou de um contêiner, as ações de energia, os recursos, os discos, a mídia, a ordem de boot, as placas de rede, o clone, a migração e a remoção: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `set`, `resize`, `disk`, `media`, `boot`, `nic`, `clone`, `migrate` e `remove`.
 
 #### Sintaxe
 
@@ -9497,7 +9497,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-`suspend` e `resume` valem só para VMs. Cada chamada age sobre uma máquina. Para criar, use `proxmox vm create` ou `proxmox ct create`.
+`suspend`, `resume`, `media` e `boot` valem só para VMs. Cada chamada age sobre uma máquina. Para criar, use `proxmox vm create` ou `proxmox ct create`.
 
 #### Exemplos
 
@@ -9547,7 +9547,7 @@ Mostra uma VM ou um contêiner por completo: estado, nó, sistema, CPU, memória
 
 #### Saída
 
-Texto com os dados da máquina e as tabelas de discos (`ID`, `SOURCE`, `SIZE`, `MOUNT`) e redes (`ID`, `MODEL`, `MAC`, `BRIDGE`, `VLAN`, `IP`). `data` traz `connection` e `guest`, com os campos de `guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso, com `id` e `volume`) e `bootDisk` (o disco de boot da VM). Cada rede traz também `firewall` e `gateway`.
+Texto com os dados da máquina, a linha `Boot` com a ordem de boot de uma VM e as tabelas de discos (`ID`, `SOURCE`, `SIZE`, `MOUNT`) e redes (`ID`, `MODEL`, `MAC`, `BRIDGE`, `VLAN`, `IP`). `data` traz `connection` e `guest`, com os campos de `guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso, com `id` e `volume`), `bootDisk` (o disco de boot da VM), `bootOrder` (a ordem de boot: `null` num contêiner e lista vazia quando vale a padrão do Proxmox) e `bootDevices` (os dispositivos que podem entrar nela, com `id`, `kind` e `label`). Cada rede traz também `firewall` e `gateway`.
 
 #### Efeitos persistentes
 
@@ -10216,7 +10216,7 @@ Não diminui disco. Num contêiner, o Proxmox aumenta também o sistema de arqui
 
 ### `{{bin}} proxmox guest disk`
 
-Reúne os discos de uma VM ou de um contêiner. Tem dois subcommands: `add` e `remove`.
+Reúne os discos de uma VM ou de um contêiner. Tem três subcommands: `add`, `move` e `remove`.
 
 #### Sintaxe
 
@@ -10254,7 +10254,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Não aumenta disco: use `proxmox guest resize`. Também não move um disco para outro armazenamento nem muda as opções de um que já existe.
+Não aumenta disco: use `proxmox guest resize`. Também não muda as opções de um disco que já existe. Para a mídia de CD, use `proxmox guest media`.
 
 #### Exemplos
 
@@ -10271,7 +10271,7 @@ Não aumenta disco: use `proxmox guest resize`. Também não move um disco para 
 ```
 
 ```bash
-{{bin}} proxmox guest disk remove 100 --disk scsi1 --dry-run   # plano para tirar um disco
+{{bin}} proxmox guest disk move 100 --disk scsi1 --storage ssd --dry-run   # plano para mover um disco
 ```
 
 ```bash
@@ -10362,6 +10362,87 @@ Numa máquina ligada, o disco pode ficar pendente até reiniciar, e o plano avis
 {{bin}} proxmox guest disk add 200 --storage local-lvm --size 8 --path /cache --no-backup --timeout 1200 --yes --json   # fora dos backups, com resposta em JSON
 ```
 
+### `{{bin}} proxmox guest disk move`
+
+Leva um disco de uma VM ou de um contêiner para outro armazenamento do mesmo nó. O volume antigo fica guardado como disco sem uso, a menos que você peça para apagar.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest disk move <vmid> [--connection <name>] [--disk <disk>] [--storage <storage>] [--delete-source] [--format <raw|qcow2|vmdk>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da máquina, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--disk` `<disk>` | – | texto | – | não | R, O, L, S | Disco a mover, como `scsi1`, `rootfs` ou `mp0`. Sem ele, o comando recusa e lista os discos. |
+| `--storage` `<storage>` | – | texto | – | não | R, O, L, S | Armazenamento de destino, que precisa aceitar discos de VM (`images`) ou de contêiner (`rootdir`). Sem ele, o comando recusa. |
+| `--delete-source` | – | flag | `false` | não | R, O, L, S | Apaga o volume antigo depois da cópia, sem volta. |
+| `--format` `<format>` | – | `raw`, `qcow2`, `vmdk` | – | não | R, O, L, S | Formato do volume novo. Só para VMs. Sem ele, o Proxmox escolhe pelo destino. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `3600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, o disco, a máquina e o destino, com o UPID da tarefa. Quando o volume antigo fica guardado, o texto traz o comando que o apaga depois. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `disk` (o disco relido), `unused` (a posição do volume antigo, ou `null`) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `disk`, `volume`, `sizeBytes`, `source`, `target`, `deleteSource`, `format`, `warning`, `method`, `path` e `params`) e `steps`.
+
+#### Efeitos persistentes
+
+Cria um volume no destino, copia os dados, passa a máquina para ele e grava o registro da execução em `~/.setupvibe/logs/`. O volume antigo continua ocupando espaço até ser apagado. Com `--delete-source`, ele é apagado no fim da cópia. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `VM.Config.Disk` na máquina e de `Datastore.AllocateSpace` no armazenamento de destino, além de `VM.Audit`, `Datastore.Audit` e `Sys.Audit` para ler. Os papéis `PVEVMAdmin`, `PVEDatastoreUser` e `PVEAuditor` cobrem tudo. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--disk` ou `--storage`, disco `unused`, CD, pasta ou dispositivo do nó, destino igual ao atual ou que não aceita esse disco, `--format` num contêiner ou contêiner ligado: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina, disco ou armazenamento inexistente no nó: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
+
+Tarefa que termina com erro ou passa de `--timeout`: `NETWORK_OR_API` (5), com a mensagem e o UPID. Depois do prazo, a cópia continua no Proxmox: acompanhe a tarefa pelo UPID antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Uma VM pode ficar ligada: a cópia é feita com o disco em uso e pode demorar mais. Um contêiner precisa estar desligado. O Proxmox recusa `--delete-source` quando o disco tem snapshots e não os leva para o destino. Ele também não move o volume de um contêiner com a proteção ligada. Para mudar de nó, use `proxmox guest migrate`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest disk move 100 --disk scsi1 --storage ssd --dry-run   # plano, com a origem, o destino e o tamanho
+```
+
+```bash
+{{bin}} proxmox guest disk move 100 --disk scsi1 --storage ssd --yes   # move e guarda o volume antigo
+```
+
+```bash
+{{bin}} proxmox guest disk move 100 --disk scsi1 --storage ssd --delete-source --yes   # move e apaga o volume antigo
+```
+
+```bash
+{{bin}} proxmox guest disk move 100 --disk scsi0 --storage local --format qcow2 --timeout 7200 --yes   # escolhe o formato e espera até duas horas
+```
+
+```bash
+{{bin}} proxmox guest disk move 200 --disk rootfs --storage ssd --yes --json   # disco principal de um contêiner desligado, com resposta em JSON
+```
+
 ### `{{bin}} proxmox guest disk remove`
 
 Tira um disco de uma VM ou de um contêiner. O volume fica guardado como disco sem uso, por exemplo `unused0`, a não ser que você peça para apagar.
@@ -10417,7 +10498,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Numa máquina ligada, a saída do disco pode ficar pendente até reiniciar. Nesse caso `unused` vem `null` e, com `--destroy`, nada é apagado: reinicie e apague o disco sem uso depois. Uma máquina com a proteção do Proxmox ligada não aceita a remoção. O disco de boot só sai depois de mudar a ordem de boot no Proxmox.
+Numa máquina ligada, a saída do disco pode ficar pendente até reiniciar. Nesse caso `unused` vem `null` e, com `--destroy`, nada é apagado: reinicie e apague o disco sem uso depois. Uma máquina com a proteção do Proxmox ligada não aceita a remoção. O disco de boot só sai depois de sair da ordem de boot, com `proxmox guest boot`.
 
 #### Exemplos
 
@@ -10439,6 +10520,158 @@ Numa máquina ligada, a saída do disco pode ficar pendente até reiniciar. Ness
 
 ```bash
 {{bin}} proxmox guest disk remove 200 --disk mp0 --yes --json   # ponto de montagem de um contêiner, em JSON
+```
+
+### `{{bin}} proxmox guest media`
+
+Põe uma ISO no leitor de CD de uma VM ou deixa o leitor vazio. Se a VM não tem leitor, ele é criado. O leitor do cloud-init nunca é usado.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest media <vmid> [--connection <name>] [--iso <volume>] [--eject] [--drive <drive>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--iso` `<volume>` | – | volume `storage:iso/arquivo` | – | não | R, O, L, S | ISO que entra no leitor, como aparece em `proxmox image list`. Use esta ou `--eject`. |
+| `--eject` | – | flag | `false` | não | R, O, L, S | Deixa o leitor vazio. Use esta ou `--iso`. |
+| `--drive` `<drive>` | – | texto | – | não | R, O, L, S | Leitor a mudar, como `ide2`. Sem ele, vale o primeiro da VM. Numa VM sem leitor, é a posição do leitor novo; sem ele, `ide2`. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, a ISO, o leitor e a VM, como em `Put local:iso/debian-13.iso in ide2 of vm 100 (web).`. `data` traz `plan`, `changed` e `log`, além de `upid` e `exitStatus` quando houve tarefa. Se o leitor já está como você pediu, `changed` vem `false` e o texto diz que não há nada a fazer. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `drive`, `current`, `next`, `creates`, `changes`, `warning`, `method`, `path` e `params`) e `steps`. `creates` diz se o leitor é novo.
+
+#### Efeitos persistentes
+
+Muda só o leitor de CD na configuração da VM e grava o registro da execução em `~/.setupvibe/logs/`. A ISO continua no armazenamento. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `VM.Config.CDROM` na VM. Para pôr uma ISO, precisa também de `Datastore.Audit` ou `Datastore.AllocateSpace` no armazenamento dela. Para ler, usa `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Os papéis `PVEVMUser` e `PVEAuditor` cobrem tudo. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--iso` e sem `--eject`, ou com as duas, `--iso` fora do formato `storage:iso/arquivo`, contêiner, `--drive` que é um disco ou o leitor do cloud-init, posição inválida para um leitor novo ou `ide2` ocupada por um disco sem `--drive`: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). VM inexistente, ISO que não está no nó da VM ou `--drive` que a VM não tem: `NOT_FOUND` (6), com os que existem. Nó offline ou tarefa que termina com erro: `NETWORK_OR_API` (5).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só VMs têm leitor de CD. Um leitor novo entra em `ide0` a `ide3` ou `sata0` a `sata5` e, numa VM ligada, pode aparecer só depois de reiniciar. Trocar a mídia não muda a ordem de boot: para isso, use `proxmox guest boot`. `--eject` numa VM sem leitor não cria nada.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest media 100 --iso local:iso/debian-13.iso --dry-run   # plano, com a mídia atual e a nova
+```
+
+```bash
+{{bin}} proxmox guest media 100 --iso local:iso/debian-13.iso --yes   # põe a ISO no primeiro leitor
+```
+
+```bash
+{{bin}} proxmox guest media 100 --eject --yes   # tira a ISO e deixa o leitor vazio
+```
+
+```bash
+{{bin}} proxmox guest media 100 --iso local:iso/debian-13.iso --drive sata1 --yes   # escolhe o leitor
+```
+
+```bash
+{{bin}} proxmox guest media 100 --eject --connection casa --yes --json   # escolhe a conexão, com resposta em JSON
+```
+
+### `{{bin}} proxmox guest boot`
+
+Mostra a ordem de boot de uma VM e, com `--order`, muda essa ordem. A VM tenta iniciar por cada dispositivo, do primeiro ao último.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest boot <vmid> [--connection <name>] [--order <devices>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--order` `<devices>` | – | lista separada por vírgulas | – | não | R, O, L, S | Ordem nova, como `scsi0,ide2,net0`. O que não estiver na lista sai da ordem. Sem ela, o comando só lê. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Sem `--order`, texto com a ordem atual e a tabela dos dispositivos (`DEVICE`, `KIND`, `CONTENT`). `data` traz `connection`, `vmid`, `order` e `devices`, cada um com `id`, `kind` (`disk`, `cdrom`, `net`, `usb` ou `pci`) e `label`. `order` vazio quer dizer que a VM usa a ordem padrão do Proxmox. Com `--order`, `data` traz `plan`, `changed`, `order` e `log`, além de `upid` e `exitStatus` quando houve tarefa. Com `--dry-run`, traz `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `current`, `next`, `changes`, `warning`, `method`, `path` e `params`) e `steps`.
+
+#### Efeitos persistentes
+
+Sem `--order`, nenhum. Com ela, muda a ordem na configuração da VM e grava o registro da execução em `~/.setupvibe/logs/`. Se a ordem já é a pedida, nada é enviado. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+Para ler, o token precisa de `VM.Audit` e `Sys.Audit`. Para mudar a ordem, precisa também de `VM.Config.Disk` na VM. Os papéis `PVEVMAdmin` e `PVEAuditor` cobrem tudo. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Contêiner, `--order` vazia, dispositivo repetido ou disco `unused`: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). VM inexistente ou dispositivo que ela não tem: `NOT_FOUND` (6), com os que existem. Nó offline ou tarefa que termina com erro: `NETWORK_OR_API` (5).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só VMs têm ordem de boot. Entram discos, leitores de CD, placas de rede (`net0`), dispositivos USB (`usb0`) e PCI (`hostpci0`). Numa VM ligada, a ordem nova vale no próximo início, e o plano avisa. O plano avisa também quando nenhum disco está na ordem, porque a VM pode não iniciar o sistema.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest boot 100   # ordem atual e dispositivos da VM
+```
+
+```bash
+{{bin}} proxmox guest boot 100 --json | jq '.data.order'   # só a ordem, em JSON
+```
+
+```bash
+{{bin}} proxmox guest boot 100 --order scsi0,ide2 --dry-run   # plano, com a ordem atual e a nova
+```
+
+```bash
+{{bin}} proxmox guest boot 100 --order ide2,scsi0 --yes   # tenta o CD antes do disco, para instalar um sistema
+```
+
+```bash
+{{bin}} proxmox guest boot 100 --order scsi0 --connection casa --yes --json   # deixa só o disco, com resposta em JSON
 ```
 
 ### `{{bin}} proxmox guest nic`
@@ -10874,7 +11107,7 @@ O token precisa de `VM.Migrate` na máquina, além de `VM.Audit`, `Datastore.Aud
 
 #### Recusas e exit codes
 
-Sem `--target`, destino igual ao nó atual, servidor com um nó só ou `--with-local-disks` num contêiner: `USAGE` (2). VM com disco local e sem `--with-local-disks`: `USAGE` (2), com a lista de discos; com `--dry-run`, o plano aparece com o aviso. VM com um CD local ou nó que o Proxmox não aceita para ela: `USAGE` (2), com o motivo. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina, nó ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
+Sem `--target`, destino igual ao nó atual, servidor com um nó só ou `--with-local-disks` num contêiner: `USAGE` (2). VM com disco local e sem `--with-local-disks`: `USAGE` (2), com a lista de discos; com `--dry-run`, o plano aparece com o aviso. VM com um CD local ou nó que o Proxmox não aceita para ela: `USAGE` (2), com o motivo; tire o CD com `proxmox guest media --eject`. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina, nó ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
 
 Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), com o UPID, e a migração continua no Proxmox.
 
@@ -12127,7 +12360,7 @@ A máquina nova fica no nó em que o backup foi lido e traz a configuração gua
 
 ### `{{bin}} proxmox backup job`
 
-Reúne os agendamentos de backup do cluster: `list`, `show`, `create`, `update` e `remove`. O agendamento fica no Proxmox, que faz os backups no horário marcado mesmo com o SetupVibe fechado.
+Reúne os agendamentos de backup do cluster: `list`, `show`, `create`, `update`, `run` e `remove`. O agendamento fica no Proxmox, que faz os backups no horário marcado mesmo com o SetupVibe fechado.
 
 #### Sintaxe
 
@@ -12165,7 +12398,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Não roda um agendamento fora do horário, não muda a retenção padrão do armazenamento e não configura os avisos por e-mail. Para isso, use o Proxmox.
+Não muda a retenção padrão do armazenamento e não configura os avisos por e-mail. Para isso, use o Proxmox.
 
 #### Exemplos
 
@@ -12182,7 +12415,7 @@ Não roda um agendamento fora do horário, não muda a retenção padrão do arm
 ```
 
 ```bash
-{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --disable --dry-run   # plano para desligar
+{{bin}} proxmox backup job run backup-1a2b3c4d-5e6f --dry-run   # plano para rodar agora
 ```
 
 ```bash
@@ -12517,6 +12750,84 @@ Uma opção `--keep-*` muda só aquela regra e mantém as outras. Para tirar uma
 
 ```bash
 {{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --connection casa --all --exclude 200 --clear comment,node --yes --json   # troca a seleção e limpa dois campos
+```
+
+### `{{bin}} proxmox backup job run`
+
+Faz agora os backups de um agendamento, com as máquinas e as opções dele. Cada nó faz a sua parte, um depois do outro. O horário do agendamento continua o mesmo.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox backup job run <id> [--connection <name>] [--node <node>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | R, O, L, S | ID do agendamento, como aparece em `proxmox backup job list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Roda só neste nó. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `14400` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox em cada nó. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com as máquinas de cada nó, sem enviar nada. |
+
+#### Saída
+
+Texto com o resultado de cada nó. `data` traz `plan`, `changed`, `failed` (quantos nós falharam), `runs` e `log`. Cada item de `runs` tem `node`, `vmids`, `upid`, `ok`, `message` e `errorKind`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `id`, `job`, `storage`, `mode`, `compress`, `retention`, `notesTemplate`, `options`, `runs`, `disabled`, `offlineNodes`, `prunes` e `warning`) e `steps`. No plano, cada item de `runs` tem o nó, as máquinas e o pedido.
+
+#### Efeitos persistentes
+
+Cria um backup de cada máquina no armazenamento do agendamento e grava o registro da execução em `~/.setupvibe/logs/`. Se o agendamento tem retenção, o Proxmox apaga os backups que passam dela, menos os protegidos. No modo `stop`, cada máquina é desligada durante a cópia. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `VM.Backup` em cada máquina e de `Datastore.AllocateSpace` no armazenamento, além de `VM.Audit`, `Datastore.Audit` e `Sys.Audit` para ler. Um agendamento com retenção própria pede também `Datastore.Allocate` no armazenamento. Um agendamento por pool pede `Pool.Audit` no pool. Um com limite de banda, prioridade de disco ou ajuste de desempenho, definidos no Proxmox, pede `Sys.Modify` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+ID num formato impossível, valor inválido, nenhuma máquina do agendamento em `--node` ou armazenamento que não aceita backups: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Agendamento, nó ou armazenamento inexistente, ou agendamento sem nenhuma máquina que ainda exista: `NOT_FOUND` (6). Todos os nós offline ou armazenamento inativo num deles: `NETWORK_OR_API` (5), antes de começar.
+
+Um nó que falha não para os seguintes. O comando termina com o código da primeira falha, `NETWORK_OR_API` (5) ou `PERMISSION` (7), e `data.runs` diz o que aconteceu em cada nó. Depois de `--timeout`, o backup daquele nó continua no Proxmox: acompanhe a tarefa pelo UPID antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Rodar um agendamento desligado não o liga. Máquinas de um nó offline e as que não existem mais ficam de fora, e o plano avisa. Para copiar uma máquina só, use `proxmox backup create`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox backup job run backup-1a2b3c4d-5e6f --dry-run   # plano, com as máquinas de cada nó
+```
+
+```bash
+{{bin}} proxmox backup job run backup-1a2b3c4d-5e6f --yes   # roda em todos os nós
+```
+
+```bash
+{{bin}} proxmox backup job run backup-1a2b3c4d-5e6f --node pve1 --yes   # roda só no nó pve1
+```
+
+```bash
+{{bin}} proxmox backup job run backup-1a2b3c4d-5e6f --timeout 28800 --connection casa --yes   # espera até oito horas por nó
+```
+
+```bash
+{{bin}} proxmox backup job run backup-1a2b3c4d-5e6f --yes --json | jq '.data.runs'   # resultado de cada nó, em JSON
 ```
 
 ### `{{bin}} proxmox backup job remove`
@@ -13007,7 +13318,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Uma ISO em uso é avisada no plano, mas não é recusada: a VM fica com um CD que não existe mais e pode não ligar até você tirá-lo no Proxmox. Para apagar um backup, use `proxmox backup remove`.
+Uma ISO em uso é avisada no plano, mas não é recusada: a VM fica com um CD que não existe mais e pode não ligar até você tirá-lo com `proxmox guest media --eject`. Para apagar um backup, use `proxmox backup remove`.
 
 #### Exemplos
 
