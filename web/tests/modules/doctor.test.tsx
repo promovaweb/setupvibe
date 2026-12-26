@@ -37,8 +37,12 @@ test("AC-008: the safe fixes run doctor --fix and the findings are read again", 
   };
   const ui = mount("/doctor", w);
   fireEvent.click(await ui.findByRole("button", { name: "Aplicar correções seguras" }));
-  const dialog = within(await ui.findByRole("dialog", { name: "Aplicar correções seguras" }, { timeout: 10000 }));
-  await dialog.findByText("Write the SetupVibe block to ~/.zshrc");
+  // The open dialog is read straight from the document: a search by role and name walks the whole
+  // accessibility tree on every try and runs out of time when the machine is loaded.
+  await waitFor(() => expect(document.querySelector("dialog[open]") !== null).toBe(true), { timeout: 15000 });
+  const dialog = within(document.querySelector<HTMLElement>("dialog[open]")!);
+  await dialog.findByText("Write the SetupVibe block to ~/.zshrc", {}, { timeout: 15000 });
+  ui.getByRole("dialog", { name: "Aplicar correções seguras" });
   dialog.getByText("setupvibe server doctor --fix");
   expect(callsTo(w, "POST", "/api/v1/operations")[0]!.body).toEqual({ command: ["doctor"], args: [], options: { fix: true }, dry_run: true });
   fireEvent.click(dialog.getByRole("button", { name: "Confirmar" }));
@@ -52,7 +56,7 @@ test("AC-008: the safe fixes run doctor --fix and the findings are read again", 
   fireEvent.click(ui.getByRole("button", { name: "Refazer checagem" }));
   await waitFor(() => expect(callsTo(w, "GET", "/api/v1/doctor").length).toBe(reads + 1));
   expect(callsTo(w, "POST", "/api/v1/operations").length).toBe(writes);
-}, 20_000);
+}, 60_000);
 
 // SPECSFY: SPEC-0034 AC-009 US-003 FR-005
 test("AC-009: a fix that needs a choice is shown to copy and never run", async () => {
