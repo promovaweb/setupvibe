@@ -292,27 +292,28 @@ dados dela, e a tela avisa para exportar antes.
 ## Proxmox
 
 Nas edições Remote, Omarchy, Linux e Server, o módulo **Proxmox** mostra os seus
-servidores Proxmox VE e controla a energia das VMs e dos contêineres LXC. A
-página de conceito [Proxmox](../conceitos/proxmox.md) explica como criar o token
-com a permissão mínima e a diferença entre conectar pela rede e usar o próprio
-nó.
+servidores Proxmox VE, controla a energia das VMs e dos contêineres LXC, cria
+snapshots, clona e remove máquinas. A página de conceito
+[Proxmox](../conceitos/proxmox.md) explica como criar o token com a permissão
+mínima e a diferença entre conectar pela rede e usar o próprio nó.
 
 Sem nenhum servidor, a tela convida a cadastrar o primeiro. `a` abre o
 formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
 endereço, identificador do token, segredo e certificado. O segredo aparece como
 máscara e vai cifrado para o cofre.
 
-Com um servidor conectado, a tela tem cinco partes: **Resumo**, com as máquinas
+Com um servidor conectado, a tela tem seis partes: **Resumo**, com as máquinas
 ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
-**Máquinas**, agrupadas por nó, e **Detalhes**. Num terminal com menos de 130
-colunas, o armazenamento aparece dentro do Resumo. A leitura se repete a cada 15
-segundos.
+**Máquinas**, agrupadas por nó, **Detalhes** e **Snapshots**. Num terminal com
+menos de 130 colunas, o armazenamento aparece dentro do Resumo. Num terminal
+baixo, os snapshots ocupam o lugar dos detalhes quando você aperta `p`. A leitura
+se repete a cada 15 segundos.
 
 | Tecla | Ação |
 | --- | --- |
-| `c` e `g` | levam o foco aos servidores e às máquinas |
-| `Tab` | alterna o foco entre os dois painéis |
-| `↑` `↓` | escolhe o servidor ou a máquina |
+| `c`, `g` e `p` | levam o foco aos servidores, às máquinas e aos snapshots |
+| `Tab` | alterna o foco entre os três painéis |
+| `↑` `↓` | escolhe o servidor, a máquina ou o snapshot |
 | `/` | filtra as máquinas por texto |
 | `f` e `e` | alternam o filtro de tipo e o de estado |
 | `S` | liga a máquina |
@@ -320,14 +321,28 @@ segundos.
 | `R` | reinicia |
 | `z` e `v` | suspendem e retomam uma VM |
 | `x` | nas máquinas, para à força; nos servidores, remove a conexão |
+| `n` | cria um snapshot da máquina |
+| `b` | nos snapshots, volta a máquina ao snapshot |
+| `d` | nos snapshots, apaga o snapshot; nas máquinas, remove a máquina desligada |
+| `l` | clona a máquina ou o modelo |
 | `a` e `t` | adicionam e testam um servidor |
-| `PgUp` `PgDn` | rolam os detalhes |
+| `PgUp` `PgDn` | rolam os detalhes, os snapshots ou o plano |
 | `u` | relê os servidores |
 
-As ações de energia mostram o plano primeiro. A mesma tecla confirma e qualquer
+As ações mostram o plano primeiro. A mesma tecla confirma e qualquer
 outra cancela. Parar à força corta a energia na hora, então a tela pede o número
 da máquina. Remover um servidor pede o nome dele. Você pode sair da tela durante
 uma ação: ela continua, e o resultado traz o identificador da tarefa no Proxmox.
+
+Antes de atualizar uma máquina, aperte `n` e crie um snapshot. Numa VM ligada,
+você pode guardar também a memória. Se algo der errado, abra os snapshots com
+`p`, escolha um e aperte `b`: a máquina volta àquele estado e perde o que mudou
+depois. Voltar e apagar pedem o nome do snapshot digitado.
+
+Para clonar, `l` abre o formulário com o próximo ID livre já preenchido. No fim,
+a máquina nova fica selecionada. Para remover, desligue a máquina e aperte `d`: o
+plano lista os discos que serão apagados e pede o ID. `Tab` no plano inclui a
+limpeza dos backups agendados, das réplicas e dos discos soltos.
 
 Prefira `s` a `x`: desligar pelo sistema dá tempo de gravar os dados. Se um
 servidor não responde, a tela mostra a causa e o que fazer, e os outros seguem

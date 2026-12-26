@@ -17,7 +17,7 @@ For a real Server `install` or `update` on a graphical Linux system, send
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-The server exposes 64 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
+The server exposes 68 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
 
 ## How the server answers
 
@@ -60,7 +60,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 With the service running (`{{bin}} service run` or the unit of `{{bin}} service install`), the same MCP server also answers over HTTP on `POST /mcp/<hash>`, on the service port. `{{bin}} service mcp-url --rotate` generates the URL and prints it once; `{{bin}} service mcp-url` shows the state without the hash and `--revoke` turns the access off. The hash has 32 random bytes and is the only credential: the service keeps only its SHA-256 digest.
 
-The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 26 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` and `docker_stack_remove`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything. The nine `proxmox_*` tools work on both connections and do not depend on the Docker access.
+The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 26 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` and `docker_stack_remove`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything. The thirteen `proxmox_*` tools work on both connections and do not depend on the Docker access.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -105,6 +105,10 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `proxmox_connection_test` | reads version and nodes of a server and records the date | only the version and the date in the registry |
 | `proxmox_connection_remove` | forgets a server and deletes the secret from the vault | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_action` | starts, shuts down, stops, reboots, suspends or resumes a machine | only with `dry_run: false` and `confirm: true` |
+| `proxmox_snapshots` | snapshots of a machine, with date, description and memory | no |
+| `proxmox_snapshot_action` | creates a snapshot, goes back to it or deletes it | only with `dry_run: false` and `confirm: true` |
+| `proxmox_guest_clone` | clones a VM, container or template | only with `dry_run: false` and `confirm: true` |
+| `proxmox_guest_remove` | deletes a stopped machine, with its disks | only with `dry_run: false` and `confirm: true` |
 
 ### Tool `about`
 
@@ -1742,6 +1746,127 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Reboot a container with more time:** `proxmox_guest_action { "vmid": 200, "action": "reboot", "timeout": 300, "dry_run": false, "confirm": true }` waits up to five minutes.
 - **Cut the power:** `proxmox_guest_action { "vmid": 100, "action": "stop", "dry_run": false, "confirm": true, "confirm_name": "100" }` stops the VM at once, with the number repeated by the user.
 - **Test the confirmation guard:** `proxmox_guest_action { "vmid": 100, "action": "shutdown", "dry_run": false }` refuses with code 2.
+
+### Tool `proxmox_snapshots`
+
+**Purpose.** Lists the snapshots of a VM or container, newest first.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `vmid`: integer; required: yes; default: none. Number of the VM or container, from 100 to 999999999.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.connection`, `data.vmid` and `data.snapshots`, each with `name`, `description`, `createdAt`, `parent` and `vmstate`.
+
+**Effects and permissions.** Read-only. On an API connection, the token needs `VM.Audit` and `Sys.Audit`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
+
+**Refusals and limits.** An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. An unknown machine returns `6`; a machine on an offline node, `5`. The present state is not in the list.
+
+**Examples.**
+
+- **See the snapshots of a VM:** `proxmox_snapshots { "vmid": 100 }` returns the list of VM 100.
+- **See those of a container:** `proxmox_snapshots { "vmid": 200 }` returns the list of container 200.
+- **Choose the server:** `proxmox_snapshots { "connection": "casa", "vmid": 100 }` reads the machine in `casa`.
+- **Check the name before going back:** `proxmox_snapshots { "connection": "casa", "vmid": 100 }` brings in `name` the text the user repeats in `confirm_name`.
+- **Read through Omarchy:** `proxmox_snapshots { "edition": "omarchy", "vmid": 100 }` runs through the Omarchy edition.
+
+### Tool `proxmox_snapshot_action`
+
+**Purpose.** Creates a snapshot of a VM or container, takes the machine back to it or deletes it. `rollback` discards everything that changed after the snapshot.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `vmid`: integer; required: yes; default: none. Number of the VM or container, from 100 to 999999999.
+- `action`: `create`, `rollback` or `remove`; required: yes; default: none. Create, go back to the snapshot or delete it.
+- `name`: string; required: yes; default: none. Name of the snapshot: starts with a letter and uses letters, numbers, hyphens and underscores, 2 to 40.
+- `description`: string; required: no; default: none. Only for `create`: text kept with the snapshot.
+- `vmstate`: boolean; required: no; default: none. Only for `create`: also keeps the memory of a running VM.
+- `timeout`: integer; required: no; default: none. Seconds to wait for the task, from 1 to 99999; without it, 120 apply.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+- `confirm_name`: string; required: no; default: none. Only for `rollback` and `remove`: the snapshot name again, typed by the user.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan, or `data.plan`, `data.changed`, `data.upid`, `data.exitStatus` and `data.log` in the real run. `create` also brings `data.snapshot`, and `rollback` brings `data.status`.
+
+**Effects and permissions.** With `dry_run: true`, it only reads the current state. In the real run, sends the request to Proxmox and writes the log in `~/.setupvibe/logs/`. The token needs `VM.Snapshot`; for `rollback`, `VM.Snapshot.Rollback` is enough. It also needs `VM.Audit` and `Sys.Audit`.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. `rollback` and `remove` also refuse without `confirm_name` equal to the snapshot name. An invalid or repeated name, `description` or `vmstate` outside `create` and the memory of a container or of a stopped VM return `2`. An unknown snapshot returns `6`, with the existing names. A failed task or a timeout returns `5`, with the UPID. Storage without snapshot support also returns `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the plan:** `proxmox_snapshot_action { "vmid": 100, "action": "create", "name": "antes-upgrade" }` shows node, state and request.
+- **Create a snapshot:** `proxmox_snapshot_action { "vmid": 100, "action": "create", "name": "antes-upgrade", "description": "PHP 8.5", "dry_run": false, "confirm": true }` creates it and returns the snapshot read back.
+- **Keep the memory:** `proxmox_snapshot_action { "connection": "casa", "vmid": 100, "action": "create", "name": "com-memoria", "vmstate": true, "dry_run": false, "confirm": true }` also keeps the memory of the running VM.
+- **Go back to the snapshot:** `proxmox_snapshot_action { "vmid": 100, "action": "rollback", "name": "antes-upgrade", "dry_run": false, "confirm": true, "confirm_name": "antes-upgrade" }` takes the VM back, with the name repeated by the user.
+- **Test the confirmation guard:** `proxmox_snapshot_action { "vmid": 100, "action": "remove", "name": "antes-upgrade", "dry_run": false, "confirm": true }` refuses with code 2, because `confirm_name` is missing.
+
+### Tool `proxmox_guest_clone`
+
+**Purpose.** Copies a VM, container or template to a new machine and follows the Proxmox task.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `vmid`: integer; required: yes; default: none. Number of the source machine, from 100 to 999999999.
+- `name`: string; required: yes; default: none. Name of the new machine: letters, numbers, hyphens and dots.
+- `newid`: integer; required: no; default: none. Number of the new machine; without it, the next free ID applies.
+- `mode`: `full` or `linked`; required: no; default: none. `full` copies the disks; `linked` uses the disks of a template. Without it, `linked` applies to a template and `full` to the rest.
+- `target`: string; required: no; default: none. Node of the new machine; without it, the node of the source applies.
+- `storage`: string; required: no; default: none. Storage of the copied disks; only with `full`.
+- `timeout`: integer; required: no; default: none. Seconds to wait for the task, from 1 to 99999; without it, 600 apply.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan, or `data.plan`, `data.changed`, `data.upid`, `data.exitStatus`, `data.guest` and `data.log` in the real run. `data.guest` describes the new machine.
+
+**Effects and permissions.** With `dry_run: true`, it only reads the current state and does not reserve the ID it shows. In the real run, sends the request to Proxmox and writes the log in `~/.setupvibe/logs/`. The token needs `VM.Clone`, `VM.Allocate` and `Datastore.AllocateSpace`, plus `VM.Audit` and `Sys.Audit`. From Proxmox VE 8 on, it also needs `SDN.Use` on the network of the machine.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. An invalid name, an ID in use, `linked` outside a template and `storage` with `linked` return `2`. An unknown source or node returns `6`; an offline node, `5`. A failed task or a timeout returns `5`, with the UPID. After a timeout, the clone goes on in Proxmox. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the plan:** `proxmox_guest_clone { "vmid": 100, "name": "web-02" }` shows the next free ID, the node and the clone type.
+- **Make a full clone:** `proxmox_guest_clone { "vmid": 100, "name": "web-02", "newid": 120, "dry_run": false, "confirm": true }` creates VM 120 and returns it in `data.guest`.
+- **Clone a template:** `proxmox_guest_clone { "vmid": 9000, "name": "web-03", "mode": "linked", "dry_run": false, "confirm": true }` creates a VM linked to the disks of the template.
+- **Choose node and storage:** `proxmox_guest_clone { "connection": "casa", "vmid": 100, "name": "web-04", "mode": "full", "target": "pve2", "storage": "local-lvm", "timeout": 3600, "dry_run": false, "confirm": true }` copies to `pve2` and waits up to one hour.
+- **Test the confirmation guard:** `proxmox_guest_clone { "vmid": 100, "name": "web-02", "dry_run": false }` refuses with code 2.
+
+### Tool `proxmox_guest_remove`
+
+**Purpose.** Deletes a stopped VM or container, with its disks and snapshots. It cannot be undone.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `vmid`: integer; required: yes; default: none. Number of the VM or container, from 100 to 999999999.
+- `purge`: boolean; required: no; default: `false`. Also cleans the backup jobs, the replication and the loose disks of the machine.
+- `timeout`: integer; required: no; default: none. Seconds to wait for the task, from 1 to 99999; without it, 120 apply.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+- `confirm_name`: string; required: no; default: none. The `vmid` again, typed by the user; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan, with the disks in `data.plan.disks`, or `data.plan`, `data.changed`, `data.removed`, `data.upid`, `data.exitStatus` and `data.log` in the real run.
+
+**Effects and permissions.** With `dry_run: true`, it only reads the current state. In the real run, sends the request to Proxmox and writes the log in `~/.setupvibe/logs/`. The token needs `VM.Allocate`, plus `VM.Audit` and `Sys.Audit`.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. It also refuses without `confirm_name` equal to the `vmid`. A running, paused or suspended machine returns `2`: shut it down first with `proxmox_guest_action`. An unknown machine returns `6`. A failed task or a timeout returns `5`, with the UPID. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the plan:** `proxmox_guest_remove { "vmid": 100 }` lists the disks that will be deleted.
+- **Delete a VM:** `proxmox_guest_remove { "vmid": 100, "dry_run": false, "confirm": true, "confirm_name": "100" }` deletes the VM, with the number repeated by the user.
+- **Clean the references:** `proxmox_guest_remove { "vmid": 100, "purge": true, "dry_run": false, "confirm": true, "confirm_name": "100" }` also takes the VM out of backup jobs and replication.
+- **Choose the server:** `proxmox_guest_remove { "connection": "casa", "vmid": 200, "dry_run": false, "confirm": true, "confirm_name": "200" }` deletes container 200 in `casa`.
+- **Test the confirmation guard:** `proxmox_guest_remove { "vmid": 100, "dry_run": false, "confirm": true }` refuses with code 2, because `confirm_name` is missing.
 
 ### Resource `setupvibe://inventory`
 

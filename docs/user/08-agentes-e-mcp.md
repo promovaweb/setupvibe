@@ -218,9 +218,11 @@ O servidor deste capítulo roda por stdio, na máquina do agente ou por SSH.
 Nas edições Remote, Linux, Omarchy e Server, o serviço do SetupVibe também
 responde MCP por HTTP, numa URL com hash gerada por
 `setupvibe <edição> service mcp-url --rotate`, com as tools de estatística e de
-Docker além das desta lista. Nessas quatro edições, as nove tools `proxmox_*`
-leem os servidores [Proxmox](../conceitos/proxmox.md) e controlam a energia das
-máquinas, por stdio e por HTTP. O capítulo
+Docker além das desta lista. Nessas quatro edições, as treze tools `proxmox_*`
+leem os servidores [Proxmox](../conceitos/proxmox.md), controlam a energia das
+máquinas, criam snapshots, clonam e removem, por stdio e por HTTP. Voltar a um
+snapshot, apagar um snapshot e remover uma máquina exigem também `confirm_name`,
+com o nome ou o número digitado pela pessoa. O capítulo
 [Serviço, web, API e MCP por HTTP](12-servico-web-api-e-mcp.md) mostra como
 gerar, configurar e revogar essa URL.
 

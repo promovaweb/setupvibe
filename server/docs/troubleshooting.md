@@ -27,6 +27,9 @@ code envolvido.
 | `Wrong PIN.`, HTTP 429 ou HTTP 423 na entrada do serviço | [PIN do serviço esquecido ou entrada travada](#pin-do-serviço-esquecido-ou-entrada-travada) |
 | a primeira tela do serviço pede um código de configuração | [Código de configuração do serviço](#código-de-configuração-do-serviço) |
 | `refused the API token`, `is not trusted` ou `cannot run pvesh as root` no `proxmox` | [Servidor Proxmox recusado](#servidor-proxmox-recusado) |
+| `snapshot feature is not available` no `proxmox` | [Snapshot recusado pelo armazenamento](#snapshot-recusado-pelo-armazenamento) |
+| `The clone did not finish` no `proxmox` | [Clone que passa do tempo](#clone-que-passa-do-tempo) |
+| `shut it down before removing it` no `proxmox` | [Remoção recusada com a máquina ligada](#remoção-recusada-com-a-máquina-ligada) |
 
 ## Sudo sem senha
 
@@ -455,7 +458,7 @@ conta no limite de 5 tentativas por endereço em 15 minutos.
 
 **Causa.** Nessa ordem: o token foi apagado ou o segredo mudou; falta um privilégio ao token; o servidor usa o certificado que o Proxmox cria sozinho; ou, no modo local, o usuário não é root e não tem regra de sudo para o `pvesh`.
 
-**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
+**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone e remoção pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `Datastore.AllocateSpace` e, no clone a partir do Proxmox VE 8, `SDN.Use`. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -466,3 +469,52 @@ conta no limite de 5 tentativas por endereço em 15 minutos.
 No modo local, rode como root ou libere o `pvesh` no sudoers com `<user> ALL=(root) NOPASSWD: /usr/bin/pvesh`.
 
 **Exit code.** 5 (`NETWORK_OR_API`) para token recusado, certificado ou rede; 7 (`PERMISSION`) sem permissão; 4 (`CREDENTIALS`) quando o segredo não está mais no cofre.
+
+## Snapshot recusado pelo armazenamento
+
+**Sintoma.** `proxmox snapshot create` termina com `snapshot feature is not available`.
+
+**Causa.** Um disco da máquina está num armazenamento que não aceita snapshots, como o LVM comum ou um disco `raw` numa pasta.
+
+**Comando.** Veja em que armazenamento está cada disco e o tipo dele:
+
+```bash
+{{bin}} proxmox guest show 100
+{{bin}} proxmox storage
+```
+
+No Proxmox, mova o disco para um armazenamento que aceite snapshots, como LVM-thin, ZFS ou um arquivo `qcow2`, e repita. Se não der para mover, faça um backup pelo Proxmox antes da mudança.
+
+**Exit code.** `5`.
+
+## Clone que passa do tempo
+
+**Sintoma.** `proxmox guest clone` termina com `The clone did not finish in 600 s, but it continues in Proxmox`.
+
+**Causa.** A cópia dos discos demorou mais do que `--timeout`. A tarefa não foi cancelada.
+
+**Comando.** Não repita o clone, para não criar uma segunda cópia. Acompanhe no Proxmox a tarefa com o UPID da mensagem e depois confira a máquina nova:
+
+```bash
+{{bin}} proxmox guests
+```
+
+No próximo clone de um disco grande, aumente a espera, como em `--timeout 3600`.
+
+**Exit code.** `5`.
+
+## Remoção recusada com a máquina ligada
+
+**Sintoma.** `proxmox guest remove` termina com `shut it down before removing it`.
+
+**Causa.** Só uma máquina desligada pode ser removida. Uma VM pausada ou suspensa também é recusada.
+
+**Comando.** Desligue a máquina, veja no plano os discos que serão apagados e remova:
+
+```bash
+{{bin}} proxmox guest shutdown 100 --yes
+{{bin}} proxmox guest remove 100 --dry-run
+{{bin}} proxmox guest remove 100 --confirm 100
+```
+
+**Exit code.** `2`.

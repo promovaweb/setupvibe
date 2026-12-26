@@ -77,6 +77,10 @@ edição da conexão é a Remote. Uma chamada explícita mantém o alvo visível
 | `proxmox_connection_test` | lê versão e nós de um servidor e anota a data | só a versão e a data no cadastro |
 | `proxmox_connection_remove` | esquece um servidor e apaga o segredo do cofre | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_action` | liga, desliga, para, reinicia, suspende ou retoma uma máquina | só com `dry_run: false` e `confirm: true` |
+| `proxmox_snapshots` | snapshots de uma máquina, com data, descrição e memória | não |
+| `proxmox_snapshot_action` | cria um snapshot, volta a ele ou o apaga | só com `dry_run: false` e `confirm: true` |
+| `proxmox_guest_clone` | clona uma VM, um contêiner ou um modelo | só com `dry_run: false` e `confirm: true` |
+| `proxmox_guest_remove` | apaga uma máquina desligada, com os discos | só com `dry_run: false` e `confirm: true` |
 | `migration_status` | se a migração do SetupVibe 1 é possível e o que ela muda | não |
 | `logs` | execuções e eventos de uma delas | não |
 | `report` | relatório em Markdown, sem segredos | não |
@@ -94,7 +98,7 @@ Cada tool tem a sua seção abaixo, com os campos de entrada, a saída, as recus
 
 Com o serviço rodando (`{{bin}} service run` ou a unit de `{{bin}} service install`), o mesmo servidor MCP também responde por HTTP em `POST /mcp/<hash>`, na porta do serviço. `{{bin}} service mcp-url --rotate` gera a URL e a mostra uma vez; `{{bin}} service mcp-url` mostra o estado sem o hash e `--revoke` desliga o acesso. O hash tem 32 bytes aleatórios e é a única credencial: o serviço guarda só o SHA-256 dele.
 
-A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 26 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As nove tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
+A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 26 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As treze tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -1801,6 +1805,127 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Reiniciar um contêiner com mais tempo:** `proxmox_guest_action { "vmid": 200, "action": "reboot", "timeout": 300, "dry_run": false, "confirm": true }` espera até cinco minutos.
 - **Cortar a energia:** `proxmox_guest_action { "vmid": 100, "action": "stop", "dry_run": false, "confirm": true, "confirm_name": "100" }` para a VM na hora, com o número repetido pela pessoa.
 - **Testar a guarda de confirmação:** `proxmox_guest_action { "vmid": 100, "action": "shutdown", "dry_run": false }` recusa com código 2.
+
+### Tool `proxmox_snapshots`
+
+**Finalidade.** Lista os snapshots de uma VM ou de um contêiner, do mais novo para o mais antigo.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection`, `data.vmid` e `data.snapshots`, cada um com `name`, `description`, `createdAt`, `parent` e `vmstate`.
+
+**Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `VM.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Máquina inexistente devolve `6`; máquina em nó offline, `5`. O estado atual não entra na lista.
+
+**Exemplos.**
+
+- **Ver os snapshots de uma VM:** `proxmox_snapshots { "vmid": 100 }` devolve a lista da VM 100.
+- **Ver os de um contêiner:** `proxmox_snapshots { "vmid": 200 }` devolve a lista do contêiner 200.
+- **Escolher o servidor:** `proxmox_snapshots { "connection": "casa", "vmid": 100 }` lê a máquina em `casa`.
+- **Conferir o nome antes de voltar:** `proxmox_snapshots { "connection": "casa", "vmid": 100 }` traz em `name` o texto que a pessoa repete em `confirm_name`.
+- **Ler pela edição Omarchy:** `proxmox_snapshots { "edition": "omarchy", "vmid": 100 }` roda pela edição Omarchy.
+
+### Tool `proxmox_snapshot_action`
+
+**Finalidade.** Cria um snapshot de uma VM ou de um contêiner, volta a máquina a ele ou o apaga. `rollback` descarta tudo o que mudou depois do snapshot.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+- `action`: `create`, `rollback` ou `remove`; obrigatório: sim; padrão: nenhum. Criar, voltar ao snapshot ou apagar.
+- `name`: string; obrigatório: sim; padrão: nenhum. Nome do snapshot: começa com letra e usa letras, números, hífens e sublinhados, de 2 a 40.
+- `description`: string; obrigatório: não; padrão: nenhum. Só para `create`: texto guardado com o snapshot.
+- `vmstate`: boolean; obrigatório: não; padrão: nenhum. Só para `create`: guarda também a memória de uma VM ligada.
+- `timeout`: integer; obrigatório: não; padrão: nenhum. Segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 120.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+- `confirm_name`: string; obrigatório: não; padrão: nenhum. Só para `rollback` e `remove`: o nome do snapshot outra vez, digitado pela pessoa.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano, ou `data.plan`, `data.changed`, `data.upid`, `data.exitStatus` e `data.log` na execução. `create` traz também `data.snapshot`, e `rollback` traz `data.status`.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, envia o pedido ao Proxmox e grava o registro em `~/.setupvibe/logs/`. O token precisa de `VM.Snapshot`; para `rollback`, basta `VM.Snapshot.Rollback`. Precisa também de `VM.Audit` e `Sys.Audit`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `rollback` e `remove` também recusam sem `confirm_name` igual ao nome do snapshot. Nome inválido ou repetido, `description` ou `vmstate` fora de `create` e memória de contêiner ou de VM desligada devolvem `2`. Snapshot inexistente devolve `6`, com os nomes que existem. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Armazenamento sem suporte a snapshots também devolve `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_snapshot_action { "vmid": 100, "action": "create", "name": "antes-upgrade" }` mostra nó, estado e pedido.
+- **Criar um snapshot:** `proxmox_snapshot_action { "vmid": 100, "action": "create", "name": "antes-upgrade", "description": "PHP 8.5", "dry_run": false, "confirm": true }` cria e devolve o snapshot lido de volta.
+- **Guardar a memória:** `proxmox_snapshot_action { "connection": "casa", "vmid": 100, "action": "create", "name": "com-memoria", "vmstate": true, "dry_run": false, "confirm": true }` guarda também a memória da VM ligada.
+- **Voltar ao snapshot:** `proxmox_snapshot_action { "vmid": 100, "action": "rollback", "name": "antes-upgrade", "dry_run": false, "confirm": true, "confirm_name": "antes-upgrade" }` volta a VM, com o nome repetido pela pessoa.
+- **Testar a guarda de confirmação:** `proxmox_snapshot_action { "vmid": 100, "action": "remove", "name": "antes-upgrade", "dry_run": false, "confirm": true }` recusa com código 2, porque falta `confirm_name`.
+
+### Tool `proxmox_guest_clone`
+
+**Finalidade.** Copia uma VM, um contêiner ou um modelo para uma máquina nova e acompanha a tarefa do Proxmox.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da máquina de origem, de 100 a 999999999.
+- `name`: string; obrigatório: sim; padrão: nenhum. Nome da máquina nova: letras, números, hífens e pontos.
+- `newid`: integer; obrigatório: não; padrão: nenhum. Número da máquina nova; sem ele, vale o próximo ID livre.
+- `mode`: `full` ou `linked`; obrigatório: não; padrão: nenhum. `full` copia os discos; `linked` usa os discos de um modelo. Sem ele, vale `linked` para um modelo e `full` para o resto.
+- `target`: string; obrigatório: não; padrão: nenhum. Nó da máquina nova; sem ele, vale o da origem.
+- `storage`: string; obrigatório: não; padrão: nenhum. Armazenamento dos discos copiados; só com `full`.
+- `timeout`: integer; obrigatório: não; padrão: nenhum. Segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 600.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano, ou `data.plan`, `data.changed`, `data.upid`, `data.exitStatus`, `data.guest` e `data.log` na execução. `data.guest` descreve a máquina nova.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual e não reserva o ID mostrado. Na execução, envia o pedido ao Proxmox e grava o registro em `~/.setupvibe/logs/`. O token precisa de `VM.Clone`, `VM.Allocate` e `Datastore.AllocateSpace`, além de `VM.Audit` e `Sys.Audit`. A partir do Proxmox VE 8, precisa também de `SDN.Use` na rede da máquina.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Nome inválido, ID em uso, `linked` fora de um modelo e `storage` com `linked` devolvem `2`. Origem ou nó inexistente devolve `6`; nó offline, `5`. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Com o tempo esgotado, o clone continua no Proxmox. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_guest_clone { "vmid": 100, "name": "web-02" }` mostra o próximo ID livre, o nó e o tipo de clone.
+- **Clonar por completo:** `proxmox_guest_clone { "vmid": 100, "name": "web-02", "newid": 120, "dry_run": false, "confirm": true }` cria a VM 120 e a devolve em `data.guest`.
+- **Clonar um modelo:** `proxmox_guest_clone { "vmid": 9000, "name": "web-03", "mode": "linked", "dry_run": false, "confirm": true }` cria uma VM ligada aos discos do modelo.
+- **Escolher nó e armazenamento:** `proxmox_guest_clone { "connection": "casa", "vmid": 100, "name": "web-04", "mode": "full", "target": "pve2", "storage": "local-lvm", "timeout": 3600, "dry_run": false, "confirm": true }` copia para `pve2` e espera até uma hora.
+- **Testar a guarda de confirmação:** `proxmox_guest_clone { "vmid": 100, "name": "web-02", "dry_run": false }` recusa com código 2.
+
+### Tool `proxmox_guest_remove`
+
+**Finalidade.** Apaga uma VM ou um contêiner desligado, com os discos e os snapshots. Não há como desfazer.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+- `purge`: boolean; obrigatório: não; padrão: `false`. Limpa também os backups agendados, as réplicas e os discos soltos da máquina.
+- `timeout`: integer; obrigatório: não; padrão: nenhum. Segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 120.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+- `confirm_name`: string; obrigatório: não; padrão: nenhum. O `vmid` outra vez, digitado pela pessoa; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano, com os discos em `data.plan.disks`, ou `data.plan`, `data.changed`, `data.removed`, `data.upid`, `data.exitStatus` e `data.log` na execução.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, envia o pedido ao Proxmox e grava o registro em `~/.setupvibe/logs/`. O token precisa de `VM.Allocate`, além de `VM.Audit` e `Sys.Audit`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Também recusa sem `confirm_name` igual ao `vmid`. Máquina ligada, pausada ou suspensa devolve `2`: desligue antes com `proxmox_guest_action`. Máquina inexistente devolve `6`. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_guest_remove { "vmid": 100 }` lista os discos que serão apagados.
+- **Apagar uma VM:** `proxmox_guest_remove { "vmid": 100, "dry_run": false, "confirm": true, "confirm_name": "100" }` apaga a VM, com o número repetido pela pessoa.
+- **Limpar as referências:** `proxmox_guest_remove { "vmid": 100, "purge": true, "dry_run": false, "confirm": true, "confirm_name": "100" }` tira a VM também dos backups agendados e das réplicas.
+- **Escolher o servidor:** `proxmox_guest_remove { "connection": "casa", "vmid": 200, "dry_run": false, "confirm": true, "confirm_name": "200" }` apaga o contêiner 200 em `casa`.
+- **Testar a guarda de confirmação:** `proxmox_guest_remove { "vmid": 100, "dry_run": false, "confirm": true }` recusa com código 2, porque falta `confirm_name`.
 
 ### Resource `setupvibe://inventory`
 

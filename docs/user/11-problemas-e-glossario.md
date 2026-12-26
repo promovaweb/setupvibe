@@ -42,6 +42,9 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `refused the API token` no `proxmox` | token apagado, trocado ou segredo errado | `setupvibe linux proxmox connection remove <nome> --confirm <nome>` e adicionar de novo |
 | `The certificate of ... is not trusted` no `proxmox` | o Proxmox usa um certificado próprio | instalar um certificado válido ou adicionar com `--insecure` numa rede de confiança |
 | `This user cannot run pvesh as root` | modo local sem root e sem regra de sudo | rodar como root ou criar a regra de sudo do `pvesh` |
+| `snapshot feature is not available` no `proxmox` | o armazenamento de um disco não aceita snapshots | no Proxmox, mover o disco para LVM-thin, ZFS ou `qcow2` |
+| `The clone did not finish in 600 s` no `proxmox` | a cópia dos discos passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir o clone |
+| `shut it down before removing it` no `proxmox` | a máquina não está desligada | `setupvibe linux proxmox guest shutdown <vmid>` e remover de novo |
 | código 30 numa ação de WSL ou QEMU | outra operação de virtualização segura a trava | espere a outra terminar |
 
 ## Sudo sem senha
@@ -137,6 +140,9 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | nó | uma máquina física ou virtual que roda o Proxmox VE, sozinha ou num cluster |
 | LXC | contêiner de sistema do Proxmox, que divide o kernel com o nó |
 | UPID | identificador que o Proxmox dá a cada tarefa, como ligar ou desligar uma máquina |
+| snapshot | estado de uma VM ou de um contêiner guardado num momento, para voltar a ele; não substitui um backup |
+| modelo | VM ou contêiner do Proxmox que não liga e serve de origem para clones |
+| clone ligado | máquina que usa os discos de um modelo e guarda só as diferenças; depende dele |
 | pack | conjunto de componentes visuais do Omarchy, instalado e removido com `setupvibe omarchy pack` |
 | variante | classificação da máquina: local, remota sem interface ou remota exposta |
 | headless | máquina sem sessão gráfica; itens `gui` ficam de fora |

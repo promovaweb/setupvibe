@@ -227,6 +227,13 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox guest reboot`](#proxmox-guest-reboot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest suspend`](#proxmox-guest-suspend) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest resume`](#proxmox-guest-resume) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest clone`](#proxmox-guest-clone) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest remove`](#proxmox-guest-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snapshot`](#proxmox-snapshot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snapshot list`](#proxmox-snapshot-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snapshot create`](#proxmox-snapshot-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snapshot rollback`](#proxmox-snapshot-rollback) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snapshot remove`](#proxmox-snapshot-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox storage`](#proxmox-storage) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
@@ -3942,7 +3949,7 @@ setupvibe server proxmox guests --type lxc --status stopped
 
 ### `proxmox guest`
 
-Read a machine or change its power state.
+Read, clone or remove a machine or change its power state.
 
 ```bash
 setupvibe server proxmox guest <subcommand> [options]
@@ -4128,6 +4135,180 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server proxmox guest resume 100 --dry-run
+```
+
+### `proxmox guest clone`
+
+Copy a VM, container or template to a new machine.
+
+```bash
+setupvibe server proxmox guest clone <vmid> --name <name> [--connection <name>] [--newid <vmid>] [--full | --linked] [--target <node>] [--storage <storage>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--name` `<name>` | – | text | – | yes | R, O, L, S | Name of the new machine: letters, numbers, hyphens and dots, starting and ending with a letter or number. |
+| `--newid` `<vmid>` | – | integer from 100 to 999999999 | next free ID | no | R, O, L, S | Number of the new machine. An ID in use is refused. |
+| `--full` | – | boolean | on outside a template | no | R, O, L, S | Copies the whole disks. Does not combine with `--linked`. |
+| `--linked` | – | boolean | on for a template | no | R, O, L, S | Uses the disks of the template. Only when the source is a template, and not with `--storage`. |
+| `--target` `<node>` | – | text | node of the source | no | R, O, L, S | Node of the new machine. It must exist and not be offline. |
+| `--storage` `<storage>` | – | text | same as the source | no | R, O, L, S | Storage of the copied disks. Only in a full clone. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `600` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest clone 100 --name web-02 --dry-run
+```
+
+### `proxmox guest remove`
+
+Delete a stopped VM or container, with its disks.
+
+```bash
+setupvibe server proxmox guest remove <vmid> --confirm <vmid> [--connection <name>] [--purge] [--timeout <seconds>] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--purge` | – | boolean | off | no | R, O, L, S | Also takes the machine out of backup jobs and replication and deletes its disks that no configuration cites. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--confirm` `<vmid>` | – | text | – | yes, except with `--dry-run` | R, O, L, S | The machine number again. `--yes` does not replace it. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest remove 100 --dry-run
+```
+
+### `proxmox snapshot`
+
+Keep the state of a machine and go back to it.
+
+```bash
+setupvibe server proxmox snapshot <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox snapshot list 100
+```
+
+### `proxmox snapshot list`
+
+See the snapshots of a VM or container.
+
+```bash
+setupvibe server proxmox snapshot list <vmid> [--connection <name>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox snapshot list 100
+```
+
+### `proxmox snapshot create`
+
+Take a snapshot before a change.
+
+```bash
+setupvibe server proxmox snapshot create <vmid> <name> [--connection <name>] [--description <text>] [--vmstate] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--description` `<text>` | – | text | – | no | R, O, L, S | Text kept with the snapshot. If it starts with a hyphen, use the form `--description=<text>`. |
+| `--vmstate` | – | boolean | off | no | R, O, L, S | Also keeps the memory. Only on a running VM. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox snapshot create 100 antes-upgrade --dry-run
+```
+
+### `proxmox snapshot rollback`
+
+Take a machine back to the state of a snapshot.
+
+```bash
+setupvibe server proxmox snapshot rollback <vmid> <name> --confirm <name> [--connection <name>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--confirm` `<name>` | – | text | – | yes, except with `--dry-run` | R, O, L, S | The snapshot name again. `--yes` does not replace it. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox snapshot rollback 100 antes-upgrade --dry-run
+```
+
+### `proxmox snapshot remove`
+
+Delete a snapshot you no longer need.
+
+```bash
+setupvibe server proxmox snapshot remove <vmid> <name> --confirm <name> [--connection <name>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--confirm` `<name>` | – | text | – | yes, except with `--dry-run` | R, O, L, S | The snapshot name again. `--yes` does not replace it. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox snapshot remove 100 antes-upgrade --dry-run
 ```
 
 ### `proxmox storage`

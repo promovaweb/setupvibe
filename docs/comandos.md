@@ -227,6 +227,13 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox guest reboot`](#proxmox-guest-reboot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest suspend`](#proxmox-guest-suspend) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest resume`](#proxmox-guest-resume) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest clone`](#proxmox-guest-clone) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest remove`](#proxmox-guest-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snapshot`](#proxmox-snapshot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snapshot list`](#proxmox-snapshot-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snapshot create`](#proxmox-snapshot-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snapshot rollback`](#proxmox-snapshot-rollback) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snapshot remove`](#proxmox-snapshot-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox storage`](#proxmox-storage) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
@@ -3942,7 +3949,7 @@ setupvibe server proxmox guests --type lxc --status stopped
 
 ### `proxmox guest`
 
-Consulte uma máquina ou mude o estado de energia dela.
+Consulte, clone ou remova uma máquina ou mude o estado de energia dela.
 
 ```bash
 setupvibe server proxmox guest <subcomando> [options]
@@ -4128,6 +4135,180 @@ Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server proxmox guest resume 100 --dry-run
+```
+
+### `proxmox guest clone`
+
+Copie uma VM, um contêiner ou um modelo para uma máquina nova.
+
+```bash
+setupvibe server proxmox guest clone <vmid> --name <name> [--connection <name>] [--newid <vmid>] [--full | --linked] [--target <node>] [--storage <storage>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--name` `<name>` | – | texto | – | sim | R, O, L, S | Nome da máquina nova: letras, números, hífens e pontos, começando e terminando por letra ou número. |
+| `--newid` `<vmid>` | – | inteiro de 100 a 999999999 | próximo ID livre | não | R, O, L, S | Número da máquina nova. Um ID em uso é recusado. |
+| `--full` | – | booleano | ligada fora de um modelo | não | R, O, L, S | Copia os discos inteiros. Não combina com `--linked`. |
+| `--linked` | – | booleano | ligada num modelo | não | R, O, L, S | Usa os discos do modelo. Só vale quando a origem é um modelo e não combina com `--storage`. |
+| `--target` `<node>` | – | texto | nó da origem | não | R, O, L, S | Nó da máquina nova. Precisa existir e não estar offline. |
+| `--storage` `<storage>` | – | texto | o mesmo da origem | não | R, O, L, S | Armazenamento dos discos copiados. Só no clone completo. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest clone 100 --name web-02 --dry-run
+```
+
+### `proxmox guest remove`
+
+Apague uma VM ou um contêiner desligado, com os discos.
+
+```bash
+setupvibe server proxmox guest remove <vmid> --confirm <vmid> [--connection <name>] [--purge] [--timeout <seconds>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--purge` | – | booleano | desligado | não | R, O, L, S | Tira a máquina também dos backups agendados e das réplicas e apaga os discos dela que nenhuma configuração cita. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--confirm` `<vmid>` | – | texto | – | sim, salvo com `--dry-run` | R, O, L, S | O número da máquina outra vez. `--yes` não substitui. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest remove 100 --dry-run
+```
+
+### `proxmox snapshot`
+
+Guarde o estado de uma máquina e volte a ele.
+
+```bash
+setupvibe server proxmox snapshot <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox snapshot list 100
+```
+
+### `proxmox snapshot list`
+
+Veja os snapshots de uma VM ou de um contêiner.
+
+```bash
+setupvibe server proxmox snapshot list <vmid> [--connection <name>] [--json]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox snapshot list 100
+```
+
+### `proxmox snapshot create`
+
+Crie um snapshot antes de uma mudança.
+
+```bash
+setupvibe server proxmox snapshot create <vmid> <name> [--connection <name>] [--description <text>] [--vmstate] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--description` `<text>` | – | texto | – | não | R, O, L, S | Texto guardado com o snapshot. Se começar com hífen, use a forma `--description=<text>`. |
+| `--vmstate` | – | booleano | desligado | não | R, O, L, S | Guarda também a memória. Só numa VM ligada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox snapshot create 100 antes-upgrade --dry-run
+```
+
+### `proxmox snapshot rollback`
+
+Volte uma máquina ao estado de um snapshot.
+
+```bash
+setupvibe server proxmox snapshot rollback <vmid> <name> --confirm <name> [--connection <name>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--confirm` `<name>` | – | texto | – | sim, salvo com `--dry-run` | R, O, L, S | O nome do snapshot outra vez. `--yes` não substitui. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox snapshot rollback 100 antes-upgrade --dry-run
+```
+
+### `proxmox snapshot remove`
+
+Apague um snapshot que não serve mais.
+
+```bash
+setupvibe server proxmox snapshot remove <vmid> <name> --confirm <name> [--connection <name>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--confirm` `<name>` | – | texto | – | sim, salvo com `--dry-run` | R, O, L, S | O nome do snapshot outra vez. `--yes` não substitui. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox snapshot remove 100 antes-upgrade --dry-run
 ```
 
 ### `proxmox storage`

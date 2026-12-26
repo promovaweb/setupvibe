@@ -7481,7 +7481,7 @@ It never forces: the action matches the Engine one without `force`. SetupVibe do
 
 ### `{{bin}} proxmox`
 
-Groups the reading and the power actions of Proxmox VE servers: connections, nodes, VMs, LXC containers and storage. Each server is a connection, through the API with a token or through `pvesh` when SetupVibe runs on the node itself.
+Groups the reading and the actions on Proxmox VE servers: connections, nodes, VMs, LXC containers, storage, power, snapshots, clone and removal. Each server is a connection, through the API with a token or through `pvesh` when SetupVibe runs on the node itself.
 
 #### Syntax
 
@@ -7519,7 +7519,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-It does not create or clone machines yet, does not edit configuration and does not handle snapshots, backups or networks.
+It does not create machines from scratch, only by cloning. It also does not edit configuration, migrate machines, open a console or handle backups or networks.
 
 #### Examples
 
@@ -7790,7 +7790,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-The test confirms reading. It does not check whether the token also has `VM.PowerMgmt` for the power actions.
+The test confirms reading. It does not check whether the token also has the privileges of the power actions, snapshots, clone and removal.
 
 #### Examples
 
@@ -8026,7 +8026,7 @@ Proxmox does not measure the use inside the disk of a VM, so the table shows onl
 
 ### `{{bin}} proxmox guest`
 
-Groups the reading of a VM or container and the power actions: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend` and `resume`.
+Groups the reading of a VM or container, the power actions, the clone and the removal: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `clone` and `remove`.
 
 #### Syntax
 
@@ -8620,6 +8620,541 @@ A VM that is already running gets no request: the command exits with 0 and `chan
 
 ```bash
 {{bin}} proxmox guest resume 100 --yes --json   # result in JSON, with the UPID
+```
+
+### `{{bin}} proxmox guest clone`
+
+Copies a VM, container or template to a new machine. A full clone copies the whole disks and does not depend on the original. A linked clone uses the disks of the template, is ready quickly and depends on it.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest clone <vmid> --name <name> [--connection <name>] [--newid <vmid>] [--full | --linked] [--target <node>] [--storage <storage>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the source machine, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--name` `<name>` | – | text | – | yes | R, O, L, S | Name of the new machine: letters, numbers, hyphens and dots, starting and ending with a letter or number. |
+| `--newid` `<vmid>` | – | integer from 100 to 999999999 | next free ID | no | R, O, L, S | Number of the new machine. An ID in use is refused. |
+| `--full` | – | flag | on outside a template | no | R, O, L, S | Copies the whole disks. Does not combine with `--linked`. |
+| `--linked` | – | flag | on for a template | no | R, O, L, S | Uses the disks of the template. Only when the source is a template, and not with `--storage`. |
+| `--target` `<node>` | – | text | node of the source | no | R, O, L, S | Node of the new machine. It must exist and not be offline. |
+| `--storage` `<storage>` | – | text | same as the source | no | R, O, L, S | Storage of the copied disks. Only in a full clone. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `600` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the source, the new machine with its node and state, the UPID and the end of the task. `data` carries `plan`, `changed`, `upid`, `exitStatus`, `guest` (`vmid`, `name`, `type`, `node` and `status` of the new machine) and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `template`, `status`, `node`, `newid`, `newName`, `mode`, `target`, `storage`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Creates a machine in Proxmox and writes the run log in `~/.setupvibe/logs/`. The source does not change. With `--dry-run`, nothing is sent or written, and the ID in the plan is not reserved.
+
+#### Permissions
+
+The token needs `VM.Clone` on the source, `VM.Allocate` on the new ID and `Datastore.AllocateSpace` on the storage, plus `VM.Audit` and `Sys.Audit` to read the state and follow the task. From Proxmox VE 8 on, it also needs `SDN.Use` on the network of the machine. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--name`, an invalid name or `--newid`, an ID in use, `--full` with `--linked`, `--linked` on a source that is not a template or `--linked` with `--storage`: `USAGE` (2). Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown source machine or `--target` node: `NOT_FOUND` (6). Offline node: `NETWORK_OR_API` (5).
+
+Task that ends with an error in Proxmox: `NETWORK_OR_API` (5), with the message and the UPID. `--timeout` exceeded: `NETWORK_OR_API` (5), with the UPID, and the clone goes on in Proxmox. Follow the task there before repeating, so you do not create two copies.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The command does not change CPU, memory, network or IP address: adjust the copy in Proxmox before running both machines. Whoever confirms in the terminal gets the ID shown in the plan. With `--yes`, the next free ID is read again at the time of the request.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest clone 100 --name web-02 --dry-run   # plan with the next free ID
+```
+
+```bash
+{{bin}} proxmox guest clone 100 --name web-02 --yes   # full copy on the same node
+```
+
+```bash
+{{bin}} proxmox guest clone 100 --name web-02 --newid 120 --full --target pve2 --storage local-lvm --yes   # chosen ID, node and storage
+```
+
+```bash
+{{bin}} proxmox guest clone 9000 --name web-03 --linked --yes   # linked clone of a template
+```
+
+```bash
+{{bin}} proxmox guest clone 200 --name db-02 --timeout 3600 --yes --json   # waits up to one hour and returns JSON
+```
+
+### `{{bin}} proxmox guest remove`
+
+Deletes a stopped VM or container with its disks. It cannot be undone. The plan lists the disks that will be deleted.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest remove <vmid> --confirm <vmid> [--connection <name>] [--purge] [--timeout <seconds>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the VM or container, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--purge` | – | flag | `false` | no | R, O, L, S | Also takes the machine out of backup jobs and replication and deletes its disks that no configuration cites. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--confirm` `<vmid>` | – | text | – | yes, except with `--dry-run` | R, O, L, S | The machine number again. `--yes` does not replace it. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the removed machine, the node, the UPID and the end of the task. `data` carries `plan`, `changed`, `removed: true`, `upid`, `exitStatus` and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `template`, `status`, `node`, `purge`, `disks`, `warning`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Deletes the machine, its disks and its snapshots in Proxmox and writes the run log in `~/.setupvibe/logs/`. ISO images, devices and folders of the node stay. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Allocate` on the machine, plus `VM.Audit` and `Sys.Audit` to read the state and follow the task. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--confirm` carrying the same machine number: `USAGE` (2), with `--yes` and in an interactive terminal as well. Running, paused or suspended machine: `USAGE` (2), asking to shut it down first. Ctrl+C: `INTERRUPTED` (130). Unknown machine: `NOT_FOUND` (6). Machine on an offline node: `NETWORK_OR_API` (5), with the name of the node.
+
+Task that ends with an error in Proxmox: `NETWORK_OR_API` (5), with the message and the UPID. `--timeout` exceeded: `NETWORK_OR_API` (5), and the task goes on in Proxmox.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The command does not shut the machine down: use `guest shutdown` first. Proxmox refuses to delete a template that still has linked clones.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest remove 100 --dry-run   # plan with the list of disks
+```
+
+```bash
+{{bin}} proxmox guest remove 100 --confirm 100   # deletes with the number repeated
+```
+
+```bash
+{{bin}} proxmox guest remove 100 --purge --confirm 100   # also cleans backup jobs and replication
+```
+
+```bash
+{{bin}} proxmox guest remove 200 --connection casa --confirm 200   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox guest remove 200 --confirm 200 --json   # result in JSON, with the UPID
+```
+
+### `{{bin}} proxmox snapshot`
+
+Groups the snapshots of a VM or container: `list`, `create`, `rollback` and `remove`. A snapshot keeps the state of the machine at one moment, so you can go back to it.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox snapshot <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None. Each subcommand describes what it writes.
+
+#### Permissions
+
+None to see the help. The permissions of the token and of `pvesh` are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+A snapshot stays on the same storage as the machine and does not replace a backup. The storage must support snapshots.
+
+#### Examples
+
+```bash
+{{bin}} proxmox snapshot list 100   # snapshots of a VM
+```
+
+```bash
+{{bin}} proxmox snapshot create 100 antes-upgrade --dry-run   # plan to create
+```
+
+```bash
+{{bin}} proxmox snapshot create 100 antes-upgrade --yes   # creates without asking
+```
+
+```bash
+{{bin}} proxmox snapshot rollback 100 antes-upgrade --dry-run   # plan to go back
+```
+
+```bash
+{{bin}} proxmox snapshot remove 100 antes-upgrade --dry-run   # plan to delete
+```
+
+### `{{bin}} proxmox snapshot list`
+
+Lists the snapshots of a VM or container, newest first.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox snapshot list <vmid> [--connection <name>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the VM or container, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+Table with `NAME`, `CREATED`, `PARENT`, `MEMORY` and `DESCRIPTION`, or the notice that there is no snapshot yet. `data` carries `connection`, `vmid` and `snapshots`, each with `name`, `description`, `createdAt` in UTC, `parent` (the previous snapshot) and `vmstate` (`true` when it keeps the memory).
+
+#### Persistent effects
+
+None. The command only reads the server.
+
+#### Permissions
+
+On an API connection, the token needs `VM.Audit` and `Sys.Audit` to read. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Unknown machine: `NOT_FOUND` (6). Machine on an offline node: `NETWORK_OR_API` (5), with the name of the node.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The present state, which Proxmox shows as `current`, is not in the list. The size of each snapshot does not show.
+
+#### Examples
+
+```bash
+{{bin}} proxmox snapshot list 100   # snapshots of the VM
+```
+
+```bash
+{{bin}} proxmox snapshot list 200   # snapshots of the container
+```
+
+```bash
+{{bin}} proxmox snapshot list 100 --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox snapshot list 100 --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox snapshot list 100 --json | jq -r '.data.snapshots[].name'   # only the names
+```
+
+### `{{bin}} proxmox snapshot create`
+
+Keeps the present state of a VM or container under a name. It checks the rules, shows the plan, follows the Proxmox task and reads the new snapshot.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox snapshot create <vmid> <name> [--connection <name>] [--description <text>] [--vmstate] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the VM or container, 100 or higher. |
+| `name` | – | text | – | yes | R, O, L, S | Name of the snapshot: starts with a letter and uses unaccented letters, numbers, hyphens and underscores, 2 to 40. `current` and `pending` are reserved. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--description` `<text>` | – | text | – | no | R, O, L, S | Text kept with the snapshot. If it starts with a hyphen, use the form `--description=<text>`. |
+| `--vmstate` | – | flag | `false` | no | R, O, L, S | Also keeps the memory. Only on a running VM. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the new snapshot, the machine, the UPID and the end of the task. `data` carries `plan`, `changed`, `upid`, `exitStatus`, `snapshot` (`null` when it could not be read back) and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `action`, `node`, `type`, `guestName`, `status`, `name`, `description`, `vmstate`, `warning`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Creates the snapshot on the storage of the machine and writes the run log in `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Snapshot` on the machine, plus `VM.Audit` and `Sys.Audit` to read the state and follow the task. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Invalid or reserved name, or one the machine already uses: `USAGE` (2). `--vmstate` on a container or on a VM that is not running: `USAGE` (2). Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown machine: `NOT_FOUND` (6). Machine on an offline node: `NETWORK_OR_API` (5), with the name of the node.
+
+Task that ends with an error in Proxmox: `NETWORK_OR_API` (5), with the message and the UPID. `--timeout` exceeded: `NETWORK_OR_API` (5), and the task goes on in Proxmox.
+
+Storage that does not support snapshots: `NETWORK_OR_API` (5), with the reason from Proxmox, such as `snapshot feature is not available`.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Keeping the memory takes longer and uses more space. Without `--vmstate`, the VM is left stopped after going back to the snapshot.
+
+#### Examples
+
+```bash
+{{bin}} proxmox snapshot create 100 antes-upgrade --dry-run   # plan without creating
+```
+
+```bash
+{{bin}} proxmox snapshot create 100 antes-upgrade --description 'PHP 8.5' --yes   # creates with a description
+```
+
+```bash
+{{bin}} proxmox snapshot create 100 antes-upgrade --vmstate --yes   # also keeps the memory of the VM
+```
+
+```bash
+{{bin}} proxmox snapshot create 200 limpo --yes   # snapshot of a container
+```
+
+```bash
+{{bin}} proxmox snapshot create 100 limpo --connection casa --yes --json   # result in JSON, with the new snapshot
+```
+
+### `{{bin}} proxmox snapshot rollback`
+
+Takes a VM or container back to the state of a snapshot. Everything that changed after it is lost.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox snapshot rollback <vmid> <name> --confirm <name> [--connection <name>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the VM or container, 100 or higher. |
+| `name` | – | text | – | yes | R, O, L, S | Name of the snapshot, as in `snapshot list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--confirm` `<name>` | – | text | – | yes, except with `--dry-run` | R, O, L, S | The snapshot name again. `--yes` does not replace it. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the snapshot, the machine with its new state, the UPID and the end of the task. `data` carries `plan`, `changed`, `upid`, `exitStatus`, `status` and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `action`, `node`, `type`, `guestName`, `status`, `name`, `description`, `vmstate`, `warning`, `method`, `path` and `params`), with the loss in `warning`, and `steps`.
+
+#### Persistent effects
+
+Replaces the disks and the configuration of the machine with those of the snapshot and writes the run log in `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Snapshot.Rollback` or `VM.Snapshot` on the machine, plus `VM.Audit` and `Sys.Audit` to read the state and follow the task. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--confirm` carrying the same snapshot name: `USAGE` (2), with `--yes` and in an interactive terminal as well. Ctrl+C: `INTERRUPTED` (130). Unknown snapshot: `NOT_FOUND` (6), with the existing names. Unknown machine: `NOT_FOUND` (6). Machine on an offline node: `NETWORK_OR_API` (5), with the name of the node.
+
+Task that ends with an error in Proxmox: `NETWORK_OR_API` (5), with the message and the UPID. `--timeout` exceeded: `NETWORK_OR_API` (5), and the task goes on in Proxmox.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+A snapshot without the memory leaves the machine stopped: start it with `guest start`. Some storage types only go back to the latest snapshot; in that case, the task fails with the reason from Proxmox.
+
+#### Examples
+
+```bash
+{{bin}} proxmox snapshot rollback 100 antes-upgrade --dry-run   # plan with what is lost
+```
+
+```bash
+{{bin}} proxmox snapshot rollback 100 antes-upgrade --confirm antes-upgrade   # goes back with the name repeated
+```
+
+```bash
+{{bin}} proxmox snapshot rollback 200 limpo --connection casa --confirm limpo   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox snapshot rollback 100 limpo --timeout 300 --confirm limpo   # waits up to five minutes
+```
+
+```bash
+{{bin}} proxmox snapshot rollback 100 limpo --confirm limpo --json   # result in JSON, with the new state
+```
+
+### `{{bin}} proxmox snapshot remove`
+
+Deletes a snapshot. The machine stays as it is now, and the snapshot cannot be recovered.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox snapshot remove <vmid> <name> --confirm <name> [--connection <name>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the VM or container, 100 or higher. |
+| `name` | – | text | – | yes | R, O, L, S | Name of the snapshot, as in `snapshot list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--confirm` `<name>` | – | text | – | yes, except with `--dry-run` | R, O, L, S | The snapshot name again. `--yes` does not replace it. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the deleted snapshot, the machine, the UPID and the end of the task. `data` carries `plan`, `changed`, `upid`, `exitStatus` and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `action`, `node`, `type`, `guestName`, `status`, `name`, `description`, `vmstate`, `warning`, `method`, `path` and `params`), with the loss in `warning`, and `steps`.
+
+#### Persistent effects
+
+Deletes the snapshot in Proxmox, frees its space and writes the run log in `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Snapshot` on the machine, plus `VM.Audit` and `Sys.Audit` to read the state and follow the task. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--confirm` carrying the same snapshot name: `USAGE` (2), with `--yes` and in an interactive terminal as well. Ctrl+C: `INTERRUPTED` (130). Unknown snapshot: `NOT_FOUND` (6), with the existing names. Unknown machine: `NOT_FOUND` (6). Machine on an offline node: `NETWORK_OR_API` (5), with the name of the node.
+
+Task that ends with an error in Proxmox: `NETWORK_OR_API` (5), with the message and the UPID. `--timeout` exceeded: `NETWORK_OR_API` (5), and the task goes on in Proxmox.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Each call deletes one snapshot. On a large disk, the task may take more than 120 seconds: raise `--timeout`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox snapshot remove 100 antes-upgrade --dry-run   # plan without deleting
+```
+
+```bash
+{{bin}} proxmox snapshot remove 100 antes-upgrade --confirm antes-upgrade   # deletes with the name repeated
+```
+
+```bash
+{{bin}} proxmox snapshot remove 200 limpo --connection casa --confirm limpo   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox snapshot remove 100 limpo --timeout 600 --confirm limpo   # waits up to ten minutes
+```
+
+```bash
+{{bin}} proxmox snapshot remove 100 limpo --confirm limpo --json   # result in JSON, with the UPID
 ```
 
 ### `{{bin}} proxmox storage`

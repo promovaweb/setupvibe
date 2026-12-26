@@ -23,6 +23,7 @@ fica em `~/.setupvibe/logs/`.
 | Alterações do shell não aparecem | [PATH e bloco do shell](#path-e-bloco-do-shell) |
 | Código de configuração ou PIN recusado no serviço | [Acesso ao serviço](#acesso-ao-serviço) |
 | `refused the API token`, `is not trusted` ou `cannot run pvesh as root` no `proxmox` | [Servidor Proxmox recusado](#servidor-proxmox-recusado) |
+| `snapshot feature is not available`, `The clone did not finish` ou `shut it down before removing it` no `proxmox` | [Ação do Proxmox recusada](#ação-do-proxmox-recusada) |
 
 ## Root sem conta de trabalho
 
@@ -49,12 +50,7 @@ automação, envie uma linha pelo stdin e confira o sudo em uma sessão nova.
 
 ## Acesso SSH
 
-**Sintoma.** A sessão atual funciona e a segunda conexão como o usuário de
-trabalho não entra. **Causa.** A chave não foi instalada, o shell de login não é
-válido ou o serviço SSH não está escutando. O `init` preserva o `sshd_config` e
-só inicia um servidor que ele mesmo instalou. **Comando.** Abra a segunda sessão
-antes de encerrar a primeira, confira o serviço e teste o arquivo de
-configuração. Em outro servidor, use o atalho.
+**Sintoma.** A sessão atual funciona e a segunda conexão como o usuário de trabalho não entra. **Causa.** A chave não foi instalada, o shell de login não é válido ou o serviço SSH não está escutando. O `init` preserva o `sshd_config` e só inicia um servidor que ele mesmo instalou. **Comando.** Abra a segunda sessão antes de encerrar a primeira, confira o serviço e teste o arquivo de configuração. Em outro servidor, use o atalho.
 
 ```bash
 {{bin}} ssh copy-id dev@203.0.113.10 --port 2222
@@ -254,4 +250,8 @@ do serviço (as sessões terminam, a entrada destrava, o resto fica):
 
 ## Servidor Proxmox recusado
 
-**Sintoma.** `refused the API token`, `lacks permission`, `is not trusted` ou `This user cannot run pvesh as root`; sai com 5, 7 ou 4. **Causa.** Token apagado ou trocado, privilégio que falta, o certificado que o Proxmox cria sozinho, ou modo local sem root e sem regra de sudo. **Comando.** Veja a causa com `{{bin}} proxmox connection test casa` e confira no Proxmox se o token tem `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Se o segredo mudou, ou para aceitar o certificado numa rede de confiança com `--insecure`, rode `{{bin}} proxmox connection remove casa --confirm casa` e adicione o servidor de novo. No modo local, libere o `pvesh` no sudoers com `<user> ALL=(root) NOPASSWD: /usr/bin/pvesh`.
+**Sintoma.** `refused the API token`, `lacks permission`, `is not trusted` ou `This user cannot run pvesh as root`; sai com 5, 7 ou 4. **Causa.** Token apagado ou trocado, privilégio que falta, o certificado que o Proxmox cria sozinho, ou modo local sem root e sem regra de sudo. **Comando.** Veja a causa com `{{bin}} proxmox connection test casa` e confira no Proxmox se o token tem `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone e remoção pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `Datastore.AllocateSpace` e, no clone a partir do Proxmox VE 8, `SDN.Use`. Se o segredo mudou, ou para aceitar o certificado numa rede de confiança com `--insecure`, rode `{{bin}} proxmox connection remove casa --confirm casa` e adicione o servidor de novo. No modo local, libere o `pvesh` no sudoers com `<user> ALL=(root) NOPASSWD: /usr/bin/pvesh`.
+
+## Ação do Proxmox recusada
+
+**Snapshot recusado.** `snapshot feature is not available`, com exit code 5: um disco está num armazenamento que não aceita snapshots. Veja qual com `{{bin}} proxmox guest show 100` e mova o disco no Proxmox para LVM-thin, ZFS ou `qcow2`. **Clone que passa do tempo.** `The clone did not finish in 600 s`, com exit code 5: a tarefa continua no Proxmox. Não repita o clone; acompanhe a tarefa pelo UPID, confira com `{{bin}} proxmox guests` e use `--timeout 3600` no próximo disco grande. **Remoção recusada.** `shut it down before removing it`, com exit code 2: só uma máquina desligada pode ser removida. Rode `{{bin}} proxmox guest shutdown 100 --yes`, veja o plano com `{{bin}} proxmox guest remove 100 --dry-run` e remova com `--confirm 100`.

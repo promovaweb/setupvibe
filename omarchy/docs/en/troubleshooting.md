@@ -28,6 +28,9 @@ cause, the command and the exit code involved.
 | `Wrong PIN.`, HTTP 429 or HTTP 423 on the service sign-in | [Forgotten service PIN or locked entry](#forgotten-service-pin-or-locked-entry) |
 | the first screen of the service asks for a setup code | [Service setup code](#service-setup-code) |
 | `refused the API token`, `is not trusted` or `cannot run pvesh as root` in `proxmox` | [Proxmox server refused](#proxmox-server-refused) |
+| `snapshot feature is not available` in `proxmox` | [Snapshot refused by the storage](#snapshot-refused-by-the-storage) |
+| `The clone did not finish` in `proxmox` | [Clone that exceeds the time](#clone-that-exceeds-the-time) |
+| `shut it down before removing it` in `proxmox` | [Removal refused with the machine running](#removal-refused-with-the-machine-running) |
 
 ## Sudo without a password
 
@@ -527,7 +530,7 @@ fails.
 
 **Cause.** In that order: the token was deleted or its secret changed; the token lacks a privilege; the server uses the certificate Proxmox creates by itself; or, in local mode, the user is not root and has no sudo rule for `pvesh`.
 
-**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
+**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone and removal also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `Datastore.AllocateSpace` and, for the clone from Proxmox VE 8 on, `SDN.Use`. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -538,3 +541,52 @@ fails.
 In local mode, run as root or allow `pvesh` in sudoers with `<user> ALL=(root) NOPASSWD: /usr/bin/pvesh`.
 
 **Exit code.** 5 (`NETWORK_OR_API`) for a refused token, certificate or network; 7 (`PERMISSION`) without permission; 4 (`CREDENTIALS`) when the secret is no longer in the vault.
+
+## Snapshot refused by the storage
+
+**Symptom.** `proxmox snapshot create` ends with `snapshot feature is not available`.
+
+**Cause.** A disk of the machine is on storage that does not support snapshots, such as plain LVM or a `raw` disk in a folder.
+
+**Command.** See the storage of each disk and its type:
+
+```bash
+{{bin}} proxmox guest show 100
+{{bin}} proxmox storage
+```
+
+In Proxmox, move the disk to storage that supports snapshots, such as LVM-thin, ZFS or a `qcow2` file, and try again. If you cannot move it, make a backup in Proxmox before the change.
+
+**Exit code.** `5`.
+
+## Clone that exceeds the time
+
+**Symptom.** `proxmox guest clone` ends with `The clone did not finish in 600 s, but it continues in Proxmox`.
+
+**Cause.** Copying the disks took longer than `--timeout`. The task was not cancelled.
+
+**Command.** Do not repeat the clone, so you do not create a second copy. Follow the task in Proxmox by the UPID in the message and then check the new machine:
+
+```bash
+{{bin}} proxmox guests
+```
+
+For the next clone of a large disk, wait longer, as in `--timeout 3600`.
+
+**Exit code.** `5`.
+
+## Removal refused with the machine running
+
+**Symptom.** `proxmox guest remove` ends with `shut it down before removing it`.
+
+**Cause.** Only a stopped machine can be removed. A paused or suspended VM is refused too.
+
+**Command.** Shut the machine down, see in the plan the disks that will be deleted and remove it:
+
+```bash
+{{bin}} proxmox guest shutdown 100 --yes
+{{bin}} proxmox guest remove 100 --dry-run
+{{bin}} proxmox guest remove 100 --confirm 100
+```
+
+**Exit code.** `2`.

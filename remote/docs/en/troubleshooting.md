@@ -23,6 +23,7 @@ is in `~/.setupvibe/logs/`.
 | Shell changes do not appear | [PATH and shell block](#path-and-shell-block) |
 | Setup code or PIN refused on the service | [Service access](#service-access) |
 | `refused the API token`, `is not trusted` or `cannot run pvesh as root` in `proxmox` | [Proxmox server refused](#proxmox-server-refused) |
+| `snapshot feature is not available`, `The clone did not finish` or `shut it down before removing it` in `proxmox` | [Proxmox action refused](#proxmox-action-refused) |
 
 ## Root without a working account
 
@@ -50,12 +51,7 @@ sudo in a new session.
 
 ## SSH access
 
-**Symptom.** The current session works and the second connection as the working
-user does not get in. **Cause.** The key was not installed, the login shell is
-not valid or the SSH service is not listening. `init` preserves `sshd_config`
-and only starts a server it installed itself. **Command.** Open the second
-session before closing the first, check the service and test the configuration
-file. On another server, use the shortcut.
+**Symptom.** The current session works and the second connection as the working user does not get in. **Cause.** The key was not installed, the login shell is not valid or the SSH service is not listening. `init` preserves `sshd_config` and only starts a server it installed itself. **Command.** Open the second session before closing the first, check the service and test the configuration file. On another server, use the shortcut.
 
 ```bash
 {{bin}} ssh copy-id dev@203.0.113.10 --port 2222
@@ -254,4 +250,8 @@ service user (sessions end, the entry unlocks, the rest stays):
 
 ## Proxmox server refused
 
-**Symptom.** `refused the API token`, `lacks permission`, `is not trusted` or `This user cannot run pvesh as root`; exits with 5, 7 or 4. **Cause.** A deleted or changed token, a missing privilege, the certificate Proxmox creates by itself, or local mode without root and without a sudo rule. **Command.** See the cause with `{{bin}} proxmox connection test casa` and check in Proxmox that the token has `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit`. If the secret changed, or to accept the certificate on a trusted network with `--insecure`, run `{{bin}} proxmox connection remove casa --confirm casa` and add the server again. In local mode, allow `pvesh` in sudoers with `<user> ALL=(root) NOPASSWD: /usr/bin/pvesh`.
+**Symptom.** `refused the API token`, `lacks permission`, `is not trusted` or `This user cannot run pvesh as root`; exits with 5, 7 or 4. **Cause.** A deleted or changed token, a missing privilege, the certificate Proxmox creates by itself, or local mode without root and without a sudo rule. **Command.** See the cause with `{{bin}} proxmox connection test casa` and check in Proxmox that the token has `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit`. Snapshots, clone and removal also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `Datastore.AllocateSpace` and, for the clone from Proxmox VE 8 on, `SDN.Use`. If the secret changed, or to accept the certificate on a trusted network with `--insecure`, run `{{bin}} proxmox connection remove casa --confirm casa` and add the server again. In local mode, allow `pvesh` in sudoers with `<user> ALL=(root) NOPASSWD: /usr/bin/pvesh`.
+
+## Proxmox action refused
+
+**Snapshot refused.** `snapshot feature is not available`, with exit code 5: a disk is on storage that does not support snapshots. See which one with `{{bin}} proxmox guest show 100` and move the disk in Proxmox to LVM-thin, ZFS or `qcow2`. **Clone that exceeds the time.** `The clone did not finish in 600 s`, with exit code 5: the task goes on in Proxmox. Do not repeat the clone; follow the task by its UPID, check with `{{bin}} proxmox guests` and use `--timeout 3600` for the next large disk. **Removal refused.** `shut it down before removing it`, with exit code 2: only a stopped machine can be removed. Run `{{bin}} proxmox guest shutdown 100 --yes`, see the plan with `{{bin}} proxmox guest remove 100 --dry-run` and remove it with `--confirm 100`.

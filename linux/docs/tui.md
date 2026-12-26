@@ -143,9 +143,9 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Sobre | `u` | refaz a verificação de versão pelo arquivo `SEMVER` |
 | Proxmox | `c` | leva o foco aos servidores |
 | Proxmox | `g` | leva o foco às máquinas (VMs e contêineres LXC) |
-| Proxmox | `Tab` | alterna o foco entre servidores e máquinas |
-| Proxmox | `↑` `↓`, `j` `k` | escolhe o servidor ou a máquina no painel com foco |
-| Proxmox | `PgUp` `PgDn` | rola o painel de detalhes |
+| Proxmox | `Tab` | alterna o foco entre servidores, máquinas e snapshots |
+| Proxmox | `↑` `↓`, `j` `k` | escolhe o servidor, a máquina ou o snapshot no painel com foco |
+| Proxmox | `PgUp` `PgDn` | rola o painel de detalhes, os snapshots ou o plano |
 | Proxmox | `/` | filtra as máquinas por texto; `Enter` aplica e `Esc` limpa |
 | Proxmox | `f` | alterna o filtro de tipo: todos, VMs e contêineres |
 | Proxmox | `e` | alterna o filtro de estado |
@@ -157,6 +157,12 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Proxmox | `z` | suspende a VM, com plano e confirmação |
 | Proxmox | `v` | retoma a VM suspensa ou pausada, com plano e confirmação |
 | Proxmox | `x` | nas máquinas, para à força e exige digitar o ID; nos servidores, remove a conexão e exige digitar o nome |
+| Proxmox | `p` | leva o foco aos snapshots da máquina selecionada |
+| Proxmox | `n` | cria um snapshot da máquina, com formulário, plano e confirmação |
+| Proxmox | `b` | nos snapshots, volta a máquina ao snapshot e exige digitar o nome dele |
+| Proxmox | `d` | nas máquinas, remove a máquina desligada e exige digitar o ID; nos snapshots, apaga o snapshot e exige digitar o nome |
+| Proxmox | `l` | clona a máquina ou o modelo, com formulário, plano e confirmação |
+| Proxmox | `Tab` no plano de remoção | liga ou desliga a limpeza de backups agendados, réplicas e discos soltos |
 | Proxmox | `u` | relê os servidores; o módulo também relê sozinho a cada 15 segundos |
 | Docker | `Tab` | troca a coleção: contêineres, serviços, stacks, redes, volumes e imagens |
 | Docker | `j` `k`, `↓` `↑` | escolhe o item da coleção |
@@ -317,11 +323,15 @@ da TUI.
 
 ### Proxmox
 
-Abra o cartão 8 ou execute `{{bin}} tui --tab proxmox`. O módulo mostra os servidores Proxmox VE cadastrados com `{{bin}} proxmox connection add <name>` ou com a tecla `a`, com cinco painéis: **Resumo** (VMs e contêineres ligados, CPU e RAM de cada nó), **Armazenamento** (uso por nó, num painel próprio a partir de 130 colunas e dentro do Resumo abaixo disso), **Servidores**, **Máquinas** (agrupadas por nó) e **Detalhes**. O estado de cada máquina aparece com símbolo e palavra: `●` ligado, `○` desligado, `◐` pausado, `◌` suspenso, `?` sem leitura e `◇` modelo.
+Abra o cartão 8 ou execute `{{bin}} tui --tab proxmox`. O módulo mostra os servidores Proxmox VE cadastrados com `{{bin}} proxmox connection add <name>` ou com a tecla `a`, com seis painéis: **Resumo** (VMs e contêineres ligados, CPU e RAM de cada nó), **Armazenamento** (uso por nó, num painel próprio a partir de 130 colunas e dentro do Resumo abaixo disso), **Servidores**, **Máquinas** (agrupadas por nó), **Detalhes** e **Snapshots**. O estado de cada máquina aparece com símbolo e palavra: `●` ligado, `○` desligado, `◐` pausado, `◌` suspenso, `?` sem leitura e `◇` modelo.
 
 `a` abre o formulário **Adicionar servidor**: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome, endereço, identificador do token, segredo do token e certificado (**Verificar** ou **Aceitar sem verificar**). O segredo aparece como máscara e vai cifrado para o cofre. Com o certificado sem verificação, o servidor mostra o aviso `! TLS sem verificação`.
 
-As ações de energia e a remoção rodam o command `proxmox` com `--dry-run` e mostram o plano: a mesma tecla confirma e qualquer outra cancela. Parar à força pede o ID da máquina, e remover um servidor pede o nome dele, porque a primeira corta a energia e a segunda apaga o token guardado. Só aparecem as ações que o estado permite: um modelo não tem ação de energia, e contêiner não tem `z` nem `v`. A ação continua se você sair da tela, e o resultado traz o identificador da tarefa no Proxmox.
+`p` abre o painel **Snapshots** da máquina, com o nome, a data em UTC, a descrição e a marca **com memória**. Num terminal baixo, ele ocupa o lugar dos detalhes, e `Esc` volta. `n` pede nome e descrição e, numa VM ligada, oferece guardar a memória. `b` volta a máquina ao snapshot e descarta o que mudou depois dele; `d` apaga o snapshot. Os dois pedem o nome digitado.
+
+`l` abre o formulário de clone: nome, ID (já com o próximo livre), tipo (**Completo** ou **Ligado ao modelo**), nó e armazenamento. No fim, a máquina nova fica selecionada. `d` sobre uma máquina desligada mostra os discos que serão apagados e pede o ID. No plano, `Tab` liga a limpeza dos backups agendados, das réplicas e dos discos soltos.
+
+Todas as ações rodam o command `proxmox` com `--dry-run` e mostram o plano: a mesma tecla confirma e qualquer outra cancela. Parar à força pede o ID da máquina, e remover um servidor pede o nome dele, porque a primeira corta a energia e a segunda apaga o token guardado. Só aparecem as ações que o estado permite: um modelo não tem ação de energia nem snapshot novo, mas pode ser clonado e removido, e contêiner não tem `z` nem `v`. A ação continua se você sair da tela, e o resultado traz o identificador da tarefa no Proxmox.
 
 Um servidor com falha mostra a causa e o que fazer, e os outros seguem visíveis. A web tem o mesmo módulo em `/proxmox`, com os mesmos dados e ações.
 

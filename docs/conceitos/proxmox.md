@@ -1,6 +1,6 @@
 # Proxmox
 
-O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento e controla a energia de cada máquina, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
+O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, controla a energia de cada máquina, cria snapshots, clona e remove, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
 
 O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As edições `macos`, `windows` e `wsl` não registram o grupo `proxmox`.
 
@@ -13,10 +13,54 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | VMs e contêineres | lista com filtros e os dados completos de uma máquina | `proxmox guests` e `proxmox guest show` |
 | Armazenamento | uso e estado em cada nó | `proxmox storage` |
 | Energia | liga, desliga, reinicia, suspende, retoma e para à força | `proxmox guest start`, `shutdown`, `reboot`, `suspend`, `resume` e `stop` |
+| Snapshots | lista, cria, volta a um snapshot e apaga | `proxmox snapshot list`, `create`, `rollback` e `remove` |
+| Clone | copia uma máquina ou um modelo para uma máquina nova | `proxmox guest clone` |
+| Remoção | apaga uma máquina desligada, com os discos | `proxmox guest remove` |
 
-Suspender e retomar valem só para VMs. Um modelo de VM ou de contêiner aparece na lista e não tem ação de energia.
+Suspender e retomar valem só para VMs. Um modelo de VM ou de contêiner aparece na lista e não tem ação de energia, mas pode ser clonado e removido.
 
-Toda ação de energia mostra um plano com `--dry-run`, pede confirmação e acompanha a tarefa no Proxmox até o fim. O resultado traz o UPID, o identificador da tarefa. Parar à força corta a energia na hora e, por isso, exige o número da máquina em `--confirm`.
+Toda ação mostra um plano com `--dry-run`, pede confirmação e acompanha a tarefa no Proxmox até o fim. O resultado traz o UPID, o identificador da tarefa. Parar à força corta a energia na hora e, por isso, exige o número da máquina em `--confirm`. As três ações que apagam dados seguem a mesma regra: voltar a um snapshot e apagar um snapshot exigem o nome dele, e remover uma máquina exige o número. `--yes` não substitui essa confirmação.
+
+## Snapshots
+
+Um snapshot guarda o estado da máquina num momento. Crie um antes de uma atualização e, se algo der errado, volte a ele:
+
+```bash
+setupvibe linux proxmox snapshot create 100 antes-upgrade --yes
+setupvibe linux proxmox snapshot list 100
+setupvibe linux proxmox snapshot rollback 100 antes-upgrade --confirm antes-upgrade
+```
+
+Voltar descarta tudo o que mudou depois do snapshot. Com `--vmstate`, o snapshot de uma VM ligada guarda também a memória, e a VM volta ligada. Sem a memória, a máquina fica desligada depois da volta. Contêiner não guarda memória.
+
+O armazenamento precisa aceitar snapshots, como LVM-thin, ZFS e discos `qcow2`. O snapshot fica no mesmo armazenamento da máquina: se o disco falhar, os dois se perdem. Ele não substitui um backup. Apague os que não servem mais, porque eles ocupam espaço conforme a máquina muda.
+
+## Clone
+
+| Tipo | Origem | O que acontece com os discos |
+| --- | --- | --- |
+| Completo | qualquer máquina | são copiados inteiros, e a máquina nova não depende da original |
+| Ligado | só um modelo | a máquina nova usa os discos do modelo e guarda só as diferenças |
+
+Um modelo usa o clone ligado por padrão, e as outras máquinas, o completo. Sem `--newid`, a máquina nova recebe o próximo ID livre. Num cluster, `--target` escolhe o nó.
+
+```bash
+setupvibe linux proxmox guest clone 100 --name web-02 --dry-run
+setupvibe linux proxmox guest clone 100 --name web-02 --yes
+```
+
+O SetupVibe espera a cópia por 600 segundos. Passado esse tempo, o clone continua no Proxmox: acompanhe a tarefa pelo UPID em vez de repetir o pedido. A cópia traz a mesma configuração do original, então confira o endereço IP antes de ligar as duas.
+
+## Remoção
+
+A remoção apaga a máquina, os discos e os snapshots dela, e não há como desfazer. Só uma máquina desligada pode ser removida. Veja o plano primeiro, porque ele lista os discos:
+
+```bash
+setupvibe linux proxmox guest remove 100 --dry-run
+setupvibe linux proxmox guest remove 100 --confirm 100
+```
+
+Com `--purge`, a máquina sai também dos backups agendados e das réplicas, e os discos dela que nenhuma configuração cita são apagados.
 
 ## Pela API ou no próprio nó
 
@@ -35,7 +79,7 @@ O serviço web usa a conta que o executa. Para o modo local funcionar na web e n
 
 ## Criar o token com a permissão mínima
 
-Um token de API com permissões próprias limita o que o SetupVibe alcança. Quatro privilégios bastam:
+Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê só os privilégios do que você vai usar:
 
 | Privilégio | Para que serve |
 | --- | --- |
@@ -43,18 +87,24 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Qua
 | `VM.PowerMgmt` | ligar, desligar, reiniciar, suspender, retomar e parar |
 | `Datastore.Audit` | ler o armazenamento e o uso |
 | `Sys.Audit` | ler o estado e os recursos dos nós |
+| `VM.Snapshot` | criar e apagar snapshots e voltar a eles |
+| `VM.Snapshot.Rollback` | voltar a um snapshot, para um token sem `VM.Snapshot` |
+| `VM.Clone` | clonar uma máquina ou um modelo |
+| `VM.Allocate` | criar a máquina nova do clone e remover máquinas |
+| `Datastore.AllocateSpace` | gravar os discos do clone no armazenamento |
+| `SDN.Use` | clonar uma máquina com placa de rede, a partir do Proxmox VE 8 |
 
 No terminal do Proxmox, crie um papel com esses privilégios, crie o token e dê o papel a ele:
 
 ```bash
-pveum role add SetupVibe --privs "VM.Audit VM.PowerMgmt Datastore.Audit Sys.Audit"
+pveum role add SetupVibe --privs "VM.Audit VM.PowerMgmt VM.Snapshot VM.Snapshot.Rollback VM.Clone VM.Allocate Datastore.Audit Datastore.AllocateSpace Sys.Audit SDN.Use"
 pveum user token add root@pam setupvibe
 pveum acl modify / --tokens 'root@pam!setupvibe' --roles SetupVibe
 ```
 
-O segundo comando mostra o segredo uma única vez. Copie na hora. Para só consultar, sem controlar a energia, deixe `VM.PowerMgmt` de fora.
+O segundo comando mostra o segredo uma única vez. Copie na hora. Para só consultar, deixe apenas `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Para consultar e controlar a energia, acrescente `VM.PowerMgmt`. No Proxmox VE 7, tire `SDN.Use` do comando, porque o privilégio não existe lá.
 
-Pela interface do Proxmox, o caminho é **Datacenter**, **Permissions**, **API Tokens**, **Add**. Os papéis prontos `PVEAuditor` e `PVEVMUser`, sugeridos nas telas do SetupVibe, também funcionam, mas `PVEVMUser` libera mais do que a energia.
+Pela interface do Proxmox, o caminho é **Datacenter**, **Permissions**, **API Tokens**, **Add**. Os papéis prontos `PVEAuditor` e `PVEVMUser`, sugeridos nas telas do SetupVibe, também funcionam, mas `PVEVMUser` libera mais do que a energia e não cobre snapshots, clone nem remoção. Para essas ações, use `PVEVMAdmin` e, para clonar, também `PVEDatastoreUser` e, a partir do Proxmox VE 8, `PVESDNUser`.
 
 ## Cadastrar o servidor
 
@@ -109,7 +159,7 @@ Na TUI, abra o módulo com `tui --tab proxmox`. Na web, o endereço é `/proxmox
 
 ## O que fica para depois
 
-Esta versão lê os servidores e controla a energia. Criar e clonar máquinas, snapshots, backups e a configuração de redes ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
+Criar máquinas do zero, editar a configuração, backups, migração entre nós, console e redes ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
 
 ## Para onde ir agora
 
