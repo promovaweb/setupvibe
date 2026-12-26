@@ -36,6 +36,10 @@
  * run` sends one backup per node and ends with a failure when one of them fails,
  * with the result of every node.
  *
+ * `guest cloudinit` (spec 0097) reads the cloud-init of a VM, `dump` its
+ * generated configuration, and `set`, `drive` and `regenerate` take `--yes`.
+ * No option takes its password, and no output has it.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -54,6 +58,7 @@ import type { Command, Context, OptionDefinition, Result } from "../core/cli/reg
 import { ACTION_TIMEOUT_MS, planGuestAction, runGuestAction, type GuestAction, type GuestActionOptions, type GuestActionPlan } from "../proxmox/actions.ts";
 import { getBackupJob, JOB_RUN_TIMEOUT_MS, KEEP_RULES, listBackupJobs, listUncoveredGuests, planJobCreation, planJobRemoval, planJobRun, planJobUpdate, retentionText, runJobCreation, runJobRemoval, runJobRun, runJobUpdate, selectionText, type BackupJob, type JobCreateRequest, type JobGuest, type JobNodeResult, type JobOptions, type JobRetention, type JobRunRequest, type JobUpdateRequest } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBackup, planBackupRemoval, planBackupUpdate, planRestore, runBackup, runBackupRemoval, runBackupUpdate, runRestore, type BackupCreateRequest, type BackupRestoreRequest, type BackupUpdateRequest, type FieldChange, type InstantRequest, type ProxmoxBackup } from "../proxmox/backups.ts";
+import { CLOUDINIT_DUMP_TYPES, dumpCloudInit, planCloudInitDrive, planCloudInitRegenerate, planCloudInitSet, readCloudInit, runCloudInitDrive, runCloudInitRegenerate, runCloudInitSet, type CloudInitChange, type CloudInitDriveRequest, type CloudInitSetRequest, type CloudInitValue } from "../proxmox/cloudinit.ts";
 import { addConnection, addHint, credentialName, listConnections, openTransport, planConnection, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { planGuestResize, planGuestSet, runGuestResize, runGuestSet, type GuestResizeRequest, type GuestSetRequest } from "../proxmox/guest-config.ts";
 import { DISK_BUSES, DISK_FORMATS, MOVE_TIMEOUT_MS, NIC_MODELS, planDiskAdd, planDiskMove, planDiskRemove, planNicAdd, planNicRemove, planNicSet, runDiskAdd, runDiskMove, runDiskRemove, runNicAdd, runNicRemove, runNicSet, type DiskAddRequest, type DiskMoveRequest, type DiskRemoveRequest, type NicAddRequest, type NicSetRequest } from "../proxmox/guest-hardware.ts";
@@ -62,7 +67,7 @@ import { CHECKSUM_ALGORITHMS, IMAGE_TIMEOUT_MS, listCatalog, planImageDownload, 
 import { CLONE_TIMEOUT_MS, planClone, planGuestRemoval, runClone, runGuestRemoval, type CloneRequest } from "../proxmox/lifecycle.ts";
 import { planMigration, requireLocalDisksOption, runMigration, type MigrationRequest } from "../proxmox/migrate.ts";
 import { CREATE_TIMEOUT_MS, IMAGE_KINDS, listBridges, listImages, OS_TYPES, planCtCreate, planVmCreate, runCtCreate, runVmCreate, VM_FIRMWARES, type CreateOptions, type CtCreateRequest, type GuestCreatePlan, type GuestCreateResult, type VmCreateRequest } from "../proxmox/provision.ts";
-import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type GuestFilter, type ProxmoxGuestDetail } from "../proxmox/resources.ts";
+import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type CloudInit, type CloudInitNetwork, type GuestFilter, type ProxmoxGuestDetail } from "../proxmox/resources.ts";
 import { listSnapshots, planSnapshotAction, runSnapshotAction, type SnapshotAction, type SnapshotActionRequest } from "../proxmox/snapshots.ts";
 import { ProxmoxError, type ProxmoxTransport } from "../proxmox/transport.ts";
 import { openRunLog } from "../state/log.ts";
@@ -304,8 +309,18 @@ function readCommand(deps: ProxmoxDeps, definition: Omit<Command, "run" | "exitC
 
 const bootText = (order: string[]) => order.join(", ") || "the default of Proxmox";
 
+const keyCount = (count: number) => `${count} SSH ${count === 1 ? "key" : "keys"}`;
+
+/** Line of the cloud-init in the detail; null on a guest that does not use it. */
+function cloudInitLine(c: CloudInit | null): string | null {
+  if (!c) return null;
+  const set = c.user !== null || c.passwordSet || c.sshKeys.length > 0 || c.networks.some((n) => n.configured) || c.nameserver !== null || c.searchdomain !== null || !c.upgrade || c.type !== null || c.custom !== null;
+  return c.drive || set ? `${c.drive?.id ?? "no drive"}, ${c.user === null ? "default user" : `user ${c.user}`}, ${keyCount(c.sshKeys.length)}` : null;
+}
+
 function guestText(g: ProxmoxGuestDetail): string {
   const indent = (block: string) => block.split("\n").map((l) => `  ${l}`).join("\n");
+  const cloudInit = cloudInitLine(g.cloudInit);
   return [
     `${g.type === "vm" ? "VM" : "Container"} ${g.vmid} ${g.name}${g.template ? " (template)" : ""}`,
     `Status   ${g.status}`,
@@ -316,6 +331,7 @@ function guestText(g: ProxmoxGuestDetail): string {
     `Uptime   ${uptimeText(g.uptimeSeconds)}`,
     `On boot  ${g.onBoot ? "yes" : "no"}`,
     ...(g.bootOrder ? [`Boot     ${bootText(g.bootOrder)}`] : []),
+    ...(cloudInit === null ? [] : [`Cloud-init ${cloudInit}`]),
     `Tags     ${g.tags.join(", ") || "-"}`,
     "Disks",
     indent(table(["ID", "SOURCE", "SIZE", "MOUNT"], [
@@ -1228,6 +1244,215 @@ function guestNicCommand(deps: ProxmoxDeps): Command {
   return { name: "nic", description: "Add, change or remove network cards of a VM or container.", subcommands: [nicAddCommand(deps), nicSetCommand(deps), nicRemoveCommand(deps)] };
 }
 
+/* -------------------------------------------------------------- Cloud-init */
+
+/** Full command to repeat in a terminal. */
+const cloudInitHint = (rest: string) => `${manifest.bin} ${manifest.edition} proxmox guest cloudinit ${rest}`;
+
+function cloudNetworkText({ configured, ip, gateway, ip6, gateway6 }: CloudInitNetwork): string {
+  if (!configured) return "not configured";
+  const side = (address: string | null, gw: string | null) => (address === null ? [] : [`${address}${gw === null ? "" : `, gateway ${gw}`}`]);
+  return [...side(ip, gateway), ...side(ip6 === null ? null : `IPv6 ${ip6}`, gateway6)].join("; ") || "-";
+}
+
+function cloudInitText(vmid: number, c: CloudInit): string {
+  const line = (label: string, value: string) => `${label.padEnd(11)} ${value}`;
+  const rows = (header: string[], lines: string[][]) => table(header, lines).split("\n").map((l) => `  ${l}`);
+  return [
+    line("Drive", c.drive ? `${c.drive.id} (${c.drive.volume})` : "none"),
+    line("User", c.user ?? "the default of the image"),
+    line("Password", c.passwordSet ? "set" : "not set"),
+    line("Nameserver", c.nameserver ?? "the ones of the node"),
+    line("Domain", c.searchdomain ?? "the one of the node"),
+    line("Upgrade", c.upgrade ? "yes" : "no"),
+    ...(c.type === null ? [] : [line("Type", c.type)]),
+    ...(c.custom === null ? [] : [line("Custom", c.custom)]),
+    line("Pending", c.pending === null ? "unknown" : c.pending.join(", ") || "nothing"),
+    "SSH keys",
+    ...(c.sshKeys.length ? rows(["TYPE", "FINGERPRINT", "COMMENT"], c.sshKeys.map((k) => [k.type, k.fingerprint ?? "cannot be read", k.comment ?? "-"])) : ["  None."]),
+    "Networks",
+    ...(c.networks.length ? rows(["CARD", "BRIDGE", "ADDRESS"], c.networks.map((n) => [n.net, n.bridge ?? "-", cloudNetworkText(n)])) : ["  None."]),
+    ...(c.drive ? [] : [`! vm ${vmid} has no cloud-init drive, so the fields do not reach its system. Add one with: ${cloudInitHint(`drive ${vmid} --storage <storage>`)}`]),
+    ...(c.warning === null ? [] : [`! ${c.warning}`]),
+  ].join("\n");
+}
+
+const CLOUD_FIELDS: Record<string, string> = { user: "User", password: "Password", sshKeys: "SSH keys", nameserver: "Nameserver", searchdomain: "Domain", upgrade: "Upgrade" };
+
+function cloudValueText(field: string, value: CloudInitValue): string {
+  if (value === null) return "none";
+  if (typeof value === "string") return value;
+  if (typeof value === "boolean") return field === "password" ? (value ? "set" : "not set") : value ? "yes" : "no";
+  return value.count ? `${value.count} (${value.fingerprints.map((f) => f ?? "cannot be read").join(", ")})` : "none";
+}
+
+const cloudChangeLines = (changes: CloudInitChange[]) => changes.map(({ field, from, to }): [string, string] => [CLOUD_FIELDS[field] ?? field.replace("network:", "Network "), `${cloudValueText(field, from)} → ${cloudValueText(field, to)}`]);
+
+/** Values of a repeated `<card>=<value>`, by card. */
+function byCard(ctx: Context, name: "ip" | "ip6"): Record<string, string> | undefined {
+  const raw = textOption(ctx, name);
+  if (raw === undefined) return undefined;
+  const option = `--${name}`;
+  const cards: Record<string, string> = {};
+  for (const line of raw.split("\n")) {
+    const [, card, value] = line.trim().match(/^(net\d+)=(.*)$/) ?? [];
+    if (card === undefined || value === undefined) throw error.usage(`Invalid ${option} "${line}". Use <card>=<value>, such as net0=dhcp.`, { option });
+    if (card in cards) throw error.usage(`${card} is in ${option} twice.`, { option });
+    cards[card] = value;
+  }
+  return cards;
+}
+
+function cloudInitSetCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest cloudinit set 100`;
+  return {
+    name: "set",
+    description: "Change the user, SSH keys, addresses and DNS that cloud-init gives to a VM.",
+    longDescription: "What is not mentioned stays, and an empty value takes the field out. The image is made again after the change, and the system of the VM reads it at the next start. No option takes a password: the access is by public key.",
+    arguments: [VMID_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--user", description: "User that receives the keys; empty for the default of the image.", argument: { name: "name" } },
+      { name: "--ssh-key", description: "Public key, the text of a .pub file. Repeat it for more keys: together they replace the present ones.", argument: { name: "key" }, repeatable: true },
+      { name: "--no-ssh-keys", description: "Take all the keys out." },
+      { name: "--ip", description: "IPv4 of a card, such as net0=dhcp or net0=192.168.1.20/24,gw=192.168.1.1; net0= takes it out. Repeat it for more cards.", argument: { name: "card=value" }, repeatable: true },
+      { name: "--ip6", description: "IPv6 of a card, such as net0=auto, net0=dhcp or net0=2001:db8::5/64,gw=2001:db8::1; net0= takes it out. Repeat it for more cards.", argument: { name: "card=value" }, repeatable: true },
+      { name: "--nameserver", description: "DNS servers, addresses separated by commas or spaces; empty for the ones of the node.", argument: { name: "addresses" } },
+      { name: "--searchdomain", description: "DNS search domain; empty for the one of the node.", argument: { name: "domain" } },
+      { name: "--upgrade", description: "Whether the packages are upgraded at the first start.", argument: { name: "state", values: ["on", "off"] } },
+      { name: "--clear-password", description: "Take out the password that is stored in Proxmox." },
+      { name: "--no-regenerate", description: "Leave the image as it is; `guest cloudinit regenerate` makes it later." },
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [
+      `${bin} --user admin --ssh-key "$(cat ~/.ssh/id_ed25519.pub)" --ip net0=dhcp --dry-run`,
+      `${bin} --ip net0=192.168.1.20/24,gw=192.168.1.1 --ip6 net0=auto --nameserver 1.1.1.1 --yes`,
+      `${bin} --clear-password --upgrade off --yes --json`,
+    ],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const upgrade = choice(ctx, "upgrade", ["on", "off"]);
+      const keys = textOption(ctx, "ssh-key");
+      const options = {
+        user: textOption(ctx, "user"), sshKeys: keys === undefined ? undefined : [keys], noSshKeys: ctx.options["no-ssh-keys"] === true,
+        ip: byCard(ctx, "ip"), ip6: byCard(ctx, "ip6"), nameserver: textOption(ctx, "nameserver"), searchdomain: textOption(ctx, "searchdomain"),
+        upgrade: upgrade === undefined ? undefined : upgrade === "on", clearPassword: ctx.options["clear-password"] === true, regenerate: ctx.options["no-regenerate"] !== true,
+      };
+      const request = (connection: string): CloudInitSetRequest => ({ connection, vmid, ...options });
+      return runChange(ctx, deps, {
+        action: "guest cloudinit set",
+        timeoutMs: ACTION_TIMEOUT_MS,
+        plan: (transport, connection) => planCloudInitSet(transport, request(connection)),
+        unchanged: (p) => (p.changes.length ? null : `The cloud-init of ${guestLabel(p.type, p.vmid, p.name)} already has these values: nothing to do.`),
+        describe: (p) => `Update the cloud-init of ${guestLabel(p.type, p.vmid, p.name)}`,
+        details: (p) => [["Status", p.status], ...cloudChangeLines(p.changes), ["Image", p.regenerates ? "regenerated after the change" : "not regenerated"]],
+        run: (transport, connection, opts) => runCloudInitSet(transport, request(connection), opts),
+        done: ({ plan, regenerated, cloudInit }) => {
+          const changed = `Updated the cloud-init of ${guestLabel(plan.type, plan.vmid, plan.name)}: ${cloudChangeLines(plan.changes).map(([label, value]) => `${label} ${value}`).join("; ")}.`;
+          if (regenerated) return `${changed} The image was regenerated.${plan.warning ? `\n! ${plan.warning}` : ""}`;
+          if (plan.warning?.includes("no cloud-init drive") || cloudInit?.drive === null) return `${changed}\n! ${plan.warning} Add it with: ${cloudInitHint(`drive ${vmid} --storage <storage>`)}`;
+          return `${changed}\n! The image still has the old values. Regenerate it with: ${cloudInitHint(`regenerate ${vmid} --yes`)}`;
+        },
+      });
+    }),
+  };
+}
+
+function cloudInitDriveCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest cloudinit drive`;
+  return {
+    name: "drive",
+    description: "Add the cloud-init drive to a VM, or remove it with its volume.",
+    longDescription: "The drive holds the image that the system of the VM reads. The removal deletes the volume, and the fields stay in the configuration of the VM.",
+    arguments: [VMID_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--storage", description: "Storage of the new drive, one that takes disks of VMs.", argument: { name: "storage" } },
+      { name: "--drive", description: "Free position of the new drive, ideN, sataN or scsiN; ide2, or the next free one, by default.", argument: { name: "position" } },
+      { name: "--remove", description: "Remove the drive and delete its volume." },
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} 110 --storage local-lvm --dry-run`, `${bin} 110 --storage local-lvm --drive scsi1 --yes`, `${bin} 100 --remove --yes --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const request = (connection: string): CloudInitDriveRequest => ({ connection, vmid, storage: textOption(ctx, "storage"), drive: textOption(ctx, "drive"), remove: ctx.options.remove === true });
+      return runChange(ctx, deps, {
+        action: "guest cloudinit drive",
+        timeoutMs: ACTION_TIMEOUT_MS,
+        plan: (transport, connection) => planCloudInitDrive(transport, request(connection)),
+        describe: (p) => (p.action === "create" ? `Add the cloud-init drive ${p.drive} to ${guestLabel(p.type, p.vmid, p.name)}` : `Remove the cloud-init drive ${p.drive} of ${guestLabel(p.type, p.vmid, p.name)}`),
+        details: (p) => [["Status", p.status], ["Drive", p.drive], ["Storage", p.storage ?? "-"], ...(p.volume === null ? [] : [["Volume", p.volume] as [string, string]])],
+        run: (transport, connection, options) => runCloudInitDrive(transport, request(connection), options),
+        done: ({ plan, drive, destroyed }) => {
+          const guest = guestLabel(plan.type, plan.vmid, plan.name);
+          if (plan.action === "create") return `Added the cloud-init drive ${plan.drive} to ${guest}: ${drive?.volume ?? `on ${plan.storage}`}.`;
+          return `Removed the cloud-init drive ${plan.drive} of ${guest}; ${destroyed ? `its volume ${plan.volume} was deleted` : `its volume ${plan.volume} may stay until the VM stops`}. The saved fields stay.`;
+        },
+      });
+    }),
+  };
+}
+
+function cloudInitRegenerateCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest cloudinit regenerate 100`;
+  return {
+    name: "regenerate",
+    description: "Make the cloud-init image of a VM again, from the saved fields.",
+    arguments: [VMID_ARGUMENT],
+    options: [CONNECTION_OPTION, YES_OPTION, DRY_RUN_OPTION],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --yes --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      return runChange(ctx, deps, {
+        action: "guest cloudinit regenerate",
+        plan: (transport, connection) => planCloudInitRegenerate(transport, { connection, vmid }),
+        describe: (p) => `Regenerate the cloud-init image of ${guestLabel(p.type, p.vmid, p.name)}`,
+        details: (p) => [["Status", p.status], ["Drive", p.drive], ["Pending", p.pending === null ? "unknown" : p.pending.join(", ") || "nothing"]],
+        run: (transport, connection) => runCloudInitRegenerate(transport, { connection, vmid }),
+        done: ({ plan, hadPending }) => `Regenerated the cloud-init image of ${guestLabel(plan.type, plan.vmid, plan.name)}${hadPending ? `, now with ${plan.pending!.join(", ")}` : hadPending === false ? "; there was no pending change" : ""}.`,
+      });
+    }),
+  };
+}
+
+function guestCloudInitCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest cloudinit`;
+  return {
+    ...readCommand(deps, {
+      name: "cloudinit",
+      description: "Show the cloud-init of a VM: drive, user, SSH keys, addresses, DNS and what is not in the image yet.",
+      longDescription: "With only the vmid it reads. The subcommands change the fields, add or remove the drive, make the image again and show the generated configuration. The password is never shown, only whether there is one.",
+      arguments: [VMID_ARGUMENT],
+      examples: [`${bin} 100`, `${bin} 100 --json`],
+    }, async (transport, connection, ctx) => {
+      const vmid = vmidOf(ctx);
+      const cloudInit = await readCloudInit(transport, connection, vmid);
+      return { data: { connection, vmid, ...cloudInit }, text: cloudInitText(vmid, cloudInit) };
+    }),
+    subcommands: [
+      cloudInitSetCommand(deps),
+      cloudInitDriveCommand(deps),
+      cloudInitRegenerateCommand(deps),
+      readCommand(deps, {
+        name: "dump",
+        description: "Show the configuration that cloud-init gives to a VM, with the password masked.",
+        arguments: [VMID_ARGUMENT],
+        options: [{ name: "--type", description: "Part to show (default user).", argument: { name: "type", values: CLOUDINIT_DUMP_TYPES } }],
+        examples: [`${bin} dump 100`, `${bin} dump 100 --type network --json`],
+      }, async (transport, connection, ctx) => {
+        const vmid = vmidOf(ctx);
+        const dump = await dumpCloudInit(transport, connection, vmid, choice(ctx, "type", CLOUDINIT_DUMP_TYPES));
+        return { data: { connection, vmid, ...dump }, text: dump.text };
+      }),
+    ],
+  };
+}
+
 function imageCatalogCommand(deps: ProxmoxDeps): Command {
   const bin = `${manifest.bin} proxmox image catalog`;
   return readCommand(deps, {
@@ -1805,7 +2030,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
       }),
       {
         name: "guest",
-        description: "Show, change, clone, migrate or remove a VM or container, its disks, media, boot order and network cards, or change its power state.",
+        description: "Show, change, clone, migrate or remove a VM or container, its disks, media, boot order, network cards and cloud-init, or change its power state.",
         subcommands: [
           readCommand(deps, {
             name: "show",
@@ -1823,6 +2048,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
           guestMediaCommand(deps),
           guestBootCommand(deps),
           guestNicCommand(deps),
+          guestCloudInitCommand(deps),
           cloneCommand(deps),
           migrateCommand(deps),
           guestRemoveCommand(deps),

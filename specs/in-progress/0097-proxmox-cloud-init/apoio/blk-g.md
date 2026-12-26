@@ -34,10 +34,10 @@ T038 fica com o orquestrador, junto do commit e da release.
 
 #### Suposições
 
-- O token da conexão tem `VM.Config.Cloudinit`, `VM.Config.Network`,
-  `VM.Config.Disk` e `Datastore.AllocateSpace` para o que for usar. A
-  lista vem da documentação da API e não foi conferida num servidor; o
-  lote dos manuais confere nos fontes públicos do Proxmox.
+- O token da conexão tem `VM.Audit` para ler, `VM.Config.Cloudinit` para
+  gravar e regenerar e, para a unidade, também `VM.Config.CDROM`. A lista
+  foi conferida pelo lote 1 nos fontes públicos do Proxmox (`qemu-server`
+  e `pve-access-control`), não num servidor.
 - Os parâmetros das rotas de cloud-init seguem a documentação pública; o
   lote 1 confere nos fontes públicos e registra o que divergir.
 

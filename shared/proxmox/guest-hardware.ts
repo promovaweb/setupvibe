@@ -41,7 +41,7 @@ export async function readGuest(transport: ProxmoxTransport, connection: string,
 
 export const planBase = (connection: string, { vmid, name, type, node, status }: ProxmoxGuest) => ({ connection, vmid, name, type, node, status });
 const planGuest = (plan: HardwarePlan) => ({ vmid: plan.vmid, node: plan.node, type: plan.type }) as ProxmoxGuest;
-const readConfig = (transport: ProxmoxTransport, plan: HardwarePlan) => read(transport, configSchema, `${guestPath(planGuest(plan))}/config`);
+export const readConfig = (transport: ProxmoxTransport, plan: HardwarePlan) => read(transport, configSchema, `${guestPath(planGuest(plan))}/config`);
 export const label = (guest: Pick<ProxmoxGuest, "type" | "vmid">) => `${guest.type} ${guest.vmid}`;
 export const isOn = (guest: ProxmoxGuest) => guest.status !== "stopped";
 

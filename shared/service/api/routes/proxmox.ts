@@ -243,6 +243,20 @@ const detailSchema = z.object({
     })).describe("Devices that can be in the boot order of a VM; empty on a container."),
     unusedDisks: z.array(z.object({ id: z.string(), volume: z.string() })).describe("Detached disks whose volume is kept, such as unused0."),
     networks: z.array(z.object({ id: z.string(), name: word, model: word, mac: word, bridge: word, vlan: count, firewall: z.boolean(), ip: word, gateway: word, ip6: word })),
+    cloudInit: z.object({
+      drive: z.object({ id: z.string(), volume: z.string(), storage: word }).nullable().describe("Cloud-init drive; null when the VM has none, and then the fields do not reach its system."),
+      user: word,
+      passwordSet: z.boolean().describe("Whether a password is stored; its value never comes out."),
+      sshKeys: z.array(z.object({ type: z.string(), comment: word, fingerprint: word })),
+      networks: z.array(z.object({ net: z.string(), bridge: word, configured: z.boolean(), ip: word, gateway: word, ip6: word, gateway6: word })),
+      nameserver: word,
+      searchdomain: word,
+      upgrade: z.boolean(),
+      type: word,
+      custom: word,
+      pending: z.array(z.string()).nullable().describe("Fields that changed after the last image; null when they could not be read."),
+      warning: word,
+    }).nullable().describe("Cloud-init of a VM; null on a container."),
   }),
 });
 const snapshotsSchema = z.object({

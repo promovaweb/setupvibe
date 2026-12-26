@@ -47,6 +47,24 @@ describe("parser", () => {
     expect(() => parse(root, ["docs", "nothing"])).toThrow(/Accepted/);
   });
 
+  test("a repeatable option joins its values by line breaks; any other keeps the last one", () => {
+    const command = { name: "root", description: "", options: [
+      { name: "--key", aliases: ["-k"], description: "", argument: { name: "key" }, repeatable: true },
+      { name: "--name", description: "", argument: { name: "name" } },
+    ] };
+    expect(parse(command, ["--key", "a b", "-k", "c", "--key=d=e"]).options).toEqual({ key: "a b\nc\nd=e" });
+    expect(parse(command, ["--key", "a"]).options).toEqual({ key: "a" });
+    expect(parse(command, ["--key=", "--key", "a"]).options).toEqual({ key: "\na" });
+    expect(parse(command, ["--name", "a", "--name", "b"]).options).toEqual({ name: "b" });
+  });
+
+  test("a repeatable option checks each value against the accepted list", () => {
+    const command = { name: "root", description: "", options: [{ name: "--type", description: "", argument: { name: "type", values: ["a", "b"] }, repeatable: true }] };
+    expect(parse(command, ["--type", "a", "--type", "b"]).options.type).toBe("a\nb");
+    expect(() => parse(command, ["--type", "a", "--type", "c"])).toThrow(/Accepted/);
+    expect(() => parse(command, ["--type", "a", "--type"])).toThrow(/requires a value/);
+  });
+
   test("-- ends option parsing", () => {
     const p = parse(root, ["config", "get", "--", "--json"]);
     expect(p.args).toEqual(["--json"]);

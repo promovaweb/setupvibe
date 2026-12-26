@@ -214,7 +214,7 @@ const AC = [
   Scenario: remover
     When o operador roda "proxmox guest cloudinit drive 100 --remove --yes"
     Then a requisição leva "ide2" na lista "delete"
-    And o volume que sobra como disco sem uso é apagado em seguida
+    And o Proxmox apaga o volume da unidade; um disco sem uso que sobrar com esse volume é apagado em seguida
 
   Scenario: tarefa que falha
     Given a tarefa termina com erro

@@ -7,6 +7,7 @@
  * guests `qemu` and `lxc`; here they are `vm` and `lxc`. Sizes are bytes and a
  * value Proxmox did not send is null, never zero.
  */
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { ProxmoxError, type ProxmoxTransport } from "./transport.ts";
 
@@ -91,6 +92,57 @@ export interface BootDevice {
   label: string;
 }
 
+/** A public key of cloud-init; one that cannot be read is `unknown`, without a fingerprint. */
+export interface CloudInitKey {
+  type: string;
+  comment: string | null;
+  /** `SHA256:...`, as `ssh-keygen -lf` shows it. */
+  fingerprint: string | null;
+}
+
+/** What cloud-init sets on one network card of the VM. */
+export interface CloudInitNetwork {
+  /** Card, such as `net0`. */
+  net: string;
+  bridge: string | null;
+  /** False without `ipconfigN`: the system of the VM decides. */
+  configured: boolean;
+  /** `dhcp` or an address with its size. */
+  ip: string | null;
+  gateway: string | null;
+  /** `auto`, `dhcp` or an address with its size. */
+  ip6: string | null;
+  gateway6: string | null;
+}
+
+export interface CloudInitDrive {
+  /** Position, such as `ide2`. */
+  id: string;
+  volume: string;
+  storage: string | null;
+}
+
+/** Cloud-init of a VM (spec 0097). The password never comes out: only whether there is one. */
+export interface CloudInit {
+  /** Null when the VM has none: the fields are kept, but do not reach its system. */
+  drive: CloudInitDrive | null;
+  user: string | null;
+  passwordSet: boolean;
+  sshKeys: CloudInitKey[];
+  networks: CloudInitNetwork[];
+  nameserver: string | null;
+  searchdomain: string | null;
+  /** Whether the packages are upgraded at the first start, which is the default. */
+  upgrade: boolean;
+  /** `citype`; null leaves it to Proxmox. */
+  type: string | null;
+  /** `cicustom`, files that replace the generated ones. */
+  custom: string | null;
+  /** Fields that changed after the last image; null when Proxmox does not tell. */
+  pending: string[] | null;
+  warning: string | null;
+}
+
 export interface ProxmoxGuestDetail extends ProxmoxGuest {
   os: string | null;
   onBoot: boolean;
@@ -104,6 +156,8 @@ export interface ProxmoxGuestDetail extends ProxmoxGuest {
   bootDevices: BootDevice[];
   unusedDisks: UnusedDisk[];
   networks: GuestNetwork[];
+  /** Null on a container. */
+  cloudInit: CloudInit | null;
 }
 
 export interface ProxmoxStorage {
@@ -263,6 +317,75 @@ export function bootDevicesOf(config: Record<string, unknown>, type: GuestType):
   ];
 }
 
+/* -------------------------------------------------------------- Cloud-init */
+
+/** The cloud-init drive, which Proxmox also writes as a CD. */
+export const isCloudInit = (disk: GuestDisk) => /[:/]vm-\d+-cloudinit\b/.test(disk.source);
+
+const SSH_KEY_TYPES = ["ssh-ed25519", "ssh-rsa", "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521", "sk-ssh-ed25519@openssh.com", "sk-ecdsa-sha2-nistp256@openssh.com"];
+
+/** Reads `type base64 [comment]`; null when it is not a public key of SSH. */
+export function parseSshKey(line: string): CloudInitKey | null {
+  const [, type, data, comment] = line.trim().match(/^(\S+)\s+(\S+)(?:\s+(.+))?$/) ?? [];
+  if (!type || !data || !SSH_KEY_TYPES.includes(type) || data.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null;
+  const fingerprint = createHash("sha256").update(Buffer.from(data, "base64")).digest("base64").replace(/=+$/, "");
+  return { type, comment: comment ?? null, fingerprint: `SHA256:${fingerprint}` };
+}
+
+/** Keys of `sshkeys`, one per line; Proxmox keeps them URL-encoded. */
+export function sshKeyLines(config: Record<string, unknown>): string[] {
+  const raw = typeof config.sshkeys === "string" ? config.sshkeys : "";
+  let plain = raw;
+  try {
+    plain = decodeURIComponent(raw);
+  } catch {
+    // Not URL-encoded: it is read as it is.
+  }
+  return plain.split("\n").map((l) => l.trim()).filter(Boolean);
+}
+
+/** Configuration of cloud-init of one network card, from `ipconfigN`. */
+export function ipConfigOf(config: Record<string, unknown>, net: string): Pick<CloudInitNetwork, "ip" | "gateway" | "ip6" | "gateway6"> {
+  const value = config[net.replace("net", "ipconfig")];
+  const { pairs } = properties(typeof value === "string" ? value : "");
+  return { ip: pairs.ip ?? null, gateway: pairs.gw ?? null, ip6: pairs.ip6 ?? null, gateway6: pairs.gw6 ?? null };
+}
+
+export function cloudInitDriveOf(config: Record<string, unknown>): CloudInitDrive | null {
+  const disk = disksOf(config, "vm").find(isCloudInit);
+  return disk ? { id: disk.id, volume: disk.source, storage: disk.storage } : null;
+}
+
+/** The cloud-init of a configuration, without what is pending. */
+export function cloudInitOf(config: Record<string, unknown>): CloudInit {
+  const word = (key: string) => text.safeParse(config[key]).data?.trim() || null;
+  return {
+    drive: cloudInitDriveOf(config),
+    user: word("ciuser"),
+    passwordSet: word("cipassword") !== null,
+    // The text of a line that is not a key is never shown: it may be anything.
+    sshKeys: sshKeyLines(config).map((line) => parseSshKey(line) ?? { type: "unknown", comment: null, fingerprint: null }),
+    networks: networksOf(config).map(({ id, bridge }) => ({ net: id, bridge, configured: word(id.replace("net", "ipconfig")) !== null, ...ipConfigOf(config, id) })),
+    nameserver: word("nameserver"),
+    searchdomain: word("searchdomain"),
+    upgrade: config.ciupgrade === undefined || (flag.safeParse(config.ciupgrade).data ?? true),
+    type: word("citype"),
+    custom: word("cicustom"),
+    pending: [],
+    warning: null,
+  };
+}
+
+const pendingSchema = z.array(z.object({ key: z.string(), pending: z.unknown().optional(), delete: flag }));
+const PENDING_NAMES: Record<string, string> = { ciuser: "user", cipassword: "password", sshkeys: "sshKeys", ciupgrade: "upgrade", citype: "type", cicustom: "custom" };
+
+/** Names of the fields that changed after the last image. The values are not read further: one may be the password. */
+export async function readCloudInitPending(transport: ProxmoxTransport, guest: ProxmoxGuest): Promise<string[]> {
+  const rows = await read(transport, pendingSchema, `${guestPath(guest)}/cloudinit`);
+  const changed = rows.filter((r) => r.delete || (r.pending !== undefined && r.pending !== null));
+  return [...new Set(changed.map(({ key }) => PENDING_NAMES[key] ?? key.replace(/^(?:ipconfig|net)(\d+)$/, "network:net$1")))];
+}
+
 /* ------------------------------------------------------------------- Reads */
 
 /** Nodes by name. A node that is not online has no usage. */
@@ -337,6 +460,15 @@ export async function getGuest(transport: ProxmoxTransport, connection: string, 
     read(transport, currentSchema, `${guestPath(guest)}/status/current`),
     read(transport, configSchema, `${guestPath(guest)}/config`),
   ]);
+  const cloudInit = guest.type === "vm" ? cloudInitOf(config) : null;
+  if (cloudInit?.drive) {
+    // Only refines the detail: a failure here does not take it down.
+    cloudInit.pending = await readCloudInitPending(transport, guest).catch((e: unknown) => {
+      if (!(e instanceof ProxmoxError)) throw e;
+      cloudInit.warning = `The pending changes of cloud-init could not be read (${e.kind}).`;
+      return null;
+    });
+  }
   const word = (key: string) => text.safeParse(config[key]).data ?? null;
   const number = (key: string) => num.safeParse(config[key]).data ?? null;
   const cores = number("cores");
@@ -360,6 +492,7 @@ export async function getGuest(transport: ProxmoxTransport, connection: string, 
     bootDevices: bootDevicesOf(config, guest.type),
     unusedDisks: unusedDisksOf(config),
     networks: networksOf(config),
+    cloudInit,
   };
 }
 

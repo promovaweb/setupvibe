@@ -12,7 +12,7 @@ import { withConnectionLock, type GuestActionOptions } from "./actions.ts";
 import { isOn, label, planBase, readGuest, type GuestConfig, type HardwarePlan } from "./guest-hardware.ts";
 import { sendFollowed, type FollowedTask } from "./images.ts";
 import { listImages } from "./provision.ts";
-import { bootDevicesOf, bootOrderOf, configSchema, disksOf, findGuest, guestPath, mediaOf, read, requireReachable, unusedDisksOf, type BootDevice, type GuestDisk, type ProxmoxGuest } from "./resources.ts";
+import { bootDevicesOf, bootOrderOf, configSchema, disksOf, findGuest, guestPath, isCloudInit, mediaOf, read, requireReachable, unusedDisksOf, type BootDevice, type ProxmoxGuest } from "./resources.ts";
 import { ProxmoxError, type ProxmoxTransport } from "./transport.ts";
 
 function onlyVm(guest: ProxmoxGuest, what: string): void {
@@ -55,8 +55,7 @@ export interface MediaChangeResult extends FollowedTask {
   changed: boolean;
 }
 
-/** The cloud-init drive, which is never taken for a CD drive. */
-export const isCloudInit = (disk: GuestDisk) => /[:/]vm-\d+-cloudinit\b/.test(disk.source);
+export { isCloudInit };
 
 /** Chooses the drive; `creates` when the VM has none. */
 function chooseDrive(guest: ProxmoxGuest, config: GuestConfig, asked: string | undefined): { drive: string; creates: boolean } {
