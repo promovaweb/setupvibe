@@ -12,6 +12,72 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.111",
+      "status": "released",
+      "date": "2026-12-26",
+      "target": null,
+      "summary": "Proxmox: cloud-init das VMs",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0097-01",
+          "type": "added",
+          "text": "Proxmox: ler o cloud-init de uma VM (unidade, usuário, chaves SSH, rede de cada placa, DNS e mudanças pendentes), com proxmox guest cloudinit, na web e na TUI.",
+          "spec": "0097",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T21:26:33Z"
+        },
+        {
+          "id": "i-0097-02",
+          "type": "added",
+          "text": "Proxmox: gravar usuário, chaves públicas de SSH, endereço de cada placa e DNS no cloud-init, com proxmox guest cloudinit set; a senha não passa por nenhuma superfície.",
+          "spec": "0097",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T21:26:33Z"
+        },
+        {
+          "id": "i-0097-03",
+          "type": "added",
+          "text": "Proxmox: criar e remover a unidade de cloud-init, regenerar a imagem e ver a configuração gerada, com a senha mascarada.",
+          "spec": "0097",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T21:26:34Z"
+        },
+        {
+          "id": "i-0097-04",
+          "type": "added",
+          "text": "CLI: uma opção pode ser repetida quando o command declara, como --ssh-key, --ip e --ip6.",
+          "spec": "0097",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T21:26:34Z"
+        },
+        {
+          "id": "i-0097-05",
+          "type": "added",
+          "text": "MCP: tools proxmox_guest_cloudinit e proxmox_guest_cloudinit_action (82 tools).",
+          "spec": "0097",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T21:26:34Z"
+        },
+        {
+          "id": "i-0097-06",
+          "type": "fixed",
+          "text": "A cobertura dos manuais passa a ler tools do MCP com esquema estrito.",
+          "spec": "0097",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T21:26:34Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-26T21:26:34Z"
+    },
+    {
       "version": "2.0.0-dev.110",
       "status": "released",
       "date": "2026-12-26",

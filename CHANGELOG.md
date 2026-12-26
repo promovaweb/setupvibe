@@ -4,6 +4,22 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.111] - 2026-12-26
+
+Proxmox: cloud-init das VMs
+
+### Adicionado
+
+- Proxmox: ler o cloud-init de uma VM (unidade, usuário, chaves SSH, rede de cada placa, DNS e mudanças pendentes), com proxmox guest cloudinit, na web e na TUI.
+- Proxmox: gravar usuário, chaves públicas de SSH, endereço de cada placa e DNS no cloud-init, com proxmox guest cloudinit set; a senha não passa por nenhuma superfície.
+- Proxmox: criar e remover a unidade de cloud-init, regenerar a imagem e ver a configuração gerada, com a senha mascarada.
+- CLI: uma opção pode ser repetida quando o command declara, como --ssh-key, --ip e --ip6.
+- MCP: tools proxmox_guest_cloudinit e proxmox_guest_cloudinit_action (82 tools).
+
+### Corrigido
+
+- A cobertura dos manuais passa a ler tools do MCP com esquema estrito.
+
 ## [2.0.0-dev.110] - 2026-12-26
 
 Proxmox: mídia de CD, ordem de boot, mover disco e rodar agendamento agora
