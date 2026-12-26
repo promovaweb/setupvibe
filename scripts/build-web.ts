@@ -59,10 +59,12 @@ export interface WebBuildResult {
   files: string[];
   /** Size of the page, the scripts and the stylesheets with gzip, in bytes (the Swagger UI included). */
   gzipBytes: number;
-  /** Gzip of what every screen loads first: the page, the scripts and the stylesheet of the app, without the Swagger UI (spec 0050, NFR-002). */
+  /** Gzip of what every screen loads first: the page, the scripts it imports statically and the stylesheet of the app, without the Swagger UI (spec 0050, NFR-002) and without the pages loaded on demand (spec 0094). */
   initialGzipBytes: number;
   /** Gzip of the Swagger UI bundle and stylesheet, loaded only by the API screen. */
   swaggerGzipBytes: number;
+  /** Gzip of the chunks behind import(): the pages that load on their first visit (spec 0094). */
+  onDemandGzipBytes: number;
 }
 
 /** Files of swagger-ui-dist copied into the web (spec 0050). */
@@ -161,6 +163,8 @@ export async function buildWeb(options: WebBuildOptions = {}): Promise<WebBuildR
     outdir: outDir,
     target: "browser",
     minify: true,
+    // The pages loaded on demand (the Proxmox ones, spec 0094) leave the first load.
+    splitting: true,
     publicPath: "/",
     plugins: [tailwind],
     define: { "process.env.NODE_ENV": '"production"', __SWAGGER_UI__: JSON.stringify(swagger) },
@@ -195,16 +199,30 @@ export async function buildWeb(options: WebBuildOptions = {}): Promise<WebBuildR
   const files = ["index.html", ...readdirSync(join(outDir, "assets")).sort().map((file) => `assets/${file}`)];
   let initialGzipBytes = 0;
   let swaggerGzipBytes = 0;
+  let onDemandGzipBytes = 0;
+  // The first load is the page and what it imports statically; a chunk behind import() waits for its screen.
+  const first = new Set<string>(["index.html"]);
+  const queue = ["index.html"];
+  while (queue.length > 0) {
+    const text = await Bun.file(join(outDir, queue.pop()!)).text();
+    for (const match of text.matchAll(/(?:from|import|href=|src=)\s*"\/(assets\/[^"]+\.(?:js|css))"/g)) {
+      const name = match[1]!;
+      if (first.has(name) || !files.includes(name)) continue;
+      first.add(name);
+      if (name.endsWith(".js")) queue.push(name);
+    }
+  }
   for (const file of files.filter((name) => /\.(html|js|css)$/.test(name))) {
     const size = gzipSync(new Uint8Array(await Bun.file(join(outDir, file)).arrayBuffer())).length;
     if (file.startsWith("assets/swagger-ui")) swaggerGzipBytes += size;
-    else initialGzipBytes += size;
+    else if (first.has(file)) initialGzipBytes += size;
+    else onDemandGzipBytes += size;
   }
   await Bun.write(manifestPath, manifestSource(files, html, outDir, manifestPath));
-  return { files, gzipBytes: initialGzipBytes + swaggerGzipBytes, initialGzipBytes, swaggerGzipBytes };
+  return { files, gzipBytes: initialGzipBytes + swaggerGzipBytes + onDemandGzipBytes, initialGzipBytes, swaggerGzipBytes, onDemandGzipBytes };
 }
 
 if (import.meta.main) {
   const result = await buildWeb();
-  console.log(`web: ${result.files.length} files, ${(result.initialGzipBytes / 1024).toFixed(1)} KB with gzip on the first load, plus ${(result.swaggerGzipBytes / 1024).toFixed(1)} KB of Swagger UI on the API screen`);
+  console.log(`web: ${result.files.length} files, ${(result.initialGzipBytes / 1024).toFixed(1)} KB with gzip on the first load, plus ${(result.onDemandGzipBytes / 1024).toFixed(1)} KB of pages loaded on demand and ${(result.swaggerGzipBytes / 1024).toFixed(1)} KB of Swagger UI on the API screen`);
 }

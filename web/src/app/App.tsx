@@ -8,7 +8,7 @@
  * outline of the shell, and when the service does not answer it says so and
  * offers to try again.
  */
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { Redirect, Route, Router, Switch, useLocation, useSearch } from "wouter";
 import { AppShell } from "../components/shell/AppShell.tsx";
 import { ErrorNote, Skeleton } from "../components/ui/misc.tsx";
@@ -32,8 +32,6 @@ import { LogsPage } from "../modules/logs/LogsPage.tsx";
 import { MigratePage } from "../modules/migrate/MigratePage.tsx";
 import { ApiPage } from "../features/api/ApiPage.tsx";
 import { MachinePage } from "../modules/machine/MachinePage.tsx";
-import { GuestDetailPage } from "../modules/proxmox/GuestDetailPage.tsx";
-import { ProxmoxPage } from "../modules/proxmox/ProxmoxPage.tsx";
 import { ofProxmox } from "../modules/proxmox/gate.tsx";
 import { QemuPage } from "../modules/qemu/QemuPage.tsx";
 import { TailscalePage } from "../modules/tailscale/TailscalePage.tsx";
@@ -44,6 +42,31 @@ import { I18nProvider, useI18n } from "../lib/i18n.tsx";
 import { useBrowserPath, useBrowserSearch } from "../lib/location.ts";
 import { safeNext } from "../lib/validate.ts";
 import { AppProvider, useApp } from "./state.tsx";
+
+/**
+ * The Proxmox pages load on their first visit (spec 0094): three of the seven
+ * editions never open them, and the first load of every screen has a size
+ * limit (spec 0033, NFR-005). The outline shows while the chunk arrives.
+ */
+function onDemand(load: () => Promise<{ default: ComponentType }>): ComponentType {
+  const Page = lazy(load);
+  return function OnDemand() {
+    return (
+      <Suspense
+        fallback={
+          <div aria-busy="true" className="flex flex-col gap-6">
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-24" />
+          </div>
+        }
+      >
+        <Page />
+      </Suspense>
+    );
+  };
+}
+const ProxmoxPage = onDemand(() => import("../modules/proxmox/ProxmoxPage.tsx").then((module) => ({ default: module.ProxmoxPage })));
+const GuestDetailPage = onDemand(() => import("../modules/proxmox/GuestDetailPage.tsx").then((module) => ({ default: module.GuestDetailPage })));
 
 /** Page of each module (spec 0034); a module the edition lacks answers with the missing-module page. */
 const MODULE_ROUTES = [

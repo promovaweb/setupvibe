@@ -41,7 +41,8 @@ describe("web build", () => {
     for (const file of result.files) expect(existsSync(join(dir, "dist", file))).toBe(true);
 
     const html = readFileSync(join(dir, "dist", "index.html"), "utf8");
-    expect(html).toContain(`src="/${scripts[0]}"`);
+    // One entry script in the page; the other scripts are chunks it imports (spec 0094).
+    expect(scripts.filter((file) => html.includes(`src="/${file}"`))).toHaveLength(1);
     expect(html).toContain(`href="/${styles[0]}"`);
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/); // no inline script: the CSP forbids it
     expect(html).not.toContain("style=");
@@ -60,6 +61,20 @@ describe("web build", () => {
     expect(result.gzipBytes).toBeGreaterThan(10_000);
     // The limit is for what every screen loads; the Swagger UI of spec 0050 loads only on the API screen.
     expect(result.initialGzipBytes).toBeLessThanOrEqual(400 * 1024);
+  });
+
+  // SPECSFY: SPEC-0033 AC-016 US-006 FR-014 NFR-005
+  test("AC-016: the Proxmox pages stay out of the first load, in chunks the page asks for on the visit", () => {
+    expect(result.onDemandGzipBytes).toBeGreaterThan(10_000);
+    const html = readFileSync(join(dir, "dist", "index.html"), "utf8");
+    const entry = /src="\/(assets\/[^"]+\.js)"/.exec(html)![1]!;
+    const chunks = result.files.filter((name) => /^assets\/(ProxmoxPage|GuestDetailPage)-[^.]+\.js$/.test(name));
+    expect(chunks).toHaveLength(2);
+    const text = readFileSync(join(dir, "dist", entry), "utf8");
+    for (const chunk of chunks) {
+      expect(html).not.toContain(chunk);
+      expect(text).toContain(`import("/${chunk}")`);
+    }
   });
 
   // SPECSFY: SPEC-0033 AC-018 US-006 FR-014 NFR-001 NFR-005
