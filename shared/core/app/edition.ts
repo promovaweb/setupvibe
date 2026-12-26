@@ -36,17 +36,17 @@ export function docsLanguage(env: Record<string, string | undefined> = process.e
 }
 
 /** Modules an edition offers. Whether the host has the resource is checked when the module runs. */
-export type Capability = "inventory" | "shell" | "user" | "migrate" | "security" | "swarm" | "wsl" | "qemu" | "tailscale-serve";
+export type Capability = "inventory" | "shell" | "user" | "migrate" | "security" | "swarm" | "wsl" | "qemu" | "proxmox" | "tailscale-serve";
 
 /** Capabilities fixed by the core: an edition registration cannot widen them. */
 export const EDITION_CAPABILITIES: Record<EditionId, readonly Capability[]> = {
-  remote: ["inventory", "shell", "user", "migrate", "tailscale-serve"],
+  remote: ["inventory", "shell", "user", "migrate", "proxmox", "tailscale-serve"],
   macos: ["inventory", "shell", "migrate"],
   windows: ["inventory", "migrate", "wsl"],
   wsl: ["wsl"],
-  omarchy: ["inventory", "shell", "user", "qemu", "tailscale-serve"],
-  linux: ["inventory", "shell", "user", "migrate", "security", "tailscale-serve"],
-  server: ["inventory", "shell", "user", "migrate", "security", "swarm", "tailscale-serve"],
+  omarchy: ["inventory", "shell", "user", "qemu", "proxmox", "tailscale-serve"],
+  linux: ["inventory", "shell", "user", "migrate", "security", "proxmox", "tailscale-serve"],
+  server: ["inventory", "shell", "user", "migrate", "security", "swarm", "proxmox", "tailscale-serve"],
 };
 
 /** Identity, modules, documentation and inventory registered for an edition. */

@@ -93,6 +93,7 @@
 | 86 | 0087-swarm-logs-servicos | Complete | — |
 | 87 | 0088-swarm-stacks | Complete | — |
 | 88 | 0089-swarm-stacks-fonte | Complete | — |
+| 89 | 0090-proxmox-base | Implementing | — |
 
 ## Marcos
 

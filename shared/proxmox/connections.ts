@@ -1,0 +1,280 @@
+/**
+ * Registered Proxmox VE connections (spec 0090, FR-001 to FR-004).
+ *
+ * A row of `proxmox_connections` (service.db, migration 0007) describes the
+ * server; the secret of the API token stays in the encrypted vault as
+ * `proxmox.<name>` and never leaves this module except inside the transport.
+ *
+ * Every dependency on the machine comes in `ProxmoxDeps`, so the tests use a
+ * temporary database, a fake `fetch` and a fake `pvesh`. Reads never create
+ * the database: without one there are no connections.
+ */
+import type { Database } from "bun:sqlite";
+import { existsSync } from "node:fs";
+import { z } from "zod";
+import { error } from "../core/app/errors.ts";
+import { manifest } from "../core/app/manifest.ts";
+import { getCredential, listCredentials, removeCredential, setCredential } from "../core/config/credentials.ts";
+import { openServiceDb, serviceDbPath } from "../service/db.ts";
+import { apiTransport, localTransport, ProxmoxError, type ProxmoxFetch, type ProxmoxTransport, type PveshRun } from "./transport.ts";
+
+export const CONNECTION_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
+export const DEFAULT_PROXMOX_PORT = "8006";
+/** Warning of a connection added with `--insecure`, shown wherever it is listed. */
+export const INSECURE_WARNING = "TLS not verified";
+
+export interface ProxmoxDeps {
+  /** Service database; opened and closed on each call when omitted. */
+  db?: Database;
+  fetch?: ProxmoxFetch;
+  run?: PveshRun;
+  isRoot?: () => boolean;
+  /** Whether a program is in the PATH. */
+  which?: (name: string) => boolean;
+  now?: () => Date;
+  env?: Record<string, string | undefined>;
+  readStdin?: () => Promise<string>;
+  /** Monotonic clock and pause of the task follow-up, in milliseconds. */
+  clock?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+export interface ProxmoxConnection {
+  name: string;
+  mode: "api" | "local";
+  url: string | null;
+  tokenId: string | null;
+  tlsVerify: boolean;
+  createdAt: string;
+  testedAt: string | null;
+  version: string | null;
+  /** Present on a connection without the TLS check. */
+  warning?: string;
+}
+
+interface ConnectionRow {
+  name: string;
+  mode: "api" | "local";
+  url: string | null;
+  token_id: string | null;
+  tls_verify: number;
+  created_at: string;
+  tested_at: string | null;
+  version: string | null;
+}
+
+function fromRow(row: ConnectionRow): ProxmoxConnection {
+  return {
+    name: row.name,
+    mode: row.mode,
+    url: row.url,
+    tokenId: row.token_id,
+    tlsVerify: row.tls_verify === 1,
+    createdAt: row.created_at,
+    testedAt: row.tested_at,
+    version: row.version,
+    ...(row.tls_verify === 1 ? {} : { warning: INSECURE_WARNING }),
+  };
+}
+
+/** Name of the vault credential of a connection. */
+export function credentialName(connection: string): string {
+  return `proxmox.${connection}`;
+}
+
+/** `<bin> <edition> proxmox connection add`, for the messages that point to it. */
+export function addHint(): string {
+  return `${manifest.bin} ${manifest.edition} proxmox connection add`;
+}
+
+/* -------------------------------------------------------------- Validation */
+
+export function validateConnectionName(name: string): string {
+  if (!CONNECTION_NAME_PATTERN.test(name)) {
+    throw error.usage(`Invalid name "${name}". Use up to 32 lower-case letters, digits and hyphens, starting with a letter or digit.`, { field: "name" });
+  }
+  return name;
+}
+
+/** Returns the address as `https://host:port`; the port is 8006 unless given. */
+export function normalizeUrl(raw: string): string {
+  const refuse = (why: string) => error.usage(`Invalid url: ${why}. Use https://host[:port], such as https://pve.example.com:8006.`, { field: "url" });
+  let url: URL;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    throw refuse("it is not an address");
+  }
+  if (url.protocol !== "https:") throw refuse("it must start with https://");
+  if (url.username || url.password) throw refuse("it cannot carry a user or password");
+  if (url.pathname !== "/" || url.search || url.hash) throw refuse("it cannot carry a path, query or fragment");
+  // URL drops the default port 443; an explicit one must stay instead of becoming 8006.
+  const explicitDefault = /^https:\/\/[^/]*:0*443\/?$/i.test(raw.trim());
+  return `https://${url.hostname}:${url.port || (explicitDefault ? "443" : DEFAULT_PROXMOX_PORT)}`;
+}
+
+export function validateTokenId(tokenId: string): string {
+  const clean = tokenId.trim();
+  // The value is not repeated in the message: people paste `id=secret` here.
+  if (!/^[^\s:/!=]{1,60}@[A-Za-z][\w.-]*![A-Za-z][\w.-]*$/.test(clean)) {
+    throw error.usage("Invalid token-id. Use user@realm!id, such as root@pam!setupvibe, without the secret.", { field: "token-id" });
+  }
+  return clean;
+}
+
+function validateSecret(secret: string): string {
+  const clean = secret.trim();
+  if (!/^[\x21-\x7e]+$/.test(clean)) throw error.usage("The token secret is empty or has spaces, line breaks or non-ASCII characters.", { field: "secret" });
+  return clean;
+}
+
+/* ------------------------------------------------------------- Repository */
+
+const hasTable = (db: Database) => Boolean(db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'proxmox_connections'").get());
+
+function reading<T>(deps: ProxmoxDeps, empty: T, read: (db: Database) => T): T {
+  if (deps.db) return read(deps.db);
+  if (!existsSync(serviceDbPath())) return empty;
+  const db = openServiceDb({ readonly: true });
+  try {
+    // A database from before migration 0007 has no connections yet.
+    return hasTable(db) ? read(db) : empty;
+  } finally {
+    db.close();
+  }
+}
+
+function writing<T>(deps: ProxmoxDeps, write: (db: Database) => T): T {
+  if (deps.db) return write(deps.db);
+  const db = openServiceDb();
+  try {
+    return write(db);
+  } finally {
+    db.close();
+  }
+}
+
+/** Every connection, by name. */
+export function listConnections(deps: ProxmoxDeps = {}): ProxmoxConnection[] {
+  return reading(deps, [], (db) => (db.query("SELECT * FROM proxmox_connections ORDER BY name").all() as ConnectionRow[]).map(fromRow));
+}
+
+export function getConnection(name: string, deps: ProxmoxDeps = {}): ProxmoxConnection | undefined {
+  return reading(deps, undefined, (db) => {
+    const row = db.query("SELECT * FROM proxmox_connections WHERE name = ?").get(name) as ConnectionRow | null;
+    return row ? fromRow(row) : undefined;
+  });
+}
+
+/** The connection, or NOT_FOUND. */
+export function requireConnection(name: string, deps: ProxmoxDeps = {}): ProxmoxConnection {
+  const connection = getConnection(name, deps);
+  if (!connection) throw error.notFound(`No Proxmox connection "${name}".`, { connection: name });
+  return connection;
+}
+
+export interface AddConnectionInput {
+  name: string;
+  local?: boolean;
+  url?: string;
+  tokenId?: string;
+  /** Secret of the token; omitted, the credential `proxmox.<name>` must already be in the vault. */
+  secret?: string;
+  insecure?: boolean;
+}
+
+/** Checks an addition without writing: the row it would create and the secret to save. */
+export function planConnection(input: AddConnectionInput, deps: ProxmoxDeps = {}): { connection: ProxmoxConnection; secret?: string } {
+  const name = validateConnectionName(input.name);
+  const base = { name, createdAt: (deps.now?.() ?? new Date()).toISOString(), testedAt: null, version: null };
+  const free = () => {
+    if (getConnection(name, deps)) throw error.usage(`The name "${name}" already exists. Choose another one or remove that connection first.`, { field: "name" });
+  };
+  if (input.local) {
+    if (input.url !== undefined || input.tokenId !== undefined || input.secret !== undefined || input.insecure) {
+      throw error.usage("--local takes no url, token or --insecure: it runs pvesh on this machine.", { field: "local" });
+    }
+    free();
+    const which = deps.which ?? ((program: string) => Boolean(Bun.which(program)));
+    if (!which("pvesh")) throw error.notFound("This machine is not a Proxmox node: the program pvesh was not found. Use --url and an API token to reach a server over the network.", { program: "pvesh" });
+    return { connection: { ...base, mode: "local", url: null, tokenId: null, tlsVerify: true } };
+  }
+  if (input.url === undefined) throw error.usage("Give the url of the server with --url, or use --local on a Proxmox node.", { field: "url" });
+  if (input.tokenId === undefined) throw error.usage("Give the token-id with --token-id user@realm!id.", { field: "token-id" });
+  const url = normalizeUrl(input.url);
+  const tokenId = validateTokenId(input.tokenId);
+  free();
+  const secret = input.secret === undefined ? undefined : validateSecret(input.secret);
+  if (secret === undefined && !listCredentials().includes(credentialName(name))) {
+    throw error.usage(`Give the token secret with --token-env <VARIABLE> or --token-stdin, or save it first as the credential ${credentialName(name)}.`, { field: "secret" });
+  }
+  return {
+    connection: { ...base, mode: "api", url, tokenId, tlsVerify: !input.insecure, ...(input.insecure ? { warning: INSECURE_WARNING } : {}) },
+    ...(secret === undefined ? {} : { secret }),
+  };
+}
+
+/** Saves a connection: the row and the secret, or neither. */
+export function addConnection(input: AddConnectionInput, deps: ProxmoxDeps = {}): ProxmoxConnection {
+  const { connection: c, secret } = planConnection(input, deps);
+  writing(deps, (db) => db.transaction(() => {
+    db.query("INSERT INTO proxmox_connections (name, mode, url, token_id, tls_verify, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(c.name, c.mode, c.url, c.tokenId, c.tlsVerify ? 1 : 0, c.createdAt);
+    if (secret !== undefined) setCredential(credentialName(c.name), secret);
+  })());
+  return c;
+}
+
+/** Removes the row and the credential of a connection. The server is not touched. */
+export function removeConnection(name: string, deps: ProxmoxDeps = {}): ProxmoxConnection {
+  const connection = requireConnection(name, deps);
+  writing(deps, (db) => db.transaction(() => {
+    db.query("DELETE FROM proxmox_connections WHERE name = ?").run(name);
+    removeCredential(credentialName(name));
+  })());
+  return connection;
+}
+
+/* ------------------------------------------------------------ Use and test */
+
+/** The named connection, or the only one registered (AC-012). */
+export function resolveConnection(name: string | undefined, deps: ProxmoxDeps = {}): ProxmoxConnection {
+  if (name !== undefined) return requireConnection(name, deps);
+  const all = listConnections(deps);
+  if (!all.length) throw error.notFound(`No Proxmox connection yet. Add one with: ${addHint()}`);
+  if (all.length > 1) throw error.usage(`Choose the connection with --connection <name>: ${all.map((c) => c.name).join(", ")}.`, { connections: all.map((c) => c.name) });
+  return all[0]!;
+}
+
+/** Transport of a connection. `writeTimeoutMs` is the limit of `pvesh create`, see `localTransport`. */
+export function openTransport(connection: ProxmoxConnection, deps: ProxmoxDeps = {}, options: { writeTimeoutMs?: number } = {}): ProxmoxTransport {
+  if (connection.mode === "local") return localTransport({ run: deps.run, isRoot: deps.isRoot, ...options });
+  return apiTransport({
+    url: connection.url!,
+    tokenId: connection.tokenId!,
+    secret: getCredential(credentialName(connection.name)),
+    tlsVerify: connection.tlsVerify,
+    fetch: deps.fetch,
+  });
+}
+
+export interface ConnectionTest {
+  connection: string;
+  version: string;
+  release: string | null;
+  nodes: number;
+  testedAt: string;
+}
+
+const versionSchema = z.object({ version: z.string(), release: z.string().nullish() });
+
+/** Reads the version and the nodes and records the success on the connection. */
+export async function testConnection(name: string, deps: ProxmoxDeps = {}): Promise<ConnectionTest> {
+  const connection = requireConnection(name, deps);
+  const transport = openTransport(connection, deps);
+  const version = versionSchema.safeParse(await transport.request("GET", "/version"));
+  const nodes = z.array(z.unknown()).safeParse(await transport.request("GET", "/nodes"));
+  if (!version.success || !nodes.success) throw new ProxmoxError("unexpected-response", `Connection "${name}" answered in an unexpected format: is it a Proxmox VE server?`);
+  const testedAt = (deps.now?.() ?? new Date()).toISOString();
+  writing(deps, (db) => db.query("UPDATE proxmox_connections SET tested_at = ?, version = ? WHERE name = ?").run(testedAt, version.data.version, name));
+  return { connection: name, version: version.data.version, release: version.data.release ?? null, nodes: nodes.data.length, testedAt };
+}

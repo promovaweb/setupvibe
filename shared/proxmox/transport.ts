@@ -1,0 +1,225 @@
+/**
+ * The two ways to reach a Proxmox VE server (spec 0090, FR-003 and FR-004).
+ *
+ * `apiTransport` calls the REST API (`/api2/json`) with an API token;
+ * `localTransport` runs `pvesh` on the node itself, through `sudo -n` when
+ * SetupVibe is not root. Both take the same paths and return the `data` field
+ * of the answer, so the rest of the module does not know which one it uses.
+ *
+ * Paths are given raw, without URL encoding: the API transport encodes each
+ * segment and `pvesh` takes them as they are. Every failure is a
+ * `ProxmoxError` with a `kind`; no message carries the token secret or the
+ * `Authorization` header.
+ */
+import { isRoot as runningAsRoot, realRunner, type CmdResult } from "../exec/runner.ts";
+
+/** Time limit of one request, in milliseconds (NFR-002). */
+export const REQUEST_TIMEOUT_MS = 10_000;
+
+export type ProxmoxErrorKind =
+  | "unauthorized"
+  | "forbidden"
+  | "tls"
+  | "unreachable"
+  | "timeout"
+  | "not-found"
+  | "unexpected-response"
+  | "permission"
+  | "task-failed";
+
+/** A failure of the server, of the way to it or of one of its tasks. */
+export class ProxmoxError extends Error {
+  constructor(readonly kind: ProxmoxErrorKind, message: string, readonly details: Record<string, unknown> = {}) {
+    super(message);
+    this.name = "ProxmoxError";
+  }
+}
+
+export type ProxmoxParams = Record<string, string | number | boolean>;
+
+export interface ProxmoxTransport {
+  /** Sends one request and returns the `data` field of the answer. */
+  request<T>(method: "GET" | "POST", path: string, params?: ProxmoxParams): Promise<T>;
+}
+
+/** Options the API transport passes to `fetch`; `tls` is the Bun extension. */
+export interface ProxmoxRequestInit {
+  method: "GET" | "POST";
+  headers: Record<string, string>;
+  redirect: "manual";
+  signal: AbortSignal;
+  body?: string;
+  tls?: { rejectUnauthorized: boolean };
+}
+
+/** The part of `fetch` the API transport uses, replaceable in tests. */
+export type ProxmoxFetch = (url: string, init: ProxmoxRequestInit) => Promise<Response>;
+
+export interface ApiTransportOptions {
+  /** `https://host:port`, without a path. */
+  url: string;
+  /** `user@realm!id`. */
+  tokenId: string;
+  secret: string;
+  tlsVerify: boolean;
+  timeoutMs?: number;
+  fetch?: ProxmoxFetch;
+}
+
+/** Proxmox takes booleans as 1 and 0. */
+function paramText(value: string | number | boolean): string {
+  return typeof value === "boolean" ? (value ? "1" : "0") : String(value);
+}
+
+const seconds = (ms: number) => `${Math.round(ms / 100) / 10} s`;
+
+/** Error codes of Bun and OpenSSL for a certificate that failed the check. */
+const TLS_FAILURE = /CERT|SELF_SIGNED|ERR_TLS|ERR_SSL|UNABLE_TO_(VERIFY|GET_ISSUER)/;
+
+/** One line of the reason Proxmox gave, from the JSON body or the status line. */
+function reasonOf(body: unknown, response: Response): string {
+  const { message, errors } = (body ?? {}) as { message?: unknown; errors?: unknown };
+  const fields = errors && typeof errors === "object" ? Object.entries(errors).map(([k, v]) => `${k}: ${String(v).trim()}`).join("; ") : "";
+  return [typeof message === "string" && message.trim() ? message.trim() : response.statusText.trim(), fields].filter(Boolean).join(" ");
+}
+
+/** Transport over the REST API with an API token. */
+export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
+  const { url, tokenId, secret, tlsVerify, timeoutMs = REQUEST_TIMEOUT_MS } = options;
+  const send: ProxmoxFetch = options.fetch ?? ((target, init) => fetch(target, init));
+  // A proxy or the runtime may quote what it received: the secret never goes on.
+  const clean = (text: string) => text.replaceAll(secret, "***");
+
+  const networkFailure = (e: unknown): ProxmoxError => {
+    const { name = "", code = "", message = "" } = (e ?? {}) as { name?: string; code?: string | number; message?: string };
+    if (name === "TimeoutError" || name === "AbortError") return new ProxmoxError("timeout", `${url} did not answer in ${seconds(timeoutMs)}.`);
+    if (TLS_FAILURE.test(String(code)) || /certificate/i.test(message)) {
+      return new ProxmoxError("tls", `The certificate of ${url} is not trusted (${clean(String(code) || message)}). Proxmox uses a self-signed certificate by default: install a trusted one, or add the connection again with --insecure to skip the check.`);
+    }
+    return new ProxmoxError("unreachable", `Cannot reach ${url}: ${clean(message || String(code) || "connection failed")}`);
+  };
+
+  return {
+    async request<T>(method: "GET" | "POST", path: string, params: ProxmoxParams = {}): Promise<T> {
+      const form = new URLSearchParams(Object.entries(params).map(([k, v]): [string, string] => [k, paramText(v)])).toString();
+      const target = `${url}/api2/json${path.split("/").map(encodeURIComponent).join("/")}${method === "GET" && form ? `?${form}` : ""}`;
+      let response: Response;
+      let text: string;
+      try {
+        response = await send(target, {
+          method,
+          headers: {
+            Accept: "application/json",
+            Authorization: `PVEAPIToken=${tokenId}=${secret}`,
+            ...(method === "POST" ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+          },
+          redirect: "manual",
+          // The same signal covers the headers and the body.
+          signal: AbortSignal.timeout(timeoutMs),
+          ...(method === "POST" ? { body: form } : {}),
+          ...(tlsVerify ? {} : { tls: { rejectUnauthorized: false } }),
+        });
+        text = await response.text();
+      } catch (e) {
+        throw networkFailure(e);
+      }
+      let body: unknown;
+      try {
+        body = JSON.parse(text);
+      } catch {
+        body = undefined;
+      }
+      const { status } = response;
+      const reason = clean(reasonOf(body, response));
+      const details = { status, path };
+      if (status === 401) throw new ProxmoxError("unauthorized", `${url} refused the API token ${tokenId} (401). Check the token and its secret.`, details);
+      if (status === 403) throw new ProxmoxError("forbidden", `The API token lacks permission on ${url} (403)${reason ? `: ${reason}` : "."}`, details);
+      if (status === 404 || /does not exist/i.test(reason)) throw new ProxmoxError("not-found", `Proxmox did not find ${path}${reason ? `: ${reason}` : "."}`, details);
+      // 595 to 599: the node that answered could not reach the node of the path.
+      if (status >= 595 && status <= 599) throw new ProxmoxError("unreachable", `Proxmox could not reach the node of ${path} (${status})${reason ? `: ${reason}` : "."}`, details);
+      if (status < 200 || status > 299 || !body || typeof body !== "object" || !("data" in body)) {
+        throw new ProxmoxError("unexpected-response", `Unexpected response from ${url} (status ${status})${reason ? `: ${reason}` : "."}`, details);
+      }
+      return body.data as T;
+    },
+  };
+}
+
+/** Runs one program without a shell; code 124 is the time limit and 127 a missing program. */
+export type PveshRun = (argv: string[], options: { timeoutMs: number }) => Promise<CmdResult>;
+
+const spawnPvesh: PveshRun = async (argv, { timeoutMs }) => {
+  try {
+    // sudo and pvesh answer in English, which is what the messages below look for.
+    return await realRunner().exec({ argv, timeoutMs, env: { LC_ALL: "C" } });
+  } catch (e) {
+    if ((e as { code?: string }).code === "ENOENT") return { code: 127, stdout: "", stderr: `${argv[0]} not found` };
+    throw e;
+  }
+};
+
+export interface LocalTransportOptions {
+  run?: PveshRun;
+  isRoot?: () => boolean;
+  timeoutMs?: number;
+  /**
+   * Time limit of `pvesh create`. Unlike the API, `pvesh` may only return
+   * when the task it started ends, so a write needs the limit of the task.
+   */
+  writeTimeoutMs?: number;
+}
+
+/** `pvesh create` may print the log of the task before the JSON answer: the last JSON line counts. */
+function parsePvesh(stdout: string, write: boolean): unknown {
+  try {
+    return JSON.parse(stdout);
+  } catch (e) {
+    if (!write) throw e;
+    const lines = stdout.split("\n").map((l) => l.trim()).filter(Boolean).reverse();
+    for (const line of lines) {
+      if (line.startsWith("UPID:")) return line;
+      try {
+        return JSON.parse(line);
+      } catch {
+        // A line of the task log.
+      }
+    }
+    throw e;
+  }
+}
+
+/** Transport over `pvesh` on a Proxmox node. */
+export function localTransport(options: LocalTransportOptions = {}): ProxmoxTransport {
+  const { run = spawnPvesh, isRoot = runningAsRoot, timeoutMs = REQUEST_TIMEOUT_MS } = options;
+  const writeTimeoutMs = Math.max(timeoutMs, options.writeTimeoutMs ?? timeoutMs);
+  return {
+    async request<T>(method: "GET" | "POST", path: string, params: ProxmoxParams = {}): Promise<T> {
+      const write = method === "POST";
+      const limit = write ? writeTimeoutMs : timeoutMs;
+      const argv = [
+        ...(isRoot() ? [] : ["sudo", "-n"]),
+        "pvesh", write ? "create" : "get", path,
+        ...Object.entries(params).flatMap(([k, v]) => [`--${k}`, paramText(v)]),
+        "--output-format", "json",
+      ];
+      const result = await run(argv, { timeoutMs: limit });
+      const details = { path, code: result.code };
+      const reason = result.stderr.trim().split("\n").filter(Boolean).slice(-3).join(" ");
+      if (result.code !== 0) {
+        if (result.code === 124) throw new ProxmoxError("timeout", `pvesh did not answer in ${seconds(limit)}.`, details);
+        if (result.code === 127 || /pvesh: command not found/.test(reason)) throw new ProxmoxError("unreachable", "pvesh was not found: this machine is not a Proxmox node.", details);
+        if (/^sudo:|not allowed to execute|may not run sudo|please run as root/im.test(result.stderr)) {
+          throw new ProxmoxError("permission", "This user cannot run pvesh as root. Run SetupVibe as root, or allow it in sudoers with: <user> ALL=(root) NOPASSWD: /usr/bin/pvesh", details);
+        }
+        if (/permission check failed/i.test(reason)) throw new ProxmoxError("forbidden", `Proxmox refused the request: ${reason}`, details);
+        if (/does not exist/i.test(reason)) throw new ProxmoxError("not-found", `Proxmox did not find ${path}: ${reason}`, details);
+        throw new ProxmoxError("unexpected-response", `pvesh failed with code ${result.code}${reason ? `: ${reason}` : "."}`, details);
+      }
+      try {
+        return parsePvesh(result.stdout, write) as T;
+      } catch {
+        throw new ProxmoxError("unexpected-response", `Unexpected response from pvesh for ${path}: it is not JSON.`, details);
+      }
+    },
+  };
+}

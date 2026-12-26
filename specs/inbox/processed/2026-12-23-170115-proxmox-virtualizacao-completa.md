@@ -2,7 +2,7 @@
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Capturada em | 2026-12-23T17:01:15Z |
 | Slug | proxmox-virtualizacao-completa |
 | Origem | Input do usuário |
@@ -11,7 +11,8 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `4b55731c134d5e3dfb0797cfd7cc730ef9dcf550f074f8aa5ceca67bdc4f940a` |
 | Backlog derivado | Nenhum |
-| Spec derivada | Nenhuma |
+| Spec derivada | SPEC-0090: specs/in-progress/0090-proxmox-base/spec.md |
+| Processada em | 2026-12-26T00:13:49Z |
 
 ## Texto original
 

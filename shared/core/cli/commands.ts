@@ -23,7 +23,8 @@
  *
  * Remote, Server, Linux and Omarchy add `service` and the root option
  * `--service` (spec 0029, `SERVICE_EDITIONS`), and `docker` (spec 0034,
- * `DOCKER_EDITIONS`).
+ * `DOCKER_EDITIONS`). The same four have the `proxmox` capability and command
+ * (spec 0090).
  */
 import { edition } from "../app/edition.ts";
 import { catalogCommands, ecosystemSkillCommand } from "../../commands/ecosystem.ts";
@@ -57,6 +58,7 @@ import { migrateCommand } from "../../commands/migrate.ts";
 import { editionCommand } from "../../commands/edition.ts";
 import { hasService, SERVICE_OPTION, serviceCommand } from "../../commands/service.ts";
 import { dockerCommand, hasDocker } from "../../commands/docker.ts";
+import { proxmoxCommand } from "../../commands/proxmox.ts";
 import type { Command } from "./registry.ts";
 import { startupCodes } from "../../startup.ts";
 import type { EditionId } from "../app/edition.ts";
@@ -109,6 +111,7 @@ function editionCommands(): Command[] {
     ...(has("swarm") ? [swarmCommand] : []),
     ...(hasService(id) ? [serviceCommand] : []),
     ...(hasDocker(id) ? [dockerCommand] : []),
+    ...(has("proxmox") ? [proxmoxCommand] : []),
     aboutCommand, configCommand, credentialsCommand, mcpCommand, createSkillCommand(() => root), doctorCommand, createCompletionCommand(() => root),
   ];
   if (id !== "macos" && id !== "windows") return commands;
