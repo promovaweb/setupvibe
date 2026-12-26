@@ -54,8 +54,20 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | criar um agendamento de backup sai com 7 | o token não tem `Sys.Modify` em `/` ou `Datastore.Allocate` no armazenamento | dar os dois privilégios ao token no Proxmox |
 | `exists on more than one node` no `proxmox backup` | dois nós têm um backup com o mesmo volume | restaurar ou apagar pelo Proxmox, no nó certo |
 | `The restore did not finish in 1800 s` no `proxmox` | a restauração passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir a restauração |
-| `There is no ISO` ou `There is no template` no `proxmox` | a imagem não está num armazenamento ativo do nó | `setupvibe linux proxmox image list --node <nó>`; enviar a ISO ou baixar o template no Proxmox |
+| `There is no ISO` ou `There is no template` no `proxmox` | a imagem não está num armazenamento ativo do nó | `setupvibe linux proxmox image list --node <nó>`; baixar a que falta com `proxmox image download` |
 | `does not take` ao criar uma máquina no `proxmox` | o armazenamento não aceita esse disco | escolher um com `images` (VM) ou `rootdir` (contêiner) em `setupvibe linux proxmox storage` |
+| `The catalog of node ... is empty` no `proxmox image catalog` | o nó nunca carregou a lista de templates | no nó, rodar `pveam update` como root |
+| `proxmox image download` termina com `The Proxmox task failed` | o nó está sem internet, o endereço não existe ou a soma do arquivo não bate | ler o log da tarefa no Proxmox pelo UPID e corrigir o endereço ou a soma |
+| `The download did not finish in 1800 s` no `proxmox` | o arquivo é grande ou a rede é lenta; o download continua no Proxmox | acompanhar a tarefa pelo UPID e, na próxima vez, aumentar `--timeout` |
+| `already exists on node` no `proxmox image download` | o armazenamento já tem um arquivo com esse nome | usar o que está lá, ou apagar com `proxmox image remove` e baixar de novo |
+| `does not take` ao baixar uma imagem no `proxmox` | o armazenamento não aceita ISOs ou templates | escolher um com `iso` ou `vztmpl` em `setupvibe linux proxmox storage` |
+| uma VM não liga depois que uma ISO foi apagada | a ISO ainda está no CD da VM | tirar a ISO do CD no Proxmox, em **Hardware** |
+| baixar ou apagar uma imagem sai com 7 | o token não tem os privilégios do armazenamento ou, por endereço, `Sys.AccessNetwork` no nó | dar os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md) |
+| `is the boot disk of` no `proxmox guest disk remove` | a VM liga por esse disco | mudar a ordem de boot no Proxmox antes de remover |
+| `protection mode enabled` ao remover um disco no `proxmox` | a proteção da máquina está ligada no Proxmox | desligar em **Options** e **Protection** |
+| um disco removido do Proxmox ainda ocupa espaço | o volume ficou guardado como disco sem uso | `setupvibe linux proxmox guest disk remove <vmid> --disk unused0 --confirm <vmid>` |
+| um disco ou uma placa nova do Proxmox não aparece na máquina | ela estava ligada, e a mudança ficou pendente | `setupvibe linux proxmox guest reboot <vmid>` |
+| uma máquina perde a rede depois do `proxmox guest nic` | a bridge, a VLAN ou o endereço novo não é o da sua rede | voltar aos valores antigos com `proxmox guest nic set` ou entrar pelo console do Proxmox |
 | `is already in use` ao criar uma máquina no `proxmox` | o número de `--vmid` é de outra máquina | escolher outro ou deixar `--vmid` de fora |
 | `No bridge` no `proxmox` | o nó não tem uma bridge com esse nome | usar uma das que aparecem em `setupvibe linux proxmox bridges --node <nó>` |
 | `The creation did not finish in 600 s` no `proxmox` | a criação passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir a criação |
@@ -159,7 +171,7 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | conexão do Proxmox | um servidor cadastrado com `proxmox connection add`; o endereço fica em `service.db` e o segredo do token, no cofre |
 | nó | uma máquina física ou virtual que roda o Proxmox VE, sozinha ou num cluster |
 | LXC | contêiner de sistema do Proxmox, que divide o kernel com o nó |
-| ISO | imagem de instalação de um sistema, usada para criar uma VM |
+| ISO | imagem de instalação de um sistema, usada para criar uma VM; `proxmox image download` a leva para o nó |
 | template de contêiner | arquivo com um sistema Linux pronto, usado para criar um contêiner; não é o mesmo que um modelo |
 | bridge | rede de um nó do Proxmox em que as máquinas entram, como `vmbr0` |
 | UPID | identificador que o Proxmox dá a cada tarefa, como ligar ou desligar uma máquina |
@@ -169,7 +181,9 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | agendamento de backup | regra guardada no Proxmox que copia as máquinas escolhidas num horário, sem ninguém pedir |
 | retenção | quantos backups de cada máquina ficam guardados; o Proxmox apaga os que passam dela a cada execução |
 | backup protegido | backup que ninguém apaga, nem a retenção, até a proteção ser tirada |
-| volume | endereço de um backup no Proxmox, no formato `storage:caminho` |
+| volume | endereço de um disco, de uma imagem ou de um backup no Proxmox, no formato `storage:caminho` |
+| disco sem uso | volume que saiu de uma máquina e continua guardado com ela, como `unused0`, até ser apagado |
+| catálogo do Proxmox | lista de templates de contêiner que um nó pode baixar, atualizada nele com `pveam update` |
 | cluster do Proxmox | grupo de nós que trabalham juntos; uma máquina pode ir de um nó para outro |
 | migração do Proxmox | mudança de uma máquina para outro nó do mesmo cluster, com `proxmox guest migrate` |
 | clone ligado | máquina que usa os discos de um modelo e guarda só as diferenças; depende dele |

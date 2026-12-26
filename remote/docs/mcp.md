@@ -93,6 +93,10 @@ edição da conexão é a Remote. Uma chamada explícita mantém o alvo visível
 | `proxmox_bridges` | bridges de rede dos nós, com estado e endereço | não |
 | `proxmox_guest_create` | cria uma VM ou um contêiner | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_config` | muda recursos e dados de uma máquina ou aumenta um disco | só com `dry_run: false` e `confirm: true` |
+| `proxmox_image_catalog` | templates de contêiner que o Proxmox oferece para baixar | não |
+| `proxmox_image_manage` | baixa uma ISO ou um template para o nó, ou apaga uma imagem | só com `dry_run: false` e `confirm: true` |
+| `proxmox_guest_disk` | adiciona, tira ou apaga um disco de uma máquina | só com `dry_run: false` e `confirm: true` |
+| `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
 | `migration_status` | se a migração do SetupVibe 1 é possível e o que ela muda | não |
 | `logs` | execuções e eventos de uma delas | não |
 | `report` | relatório em Markdown, sem segredos | não |
@@ -110,7 +114,7 @@ Cada tool tem a sua seção abaixo, com os campos de entrada, a saída, as recus
 
 Com o serviço rodando (`{{bin}} service run` ou a unit de `{{bin}} service install`), o mesmo servidor MCP também responde por HTTP em `POST /mcp/<hash>`, na porta do serviço. `{{bin}} service mcp-url --rotate` gera a URL e a mostra uma vez; `{{bin}} service mcp-url` mostra o estado sem o hash e `--revoke` desliga o acesso. O hash tem 32 bytes aleatórios e é a única credencial: o serviço guarda só o SHA-256 dele.
 
-A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 26 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As vinte e cinco tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
+A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 26 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As vinte e nove tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -1668,7 +1672,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com `data.connection` e `data.guest`: os campos de `proxmox_guests` mais `os`, `onBoot`, `description`, `disks` e `networks`.
+**Saída.** Envelope com `data.connection` e `data.guest`: os campos de `proxmox_guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso) e `bootDisk`. Cada rede traz também `firewall` e `gateway`.
 
 **Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
 
@@ -2209,7 +2213,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
 
-**Recusas e limites.** Armazenamento que não aceita o tipo pedido devolve `2`. Nó ou armazenamento inexistente devolve `6`; nó offline ou armazenamento inativo, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Armazenamento compartilhado é lido de um nó só. A tool não envia ISOs nem baixa templates.
+**Recusas e limites.** Armazenamento que não aceita o tipo pedido devolve `2`. Nó ou armazenamento inexistente devolve `6`; nó offline ou armazenamento inativo, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Armazenamento compartilhado é lido de um nó só. Para baixar ou apagar uma imagem, use `proxmox_image_manage`.
 
 **Exemplos.**
 
@@ -2330,6 +2334,145 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Apagar a descrição:** `proxmox_guest_config { "action": "set", "vmid": 100, "description": "", "dry_run": false, "confirm": true }` deixa a VM sem descrição.
 - **Aumentar um disco:** `proxmox_guest_config { "connection": "casa", "action": "resize", "vmid": 200, "disk": "rootfs", "size": "+10G", "dry_run": false, "confirm": true }` soma 10 GiB ao disco do contêiner.
 - **Testar a guarda de confirmação:** `proxmox_guest_config { "action": "resize", "vmid": 100, "disk": "scsi0", "size": "50G", "dry_run": false }` recusa com código 2.
+
+### Tool `proxmox_image_catalog`
+
+**Finalidade.** Lista os templates de contêiner do catálogo do Proxmox. O nome é o valor de `template` em `proxmox_image_manage`.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `node`: string; obrigatório: não; padrão: nenhum. Nó de onde o catálogo é lido; sem ele, vale o primeiro nó online.
+- `section`: string; obrigatório: não; padrão: nenhum. Só esta seção, como `system` ou `turnkeylinux`.
+- `search`: string; obrigatório: não; padrão: nenhum. Só os templates com este texto no nome ou na descrição.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection`, `data.node`, `data.total` (o tamanho do catálogo antes dos filtros) e `data.templates`: `template`, `package`, `version`, `section`, `os`, `headline` e `volume`. `volume` é `null` quando o nó ainda não tem o template.
+
+**Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `Sys.Audit` e `Datastore.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Nó inexistente devolve `6`; nó offline ou nenhum nó online, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. `data.total` igual a `0` diz que o nó nunca carregou o catálogo: a pessoa precisa rodar `pveam update` nele, como root. O catálogo não tem ISOs.
+
+**Exemplos.**
+
+- **Ver o catálogo:** `proxmox_image_catalog {}` lê o primeiro nó online da única conexão.
+- **Ver os sistemas básicos:** `proxmox_image_catalog { "section": "system" }` traz só a seção `system`.
+- **Procurar um sistema:** `proxmox_image_catalog { "node": "pve1", "search": "debian" }` traz os templates de Debian que `pve1` oferece.
+- **Escolher o servidor:** `proxmox_image_catalog { "connection": "casa" }` lê o catálogo de `casa`.
+- **Ler pela edição Server:** `proxmox_image_catalog { "edition": "server", "connection": "casa" }` roda pela edição Server.
+
+### Tool `proxmox_image_manage`
+
+**Finalidade.** Manda um nó baixar uma ISO ou um template de contêiner, por endereço ou pelo catálogo, ou apaga uma dessas imagens.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `action`: `download` ou `remove`; obrigatório: sim; padrão: nenhum. `download` traz uma imagem; `remove` apaga uma.
+- `node`: string; obrigatório: não; padrão: nenhum. Em `download`, que precisa dele, nó que baixa o arquivo. Em `remove`, nó da imagem, quando mais de um tem o mesmo volume.
+- `storage`: string; obrigatório: não; padrão: nenhum. Só com `download`, que precisa dele: armazenamento que aceita ISOs ou templates.
+- `url`: string; obrigatório: não; padrão: nenhum. Só com `download`: endereço `http://` ou `https://`, sem usuário nem senha. Envie `url` ou `template`.
+- `template`: string; obrigatório: não; padrão: nenhum. Só com `download`: nome de um template de `proxmox_image_catalog`.
+- `filename`: string; obrigatório: não; padrão: nenhum. Só com `url`: nome do arquivo; sem ele, vale o fim do endereço.
+- `kind`: `iso` ou `template`; obrigatório: não; padrão: nenhum. Só com `url`: tipo da imagem, que precisa combinar com a extensão.
+- `checksum`: string; obrigatório: não; padrão: nenhum. Só com `url`: soma que o arquivo precisa ter, junto com `checksum_algorithm`.
+- `checksum_algorithm`: `md5`, `sha1`, `sha224`, `sha256`, `sha384` ou `sha512`; obrigatório: não; padrão: nenhum. Só com `url`: algoritmo da soma.
+- `timeout`: integer; obrigatório: não; padrão: nenhum. Só com `download`: segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 1800.
+- `volume`: string; obrigatório: não; padrão: nenhum. Só com `remove`, que precisa dele: volume da imagem, como aparece em `proxmox_images`.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+- `confirm_name`: string; obrigatório: não; padrão: nenhum. Só com `remove`: o volume de novo, digitado pela pessoa.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano. Na execução, `data.plan`, `data.changed`, `data.volume` e `data.log`, com `data.upid` e `data.exitStatus` quando houve tarefa; `remove` traz também `data.removed`. No plano de `remove`, `data.plan.usedBy` lista as VMs com a ISO no CD.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê o servidor. Na execução, grava ou apaga o arquivo no Proxmox e registra o log em `~/.setupvibe/logs/`. O token precisa de `Datastore.AllocateTemplate` para baixar e de `Datastore.Allocate` para apagar, no armazenamento. Com `url`, precisa também de `Sys.AccessNetwork` no nó, ou de `Sys.Audit` e `Sys.Modify` em `/`. Para ler, usa `Datastore.Audit`, `Sys.Audit` e, em `remove`, `VM.Audit`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `remove` também recusa sem `confirm_name` igual ao volume. Campo da outra ação, `url` junto com `template`, endereço com usuário ou senha, extensão que não é de ISO nem de template, armazenamento que não aceita o tipo e arquivo que já existe devolvem `2`. Nó, armazenamento, template ou imagem inexistente devolve `6`; nó offline, armazenamento inativo, tarefa com erro ou tempo esgotado, `5`. Com o tempo esgotado, o download continua no Proxmox: não repita. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Uma ISO em uso é avisada no plano, não recusada. A tool não envia arquivos deste computador.
+
+**Exemplos.**
+
+- **Ver o plano de uma ISO:** `proxmox_image_manage { "action": "download", "node": "pve1", "storage": "local", "url": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso" }` mostra o volume que ela vai ter.
+- **Baixar a ISO:** `proxmox_image_manage { "action": "download", "node": "pve1", "storage": "local", "url": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso", "dry_run": false, "confirm": true }` baixa e devolve o volume para `iso` em `proxmox_guest_create`.
+- **Baixar um template:** `proxmox_image_manage { "action": "download", "node": "pve1", "storage": "local", "template": "debian-13-standard_13.0-1_amd64.tar.zst", "dry_run": false, "confirm": true }` baixa pelo catálogo do Proxmox.
+- **Apagar uma imagem:** `proxmox_image_manage { "connection": "casa", "action": "remove", "volume": "local:iso/debian-13.iso", "dry_run": false, "confirm": true, "confirm_name": "local:iso/debian-13.iso" }` apaga a ISO depois que a pessoa digitou o volume.
+- **Testar a trava de confirmação:** `proxmox_image_manage { "action": "remove", "volume": "local:iso/debian-13.iso", "dry_run": false }` recusa com o código 2.
+
+### Tool `proxmox_guest_disk`
+
+**Finalidade.** Adiciona um disco a uma VM ou um ponto de montagem a um contêiner, ou tira um deles.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `action`: `add` ou `remove`; obrigatório: sim; padrão: nenhum. `add` cria um disco; `remove` tira um da máquina.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+- `storage`: string; obrigatório: não; padrão: nenhum. Só com `add`, que precisa dele: armazenamento com `images` no conteúdo para VM e `rootdir` para contêiner.
+- `size`: integer; obrigatório: não; padrão: nenhum. Só com `add`, que precisa dele: tamanho em GiB.
+- `bus`: `scsi`, `virtio` ou `sata`; obrigatório: não; padrão: nenhum. Só com `add` numa VM: barramento; sem ele, vale `scsi`.
+- `ssd`: boolean; obrigatório: não; padrão: nenhum. Só com `add` numa VM, em `scsi` ou `sata`: diz ao sistema que o disco é um SSD.
+- `discard`: boolean; obrigatório: não; padrão: nenhum. Só com `add` numa VM: devolve ao armazenamento o espaço liberado.
+- `path`: string; obrigatório: não; padrão: nenhum. Só com `add` num contêiner, que precisa dele: pasta em que o disco é montado, como `/data`.
+- `no_backup`: boolean; obrigatório: não; padrão: nenhum. Só com `add` num contêiner: deixa o disco fora dos backups.
+- `timeout`: integer; obrigatório: não; padrão: nenhum. Só com `add`: segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 600.
+- `disk`: string; obrigatório: não; padrão: nenhum. Só com `remove`, que precisa dele: disco como aparece em `proxmox_guest`, por exemplo `scsi1`, `mp0` ou `unused0`.
+- `destroy`: boolean; obrigatório: não; padrão: nenhum. Só com `remove`: apaga também o volume, sem volta.
+- `confirm_name`: string; obrigatório: não; padrão: nenhum. Só com um `remove` que apaga o volume: o número da máquina de novo, digitado pela pessoa.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano. Na execução de `add`, `data.plan`, `data.changed`, `data.disk` e `data.log`. Na de `remove`, `data.plan`, `data.changed`, `data.destroyed`, `data.unused`, `data.tasks` e `data.log`. As duas trazem `data.upid` e `data.exitStatus` quando houve tarefa.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, muda a máquina no Proxmox e registra o log em `~/.setupvibe/logs/`. O token precisa de `VM.Config.Disk` na máquina e, para criar ou apagar o volume, de `Datastore.AllocateSpace` no armazenamento. As duas ações leem com `VM.Audit`, `Datastore.Audit` e `Sys.Audit`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Com `destroy` ou num disco `unused`, também recusa sem `confirm_name` igual a `vmid`; nos outros casos, `confirm_name` é recusado. Campo da outra ação, campo de VM num contêiner ou o contrário, modelo, caminho já usado, `rootfs`, CD, disco de boot e `destroy` numa pasta do nó devolvem `2`. Máquina, disco ou armazenamento inexistente devolve `6`; nó offline, armazenamento inativo, tarefa com erro ou tempo esgotado, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Numa máquina ligada, a mudança pode ficar pendente até reiniciar. Se `data.unused` vier `null` numa remoção sem `destroy`, o volume ainda não aparece como disco sem uso.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_guest_disk { "action": "add", "vmid": 100, "storage": "local-lvm", "size": 50 }` mostra a posição do disco novo.
+- **Adicionar a uma VM:** `proxmox_guest_disk { "action": "add", "vmid": 100, "storage": "local-lvm", "size": 50, "ssd": true, "discard": true, "dry_run": false, "confirm": true }` cria o disco e o liga à VM.
+- **Adicionar a um contêiner:** `proxmox_guest_disk { "connection": "casa", "action": "add", "vmid": 200, "storage": "local-lvm", "size": 8, "path": "/data", "dry_run": false, "confirm": true }` monta o disco em `/data`.
+- **Tirar e guardar o volume:** `proxmox_guest_disk { "action": "remove", "vmid": 100, "disk": "scsi1", "dry_run": false, "confirm": true }` devolve em `data.unused` a posição do volume guardado.
+- **Apagar um disco sem uso:** `proxmox_guest_disk { "action": "remove", "vmid": 100, "disk": "unused0", "dry_run": false, "confirm": true, "confirm_name": "100" }` apaga o volume depois que a pessoa digitou o número.
+
+### Tool `proxmox_guest_nic`
+
+**Finalidade.** Adiciona, altera ou remove uma placa de rede de uma VM ou de um contêiner.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `action`: `add`, `set` ou `remove`; obrigatório: sim; padrão: nenhum. `add` cria uma placa; `set` altera uma; `remove` tira uma.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+- `nic`: string; obrigatório: não; padrão: nenhum. Só com `set` e `remove`, que precisam dele: placa como aparece em `proxmox_guest`, por exemplo `net0`.
+- `bridge`: string; obrigatório: não; padrão: nenhum. Com `add`, que precisa dele, e `set`: bridge como aparece em `proxmox_bridges`.
+- `vlan`: integer ou `none`; obrigatório: não; padrão: nenhum. Com `add` e `set`: VLAN, de 1 a 4094. `none` tira a atual, só com `set`.
+- `firewall`: boolean; obrigatório: não; padrão: nenhum. Com `add` e `set`: usa o firewall do Proxmox na placa.
+- `model`: `virtio`, `e1000`, `rtl8139` ou `vmxnet3`; obrigatório: não; padrão: nenhum. Com `add` e `set`, só numa VM: modelo da placa; numa placa nova, vale `virtio`.
+- `ip`: string; obrigatório: não; padrão: nenhum. Com `add` e `set`, só num contêiner: `dhcp` ou IPv4 fixo com máscara; numa placa nova, vale `dhcp`.
+- `gateway`: string; obrigatório: não; padrão: nenhum. Com `add` e `set`, só num contêiner com endereço fixo: IPv4 do roteador.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano. Na execução de `add` e `set`, `data.plan`, `data.changed`, `data.nic` e `data.log`. Na de `remove`, `data.plan`, `data.changed`, `data.removed` e `data.log`. No plano de `set`, `data.plan.changes` compara cada valor atual com o novo.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, muda a máquina no Proxmox, sem criar tarefa, e registra o log em `~/.setupvibe/logs/`. O token precisa de `VM.Config.Network` na máquina, de `VM.Audit` e `Sys.Audit` para ler e, a partir do Proxmox VE 8, de `SDN.Use` na bridge.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `add` sem `bridge` ou com `nic`, `set` e `remove` sem `nic`, `set` sem nenhum campo, `remove` com campo da placa, campo de VM num contêiner ou o contrário e `gateway` sem endereço fixo devolvem `2`. Máquina, placa ou bridge inexistente devolve `6`; nó offline, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Quando nada muda, `data.changed` é `false`. `set` mantém o MAC, e `ip: "dhcp"` tira também o gateway. Numa máquina ligada, a mudança pode derrubar o acesso a ela: avise a pessoa antes.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_guest_nic { "action": "add", "vmid": 100, "bridge": "vmbr1" }` mostra a posição da placa nova.
+- **Adicionar com VLAN:** `proxmox_guest_nic { "action": "add", "vmid": 100, "bridge": "vmbr1", "vlan": 20, "firewall": true, "dry_run": false, "confirm": true }` põe a VM na VLAN 20.
+- **Trocar a bridge:** `proxmox_guest_nic { "action": "set", "vmid": 100, "nic": "net0", "bridge": "vmbr1", "dry_run": false, "confirm": true }` muda a bridge e mantém o MAC.
+- **Fixar o endereço:** `proxmox_guest_nic { "connection": "casa", "action": "set", "vmid": 200, "nic": "net0", "ip": "192.168.1.50/24", "gateway": "192.168.1.1", "dry_run": false, "confirm": true }` dá um IP fixo ao contêiner.
+- **Remover uma placa:** `proxmox_guest_nic { "action": "remove", "vmid": 100, "nic": "net1", "dry_run": false, "confirm": true }` tira a placa `net1`.
 
 ### Resource `setupvibe://inventory`
 

@@ -155,7 +155,7 @@ A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
 | Proxmox | `g` | leva o foco às máquinas (VMs e contêineres LXC) |
 | Proxmox | `Tab` | alterna o foco entre servidores, máquinas, snapshots, backups e agendamentos |
 | Proxmox | `↑` `↓`, `j` `k` | escolhe o servidor, a máquina, o snapshot, o backup ou o agendamento no painel com foco |
-| Proxmox | `PgUp` `PgDn` | rola o painel de detalhes, os snapshots, os backups, os agendamentos ou o plano |
+| Proxmox | `PgUp` `PgDn` | rola o painel de detalhes, os snapshots, os backups, os agendamentos, as imagens ou o plano |
 | Proxmox | `/` | filtra as máquinas por texto; `Enter` aplica e `Esc` limpa |
 | Proxmox | `f` | alterna o filtro de tipo: todos, VMs e contêineres |
 | Proxmox | `e` | alterna o filtro de estado |
@@ -170,13 +170,14 @@ A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
 | Proxmox | `p` | leva o foco aos snapshots da máquina selecionada |
 | Proxmox | `o` | leva o foco aos backups da máquina selecionada |
 | Proxmox | `h` | leva o foco aos agendamentos de backup do servidor |
+| Proxmox | `y` | abre as imagens do servidor, com as ISOs e os templates de contêiner |
 | Proxmox | `i` | nas máquinas, altera núcleos, memória, swap, nome, descrição e início automático; nos backups, altera as anotações e a proteção; nos agendamentos, altera o agendamento, com formulário, plano e confirmação |
-| Proxmox | `w` | nos agendamentos, liga ou desliga o agendamento, com plano e confirmação |
+| Proxmox | `w` | nas máquinas, adiciona, altera ou remove uma placa de rede; nos agendamentos, liga ou desliga o agendamento, com plano e confirmação |
 | Proxmox | `M` | nos servidores e nas máquinas, cria uma VM ou um contêiner, com formulário, plano e confirmação |
-| Proxmox | `n` | cria um snapshot da máquina ou, nos backups, faz um backup ou, nos agendamentos, cria um agendamento, com formulário, plano e confirmação |
+| Proxmox | `n` | cria um snapshot da máquina; nos backups, faz um backup; nos agendamentos, cria um agendamento; nas imagens, baixa uma imagem, com formulário, plano e confirmação |
 | Proxmox | `r` | nas máquinas, aumenta um disco; nos backups, restaura o backup selecionado, com formulário, plano e confirmação |
-| Proxmox | `b` | nos snapshots, volta a máquina ao snapshot e exige digitar o nome dele |
-| Proxmox | `d` | nas máquinas, remove a máquina desligada e exige digitar o ID; nos snapshots, apaga o snapshot e exige digitar o nome; nos backups, apaga o backup e exige digitar o volume; nos agendamentos, apaga o agendamento e exige digitar o ID |
+| Proxmox | `b` | nas máquinas, adiciona ou remove um disco, com formulário e plano; nos snapshots, volta a máquina ao snapshot e exige digitar o nome dele |
+| Proxmox | `d` | nas máquinas, remove a máquina desligada e exige digitar o ID; nos snapshots, apaga o snapshot e exige digitar o nome; nos backups, apaga o backup e exige digitar o volume; nos agendamentos, apaga o agendamento e exige digitar o ID; nas imagens, apaga a imagem e exige digitar o volume |
 | Proxmox | `l` | clona a máquina ou o modelo, com formulário, plano e confirmação |
 | Proxmox | `m` | migra a máquina para outro nó, com formulário, plano e confirmação |
 | Proxmox | `Tab` no plano de migração | aceita ou recusa a cópia dos discos locais e refaz o plano |
@@ -339,7 +340,7 @@ da TUI.
 
 ### Proxmox
 
-Abra o cartão Proxmox ou execute `{{bin}} tui --tab proxmox`. O módulo mostra os servidores Proxmox VE cadastrados com `{{bin}} proxmox connection add <name>` ou com a tecla `a`, com oito painéis: **Resumo** (VMs e contêineres ligados, CPU e RAM de cada nó), **Armazenamento** (uso por nó, num painel próprio a partir de 130 colunas e dentro do Resumo abaixo disso), **Servidores**, **Máquinas** (agrupadas por nó), **Detalhes**, **Snapshots**, **Backups** e **Agendamentos**. O estado de cada máquina aparece com símbolo e palavra: `●` ligado, `○` desligado, `◐` pausado, `◌` suspenso, `?` sem leitura e `◇` modelo.
+Abra o cartão Proxmox ou execute `{{bin}} tui --tab proxmox`. O módulo mostra os servidores Proxmox VE cadastrados com `{{bin}} proxmox connection add <name>` ou com a tecla `a`, com nove painéis: **Resumo** (VMs e contêineres ligados, CPU e RAM de cada nó), **Armazenamento** (uso por nó, num painel próprio a partir de 130 colunas e dentro do Resumo abaixo disso), **Servidores**, **Máquinas** (agrupadas por nó), **Detalhes**, **Snapshots**, **Backups**, **Agendamentos** e **Imagens**. O estado de cada máquina aparece com símbolo e palavra: `●` ligado, `○` desligado, `◐` pausado, `◌` suspenso, `?` sem leitura e `◇` modelo.
 
 `a` abre o formulário **Adicionar servidor**: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome, endereço, identificador do token, segredo do token e certificado (**Verificar** ou **Aceitar sem verificar**). O segredo aparece como máscara e vai cifrado para o cofre. Com o certificado sem verificação, o servidor mostra o aviso `! TLS sem verificação`.
 
@@ -349,9 +350,15 @@ Abra o cartão Proxmox ou execute `{{bin}} tui --tab proxmox`. O módulo mostra 
 
 `M` cria uma máquina. A tela pergunta **O que criar**, VM ou contêiner, e abre o formulário. O nó vem primeiro, só entre os que estão online, porque ele define os armazenamentos, as imagens e as bridges oferecidas. Os dois tipos pedem nome, ID (vazio usa o próximo livre), núcleos, memória, armazenamento, tamanho do disco, bridge, **Início automático** e **Ligar depois de criar**. A VM tem ainda **ISO**, **Sistema**, **Firmware** e **Agente do QEMU**. O contêiner tem **Template**, swap, endereço (**DHCP** ou **Fixo**, com gateway), **Chave pública**, **Privilegiado** e **Aninhamento**. Use `PgUp` e `PgDn` para rolar o formulário.
 
-Se o nó não tem template de contêiner, a tela diz onde baixar um no Proxmox, e `Enter` lê de novo. O plano avisa quando a VM não tem mídia de instalação e quando o contêiner não tem chave pública. `Esc` no plano volta ao formulário com o que você digitou. Depois de uma falha, `Enter` também volta, menos quando a tarefa ainda está rodando no Proxmox. No fim, a máquina nova fica selecionada.
+Se o nó não tem template de contêiner, a tela manda baixar um em **Imagens**, na tecla `y`, e `Enter` lê de novo. O plano avisa quando a VM não tem mídia de instalação e quando o contêiner não tem chave pública. `Esc` no plano volta ao formulário com o que você digitou. Depois de uma falha, `Enter` também volta, menos quando a tarefa ainda está rodando no Proxmox. No fim, a máquina nova fica selecionada.
 
 `i` numa máquina altera núcleos, memória, swap (só em contêiner), nome, descrição e início automático, e envia só o que mudou. Se ela não está desligada, núcleos e memória podem valer só depois de reiniciar, e o plano avisa. Uma descrição com várias linhas passa a ter uma só quando você a muda aqui. `r` aumenta um disco: `+10` soma 10 GiB e `50` é o tamanho final. O disco não diminui depois e, numa VM, a partição de dentro é aumentada à parte.
+
+`b` numa máquina abre os discos. A tela pergunta **O que fazer**. **Adicionar** pede o armazenamento e o tamanho em GiB. A VM tem ainda **Barramento**, **SSD** e **Descarte**, e o contêiner, **Caminho de montagem** e **Entra no backup**. **Remover** lista os discos que podem sair, sem o de boot, o principal do contêiner e o CD. O volume fica guardado como disco sem uso. Com **Apagar o volume**, ou num disco sem uso, os dados são apagados e a tela pede o ID da máquina.
+
+`w` numa máquina abre as placas de rede, com **Adicionar**, **Alterar** e **Remover**. O formulário traz a bridge, a VLAN e o firewall. A VM tem ainda o modelo, e o contêiner, o endereço e o gateway. Ao alterar, só vai o que mudou, e o MAC fica. Numa máquina que não está desligada, a mudança pode cortar o acesso a ela, e o plano avisa.
+
+`y` abre o painel **Imagens** do servidor, no lugar das máquinas, com as ISOs e os templates. `Tab` volta aos servidores. `n` baixa uma imagem: em **Origem**, escolha **URL** ou **Catálogo**, e o nó baixa o arquivo pela rede dele. Um template que o nó já tem não aparece no catálogo. Se o catálogo está vazio, a tela manda rodar `pveam update` no nó. `d` apaga a imagem e pede o volume digitado; o plano cita as VMs que a têm no CD. A soma de conferência do arquivo só existe na web, no CLI e no MCP.
 
 `o` abre o painel **Backups** da máquina, com a data em UTC, o tamanho, o armazenamento, as notas, o volume e a marca `✓ protegido` ou `○ sem proteção`. Num terminal baixo, ele também ocupa o lugar dos detalhes. Com o foco nele, `n` abre o formulário do backup: armazenamento, como copiar (**Sem parar**, **Pausar** ou **Desligar**), compressão, notas e **Proteger**. `r` restaura numa máquina nova ou, em **Substituir**, por cima da atual, que precisa estar desligada, perde os discos e tem o ID pedido. `i` altera as anotações e a proteção; tirar a proteção pede o volume digitado. `d` apaga o backup e pede o volume digitado. A lista é relida a cada 60 segundos, no máximo, com `u` e depois de cada ação.
 
@@ -361,7 +368,7 @@ No painel **Agendamentos**, `n` cria, `i` altera e `w` liga ou desliga. `d` apag
 
 `m` nas máquinas abre a migração: nó de destino e armazenamento. Uma VM ligada muda sem desligar, e um contêiner ligado reinicia. Quando a VM tem discos locais, o plano os mostra, e `Tab` aceita a cópia deles.
 
-Todas as ações rodam o command `proxmox` com `--dry-run` e mostram o plano: a mesma tecla confirma e qualquer outra cancela. Parar à força pede o ID da máquina, e remover um servidor pede o nome dele, porque a primeira corta a energia e a segunda apaga o token guardado. Só aparecem as ações que o estado permite: um modelo não tem ação de energia nem snapshot novo, mas pode ser clonado, alterado e removido, só não tem aumento de disco, e contêiner não tem `z` nem `v`. A ação continua se você sair da tela, e o resultado traz o identificador da tarefa no Proxmox.
+Todas as ações rodam o command `proxmox` com `--dry-run` e mostram o plano: a mesma tecla confirma e qualquer outra cancela. Parar à força pede o ID da máquina, e remover um servidor pede o nome dele, porque a primeira corta a energia e a segunda apaga o token guardado. Só aparecem as ações que o estado permite: um modelo não tem ação de energia nem snapshot novo, mas pode ser clonado, alterado e removido, só não muda discos nem placas, e contêiner não tem `z` nem `v`. A ação continua se você sair da tela, e o resultado traz o identificador da tarefa no Proxmox.
 
 Um servidor com falha mostra a causa e o que fazer, e os outros seguem visíveis. A web tem o mesmo módulo em `/proxmox`, com os mesmos dados e ações.
 

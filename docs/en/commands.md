@@ -229,6 +229,13 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox guest resume`](#proxmox-guest-resume) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest set`](#proxmox-guest-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest resize`](#proxmox-guest-resize) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest disk`](#proxmox-guest-disk) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest disk add`](#proxmox-guest-disk-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest disk remove`](#proxmox-guest-disk-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest nic`](#proxmox-guest-nic) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest nic add`](#proxmox-guest-nic-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest nic set`](#proxmox-guest-nic-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest nic remove`](#proxmox-guest-nic-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest clone`](#proxmox-guest-clone) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest migrate`](#proxmox-guest-migrate) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest remove`](#proxmox-guest-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -256,6 +263,9 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox backup uncovered`](#proxmox-backup-uncovered) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox image`](#proxmox-image) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox image list`](#proxmox-image-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox image catalog`](#proxmox-image-catalog) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox image download`](#proxmox-image-download) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox image remove`](#proxmox-image-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox bridges`](#proxmox-bridges) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox storage`](#proxmox-storage) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
@@ -3972,7 +3982,7 @@ setupvibe server proxmox guests --type lxc --status stopped
 
 ### `proxmox guest`
 
-Read, edit, clone or remove a machine or change its power state.
+Read, edit, clone or remove a machine, or change its disks, network cards or power state.
 
 ```bash
 setupvibe server proxmox guest <subcommand> [options]
@@ -4215,6 +4225,187 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server proxmox guest resize 100 --disk scsi0 --size +10G --dry-run
+```
+
+### `proxmox guest disk`
+
+Add or remove disks of a machine.
+
+```bash
+setupvibe server proxmox guest disk <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest disk add 100 --storage local-lvm --size 50 --dry-run
+```
+
+### `proxmox guest disk add`
+
+Add a disk to a VM or container.
+
+```bash
+setupvibe server proxmox guest disk add <vmid> --storage <storage> --size <GiB> [--connection <name>] [--bus <scsi|virtio|sata>] [--ssd] [--discard] [--path <path>] [--no-backup] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--storage` `<storage>` | – | text | – | yes | R, O, L, S | Storage of the disk. It must take disks of VMs (`images`) or of containers (`rootdir`). |
+| `--size` `<GiB>` | – | integer from 1 up | – | yes | R, O, L, S | Size of the disk, in GiB. |
+| `--bus` `<bus>` | – | `scsi`, `virtio`, `sata` | `scsi` | no | R, O, L, S | Bus of the disk. Only for VMs. |
+| `--ssd` | – | boolean | off | no | R, O, L, S | Tells the system that the disk is an SSD. Only for VMs, on `scsi` or `sata`. |
+| `--discard` | – | boolean | off | no | R, O, L, S | Gives the space the system frees back to the storage. Only for VMs. |
+| `--path` `<path>` | – | absolute path | – | no | R, O, L, S | Folder where the disk is mounted, such as `/data`. Only for containers, which need it. |
+| `--no-backup` | – | boolean | off | no | R, O, L, S | Leaves the disk out of the backups. Only for containers. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `600` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest disk add 100 --storage local-lvm --size 50 --dry-run
+```
+
+### `proxmox guest disk remove`
+
+Take a disk out of a machine and keep or delete its volume.
+
+```bash
+setupvibe server proxmox guest disk remove <vmid> [--connection <name>] [--disk <disk>] [--destroy] [--yes] [--confirm <vmid>] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--disk` `<disk>` | – | text | – | no | R, O, L, S | Disk to take out, such as `scsi1`, `mp0` or `unused0`. Without it, the command refuses and lists the disks. |
+| `--destroy` | – | boolean | off | no | R, O, L, S | Also deletes the volume, with no way back. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--confirm` `<vmid>` | – | integer | – | no | R, O, L, S | Number of the machine again. Required when the volume is deleted, and `--yes` does not replace it. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest disk remove 100 --disk scsi1 --dry-run
+```
+
+### `proxmox guest nic`
+
+Add, change or remove network cards of a machine.
+
+```bash
+setupvibe server proxmox guest nic <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest nic add 100 --bridge vmbr1 --dry-run
+```
+
+### `proxmox guest nic add`
+
+Add a network card to a VM or container.
+
+```bash
+setupvibe server proxmox guest nic add <vmid> --bridge <bridge> [--connection <name>] [--vlan <tag>] [--firewall [state]] [--model <model>] [--ip <address>] [--gateway <address>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--bridge` `<bridge>` | – | text | – | yes | R, O, L, S | Bridge of the node the card joins. See the existing ones with `proxmox bridges`. |
+| `--vlan` `<tag>` | – | integer from 1 to 4094 | – | no | R, O, L, S | Number of the VLAN. |
+| `--firewall` `[state]` | – | `true`, `false` | `false` | no | R, O, L, S | Uses the Proxmox firewall on the card. Without a value, `true` applies. |
+| `--model` `<model>` | – | `virtio`, `e1000`, `rtl8139`, `vmxnet3` | `virtio` | no | R, O, L, S | Model of the card. Only for VMs. |
+| `--ip` `<address>` | – | `dhcp` or IPv4 with mask | `dhcp` | no | R, O, L, S | Address of the card, such as `10.0.0.5/24`. Only for containers. |
+| `--gateway` `<address>` | – | IPv4 | – | no | R, O, L, S | Router of the network. Only for containers, with a fixed address in `--ip`. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest nic add 100 --bridge vmbr1 --dry-run
+```
+
+### `proxmox guest nic set`
+
+Change a network card of a machine.
+
+```bash
+setupvibe server proxmox guest nic set <vmid> [--connection <name>] [--nic <nic>] [--bridge <bridge>] [--vlan <tag|none>] [--firewall <true|false>] [--model <model>] [--ip <address>] [--gateway <address>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--nic` `<nic>` | – | text | – | no | R, O, L, S | Card to change, such as `net0`. Without it, the command refuses and lists the cards. |
+| `--bridge` `<bridge>` | – | text | – | no | R, O, L, S | New bridge. See the existing ones with `proxmox bridges`. |
+| `--vlan` `<tag\|none>` | – | integer from 1 to 4094 or `none` | – | no | R, O, L, S | New VLAN. `none` takes the present one out. |
+| `--firewall` `<true\|false>` | – | `true`, `false` | – | no | R, O, L, S | Says whether the card uses the Proxmox firewall. |
+| `--model` `<model>` | – | `virtio`, `e1000`, `rtl8139`, `vmxnet3` | – | no | R, O, L, S | New model. Only for VMs. |
+| `--ip` `<address>` | – | `dhcp` or IPv4 with mask | – | no | R, O, L, S | New address. `dhcp` also takes the gateway out. Only for containers. |
+| `--gateway` `<address>` | – | IPv4 | – | no | R, O, L, S | New router. Only for containers with a fixed address. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest nic set 100 --nic net0 --vlan 20 --dry-run
+```
+
+### `proxmox guest nic remove`
+
+Remove a network card of a machine.
+
+```bash
+setupvibe server proxmox guest nic remove <vmid> [--connection <name>] [--nic <nic>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--nic` `<nic>` | – | text | – | no | R, O, L, S | Card to take out, such as `net1`. Without it, the command refuses and lists the cards. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest nic remove 100 --nic net1 --dry-run
 ```
 
 ### `proxmox guest clone`
@@ -4888,7 +5079,7 @@ setupvibe server proxmox backup uncovered
 
 ### `proxmox image`
 
-See the ISOs and container templates.
+See, download and delete ISOs and container templates.
 
 ```bash
 setupvibe server proxmox image <subcommand> [options]
@@ -4927,6 +5118,89 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
 ```bash
 setupvibe server proxmox image list --kind iso
+```
+
+### `proxmox image catalog`
+
+List the container templates that Proxmox offers to download.
+
+```bash
+setupvibe server proxmox image catalog [--connection <name>] [--node <node>] [--section <section>] [--search <text>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | first online node | no | R, O, L, S | Node the catalog is read from. |
+| `--section` `<section>` | – | text | – | no | R, O, L, S | Only this section, such as `system` or `turnkeylinux`. |
+| `--search` `<text>` | – | text | – | no | R, O, L, S | Only the templates with this text in the name or the headline. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox image catalog --section system
+```
+
+### `proxmox image download`
+
+Download an ISO or a container template straight to the node.
+
+```bash
+setupvibe server proxmox image download --node <node> --storage <storage> [--connection <name>] [--url <url>] [--template <name>] [--filename <name>] [--kind <iso|template>] [--checksum <value>] [--checksum-algorithm <algorithm>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | yes | R, O, L, S | Node that downloads the file. It must exist and be online. |
+| `--storage` `<storage>` | – | text | – | yes | R, O, L, S | Storage that receives the file. It must take ISOs (`iso`) or templates (`vztmpl`). |
+| `--url` `<url>` | – | `http://` or `https://` | – | no | R, O, L, S | Address of the file, without a user or a password. |
+| `--template` `<name>` | – | text | – | no | R, O, L, S | Template of the catalog, instead of `--url`. See the names with `proxmox image catalog`. |
+| `--filename` `<name>` | – | text | end of the address | no | R, O, L, S | Name of the file on the storage, with letters, digits, dots, hyphens and underscores, up to 255. Only with `--url`. |
+| `--kind` `<iso\|template>` | – | `iso`, `template` | from the extension | no | R, O, L, S | Kind of image. It has to match the extension. Only with `--url`. |
+| `--checksum` `<value>` | – | text | – | no | R, O, L, S | Checksum the file must have. Goes with `--checksum-algorithm`, only with `--url`. |
+| `--checksum-algorithm` `<algorithm>` | – | `md5`, `sha1`, `sha224`, `sha256`, `sha384`, `sha512` | – | no | R, O, L, S | Algorithm of the value in `--checksum`. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `1800` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, volume and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox image download --node pve1 --storage local --url https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso --dry-run
+```
+
+### `proxmox image remove`
+
+Delete an ISO or a container template.
+
+```bash
+setupvibe server proxmox image remove <volume> [--connection <name>] [--node <node>] [--confirm <volume>] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the image. Needed when more than one node has the same volume. |
+| `--confirm` `<volume>` | – | text | – | no | R, O, L, S | The volume again, to confirm. Required to delete, and `--yes` does not replace it. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, volume and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox image remove local:iso/debian-13.iso --dry-run
 ```
 
 ### `proxmox bridges`

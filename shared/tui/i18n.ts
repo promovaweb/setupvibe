@@ -1753,7 +1753,7 @@ const pt = {
   "px.nc.lost": "A placa sai da máquina, com o endereço MAC dela.",
   "px.nc.only": "É a única placa: a máquina fica sem rede.",
   "px.nc.removed": "removida",
-  "px.e.imUrl": "Use um endereço inteiro, que comece com http:// ou https://.",
+  "px.e.imUrl": "O endereço precisa começar com http:// ou https:// e estar inteiro.",
   "px.e.imSecret": "O endereço tem usuário ou senha, que ficariam no registro da tarefa do Proxmox. Use um que não precise deles.",
   "px.e.imName": "Informe um nome que termine em .iso, .img, .tar.gz, .tar.xz ou .tar.zst, sem espaço nem acento.",
   "px.e.imKind": "O tipo não combina com o final do nome do arquivo.",
@@ -1770,7 +1770,7 @@ const pt = {
   "px.err.forbidden-hardware": "O token não tem permissão para isto.",
   "px.err.forbidden-hardware.fix": "No Proxmox, dê ao token o papel PVEVMAdmin. Discos pedem também o PVEDatastoreUser e, no Proxmox VE 8 ou mais novo, placas pedem o PVESDNUser.",
   "px.err.forbidden-image": "O token não tem permissão para isto.",
-  "px.err.forbidden-image.fix": "No Proxmox, dê ao token o papel PVEDatastoreAdmin no armazenamento. Baixar por URL pede também Sys.Audit e Sys.AccessNetwork no nó.",
+  "px.err.forbidden-image.fix": "No Proxmox, dê ao token o papel PVEDatastoreAdmin no armazenamento. Baixar por URL pede também Sys.Audit e Sys.AccessNetwork no nó, que só vêm juntos num papel próprio ou no Administrator.",
 } as const;
 
 export type TextKey = keyof typeof pt;
@@ -3516,7 +3516,7 @@ const en: Record<TextKey, string> = {
   "px.nc.lost": "The card leaves the machine, with its MAC address.",
   "px.nc.only": "It is the only card: the machine is left without a network.",
   "px.nc.removed": "removed",
-  "px.e.imUrl": "Use a whole address that starts with http:// or https://.",
+  "px.e.imUrl": "The address has to start with http:// or https:// and be whole.",
   "px.e.imSecret": "The address has a user or a password, which would stay in the task log of Proxmox. Use one that needs none.",
   "px.e.imName": "Give a name that ends in .iso, .img, .tar.gz, .tar.xz or .tar.zst, without spaces or accents.",
   "px.e.imKind": "The type does not match the end of the file name.",
@@ -3533,7 +3533,7 @@ const en: Record<TextKey, string> = {
   "px.err.forbidden-hardware": "The token is not allowed to do this.",
   "px.err.forbidden-hardware.fix": "In Proxmox, give the token the role PVEVMAdmin. Disks also need PVEDatastoreUser and, on Proxmox VE 8 or later, cards need PVESDNUser.",
   "px.err.forbidden-image": "The token is not allowed to do this.",
-  "px.err.forbidden-image.fix": "In Proxmox, give the token the role PVEDatastoreAdmin on the storage. A download by URL also needs Sys.Audit and Sys.AccessNetwork on the node.",
+  "px.err.forbidden-image.fix": "In Proxmox, give the token the role PVEDatastoreAdmin on the storage. A download by URL also needs Sys.Audit and Sys.AccessNetwork on the node, which only come together in a role of your own or in Administrator.",
 };
 
 const tables: Record<DocsLanguage, Record<TextKey, string>> = { "pt-BR": pt, en };

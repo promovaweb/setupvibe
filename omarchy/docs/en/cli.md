@@ -8917,7 +8917,7 @@ It never forces: the action matches the Engine one without `force`. SetupVibe do
 
 ### `{{bin}} proxmox`
 
-Groups the reading and the actions on Proxmox VE servers: connections, nodes, VMs, LXC containers, storage, images, bridges, power, creation, resources, snapshots, backups, clone, migration and removal. Each server is a connection, through the API with a token or through `pvesh` when SetupVibe runs on the node itself.
+Groups the reading and the actions on Proxmox VE servers: connections, nodes, VMs, LXC containers, storage, images, bridges, power, creation, resources, disks, network cards, snapshots, backups, clone, migration and removal. Each server is a connection, through the API with a token or through `pvesh` when SetupVibe runs on the node itself.
 
 #### Syntax
 
@@ -8955,7 +8955,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-In the configuration of a machine, it changes cores, memory, swap, name, description, automatic start and the size of the disks. It does not upload ISOs or templates, open a console or change networks.
+In the configuration of a machine, it changes cores, memory, swap, name, description, automatic start, disks and network cards. It downloads ISOs and templates from the internet to the node, but does not upload files from this computer. It does not open a console or change bridges.
 
 #### Examples
 
@@ -9462,7 +9462,7 @@ Proxmox does not measure the use inside the disk of a VM, so the table shows onl
 
 ### `{{bin}} proxmox guest`
 
-Groups the reading of a VM or container, the power actions, the resources, the clone, the migration and the removal: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `set`, `resize`, `clone`, `migrate` and `remove`.
+Groups the reading of a VM or container, the power actions, the resources, the disks, the network cards, the clone, the migration and the removal: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `set`, `resize`, `disk`, `nic`, `clone`, `migrate` and `remove`.
 
 #### Syntax
 
@@ -9550,7 +9550,7 @@ Shows one VM or container in full: state, node, system, CPU, memory, disks, netw
 
 #### Output
 
-Text with the data of the machine and the tables of disks (`ID`, `SOURCE`, `SIZE`, `MOUNT`) and networks (`ID`, `MODEL`, `MAC`, `BRIDGE`, `VLAN`, `IP`). `data` carries `connection` and `guest`, with the fields of `guests` plus `os`, `onBoot`, `description`, `disks` and `networks`.
+Text with the data of the machine and the tables of disks (`ID`, `SOURCE`, `SIZE`, `MOUNT`) and networks (`ID`, `MODEL`, `MAC`, `BRIDGE`, `VLAN`, `IP`). `data` carries `connection` and `guest`, with the fields of `guests` plus `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (the volumes kept without use, with `id` and `volume`) and `bootDisk` (the boot disk of the VM). Each network also carries `firewall` and `gateway`.
 
 #### Persistent effects
 
@@ -10114,7 +10114,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-On a machine that is not off, new cores and memory may only take effect after a restart, and the plan says so. `guests` and `guest show` display the total of cores: on a VM with 2 sockets, `--cores 2` gives 4. The command does not change network, disks or the number of sockets. To grow a disk, use `proxmox guest resize`.
+On a machine that is not off, new cores and memory may only take effect after a restart, and the plan says so. `guests` and `guest show` display the total of cores: on a VM with 2 sockets, `--cores 2` gives 4. The command does not change the number of sockets. Disks are in `proxmox guest disk` and `proxmox guest resize`, and network cards, in `proxmox guest nic`.
 
 #### Examples
 
@@ -10217,6 +10217,539 @@ It does not shrink disks. In a container, Proxmox also grows the file system. In
 {{bin}} proxmox guest resize 200 --disk rootfs --size 20G --timeout 600 --yes --json   # waits up to ten minutes and returns JSON
 ```
 
+### `{{bin}} proxmox guest disk`
+
+Groups the disks of a VM or container. It has two subcommands: `add` and `remove`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest disk <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None. Each subcommand describes what it writes.
+
+#### Permissions
+
+None to see the help. The permissions of the token and of `pvesh` are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+It does not grow a disk: use `proxmox guest resize`. It does not move a disk to another storage or change the options of an existing one either.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest disk --help   # group help
+```
+
+```bash
+{{bin}} proxmox guest show 100   # disks the VM already has
+```
+
+```bash
+{{bin}} proxmox guest disk add 100 --storage local-lvm --size 50 --dry-run   # plan of a new disk
+```
+
+```bash
+{{bin}} proxmox guest disk remove 100 --disk scsi1 --dry-run   # plan to take a disk out
+```
+
+```bash
+{{bin}} proxmox guest disk remove 100 --disk unused0 --dry-run   # plan to delete an unused disk
+```
+
+### `{{bin}} proxmox guest disk add`
+
+Adds a new and empty disk to a VM, or a mount point to a container. The disk goes to the first free position.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest disk add <vmid> --storage <storage> --size <GiB> [--connection <name>] [--bus <scsi|virtio|sata>] [--ssd] [--discard] [--path <path>] [--no-backup] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the machine, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--storage` `<storage>` | – | text | – | yes | R, O, L, S | Storage of the disk. It must take disks of VMs (`images`) or of containers (`rootdir`). |
+| `--size` `<GiB>` | – | integer from 1 up | – | yes | R, O, L, S | Size of the disk, in GiB. |
+| `--bus` `<bus>` | – | `scsi`, `virtio`, `sata` | `scsi` | no | R, O, L, S | Bus of the disk. Only for VMs. |
+| `--ssd` | – | flag | `false` | no | R, O, L, S | Tells the system that the disk is an SSD. Only for VMs, on `scsi` or `sata`. |
+| `--discard` | – | flag | `false` | no | R, O, L, S | Gives the space the system frees back to the storage. Only for VMs. |
+| `--path` `<path>` | – | absolute path | – | no | R, O, L, S | Folder where the disk is mounted, such as `/data`. Only for containers, which need it. |
+| `--no-backup` | – | flag | `false` | no | R, O, L, S | Leaves the disk out of the backups. Only for containers. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `600` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the position of the disk, the machine, the size and the storage, with the UPID when Proxmox creates a task. `data` carries `plan`, `changed`, `disk` (the disk read again, or `null` if that read fails) and `log`, plus `upid` and `exitStatus` when there was a task. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `disk`, `storage`, `sizeGiB`, `ssd`, `discard`, `mountPath`, `backup`, `warning`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Creates a volume on the storage and attaches it to the machine and writes the run log in `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Config.Disk` on the machine and `Datastore.AllocateSpace` on the storage, plus `VM.Audit`, `Datastore.Audit` and `Sys.Audit` to read. The `PVEVMAdmin`, `PVEDatastoreUser` and `PVEAuditor` roles cover it all. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--storage` or `--size`, an invalid value, a template, a VM option on a container or a container option on a VM, `--ssd` with `--bus virtio`, a container without `--path`, a path that is invalid or already used, a storage that does not take that disk or no free position: `USAGE` (2). Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown machine or storage: `NOT_FOUND` (6). Offline node or inactive storage: `NETWORK_OR_API` (5).
+
+Task that ends with an error or exceeds `--timeout`: `NETWORK_OR_API` (5), with the message and the UPID. In a container, Proxmox answers without creating a task and has 10 seconds to do it: on a slow storage, the command may exit with `NETWORK_OR_API` (5) while the disk exists. Check with `proxmox guest show` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+On a running machine, the disk may stay pending until a restart, and the plan says so. In a VM, create the partition and the file system inside it. In a container, the disk already shows up mounted and with a file system.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest disk add 100 --storage local-lvm --size 50 --dry-run   # plan, with the position of the disk
+```
+
+```bash
+{{bin}} proxmox guest disk add 100 --storage local-lvm --size 50 --ssd --discard --yes   # 50 GiB disk seen as an SSD
+```
+
+```bash
+{{bin}} proxmox guest disk add 100 --storage local-lvm --size 20 --bus virtio --yes   # another bus
+```
+
+```bash
+{{bin}} proxmox guest disk add 200 --storage local-lvm --size 8 --path /data --yes   # disk of a container, mounted at /data
+```
+
+```bash
+{{bin}} proxmox guest disk add 200 --storage local-lvm --size 8 --path /cache --no-backup --timeout 1200 --yes --json   # out of the backups, returned as JSON
+```
+
+### `{{bin}} proxmox guest disk remove`
+
+Takes a disk out of a VM or container. The volume is kept as an unused disk, for example `unused0`, unless you ask to delete it.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest disk remove <vmid> [--connection <name>] [--disk <disk>] [--destroy] [--yes] [--confirm <vmid>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the machine, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--disk` `<disk>` | – | text | – | no | R, O, L, S | Disk to take out, such as `scsi1`, `mp0` or `unused0`. Without it, the command refuses and lists the disks. |
+| `--destroy` | – | flag | `false` | no | R, O, L, S | Also deletes the volume, with no way back. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--confirm` `<vmid>` | – | integer | – | no | R, O, L, S | Number of the machine again. Required when the volume is deleted, and `--yes` does not replace it. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the disk, the machine and what happened to the volume. When it is kept, the text has the command that deletes it later. `data` carries `plan`, `changed`, `destroyed`, `unused` (the position of the kept volume, or `null`), `tasks` and `log`, plus `upid` and `exitStatus` when there was a task. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `disk`, `volume`, `storage`, `sizeBytes`, `destroy`, `warning`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Takes the disk out of the configuration of the machine and writes the run log in `~/.setupvibe/logs/`. With `--destroy`, or on an `unused` disk, it deletes the volume and its data. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Config.Disk` on the machine, plus `VM.Audit` and `Sys.Audit` to read. To delete the volume, it also needs `Datastore.AllocateSpace` on the storage. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--disk`, the `rootfs` disk, a CD drive, the boot disk of the VM, `--destroy` on a folder or device of the node, or `--confirm` missing or different from the number when the volume is deleted: `USAGE` (2). Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown machine or disk: `NOT_FOUND` (6), with the existing disks. Offline node: `NETWORK_OR_API` (5).
+
+Failure in Proxmox: `NETWORK_OR_API` (5). With `--destroy`, the removal has two requests: first the disk leaves the machine, then the volume is deleted. If the second one fails, the message says that the volume is still kept and in which position.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+On a running machine, the removal may stay pending until a restart. In that case `unused` comes as `null` and, with `--destroy`, nothing is deleted: restart and delete the unused disk afterwards. A machine with the Proxmox protection on does not take the removal. The boot disk only leaves after you change the boot order in Proxmox.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest disk remove 100 --disk scsi1 --dry-run   # plan, with the volume of the disk
+```
+
+```bash
+{{bin}} proxmox guest disk remove 100 --disk scsi1 --yes   # takes the disk out and keeps the volume
+```
+
+```bash
+{{bin}} proxmox guest disk remove 100 --disk unused0 --confirm 100   # deletes the kept volume
+```
+
+```bash
+{{bin}} proxmox guest disk remove 100 --disk scsi1 --destroy --confirm 100   # takes out and deletes at once
+```
+
+```bash
+{{bin}} proxmox guest disk remove 200 --disk mp0 --yes --json   # mount point of a container, in JSON
+```
+
+### `{{bin}} proxmox guest nic`
+
+Groups the network cards of a VM or container. It has three subcommands: `add`, `set` and `remove`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest nic <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None. Each subcommand describes what it writes.
+
+#### Permissions
+
+None to see the help. The permissions of the token and of `pvesh` are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+It does not create or change bridges: that is done in Proxmox. See the existing ones with `proxmox bridges`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest nic --help   # group help
+```
+
+```bash
+{{bin}} proxmox bridges --node pve1   # bridges the card can use
+```
+
+```bash
+{{bin}} proxmox guest nic add 100 --bridge vmbr1 --dry-run   # plan of a new card
+```
+
+```bash
+{{bin}} proxmox guest nic set 100 --nic net0 --vlan 20 --dry-run   # plan of a change
+```
+
+```bash
+{{bin}} proxmox guest nic remove 100 --nic net1 --dry-run   # plan to take a card out
+```
+
+### `{{bin}} proxmox guest nic add`
+
+Adds a network card to a VM or container, in the first free position from `net0` to `net31`. Proxmox generates the MAC address.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest nic add <vmid> --bridge <bridge> [--connection <name>] [--vlan <tag>] [--firewall [state]] [--model <model>] [--ip <address>] [--gateway <address>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the machine, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--bridge` `<bridge>` | – | text | – | yes | R, O, L, S | Bridge of the node the card joins. See the existing ones with `proxmox bridges`. |
+| `--vlan` `<tag>` | – | integer from 1 to 4094 | – | no | R, O, L, S | Number of the VLAN. |
+| `--firewall` `[state]` | – | `true`, `false` | `false` | no | R, O, L, S | Uses the Proxmox firewall on the card. Without a value, `true` applies. |
+| `--model` `<model>` | – | `virtio`, `e1000`, `rtl8139`, `vmxnet3` | `virtio` | no | R, O, L, S | Model of the card. Only for VMs. |
+| `--ip` `<address>` | – | `dhcp` or IPv4 with mask | `dhcp` | no | R, O, L, S | Address of the card, such as `10.0.0.5/24`. Only for containers. |
+| `--gateway` `<address>` | – | IPv4 | – | no | R, O, L, S | Router of the network. Only for containers, with a fixed address in `--ip`. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the card, the machine, the bridge and the MAC. `data` carries `plan`, `changed`, `nic` (the card read again, or `null` if that read fails) and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `nic`, `bridge`, `vlan`, `firewall`, `model`, `ip`, `gateway`, `warning`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Changes the configuration of the machine in Proxmox, without creating a task, and writes the run log in `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Config.Network` on the machine, plus `VM.Audit` and `Sys.Audit` to read the state. From Proxmox VE 8 on, it also needs `SDN.Use` on the bridge. The `PVEVMAdmin`, `PVESDNUser` and `PVEAuditor` roles cover it all. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--bridge`, a VLAN out of range, `--model` on a container, `--ip` or `--gateway` on a VM, an invalid address, `--gateway` without a fixed address or no free position: `USAGE` (2). Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown machine or bridge: `NOT_FOUND` (6). Offline node: `NETWORK_OR_API` (5).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been made; check with `proxmox guest show` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+On a running machine, the change may cut its network, and the plan says so. In a VM, the IP address is set inside its own system. The VLAN only works on a bridge prepared for it in Proxmox. The command does not set IPv6.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest nic add 100 --bridge vmbr1 --dry-run   # plan, with the position of the card
+```
+
+```bash
+{{bin}} proxmox guest nic add 100 --bridge vmbr1 --yes   # second network of the VM
+```
+
+```bash
+{{bin}} proxmox guest nic add 100 --bridge vmbr1 --vlan 20 --firewall true --model e1000 --yes   # VLAN, firewall and another model
+```
+
+```bash
+{{bin}} proxmox guest nic add 200 --bridge vmbr1 --yes   # container with an address from DHCP
+```
+
+```bash
+{{bin}} proxmox guest nic add 200 --bridge vmbr1 --ip 10.0.0.5/24 --gateway 10.0.0.1 --yes --json   # container with a fixed address, in JSON
+```
+
+### `{{bin}} proxmox guest nic set`
+
+Changes a network card of a VM or container. The MAC and what you do not mention stay as they are.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest nic set <vmid> [--connection <name>] [--nic <nic>] [--bridge <bridge>] [--vlan <tag|none>] [--firewall <true|false>] [--model <model>] [--ip <address>] [--gateway <address>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the machine, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--nic` `<nic>` | – | text | – | no | R, O, L, S | Card to change, such as `net0`. Without it, the command refuses and lists the cards. |
+| `--bridge` `<bridge>` | – | text | – | no | R, O, L, S | New bridge. See the existing ones with `proxmox bridges`. |
+| `--vlan` `<tag\|none>` | – | integer from 1 to 4094 or `none` | – | no | R, O, L, S | New VLAN. `none` takes the present one out. |
+| `--firewall` `<true\|false>` | – | `true`, `false` | – | no | R, O, L, S | Says whether the card uses the Proxmox firewall. |
+| `--model` `<model>` | – | `virtio`, `e1000`, `rtl8139`, `vmxnet3` | – | no | R, O, L, S | New model. Only for VMs. |
+| `--ip` `<address>` | – | `dhcp` or IPv4 with mask | – | no | R, O, L, S | New address. `dhcp` also takes the gateway out. Only for containers. |
+| `--gateway` `<address>` | – | IPv4 | – | no | R, O, L, S | New router. Only for containers with a fixed address. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the card, the machine and each field with the present and the new value. `data` carries `plan`, `changed`, `nic` (the card read again, or `null` if that read fails) and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `nic`, `changes`, `warning`, `method`, `path` and `params`) and `steps`. Each item of `changes` has `field`, `current` and `next`. When nothing changes, `changed` is `false` and no request is sent.
+
+#### Persistent effects
+
+Changes the configuration of the machine in Proxmox, without creating a task, and writes the run log in `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Config.Network` on the machine, plus `VM.Audit` and `Sys.Audit` to read the state. From Proxmox VE 8 on, it also needs `SDN.Use` on the present bridge and on the new one. The `PVEVMAdmin`, `PVESDNUser` and `PVEAuditor` roles cover it all. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--nic`, without any field to change, a VLAN out of range, `--model` on a container, `--ip` or `--gateway` on a VM, an invalid address or `--gateway` on a card without a fixed address: `USAGE` (2). Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown machine, card or bridge: `NOT_FOUND` (6). Offline node: `NETWORK_OR_API` (5).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been made; check with `proxmox guest show` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+On a running machine, the change may cut its network, and the plan says so. If you reach the machine through that card, keep the Proxmox console at hand. The gateway cannot be taken out alone: it goes with `--ip dhcp`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest nic set 100 --nic net0 --bridge vmbr1 --vlan 30 --dry-run   # plan with the present and the new values
+```
+
+```bash
+{{bin}} proxmox guest nic set 100 --nic net0 --bridge vmbr1 --yes   # changes the bridge and keeps the MAC
+```
+
+```bash
+{{bin}} proxmox guest nic set 100 --nic net0 --vlan none --firewall false --yes   # takes the VLAN and the firewall out
+```
+
+```bash
+{{bin}} proxmox guest nic set 200 --nic net0 --ip 192.168.1.50/24 --gateway 192.168.1.1 --yes   # fixed address on a container
+```
+
+```bash
+{{bin}} proxmox guest nic set 200 --nic net0 --ip dhcp --yes --json   # goes back to DHCP and takes the gateway out
+```
+
+### `{{bin}} proxmox guest nic remove`
+
+Takes a network card out of a VM or container. The plan says so when it is the only one.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox guest nic remove <vmid> [--connection <name>] [--nic <nic>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | integer | – | yes | R, O, L, S | Number of the machine, 100 or higher. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--nic` `<nic>` | – | text | – | no | R, O, L, S | Card to take out, such as `net1`. Without it, the command refuses and lists the cards. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the card and the machine. `data` carries `plan`, `changed`, `removed` and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `nic`, `card`, `warning`, `method`, `path` and `params`) and `steps`. `card` keeps the data of the card, with the MAC.
+
+#### Persistent effects
+
+Takes the card out of the configuration of the machine in Proxmox, without creating a task, and writes the run log in `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `VM.Config.Network` on the machine, plus `VM.Audit` and `Sys.Audit` to read the state. From Proxmox VE 8 on, it also needs `SDN.Use` on the bridge of the card. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--nic`: `USAGE` (2), with the existing cards. Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown machine or card: `NOT_FOUND` (6). Offline node: `NETWORK_OR_API` (5).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been made; check with `proxmox guest show` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+On a running machine, the change may cut its network, and the plan says so. A new card created later gets another MAC. If your router reserves the address by MAC, write down the one in the plan.
+
+#### Examples
+
+```bash
+{{bin}} proxmox guest nic remove 100 --nic net1 --dry-run   # plan, with the data of the card
+```
+
+```bash
+{{bin}} proxmox guest nic remove 100 --nic net1 --yes   # takes the card out
+```
+
+```bash
+{{bin}} proxmox guest nic remove 200 --nic net1 --yes   # the same on a container
+```
+
+```bash
+{{bin}} proxmox guest nic remove 100 --nic net1 --connection casa --yes   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox guest nic remove 100 --nic net1 --yes --json   # returns JSON
+```
+
 ### `{{bin}} proxmox guest clone`
 
 Copies a VM, container or template to a new machine. A full clone copies the whole disks and does not depend on the original. A linked clone uses the disks of the template, is ready quickly and depends on it.
@@ -10276,7 +10809,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-The command does not change CPU, memory, network or IP address. Change the cores and memory of the copy with `proxmox guest set`, and the network in Proxmox, before running both machines. Whoever confirms in the terminal gets the ID shown in the plan. With `--yes`, the next free ID is read again at the time of the request.
+The command does not change CPU, memory, network or IP address. Before running both machines, change the cores and memory of the copy with `proxmox guest set` and its network card with `proxmox guest nic set`. Whoever confirms in the terminal gets the ID shown in the plan. With `--yes`, the next free ID is read again at the time of the request.
 
 #### Examples
 
@@ -10588,7 +11121,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-It creates one disk and one network card. It does not upload an ISO to Proxmox or install the system: start the VM and use the Proxmox console. Without `--iso`, the VM is created without installation media, and the plan says so. With `--bios ovmf`, the VM uses the `q35` machine and gets a small EFI disk on the same storage. Whoever confirms in the terminal gets the ID shown in the plan. With `--yes` and no `--vmid`, the next free ID is read again at the time of the request.
+It creates one disk and one network card. Add others later, with `proxmox guest disk add` and `proxmox guest nic add`. It does not download the ISO, which comes from `proxmox image download`, or install the system: start the VM and use the Proxmox console. Without `--iso`, the VM is created without installation media, and the plan says so. With `--bios ovmf`, the VM uses the `q35` machine and gets a small EFI disk on the same storage. Whoever confirms in the terminal gets the ID shown in the plan. With `--yes` and no `--vmid`, the next free ID is read again at the time of the request.
 
 #### Examples
 
@@ -10744,7 +11277,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-It does not ask for, take or generate a password. Without `--ssh-public-key`, the way in is the console of the node, with `pct enter <vmid>`, and the plan says so. Never pass the private key. The command does not download templates: use Proxmox, under **CT Templates**. Whoever confirms in the terminal gets the ID shown in the plan. With `--yes` and no `--vmid`, the next free ID is read again at the time of the request.
+It does not ask for, take or generate a password. Without `--ssh-public-key`, the way in is the console of the node, with `pct enter <vmid>`, and the plan says so. Never pass the private key. The command does not download templates: use `proxmox image download --template`. Whoever confirms in the terminal gets the ID shown in the plan. With `--yes` and no `--vmid`, the next free ID is read again at the time of the request.
 
 #### Examples
 
@@ -12133,7 +12666,7 @@ Proxmox also counts the jobs that are off: a machine that is only in one of them
 
 ### `{{bin}} proxmox image`
 
-Gathers the listing of the ISOs and container templates kept in Proxmox. It has one subcommand: `list`.
+Groups the ISOs and container templates of Proxmox. It has four subcommands: `list`, `catalog`, `download` and `remove`.
 
 #### Syntax
 
@@ -12171,7 +12704,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-It only reads. Uploading an ISO, downloading a template or deleting an image is done in Proxmox.
+It does not upload a file from this computer: that is done in Proxmox. Ready-made disks, such as `qcow2`, are left out too.
 
 #### Examples
 
@@ -12188,7 +12721,7 @@ It only reads. Uploading an ISO, downloading a template or deleting an image is 
 ```
 
 ```bash
-{{bin}} proxmox image list --kind template   # only the templates
+{{bin}} proxmox image catalog   # templates you can download
 ```
 
 ```bash
@@ -12222,7 +12755,7 @@ None.
 
 #### Output
 
-Table with `VOLUME`, `KIND`, `STORAGE`, `NODE` and `SIZE`. `data` carries `connection` and `images`, each with `volume`, `name`, `kind`, `storage`, `node` and `sizeBytes`. Without images, the text says how to upload an ISO or download a template in Proxmox.
+Table with `VOLUME`, `KIND`, `STORAGE`, `NODE` and `SIZE`. `data` carries `connection` and `images`, each with `volume`, `name`, `kind`, `storage`, `node` and `sizeBytes`. Without images, the text points to `proxmox image download` and to the upload in Proxmox.
 
 #### Persistent effects
 
@@ -12266,6 +12799,239 @@ A shared storage is read from one node only. Without a filter, offline nodes and
 
 ```bash
 {{bin}} proxmox image list --kind iso --json | jq -r '.data.images[].volume'   # only the volumes, ready for `--iso`
+```
+
+### `{{bin}} proxmox image catalog`
+
+Lists the container templates of the Proxmox catalog, with version, section, system and the volume of the ones the node already has. The name shown is the value of `--template` in `proxmox image download`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox image catalog [--connection <name>] [--node <node>] [--section <section>] [--search <text>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | first online node | no | R, O, L, S | Node the catalog is read from. |
+| `--section` `<section>` | – | text | – | no | R, O, L, S | Only this section, such as `system` or `turnkeylinux`. |
+| `--search` `<text>` | – | text | – | no | R, O, L, S | Only the templates with this text in the name or the headline. |
+
+#### Output
+
+Table with `TEMPLATE`, `SECTION`, `VERSION`, `SYSTEM`, `VOLUME` and `HEADLINE`. `data` carries `connection`, `node`, `total` (the size of the catalog before the filters) and `templates`, each with `template`, `package`, `version`, `section`, `os`, `headline` and `volume`. `volume` is `null` when the node does not have the template yet. With an empty catalog, `total` is `0` and the text says to run `pveam update` on the node.
+
+#### Persistent effects
+
+None. The command only reads the server.
+
+#### Permissions
+
+Proxmox shows the catalog to any user. To read the nodes and know which templates were already downloaded, the token needs `Sys.Audit` and `Datastore.Audit`. On a local connection, `pvesh` runs as root: a non-root user needs a passwordless `sudo` rule for `/usr/bin/pvesh`.
+
+#### Refusals and exit codes
+
+Unknown node in `--node`: `NOT_FOUND` (6), with the existing nodes. Offline node, or no node online: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The catalog is a copy kept on each node. SetupVibe does not update it: run `pveam update` on the node, as root. The catalog only has container templates. An ISO is downloaded by address.
+
+#### Examples
+
+```bash
+{{bin}} proxmox image catalog   # templates Proxmox offers
+```
+
+```bash
+{{bin}} proxmox image catalog --section system   # only the basic systems
+```
+
+```bash
+{{bin}} proxmox image catalog --node pve1 --search debian   # searches the name or the headline
+```
+
+```bash
+{{bin}} proxmox image catalog -c casa --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox image catalog --json | jq -r '.data.templates[] | select(.volume == null) | .template'   # the ones the node does not have yet
+```
+
+### `{{bin}} proxmox image download`
+
+Has a node download an ISO or a container template, by address or from the catalog. The file goes straight from the internet to the storage of the node, without passing through this computer.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox image download --node <node> --storage <storage> [--connection <name>] [--url <url>] [--template <name>] [--filename <name>] [--kind <iso|template>] [--checksum <value>] [--checksum-algorithm <algorithm>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | yes | R, O, L, S | Node that downloads the file. It must exist and be online. |
+| `--storage` `<storage>` | – | text | – | yes | R, O, L, S | Storage that receives the file. It must take ISOs (`iso`) or templates (`vztmpl`). |
+| `--url` `<url>` | – | `http://` or `https://` | – | no | R, O, L, S | Address of the file, without a user or a password. |
+| `--template` `<name>` | – | text | – | no | R, O, L, S | Template of the catalog, instead of `--url`. See the names with `proxmox image catalog`. |
+| `--filename` `<name>` | – | text | end of the address | no | R, O, L, S | Name of the file on the storage, with letters, digits, dots, hyphens and underscores, up to 255. Only with `--url`. |
+| `--kind` `<iso\|template>` | – | `iso`, `template` | from the extension | no | R, O, L, S | Kind of image. It has to match the extension. Only with `--url`. |
+| `--checksum` `<value>` | – | text | – | no | R, O, L, S | Checksum the file must have. Goes with `--checksum-algorithm`, only with `--url`. |
+| `--checksum-algorithm` `<algorithm>` | – | `md5`, `sha1`, `sha224`, `sha256`, `sha384`, `sha512` | – | no | R, O, L, S | Algorithm of the value in `--checksum`. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `1800` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, volume and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the volume and the node, the UPID and the end of the task. `data` carries `plan`, `changed`, `upid`, `exitStatus`, `volume` and `log`. The volume is the value of `--iso` in `proxmox vm create` or of `--template` in `proxmox ct create`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `node`, `storage`, `kind`, `filename`, `volume`, `url`, `template`, `checksum`, `checksumAlgorithm`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Creates the file on the Proxmox storage and writes the run log in `~/.setupvibe/logs/`. The address stays in the log of the task, in Proxmox. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Datastore.AllocateTemplate` on the storage, plus `Datastore.Audit` and `Sys.Audit` to read. With `--url`, it also needs `Sys.AccessNetwork` on the node, or `Sys.Audit` and `Sys.Modify` on `/`. Of the built-in roles, `PVEDatastoreAdmin` has the storage ones, and only `Administrator` has `Sys.AccessNetwork`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--node`, `--storage`, `--url` or `--template`, `--url` together with `--template`, an address that is invalid or has a user or password, a name or extension Proxmox does not take, a `--kind` that does not match the extension, a checksum without an algorithm or an algorithm without a checksum: `USAGE` (2). A storage that does not take that kind or a file that already exists on the node: `USAGE` (2). Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+Unknown node or storage or a template that is not in the catalog: `NOT_FOUND` (6). Offline node or inactive storage: `NETWORK_OR_API` (5). An address that does not answer, a different checksum or another failure of the task: `NETWORK_OR_API` (5), with the message and the UPID. `--timeout` exceeded: `NETWORK_OR_API` (5), with the UPID, and the download goes on in Proxmox.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The node is the one that reaches the internet. The accepted extensions are `.iso` and `.img` for ISOs and `.tar.gz`, `.tar.xz` and `.tar.zst` for templates. The command does not replace a file that already exists: delete it with `proxmox image remove` and download it again. To upload a file from this computer, use Proxmox.
+
+#### Examples
+
+```bash
+{{bin}} proxmox image download --node pve1 --storage local --url https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso --dry-run   # plan, with the volume the ISO will have
+```
+
+```bash
+{{bin}} proxmox image download --node pve1 --storage local --url https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso --yes   # downloads the ISO
+```
+
+```bash
+{{bin}} proxmox image download --node pve1 --storage local --template debian-13-standard_13.0-1_amd64.tar.zst --yes   # downloads a template of the catalog
+```
+
+```bash
+{{bin}} proxmox image download --node pve1 --storage local --url https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso --filename debian-13.iso --kind iso --yes   # keeps it under another name
+```
+
+```bash
+{{bin}} proxmox image download --node pve1 --storage local --template debian-13-standard_13.0-1_amd64.tar.zst --timeout 3600 --yes --json   # waits up to one hour and returns JSON
+```
+
+### `{{bin}} proxmox image remove`
+
+Deletes an ISO or a container template from the storage. It cannot be undone, and the plan shows the VMs that have the ISO in the CD drive.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox image remove <volume> [--connection <name>] [--node <node>] [--confirm <volume>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `volume` | – | text | – | yes | R, O, L, S | Volume of the image, such as `local:iso/debian-13.iso`. See it with `proxmox image list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the image. Needed when more than one node has the same volume. |
+| `--confirm` `<volume>` | – | text | – | no | R, O, L, S | The volume again, to confirm. Required to delete, and `--yes` does not replace it. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with node, volume and request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the volume and the node, with the UPID when Proxmox creates a task. `data` carries `plan`, `changed`, `removed`, `volume` and `log`, plus `upid` and `exitStatus` when there was a task. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `node`, `volume`, `kind`, `storage`, `sizeBytes`, `usedBy`, `unchecked`, `warning`, `method`, `path` and `params`) and `steps`. `usedBy` has the VMs with the ISO in the CD drive, and `unchecked`, the ones that could not be read.
+
+#### Persistent effects
+
+Deletes the file from the storage and writes the run log in `~/.setupvibe/logs/`. The machines created from the image stay as they are. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Datastore.Allocate` on the storage, which is in the `PVEDatastoreAdmin` role. `Datastore.AllocateTemplate` is enough to download, but not to delete. To make the plan, it needs `Datastore.Audit`, `Sys.Audit` and `VM.Audit`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+A volume that is not an ISO or a template, an image that exists on more than one node without `--node`, or `--confirm` missing or different from the volume: `USAGE` (2). Unknown image: `NOT_FOUND` (6). Offline node or inactive storage: `NETWORK_OR_API` (5). Ctrl+C: `INTERRUPTED` (130).
+
+Task that ends with an error or takes more than 120 seconds: `NETWORK_OR_API` (5), with the message and the UPID. Check with `proxmox image list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+An ISO in use is shown in the plan, but not refused: the VM keeps a CD that no longer exists and may not start until you take it out in Proxmox. To delete a backup, use `proxmox backup remove`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox image remove local:iso/debian-13.iso --dry-run   # plan, with the VMs that use the ISO
+```
+
+```bash
+{{bin}} proxmox image remove local:iso/debian-13.iso --confirm local:iso/debian-13.iso   # deletes the ISO
+```
+
+```bash
+{{bin}} proxmox image remove local:iso/debian-13.iso --node pve2 --confirm local:iso/debian-13.iso   # chooses the node when the volume repeats
+```
+
+```bash
+{{bin}} proxmox image remove local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --confirm local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst   # deletes a template
+```
+
+```bash
+{{bin}} proxmox image remove local:iso/debian-13.iso -c casa --confirm local:iso/debian-13.iso --json   # chooses the connection and returns JSON
 ```
 
 ### `{{bin}} proxmox bridges`

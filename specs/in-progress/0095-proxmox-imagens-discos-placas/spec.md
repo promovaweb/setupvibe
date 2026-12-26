@@ -1023,7 +1023,8 @@ Feature: Placas na TUI
   inteira.
 - Alterar a placa pela qual o operador chega à máquina pode cortar o acesso:
   o plano avisa.
-- Token sem `Datastore.AllocateTemplate`, `Datastore.AllocateSpace`,
+- Token sem `Datastore.AllocateTemplate`, `Datastore.Allocate` (apagar
+  imagem), `Datastore.AllocateSpace`,
   `Datastore.Audit`, `Sys.Audit`, `Sys.AccessNetwork`, `VM.Config.Disk`,
   `VM.Config.Network` ou `SDN.Use`: a ação falha com a permissão que falta.
 
@@ -1603,13 +1604,13 @@ Pending.
 
 #### Fase 3 — Documentação e regressão
 
-- [ ] T042 [DOC] [US-004] Documentar os commands, as tools, as telas e os privilégios do token nos manuais das quatro edições em português e inglês, a partir de `linux/docs/cli.md`, com `docs/comandos.md` e a página `docs/conceitos/proxmox.md` — Refs: AC-019, AC-020, AC-021, AC-022, AC-023, AC-024, US-004, FR-007, FR-008 — Depends: T032, T033, T034, T035, T036, T037, T038, T039, T040, T041
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run docs:coverage`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T042 [DOC] [US-004] Documentar os commands, as tools, as telas e os privilégios do token nos manuais das quatro edições em português e inglês, a partir de `linux/docs/cli.md`, com `docs/comandos.md` e a página `docs/conceitos/proxmox.md` — Refs: AC-019, AC-020, AC-021, AC-022, AC-023, AC-024, US-004, FR-007, FR-008 — Depends: T032, T033, T034, T035, T036, T037, T038, T039, T040, T041
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run docs:coverage`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T043 [TEST] [US-004] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/proxmox-hardware-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-022, AC-024, AC-029, AC-031, US-004, NFR-003 — Depends: T042
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1654,12 +1655,14 @@ T043 fica com o orquestrador, junto do commit e da release.
 
 #### Suposições
 
-- O token da conexão tem `Datastore.AllocateTemplate`,
+- O token da conexão tem `Datastore.AllocateTemplate`, `Datastore.Allocate`
+  (apagar imagem),
   `Datastore.AllocateSpace`, `Datastore.Audit`, `Sys.Audit`,
   `Sys.AccessNetwork` (download por URL), `VM.Config.Disk`,
   `VM.Config.Network` e `SDN.Use` para o que for usar. A lista vem da
   documentação da API e não foi conferida num servidor; o lote dos manuais
-  confere nos fontes públicos do Proxmox.
+  conferiu nos fontes públicos do Proxmox. `Sys.AccessNetwork` só vem no
+  papel pronto `Administrator`: o download por URL pede um papel próprio.
 - O formato das respostas de `aplinfo` e de `download-url` segue a
   documentação pública; o lote 1 confere e registra o que divergir.
 

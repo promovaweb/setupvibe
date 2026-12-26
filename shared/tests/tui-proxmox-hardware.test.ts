@@ -438,7 +438,7 @@ describe("Images in the Proxmox module of the TUI", () => {
       await h.key("n");
       const before = h.server.calls.length;
       await h.key("RETURN");
-      expect(h.words()).toContain("✗ Use um endereço inteiro, que comece com http:// ou https://");
+      expect(h.words()).toContain("✗ O endereço precisa começar com http:// ou https://");
       await h.type("https://ana:segredo@exemplo.com/a.iso");
       await h.key("RETURN");
       expect(h.words()).toContain("✗ O endereço tem usuário ou senha");

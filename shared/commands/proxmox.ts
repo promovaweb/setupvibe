@@ -309,7 +309,11 @@ function guestText(g: ProxmoxGuestDetail): string {
     `On boot  ${g.onBoot ? "yes" : "no"}`,
     `Tags     ${g.tags.join(", ") || "-"}`,
     "Disks",
-    indent(table(["ID", "SOURCE", "SIZE", "MOUNT"], g.disks.map((d) => [d.id, d.source, bytes(d.sizeBytes), d.cdrom ? "cdrom" : (d.mountPoint ?? "-")]))),
+    indent(table(["ID", "SOURCE", "SIZE", "MOUNT"], [
+      ...g.disks.map((d) => [d.id, d.source, bytes(d.sizeBytes), d.cdrom ? "cdrom" : (d.mountPoint ?? "-")]),
+      // A detached volume still takes space: it is listed so it can be found and removed.
+      ...g.unusedDisks.map((d) => [d.id, d.volume, "-", "unused"]),
+    ])),
     "Networks",
     indent(table(["ID", "MODEL", "MAC", "BRIDGE", "VLAN", "IP"], g.networks.map((n) => [n.id, n.model ?? "-", n.mac ?? "-", n.bridge ?? "-", n.vlan === null ? "-" : String(n.vlan), n.ip ?? n.ip6 ?? "-"]))),
   ].join("\n");

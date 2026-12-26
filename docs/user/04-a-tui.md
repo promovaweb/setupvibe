@@ -292,9 +292,9 @@ dados dela, e a tela avisa para exportar antes.
 ## Proxmox
 
 Nas edições Remote, Omarchy, Linux e Server, o módulo **Proxmox** mostra os seus
-servidores Proxmox VE, cria VMs e contêineres LXC, muda os recursos e controla a
-energia deles, cria snapshots, faz, agenda e restaura backups, clona, migra e
-remove máquinas. A
+servidores Proxmox VE, baixa ISOs e templates, cria VMs e contêineres LXC, muda
+os recursos, os discos e as placas de rede, controla a energia deles, cria
+snapshots, faz, agenda e restaura backups, clona, migra e remove máquinas. A
 página de conceito [Proxmox](../conceitos/proxmox.md) explica como criar o token com a permissão
 mínima e a diferença entre conectar pela rede e usar o próprio nó.
 
@@ -303,10 +303,11 @@ formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
 endereço, identificador do token, segredo e certificado. O segredo aparece como
 máscara e vai cifrado para o cofre.
 
-Com um servidor conectado, a tela tem oito partes: **Resumo**, com as máquinas
+Com um servidor conectado, a tela tem nove partes: **Resumo**, com as máquinas
 ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
-**Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots**, **Backups** e
-**Agendamentos**, que ocupa o lugar das máquinas quando você aperta `h`. Num
+**Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots**, **Backups**,
+**Agendamentos** e **Imagens**. Os dois últimos ocupam o lugar das máquinas
+quando você aperta `h` ou `y`. Num
 terminal com menos de 130 colunas, o armazenamento aparece dentro do Resumo. Num
 terminal baixo, os snapshots ou os backups ocupam o lugar dos detalhes quando
 você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
@@ -315,7 +316,8 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | --- | --- |
 | `c`, `g`, `p` e `o` | levam o foco aos servidores, às máquinas, aos snapshots e aos backups |
 | `h` | leva o foco aos agendamentos de backup do servidor |
-| `Tab` | alterna o foco entre os cinco painéis |
+| `y` | abre as imagens do servidor: ISOs e templates de contêiner |
+| `Tab` | alterna o foco entre os cinco painéis; nas imagens, volta aos servidores |
 | `↑` `↓` | escolhe o servidor, a máquina, o snapshot, o backup ou o agendamento |
 | `/` | filtra as máquinas por texto |
 | `f` e `e` | alternam o filtro de tipo e o de estado |
@@ -325,12 +327,12 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `z` e `v` | suspendem e retomam uma VM |
 | `x` | nas máquinas, para à força; nos servidores, remove a conexão |
 | `M` | nos servidores e nas máquinas, cria uma VM ou um contêiner |
-| `n` | cria um snapshot da máquina; nos backups, faz um backup; nos agendamentos, cria um agendamento |
+| `n` | cria um snapshot da máquina; nos backups, faz um backup; nos agendamentos, cria um agendamento; nas imagens, baixa uma imagem |
 | `i` | nas máquinas, altera núcleos, memória, swap, nome, descrição e início automático; nos backups, muda as anotações e a proteção; nos agendamentos, altera o agendamento |
-| `w` | nos agendamentos, liga ou desliga o agendamento |
+| `w` | nas máquinas, adiciona, altera ou remove uma placa de rede; nos agendamentos, liga ou desliga o agendamento |
 | `r` | nas máquinas, aumenta um disco; nos backups, restaura o backup |
-| `b` | nos snapshots, volta a máquina ao snapshot |
-| `d` | nos snapshots, apaga o snapshot; nos backups, apaga o backup; nos agendamentos, apaga o agendamento; nas máquinas, remove a máquina desligada |
+| `b` | nas máquinas, adiciona ou remove um disco; nos snapshots, volta a máquina ao snapshot |
+| `d` | nos snapshots, apaga o snapshot; nos backups, apaga o backup; nos agendamentos, apaga o agendamento; nas imagens, apaga a imagem; nas máquinas, remove a máquina desligada |
 | `l` | clona a máquina ou o modelo |
 | `m` | migra a máquina para outro nó |
 | `a` e `t` | adicionam e testam um servidor |
@@ -345,8 +347,14 @@ uma ação: ela continua, e o resultado traz o identificador da tarefa no Proxmo
 Para criar uma máquina, aperte `M` e escolha VM ou contêiner. O formulário começa
 pelo nó, porque ele define os armazenamentos, as imagens e as bridges que você
 pode usar. Uma VM pede uma ISO para instalar o sistema. Um contêiner pede um
-template e já vem com o sistema pronto. ISOs e templates são enviados ou baixados
-no Proxmox.
+template e já vem com o sistema pronto.
+
+Se a imagem ainda não está no servidor, aperte `y` e depois `n`. Em **Origem**,
+**URL** baixa uma ISO ou um template de um link, e **Catálogo** mostra os
+templates que o Proxmox oferece. O nó baixa o arquivo pela rede dele. Se o
+catálogo aparece vazio, rode `pveam update` no terminal do nó. Para liberar
+espaço, escolha uma imagem e aperte `d`: o plano cita as VMs que a têm no CD, e
+a tela pede o volume digitado.
 
 O SetupVibe não define senha para o contêiner. Cole em **Chave pública** a linha
 do seu arquivo `.pub` para entrar por SSH. Sem ela, a entrada é pelo console do
@@ -356,6 +364,15 @@ Para mudar núcleos ou memória, escolha a máquina e aperte `i`. Se ela estiver
 ligada, os valores novos podem valer só depois de reiniciar. Para aumentar um
 disco, aperte `r` e digite `+10` para somar 10 GiB ou `50` para o tamanho final.
 O disco não diminui depois. Numa VM, aumente também a partição, dentro dela.
+
+Para acrescentar ou tirar um disco, aperte `b`. Um disco removido fica guardado
+como **sem uso**, e os dados continuam lá. Só **Apagar o volume** os apaga, e a
+tela pede o número da máquina. Numa máquina ligada, o disco novo pode aparecer
+só depois de reiniciar.
+
+Para mudar a rede, aperte `w`. Você adiciona, altera ou remove uma placa, com a
+bridge, a VLAN e o firewall. Numa máquina ligada, a mudança pode cortar o acesso
+a ela. Se isso acontecer, volte aos valores antigos pela mesma tecla.
 
 Antes de atualizar uma máquina, aperte `n` e crie um snapshot. Numa VM ligada,
 você pode guardar também a memória. Se algo der errado, abra os snapshots com

@@ -47,6 +47,15 @@ code envolvido.
 | um contêiner novo do `proxmox` não aceita login | [Contêiner sem chave pública](#contêiner-sem-chave-pública) |
 | núcleos ou memória novos do `proxmox guest set` não aparecem na máquina | [Núcleos ou memória que não mudam](#núcleos-ou-memória-que-não-mudam) |
 | o disco do `proxmox guest resize` cresceu, mas a VM não tem mais espaço | [Disco aumentado sem espaço novo na VM](#disco-aumentado-sem-espaço-novo-na-vm) |
+| `The catalog of node ... is empty` no `proxmox image catalog` | [Catálogo de templates vazio](#catálogo-de-templates-vazio) |
+| `The download did not finish` ou `The Proxmox task failed` no `proxmox image download` | [Download de imagem que falha ou passa do tempo](#download-de-imagem-que-falha-ou-passa-do-tempo) |
+| `already exists on node` no `proxmox image download` | [Imagem que já existe no nó](#imagem-que-já-existe-no-nó) |
+| `does not take` no `proxmox image download` | [Armazenamento que não aceita a imagem](#armazenamento-que-não-aceita-a-imagem) |
+| uma VM não liga depois do `proxmox image remove` | [Imagem em uso por uma VM](#imagem-em-uso-por-uma-vm) |
+| `is the boot disk of`, `is a CD drive` ou `is the main disk` no `proxmox guest disk remove` | [Disco que não pode ser removido](#disco-que-não-pode-ser-removido) |
+| um disco removido pelo `proxmox guest disk remove` ainda ocupa espaço | [Volume que ficou como disco sem uso](#volume-que-ficou-como-disco-sem-uso) |
+| um disco novo do `proxmox guest disk` não aparece na máquina, ou `it does not show as an unused disk` | [Disco ou placa que só vale depois de reiniciar](#disco-ou-placa-que-só-vale-depois-de-reiniciar) |
+| uma máquina perde o acesso depois do `proxmox guest nic` | [Máquina sem rede depois de mudar a placa](#máquina-sem-rede-depois-de-mudar-a-placa) |
 
 ## Sudo sem senha
 
@@ -542,7 +551,7 @@ algum passo falha.
 
 **Causa.** Nessa ordem: o token foi apagado ou o segredo mudou; falta um privilégio ao token; o servidor usa o certificado que o Proxmox cria sozinho; ou, no modo local, o usuário não é root e não tem regra de sudo para o `pvesh`.
 
-**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e aumentar discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
+**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens pede `Datastore.Allocate`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -754,7 +763,7 @@ Com um CD local, tire a imagem da VM no Proxmox e repita. Com um nó só, faça 
 {{bin}} proxmox storage --node pve1
 ```
 
-Para enviar uma ISO, abra o armazenamento no Proxmox, em **ISO Images**, e use **Upload**. Para um template, entre em **CT Templates** e clique em **Templates**. Passe o volume inteiro, como `local:iso/debian-13.iso`.
+Se a imagem não existe, baixe com `{{bin}} proxmox image download`. Para enviar um arquivo do seu computador, use o Proxmox, em **ISO Images** ou **CT Templates**. Passe o volume inteiro, como `local:iso/debian-13.iso`.
 
 **Exit code.** `6` na criação; a lista vazia sai com `0`.
 
@@ -874,3 +883,155 @@ sudo resize2fs /dev/sda1
 Com LVM, XFS ou outra ordem de partições, os comandos mudam. No Windows, use o Gerenciamento de Disco. Faça um backup antes de mexer em partições.
 
 **Exit code.** nenhum; o command sai com `0`.
+
+## Catálogo de templates vazio
+
+**Sintoma.** `proxmox image catalog` responde `The catalog of node pve1 is empty`, ou um template que existe sai com `is not in the catalog`.
+
+**Causa.** O nó nunca carregou a lista de templates, ou ela está antiga. O SetupVibe só lê a lista.
+
+**Comando.** No terminal do nó, rode `pveam update` como root. Depois confira:
+
+```bash
+{{bin}} proxmox image catalog --node pve1
+```
+
+Se o `pveam update` falhar, o nó está sem acesso à internet ou sem DNS.
+
+**Exit code.** `0` no catálogo vazio; `6` no download de um template que não está nele.
+
+## Download de imagem que falha ou passa do tempo
+
+**Sintoma.** `proxmox image download` termina com `The Proxmox task failed` ou `The download did not finish in 1800 s, but it continues in Proxmox`.
+
+**Causa.** Quem baixa é o nó. A tarefa falha quando ele não tem internet, quando o endereço não existe mais ou quando a soma do arquivo não bate. No segundo caso, o arquivo é grande ou a rede é lenta, e o download não foi cancelado.
+
+**Comando.** Abra no Proxmox a tarefa com o UPID da mensagem: o log diz o motivo. Antes de repetir, veja se a imagem já chegou. Para um arquivo grande, aumente `--timeout`:
+
+```bash
+{{bin}} proxmox image list --node pve1
+{{bin}} proxmox image download --node pve1 --storage local --url https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso --timeout 7200 --yes
+```
+
+Com soma diferente, confira o valor e o algoritmo no site da imagem. Um endereço que pede usuário e senha não é aceito.
+
+**Exit code.** `5`.
+
+## Imagem que já existe no nó
+
+**Sintoma.** `proxmox image download` termina com `already exists on node`.
+
+**Causa.** O armazenamento já tem um arquivo com esse nome, e o SetupVibe não o substitui.
+
+**Comando.** Use a imagem que está lá. Para baixar de novo, apague a antiga ou escolha outro nome com `--filename`:
+
+```bash
+{{bin}} proxmox image remove local:iso/debian-13.iso --confirm local:iso/debian-13.iso
+{{bin}} proxmox image download --node pve1 --storage local --url https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso --filename debian-13.iso --yes
+```
+
+**Exit code.** `2`.
+
+## Armazenamento que não aceita a imagem
+
+**Sintoma.** `proxmox image download` termina com `does not take ISOs` ou `does not take container templates`.
+
+**Causa.** O armazenamento não tem `iso` ou `vztmpl` no conteúdo. O `local-lvm`, por exemplo, só guarda discos.
+
+**Comando.** Veja a coluna `CONTENT` e escolha um armazenamento com o conteúdo certo. A mensagem cita os que servem:
+
+```bash
+{{bin}} proxmox storage --node pve1
+{{bin}} proxmox image download --node pve1 --storage local --template debian-13-standard_13.0-1_amd64.tar.zst --dry-run
+```
+
+Você também pode ligar **ISO image** ou **Container template** num armazenamento de arquivos, no Proxmox, em **Datacenter** e **Storage**.
+
+**Exit code.** `2`.
+
+## Imagem em uso por uma VM
+
+**Sintoma.** O plano de `proxmox image remove` mostra `In use`, ou uma VM não liga depois que a ISO foi apagada.
+
+**Causa.** A ISO está no CD da VM. O SetupVibe avisa no plano, mas não recusa.
+
+**Comando.** Veja no plano quais VMs usam a imagem. No Proxmox, tire a ISO do CD de cada uma, em **Hardware**. Depois apague:
+
+```bash
+{{bin}} proxmox image remove local:iso/debian-13.iso --dry-run
+{{bin}} proxmox image remove local:iso/debian-13.iso --confirm local:iso/debian-13.iso
+```
+
+Se a ISO já foi apagada, tire-a do CD da VM e ligue de novo.
+
+**Exit code.** `0` na remoção.
+
+## Disco que não pode ser removido
+
+**Sintoma.** `proxmox guest disk remove` termina com `is the boot disk of`, `is a CD drive`, `rootfs is the main disk of the container` ou com `protection mode enabled`, que vem do Proxmox.
+
+**Causa.** A máquina liga por esse disco, ele não é um disco, ou a proteção da máquina está ligada no Proxmox.
+
+**Comando.** Confira o nome do disco e veja o plano:
+
+```bash
+{{bin}} proxmox guest show 100
+{{bin}} proxmox guest disk remove 100 --disk scsi1 --dry-run
+```
+
+Para tirar o disco de boot de uma VM, mude antes a ordem em **Options** e **Boot Order**, no Proxmox. A proteção fica em **Options** e **Protection**. O `rootfs` só sai junto com o contêiner.
+
+**Exit code.** `2`; `5` quando a recusa vem do Proxmox.
+
+## Volume que ficou como disco sem uso
+
+**Sintoma.** O disco saiu da máquina, mas o armazenamento não ganhou espaço.
+
+**Causa.** Sem `--destroy`, o volume fica guardado como disco sem uso, por exemplo `unused0`, para você não perder os dados.
+
+**Comando.** Veja os discos sem uso. Se não precisa mais dos dados, confira o plano e apague:
+
+```bash
+{{bin}} proxmox guest show 100 --json | jq '.data.guest.unusedDisks'
+{{bin}} proxmox guest disk remove 100 --disk unused0 --dry-run
+{{bin}} proxmox guest disk remove 100 --disk unused0 --confirm 100
+```
+
+Para usar o disco de novo, ligue-o pelo Proxmox, em **Hardware** ou **Resources**.
+
+**Exit code.** nenhum; a remoção sai com `0`.
+
+## Disco ou placa que só vale depois de reiniciar
+
+**Sintoma.** O disco ou a placa não aparece no sistema da máquina, ou `proxmox guest disk remove --destroy` termina com `it does not show as an unused disk`.
+
+**Causa.** A máquina estava ligada. O Proxmox aceitou a mudança, mas ela ficou pendente.
+
+**Comando.** Reinicie quando puder e confira:
+
+```bash
+{{bin}} proxmox guest reboot 100 --yes
+{{bin}} proxmox guest show 100
+```
+
+Se você pediu `--destroy`, o volume não foi apagado: depois de reiniciar, remova o disco sem uso. Numa VM, um disco novo também precisa de partição e sistema de arquivos.
+
+**Exit code.** `0` quando a mudança fica pendente; `5` no `--destroy` que não apagou o volume.
+
+## Máquina sem rede depois de mudar a placa
+
+**Sintoma.** Depois de `proxmox guest nic set` ou `remove`, a máquina não responde mais pela rede.
+
+**Causa.** A bridge, a VLAN ou o endereço novo não é o da sua rede, ou a placa removida era a que você usava.
+
+**Comando.** O SetupVibe continua falando com o Proxmox, então dá para desfazer. Veja como a placa está e volte aos valores antigos:
+
+```bash
+{{bin}} proxmox guest show 100
+{{bin}} proxmox guest nic set 100 --nic net0 --bridge vmbr0 --vlan none --dry-run
+{{bin}} proxmox guest nic set 100 --nic net0 --bridge vmbr0 --vlan none --yes
+```
+
+Se nada funcionar, entre pelo console do Proxmox. Uma placa criada de novo tem outro MAC: confira a reserva de endereço no seu roteador.
+
+**Exit code.** nenhum; a mudança sai com `0`.

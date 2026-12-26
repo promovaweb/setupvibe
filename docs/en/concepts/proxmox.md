@@ -1,6 +1,6 @@
 # Proxmox
 
-The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, creates VMs and containers, changes the resources and controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates and removes, from the CLI, the TUI, the web interface, the API and MCP.
+The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads ISOs and templates, creates VMs and containers, changes the resources, the disks and the network cards, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates and removes, from the CLI, the TUI, the web interface, the API and MCP.
 
 The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The `macos`, `windows` and `wsl` editions do not register the `proxmox` group.
 
@@ -12,11 +12,12 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 | Nodes | state, CPU, memory, disk and uptime | `proxmox nodes` |
 | VMs and containers | list with filters and the full data of one machine | `proxmox guests` and `proxmox guest show` |
 | Storage | use and state on each node | `proxmox storage` |
-| Images | list the ISOs and container templates | `proxmox image list` |
+| Images | list, download and delete ISOs and container templates | `proxmox image list`, `catalog`, `download` and `remove` |
 | Bridges | list the networks of each node | `proxmox bridges` |
 | Creation | create a VM or container | `proxmox vm create` and `proxmox ct create` |
 | Resources | change cores, memory, swap, name, description and automatic start | `proxmox guest set` |
-| Disks | grow a disk | `proxmox guest resize` |
+| Disks | grow, add and remove | `proxmox guest resize`, `proxmox guest disk add` and `remove` |
+| Network cards | add, change and remove | `proxmox guest nic add`, `set` and `remove` |
 | Power | start, shut down, reboot, suspend, resume and force stop | `proxmox guest start`, `shutdown`, `reboot`, `suspend`, `resume` and `stop` |
 | Snapshots | list, create, go back to a snapshot and delete | `proxmox snapshot list`, `create`, `rollback` and `remove` |
 | Backups | list, make, change notes and protection, restore and delete | `proxmox backup list`, `create`, `update`, `restore` and `remove` |
@@ -26,13 +27,47 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 | Migration | move a machine to another node of the cluster | `proxmox guest migrate` |
 | Removal | delete a stopped machine, with its disks | `proxmox guest remove` |
 
-Suspend and resume apply only to VMs. A VM or container template appears in the list and has no power action and its disks do not grow, but it can be cloned, edited and removed.
+Suspend and resume apply only to VMs. A VM or container template appears in the list and has no power action and its disks do not change, but it can be cloned, edited and removed.
 
-Every action shows a plan with `--dry-run`, asks for confirmation and follows the task in Proxmox to its end. The result carries the UPID, the identifier of the task. Changing a job, the notes and the protection of a backup or the resources of a machine ends at once, without a task. A force stop cuts the power at once, so it requires the number of the machine in `--confirm`. The actions that delete data follow the same rule: going back to a snapshot and deleting a snapshot require its name, deleting a backup or taking its protection off requires its volume, deleting a job requires its ID, and removing a machine or restoring over it requires its number. `--yes` does not replace this confirmation.
+Every action shows a plan with `--dry-run`, asks for confirmation and follows the task in Proxmox to its end. The result carries the UPID, the identifier of the task. Changing a job, the notes and the protection of a backup, the resources or the network cards of a machine ends at once, without a task. A force stop cuts the power at once, so it requires the number of the machine in `--confirm`. The actions that delete data follow the same rule: going back to a snapshot and deleting a snapshot require its name, deleting a backup or taking its protection off requires its volume, deleting a job requires its ID, deleting an image requires its volume, and removing a machine or restoring over it requires its number. `--yes` does not replace this confirmation.
+
+## Images
+
+An ISO installs the system of a VM, and a container is made from a template. The node downloads both straight from the internet, without passing through your computer.
+
+| Source | What it brings | What to give |
+| --- | --- | --- |
+| Proxmox catalog | container templates | `--template`, with a name from `proxmox image catalog` |
+| Address | ISOs and templates | `--url`, with an `http` or `https` link |
+
+The catalog is a list kept on each node. If it comes empty or old, run `pveam update` in the terminal of the node, as root. To download a template:
+
+```bash
+setupvibe linux proxmox image catalog --node pve1 --section system
+setupvibe linux proxmox image download --node pve1 --storage local --template debian-13-standard_13.0-1_amd64.tar.zst --yes
+```
+
+To download an ISO, copy the direct link of the file from the site of the system. Check the plan first:
+
+```bash
+setupvibe linux proxmox image download --node pve1 --storage local --url https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso --dry-run
+setupvibe linux proxmox image download --node pve1 --storage local --url https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso --yes
+```
+
+The storage needs `iso` or `vztmpl` in the `CONTENT` column. When the site publishes the checksum of the file, pass `--checksum` and `--checksum-algorithm`: Proxmox refuses a different file. Do not use an address with a user or a password, because it would stay in the log of the task. SetupVibe refuses these addresses.
+
+SetupVibe waits 1800 seconds for the download. After that, it goes on in Proxmox: follow the task by its UPID instead of repeating the request.
+
+Deleting an image does not affect the machines already created from it. The plan shows the VMs that still have the ISO in the CD drive: take the ISO out of them in Proxmox first, or they may not start.
+
+```bash
+setupvibe linux proxmox image remove local:iso/debian-13.1.0-amd64-netinst.iso --dry-run
+setupvibe linux proxmox image remove local:iso/debian-13.1.0-amd64-netinst.iso --confirm local:iso/debian-13.1.0-amd64-netinst.iso
+```
 
 ## Create a VM
 
-The creation needs five pieces of information: the node, the name, the storage, the disk size and, to install a system, an ISO that is already in Proxmox. See what the server offers:
+The creation needs five pieces of information: the node, the name, the storage, the disk size and, to install a system, an ISO that is already in Proxmox. If it is not there yet, [download the image](#images). See what the server offers:
 
 ```bash
 setupvibe linux proxmox storage --node pve1
@@ -49,7 +84,7 @@ setupvibe linux proxmox vm create --node pve1 --name web --storage local-lvm --d
 
 Without other options, the VM has 2 cores, 2048 MiB of memory, the `vmbr0` bridge, the next free ID and is left stopped. Start it with `proxmox guest start` and install the system in the Proxmox console. For Windows 11, use `--ostype win11 --bios ovmf`.
 
-Without `--iso`, the VM is created without installation media, and the plan says so. If no ISO shows, upload one in Proxmox: open the storage, go to **ISO Images** and use **Upload**.
+Without `--iso`, the VM is created without installation media, and the plan says so. If no ISO shows, download one with `proxmox image download`.
 
 ## Create a container
 
@@ -61,7 +96,7 @@ setupvibe linux proxmox ct create --node pve1 --hostname db --template local:vzt
 setupvibe linux proxmox ct create --node pve1 --hostname db --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 8 --ssh-public-key "$(cat ~/.ssh/id_ed25519.pub)" --start --yes
 ```
 
-Without other options, the container has 1 core, 512 MiB of memory, 512 MiB of swap and an address from DHCP. For a fixed address, use `--ip 192.168.1.50/24 --gateway 192.168.1.1`. If no template shows, download one in Proxmox: open the storage, go to **CT Templates** and click **Templates**.
+Without other options, the container has 1 core, 512 MiB of memory, 512 MiB of swap and an address from DHCP. For a fixed address, use `--ip 192.168.1.50/24 --gateway 192.168.1.1`. If no template shows, download one from the [catalog](#images).
 
 SetupVibe sets no password in any screen or command. The way in is the public key of root or the console of the node, with `pct enter <vmid>`. Use only the public key, the one in the `.pub` file.
 
@@ -90,6 +125,46 @@ setupvibe linux proxmox guest resize 100 --disk scsi0 --size +10G --yes
 ```
 
 A disk does not shrink afterwards. In a container, the file system grows along. In a VM, also grow the partition and the file system, inside it.
+
+## Add and remove disks
+
+In a VM, the new disk arrives empty, and you create the partition and the file system inside it. In a container, give in `--path` the folder where it shows, ready to use:
+
+```bash
+setupvibe linux proxmox guest disk add 100 --storage local-lvm --size 50 --dry-run
+setupvibe linux proxmox guest disk add 100 --storage local-lvm --size 50 --yes
+setupvibe linux proxmox guest disk add 200 --storage local-lvm --size 8 --path /data --yes
+```
+
+The disk goes to the first free position, such as `scsi1` or `mp0`. On a running machine, it may show only after a restart, and the plan says so.
+
+There are two ways to remove:
+
+| Form | What happens to the data | What it asks for |
+| --- | --- | --- |
+| Without `--destroy` | the volume is kept as an unused disk, for example `unused0`, and still takes up space | confirmation |
+| With `--destroy`, or on an unused disk | the volume is deleted, with no way back | the number of the machine in `--confirm` |
+
+```bash
+setupvibe linux proxmox guest disk remove 100 --disk scsi1 --yes
+setupvibe linux proxmox guest disk remove 100 --disk unused0 --confirm 100
+```
+
+The boot disk of a VM only leaves after you change the boot order in Proxmox, and the main disk of a container only leaves together with it. A machine with the Proxmox protection on does not take the removal of disks.
+
+## Network cards
+
+Each card connects the machine to a bridge of the node. See the bridges with `proxmox bridges` and the cards with `proxmox guest show`:
+
+```bash
+setupvibe linux proxmox guest nic add 100 --bridge vmbr1 --vlan 20 --yes
+setupvibe linux proxmox guest nic set 100 --nic net0 --bridge vmbr1 --dry-run
+setupvibe linux proxmox guest nic remove 100 --nic net1 --yes
+```
+
+`guest nic set` changes only what you mention and keeps the MAC address. `--vlan none` takes the VLAN out. In a container, `--ip` and `--gateway` change the address, and `--ip dhcp` also takes the gateway out. In a VM, the IP address is set inside its own system.
+
+On a running machine, the change may cut the access through the network. SetupVibe talks to Proxmox, not to the machine, so you can go back to the old values with another `guest nic set`. A card removed and created again gets another MAC.
 
 ## Snapshots
 
@@ -299,27 +374,37 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 | `VM.Backup` | make, list, restore and delete backups, and change notes and protection |
 | `VM.Migrate` | migrate a machine to another node |
 | `VM.Allocate` | create the new machine of the clone or of the restore and remove machines |
-| `VM.Config.Disk` | create machines, grow disks and migrate a VM with `--target-storage` |
+| `VM.Config.Disk` | create machines, add, grow and remove disks and migrate a VM with `--target-storage` |
 | `VM.Config.CPU` | create machines and change the cores |
 | `VM.Config.Memory` | create machines and change the memory and the swap |
-| `VM.Config.Network` | create machines and change the name of a container |
+| `VM.Config.Network` | create machines, add, change and remove network cards and change the name of a container |
 | `VM.Config.HWType` | create VMs |
 | `VM.Config.Options` | create machines and change the description, the automatic start and the name of a VM |
-| `Datastore.AllocateSpace` | write disks and backups to the storage, and also list and delete backups and change notes and protection |
+| `Datastore.AllocateSpace` | write and delete disks and write backups on the storage, and also list and delete backups and change notes and protection |
 | `Sys.Modify` | create, change and delete backup jobs |
-| `Datastore.Allocate` | create and change jobs on their storage |
+| `Datastore.AllocateTemplate` | download ISOs and templates |
+| `Datastore.Allocate` | delete ISOs and templates, and create and change jobs on their storage |
+| `Sys.AccessNetwork` | download an image by address, on the node that downloads |
 | `Pool.Audit` | see the machines of a job by pool |
-| `SDN.Use` | see the bridges and create, clone or restore a machine with a network card, from Proxmox VE 8 on |
+| `SDN.Use` | see the bridges and create, clone or restore a machine with a network card, and change its cards, from Proxmox VE 8 on |
 
 In the Proxmox shell, create a role with the privileges of the daily actions, create the token and give it the role:
 
 ```bash
-pveum role add SetupVibe --privs "VM.Audit VM.PowerMgmt VM.Snapshot VM.Snapshot.Rollback VM.Clone VM.Allocate VM.Backup VM.Migrate VM.Config.Disk VM.Config.CPU VM.Config.Memory VM.Config.Network VM.Config.HWType VM.Config.Options Datastore.Audit Datastore.AllocateSpace Sys.Audit SDN.Use"
+pveum role add SetupVibe --privs "VM.Audit VM.PowerMgmt VM.Snapshot VM.Snapshot.Rollback VM.Clone VM.Allocate VM.Backup VM.Migrate VM.Config.Disk VM.Config.CPU VM.Config.Memory VM.Config.Network VM.Config.HWType VM.Config.Options Datastore.Audit Datastore.AllocateSpace Datastore.AllocateTemplate Sys.Audit SDN.Use"
 pveum user token add root@pam setupvibe
 pveum acl modify / --tokens 'root@pam!setupvibe' --roles SetupVibe
 ```
 
 The second command shows the secret only once. Copy it right away. To only read, keep just `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. To read and control the power, add `VM.PowerMgmt`. On Proxmox VE 7, take `SDN.Use` out of the command, because the privilege does not exist there.
+
+With this role, the token already downloads templates from the catalog. To download by address and to delete images, add:
+
+```bash
+pveum role modify SetupVibe --append 1 --privs "Datastore.Allocate Sys.AccessNetwork"
+```
+
+Instead of `Sys.AccessNetwork`, Proxmox accepts `Sys.Audit` and `Sys.Modify` on `/`. `Datastore.Allocate` on `/` also allows changing the configuration of the storage: if you prefer, give this privilege only on `/storage/<name>`, with a separate role.
 
 A privileged container also needs `Sys.Modify` on `/`. With `--privileged` and `--nesting` together, Proxmox refuses any token: only `root@pam` itself can, as in local mode.
 
@@ -333,7 +418,7 @@ Grant these privileges only if you will use the jobs. Given on `/`, `Sys.Modify`
 
 A token without `VM.Backup` or without `Datastore.AllocateSpace` gets an empty list of backups, because Proxmox hides what the token cannot see and returns no error. If the backups exist and do not show, check these two privileges.
 
-In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover creation, resources, disks, snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Creation, growing disks, backups, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Creation, clone and restore need `PVESDNUser` as well, from Proxmox VE 8 on. To read the jobs, `PVEAuditor` is enough. To change them, the only built-in role with `Sys.Modify` is `Administrator`, which allows everything: prefer your own role.
+In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover creation, resources, disks, snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Creation, adding, growing and deleting disks, backups, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Creation, clone, restore and changing network cards need `PVESDNUser` as well, from Proxmox VE 8 on. Downloading a template from the catalog and deleting images need `PVEDatastoreAdmin`. To download by address, only `Administrator` has `Sys.AccessNetwork`: use your own role. To read the jobs, `PVEAuditor` is enough. To change them, the only built-in role with `Sys.Modify` is `Administrator`, which allows everything: prefer your own role.
 
 ## Add the server
 
@@ -388,7 +473,7 @@ In the TUI, open the module with `tui --tab proxmox`. On the web, the address is
 
 ## What comes later
 
-Changing the disks and networks of an existing machine, uploading ISOs, downloading templates, creating storage, building clusters and opening the console are left for future versions. Until then, use the Proxmox interface for these tasks.
+Uploading an ISO from your computer, moving a disk to another storage, creating bridges and storage, building clusters and opening the console are left for future versions. Until then, use the Proxmox interface for these tasks.
 
 ## Where to go next
 

@@ -1,6 +1,6 @@
 # Proxmox
 
-O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, cria VMs e contêineres, muda os recursos e controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra e remove, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
+O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa ISOs e templates, cria VMs e contêineres, muda os recursos, os discos e as placas de rede, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra e remove, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
 
 O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As edições `macos`, `windows` e `wsl` não registram o grupo `proxmox`.
 
@@ -12,11 +12,12 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | Nós | estado, CPU, memória, disco e tempo ligado | `proxmox nodes` |
 | VMs e contêineres | lista com filtros e os dados completos de uma máquina | `proxmox guests` e `proxmox guest show` |
 | Armazenamento | uso e estado em cada nó | `proxmox storage` |
-| Imagens | lista as ISOs e os templates de contêiner | `proxmox image list` |
+| Imagens | lista, baixa e apaga ISOs e templates de contêiner | `proxmox image list`, `catalog`, `download` e `remove` |
 | Bridges | lista as redes de cada nó | `proxmox bridges` |
 | Criação | cria uma VM ou um contêiner | `proxmox vm create` e `proxmox ct create` |
 | Recursos | muda núcleos, memória, swap, nome, descrição e início automático | `proxmox guest set` |
-| Discos | aumenta um disco | `proxmox guest resize` |
+| Discos | aumenta, adiciona e remove | `proxmox guest resize`, `proxmox guest disk add` e `remove` |
+| Placas de rede | adiciona, altera e remove | `proxmox guest nic add`, `set` e `remove` |
 | Energia | liga, desliga, reinicia, suspende, retoma e para à força | `proxmox guest start`, `shutdown`, `reboot`, `suspend`, `resume` e `stop` |
 | Snapshots | lista, cria, volta a um snapshot e apaga | `proxmox snapshot list`, `create`, `rollback` e `remove` |
 | Backups | lista, faz, muda notas e proteção, restaura e apaga | `proxmox backup list`, `create`, `update`, `restore` e `remove` |
@@ -26,13 +27,47 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | Migração | leva uma máquina para outro nó do cluster | `proxmox guest migrate` |
 | Remoção | apaga uma máquina desligada, com os discos | `proxmox guest remove` |
 
-Suspender e retomar valem só para VMs. Um modelo de VM ou de contêiner aparece na lista e não tem ação de energia nem aumento de disco, mas pode ser clonado, alterado e removido.
+Suspender e retomar valem só para VMs. Um modelo de VM ou de contêiner aparece na lista e não tem ação de energia nem mudança de discos, mas pode ser clonado, alterado e removido.
 
-Toda ação mostra um plano com `--dry-run`, pede confirmação e acompanha a tarefa no Proxmox até o fim. O resultado traz o UPID, o identificador da tarefa. Mudar um agendamento, as notas e a proteção de um backup ou os recursos de uma máquina termina na hora, sem tarefa. Parar à força corta a energia na hora e, por isso, exige o número da máquina em `--confirm`. As ações que apagam dados seguem a mesma regra: voltar a um snapshot e apagar um snapshot exigem o nome dele, apagar um backup ou tirar a proteção dele exige o volume, apagar um agendamento exige o ID, e remover uma máquina ou restaurar por cima dela exige o número. `--yes` não substitui essa confirmação.
+Toda ação mostra um plano com `--dry-run`, pede confirmação e acompanha a tarefa no Proxmox até o fim. O resultado traz o UPID, o identificador da tarefa. Mudar um agendamento, as notas e a proteção de um backup, os recursos ou as placas de rede de uma máquina termina na hora, sem tarefa. Parar à força corta a energia na hora e, por isso, exige o número da máquina em `--confirm`. As ações que apagam dados seguem a mesma regra: voltar a um snapshot e apagar um snapshot exigem o nome dele, apagar um backup ou tirar a proteção dele exige o volume, apagar um agendamento exige o ID, apagar uma imagem exige o volume dela, e remover uma máquina ou restaurar por cima dela exige o número. `--yes` não substitui essa confirmação.
+
+## Imagens
+
+Uma ISO instala o sistema de uma VM, e um contêiner nasce de um template. O nó baixa os dois direto da internet, sem passar pelo seu computador.
+
+| Origem | O que traz | O que informar |
+| --- | --- | --- |
+| Catálogo do Proxmox | templates de contêiner | `--template`, com um nome de `proxmox image catalog` |
+| Endereço | ISOs e templates | `--url`, com um link `http` ou `https` |
+
+O catálogo é uma lista guardada em cada nó. Se ela vem vazia ou antiga, rode `pveam update` no terminal do nó, como root. Para baixar um template:
+
+```bash
+setupvibe linux proxmox image catalog --node pve1 --section system
+setupvibe linux proxmox image download --node pve1 --storage local --template debian-13-standard_13.0-1_amd64.tar.zst --yes
+```
+
+Para baixar uma ISO, copie o link direto do arquivo no site do sistema. Confira o plano antes:
+
+```bash
+setupvibe linux proxmox image download --node pve1 --storage local --url https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso --dry-run
+setupvibe linux proxmox image download --node pve1 --storage local --url https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso --yes
+```
+
+O armazenamento precisa ter `iso` ou `vztmpl` na coluna `CONTENT`. Quando o site publica a soma do arquivo, passe `--checksum` e `--checksum-algorithm`: o Proxmox recusa um arquivo diferente. Não use um endereço com usuário ou senha, porque ele ficaria no registro da tarefa. O SetupVibe recusa esses endereços.
+
+O SetupVibe espera 1800 segundos pelo download. Depois disso, ele continua no Proxmox: acompanhe a tarefa pelo UPID em vez de repetir o pedido.
+
+Apagar uma imagem não afeta as máquinas já criadas a partir dela. O plano mostra as VMs que ainda têm a ISO no CD: tire a ISO delas no Proxmox antes, ou elas podem não ligar.
+
+```bash
+setupvibe linux proxmox image remove local:iso/debian-13.1.0-amd64-netinst.iso --dry-run
+setupvibe linux proxmox image remove local:iso/debian-13.1.0-amd64-netinst.iso --confirm local:iso/debian-13.1.0-amd64-netinst.iso
+```
 
 ## Criar uma VM
 
-A criação precisa de cinco informações: o nó, o nome, o armazenamento, o tamanho do disco e, para instalar um sistema, uma ISO que já esteja no Proxmox. Veja o que o servidor oferece:
+A criação precisa de cinco informações: o nó, o nome, o armazenamento, o tamanho do disco e, para instalar um sistema, uma ISO que já esteja no Proxmox. Se ela ainda não está lá, [baixe a imagem](#imagens). Veja o que o servidor oferece:
 
 ```bash
 setupvibe linux proxmox storage --node pve1
@@ -49,7 +84,7 @@ setupvibe linux proxmox vm create --node pve1 --name web --storage local-lvm --d
 
 Sem outras opções, a VM tem 2 núcleos, 2048 MiB de memória, a bridge `vmbr0`, o próximo ID livre e fica desligada. Ligue com `proxmox guest start` e instale o sistema pelo console do Proxmox. Para o Windows 11, use `--ostype win11 --bios ovmf`.
 
-Sem `--iso`, a VM nasce sem mídia de instalação, e o plano avisa. Se nenhuma ISO aparece, envie uma no Proxmox: abra o armazenamento, entre em **ISO Images** e use **Upload**.
+Sem `--iso`, a VM nasce sem mídia de instalação, e o plano avisa. Se nenhuma ISO aparece, baixe uma com `proxmox image download`.
 
 ## Criar um contêiner
 
@@ -61,7 +96,7 @@ setupvibe linux proxmox ct create --node pve1 --hostname db --template local:vzt
 setupvibe linux proxmox ct create --node pve1 --hostname db --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 8 --ssh-public-key "$(cat ~/.ssh/id_ed25519.pub)" --start --yes
 ```
 
-Sem outras opções, o contêiner tem 1 núcleo, 512 MiB de memória, 512 MiB de swap e endereço por DHCP. Para um endereço fixo, use `--ip 192.168.1.50/24 --gateway 192.168.1.1`. Se nenhum template aparece, baixe um no Proxmox: abra o armazenamento, entre em **CT Templates** e clique em **Templates**.
+Sem outras opções, o contêiner tem 1 núcleo, 512 MiB de memória, 512 MiB de swap e endereço por DHCP. Para um endereço fixo, use `--ip 192.168.1.50/24 --gateway 192.168.1.1`. Se nenhum template aparece, baixe um do [catálogo](#imagens).
 
 O SetupVibe não define senha em nenhuma tela ou command. O acesso é pela chave pública do root ou pelo console do nó, com `pct enter <vmid>`. Use só a chave pública, a do arquivo `.pub`.
 
@@ -90,6 +125,46 @@ setupvibe linux proxmox guest resize 100 --disk scsi0 --size +10G --yes
 ```
 
 Um disco não diminui depois. Num contêiner, o sistema de arquivos cresce junto. Numa VM, aumente também a partição e o sistema de arquivos, dentro dela.
+
+## Adicionar e remover discos
+
+Numa VM, o disco novo chega vazio, e você cria a partição e o sistema de arquivos dentro dela. Num contêiner, informe em `--path` a pasta em que ele aparece, já pronto para uso:
+
+```bash
+setupvibe linux proxmox guest disk add 100 --storage local-lvm --size 50 --dry-run
+setupvibe linux proxmox guest disk add 100 --storage local-lvm --size 50 --yes
+setupvibe linux proxmox guest disk add 200 --storage local-lvm --size 8 --path /data --yes
+```
+
+O disco entra na primeira posição livre, como `scsi1` ou `mp0`. Numa máquina ligada, ele pode aparecer só depois de reiniciar, e o plano avisa.
+
+Remover tem duas formas:
+
+| Forma | O que acontece com os dados | O que pede |
+| --- | --- | --- |
+| Sem `--destroy` | o volume fica guardado como disco sem uso, por exemplo `unused0`, e continua ocupando espaço | confirmação |
+| Com `--destroy`, ou num disco sem uso | o volume é apagado, sem volta | o número da máquina em `--confirm` |
+
+```bash
+setupvibe linux proxmox guest disk remove 100 --disk scsi1 --yes
+setupvibe linux proxmox guest disk remove 100 --disk unused0 --confirm 100
+```
+
+O disco de boot de uma VM só sai depois de mudar a ordem de boot no Proxmox, e o disco principal de um contêiner só sai junto com ele. Uma máquina com a proteção do Proxmox ligada não aceita a remoção de discos.
+
+## Placas de rede
+
+Cada placa liga a máquina a uma bridge do nó. Veja as bridges com `proxmox bridges` e as placas com `proxmox guest show`:
+
+```bash
+setupvibe linux proxmox guest nic add 100 --bridge vmbr1 --vlan 20 --yes
+setupvibe linux proxmox guest nic set 100 --nic net0 --bridge vmbr1 --dry-run
+setupvibe linux proxmox guest nic remove 100 --nic net1 --yes
+```
+
+`guest nic set` muda só o que você citar e mantém o endereço MAC. `--vlan none` tira a VLAN. Num contêiner, `--ip` e `--gateway` mudam o endereço, e `--ip dhcp` tira também o gateway. Numa VM, o endereço IP é configurado dentro do sistema dela.
+
+Numa máquina ligada, a mudança pode derrubar o acesso pela rede. O SetupVibe fala com o Proxmox, não com a máquina, então dá para voltar aos valores antigos com outro `guest nic set`. Uma placa removida e criada de novo recebe outro MAC.
 
 ## Snapshots
 
@@ -299,27 +374,37 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 | `VM.Backup` | fazer, listar, restaurar e apagar backups, e mudar notas e proteção |
 | `VM.Migrate` | migrar uma máquina para outro nó |
 | `VM.Allocate` | criar a máquina nova do clone ou da restauração e remover máquinas |
-| `VM.Config.Disk` | criar máquinas, aumentar discos e migrar uma VM com `--target-storage` |
+| `VM.Config.Disk` | criar máquinas, adicionar, aumentar e remover discos e migrar uma VM com `--target-storage` |
 | `VM.Config.CPU` | criar máquinas e mudar os núcleos |
 | `VM.Config.Memory` | criar máquinas e mudar a memória e o swap |
-| `VM.Config.Network` | criar máquinas e mudar o nome de um contêiner |
+| `VM.Config.Network` | criar máquinas, adicionar, alterar e remover placas de rede e mudar o nome de um contêiner |
 | `VM.Config.HWType` | criar VMs |
 | `VM.Config.Options` | criar máquinas e mudar a descrição, o início automático e o nome de uma VM |
-| `Datastore.AllocateSpace` | gravar discos e backups no armazenamento, e também listar e apagar backups e mudar notas e proteção |
+| `Datastore.AllocateSpace` | gravar e apagar discos e gravar backups no armazenamento, e também listar e apagar backups e mudar notas e proteção |
 | `Sys.Modify` | criar, alterar e apagar agendamentos de backup |
-| `Datastore.Allocate` | criar e alterar agendamentos no armazenamento deles |
+| `Datastore.AllocateTemplate` | baixar ISOs e templates |
+| `Datastore.Allocate` | apagar ISOs e templates, e criar e alterar agendamentos no armazenamento deles |
+| `Sys.AccessNetwork` | baixar uma imagem por endereço, no nó que baixa |
 | `Pool.Audit` | ver as máquinas de um agendamento por pool |
-| `SDN.Use` | ver as bridges e criar, clonar ou restaurar uma máquina com placa de rede, a partir do Proxmox VE 8 |
+| `SDN.Use` | ver as bridges e criar, clonar ou restaurar uma máquina com placa de rede, e mudar as placas dela, a partir do Proxmox VE 8 |
 
 No terminal do Proxmox, crie um papel com os privilégios das ações do dia a dia, crie o token e dê o papel a ele:
 
 ```bash
-pveum role add SetupVibe --privs "VM.Audit VM.PowerMgmt VM.Snapshot VM.Snapshot.Rollback VM.Clone VM.Allocate VM.Backup VM.Migrate VM.Config.Disk VM.Config.CPU VM.Config.Memory VM.Config.Network VM.Config.HWType VM.Config.Options Datastore.Audit Datastore.AllocateSpace Sys.Audit SDN.Use"
+pveum role add SetupVibe --privs "VM.Audit VM.PowerMgmt VM.Snapshot VM.Snapshot.Rollback VM.Clone VM.Allocate VM.Backup VM.Migrate VM.Config.Disk VM.Config.CPU VM.Config.Memory VM.Config.Network VM.Config.HWType VM.Config.Options Datastore.Audit Datastore.AllocateSpace Datastore.AllocateTemplate Sys.Audit SDN.Use"
 pveum user token add root@pam setupvibe
 pveum acl modify / --tokens 'root@pam!setupvibe' --roles SetupVibe
 ```
 
 O segundo comando mostra o segredo uma única vez. Copie na hora. Para só consultar, deixe apenas `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Para consultar e controlar a energia, acrescente `VM.PowerMgmt`. No Proxmox VE 7, tire `SDN.Use` do comando, porque o privilégio não existe lá.
+
+Com esse papel, o token já baixa templates do catálogo. Para baixar por endereço e para apagar imagens, acrescente:
+
+```bash
+pveum role modify SetupVibe --append 1 --privs "Datastore.Allocate Sys.AccessNetwork"
+```
+
+No lugar de `Sys.AccessNetwork`, o Proxmox aceita `Sys.Audit` e `Sys.Modify` em `/`. `Datastore.Allocate` em `/` permite também mudar a configuração dos armazenamentos: se preferir, dê esse privilégio só em `/storage/<nome>`, com um papel à parte.
 
 Um contêiner privilegiado pede também `Sys.Modify` em `/`. Com `--privileged` e `--nesting` juntos, o Proxmox recusa qualquer token: só o próprio `root@pam` pode, como no modo local.
 
@@ -333,7 +418,7 @@ Dê esses privilégios só se for usar os agendamentos. Dados em `/`, `Sys.Modif
 
 Um token sem `VM.Backup` ou sem `Datastore.AllocateSpace` recebe a lista de backups vazia, porque o Proxmox esconde o que ele não pode ver e não devolve erro. Se os backups existem e não aparecem, confira esses dois privilégios.
 
-Pela interface do Proxmox, o caminho é **Datacenter**, **Permissions**, **API Tokens**, **Add**. Os papéis prontos `PVEAuditor` e `PVEVMUser`, sugeridos nas telas do SetupVibe, também funcionam, mas `PVEVMUser` libera mais do que a energia e não cobre criação, recursos, discos, snapshots, clone, restauração, migração nem remoção. Para essas ações, use `PVEVMAdmin`. Criação, aumento de disco, backups, clone e migração com `--target-storage` pedem também `PVEDatastoreUser`. Criar, clonar e restaurar pedem ainda `PVESDNUser`, a partir do Proxmox VE 8. Para ler os agendamentos, `PVEAuditor` serve. Para mudá-los, o único papel pronto com `Sys.Modify` é `Administrator`, que libera tudo: prefira o papel próprio.
+Pela interface do Proxmox, o caminho é **Datacenter**, **Permissions**, **API Tokens**, **Add**. Os papéis prontos `PVEAuditor` e `PVEVMUser`, sugeridos nas telas do SetupVibe, também funcionam, mas `PVEVMUser` libera mais do que a energia e não cobre criação, recursos, discos, snapshots, clone, restauração, migração nem remoção. Para essas ações, use `PVEVMAdmin`. Criação, adição, aumento e exclusão de discos, backups, clone e migração com `--target-storage` pedem também `PVEDatastoreUser`. Criar, clonar, restaurar e mudar placas de rede pedem ainda `PVESDNUser`, a partir do Proxmox VE 8. Baixar um template do catálogo e apagar imagens pedem `PVEDatastoreAdmin`. Para baixar por endereço, só `Administrator` tem `Sys.AccessNetwork`: use o papel próprio. Para ler os agendamentos, `PVEAuditor` serve. Para mudá-los, o único papel pronto com `Sys.Modify` é `Administrator`, que libera tudo: prefira o papel próprio.
 
 ## Cadastrar o servidor
 
@@ -388,7 +473,7 @@ Na TUI, abra o módulo com `tui --tab proxmox`. Na web, o endereço é `/proxmox
 
 ## O que fica para depois
 
-Mudar discos e redes de uma máquina que já existe, enviar ISOs, baixar templates, criar armazenamentos, montar clusters e abrir o console ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
+Enviar uma ISO do seu computador, mover um disco para outro armazenamento, criar bridges e armazenamentos, montar clusters e abrir o console ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
 
 ## Para onde ir agora
 

@@ -431,7 +431,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), cria VMs e contêineres, muda recursos, aumenta discos, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra e remove |
+| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra e remove |
 | Docker | `/docker` | `9` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
@@ -528,7 +528,7 @@ mais velha que a instalada.
 A página `/proxmox` reúne os servidores cadastrados, com o mesmo conteúdo do
 módulo da TUI. O topo resume quantos servidores respondem, os nós online e as
 máquinas ligadas. Abaixo ficam os servidores, os nós, as VMs e os contêineres,
-com filtros por texto, nó, tipo e estado, e o armazenamento.
+com filtros por texto, nó, tipo e estado, o armazenamento e as imagens.
 
 **Adicionar servidor** abre o formulário, com o passo a passo para criar o token.
 Escolha **Pela rede** para outro servidor ou **Nesta máquina** quando o
@@ -547,9 +547,20 @@ criação. Quando há mais de um servidor respondendo, escolha primeiro o servid
 depois o nó. O nó define os armazenamentos, as imagens e as bridges que aparecem.
 Uma VM pede uma ISO, ou **Sem mídia** para instalar o sistema mais tarde. Um
 contêiner pede um template e, se você quiser entrar por SSH, a **Chave pública**.
-O SetupVibe não define senha: sem a chave, a entrada é pelo console do nó. ISOs e
-templates são enviados ou baixados no Proxmox, e **Ler de novo** atualiza os
-templates. Um plano recusado volta ao formulário com o que você digitou.
+O SetupVibe não define senha: sem a chave, a entrada é pelo console do nó. Se a
+imagem ainda não está no servidor, baixe na seção **Imagens**, e **Ler de novo**
+atualiza os templates. Um plano recusado volta ao formulário com o que você digitou.
+
+A seção **Imagens** lista as ISOs e os templates do servidor. **Baixar imagem**
+manda o nó baixar o arquivo pela rede dele. Em **Origem**, **URL** pede o
+**Endereço da imagem**, e o nome e o tipo vêm dele. **Conferir a soma do
+arquivo** é opcional: o Proxmox recusa o arquivo se ela não bater. **Catálogo**
+mostra os templates que o Proxmox oferece, com filtro por **Seção**, e marca com
+**Já baixado** os que o nó tem. Quando o catálogo está vazio, a tela mostra o
+comando que o nó precisa rodar.
+
+**Apagar** remove uma imagem. A janela cita as VMs que têm a ISO no CD e pede o
+volume digitado.
 
 Na página de uma máquina, **Editar** muda núcleos, memória, swap (só em
 contêiner), nome, descrição e início automático. Se ela estiver ligada, núcleos e
@@ -558,6 +569,20 @@ memória podem valer só depois de reiniciar. Em cada disco, **Aumentar** oferec
 diminui depois. Numa VM, aumente também a partição, dentro dela. O botão não
 aparece em CD, modelo, pasta ou dispositivo do nó, nem em disco sem tamanho
 conhecido.
+
+**Adicionar disco** pede o armazenamento e o tamanho. Uma VM tem ainda
+**Barramento**, **SSD** e **Descarte**, e um contêiner, **Caminho de montagem**
+e **Entra no backup**. **Remover** tira o disco da máquina e guarda o volume,
+que passa a aparecer como **Sem uso**. A chave **Apagar o volume**, no plano,
+apaga também os dados e pede o ID da máquina. Um disco sem uso só pode ser
+apagado, com o ID digitado. O disco de boot e o principal de um contêiner não
+têm o botão.
+
+Em cada placa de rede há **Editar** e **Remover**, e **Adicionar placa** cria
+outra. O formulário traz a bridge, a VLAN e o firewall. Uma VM tem ainda o
+modelo, e um contêiner, o endereço e o gateway. Editar mantém o endereço MAC. Se
+a máquina estiver ligada, a mudança pode cortar o acesso a ela pela rede, e a
+janela avisa.
 
 A seção **Snapshots** lista os snapshots do mais novo para o mais antigo.
 **Criar snapshot** pede um nome e uma descrição e, numa VM ligada, oferece
@@ -765,13 +790,14 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/logs` | sessão ou chave | execuções, da mais nova para a mais antiga, e os eventos de uma delas |
 | `GET /api/v1/qemu` | sessão ou chave | VMs do QEMU, mídias e conferência do host; só na Omarchy |
 | `GET /api/v1/proxmox` | sessão ou chave | conexões do Proxmox, cada uma com nós, VMs, contêineres e armazenamento; a conexão com falha traz `error` com `kind` e `message` e não derruba as outras |
-| `GET /api/v1/proxmox/:connection/guests/:vmid` | sessão ou chave | uma VM ou um contêiner com recursos, discos e redes; conexão ou número desconhecido devolve 404 |
+| `GET /api/v1/proxmox/:connection/guests/:vmid` | sessão ou chave | uma VM ou um contêiner com recursos, discos, discos sem uso e redes; conexão ou número desconhecido devolve 404 |
 | `GET /api/v1/proxmox/:connection/guests/:vmid/snapshots` | sessão ou chave | snapshots da máquina, do mais novo para o mais antigo, com nome, descrição, data, snapshot anterior e memória; conexão ou número desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/backups` | sessão ou chave | backups do servidor, do mais novo para o mais antigo, com volume, máquina, data, tamanho, armazenamento, nó, proteção e notas; aceita `vmid` e `storage`; conexão ou armazenamento desconhecido devolve 404, `vmid` inválido ou armazenamento que não aceita backups, 400, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/backup-jobs` | sessão ou chave | agendamentos de backup do servidor, com horário, estado, armazenamento, máquinas, retenção e próxima execução; conexão desconhecida devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/backup-jobs/uncovered` | sessão ou chave | máquinas que não estão em nenhum agendamento, com número, nome e tipo; mesmos erros da lista |
 | `GET /api/v1/proxmox/:connection/backup-jobs/:id` | sessão ou chave | um agendamento com as máquinas que ele cobre hoje; ID impossível devolve 400 e agendamento desconhecido, 404 |
 | `GET /api/v1/proxmox/:connection/images` | sessão ou chave | ISOs e templates de contêiner, com volume, nome, tipo, armazenamento, nó e tamanho; aceita `kind` (`iso` ou `template`), `storage` e `node`; `kind` inválido ou armazenamento que não aceita o tipo devolve 400, conexão, nó ou armazenamento desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox/:connection/image-catalog` | sessão ou chave | templates de contêiner que o Proxmox oferece, com nome, versão, seção, sistema, descrição e o volume dos já baixados, o nó lido em `node` e o tamanho do catálogo em `total`; aceita `node`, `section` e `search`; `total` igual a 0 pede `pveam update` no nó; conexão ou nó desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/bridges` | sessão ou chave | bridges de rede dos nós, com estado, endereço e comentário, e `offlineNodes` com os nós que não foram lidos; aceita `node`; conexão ou nó desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `POST /api/v1/proxmox/connections` | sessão ou chave; com `tokenSecret`, só sessão | cadastra um servidor com `name`, `mode` (`api` ou `local`), `url`, `tokenId`, `tokenSecret` e `insecure` (201); a chave da API com `tokenSecret` recebe `403 session_required` |
 | `GET /api/v1/stats/live` | sessão ou chave | última leitura: CPU, núcleos, memória, swap, carga, rede, discos, temperaturas e processos |
@@ -830,6 +856,7 @@ curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/backup-jobs"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/backup-jobs/uncovered"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/backup-jobs/backup-1a2b3c4d-5e6f"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/images?kind=iso&node=pve1"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/image-catalog?node=pve1&section=system"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/bridges?node=pve1"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/stats/live"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/disks"
@@ -910,8 +937,9 @@ voltou com a recusa do próprio command:
 {"ok":true,"data":{"id":"<id>","status":"failed","plan":null,"result":{"ok":false,"command":"setupvibe install","error":{"code":3,"name":"CONFIG","message":"✗ init has not been completed. Run: setupvibe linux init"},"data":{"init":false}},"expires_at":"2026-12-07T19:22:00.376Z"}}
 ```
 
-Testar e remover um servidor Proxmox, criar uma VM ou um contêiner, mudar recursos,
-aumentar um disco, controlar a energia de uma máquina, criar snapshots, fazer,
+Testar e remover um servidor Proxmox, baixar e apagar imagens, criar uma VM ou um
+contêiner, mudar recursos, adicionar, aumentar e remover discos, adicionar,
+alterar e remover placas de rede, controlar a energia de uma máquina, criar snapshots, fazer,
 agendar, restaurar e apagar backups, clonar, migrar e remover também passam por
 aqui. O plano de desligar a VM `100` do servidor `casa`:
 
@@ -926,6 +954,8 @@ Estas operações exigem a option `confirm`, no plano e na execução:
 | `proxmox guest stop` e `proxmox guest remove` | número da máquina |
 | `proxmox backup restore` com `force` | número da máquina |
 | `proxmox snapshot rollback` e `proxmox snapshot remove` | nome do snapshot |
+| `proxmox image remove` | volume da imagem |
+| `proxmox guest disk remove` com `destroy` ou num disco `unused` | número da máquina |
 | `proxmox backup remove` | volume do backup |
 | `proxmox backup update` com `protected` em `false` | volume do backup |
 | `proxmox backup job remove` | ID do agendamento |
@@ -956,6 +986,30 @@ O plano de somar 10 GiB ao disco `scsi0` da mesma VM:
 
 ```bash
 curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","resize"],"args":["100"],"options":{"connection":"casa","disk":"scsi0","size":"+10G"}}' "$SV/api/v1/operations"
+```
+
+O plano de um disco novo de 50 GiB na mesma VM:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","disk","add"],"args":["100"],"options":{"connection":"casa","storage":"local-lvm","size":"50"}}' "$SV/api/v1/operations"
+```
+
+O plano de apagar o volume de um disco sem uso:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","disk","remove"],"args":["100"],"options":{"connection":"casa","disk":"unused0","confirm":"100"}}' "$SV/api/v1/operations"
+```
+
+O plano de pôr a placa `net0` na VLAN 20 da bridge `vmbr1`:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","nic","set"],"args":["100"],"options":{"connection":"casa","nic":"net0","bridge":"vmbr1","vlan":"20"}}' "$SV/api/v1/operations"
+```
+
+O plano de baixar um template do catálogo:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","image","download"],"options":{"connection":"casa","node":"pve1","storage":"local","template":"debian-13-standard_13.0-1_amd64.tar.zst"}}' "$SV/api/v1/operations"
 ```
 
 O plano de um backup da mesma VM no armazenamento `local`:
@@ -1155,8 +1209,8 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 60 tools com o acesso ao Docker desligado: 54 da
-edição, entre elas as vinte e cinco do Proxmox, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 64 tools com o acesso ao Docker desligado: 58 da
+edição, entre elas as vinte e nove do Proxmox, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
@@ -1166,8 +1220,9 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_backups`, `proxmox_backup_action`, `proxmox_backup_restore`,
 `proxmox_backup_jobs`, `proxmox_backup_uncovered`, `proxmox_backup_job_action`,
 `proxmox_backup_update`, `proxmox_guest_migrate`, `proxmox_images`,
-`proxmox_bridges`, `proxmox_guest_create` e `proxmox_guest_config`. O segredo do
-token nunca passa por elas.
+`proxmox_bridges`, `proxmox_guest_create`, `proxmox_guest_config`,
+`proxmox_image_catalog`, `proxmox_image_manage`, `proxmox_guest_disk` e
+`proxmox_guest_nic`. O segredo do token nunca passa por elas.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
 `docker_volumes` e `docker_images`), `docker_logs` (até 1000 linhas, com `since`),
@@ -1256,8 +1311,12 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | o Proxmox local pede permissão | a conta do serviço não executa o `pvesh` como root | crie a regra de sudo do `pvesh` ou conecte por token |
 | o Proxmox recusa um snapshot com `snapshot feature is not available` | o armazenamento de um disco não aceita snapshots | mova o disco no Proxmox para LVM-thin, ZFS ou `qcow2` |
 | um clone termina com aviso de tempo esgotado | a cópia passou de 600 segundos e continua no Proxmox | acompanhe a tarefa pelo UPID e não repita o clone |
-| o formulário diz que o nó não tem ISO, template ou bridge | não há nada disso nele, ou o token não tem `Datastore.Audit` ou, para as bridges a partir do Proxmox VE 8, `SDN.Use` | envie a ISO, baixe o template ou crie a bridge no Proxmox e confira os privilégios |
-| criar, editar ou aumentar um disco falha por falta de permissão | o token não tem os privilégios da ação | dê ao token os papéis `PVEAuditor`, `PVEVMAdmin`, `PVEDatastoreUser` e, a partir do Proxmox VE 8, `PVESDNUser`, ou os privilégios da página de conceito |
+| o formulário diz que o nó não tem ISO, template ou bridge | não há nada disso nele, ou o token não tem `Datastore.Audit` ou, para as bridges a partir do Proxmox VE 8, `SDN.Use` | baixe a imagem na seção **Imagens**, crie a bridge no Proxmox e confira os privilégios |
+| criar ou editar uma máquina, ou mudar discos e placas, falha por falta de permissão | o token não tem os privilégios da ação | dê ao token os papéis `PVEAuditor`, `PVEVMAdmin`, `PVEDatastoreUser` e, a partir do Proxmox VE 8, `PVESDNUser`, ou os privilégios da página de conceito |
+| baixar ou apagar uma imagem falha por falta de permissão | o token não tem os privilégios do armazenamento ou, por endereço, `Sys.AccessNetwork` no nó | dê o papel `PVEDatastoreAdmin` e, para baixar por endereço, um papel próprio com `Sys.AccessNetwork` |
+| o catálogo de templates aparece vazio | o nó nunca carregou a lista | rode `pveam update` no nó, como root, e leia de novo |
+| um disco novo ou removido não muda na página da máquina | ela estava ligada, e a mudança ficou pendente | reinicie a máquina e abra a página de novo |
+| uma máquina perde a rede depois de editar a placa | a bridge, a VLAN ou o endereço novo não é o da sua rede | edite a placa de novo com os valores antigos |
 | uma criação termina com aviso de tempo esgotado | ela passou de 600 segundos e continua no Proxmox | acompanhe a tarefa pelo UPID e não repita a criação |
 | um backup termina com `job errors` | falta espaço ou o armazenamento chegou ao limite de backups | veja o log da tarefa no Proxmox; apague um backup antigo ou escolha outro armazenamento |
 | a seção **Backups** aparece vazia, mas os backups existem | o token não tem `VM.Backup` ou `Datastore.AllocateSpace` | dê os dois privilégios ao token no Proxmox |

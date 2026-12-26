@@ -94,6 +94,10 @@ visible:
 | `proxmox_bridges` | network bridges of the nodes, with state and address | no |
 | `proxmox_guest_create` | creates a VM or container | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_config` | changes resources and data of a machine or grows a disk | only with `dry_run: false` and `confirm: true` |
+| `proxmox_image_catalog` | container templates that Proxmox offers to download | no |
+| `proxmox_image_manage` | downloads an ISO or a template to the node, or deletes an image | only with `dry_run: false` and `confirm: true` |
+| `proxmox_guest_disk` | adds, takes out or deletes a disk of a machine | only with `dry_run: false` and `confirm: true` |
+| `proxmox_guest_nic` | adds, changes or removes a network card of a machine | only with `dry_run: false` and `confirm: true` |
 | `migration_status` | whether the migration from SetupVibe 1 is possible and what it changes | no |
 | `logs` | runs and events of one of them | no |
 | `report` | Markdown report, without secrets | no |
@@ -111,7 +115,7 @@ Each tool has its own section below, with the input fields, the output, the refu
 
 With the service running (`{{bin}} service run` or the unit of `{{bin}} service install`), the same MCP server also answers over HTTP on `POST /mcp/<hash>`, on the service port. `{{bin}} service mcp-url --rotate` generates the URL and prints it once; `{{bin}} service mcp-url` shows the state without the hash and `--revoke` turns the access off. The hash has 32 random bytes and is the only credential: the service keeps only its SHA-256 digest.
 
-The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 26 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` and `docker_stack_remove`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything. The twenty-five `proxmox_*` tools work on both connections and do not depend on the Docker access.
+The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 26 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` and `docker_stack_remove`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything. The twenty-nine `proxmox_*` tools work on both connections and do not depend on the Docker access.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -1670,7 +1674,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-**Output.** Envelope with `data.connection` and `data.guest`: the fields of `proxmox_guests` plus `os`, `onBoot`, `description`, `disks` and `networks`.
+**Output.** Envelope with `data.connection` and `data.guest`: the fields of `proxmox_guests` plus `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (the volumes kept without use) and `bootDisk`. Each network also carries `firewall` and `gateway`.
 
 **Effects and permissions.** Read-only. On an API connection, the token needs `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
 
@@ -2211,7 +2215,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 **Effects and permissions.** Read-only. On an API connection, the token needs `Datastore.Audit` and `Sys.Audit`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
 
-**Refusals and limits.** A storage that does not take the requested kind returns `2`. An unknown node or storage returns `6`; an offline node or inactive storage, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. A shared storage is read from one node only. The tool does not upload ISOs or download templates.
+**Refusals and limits.** A storage that does not take the requested kind returns `2`. An unknown node or storage returns `6`; an offline node or inactive storage, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. A shared storage is read from one node only. To download or delete an image, use `proxmox_image_manage`.
 
 **Examples.**
 
@@ -2332,6 +2336,145 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Delete the description:** `proxmox_guest_config { "action": "set", "vmid": 100, "description": "", "dry_run": false, "confirm": true }` leaves the VM without a description.
 - **Grow a disk:** `proxmox_guest_config { "connection": "casa", "action": "resize", "vmid": 200, "disk": "rootfs", "size": "+10G", "dry_run": false, "confirm": true }` adds 10 GiB to the disk of the container.
 - **Test the confirmation guard:** `proxmox_guest_config { "action": "resize", "vmid": 100, "disk": "scsi0", "size": "50G", "dry_run": false }` refuses with code 2.
+
+### Tool `proxmox_image_catalog`
+
+**Purpose.** Lists the container templates of the Proxmox catalog. The name is the value of `template` in `proxmox_image_manage`.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `node`: string; required: no; default: none. Node the catalog is read from; without it, the first online node applies.
+- `section`: string; required: no; default: none. Only this section, such as `system` or `turnkeylinux`.
+- `search`: string; required: no; default: none. Only the templates with this text in the name or the headline.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.connection`, `data.node`, `data.total` (the size of the catalog before the filters) and `data.templates`: `template`, `package`, `version`, `section`, `os`, `headline` and `volume`. `volume` is `null` when the node does not have the template yet.
+
+**Effects and permissions.** Read-only. On an API connection, the token needs `Sys.Audit` and `Datastore.Audit`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
+
+**Refusals and limits.** An unknown node returns `6`; an offline node or no node online, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. `data.total` equal to `0` means that the node never loaded the catalog: the user has to run `pveam update` on it, as root. The catalog has no ISOs.
+
+**Examples.**
+
+- **See the catalog:** `proxmox_image_catalog {}` reads the first online node of the only connection.
+- **See the basic systems:** `proxmox_image_catalog { "section": "system" }` brings only the `system` section.
+- **Search for a system:** `proxmox_image_catalog { "node": "pve1", "search": "debian" }` brings the Debian templates `pve1` offers.
+- **Choose the server:** `proxmox_image_catalog { "connection": "casa" }` reads the catalog of `casa`.
+- **Read through Server:** `proxmox_image_catalog { "edition": "server", "connection": "casa" }` runs through the Server edition.
+
+### Tool `proxmox_image_manage`
+
+**Purpose.** Has a node download an ISO or a container template, by address or from the catalog, or deletes one of these images.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `action`: `download` or `remove`; required: yes; default: none. `download` brings an image; `remove` deletes one.
+- `node`: string; required: no; default: none. In `download`, which needs it, node that downloads the file. In `remove`, node of the image, when more than one has the same volume.
+- `storage`: string; required: no; default: none. Only with `download`, which needs it: storage that takes ISOs or templates.
+- `url`: string; required: no; default: none. Only with `download`: `http://` or `https://` address, without a user or a password. Send `url` or `template`.
+- `template`: string; required: no; default: none. Only with `download`: name of a template of `proxmox_image_catalog`.
+- `filename`: string; required: no; default: none. Only with `url`: name of the file; without it, the end of the address applies.
+- `kind`: `iso` or `template`; required: no; default: none. Only with `url`: kind of image, which has to match the extension.
+- `checksum`: string; required: no; default: none. Only with `url`: checksum the file must have, together with `checksum_algorithm`.
+- `checksum_algorithm`: `md5`, `sha1`, `sha224`, `sha256`, `sha384` or `sha512`; required: no; default: none. Only with `url`: algorithm of the checksum.
+- `timeout`: integer; required: no; default: none. Only with `download`: seconds to wait for the task, from 1 to 99999; without it, 1800 apply.
+- `volume`: string; required: no; default: none. Only with `remove`, which needs it: volume of the image, as shown by `proxmox_images`.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+- `confirm_name`: string; required: no; default: none. Only with `remove`: the volume again, typed by the user.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan. In the real run, `data.plan`, `data.changed`, `data.volume` and `data.log`, with `data.upid` and `data.exitStatus` when there was a task; `remove` also carries `data.removed`. In the plan of `remove`, `data.plan.usedBy` lists the VMs with the ISO in the CD drive.
+
+**Effects and permissions.** With `dry_run: true`, it only reads the server. In the real run, it writes or deletes the file in Proxmox and writes the log in `~/.setupvibe/logs/`. The token needs `Datastore.AllocateTemplate` to download and `Datastore.Allocate` to delete, on the storage. With `url`, it also needs `Sys.AccessNetwork` on the node, or `Sys.Audit` and `Sys.Modify` on `/`. To read, it uses `Datastore.Audit`, `Sys.Audit` and, in `remove`, `VM.Audit`.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. `remove` also refuses without `confirm_name` equal to the volume. A field of the other action, `url` together with `template`, an address with a user or password, an extension that is neither of an ISO nor of a template, a storage that does not take the kind and a file that already exists return `2`. An unknown node, storage, template or image returns `6`; an offline node, inactive storage, a failed task or a timeout, `5`. After a timeout, the download goes on in Proxmox: do not repeat it. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. An ISO in use is shown in the plan, not refused. The tool does not upload files from this computer.
+
+**Examples.**
+
+- **See the plan of an ISO:** `proxmox_image_manage { "action": "download", "node": "pve1", "storage": "local", "url": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso" }` shows the volume it will have.
+- **Download the ISO:** `proxmox_image_manage { "action": "download", "node": "pve1", "storage": "local", "url": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso", "dry_run": false, "confirm": true }` downloads it and returns the volume for `iso` in `proxmox_guest_create`.
+- **Download a template:** `proxmox_image_manage { "action": "download", "node": "pve1", "storage": "local", "template": "debian-13-standard_13.0-1_amd64.tar.zst", "dry_run": false, "confirm": true }` downloads from the Proxmox catalog.
+- **Delete an image:** `proxmox_image_manage { "connection": "casa", "action": "remove", "volume": "local:iso/debian-13.iso", "dry_run": false, "confirm": true, "confirm_name": "local:iso/debian-13.iso" }` deletes the ISO after the user typed the volume.
+- **Test the confirmation guard:** `proxmox_image_manage { "action": "remove", "volume": "local:iso/debian-13.iso", "dry_run": false }` refuses with code 2.
+
+### Tool `proxmox_guest_disk`
+
+**Purpose.** Adds a disk to a VM or a mount point to a container, or takes one out.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `action`: `add` or `remove`; required: yes; default: none. `add` makes a disk; `remove` takes one out of the machine.
+- `vmid`: integer; required: yes; default: none. Number of the VM or container, from 100 to 999999999.
+- `storage`: string; required: no; default: none. Only with `add`, which needs it: storage with `images` in its content for a VM and `rootdir` for a container.
+- `size`: integer; required: no; default: none. Only with `add`, which needs it: size in GiB.
+- `bus`: `scsi`, `virtio` or `sata`; required: no; default: none. Only with `add` on a VM: bus; without it, `scsi` applies.
+- `ssd`: boolean; required: no; default: none. Only with `add` on a VM, on `scsi` or `sata`: tells the system that the disk is an SSD.
+- `discard`: boolean; required: no; default: none. Only with `add` on a VM: gives the freed space back to the storage.
+- `path`: string; required: no; default: none. Only with `add` on a container, which needs it: folder where the disk is mounted, such as `/data`.
+- `no_backup`: boolean; required: no; default: none. Only with `add` on a container: leaves the disk out of the backups.
+- `timeout`: integer; required: no; default: none. Only with `add`: seconds to wait for the task, from 1 to 99999; without it, 600 apply.
+- `disk`: string; required: no; default: none. Only with `remove`, which needs it: disk as shown by `proxmox_guest`, for example `scsi1`, `mp0` or `unused0`.
+- `destroy`: boolean; required: no; default: none. Only with `remove`: also deletes the volume, with no way back.
+- `confirm_name`: string; required: no; default: none. Only with a `remove` that deletes the volume: the number of the machine again, typed by the user.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan. In the real run of `add`, `data.plan`, `data.changed`, `data.disk` and `data.log`. In the one of `remove`, `data.plan`, `data.changed`, `data.destroyed`, `data.unused`, `data.tasks` and `data.log`. Both carry `data.upid` and `data.exitStatus` when there was a task.
+
+**Effects and permissions.** With `dry_run: true`, it only reads the current state. In the real run, it changes the machine in Proxmox and writes the log in `~/.setupvibe/logs/`. The token needs `VM.Config.Disk` on the machine and, to create or delete the volume, `Datastore.AllocateSpace` on the storage. Both actions read with `VM.Audit`, `Datastore.Audit` and `Sys.Audit`.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. With `destroy` or on an `unused` disk, it also refuses without `confirm_name` equal to `vmid`; in the other cases, `confirm_name` is refused. A field of the other action, a VM field on a container or the other way round, a template, a path already used, `rootfs`, a CD drive, the boot disk and `destroy` on a folder of the node return `2`. An unknown machine, disk or storage returns `6`; an offline node, inactive storage, a failed task or a timeout, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. On a running machine, the change may stay pending until a restart. If `data.unused` comes as `null` in a removal without `destroy`, the volume does not show as an unused disk yet.
+
+**Examples.**
+
+- **See the plan:** `proxmox_guest_disk { "action": "add", "vmid": 100, "storage": "local-lvm", "size": 50 }` shows the position of the new disk.
+- **Add to a VM:** `proxmox_guest_disk { "action": "add", "vmid": 100, "storage": "local-lvm", "size": 50, "ssd": true, "discard": true, "dry_run": false, "confirm": true }` makes the disk and attaches it to the VM.
+- **Add to a container:** `proxmox_guest_disk { "connection": "casa", "action": "add", "vmid": 200, "storage": "local-lvm", "size": 8, "path": "/data", "dry_run": false, "confirm": true }` mounts the disk at `/data`.
+- **Take out and keep the volume:** `proxmox_guest_disk { "action": "remove", "vmid": 100, "disk": "scsi1", "dry_run": false, "confirm": true }` returns in `data.unused` the position of the kept volume.
+- **Delete an unused disk:** `proxmox_guest_disk { "action": "remove", "vmid": 100, "disk": "unused0", "dry_run": false, "confirm": true, "confirm_name": "100" }` deletes the volume after the user typed the number.
+
+### Tool `proxmox_guest_nic`
+
+**Purpose.** Adds, changes or removes a network card of a VM or container.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `action`: `add`, `set` or `remove`; required: yes; default: none. `add` makes a card; `set` changes one; `remove` takes one out.
+- `vmid`: integer; required: yes; default: none. Number of the VM or container, from 100 to 999999999.
+- `nic`: string; required: no; default: none. Only with `set` and `remove`, which need it: card as shown by `proxmox_guest`, for example `net0`.
+- `bridge`: string; required: no; default: none. With `add`, which needs it, and `set`: bridge as shown by `proxmox_bridges`.
+- `vlan`: integer or `none`; required: no; default: none. With `add` and `set`: VLAN, from 1 to 4094. `none` takes the present one out, only with `set`.
+- `firewall`: boolean; required: no; default: none. With `add` and `set`: uses the Proxmox firewall on the card.
+- `model`: `virtio`, `e1000`, `rtl8139` or `vmxnet3`; required: no; default: none. With `add` and `set`, only on a VM: model of the card; on a new card, `virtio` applies.
+- `ip`: string; required: no; default: none. With `add` and `set`, only on a container: `dhcp` or a fixed IPv4 with its mask; on a new card, `dhcp` applies.
+- `gateway`: string; required: no; default: none. With `add` and `set`, only on a container with a fixed address: IPv4 of the router.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan. In the real run of `add` and `set`, `data.plan`, `data.changed`, `data.nic` and `data.log`. In the one of `remove`, `data.plan`, `data.changed`, `data.removed` and `data.log`. In the plan of `set`, `data.plan.changes` compares each present value with the new one.
+
+**Effects and permissions.** With `dry_run: true`, it only reads the current state. In the real run, it changes the machine in Proxmox, without creating a task, and writes the log in `~/.setupvibe/logs/`. The token needs `VM.Config.Network` on the machine, `VM.Audit` and `Sys.Audit` to read and, from Proxmox VE 8 on, `SDN.Use` on the bridge.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. `add` without `bridge` or with `nic`, `set` and `remove` without `nic`, `set` without any field, `remove` with a field of the card, a VM field on a container or the other way round and `gateway` without a fixed address return `2`. An unknown machine, card or bridge returns `6`; an offline node, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. When nothing changes, `data.changed` is `false`. `set` keeps the MAC, and `ip: "dhcp"` also takes the gateway out. On a running machine, the change may cut the access to it: tell the user first.
+
+**Examples.**
+
+- **See the plan:** `proxmox_guest_nic { "action": "add", "vmid": 100, "bridge": "vmbr1" }` shows the position of the new card.
+- **Add with a VLAN:** `proxmox_guest_nic { "action": "add", "vmid": 100, "bridge": "vmbr1", "vlan": 20, "firewall": true, "dry_run": false, "confirm": true }` puts the VM on VLAN 20.
+- **Change the bridge:** `proxmox_guest_nic { "action": "set", "vmid": 100, "nic": "net0", "bridge": "vmbr1", "dry_run": false, "confirm": true }` changes the bridge and keeps the MAC.
+- **Fix the address:** `proxmox_guest_nic { "connection": "casa", "action": "set", "vmid": 200, "nic": "net0", "ip": "192.168.1.50/24", "gateway": "192.168.1.1", "dry_run": false, "confirm": true }` gives the container a fixed IP.
+- **Remove a card:** `proxmox_guest_nic { "action": "remove", "vmid": 100, "nic": "net1", "dry_run": false, "confirm": true }` takes the `net1` card out.
 
 ### Resource `setupvibe://inventory`
 
