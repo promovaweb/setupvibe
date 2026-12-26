@@ -54,6 +54,14 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | criar um agendamento de backup sai com 7 | o token não tem `Sys.Modify` em `/` ou `Datastore.Allocate` no armazenamento | dar os dois privilégios ao token no Proxmox |
 | `exists on more than one node` no `proxmox backup` | dois nós têm um backup com o mesmo volume | restaurar ou apagar pelo Proxmox, no nó certo |
 | `The restore did not finish in 1800 s` no `proxmox` | a restauração passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir a restauração |
+| `There is no ISO` ou `There is no template` no `proxmox` | a imagem não está num armazenamento ativo do nó | `setupvibe linux proxmox image list --node <nó>`; enviar a ISO ou baixar o template no Proxmox |
+| `does not take` ao criar uma máquina no `proxmox` | o armazenamento não aceita esse disco | escolher um com `images` (VM) ou `rootdir` (contêiner) em `setupvibe linux proxmox storage` |
+| `is already in use` ao criar uma máquina no `proxmox` | o número de `--vmid` é de outra máquina | escolher outro ou deixar `--vmid` de fora |
+| `No bridge` no `proxmox` | o nó não tem uma bridge com esse nome | usar uma das que aparecem em `setupvibe linux proxmox bridges --node <nó>` |
+| `The creation did not finish in 600 s` no `proxmox` | a criação passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir a criação |
+| um contêiner novo do Proxmox não aceita login | ele foi criado sem chave pública, e o SetupVibe não define senha | no nó, entrar com `pct enter <vmid>` e gravar a chave pública |
+| núcleos ou memória novos não aparecem na máquina | ela estava ligada durante a mudança | `setupvibe linux proxmox guest reboot <vmid>` |
+| o disco da VM foi aumentado, mas o espaço não | a partição de dentro da VM não cresce sozinha | aumentar a partição e o sistema de arquivos dentro da VM |
 | `has local disks` no `proxmox guest migrate` | a VM tem discos que só existem no nó atual | repetir com `--with-local-disks` |
 | `has one node only` no `proxmox guest migrate` | o servidor não faz parte de um cluster com outro nó | fazer o backup e restaurar no outro servidor |
 | a lista de backups vem vazia, mas eles existem | o token não tem `VM.Backup` ou `Datastore.AllocateSpace` | dar os dois privilégios ao token no Proxmox |
@@ -151,6 +159,9 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | conexão do Proxmox | um servidor cadastrado com `proxmox connection add`; o endereço fica em `service.db` e o segredo do token, no cofre |
 | nó | uma máquina física ou virtual que roda o Proxmox VE, sozinha ou num cluster |
 | LXC | contêiner de sistema do Proxmox, que divide o kernel com o nó |
+| ISO | imagem de instalação de um sistema, usada para criar uma VM |
+| template de contêiner | arquivo com um sistema Linux pronto, usado para criar um contêiner; não é o mesmo que um modelo |
+| bridge | rede de um nó do Proxmox em que as máquinas entram, como `vmbr0` |
 | UPID | identificador que o Proxmox dá a cada tarefa, como ligar ou desligar uma máquina |
 | snapshot | estado de uma VM ou de um contêiner guardado num momento, para voltar a ele; não substitui um backup |
 | modelo | VM ou contêiner do Proxmox que não liga e serve de origem para clones |

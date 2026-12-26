@@ -38,6 +38,14 @@ cause, the command and the exit code involved.
 | a `proxmox` backup is gone, or the old ones pile up | [Backup deleted or kept by the retention](#backup-deleted-or-kept-by-the-retention) |
 | `proxmox backup uncovered` does not show a machine without backup | [Machine without backup outside the list](#machine-without-backup-outside-the-list) |
 | `has local disks`, `has the local CD` or `has one node only` in `proxmox guest migrate` | [Migration refused](#migration-refused) |
+| `There is no ISO` or `There is no template` in `proxmox`, or an empty list of images | [ISO or template that does not show](#iso-or-template-that-does-not-show) |
+| `does not take` in `proxmox vm create` or `ct create` | [Storage that does not take the disk](#storage-that-does-not-take-the-disk) |
+| `is already in use` in `proxmox` | [Machine ID in use](#machine-id-in-use) |
+| `No bridge` in `proxmox`, or an empty list of bridges | [Unknown bridge on the node](#unknown-bridge-on-the-node) |
+| `The creation did not finish` in `proxmox` | [Creation that fails or exceeds the time](#creation-that-fails-or-exceeds-the-time) |
+| a new `proxmox` container takes no login | [Container without a public key](#container-without-a-public-key) |
+| new cores or memory from `proxmox guest set` do not show in the machine | [Cores or memory that do not change](#cores-or-memory-that-do-not-change) |
+| the disk of `proxmox guest resize` grew, but the VM has no more space | [Grown disk without new space in the VM](#grown-disk-without-new-space-in-the-vm) |
 
 ## Sudo without a password
 
@@ -533,7 +541,7 @@ ahead of the generic footer.
 
 **Cause.** In that order: the token was deleted or its secret changed; the token lacks a privilege; the server uses the certificate Proxmox creates by itself; or, in local mode, the user is not root and has no sudo rule for `pvesh`.
 
-**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
+**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and growing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -731,3 +739,137 @@ A backup already deleted does not come back.
 With a local CD, take the image out of the VM in Proxmox and try again. With a single node, back the machine up and restore it on the other server.
 
 **Exit code.** `2`.
+
+## ISO or template that does not show
+
+**Symptom.** `proxmox image list` does not show the image, or the creation ends with `There is no ISO` or `There is no template`.
+
+**Cause.** The image is not on an active storage of the node, the storage does not take that content, or the token lacks `Datastore.Audit` on it.
+
+**Command.** See what the node reaches and the `CONTENT` column of the storage, which needs `iso` for ISOs or `vztmpl` for templates:
+
+```bash
+{{bin}} proxmox image list --node pve1
+{{bin}} proxmox storage --node pve1
+```
+
+To upload an ISO, open the storage in Proxmox, under **ISO Images**, and use **Upload**. For a template, go to **CT Templates** and click **Templates**. Pass the whole volume, such as `local:iso/debian-13.iso`.
+
+**Exit code.** `6` in the creation; the empty list exits with `0`.
+
+## Storage that does not take the disk
+
+**Symptom.** `proxmox vm create` or `proxmox ct create` ends with `does not take`.
+
+**Cause.** The storage does not keep that kind of disk. A VM needs `images` in the content, and a container, `rootdir`. The `local` one usually keeps only ISOs, templates and backups.
+
+**Command.** Choose a storage with the right content. The message names the ones that fit:
+
+```bash
+{{bin}} proxmox storage --node pve1
+{{bin}} proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --dry-run
+```
+
+You can also allow the content in Proxmox, under **Datacenter** and **Storage**.
+
+**Exit code.** `2`.
+
+## Machine ID in use
+
+**Symptom.** The creation ends with `is already in use`.
+
+**Cause.** The number in `--vmid` belongs to another machine. In a cluster, the ID counts for every node.
+
+**Command.** See the numbers in use and choose another one, or leave `--vmid` out to use the next free one:
+
+```bash
+{{bin}} proxmox guests
+{{bin}} proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --dry-run
+```
+
+**Exit code.** `2`.
+
+## Unknown bridge on the node
+
+**Symptom.** The creation ends with `No bridge`, or `proxmox bridges` comes empty.
+
+**Cause.** The node has no bridge with that name: without `--bridge`, `vmbr0` applies. From Proxmox VE 8 on, the list also comes empty when the token has neither `SDN.Use` nor `SDN.Audit`.
+
+**Command.** See the bridges of the node and use one of them:
+
+```bash
+{{bin}} proxmox bridges --node pve1
+{{bin}} proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --bridge vmbr1 --dry-run
+```
+
+If the node has none, create one in Proxmox, on the node, under **System** and **Network**.
+
+**Exit code.** `6` in the creation; the empty list exits with `0`.
+
+## Creation that fails or exceeds the time
+
+**Symptom.** The creation ends with `The Proxmox task failed` or `The creation did not finish in 600 s, but it continues in Proxmox`.
+
+**Cause.** In the first case, Proxmox refused the creation during the task, most often for lack of space. In the second, it took longer than `--timeout` and was not cancelled.
+
+**Command.** Open in Proxmox the task with the UPID in the message. Before repeating, check whether the machine already exists, so you do not create two:
+
+```bash
+{{bin}} proxmox guests
+{{bin}} proxmox storage --node pve1
+```
+
+On a slow storage, wait longer, as in `--timeout 1800`.
+
+**Exit code.** `5`.
+
+## Container without a public key
+
+**Symptom.** The container was created and starts, but there is no password and no SSH access.
+
+**Cause.** SetupVibe sets no password. Without `--ssh-public-key`, the only way in is the console of the node, and the plan says so.
+
+**Command.** In the terminal of the Proxmox node, enter the container as root. Inside it, create a password with `passwd` or write your public key to `/root/.ssh/authorized_keys`:
+
+```bash
+pct enter 200
+```
+
+Next time, pass `--ssh-public-key "$(cat ~/.ssh/id_ed25519.pub)"`. Always use the public key, the one in the `.pub` file.
+
+**Exit code.** none; the creation exits with `0`.
+
+## Cores or memory that do not change
+
+**Symptom.** `proxmox guest set` ends well, but the system of the machine still shows the old values.
+
+**Cause.** The machine was running. Proxmox saves the configuration at once, but part of it only takes effect after a restart.
+
+**Command.** Reboot when you can and check:
+
+```bash
+{{bin}} proxmox guest reboot 100 --yes
+{{bin}} proxmox guest show 100
+```
+
+If the values are still the old ones, turn it off with `guest shutdown` and on with `guest start`. On a VM with more than one socket, `--cores` is per socket, and the total shown is higher.
+
+**Exit code.** none; the command exits with `0`.
+
+## Grown disk without new space in the VM
+
+**Symptom.** `proxmox guest show` displays the new size, but the system of the VM still has the old space.
+
+**Cause.** Proxmox grows the disk, not the partition or the file system inside the VM. In a container, it grows everything.
+
+**Command.** Inside the VM, see the names with `lsblk`. On a Linux with ext4 on the first partition of `/dev/sda`, grow the partition and then the file system:
+
+```bash
+lsblk
+sudo growpart /dev/sda 1
+sudo resize2fs /dev/sda1
+```
+
+With LVM, XFS or another order of partitions, the commands change. On Windows, use Disk Management. Make a backup before touching partitions.
+
+**Exit code.** none; the command exits with `0`.

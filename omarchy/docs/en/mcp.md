@@ -59,7 +59,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 With the service running (`{{bin}} service run` or the unit of `{{bin}} service install`), the same MCP server also answers over HTTP on `POST /mcp/<hash>`, on the service port. `{{bin}} service mcp-url --rotate` generates the URL and prints it once; `{{bin}} service mcp-url` shows the state without the hash and `--revoke` turns the access off. The hash has 32 random bytes and is the only credential: the service keeps only its SHA-256 digest.
 
-The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 26 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` and `docker_stack_remove`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything. The twenty-one `proxmox_*` tools work on both connections and do not depend on the Docker access.
+The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 26 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` and `docker_stack_remove`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything. The twenty-five `proxmox_*` tools work on both connections and do not depend on the Docker access.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -115,6 +115,10 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `proxmox_backup_job_action` | creates, changes, turns on or off or deletes a backup job | only with `dry_run: false` and `confirm: true` |
 | `proxmox_backup_update` | changes the notes or the protection of a backup | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_migrate` | moves a machine to another node of the cluster | only with `dry_run: false` and `confirm: true` |
+| `proxmox_images` | ISOs and container templates of the storage | no |
+| `proxmox_bridges` | network bridges of the nodes, with state and address | no |
+| `proxmox_guest_create` | creates a VM or container | only with `dry_run: false` and `confirm: true` |
+| `proxmox_guest_config` | changes resources and data of a machine or grows a disk | only with `dry_run: false` and `confirm: true` |
 | `omarchy_qemu` | KVM, Debian media and QEMU VMs | only with `dry_run: false` and `confirm: true` |
 | `omarchy_pack` | components of the Promovaweb pack | only with `dry_run: false` and `confirm: true` |
 | `edition_skills` | catalog skills by `agent` and `scope` | only with `dry_run: false` and `confirm: true` |
@@ -2244,6 +2248,145 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Copy the local disks too:** `proxmox_guest_migrate { "connection": "casa", "vmid": 100, "target": "pve2", "with_local_disks": true, "target_storage": "local-lvm", "timeout": 7200, "dry_run": false, "confirm": true }` copies the disks to `pve2` and waits up to two hours.
 - **Migrate a container:** `proxmox_guest_migrate { "vmid": 200, "target": "pve2", "dry_run": false, "confirm": true }` moves the container, with a restart if it is running.
 - **Test the confirmation guard:** `proxmox_guest_migrate { "vmid": 100, "target": "pve2", "dry_run": false }` refuses with code 2.
+
+### Tool `proxmox_images`
+
+**Purpose.** Lists the ISOs and container templates of the storage. The volume is the value of `iso` or `template` in `proxmox_guest_create`.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `kind`: `iso` or `template`; required: no; default: none. Only the ISOs or only the templates; without it, both come.
+- `storage`: string; required: no; default: none. Only the images of this storage.
+- `node`: string; required: no; default: none. Only the images this node reaches.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.connection` and `data.images`: `volume`, `name`, `kind`, `storage`, `node` and `sizeBytes`.
+
+**Effects and permissions.** Read-only. On an API connection, the token needs `Datastore.Audit` and `Sys.Audit`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
+
+**Refusals and limits.** A storage that does not take the requested kind returns `2`. An unknown node or storage returns `6`; an offline node or inactive storage, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. A shared storage is read from one node only. The tool does not upload ISOs or download templates.
+
+**Examples.**
+
+- **See everything:** `proxmox_images {}` brings the ISOs and templates of the only connection.
+- **Find an ISO:** `proxmox_images { "kind": "iso", "node": "pve1" }` brings the ISOs `pve1` reaches.
+- **Find a template:** `proxmox_images { "kind": "template", "storage": "local" }` brings the templates of `local`.
+- **Choose the server:** `proxmox_images { "connection": "casa" }` reads the storage of `casa`.
+- **Read through Server:** `proxmox_images { "edition": "server", "connection": "casa", "kind": "iso" }` runs through the Server edition.
+
+### Tool `proxmox_bridges`
+
+**Purpose.** Lists the network bridges of the nodes with state, address and comment. The name is the value of `bridge` in `proxmox_guest_create`.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `node`: string; required: no; default: none. Only this node.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.connection`, `data.bridges` (`name`, `node`, `active`, `address` and `comment`) and `data.offlineNodes`, with the nodes that were not read.
+
+**Effects and permissions.** Read-only. On an API connection, the token needs `Sys.Audit` and, from Proxmox VE 8 on, `SDN.Use` or `SDN.Audit`: without them, the list comes empty. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
+
+**Refusals and limits.** An unknown node returns `6`; an offline node in `node`, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. The tool does not create or change bridges.
+
+**Examples.**
+
+- **See the bridges:** `proxmox_bridges {}` brings the online nodes of the only connection.
+- **See one node:** `proxmox_bridges { "node": "pve1" }` filters by `pve1`.
+- **Choose the server:** `proxmox_bridges { "connection": "casa" }` reads the nodes of `casa`.
+- **Check before creating:** `proxmox_bridges { "connection": "casa", "node": "pve2" }` shows what `bridge` takes on `pve2`.
+- **Read through Server:** `proxmox_bridges { "edition": "server", "connection": "casa" }` runs through the Server edition.
+
+### Tool `proxmox_guest_create`
+
+**Purpose.** Creates a VM, with an ISO to install the system, or a container, from a template, and follows the Proxmox task.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `kind`: `vm` or `ct`; required: yes; default: none. `vm` creates a VM; `ct` creates a container.
+- `node`: string; required: yes; default: none. Node of the new machine. It must be online.
+- `name`: string; required: yes; default: none. Name of the VM or hostname of the container: up to 63 letters, digits, hyphens and dots.
+- `vmid`: integer; required: no; default: none. Number of the new machine, from 100 to 999999999; without it, the next free ID applies.
+- `cores`: integer; required: no; default: none. Cores; without it, 2 in a VM and 1 in a container.
+- `memory`: integer; required: no; default: none. Memory in MiB, from 16 up; without it, 2048 in a VM and 512 in a container.
+- `storage`: string; required: yes; default: none. Storage of the disk: with `images` in its content for a VM and `rootdir` for a container.
+- `disk`: integer; required: yes; default: none. Disk size in GiB.
+- `bridge`: string; required: no; default: none. Bridge of the node; without it, `vmbr0` applies.
+- `onboot`: boolean; required: no; default: none. Starts the machine together with the node.
+- `start`: boolean; required: no; default: none. Starts the machine as soon as the creation ends.
+- `iso`: string; required: no; default: none. Only with `vm`: volume of the installation ISO; without it, the VM has no media.
+- `ostype`: `other`, `l24`, `l26`, `win7`, `win8`, `win10`, `win11` or `solaris`; required: no; default: none. Only with `vm`: system of the machine; without it, `l26`, current Linux, applies.
+- `bios`: `seabios` or `ovmf`; required: no; default: none. Only with `vm`: firmware; without it, `seabios` applies. `ovmf` is UEFI.
+- `agent`: boolean; required: no; default: none. Only with `vm`: turns on the QEMU agent, which is installed apart inside it.
+- `description`: string; required: no; default: none. Only with `vm`: text kept with it.
+- `template`: string; required: no; default: none. Only with `ct`, which needs it: volume of the template.
+- `swap`: integer; required: no; default: none. Only with `ct`: swap in MiB; without it, 512. `0` creates it without swap.
+- `ip`: string; required: no; default: none. Only with `ct`: `dhcp` or a fixed IPv4 with its mask; without it, `dhcp` applies.
+- `gateway`: string; required: no; default: none. Only with `ct`: IPv4 of the router, together with a fixed address.
+- `ssh_public_key`: string; required: no; default: none. Only with `ct`: public key of root, in the OpenSSH format. Never send the private key.
+- `privileged`: boolean; required: no; default: none. Only with `ct`: root of the container becomes root of the node.
+- `nesting`: boolean; required: no; default: none. Only with `ct`: allows containers inside it, as Docker needs.
+- `timeout`: integer; required: no; default: none. Seconds to wait for the task, from 1 to 99999; without it, 600 apply.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan, or `data.plan`, `data.changed`, `data.upid`, `data.exitStatus`, `data.guest` and `data.log` in the real run. `data.guest` describes the new machine. `data.plan.warning` tells when the VM has no media or the container has no public key.
+
+**Effects and permissions.** With `dry_run: true`, it only reads the server and does not reserve the ID shown. In the real run, it creates the machine and its disk in Proxmox and writes the log in `~/.setupvibe/logs/`. The token needs `VM.Allocate`, `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.Options` and `Datastore.AllocateSpace`, plus `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. A VM also asks for `VM.Config.HWType`; `start`, for `VM.PowerMgmt`; `privileged`, for `Sys.Modify` on `/`. From Proxmox VE 8 on, it needs `SDN.Use` on the bridge.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. A field of the other kind returns `2`, also with `false` or `0`. `ct` without `template`, `gateway` without a fixed address, an invalid key, an ID in use and a storage that does not take the disk return `2`. An unknown node, storage, ISO, template or bridge returns `6`; an offline node or inactive storage, `5`. A failed task or a timeout returns `5`, with the UPID. After a timeout, the creation goes on in Proxmox: check before repeating. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. No field takes a password, and the agent must not ask for one: the way in to a container is the public key or the console of the node. Proxmox does not take `privileged` with `nesting` from a token.
+
+**Examples.**
+
+- **See the plan of a VM:** `proxmox_guest_create { "kind": "vm", "node": "pve1", "name": "web", "storage": "local-lvm", "disk": 32, "iso": "local:iso/debian-13.iso" }` shows the next free ID and the default values.
+- **Create the VM:** `proxmox_guest_create { "kind": "vm", "node": "pve1", "name": "web", "storage": "local-lvm", "disk": 32, "iso": "local:iso/debian-13.iso", "cores": 4, "memory": 8192, "start": true, "dry_run": false, "confirm": true }` creates and starts the VM, returned in `data.guest`.
+- **Create a container:** `proxmox_guest_create { "kind": "ct", "node": "pve1", "name": "db", "template": "local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst", "storage": "local-lvm", "disk": 8, "dry_run": false, "confirm": true }` creates the container with an address from DHCP.
+- **Fix the address:** `proxmox_guest_create { "connection": "casa", "kind": "ct", "node": "pve1", "name": "db", "template": "local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst", "storage": "local-lvm", "disk": 8, "vmid": 210, "ip": "192.168.1.50/24", "gateway": "192.168.1.1", "dry_run": false, "confirm": true }` creates container 210 with a fixed IP.
+- **Test the confirmation guard:** `proxmox_guest_create { "kind": "vm", "node": "pve1", "name": "web", "storage": "local-lvm", "disk": 32, "dry_run": false }` refuses with code 2.
+
+### Tool `proxmox_guest_config`
+
+**Purpose.** Changes cores, memory, swap, name, description or automatic start of a machine, or grows one of its disks.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `action`: `set` or `resize`; required: yes; default: none. `set` changes the configuration; `resize` grows a disk.
+- `vmid`: integer; required: yes; default: none. Number of the VM or container, from 100 to 999999999.
+- `cores`: integer; required: no; default: none. Only with `set`: cores; on a VM with more than one socket, per socket.
+- `memory`: integer; required: no; default: none. Only with `set`: memory in MiB, from 16 up.
+- `swap`: integer; required: no; default: none. Only with `set` and on a container: swap in MiB; `0` takes the swap out.
+- `name`: string; required: no; default: none. Only with `set`: name of the VM or hostname of the container.
+- `description`: string; required: no; default: none. Only with `set`: description; an empty text deletes the present one.
+- `onboot`: boolean; required: no; default: none. Only with `set`: says whether the machine starts together with the node.
+- `disk`: string; required: no; default: none. Only with `resize`, which needs it: disk as shown by `proxmox_guest`, for example `scsi0` or `rootfs`.
+- `size`: string; required: no; default: none. Only with `resize`, which needs it: final size, such as `50G`, or how much to add, such as `+10G`.
+- `timeout`: integer; required: no; default: none. Only with `resize`: seconds to wait for the task, from 1 to 99999; without it, 120 apply.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.dryRun`, `data.plan` and `data.steps` in the plan. In the real run of `set`, `data.plan`, `data.changed`, `data.config` and `data.log`. In the one of `resize`, `data.plan`, `data.changed`, `data.disk` and `data.log`, with `data.upid` and `data.exitStatus` when there was a task. `data.plan.changes` compares each present value with the new one.
+
+**Effects and permissions.** With `dry_run: true`, it only reads the current state. In the real run, it changes the machine in Proxmox and writes the log in `~/.setupvibe/logs/`. The token needs `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Options` or `VM.Config.Network` (container name), depending on the field. `resize` asks for `VM.Config.Disk` and `Datastore.AllocateSpace`. Both actions read with `VM.Audit` and `Sys.Audit`.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. A field of the other action, `set` without any field, `resize` without `disk` or `size`, `swap` on a VM and a size equal to or below the present one return `2`, and so does growing the disk of a template, a CD drive or a folder of the node. An unknown machine or disk returns `6`; an offline node, a failed task or a timeout, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. When nothing changes, `data.changed` is `false`. A disk does not shrink afterwards. In a VM, the partition inside is grown apart. Cores and memory may only take effect after a restart.
+
+**Examples.**
+
+- **See the plan:** `proxmox_guest_config { "action": "set", "vmid": 100, "memory": 4096 }` compares the present memory with the new one.
+- **Change cores and memory:** `proxmox_guest_config { "action": "set", "vmid": 100, "cores": 4, "memory": 4096, "dry_run": false, "confirm": true }` sends only what changed.
+- **Delete the description:** `proxmox_guest_config { "action": "set", "vmid": 100, "description": "", "dry_run": false, "confirm": true }` leaves the VM without a description.
+- **Grow a disk:** `proxmox_guest_config { "connection": "casa", "action": "resize", "vmid": 200, "disk": "rootfs", "size": "+10G", "dry_run": false, "confirm": true }` adds 10 GiB to the disk of the container.
+- **Test the confirmation guard:** `proxmox_guest_config { "action": "resize", "vmid": 100, "disk": "scsi0", "size": "50G", "dry_run": false }` refuses with code 2.
 
 ### Resource `setupvibe://inventory`
 

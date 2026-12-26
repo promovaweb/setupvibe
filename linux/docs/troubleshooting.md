@@ -39,6 +39,14 @@ code envolvido.
 | um backup do `proxmox` sumiu, ou os antigos se acumulam | [Backup apagado ou mantido pela retenção](#backup-apagado-ou-mantido-pela-retenção) |
 | `proxmox backup uncovered` não mostra uma máquina sem backup | [Máquina sem backup fora da lista](#máquina-sem-backup-fora-da-lista) |
 | `has local disks`, `has the local CD` ou `has one node only` no `proxmox guest migrate` | [Migração recusada](#migração-recusada) |
+| `There is no ISO` ou `There is no template` no `proxmox`, ou lista de imagens vazia | [ISO ou template que não aparece](#iso-ou-template-que-não-aparece) |
+| `does not take` no `proxmox vm create` ou `ct create` | [Armazenamento que não aceita o disco](#armazenamento-que-não-aceita-o-disco) |
+| `is already in use` no `proxmox` | [ID de máquina em uso](#id-de-máquina-em-uso) |
+| `No bridge` no `proxmox`, ou lista de bridges vazia | [Bridge inexistente no nó](#bridge-inexistente-no-nó) |
+| `The creation did not finish` no `proxmox` | [Criação que falha ou passa do tempo](#criação-que-falha-ou-passa-do-tempo) |
+| um contêiner novo do `proxmox` não aceita login | [Contêiner sem chave pública](#contêiner-sem-chave-pública) |
+| núcleos ou memória novos do `proxmox guest set` não aparecem na máquina | [Núcleos ou memória que não mudam](#núcleos-ou-memória-que-não-mudam) |
+| o disco do `proxmox guest resize` cresceu, mas a VM não tem mais espaço | [Disco aumentado sem espaço novo na VM](#disco-aumentado-sem-espaço-novo-na-vm) |
 
 ## Sudo sem senha
 
@@ -530,7 +538,7 @@ especificação gerada pelo inventário:
 
 **Causa.** Nessa ordem: o token foi apagado ou o segredo mudou; falta um privilégio ao token; o servidor usa o certificado que o Proxmox cria sozinho; ou, no modo local, o usuário não é root e não tem regra de sudo para o `pvesh`.
 
-**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
+**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e aumentar discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -728,3 +736,137 @@ Um backup já apagado não volta.
 Com um CD local, tire a imagem da VM no Proxmox e repita. Com um nó só, faça o backup da máquina e restaure no outro servidor.
 
 **Exit code.** `2`.
+
+## ISO ou template que não aparece
+
+**Sintoma.** `proxmox image list` não mostra a imagem, ou a criação termina com `There is no ISO` ou `There is no template`.
+
+**Causa.** A imagem não está num armazenamento ativo do nó, o armazenamento não aceita esse conteúdo, ou o token não tem `Datastore.Audit` nele.
+
+**Comando.** Veja o que o nó alcança e a coluna `CONTENT` do armazenamento, que precisa ter `iso` para ISOs ou `vztmpl` para templates:
+
+```bash
+{{bin}} proxmox image list --node pve1
+{{bin}} proxmox storage --node pve1
+```
+
+Para enviar uma ISO, abra o armazenamento no Proxmox, em **ISO Images**, e use **Upload**. Para um template, entre em **CT Templates** e clique em **Templates**. Passe o volume inteiro, como `local:iso/debian-13.iso`.
+
+**Exit code.** `6` na criação; a lista vazia sai com `0`.
+
+## Armazenamento que não aceita o disco
+
+**Sintoma.** `proxmox vm create` ou `proxmox ct create` termina com `does not take`.
+
+**Causa.** O armazenamento não guarda esse tipo de disco. Uma VM precisa de `images` no conteúdo, e um contêiner, de `rootdir`. O `local` costuma guardar só ISOs, templates e backups.
+
+**Comando.** Escolha um armazenamento com o conteúdo certo. A mensagem cita os que servem:
+
+```bash
+{{bin}} proxmox storage --node pve1
+{{bin}} proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --dry-run
+```
+
+Você também pode liberar o conteúdo no Proxmox, em **Datacenter** e **Storage**.
+
+**Exit code.** `2`.
+
+## ID de máquina em uso
+
+**Sintoma.** A criação termina com `is already in use`.
+
+**Causa.** O número de `--vmid` é de outra máquina. Num cluster, o ID vale para todos os nós.
+
+**Comando.** Veja os números usados e escolha outro, ou deixe `--vmid` de fora para usar o próximo livre:
+
+```bash
+{{bin}} proxmox guests
+{{bin}} proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --dry-run
+```
+
+**Exit code.** `2`.
+
+## Bridge inexistente no nó
+
+**Sintoma.** A criação termina com `No bridge`, ou `proxmox bridges` vem vazio.
+
+**Causa.** O nó não tem uma bridge com esse nome: sem `--bridge`, vale `vmbr0`. A partir do Proxmox VE 8, a lista também vem vazia quando o token não tem `SDN.Use` nem `SDN.Audit`.
+
+**Comando.** Veja as bridges do nó e use uma delas:
+
+```bash
+{{bin}} proxmox bridges --node pve1
+{{bin}} proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --bridge vmbr1 --dry-run
+```
+
+Se o nó não tem nenhuma, crie uma no Proxmox, no nó, em **System** e **Network**.
+
+**Exit code.** `6` na criação; a lista vazia sai com `0`.
+
+## Criação que falha ou passa do tempo
+
+**Sintoma.** A criação termina com `The Proxmox task failed` ou `The creation did not finish in 600 s, but it continues in Proxmox`.
+
+**Causa.** No primeiro caso, o Proxmox recusou a criação durante a tarefa, quase sempre por falta de espaço. No segundo, ela demorou mais do que `--timeout` e não foi cancelada.
+
+**Comando.** Abra no Proxmox a tarefa com o UPID da mensagem. Antes de repetir, confira se a máquina já existe, para não criar duas:
+
+```bash
+{{bin}} proxmox guests
+{{bin}} proxmox storage --node pve1
+```
+
+Num armazenamento lento, aumente a espera, como em `--timeout 1800`.
+
+**Exit code.** `5`.
+
+## Contêiner sem chave pública
+
+**Sintoma.** O contêiner foi criado e liga, mas não há senha nem acesso por SSH.
+
+**Causa.** O SetupVibe não define senha. Sem `--ssh-public-key`, a entrada é só pelo console do nó, e o plano avisa.
+
+**Comando.** No terminal do nó do Proxmox, entre no contêiner como root. Lá dentro, crie uma senha com `passwd` ou grave a sua chave pública em `/root/.ssh/authorized_keys`:
+
+```bash
+pct enter 200
+```
+
+Na próxima criação, passe `--ssh-public-key "$(cat ~/.ssh/id_ed25519.pub)"`. Use sempre a chave pública, a do arquivo `.pub`.
+
+**Exit code.** nenhum; a criação sai com `0`.
+
+## Núcleos ou memória que não mudam
+
+**Sintoma.** `proxmox guest set` termina bem, mas o sistema da máquina ainda mostra os valores antigos.
+
+**Causa.** A máquina estava ligada. O Proxmox grava a configuração na hora, mas parte dela só vale depois de reiniciar.
+
+**Comando.** Reinicie quando puder e confira:
+
+```bash
+{{bin}} proxmox guest reboot 100 --yes
+{{bin}} proxmox guest show 100
+```
+
+Se os valores continuam antigos, desligue com `guest shutdown` e ligue com `guest start`. Numa VM com mais de um soquete, `--cores` é por soquete, e o total mostrado é maior.
+
+**Exit code.** nenhum; o command sai com `0`.
+
+## Disco aumentado sem espaço novo na VM
+
+**Sintoma.** `proxmox guest show` mostra o tamanho novo, mas o sistema da VM continua com o espaço antigo.
+
+**Causa.** O Proxmox aumenta o disco, não a partição nem o sistema de arquivos de dentro da VM. Num contêiner, ele aumenta tudo.
+
+**Comando.** Dentro da VM, veja os nomes com `lsblk`. Num Linux com ext4 na primeira partição de `/dev/sda`, aumente a partição e depois o sistema de arquivos:
+
+```bash
+lsblk
+sudo growpart /dev/sda 1
+sudo resize2fs /dev/sda1
+```
+
+Com LVM, XFS ou outra ordem de partições, os comandos mudam. No Windows, use o Gerenciamento de Disco. Faça um backup antes de mexer em partições.
+
+**Exit code.** nenhum; o command sai com `0`.

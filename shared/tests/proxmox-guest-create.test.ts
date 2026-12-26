@@ -479,6 +479,16 @@ describe("proxmox ct create", () => {
   });
 
   // SPECSFY: AC-010
+  test("AC-010 a privileged container warns about what the token needs, and about nesting", async () => {
+    const privileged = await ct(...CT, "--ssh-public-key", KEY, "--privileged", "--dry-run");
+    expect(privileged.data.plan.warning).toMatch(/Sys\.Modify on \//);
+    const both = await ct(...CT, "--ssh-public-key", KEY, "--privileged", "--nesting", "--dry-run");
+    expect(both.data.plan.warning).toMatch(/root@pam.*nesting/);
+    expect(both.data.plan.warning).not.toMatch(/Sys\.Modify/);
+    expect((await ct(...CT, "--ssh-public-key", KEY, "--nesting", "--dry-run")).data.plan.warning).toBeNull();
+  });
+
+  // SPECSFY: AC-010
   test("AC-010 there is no password option", async () => {
     await refused(ct(...CT, "--password", "x", "--yes"), /Unknown option: --password/);
   });

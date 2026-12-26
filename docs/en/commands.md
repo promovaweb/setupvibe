@@ -227,9 +227,15 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox guest reboot`](#proxmox-guest-reboot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest suspend`](#proxmox-guest-suspend) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest resume`](#proxmox-guest-resume) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest set`](#proxmox-guest-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest resize`](#proxmox-guest-resize) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest clone`](#proxmox-guest-clone) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest migrate`](#proxmox-guest-migrate) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest remove`](#proxmox-guest-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox vm`](#proxmox-vm) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox vm create`](#proxmox-vm-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ct`](#proxmox-ct) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ct create`](#proxmox-ct-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox snapshot`](#proxmox-snapshot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox snapshot list`](#proxmox-snapshot-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox snapshot create`](#proxmox-snapshot-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -248,6 +254,9 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox backup job update`](#proxmox-backup-job-update) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox backup job remove`](#proxmox-backup-job-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox backup uncovered`](#proxmox-backup-uncovered) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox image`](#proxmox-image) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox image list`](#proxmox-image-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox bridges`](#proxmox-bridges) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox storage`](#proxmox-storage) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
@@ -3963,7 +3972,7 @@ setupvibe server proxmox guests --type lxc --status stopped
 
 ### `proxmox guest`
 
-Read, clone or remove a machine or change its power state.
+Read, edit, clone or remove a machine or change its power state.
 
 ```bash
 setupvibe server proxmox guest <subcommand> [options]
@@ -4151,6 +4160,63 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 setupvibe server proxmox guest resume 100 --dry-run
 ```
 
+### `proxmox guest set`
+
+Change cores, memory, name, description or automatic start of a machine.
+
+```bash
+setupvibe server proxmox guest set <vmid> [--connection <name>] [--cores <n>] [--memory <MiB>] [--swap <MiB>] [--name <name>] [--description <text>] [--onboot <true|false>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--cores` `<n>` | – | integer from 1 up | – | no | R, O, L, S | New cores. On a VM with more than one socket, the value is per socket. |
+| `--memory` `<MiB>` | – | integer from 16 up | – | no | R, O, L, S | New memory, in MiB. 1024 MiB is 1 GiB. |
+| `--swap` `<MiB>` | – | integer from 0 up | – | no | R, O, L, S | New swap, in MiB. `0` takes the swap out. Containers only. |
+| `--name` `<name>` | – | text | – | no | R, O, L, S | New name, with up to 63 letters, digits, hyphens and dots. In a container it is also the hostname. |
+| `--description` `<text>` | – | text | – | no | R, O, L, S | New description. An empty text deletes the present one. |
+| `--onboot` `<true\|false>` | – | `true`, `false` | – | no | R, O, L, S | Says whether the machine starts together with the node. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest set 100 --memory 4096 --dry-run
+```
+
+### `proxmox guest resize`
+
+Grow a disk of a VM or container.
+
+```bash
+setupvibe server proxmox guest resize <vmid> --disk <disk> --size <size> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--disk` `<disk>` | – | text | – | yes | R, O, L, S | Disk to grow, such as `scsi0`, `rootfs` or `mp0`. See the names with `proxmox guest show`. |
+| `--size` `<size>` | – | `50G` or `+10G` | – | yes | R, O, L, S | Size in whole GiB. `50G` is the final size and `+10G` adds to the present one. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest resize 100 --disk scsi0 --size +10G --dry-run
+```
+
 ### `proxmox guest clone`
 
 Copy a VM, container or template to a new machine.
@@ -4234,6 +4300,124 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server proxmox guest remove 100 --dry-run
+```
+
+### `proxmox vm`
+
+Create VMs.
+
+```bash
+setupvibe server proxmox vm <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --dry-run
+```
+
+### `proxmox vm create`
+
+Create a VM with a new, empty disk.
+
+```bash
+setupvibe server proxmox vm create --node <node> --name <name> --storage <storage> --disk <GiB> [--connection <name>] [--vmid <vmid>] [--cores <n>] [--memory <MiB>] [--bridge <bridge>] [--iso <volume>] [--ostype <type>] [--bios <type>] [--agent] [--description <text>] [--onboot] [--start] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | yes | R, O, L, S | Node that gets the machine. It must exist and be online. |
+| `--name` `<name>` | – | text | – | yes | R, O, L, S | Name of the VM, with up to 63 letters, digits, hyphens and dots, starting and ending with a letter or digit. |
+| `--storage` `<storage>` | – | text | – | yes | R, O, L, S | Storage of the disk. It must take VM disks (`images`). |
+| `--disk` `<GiB>` | – | integer from 1 up | – | yes | R, O, L, S | Disk size, in GiB. It can grow later, but not shrink. |
+| `--vmid` `<vmid>` | – | integer from 100 to 999999999 | next free ID | no | R, O, L, S | Number of the new machine. An ID in use is refused. |
+| `--cores` `<n>` | – | integer from 1 up | `2` | no | R, O, L, S | Cores of the VM. |
+| `--memory` `<MiB>` | – | integer from 16 up | `2048` | no | R, O, L, S | Memory, in MiB. 1024 MiB is 1 GiB. |
+| `--bridge` `<bridge>` | – | text | `vmbr0` | no | R, O, L, S | Bridge of the node the machine joins. See the existing ones with `proxmox bridges`. |
+| `--iso` `<volume>` | – | text | – | no | R, O, L, S | Installation ISO, such as `local:iso/debian-13.iso`. See the existing ones with `proxmox image list --kind iso`. |
+| `--ostype` `<type>` | – | `other`, `l24`, `l26`, `win7`, `win8`, `win10`, `win11`, `solaris` | `l26` | no | R, O, L, S | System the VM will run. `l26` is current Linux. |
+| `--bios` `<type>` | – | `seabios`, `ovmf` | `seabios` | no | R, O, L, S | Firmware. `ovmf` is UEFI, asked by systems such as Windows 11. |
+| `--agent` | – | boolean | off | no | R, O, L, S | Turns on the QEMU agent in the configuration. The program is installed apart, inside the VM. |
+| `--description` `<text>` | – | text | – | no | R, O, L, S | Description kept with the VM. |
+| `--onboot` | – | boolean | off | no | R, O, L, S | Starts the machine together with the node. |
+| `--start` | – | boolean | off | no | R, O, L, S | Starts the machine as soon as the creation ends. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `600` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, values and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --iso local:iso/debian-13.iso --dry-run
+```
+
+### `proxmox ct`
+
+Create LXC containers.
+
+```bash
+setupvibe server proxmox ct <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox ct create --node pve1 --hostname db --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 8 --dry-run
+```
+
+### `proxmox ct create`
+
+Create an LXC container from a template.
+
+```bash
+setupvibe server proxmox ct create --node <node> --hostname <name> --template <volume> --storage <storage> --disk <GiB> [--connection <name>] [--vmid <vmid>] [--cores <n>] [--memory <MiB>] [--bridge <bridge>] [--ip <address>] [--gateway <address>] [--swap <MiB>] [--ssh-public-key <key>] [--privileged] [--nesting] [--onboot] [--start] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | yes | R, O, L, S | Node that gets the machine. It must exist and be online. |
+| `--hostname` `<name>` | – | text | – | yes | R, O, L, S | Name of the container, with up to 63 letters, digits, hyphens and dots, starting and ending with a letter or digit. |
+| `--template` `<volume>` | – | text | – | yes | R, O, L, S | Template of the system, such as `local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst`. See the existing ones with `proxmox image list --kind template`. |
+| `--storage` `<storage>` | – | text | – | yes | R, O, L, S | Storage of the disk. It must take container disks (`rootdir`). |
+| `--disk` `<GiB>` | – | integer from 1 up | – | yes | R, O, L, S | Disk size, in GiB. It can grow later, but not shrink. |
+| `--vmid` `<vmid>` | – | integer from 100 to 999999999 | next free ID | no | R, O, L, S | Number of the new machine. An ID in use is refused. |
+| `--cores` `<n>` | – | integer from 1 up | `1` | no | R, O, L, S | Cores of the container. |
+| `--memory` `<MiB>` | – | integer from 16 up | `512` | no | R, O, L, S | Memory, in MiB. 1024 MiB is 1 GiB. |
+| `--bridge` `<bridge>` | – | text | `vmbr0` | no | R, O, L, S | Bridge of the node the machine joins. See the existing ones with `proxmox bridges`. |
+| `--ip` `<address>` | – | `dhcp` or an IPv4 with its mask | `dhcp` | no | R, O, L, S | Address of the container, such as `192.168.1.50/24`. |
+| `--gateway` `<address>` | – | IPv4 | – | no | R, O, L, S | Router of the network, such as `192.168.1.1`. Only with a fixed address in `--ip`. |
+| `--swap` `<MiB>` | – | integer from 0 up | `512` | no | R, O, L, S | Swap, in MiB. `0` creates it without swap. |
+| `--ssh-public-key` `<key>` | – | OpenSSH public key | – | no | R, O, L, S | Public key that logs in as root over SSH, such as the content of `~/.ssh/id_ed25519.pub`. |
+| `--privileged` | – | boolean | off | no | R, O, L, S | Creates a privileged container: its root becomes the root of the node. |
+| `--nesting` | – | boolean | off | no | R, O, L, S | Lets it run containers inside, as Docker needs. |
+| `--onboot` | – | boolean | off | no | R, O, L, S | Starts the machine together with the node. |
+| `--start` | – | boolean | off | no | R, O, L, S | Starts the machine as soon as the creation ends. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `600` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, values and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox ct create --node pve1 --hostname db --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 8 --dry-run
 ```
 
 ### `proxmox snapshot`
@@ -4700,6 +4884,72 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
 ```bash
 setupvibe server proxmox backup uncovered
+```
+
+### `proxmox image`
+
+See the ISOs and container templates.
+
+```bash
+setupvibe server proxmox image <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox image list
+```
+
+### `proxmox image list`
+
+List the ISOs and container templates of the storage.
+
+```bash
+setupvibe server proxmox image list [--connection <name>] [--kind <kind>] [--storage <storage>] [--node <node>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--kind` `<kind>` | – | `iso`, `template` | both | no | R, O, L, S | Shows only the ISOs or only the templates. |
+| `--storage` `<storage>` | – | text | – | no | R, O, L, S | Only the images of this storage. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Only the images this node reaches. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox image list --kind iso
+```
+
+### `proxmox bridges`
+
+List the network bridges of the nodes.
+
+```bash
+setupvibe server proxmox bridges [--connection <name>] [--node <node>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Only the bridges of this node. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox bridges --node pve1
 ```
 
 ### `proxmox storage`

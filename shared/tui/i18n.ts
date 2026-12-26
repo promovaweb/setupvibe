@@ -1636,7 +1636,7 @@ const pt = {
   "px.err.no-disk": "Esta máquina não tem disco que possa aumentar.",
   "px.err.no-disk.fix": "CD, pasta e dispositivo do nó ficam de fora.",
   "px.err.forbidden-create": "O token não tem permissão para isto.",
-  "px.err.forbidden-create.fix": "No Proxmox, dê ao token os papéis PVEAuditor, PVEVMAdmin e PVEDatastoreUser e, no Proxmox VE 8 ou mais novo, o PVESDNUser.",
+  "px.err.forbidden-create.fix": "No Proxmox, dê ao token os papéis PVEAuditor, PVEVMAdmin e PVEDatastoreUser e, no Proxmox VE 8 ou mais novo, o PVESDNUser. Contêiner privilegiado pede também Sys.Modify em /.",
   "px.err.forbidden-config": "O token não tem permissão para isto.",
   "px.err.forbidden-config.fix": "No Proxmox, dê ao token o papel PVEVMAdmin e, para aumentar discos, também o PVEDatastoreUser.",
 } as const;
@@ -3267,7 +3267,7 @@ const en: Record<TextKey, string> = {
   "px.err.no-disk": "This machine has no disk that can grow.",
   "px.err.no-disk.fix": "CD drives, folders and devices of the node are left out.",
   "px.err.forbidden-create": "The token has no permission for this.",
-  "px.err.forbidden-create.fix": "In Proxmox, give the token the roles PVEAuditor, PVEVMAdmin and PVEDatastoreUser, plus PVESDNUser on Proxmox VE 8 or later.",
+  "px.err.forbidden-create.fix": "In Proxmox, give the token the roles PVEAuditor, PVEVMAdmin and PVEDatastoreUser, plus PVESDNUser on Proxmox VE 8 or later. A privileged container also asks for Sys.Modify on /.",
   "px.err.forbidden-config": "The token has no permission for this.",
   "px.err.forbidden-config.fix": "In Proxmox, give the token the role PVEVMAdmin and, to grow disks, also PVEDatastoreUser.",
 };

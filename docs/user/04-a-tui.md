@@ -292,8 +292,9 @@ dados dela, e a tela avisa para exportar antes.
 ## Proxmox
 
 Nas edições Remote, Omarchy, Linux e Server, o módulo **Proxmox** mostra os seus
-servidores Proxmox VE, controla a energia das VMs e dos contêineres LXC, cria
-snapshots, faz, agenda e restaura backups, clona, migra e remove máquinas. A
+servidores Proxmox VE, cria VMs e contêineres LXC, muda os recursos e controla a
+energia deles, cria snapshots, faz, agenda e restaura backups, clona, migra e
+remove máquinas. A
 página de conceito [Proxmox](../conceitos/proxmox.md) explica como criar o token com a permissão
 mínima e a diferença entre conectar pela rede e usar o próprio nó.
 
@@ -323,10 +324,11 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `R` | reinicia |
 | `z` e `v` | suspendem e retomam uma VM |
 | `x` | nas máquinas, para à força; nos servidores, remove a conexão |
+| `M` | nos servidores e nas máquinas, cria uma VM ou um contêiner |
 | `n` | cria um snapshot da máquina; nos backups, faz um backup; nos agendamentos, cria um agendamento |
-| `i` | nos backups, muda as anotações e a proteção; nos agendamentos, altera o agendamento |
+| `i` | nas máquinas, altera núcleos, memória, swap, nome, descrição e início automático; nos backups, muda as anotações e a proteção; nos agendamentos, altera o agendamento |
 | `w` | nos agendamentos, liga ou desliga o agendamento |
-| `r` | nos backups, restaura o backup |
+| `r` | nas máquinas, aumenta um disco; nos backups, restaura o backup |
 | `b` | nos snapshots, volta a máquina ao snapshot |
 | `d` | nos snapshots, apaga o snapshot; nos backups, apaga o backup; nos agendamentos, apaga o agendamento; nas máquinas, remove a máquina desligada |
 | `l` | clona a máquina ou o modelo |
@@ -339,6 +341,21 @@ As ações mostram o plano primeiro. A mesma tecla confirma e qualquer
 outra cancela. Parar à força corta a energia na hora, então a tela pede o número
 da máquina. Remover um servidor pede o nome dele. Você pode sair da tela durante
 uma ação: ela continua, e o resultado traz o identificador da tarefa no Proxmox.
+
+Para criar uma máquina, aperte `M` e escolha VM ou contêiner. O formulário começa
+pelo nó, porque ele define os armazenamentos, as imagens e as bridges que você
+pode usar. Uma VM pede uma ISO para instalar o sistema. Um contêiner pede um
+template e já vem com o sistema pronto. ISOs e templates são enviados ou baixados
+no Proxmox.
+
+O SetupVibe não define senha para o contêiner. Cole em **Chave pública** a linha
+do seu arquivo `.pub` para entrar por SSH. Sem ela, a entrada é pelo console do
+nó, e o plano avisa. `Esc` no plano volta ao formulário com o que você digitou.
+
+Para mudar núcleos ou memória, escolha a máquina e aperte `i`. Se ela estiver
+ligada, os valores novos podem valer só depois de reiniciar. Para aumentar um
+disco, aperte `r` e digite `+10` para somar 10 GiB ou `50` para o tamanho final.
+O disco não diminui depois. Numa VM, aumente também a partição, dentro dela.
 
 Antes de atualizar uma máquina, aperte `n` e crie um snapshot. Numa VM ligada,
 você pode guardar também a memória. Se algo der errado, abra os snapshots com

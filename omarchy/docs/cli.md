@@ -8914,7 +8914,7 @@ Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reini
 
 ### `{{bin}} proxmox`
 
-Reúne a leitura e as ações em servidores Proxmox VE: conexões, nós, VMs, contêineres LXC, armazenamento, energia, snapshots, backups, clone, migração e remoção. Cada servidor é uma conexão, pela API com um token ou pelo `pvesh` quando o SetupVibe roda no próprio nó.
+Reúne a leitura e as ações em servidores Proxmox VE: conexões, nós, VMs, contêineres LXC, armazenamento, imagens, bridges, energia, criação, recursos, snapshots, backups, clone, migração e remoção. Cada servidor é uma conexão, pela API com um token ou pelo `pvesh` quando o SetupVibe roda no próprio nó.
 
 #### Sintaxe
 
@@ -8952,7 +8952,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Não cria máquinas do zero, só por clone ou de um backup. Também não edita configuração, não abre console e não trata redes.
+Na configuração de uma máquina, muda núcleos, memória, swap, nome, descrição, início automático e o tamanho dos discos. Não envia ISOs nem templates, não abre console e não altera redes.
 
 #### Exemplos
 
@@ -9459,7 +9459,7 @@ O Proxmox não mede o uso interno do disco de uma VM, então a tabela mostra só
 
 ### `{{bin}} proxmox guest`
 
-Reúne a consulta de uma VM ou de um contêiner, as ações de energia, o clone, a migração e a remoção: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `clone`, `migrate` e `remove`.
+Reúne a consulta de uma VM ou de um contêiner, as ações de energia, os recursos, o clone, a migração e a remoção: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `set`, `resize`, `clone`, `migrate` e `remove`.
 
 #### Sintaxe
 
@@ -9497,7 +9497,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-`suspend` e `resume` valem só para VMs. Cada chamada age sobre uma máquina.
+`suspend` e `resume` valem só para VMs. Cada chamada age sobre uma máquina. Para criar, use `proxmox vm create` ou `proxmox ct create`.
 
 #### Exemplos
 
@@ -10055,6 +10055,165 @@ Uma VM que já está ligada não recebe pedido: o comando sai com 0 e `changed: 
 {{bin}} proxmox guest resume 100 --yes --json   # resultado em JSON, com o UPID
 ```
 
+### `{{bin}} proxmox guest set`
+
+Muda núcleos, memória, swap, nome, descrição e início automático de uma VM ou de um contêiner. Envia só o que ficou diferente do valor atual.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest set <vmid> [--connection <name>] [--cores <n>] [--memory <MiB>] [--swap <MiB>] [--name <name>] [--description <text>] [--onboot <true|false>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da máquina, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--cores` `<n>` | – | inteiro de 1 para cima | – | não | R, O, L, S | Núcleos novos. Numa VM com mais de um soquete, o valor é por soquete. |
+| `--memory` `<MiB>` | – | inteiro de 16 para cima | – | não | R, O, L, S | Memória nova, em MiB. 1024 MiB são 1 GiB. |
+| `--swap` `<MiB>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Swap novo, em MiB. `0` tira o swap. Só para contêineres. |
+| `--name` `<name>` | – | texto | – | não | R, O, L, S | Nome novo, com até 63 letras, números, hífens e pontos. Num contêiner, é também o hostname. |
+| `--description` `<text>` | – | texto | – | não | R, O, L, S | Descrição nova. Um texto vazio apaga a atual. |
+| `--onboot` `<true\|false>` | – | `true`, `false` | – | não | R, O, L, S | Diz se a máquina liga junto com o nó. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, a máquina e cada campo com o valor atual e o novo. `data` traz `plan`, `changed`, `config` (`cores`, `memoryMiB`, `swapMiB`, `name`, `description` e `onBoot` relidos depois da mudança, ou `null` se a releitura falhar) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `config`, `changes`, `warning`, `method`, `path` e `params`) e `steps`. Cada item de `changes` tem `field`, `current` e `next`. Quando nada muda, `changed` é `false` e nenhum pedido sai.
+
+#### Efeitos persistentes
+
+Muda a configuração da máquina no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. O Proxmox grava na hora, sem criar tarefa. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa do privilégio de cada campo: `VM.Config.CPU` para núcleos, `VM.Config.Memory` para memória e swap, `VM.Config.Options` para descrição, início automático e nome de VM e `VM.Config.Network` para o nome de um contêiner. Para ler o estado, precisa de `VM.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhum campo informado, valor fora da faixa, nome inválido ou `--swap` numa VM: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina inexistente: `NOT_FOUND` (6). Nó offline: `NETWORK_OR_API` (5).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Numa máquina que não está desligada, núcleos e memória novos podem valer só depois de reiniciar, e o plano avisa. `guests` e `guest show` mostram o total de núcleos: numa VM com 2 soquetes, `--cores 2` resulta em 4. O comando não muda rede, discos nem o número de soquetes. Para aumentar um disco, use `proxmox guest resize`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest set 100 --cores 4 --memory 4096 --dry-run   # plano com os valores atuais e os novos
+```
+
+```bash
+{{bin}} proxmox guest set 100 --cores 4 --memory 4096 --yes   # muda núcleos e memória
+```
+
+```bash
+{{bin}} proxmox guest set 200 --swap 0 --yes   # tira o swap de um contêiner
+```
+
+```bash
+{{bin}} proxmox guest set 100 --name web-01 --description 'site da loja' --onboot true --yes   # nome, descrição e início automático
+```
+
+```bash
+{{bin}} proxmox guest set 100 --description= --yes --json   # apaga a descrição e devolve JSON
+```
+
+### `{{bin}} proxmox guest resize`
+
+Aumenta um disco de uma VM ou de um contêiner. O tamanho só cresce, e a mudança não pode ser desfeita.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest resize <vmid> --disk <disk> --size <size> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da máquina, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--disk` `<disk>` | – | texto | – | sim | R, O, L, S | Disco a aumentar, como `scsi0`, `rootfs` ou `mp0`. Veja os nomes com `proxmox guest show`. |
+| `--size` `<size>` | – | `50G` ou `+10G` | – | sim | R, O, L, S | Tamanho em GiB inteiros. `50G` é o tamanho final e `+10G` soma ao atual. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, o disco, a máquina e o tamanho novo, com o UPID quando o Proxmox cria uma tarefa. `data` traz `plan`, `changed`, `disk` (o disco relido) e `log`, além de `upid` e `exitStatus` quando houve tarefa. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `disk`, `size`, `currentGiB`, `nextGiB`, `warning`, `method`, `path` e `params`) e `steps`.
+
+#### Efeitos persistentes
+
+Aumenta o disco no armazenamento e grava o registro da execução em `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `VM.Config.Disk` na máquina e `Datastore.AllocateSpace` no armazenamento do disco, além de `VM.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--disk` ou `--size`, tamanho inválido, igual ou menor que o atual, modelo, CD, pasta ou dispositivo do nó: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina ou disco inexistente: `NOT_FOUND` (6), com os discos que existem. Nó offline ou disco sem tamanho conhecido: `NETWORK_OR_API` (5).
+
+Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), com o UPID, e a tarefa continua no Proxmox. Confira o tamanho com `proxmox guest show` antes de repetir um `+10G`, para não somar duas vezes.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não diminui disco. Num contêiner, o Proxmox aumenta também o sistema de arquivos. Numa VM, a partição e o sistema de arquivos são aumentados à parte, dentro do sistema dela.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest resize 100 --disk scsi0 --size +10G --dry-run   # plano com o tamanho atual e o novo
+```
+
+```bash
+{{bin}} proxmox guest resize 100 --disk scsi0 --size +10G --yes   # soma 10 GiB
+```
+
+```bash
+{{bin}} proxmox guest resize 100 --disk scsi0 --size 50G --yes   # deixa o disco com 50 GiB
+```
+
+```bash
+{{bin}} proxmox guest resize 200 --disk rootfs --size +4G --yes   # disco principal de um contêiner
+```
+
+```bash
+{{bin}} proxmox guest resize 200 --disk rootfs --size 20G --timeout 600 --yes --json   # espera até dez minutos e devolve JSON
+```
+
 ### `{{bin}} proxmox guest clone`
 
 Copia uma VM, um contêiner ou um modelo para uma máquina nova. O clone completo copia os discos inteiros e não depende do original. O clone ligado usa os discos do modelo, fica pronto logo e depende dele.
@@ -10114,7 +10273,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-O comando não muda CPU, memória, rede nem endereço IP: ajuste a cópia no Proxmox antes de ligar as duas máquinas. Quem confirma no terminal recebe o ID mostrado no plano. Com `--yes`, o próximo ID livre é lido de novo na hora do pedido.
+O comando não muda CPU, memória, rede nem endereço IP. Mude núcleos e memória da cópia com `proxmox guest set`, e a rede no Proxmox, antes de ligar as duas máquinas. Quem confirma no terminal recebe o ID mostrado no plano. Com `--yes`, o próximo ID livre é lido de novo na hora do pedido.
 
 #### Exemplos
 
@@ -10294,6 +10453,316 @@ O comando não desliga a máquina: use `guest shutdown` antes. O Proxmox recusa 
 
 ```bash
 {{bin}} proxmox guest remove 200 --confirm 200 --json   # resultado em JSON, com o UPID
+```
+
+### `{{bin}} proxmox vm`
+
+Reúne a criação de VMs. Tem um subcommand: `create`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox vm <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token e do `pvesh` estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só cria. Consultar, ligar, mudar e remover ficam em `proxmox guest`, e a lista em `proxmox guests`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox vm --help   # ajuda do grupo
+```
+
+```bash
+{{bin}} proxmox vm create --help   # opções da criação
+```
+
+```bash
+{{bin}} proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --dry-run   # plano de uma VM nova
+```
+
+```bash
+{{bin}} proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --yes   # cria a VM
+```
+
+```bash
+{{bin}} proxmox guests --type vm   # VMs que já existem
+```
+
+### `{{bin}} proxmox vm create`
+
+Cria uma VM com um disco novo e vazio. O sistema vem de uma ISO que já está no Proxmox, escolhida com `--iso`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox vm create --node <node> --name <name> --storage <storage> --disk <GiB> [--connection <name>] [--vmid <vmid>] [--cores <n>] [--memory <MiB>] [--bridge <bridge>] [--iso <volume>] [--ostype <type>] [--bios <type>] [--agent] [--description <text>] [--onboot] [--start] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | sim | R, O, L, S | Nó que recebe a máquina. Precisa existir e estar online. |
+| `--name` `<name>` | – | texto | – | sim | R, O, L, S | Nome da VM, com até 63 letras, números, hífens e pontos, começando e terminando por letra ou número. |
+| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento do disco. Precisa aceitar discos de VM (`images`). |
+| `--disk` `<GiB>` | – | inteiro de 1 para cima | – | sim | R, O, L, S | Tamanho do disco, em GiB. Dá para aumentar depois, mas não diminuir. |
+| `--vmid` `<vmid>` | – | inteiro de 100 a 999999999 | próximo ID livre | não | R, O, L, S | Número da máquina nova. Um ID em uso é recusado. |
+| `--cores` `<n>` | – | inteiro de 1 para cima | `2` | não | R, O, L, S | Núcleos da VM. |
+| `--memory` `<MiB>` | – | inteiro de 16 para cima | `2048` | não | R, O, L, S | Memória, em MiB. 1024 MiB são 1 GiB. |
+| `--bridge` `<bridge>` | – | texto | `vmbr0` | não | R, O, L, S | Bridge do nó em que a máquina entra. Veja as que existem com `proxmox bridges`. |
+| `--iso` `<volume>` | – | texto | – | não | R, O, L, S | ISO de instalação, como `local:iso/debian-13.iso`. Veja as que existem com `proxmox image list --kind iso`. |
+| `--ostype` `<type>` | – | `other`, `l24`, `l26`, `win7`, `win8`, `win10`, `win11`, `solaris` | `l26` | não | R, O, L, S | Sistema que a VM vai rodar. `l26` é o Linux atual. |
+| `--bios` `<type>` | – | `seabios`, `ovmf` | `seabios` | não | R, O, L, S | Firmware. `ovmf` é UEFI, pedido por sistemas como o Windows 11. |
+| `--agent` | – | flag | `false` | não | R, O, L, S | Liga o agente do QEMU na configuração. O programa é instalado à parte, dentro da VM. |
+| `--description` `<text>` | – | texto | – | não | R, O, L, S | Descrição guardada com a VM. |
+| `--onboot` | – | flag | `false` | não | R, O, L, S | Liga a máquina junto com o nó. |
+| `--start` | – | flag | `false` | não | R, O, L, S | Liga a máquina assim que a criação terminar. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, valores e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, a VM, o nó e o estado, o UPID e o fim da tarefa. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `guest` (`vmid`, `name`, `type`, `node` e `status`) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `type`, `vmid`, `name`, `node`, `cores`, `memoryMiB`, `storage`, `diskGiB`, `bridge`, `onBoot`, `start`, `iso`, `ostype`, `bios`, `agent`, `description`, `warning`, `method`, `path` e `params`) e `steps`.
+
+#### Efeitos persistentes
+
+Cria a VM e o disco no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Com `--start`, a VM termina ligada. Com `--dry-run`, nada é enviado nem gravado, e o ID do plano não fica reservado.
+
+#### Permissões
+
+O token precisa de `VM.Allocate`, `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType`, `VM.Config.Options` e `Datastore.AllocateSpace` no armazenamento. Para ler o servidor e acompanhar a tarefa, precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. A partir do Proxmox VE 8, precisa de `SDN.Use` na bridge. Com `--start`, precisa também de `VM.PowerMgmt`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--node`, `--name`, `--storage` ou `--disk`, valor fora da faixa, nome ou volume inválido, ID em uso ou armazenamento que não aceita discos de VM: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Nó, armazenamento, ISO ou bridge inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
+
+Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), com o UPID, e a criação continua no Proxmox. Acompanhe a tarefa lá antes de repetir, para não criar duas máquinas.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Cria um disco e uma placa de rede. Não envia ISO ao Proxmox nem instala o sistema: ligue a VM e use o console do Proxmox. Sem `--iso`, a VM nasce sem mídia de instalação, e o plano avisa. Com `--bios ovmf`, a VM usa a máquina `q35` e ganha um disco EFI pequeno no mesmo armazenamento. Quem confirma no terminal recebe o ID mostrado no plano. Com `--yes` e sem `--vmid`, o próximo ID livre é lido de novo na hora do pedido.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --dry-run   # plano com os valores padrão
+```
+
+```bash
+{{bin}} proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --iso local:iso/debian-13.iso --yes   # VM com a ISO de instalação
+```
+
+```bash
+{{bin}} proxmox vm create --node pve1 --name web --storage local-lvm --disk 64 --cores 4 --memory 8192 --iso local:iso/debian-13.iso --agent --onboot --start --yes   # mais recursos, e liga ao criar
+```
+
+```bash
+{{bin}} proxmox vm create --node pve2 --name win --vmid 120 --storage local-lvm --disk 80 --ostype win11 --bios ovmf --yes   # Windows 11 com UEFI e ID escolhido
+```
+
+```bash
+{{bin}} proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --bridge vmbr1 --description 'site da loja' --yes --json   # outra bridge e resposta em JSON
+```
+
+### `{{bin}} proxmox ct`
+
+Reúne a criação de contêineres LXC. Tem um subcommand: `create`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ct <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token e do `pvesh` estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só cria. Consultar, ligar, mudar e remover ficam em `proxmox guest`, e a lista em `proxmox guests`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ct --help   # ajuda do grupo
+```
+
+```bash
+{{bin}} proxmox ct create --help   # opções da criação
+```
+
+```bash
+{{bin}} proxmox image list --kind template   # templates que o contêiner pode usar
+```
+
+```bash
+{{bin}} proxmox ct create --node pve1 --hostname db --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 8 --dry-run   # plano de um contêiner novo
+```
+
+```bash
+{{bin}} proxmox guests --type lxc   # contêineres que já existem
+```
+
+### `{{bin}} proxmox ct create`
+
+Cria um contêiner LXC a partir de um template que já está no Proxmox. O contêiner nasce não privilegiado, com o sistema pronto.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ct create --node <node> --hostname <name> --template <volume> --storage <storage> --disk <GiB> [--connection <name>] [--vmid <vmid>] [--cores <n>] [--memory <MiB>] [--bridge <bridge>] [--ip <address>] [--gateway <address>] [--swap <MiB>] [--ssh-public-key <key>] [--privileged] [--nesting] [--onboot] [--start] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | sim | R, O, L, S | Nó que recebe a máquina. Precisa existir e estar online. |
+| `--hostname` `<name>` | – | texto | – | sim | R, O, L, S | Nome do contêiner, com até 63 letras, números, hífens e pontos, começando e terminando por letra ou número. |
+| `--template` `<volume>` | – | texto | – | sim | R, O, L, S | Template do sistema, como `local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst`. Veja os que existem com `proxmox image list --kind template`. |
+| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento do disco. Precisa aceitar discos de contêiner (`rootdir`). |
+| `--disk` `<GiB>` | – | inteiro de 1 para cima | – | sim | R, O, L, S | Tamanho do disco, em GiB. Dá para aumentar depois, mas não diminuir. |
+| `--vmid` `<vmid>` | – | inteiro de 100 a 999999999 | próximo ID livre | não | R, O, L, S | Número da máquina nova. Um ID em uso é recusado. |
+| `--cores` `<n>` | – | inteiro de 1 para cima | `1` | não | R, O, L, S | Núcleos do contêiner. |
+| `--memory` `<MiB>` | – | inteiro de 16 para cima | `512` | não | R, O, L, S | Memória, em MiB. 1024 MiB são 1 GiB. |
+| `--bridge` `<bridge>` | – | texto | `vmbr0` | não | R, O, L, S | Bridge do nó em que a máquina entra. Veja as que existem com `proxmox bridges`. |
+| `--ip` `<address>` | – | `dhcp` ou IPv4 com máscara | `dhcp` | não | R, O, L, S | Endereço do contêiner, como `192.168.1.50/24`. |
+| `--gateway` `<address>` | – | IPv4 | – | não | R, O, L, S | Roteador da rede, como `192.168.1.1`. Só vale com um endereço fixo em `--ip`. |
+| `--swap` `<MiB>` | – | inteiro a partir de 0 | `512` | não | R, O, L, S | Swap, em MiB. `0` cria sem swap. |
+| `--ssh-public-key` `<key>` | – | chave pública OpenSSH | – | não | R, O, L, S | Chave pública que entra como root por SSH, como o conteúdo de `~/.ssh/id_ed25519.pub`. |
+| `--privileged` | – | flag | `false` | não | R, O, L, S | Cria o contêiner privilegiado: o root dele passa a ser o root do nó. |
+| `--nesting` | – | flag | `false` | não | R, O, L, S | Permite rodar contêineres dentro dele, como o Docker pede. |
+| `--onboot` | – | flag | `false` | não | R, O, L, S | Liga a máquina junto com o nó. |
+| `--start` | – | flag | `false` | não | R, O, L, S | Liga a máquina assim que a criação terminar. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, valores e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, o contêiner, o nó e o estado, o UPID e o fim da tarefa. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `guest` (`vmid`, `name`, `type`, `node` e `status`) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `type`, `vmid`, `name`, `node`, `cores`, `memoryMiB`, `storage`, `diskGiB`, `bridge`, `onBoot`, `start`, `template`, `swapMiB`, `ip`, `gateway`, `sshPublicKey`, `unprivileged`, `nesting`, `warning`, `method`, `path` e `params`) e `steps`.
+
+#### Efeitos persistentes
+
+Cria o contêiner e o disco no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Com `--start`, o contêiner termina ligado. Com `--dry-run`, nada é enviado nem gravado, e o ID do plano não fica reservado.
+
+#### Permissões
+
+O token precisa de `VM.Allocate`, `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.Options` e `Datastore.AllocateSpace` no armazenamento. Para ler o servidor e acompanhar a tarefa, precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. A partir do Proxmox VE 8, precisa de `SDN.Use` na bridge. Com `--start`, precisa de `VM.PowerMgmt`, e com `--privileged`, de `Sys.Modify` em `/`. O Proxmox não aceita `--privileged` com `--nesting` por token: só o próprio `root@pam` pode, como na conexão local. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--node`, `--hostname`, `--template`, `--storage` ou `--disk`, valor fora da faixa, nome, volume, endereço ou chave pública inválida, `--gateway` sem endereço fixo, ID em uso ou armazenamento que não aceita discos de contêiner: `USAGE` (2). A mensagem de uma chave inválida não repete o valor. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Nó, armazenamento, template ou bridge inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
+
+Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), com o UPID, e a criação continua no Proxmox. Acompanhe a tarefa lá antes de repetir, para não criar duas máquinas.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não pede, não aceita e não gera senha. Sem `--ssh-public-key`, a entrada é pelo console do nó, com `pct enter <vmid>`, e o plano avisa. Nunca passe a chave privada. O comando não baixa templates: use o Proxmox, em **CT Templates**. Quem confirma no terminal recebe o ID mostrado no plano. Com `--yes` e sem `--vmid`, o próximo ID livre é lido de novo na hora do pedido.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ct create --node pve1 --hostname db --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 8 --dry-run   # plano com os valores padrão
+```
+
+```bash
+{{bin}} proxmox ct create --node pve1 --hostname db --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 8 --ssh-public-key "$(cat ~/.ssh/id_ed25519.pub)" --start --yes   # entra por SSH e liga ao criar
+```
+
+```bash
+{{bin}} proxmox ct create --node pve1 --hostname db --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 8 --ip 192.168.1.50/24 --gateway 192.168.1.1 --yes   # endereço fixo
+```
+
+```bash
+{{bin}} proxmox ct create --node pve2 --hostname apps --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 20 --cores 2 --memory 2048 --nesting --yes   # contêiner para rodar Docker
+```
+
+```bash
+{{bin}} proxmox ct create --node pve1 --hostname db --vmid 210 --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 8 --swap 0 --onboot --yes --json   # ID escolhido, sem swap e em JSON
 ```
 
 ### `{{bin}} proxmox snapshot`
@@ -11657,6 +12126,214 @@ O Proxmox conta também os agendamentos desligados: a máquina que só está num
 
 ```bash
 {{bin}} proxmox backup uncovered --json | jq -r '[.data.guests[].vmid] | join(",")'   # números no formato de --vmid
+```
+
+### `{{bin}} proxmox image`
+
+Reúne a consulta das ISOs e dos templates de contêiner guardados no Proxmox. Tem um subcommand: `list`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox image <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token e do `pvesh` estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só lê. Enviar uma ISO, baixar um template ou apagar uma imagem é feito no Proxmox.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox image --help   # ajuda do grupo
+```
+
+```bash
+{{bin}} proxmox image list   # ISOs e templates
+```
+
+```bash
+{{bin}} proxmox image list --kind iso   # só as ISOs
+```
+
+```bash
+{{bin}} proxmox image list --kind template   # só os templates
+```
+
+```bash
+{{bin}} proxmox image list --json   # lista em JSON
+```
+
+### `{{bin}} proxmox image list`
+
+Lista as ISOs e os templates de contêiner do armazenamento. O volume mostrado é o valor de `--iso` em `proxmox vm create` e de `--template` em `proxmox ct create`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox image list [--connection <name>] [--kind <kind>] [--storage <storage>] [--node <node>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--kind` `<kind>` | – | `iso`, `template` | os dois | não | R, O, L, S | Mostra só as ISOs ou só os templates. |
+| `--storage` `<storage>` | – | texto | – | não | R, O, L, S | Só as imagens deste armazenamento. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Só as imagens que este nó alcança. |
+
+#### Saída
+
+Tabela com `VOLUME`, `KIND`, `STORAGE`, `NODE` e `SIZE`. `data` traz `connection` e `images`, cada uma com `volume`, `name`, `kind`, `storage`, `node` e `sizeBytes`. Sem imagens, o texto diz como enviar uma ISO ou baixar um template no Proxmox.
+
+#### Efeitos persistentes
+
+Nenhum. O comando só lê o servidor.
+
+#### Permissões
+
+O token precisa de `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root: quem não é root precisa de uma regra de `sudo` sem senha para `/usr/bin/pvesh`.
+
+#### Recusas e exit codes
+
+`--kind` inválido ou armazenamento que não aceita esse tipo de imagem: `USAGE` (2). Nó ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um armazenamento compartilhado é lido de um nó só. Sem filtro, os nós offline e os armazenamentos inativos ficam de fora. Uma imagem só aparece quando o armazenamento aceita o conteúdo dela, `iso` ou `vztmpl`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox image list   # ISOs e templates de todos os nós
+```
+
+```bash
+{{bin}} proxmox image list --kind iso --node pve1   # ISOs que o nó alcança
+```
+
+```bash
+{{bin}} proxmox image list --kind template --storage local   # templates de um armazenamento
+```
+
+```bash
+{{bin}} proxmox image list -c casa --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox image list --kind iso --json | jq -r '.data.images[].volume'   # só os volumes, prontos para `--iso`
+```
+
+### `{{bin}} proxmox bridges`
+
+Lista as bridges de rede dos nós, com estado, endereço e comentário. O nome é o valor de `--bridge` ao criar uma máquina.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox bridges [--connection <name>] [--node <node>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Só as bridges deste nó. |
+
+#### Saída
+
+Tabela com `NAME`, `NODE`, `ACTIVE`, `ADDRESS` e `COMMENT`. `data` traz `connection`, `bridges` (`name`, `node`, `active`, `address` e `comment`) e `offlineNodes`. O texto avisa com `!` quais nós offline não foram lidos.
+
+#### Efeitos persistentes
+
+Nenhum. O comando só lê o servidor.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` para ler os nós. A partir do Proxmox VE 8, precisa de `SDN.Use` ou `SDN.Audit` para ver as bridges: sem eles, a lista vem vazia. Na conexão local, o `pvesh` roda como root: quem não é root precisa de uma regra de `sudo` sem senha para `/usr/bin/pvesh`.
+
+#### Recusas e exit codes
+
+Nó inexistente em `--node`: `NOT_FOUND` (6), com os nós que existem. Nó offline em `--node`: `NETWORK_OR_API` (5).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só lê. Criar ou mudar uma bridge é feito no Proxmox, no nó, em **System** e **Network**.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox bridges   # bridges de todos os nós online
+```
+
+```bash
+{{bin}} proxmox bridges --node pve1   # só um nó
+```
+
+```bash
+{{bin}} proxmox bridges --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox bridges -c casa --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox bridges --json | jq -r '.data.bridges[] | select(.active) | .name'   # bridges ativas
 ```
 
 ### `{{bin}} proxmox storage`

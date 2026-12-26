@@ -381,7 +381,12 @@ export async function planCtCreate(transport: ProxmoxTransport, request: CtCreat
   const vmid = await chooseId(transport, request.vmid);
   return {
     ...common, vmid, template, swapMiB, ip, gateway, sshPublicKey, unprivileged, nesting,
-    warning: sshPublicKey === null ? "SetupVibe sets no password and there is no public key: the way in is the console of the node." : null,
+    warning: [
+      sshPublicKey === null ? "SetupVibe sets no password and there is no public key: the way in is the console of the node." : null,
+      // Checked by Proxmox, not here: the local transport runs as root@pam and may do both.
+      !unprivileged && nesting ? "Proxmox only lets root@pam itself create a privileged container with nesting: an API token is refused." : null,
+      !unprivileged && !nesting ? "A privileged container asks for the privilege Sys.Modify on / in the API token." : null,
+    ].filter((w) => w !== null).join(" ") || null,
     method: "POST", path: `/nodes/${node}/lxc`,
     params: {
       vmid, hostname: name, ostemplate: template, cores, memory: memoryMiB, swap: swapMiB, rootfs: `${storage}:${diskGiB}`,
