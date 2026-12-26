@@ -331,7 +331,7 @@ async function runApiSession(connection: ProxmoxConnection, transport: ProxmoxTr
 }
 
 /** Programs of the node, with the keys that leave each one. */
-const LOCAL_CONSOLE = {
+export const LOCAL_CONSOLE = {
   vm: { argv: ["qm", "terminal"], leave: "Ctrl+O" },
   lxc: { argv: ["pct", "console"], leave: "Ctrl+A and then q" },
 } as const;

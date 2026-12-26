@@ -11,19 +11,19 @@
  ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
  ╭─   g · Máquinas · 5/5 ──────────────────────────────────╮ ╭─   Detalhes · web-01 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
  │ [M] Nova máquina                                         │ │ [s] Desligar  [R] Reiniciar  [z] Suspender  [x] Parar à força  [l] Clonar  [m] Migrar  [i] Alterar  [r] Aumentar disco  [b] Discos    │
- │ pve1 · 2/4                                               │ │ [w] Placas  [t] Mídia  [U] Boot  [,] Cloud-init  [d] Remover                                                                          │
+ │ pve1 · 2/4                                               │ │ [w] Placas  [t] Mídia  [U] Boot  [,] Cloud-init  [.] Console  [d] Remover                                                             │
  │ ▌ web-01                                       ● ligado  │ │ Estado         ● ligado                                                                                                               │
  │ ▌ VM 100 · CPU 5% · 2.0 GB                               │ │ CPU            ━━━━━━━━━━━━━━━━━━━━━━━━ 5% de 2 núcleo(s)                                                                             │
  │   banco                                     ○ desligado  │ │ Memória        ━━━━━━━━━━━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB                                                                              │
  │   VM 101 · 4.0 GB                                        │ │ Discos         scsi0  local-lvm:vm-100-disk-0  32 GB                                                                                  │
- │   proxy                                        ● ligado  │ │ Ordem de boot  padrão do Proxmox                                                                                                      │
- │   Contêiner 102 · CPU 5% · 2.0 GB                        │ │ Redes          net0  vmbr0  BC:24:11:00:00:01                                                                                         │
- │   modelo                                       ◇ modelo  │ │ Tipo           VM 100                                                                                                                 │
- │   VM 9000 · 4.0 GB                                       │ │ Nó             pve1                                                                                                                   │
- │ pve2 · 1/1                                               │ │ Sistema        Linux                                                                                                                  │
- │   cache                                        ● ligado  │ │ Ligado há      1 h 0 min                                                                                                              │
- │   Contêiner 200 · CPU 5% · 2.0 GB                        │ │ Liga com o nó  não                                                                                                                    │
- │                                                          │ │                                                                                                                                       │
+ │   proxy                                        ● ligado  │ │ Console        só gráfico · sem texto                                                                                                 │
+ │   Contêiner 102 · CPU 5% · 2.0 GB                        │ │ Ordem de boot  padrão do Proxmox                                                                                                      │
+ │   modelo                                       ◇ modelo  │ │ Redes          net0  vmbr0  BC:24:11:00:00:01                                                                                         │
+ │   VM 9000 · 4.0 GB                                       │ │ Tipo           VM 100                                                                                                                 │
+ │ pve2 · 1/1                                               │ │ Nó             pve1                                                                                                                   │
+ │   cache                                        ● ligado  │ │ Sistema        Linux                                                                                                                  │
+ │   Contêiner 200 · CPU 5% · 2.0 GB                        │ │ Ligado há      1 h 0 min                                                                                                              │
+ │                                                          │ │ Liga com o nó  não                                                                                                                    │
  │                                                          │ │                                                                                                                                       │
  │                                                          │ │                                                                                                                                       │
  │                                                          │ │                                                                                                                                       │

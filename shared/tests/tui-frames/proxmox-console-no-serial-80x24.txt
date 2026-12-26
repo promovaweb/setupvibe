@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 2/4  Contêineres ━━━━━━━━ 1/1  │ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │ ▌ pve.casa:8006            │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━  50%  │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   g · Máquinas · 5/5 ──╮ ╭─   Console · grafica (110) ──────────────────╮
+ │ [M] Nova máquina         │ │ ! Esta VM não tem porta serial, que o        █│
+ │ pve1 · 3/5               │ │   console de texto usa.                      █│
+ │   web-01       ● ligado  │ │ → Rode o comando abaixo no nó pve1, ponha    █│
+ │   VM 100 · CPU 5%        │ │   console=ttyS0 nos parâmetros do kernel da  █│
+ │ ▌ grafica      ● ligado  │ │   VM, desligue e ligue.                      █│
+ │ ▌ VM 110 · CPU 5%        │ │ [Esc] Voltar  [u] Ler de novo                █│
+ │   modelo       ◇ modelo  │ │ Comando        qm set 110 --serial0 socket   █│
+ │   VM 120 · 4.0 GB        │ │ Console gráfico no navegador, com o login    █│
+ │   parada    ○ desligado  │ │ do Proxmox:                                  █│
+ │   VM 130 · 4.0 GB        │ │ https://pve.casa:8006/?console=kvm&novnc=1&v ▀│
+ │   cache        ● ligado  │ │ mid=110&vmname=grafica&node=pve1&resize=off   │
+ │   Contêiner 200          │ │ Máquina        VM 110                         │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

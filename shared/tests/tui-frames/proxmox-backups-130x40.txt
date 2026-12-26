@@ -10,20 +10,20 @@
  │                                             │ │   320 GB de 400 GB · lvmthin · im…  │ │                                      │
  ╰─────────────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰──────────────────────────────────────╯
  ╭─   g · Máquinas · 4/4 ────────────────────╮ ╭─   Detalhes · web-01 ────────────────────────────────────────────────────────╮
- │ [M] Nova máquina                           │ │ [s] Desligar  [R] Reiniciar  [z] Suspender  [x] Parar à força                 │
- │ pve1 · 2/3                                 │ │ [p] Snapshots 0  [l] Clonar  [m] Migrar  [i] Alterar  [r] Aumentar disco      │
- │ ▌ web-01                         ● ligado  │ │ [b] Discos  [w] Placas  [t] Mídia  [U] Boot  [,] Cloud-init  [d] Remover      │
- │ ▌ VM 100 · CPU 5% · 2.0 GB                 │ │ Estado         ● ligado                                                       │
- │   banco                       ○ desligado  │ │ CPU            ━━━━━━━━━━━━━━━━━━━━━━━━ 5% de 2 núcleo(s)                     │
- │   VM 101 · 4.0 GB                          │ │ Memória        ━━━━━━━━━━━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB                      │
- │   proxy                          ● ligado  │ │ Discos         scsi0  local-lvm:vm-100-disk-0  32 GB                          │
- │   Contêiner 102 · CPU 5% · 2.0 GB          │ │ Ordem de boot  padrão do Proxmox                                              │
- │ pve2 · 1/1                                 │ │ Redes          net0  vmbr0  BC:24:11:00:00:01                                 │
- │   cache                          ● ligado  │ │ Tipo           VM 100                                                         │
- │   Contêiner 200 · CPU 5% · 2.0 GB          │ │ Nó             pve1                                                           │
+ │ [M] Nova máquina                           │ │ [s] Desligar  [R] Reiniciar  [z] Suspender  [x] Parar à força                █│
+ │ pve1 · 2/3                                 │ │ [p] Snapshots 0  [l] Clonar  [m] Migrar  [i] Alterar  [r] Aumentar disco     █│
+ │ ▌ web-01                         ● ligado  │ │ [b] Discos  [w] Placas  [t] Mídia  [U] Boot  [,] Cloud-init  [.] Console     █│
+ │ ▌ VM 100 · CPU 5% · 2.0 GB                 │ │ [d] Remover                                                                  █│
+ │   banco                       ○ desligado  │ │ Estado         ● ligado                                                      █│
+ │   VM 101 · 4.0 GB                          │ │ CPU            ━━━━━━━━━━━━━━━━━━━━━━━━ 5% de 2 núcleo(s)                    █│
+ │   proxy                          ● ligado  │ │ Memória        ━━━━━━━━━━━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB                     █│
+ │   Contêiner 102 · CPU 5% · 2.0 GB          │ │ Discos         scsi0  local-lvm:vm-100-disk-0  32 GB                         █│
+ │ pve2 · 1/1                                 │ │ Console        só gráfico · sem texto                                        █│
+ │   cache                          ● ligado  │ │ Ordem de boot  padrão do Proxmox                                             █│
+ │   Contêiner 200 · CPU 5% · 2.0 GB          │ │ Redes          net0  vmbr0  BC:24:11:00:00:01                                █│
+ │                                            │ │ Tipo           VM 100                                                        █│
+ │                                            │ │ Nó             pve1                                                           │
  │                                            │ │ Sistema        Linux                                                          │
- │                                            │ │ Ligado há      1 h 0 min                                                      │
- │                                            │ │ Liga com o nó  não                                                            │
  │                                            │ ╰───────────────────────────────────────────────────────────────────────────────╯
  │                                            │ ╭─   o · Backups · 2 · web-01 ─────────────────────────────────────────────────╮
  │                                            │ │ [n] Fazer backup  [i] Alterar  [r] Restaurar  [d] Apagar  [h] Agendamentos    │

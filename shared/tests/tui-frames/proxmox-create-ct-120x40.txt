@@ -21,7 +21,7 @@
  │   VM 110 · 4.0 │  Aninhamento            ◉ Não   ○ Sim                                            │               █│
  │ pve2 · 0/0     │  Início automático      ◉ Não   ○ Sim                                            │               █│
  │ pve3 · ✗ offlin│  Ligar depois de criar  ◉ Não   ○ Sim                                            │               █│
- │                │  Onde a máquina nova vai rodar.                                                  │               ▀│
+ │                │  Onde a máquina nova vai rodar.                                                  │                │
  │                │                                                                                  │                │
  │                │                                                                                  │                │
  │                │   Ver o plano    Cancelar                                                        │                │

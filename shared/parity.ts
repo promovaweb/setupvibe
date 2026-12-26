@@ -237,9 +237,9 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       // Spec 0097: the cloud-init is in the detail of the guest too. One key opens it in the TUI, and the actions are in a list there.
       read("proxmox guest cloudinit", ",", "GET /api/v1/proxmox/:connection/guests/:vmid"),
       read("proxmox guest cloudinit dump", ",", "GET /api/v1/proxmox/:connection/guests/:vmid/cloudinit-dump"),
-      // Spec 0098: a session belongs to a person in a terminal; the route only reads its address and its command.
-      { label: "proxmox guest console", command: ["proxmox", "guest", "console"], route: "GET /api/v1/proxmox/:connection/guests/:vmid", changes: false, terminalOnly: true },
-      { label: "proxmox node console", command: ["proxmox", "node", "console"], route: "GET /api/v1/proxmox", changes: false, terminalOnly: true },
+      // Spec 0098: a session belongs to a person in a terminal; the route only reads its address and its command. One key opens both in the TUI: the guest with the focus on the guests, the node with the focus on the servers.
+      { label: "proxmox guest console", key: ".", command: ["proxmox", "guest", "console"], route: "GET /api/v1/proxmox/:connection/guests/:vmid", changes: false, terminalOnly: true },
+      { label: "proxmox node console", key: ".", command: ["proxmox", "node", "console"], route: "GET /api/v1/proxmox", changes: false, terminalOnly: true },
       read("proxmox snapshot list", "p", "GET /api/v1/proxmox/:connection/guests/:vmid/snapshots"),
       // Spec 0092: the keys of the backups and of the migration come with the panel of the TUI.
       read("proxmox backup list", "o", "GET /api/v1/proxmox/:connection/backups"),

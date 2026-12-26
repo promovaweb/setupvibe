@@ -18,9 +18,9 @@
  │   mod│  Onde a máquina nova vai rodar.                                                  │     █│
  │   VM │                                                                                  │     █│
  │ pve2 │                                                                                  │     █│
- │ pve3 │   Ver o plano    Cancelar                                                        │     █│
+ │ pve3 │   Ver o plano    Cancelar                                                        │     ▀│
  │      │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │      │
  │      │                                                                                  │      │
  │      ╰──────────────────────────────────────────────────────────────────────────────────╯      │
- │                                 │ │ Tipo           VM 100                                      │
+ │                                 │ │ Redes          net0  vmbr0  BC:24:11:00:00:01              │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

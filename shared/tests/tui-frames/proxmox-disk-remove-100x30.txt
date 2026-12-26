@@ -18,9 +18,9 @@
  │   mod╰──────────────────────────────────────────────────────────────────────────────────╯     █│
  │   VM 110 · 4.0 GB               │ │ Memória        ━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB            █│
  │ pve2 · 0/0                      │ │ Discos         scsi0  local-lvm:vm-100-disk-0  32 GB      █│
- │                                 │ │                scsi1  local-lvm:vm-100-disk-1  100 GB     ▀│
+ │                                 │ │                scsi1  local-lvm:vm-100-disk-1  100 GB      │
  │                                 │ │                unused0  local-lvm:vm-100-disk-7  sem uso   │
+ │                                 │ │ Console        só gráfico · sem texto                      │
  │                                 │ │ Mídia          ide2  local:iso/debian-13.iso               │
  │                                 │ │ Ordem de boot  scsi0, ide2                                 │
- │                                 │ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01     │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

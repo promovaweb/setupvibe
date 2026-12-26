@@ -20,11 +20,11 @@
  │   Contêiner 101│   Ver o plano    Cancelar                                                        │)              █│
  │   proxy        │  Tab campo · ↑↓ opção · Enter mostra o plano · Esc cancela                       │               █│
  │   Contêiner 102│                                                                                  │               █│
- │   modelo       ╰──────────────────────────────────────────────────────────────────────────────────╯               █│
+ │   modelo       ╰──────────────────────────────────────────────────────────────────────────────────╯               ▀│
  │   VM 110 · 4.0 GB                      │ │                unused0  local-lvm:vm-100-disk-7  sem uso                │
- │ pve2 · 1/1                             │ │ Mídia          ide2  local:iso/debian-13.iso                            │
- │   fila                       ● ligado  │ │ Ordem de boot  scsi0, ide2                                              │
- │   Contêiner 200 · CPU 5% · 2.0 GB      │ │ Redes          net0  vmbr0  BC:24:11:00:00:01                           │
+ │ pve2 · 1/1                             │ │ Console        só gráfico · sem texto                                   │
+ │   fila                       ● ligado  │ │ Mídia          ide2  local:iso/debian-13.iso                            │
+ │   Contêiner 200 · CPU 5% · 2.0 GB      │ │ Ordem de boot  scsi0, ide2                                              │
  │                                        │ ╰─────────────────────────────────────────────────────────────────────────╯
  │                                        │ ╭─   p · Snapshots · 0 ──────────────────────────────────────────────────╮
  │                                        │ │ [n] Criar snapshot                                                      │

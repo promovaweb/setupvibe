@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 2/4  Contêineres ━━━━━━━━ 1/1  │ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │ ▌ pve.casa:8006            │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━  50%  │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   g · Máquinas · 5/5 ──╮ ╭─   Console · cache (200) ────────────────────╮
+ │ [M] Nova máquina         │ │ A sessão ocupa o terminal inteiro. No fim,   █│
+ │ pve1 · 3/5               │ │ esta tela volta como está.                   █│
+ │   web-01       ● ligado  │ │ [Enter] Entrar  [Esc] Cancelar               █│
+ │   VM 100 · CPU 5%        │ │ Para sair      Ctrl+]                        █│
+ │   grafica      ● ligado  │ │ Máquina        Contêiner 200                 █│
+ │   VM 110 · CPU 5%        │ │ Console        contêiner                     █│
+ │   modelo       ◇ modelo  │ │ Estado         ● ligado                      █│
+ │   VM 120 · 4.0 GB        │ │ Nó             pve1                          █│
+ │   parada    ○ desligado  │ │ Comando        setupvibe proxmox guest       █│
+ │   VM 130 · 4.0 GB        │ │                console 200                   █│
+ │ ▌ cache        ● ligado  │ │ Console no navegador, com o login do          │
+ │ ▌ Contêiner 200          │ │ Proxmox:                                      │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

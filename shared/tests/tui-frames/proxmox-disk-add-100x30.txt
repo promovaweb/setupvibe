@@ -18,9 +18,9 @@
  │   mod│   Ver o plano    Cancelar                                                        │     █│
  │   VM │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │     █│
  │ pve2 │                                                                                  │     █│
- │      ╰──────────────────────────────────────────────────────────────────────────────────╯     ▀│
+ │      ╰──────────────────────────────────────────────────────────────────────────────────╯      │
  │                                 │ │                unused0  local-lvm:vm-100-disk-7  sem uso   │
+ │                                 │ │ Console        só gráfico · sem texto                      │
  │                                 │ │ Mídia          ide2  local:iso/debian-13.iso               │
  │                                 │ │ Ordem de boot  scsi0, ide2                                 │
- │                                 │ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01     │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

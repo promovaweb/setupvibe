@@ -17,7 +17,7 @@
  ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
  ╭─   g · Máquinas · 5/5 ──────────────────────────────────╮ ╭─   Detalhes · web-01 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
  │ [M] Nova máquina                                         │ │ [s] Desligar  [R] Reiniciar  [z] Suspender  [x] Parar à força  [l] Clonar  [m] Migrar  [i] Alterar  [r] Aumentar disco  [b] Discos    │
- │ pve1 · 2/4                                               │ │ [w] Placas  [t] Mídia  [U] Boot  [,] Cloud-init  [d] Remover                                                                          │
+ │ pve1 · 2/4                                               │ │ [w] Placas  [t] Mídia  [U] Boot  [,] Cloud-init  [.] Console  [d] Remover                                                             │
  │ ▌ web-01                                       ● ligado  │ │ Estado         ● ligado                                                                                                               │
  │ ▌ VM 100 · CPU 5% · 2.0 GB                             ╭─ Ordem de boot de web-01 (100) ──────────────────────────────────────────────────╮                                                        │
  │   cache                                     ○ desligado│                                                                                  │                                                        │
@@ -32,7 +32,7 @@
  │                                                        │  Espaço põe ou tira · + sobe · - desce · Enter plano · Esc cancela               │                                                        │
  │                                                        │                                                                                  │                                                        │
  │                                                        ╰──────────────────────────────────────────────────────────────────────────────────╯                                                        │
- │                                                          │ │                                                                                                                                       │
+ │                                                          │ │ Liga com o nó  não                                                                                                                    │
  │                                                          │ │                                                                                                                                       │
  │                                                          │ │                                                                                                                                       │
  │                                                          │ │                                                                                                                                       │

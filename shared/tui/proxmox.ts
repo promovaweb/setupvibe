@@ -1,6 +1,6 @@
 /**
  * Proxmox screen (specs 0090, FR-015, 0091, FR-010, 0092, FR-009, 0093, FR-010, 0094,
- * FR-010, 0095, FR-010, 0096, FR-010, and 0097, FR-008), in the editions with the `proxmox` capability.
+ * FR-010, 0095, FR-010, 0096, FR-010, 0097, FR-008, and 0098, FR-007), in the editions with the `proxmox` capability.
  *
  *   notice, filter field or what asks for attention
  *   ┌ Summary ───────────────────┐ ┌ c · Servers · 1 ──┐
@@ -49,6 +49,11 @@
  * `JOBS_SPLIT` columns, under them. The configuration that Proxmox generates
  * takes the whole width, one part at a time.
  *
+ * The console of the selected guest is on `.`, and the shell of a node on the same
+ * key with the focus on the servers: the detail panel gives a notice with the key
+ * that leaves the session, Enter gives the terminal to it, and at the end the
+ * screen comes back with the same selection.
+ *
  * Every server is read on its own, on entry, on `u`, after an action and
  * every 15 s while the screen is open. An action goes on when the person
  * leaves the screen, and its progress or result is there on the way back.
@@ -80,7 +85,7 @@ import {
 } from "./proxmox-jobs.ts";
 import {
   commandText, connectionExists, connectionsOf, connectionState, emptyView, failureOf, failureText, guestActions, guestGroups, guestRequest, guestState, osLabel, percentOf, readBackups, readBridges, readCatalog, readGuest, readImages, readIsos, readJobGuests, readJobs, readPlaces, readSnapshots, readView, rowKey,
-  runProxmox, storageRows, totalsOf, type BridgesRead, type CatalogRead, type CommandRequest, type ConnectionView, type Failure, type GuestFilters, type GuestRow, type JobsRead, type NodePlaces,
+  runProxmox, storageRows, totalsOf, type BridgesRead, type CatalogRead, type CommandRequest, type ConnectionView, type ConsoleTarget, type Failure, type GuestFilters, type GuestRow, type JobsRead, type NodePlaces,
 } from "./proxmox-data.ts";
 import {
   checkCreate, checkResize, checkSettings, createDefaults, createFields, creationRefusal, isProvisionJob, kindFields, noTemplate, PROVISION_KEYS, provisionAbout, provisionFailure, provisionKeyOf, provisionLines, provisionRequest, provisionResult, provisionTitle,
@@ -90,6 +95,7 @@ import {
   checkCloud, cloudAbout, CLOUD_ACTIONS, CLOUD_KEY, cloudActions, cloudChange, cloudFailure, cloudFields, cloudLines, cloudNotices, cloudPlanLines, cloudRefusal, cloudRequest, cloudResult, cloudSummary, cloudTitle, cloudValues, driveFields, driveStorages, dumpRequest,
   isCloudJob, noDriveStorage, type CloudAction, type CloudJob,
 } from "./proxmox-cloudinit.ts";
+import { CONSOLE_KEY, consoleSummary, consoleTitle, endLine, readNotice, runSession, type ConsoleTalk } from "./proxmox-console.ts";
 import { proxmoxServerDialog, type NewServer, type ServerField } from "./proxmox-dialog.ts";
 import {
   checkChoice, checkDisk, checkDownload, checkNic, choiceFields, diskDefaults, diskFields, diskOptions, diskRemoval, diskRemoveFields, downloadFields, downloadName, downloadOptions, HARDWARE_KEYS, hardwareAbout, hardwareFailure, hardwareKeyOf, hardwareLines, hardwareRefusal,
@@ -173,7 +179,8 @@ type Plan = Pick<GuestActionPlan, "node" | "status" | "method" | "path" | "conne
 };
 /** Result of a change that has no task. */
 interface InstantResult { changed: boolean; id?: string; job?: ProxmoxJob | null; backup?: ProxmoxBackup; plan: Plan; log?: string }
-type Mode = "browse" | "filter" | "plan" | "type" | "running" | "result";
+/** `console` is the notice of a session and `session` the time it has the terminal. */
+type Mode = "browse" | "filter" | "plan" | "type" | "running" | "result" | "console" | "session";
 type Outcome = { ok: true; data: unknown } | { ok: false; failure: Failure };
 
 export function createProxmoxScreen(): Screen {
@@ -224,6 +231,10 @@ export function createProxmoxScreen(): Screen {
   /** Part of the generated configuration on the screen, over the cloud-init of the guest. */
   let dump: { type: CloudInitDumpType; text?: string; failure?: Failure } | undefined;
   let dumpVersion = 0;
+  /** What the panel of the console shows, in the modes `console` and `session`. */
+  let talk: ConsoleTalk | undefined;
+  let nodePick = "";
+  let talkVersion = 0;
   /** Guest to select as soon as it is on the list: the one a clone or a restore created. */
   let awaited = "";
   /** Forms that led to a plan and did not end well come back as they were left. */
@@ -276,6 +287,8 @@ export function createProxmoxScreen(): Screen {
   /** Cloud-init of the selected guest; undefined until it is read, and on a container. */
   const cloud = () => (infoKey === guestKey ? info?.cloudInit ?? undefined : undefined);
   const cloudChoices = () => { const found = cloud(); return found ? cloudActions(found) : []; };
+  /** What is running keeps the screen: an action of Proxmox, or a session with the terminal. */
+  const busy = () => mode === "running" || mode === "session";
   const viewOf = (row: GuestRow) => views?.find((v) => v.connection.name === row.connection);
   const many = () => (views?.length ?? 0) > 1;
   const color = (tone: Tone): Theme["text"] => {
@@ -440,7 +453,8 @@ export function createProxmoxScreen(): Screen {
       list.width = schedules.width = pictures.width = clouds.width = size.listWidth;
       right.width = detail.width = snaps.width = backs.width = detailWidth = size.detailWidth;
       const alone = !size.tall && browsing && (focus === "snapshots" || focus === "backups");
-      const under = size.tall && focus !== "servers" && !onServer && guest() !== undefined;
+      // The notice of a console has the whole height: its address goes last and has to be seen.
+      const under = size.tall && focus !== "servers" && !onServer && mode !== "console" && mode !== "session" && guest() !== undefined;
       snaps.visible = alone ? focus === "snapshots" : under && (size.both || lower === "snapshots");
       backs.visible = alone ? focus === "backups" : under && (size.both || lower === "backups");
       detail.visible = !alone;
@@ -920,6 +934,7 @@ export function createProxmoxScreen(): Screen {
     const { theme } = ctx;
     clear(detail);
     progressLine = mismatch = purgeBox = commandLine = undefined;
+    if (talk && (mode === "console" || mode === "session")) return paintConsole(talk);
     const working = job && mode !== "browse" && mode !== "filter" ? job : undefined;
     const now = working ? `${mode === "type" ? "plan" : mode}:${jobTitle(working)}:${jobTarget(working)}` : focus === "servers" ? `server:${serverName}` : focus === "jobs" ? `job:${jobPick}` : focus === "images" ? `image:${imagePick}` : `${focus === "cloud" ? "cloud" : "guest"}:${guestKey}`;
     if (now !== subject) detail.scrollTop = 0;
@@ -946,13 +961,69 @@ export function createProxmoxScreen(): Screen {
     else line(detail, views === undefined || views.some((view) => view.loading) ? tr("px.reading") : tr("px.pick"), theme.textDim);
   }
 
+  /** The console of a guest or the shell of a node: the notice, why it does not open, or how it failed. */
+  function paintConsole(current: ConsoleTalk) {
+    const { theme } = ctx;
+    const name = consoleTitle(current);
+    const now = `console:${current.step}:${name.join()}`;
+    if (now !== subject) detail.scrollTop = 0;
+    subject = now;
+    const failed = current.step === "failed";
+    title(detail, detailWidth, failed ? "error" : "details", name);
+    look(detail, failed ? theme.error : current.step === "notice" && current.notice.open ? theme.warn : theme.accent, true);
+    const width = detailWidth - 7;
+    const close: [string, () => void] = [tr("px.co.close"), closeConsole];
+    if (current.step === "pick") return paintNodes(close);
+    if (current.step === "open") return void line(detail, tr("px.co.opening"), theme.accent);
+    if (current.step === "read") {
+      line(detail, tr("px.co.reading"), theme.accent);
+      return buttons([close]);
+    }
+    if (current.step === "failed") {
+      line(detail, `✗ ${tr(current.ended ? "px.co.failed" : "px.co.unread")}`, theme.error);
+      paintFailure(current.failure, detail, width);
+      return buttons([[tr("px.co.again"), rereadConsole], close]);
+    }
+    const { open, about, fix, lines, address, rest = [] } = current.notice;
+    line(detail, open ? about : `! ${about}`, open ? theme.text : theme.warn, undefined, false, width);
+    if (fix) line(detail, open ? fix : `→ ${fix}`, open ? theme.textDim : theme.text, undefined, false, width);
+    buttons(open ? [[tr("px.co.enter"), () => void enterConsole()], [tr("px.b.cancel"), closeConsole]] : [close, [tr("px.co.reread"), rereadConsole]]);
+    paintLines(lines);
+    if (address) paintAddress(address, width);
+    paintLines(rest);
+  }
+
+  function paintAddress(address: { about: string; url: string | null }, width: number) {
+    const { theme } = ctx;
+    line(detail, address.url === null ? `○ ${tr("px.co.noAddress")}` : address.about, theme.textDim, undefined, false, width);
+    // One long word: it breaks anywhere, so that no part of it is cut.
+    if (address.url !== null) detail.add(new TextRenderable(ctx.renderer, { content: clean(address.url), fg: theme.accentSecondary, bg: theme.surface, wrapMode: "char", flexShrink: 0 }));
+  }
+
+  /** The nodes of the server, to choose the one of the shell. */
+  function paintNodes(close: [string, () => void]) {
+    const { theme } = ctx;
+    line(detail, tr("px.co.pick"), theme.textStrong);
+    buttons([[tr("px.co.open"), () => pickNode(nodePick)], close]);
+    const inner = detailWidth - 5;
+    for (const node of server()?.nodes ?? []) {
+      const picked = node.name === nodePick;
+      const online = node.status === "online";
+      const label = online ? "✓ online" : node.status === "offline" ? tr("px.offline") : `? ${tr("px.state.unknown")}`;
+      const row = line(detail, new StyledText([
+        fg(picked ? theme.accent : theme.border)(picked ? "▌ " : "  "), bold(fg(picked ? theme.accent : theme.textStrong)(fit(clean(node.name), inner - 3 - label.length))), fg(online ? theme.ok : theme.error)(` ${label}`),
+      ]), undefined, () => pickNode(node.name), picked);
+      if (picked && node !== server()!.nodes[0]) detail.scrollChildIntoView(row);
+    }
+  }
+
   function paintServerDetail() {
     const { theme } = ctx;
     const view = server();
     if (!view) return void line(detail, tr("px.reading"), theme.accent);
     const { connection, failure } = view;
     const state = connectionState(view);
-    buttons([[`[t] ${tr("px.a.test")}`, () => begin({ kind: "test", name: connection.name })], [`[x] ${tr("px.a.remove")}`, () => begin({ kind: "remove", name: connection.name })], [`[a] ${tr("px.a.add")}`, openDialog], ...(creationRefusal(view) ? [] : [[`[${PROVISION_KEYS.create}] ${tr("px.a.new")}`, openKindForm] as [string, () => void]]), [`[${JOB_KEYS.panel}] ${tr("px.jb.title")}`, openJobs], [`[${HARDWARE_KEYS.images}] ${tr("px.im.title")}`, openImages]]);
+    buttons([[`[t] ${tr("px.a.test")}`, () => begin({ kind: "test", name: connection.name })], [`[x] ${tr("px.a.remove")}`, () => begin({ kind: "remove", name: connection.name })], ...(view.nodes.length ? [[`[${CONSOLE_KEY}] ${tr("px.co.shell")}`, openShell] as [string, () => void]] : []), [`[a] ${tr("px.a.add")}`, openDialog], ...(creationRefusal(view) ? [] : [[`[${PROVISION_KEYS.create}] ${tr("px.a.new")}`, openKindForm] as [string, () => void]]), [`[${JOB_KEYS.panel}] ${tr("px.jb.title")}`, openJobs], [`[${HARDWARE_KEYS.images}] ${tr("px.im.title")}`, openImages]]);
     field("px.d.state", `${state.symbol} ${state.word}`, state.tone);
     if (failure) paintFailure(failure);
     field("px.d.address", connection.url ?? tr("px.c.local"));
@@ -990,6 +1061,7 @@ export function createProxmoxScreen(): Screen {
     // In a narrow panel one more button is one more line, which would push the disks off a short terminal: it goes to the line of the cloud-init.
     const narrow = width < 60;
     const cloudButton: Array<[string, () => void]> = row.type === "vm" ? [[`[${CLOUD_KEY}] Cloud-init`, () => openCloud()]] : [];
+    const consoleButton: Array<[string, () => void]> = [[`[${CONSOLE_KEY}] Console`, openConsole]];
     if (row.status !== "unknown") {
       buttons([
         ...actions.map((action): [string, () => void] => [`[${ACTION_KEYS[action]}] ${actionTitle(action)}`, () => begin({ kind: "guest", action, row })]),
@@ -1005,7 +1077,7 @@ export function createProxmoxScreen(): Screen {
           // A container has neither.
           ...(row.type === "vm" ? [[`[${MEDIA_KEYS.media}] ${tr("px.md.media")}`, () => openMediaForm()], [`[${MEDIA_KEYS.boot}] ${tr("px.bo.short")}`, () => openBootForm()]] : []),
         ] as Array<[string, () => void]>),
-        ...(narrow ? [] : cloudButton),
+        ...(narrow ? [] : [...cloudButton, ...consoleButton]),
         [`[${LIFECYCLE_KEYS.erase}] ${tr("px.a.erase")}`, () => begin({ kind: "erase", row, purge: false })],
       ]);
     }
@@ -1022,13 +1094,14 @@ export function createProxmoxScreen(): Screen {
       const disks = more.disks.filter((disk) => !disk.cdrom);
       disks.forEach((disk, i) => field(i ? " " as TextKey : "px.d.disks", [disk.id, clean(disk.source), disk.sizeBytes === null ? "" : formatBytes(disk.sizeBytes), disk.mountPoint ?? ""].filter(Boolean).join("  ")));
       more.unusedDisks.forEach((disk, i) => field(i || disks.length ? " " as TextKey : "px.d.disks", [disk.id, clean(disk.volume), tr("px.dk.unused")].join("  "), "dim"));
+      field("px.co.console", consoleSummary(more.console), more.console.text ? undefined : "dim");
       if (row.type === "vm") {
         cdDrives(more).forEach((drive, i) => field(i ? " " as TextKey : "px.md.media", [drive.id, mediaOf(drive) === null ? tr("px.md.none") : clean(drive.source)].join("  "), mediaOf(drive) === null ? "dim" : undefined));
         if (more.bootOrder) field("px.bo.title", orderText(more.bootOrder), more.bootOrder.length ? undefined : "dim");
         const summary = cloudSummary(more.cloudInit);
         if (summary) field("Cloud-init" as TextKey, summary);
-        if (narrow) buttons(cloudButton);
       }
+      if (narrow) buttons([...cloudButton, ...consoleButton]);
       more.networks.forEach((net, i) => field(i ? " " as TextKey : "px.d.networks", [net.id, net.bridge ?? "", net.vlan === null ? "" : `VLAN ${net.vlan}`, net.ip ?? net.ip6 ?? "", net.mac ?? ""].filter(Boolean).map(clean).join("  ")));
     } else if (infoFailure && infoKey === rowKey(row)) paintFailure(infoFailure);
     else if (row.status !== "unknown") line(detail, tr("px.readingGuest"), theme.accent);
@@ -1548,7 +1621,7 @@ export function createProxmoxScreen(): Screen {
   /* ------------------------------------------------------------ Actions */
 
   function pickGuest(key: string) {
-    if (mode === "running") return;
+    if (busy()) return;
     leaveEditor();
     closeFilter();
     mode = "browse";
@@ -1563,7 +1636,7 @@ export function createProxmoxScreen(): Screen {
 
   /** Gives the focus to the snapshots of the selected guest. */
   function pickSnapshot(name: string) {
-    if (mode === "running" || !guest()) return;
+    if (busy() || !guest()) return;
     leaveEditor();
     closeFilter();
     mode = "browse";
@@ -1575,7 +1648,7 @@ export function createProxmoxScreen(): Screen {
 
   /** Gives the focus to the backups of the selected guest. */
   function pickBackup(id: string) {
-    if (mode === "running" || !guest()) return;
+    if (busy() || !guest()) return;
     leaveEditor();
     closeFilter();
     mode = "browse";
@@ -1588,7 +1661,7 @@ export function createProxmoxScreen(): Screen {
   /** Opens the cloud-init of the selected VM, or says that a container has none. */
   function openCloud() {
     const row = guest();
-    if (dialog || mode === "running" || !row || row.status === "unknown") return;
+    if (dialog || busy() || !row || row.status === "unknown") return;
     const refusal = cloudRefusal(row);
     if (refusal) return refuse({ kind: "cloudSet", row, options: {}, keys: { enters: [], leaves: [] } }, refusal);
     beforeForm();
@@ -1602,7 +1675,7 @@ export function createProxmoxScreen(): Screen {
 
   function runCloud(action: CloudAction) {
     const row = guest();
-    if (dialog || mode === "running" || !row) return;
+    if (dialog || busy() || !row) return;
     if (mode !== "browse") beforeForm();
     cloudPick = action;
     if (action === "edit") openCloudForm(row);
@@ -1611,10 +1684,82 @@ export function createProxmoxScreen(): Screen {
     else begin({ kind: action === "remove" ? "cloudRemove" : "cloudRegenerate", row, options: action === "remove" ? { remove: true } : {} });
   }
 
+  /** Reads the console of the guest or of the node and shows its notice. */
+  function showConsole(target: ConsoleTarget) {
+    if (dialog || busy()) return;
+    beforeForm();
+    const version = ++talkVersion;
+    mode = "console";
+    talk = { step: "read", target };
+    paint();
+    void readNotice(target).then((found): ConsoleTalk => ({ step: "notice", target, notice: found }), (e: unknown): ConsoleTalk => ({ step: "failed", target, failure: failureOf(e), ended: false })).then((next) => {
+      if (version !== talkVersion || mode !== "console") return;
+      talk = next;
+      paint();
+    });
+  }
+
+  function openConsole() {
+    const row = guest();
+    if (row) showConsole({ kind: "guest", row });
+  }
+
+  /** The shell of the node of the server; with more than one node, asks which. */
+  function openShell() {
+    const view = server();
+    if (dialog || busy() || !view?.nodes.length) return;
+    const { nodes, connection } = view;
+    if (nodes.length === 1) return showConsole({ kind: "node", connection: connection.name, node: nodes[0]!.name });
+    beforeForm();
+    ++talkVersion;
+    if (!nodes.some((n) => n.name === nodePick)) nodePick = nodes[0]!.name;
+    mode = "console";
+    talk = { step: "pick", connection: connection.name };
+    paint();
+  }
+
+  function pickNode(name: string) {
+    if (talk?.step !== "pick" || mode !== "console") return;
+    nodePick = name;
+    showConsole({ kind: "node", connection: talk.connection, node: name });
+  }
+
+  function rereadConsole() {
+    if (talk && talk.step !== "pick") showConsole(talk.target);
+  }
+
+  function closeConsole() {
+    ++talkVersion;
+    talk = undefined;
+    mode = "browse";
+    paint();
+  }
+
+  /** Gives the terminal to the session; the selection waits for it as it is. */
+  async function enterConsole() {
+    if (mode !== "console" || talk?.step !== "notice" || !talk.notice.open) return;
+    const { target } = talk;
+    mode = "session";
+    talk = { step: "open", target };
+    notice = "";
+    paint();
+    const outcome = await runSession(ctx.renderer, target);
+    if ("failure" in outcome) {
+      mode = "console";
+      talk = { step: "failed", target, failure: outcome.failure, ended: true };
+    } else {
+      mode = "browse";
+      talk = undefined;
+      notice = endLine(outcome.ended, target);
+    }
+    // The machine may have been stopped from inside.
+    if (live) { load(); readInfo(); }
+  }
+
   /** Reads one part of the generated configuration and shows it. */
   function openDump(type: CloudInitDumpType) {
     const row = guest();
-    if (mode === "running" || !row) return;
+    if (busy() || !row) return;
     const version = ++dumpVersion;
     dump = { type };
     clouds.scrollTop = 0;
@@ -1641,14 +1786,14 @@ export function createProxmoxScreen(): Screen {
 
   /** Gives the place of the guests to the images of the server. */
   function openImages() {
-    if (mode === "running" || !views?.length) return;
+    if (busy() || !views?.length) return;
     followServer();
     if (images.key !== serverName) imagePick = "";
     pickImage(imagePick);
   }
 
   function pickImage(id: string) {
-    if (mode === "running") return;
+    if (busy()) return;
     leaveEditor();
     closeFilter();
     mode = "browse";
@@ -1662,14 +1807,14 @@ export function createProxmoxScreen(): Screen {
 
   /** Gives the place of the guests to the jobs of the server. */
   function openJobs() {
-    if (mode === "running" || !views?.length) return;
+    if (busy() || !views?.length) return;
     followServer();
     if (jobs.key !== serverName) jobPick = "";
     pickJob(jobPick);
   }
 
   function pickJob(id: string) {
-    if (mode === "running") return;
+    if (busy()) return;
     leaveEditor();
     closeFilter();
     mode = "browse";
@@ -1683,7 +1828,7 @@ export function createProxmoxScreen(): Screen {
   }
 
   function pickServer(name: string) {
-    if (mode === "running") return;
+    if (busy()) return;
     leaveEditor();
     closeFilter();
     mode = "browse";
@@ -1702,7 +1847,7 @@ export function createProxmoxScreen(): Screen {
 
   /** `form` opens again the form the action came from. */
   function begin(next: Job, form?: () => void) {
-    if (mode === "running") return;
+    if (busy()) return;
     leaveEditor();
     again = form;
     job = next;
@@ -1868,7 +2013,7 @@ export function createProxmoxScreen(): Screen {
   }
 
   function openDialog() {
-    if (dialog || mode === "running") return;
+    if (dialog || busy()) return;
     leaveEditor();
     closeFilter();
     mode = "browse";
@@ -1890,7 +2035,7 @@ export function createProxmoxScreen(): Screen {
 
   function openSnapshotForm() {
     const row = guest();
-    if (dialog || mode === "running" || !row || !takesSnapshots(row)) return;
+    if (dialog || busy() || !row || !takesSnapshots(row)) return;
     beforeForm();
     const draft = draftKey("snapshot", row);
     dialog = proxmoxForm(ctx.renderer, ctx.theme, { title: tr("px.f.createOf", { name: guestLabel(row) }), fields: snapshotFields(row), initial: drafts.get(draft) }, (values) => {
@@ -1904,7 +2049,7 @@ export function createProxmoxScreen(): Screen {
 
   function openCloneForm() {
     const row = guest();
-    if (dialog || mode === "running" || !row || row.status === "unknown") return;
+    if (dialog || busy() || !row || row.status === "unknown") return;
     beforeForm();
     const draft = draftKey("clone", row);
     const initial = drafts.get(draft) ?? { mode: row.template ? "linked" : "full" };
@@ -1938,7 +2083,7 @@ export function createProxmoxScreen(): Screen {
   /** Asks whether it is a VM or a container; the form of the answer opens when this one closes. */
   function openKindForm() {
     const view = creationView();
-    if (dialog || mode === "running" || !view || view.loading) return;
+    if (dialog || busy() || !view || view.loading) return;
     const { name } = view.connection;
     const refusal = creationRefusal(view);
     if (refusal) return refuse({ kind: "create", guest: "vm", connection: name, name, values: {} }, view.failure ?? refusal);
@@ -1955,7 +2100,7 @@ export function createProxmoxScreen(): Screen {
 
   function openCreateForm(kind: CreateKind, name: string) {
     const view = views?.find((v) => v.connection.name === name);
-    if (dialog || mode === "running" || !view) return;
+    if (dialog || busy() || !view) return;
     beforeForm();
     const draft = createDraft(kind, name);
     /** Each node is read once, when it is chosen, and again when the person asks. */
@@ -2008,7 +2153,7 @@ export function createProxmoxScreen(): Screen {
 
   /** `filled` is what the form had when its change was refused or failed. */
   function openSettingsForm(row = guest(), filled?: FormValues) {
-    if (dialog || mode === "running" || !row || row.status === "unknown") return;
+    if (dialog || busy() || !row || row.status === "unknown") return;
     readForForm(row, async () => ((await runProxmox(settingsReadRequest(row))).data as { plan: { config: GuestSettings } }).plan.config, { kind: "settings", row, options: {} }, (config) => {
       const before = settingsValues(config);
       dialog = proxmoxForm(ctx.renderer, ctx.theme, { title: tr("px.f.editOf", { name: guestLabel(row) }), fields: settingsFields(row, config), initial: filled ?? before }, (values) => {
@@ -2021,7 +2166,7 @@ export function createProxmoxScreen(): Screen {
   }
 
   function openResizeForm(row = guest(), filled?: FormValues) {
-    if (dialog || mode === "running" || !row || row.status === "unknown") return;
+    if (dialog || busy() || !row || row.status === "unknown") return;
     const empty: ProvisionJob = { kind: "resize", row, disk: "", size: "" };
     const refusal = resizeRefusal(row);
     if (refusal) return refuse(empty, refusal);
@@ -2041,7 +2186,7 @@ export function createProxmoxScreen(): Screen {
 
   function openDownloadForm() {
     const view = server();
-    if (dialog || mode === "running" || !view || !imageList()) return;
+    if (dialog || busy() || !view || !imageList()) return;
     const { name } = view.connection;
     const refusal = creationRefusal(view);
     if (refusal) return refuse({ kind: "imageDownload", connection: name, name, options: {} }, view.failure ?? refusal);
@@ -2095,7 +2240,7 @@ export function createProxmoxScreen(): Screen {
 
   /** Media of the CD drive of a VM. `filled` is what the form had when its change was refused or failed. */
   function openMediaForm(row = guest(), filled?: FormValues) {
-    if (dialog || mode === "running" || !row || row.status === "unknown") return;
+    if (dialog || busy() || !row || row.status === "unknown") return;
     const empty: MediaJob = { kind: "media", row, options: {} };
     const refusal = mediaRefusal(row, "media");
     if (refusal) return refuse(empty, refusal);
@@ -2125,7 +2270,7 @@ export function createProxmoxScreen(): Screen {
 
   /** Order of the devices a VM tries to start from. */
   function openBootForm(row = guest(), filled?: FormValues) {
-    if (dialog || mode === "running" || !row || row.status === "unknown") return;
+    if (dialog || busy() || !row || row.status === "unknown") return;
     const empty: MediaJob = { kind: "bootOrder", row, options: {}, noDisk: false };
     const refusal = mediaRefusal(row, "bootOrder");
     if (refusal) return refuse(empty, refusal);
@@ -2145,7 +2290,7 @@ export function createProxmoxScreen(): Screen {
 
   /** Fields of the cloud-init. `filled` is what the form had when its change was refused or failed. */
   function openCloudForm(row: GuestRow, filled?: FormValues) {
-    if (dialog || mode === "running") return;
+    if (dialog || busy()) return;
     const empty: CloudJob = { kind: "cloudSet", row, options: {}, keys: { enters: [], leaves: [] } };
     readForForm(row, () => readGuest(row.connection, row.vmid), empty, ({ cloudInit }) => {
       if (!cloudInit) return refuse(empty, cloudRefusal({ ...row, type: "lxc" })!);
@@ -2160,7 +2305,7 @@ export function createProxmoxScreen(): Screen {
 
   /** Storage of a new cloud-init drive. */
   function openCloudDriveForm(row: GuestRow, filled?: FormValues) {
-    if (dialog || mode === "running") return;
+    if (dialog || busy()) return;
     beforeForm();
     let view = viewOf(row);
     const none = () => noDriveStorage(row, view);
@@ -2181,7 +2326,7 @@ export function createProxmoxScreen(): Screen {
   /** Asks what to do with the disks or the cards of the selected guest; the form of the answer opens when this one closes. */
   function openHardware(what: "disks" | "nics") {
     const row = guest();
-    if (dialog || mode === "running" || !row || row.status === "unknown") return;
+    if (dialog || busy() || !row || row.status === "unknown") return;
     const refusal = hardwareRefusal(row);
     if (refusal) return refuse({ kind: what === "disks" ? "diskAdd" : "nicAdd", row, options: {} }, refusal);
     readHardware(row, what, (read) => {
@@ -2255,7 +2400,7 @@ export function createProxmoxScreen(): Screen {
 
   function openBackupForm() {
     const row = guest();
-    if (dialog || mode === "running" || !row || row.status === "unknown") return;
+    if (dialog || busy() || !row || row.status === "unknown") return;
     beforeForm();
     const draft = draftKey("backup", row);
     dialog = proxmoxForm(ctx.renderer, ctx.theme, { title: tr("px.f.backupOf", { name: guestLabel(row) }), fields: backupFields(row, viewOf(row)), initial: drafts.get(draft) }, (values) => {
@@ -2270,7 +2415,7 @@ export function createProxmoxScreen(): Screen {
   function openRestoreForm() {
     const row = guest();
     const item = backup();
-    if (dialog || mode === "running" || !row || !item) return;
+    if (dialog || busy() || !row || !item) return;
     const refusal = restoreRefusal(item);
     if (refusal) return refuse({ kind: "restore", row, backup: item, values: restoreValues({}) }, refusal);
     beforeForm();
@@ -2297,7 +2442,7 @@ export function createProxmoxScreen(): Screen {
   function openEditForm() {
     const row = guest();
     const item = backup();
-    if (dialog || mode === "running" || !row || !item) return;
+    if (dialog || busy() || !row || !item) return;
     beforeForm();
     // The fields open with what the backup has: a draft would hide it.
     dialog = proxmoxForm(ctx.renderer, ctx.theme, { title: tr("px.f.editBackupOf", { name: guestLabel(row) }), fields: editFields(item), initial: editValues(item) }, (values) => {
@@ -2311,7 +2456,7 @@ export function createProxmoxScreen(): Screen {
   /** Form of a new job or, with `item`, of a job that exists. */
   function openJobForm(item?: ProxmoxJob) {
     const view = server();
-    if (dialog || mode === "running" || !view || !jobList()) return;
+    if (dialog || busy() || !view || !jobList()) return;
     beforeForm();
     const { name } = view.connection;
     const draft = `jobCreate ${name}`;
@@ -2355,7 +2500,7 @@ export function createProxmoxScreen(): Screen {
 
   function openMigrateForm() {
     const row = guest();
-    if (dialog || mode === "running" || !row || row.status === "unknown") return;
+    if (dialog || busy() || !row || row.status === "unknown") return;
     const view = viewOf(row);
     const refusal = migrationRefusal(row, view);
     if (refusal) return refuse({ kind: "migrate", row, values: migrateValues({}) }, refusal);
@@ -2416,7 +2561,14 @@ export function createProxmoxScreen(): Screen {
     get description() { return tr("sub.proxmox"); },
     get keys(): ScreenKey[] {
       const esc = hint("Esc", "px.key.cancel", "escape");
-      if (mode === "running") return [];
+      if (busy()) return [];
+      if (mode === "console") {
+        const scroll = hint("PgUp/Dn", "px.key.scroll");
+        if (talk?.step === "pick") return [hint("Enter", "vm.key.open", "return"), esc, hint("↑↓", "px.key.select")];
+        if (talk?.step === "failed") return [hint("Enter", "px.key.again", "return"), esc, scroll];
+        if (talk?.step !== "notice") return [esc];
+        return [...(talk.notice.open ? [hint("Enter", "px.key.enter", "return")] : []), esc, hint("u", "key.refresh", "u"), scroll];
+      }
       if (mode === "filter") return [hint("Enter", "px.key.apply", "return"), hint("Esc", "px.key.clear", "escape")];
       if (mode === "type") return [hint("Enter", "px.key.confirm", "return"), ...(job?.kind === "erase" ? [hint("Tab", "px.key.purge", "tab")] : []), esc];
       if (mode === "plan") {
@@ -2430,7 +2582,7 @@ export function createProxmoxScreen(): Screen {
       if (views && !views.length) return [hint("a", "px.key.add", "a"), hint("u", "key.refresh", "u")];
       const fresh = creationRefusal(creationView()) ? [] : [hint(PROVISION_KEYS.create, "px.key.new", PROVISION_KEYS.create)];
       if (focus === "servers") {
-        return [hint("a", "px.key.add", "a"), hint("t", "px.key.test", "t"), hint("x", "px.key.remove", "x"), ...fresh, hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images), hint("g", "px.key.guests", "g"), hint("u", "key.refresh", "u"), hint("↑↓", "px.key.select"), hint("PgUp/Dn", "px.key.scroll")];
+        return [hint("a", "px.key.add", "a"), hint("t", "px.key.test", "t"), hint("x", "px.key.remove", "x"), ...(server()?.nodes.length ? [hint(CONSOLE_KEY, "px.key.shell", CONSOLE_KEY)] : []), ...fresh, hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images), hint("g", "px.key.guests", "g"), hint("u", "key.refresh", "u"), hint("↑↓", "px.key.select"), hint("PgUp/Dn", "px.key.scroll")];
       }
       const row = guest();
       const { panel, create, rollback, remove, clone, erase } = LIFECYCLE_KEYS;
@@ -2470,6 +2622,7 @@ export function createProxmoxScreen(): Screen {
       return [
         ...fresh,
         ...(row ? guestActions(row) : []).map((action): ScreenKey => ({ key: ACTION_KEYS[action], action: actionTitle(action).toLowerCase(), press: ACTION_KEYS[action] })),
+        ...(row ? [hint(CONSOLE_KEY, "px.key.console", CONSOLE_KEY)] : []),
         ...(row ? [hint(panel, "px.key.snapshots", panel), hint(BACKUP_KEYS.panel, "px.key.backups", BACKUP_KEYS.panel)] : []),
         hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images),
         ...(takesSnapshots(row) ? [hint(create, "px.a.snap.create", create)] : []).map((entry) => ({ ...entry, action: entry.action.toLowerCase() })),
@@ -2546,7 +2699,8 @@ export function createProxmoxScreen(): Screen {
       ++planVersion;
       ++formVersion;
       notice = "";
-      if (mode === "plan" || mode === "type") mode = "browse";
+      ++talkVersion;
+      if (mode === "plan" || mode === "type" || mode === "console") mode = "browse";
     },
     onKey(key) {
       const enter = key === "return" || key === "enter";
@@ -2563,6 +2717,7 @@ export function createProxmoxScreen(): Screen {
       }
       // While an action runs, only the global keys act.
       if (mode === "running") return !global && key !== "escape" && key !== "backspace";
+      if (mode === "session") return true;
       if (key === "pageup" || key === "pagedown") {
         const panel = mode === "browse" && focus === "snapshots" ? snaps : mode === "browse" && focus === "backups" ? backs : covering() && !right.visible ? coveringPanel() : detail;
         panel.scrollBy((key === "pageup" ? -1 : 1) * Math.max(1, panel.height - 3));
@@ -2575,6 +2730,20 @@ export function createProxmoxScreen(): Screen {
         // The key of the action waits for the copy to be accepted instead of cancelling.
         else if (job && key === jobKey(job) && plan.data?.needsLocalDisks) return true;
         else if (job && key === jobKey(job) && !plan.loading && !plan.failure && !plan.data?.noop) void perform(); else cancel();
+        return true;
+      }
+      if (mode === "console") {
+        if (global) return false;
+        if (key === "escape" || key === "backspace") closeConsole();
+        else if (talk?.step === "pick") {
+          const names = (server()?.nodes ?? []).map((n) => n.name);
+          if (enter) pickNode(nodePick);
+          else if (["up", "down", "j", "k"].includes(key)) {
+            nodePick = names[Math.max(0, Math.min(names.length - 1, names.indexOf(nodePick) + (key === "up" || key === "k" ? -1 : 1)))] ?? nodePick;
+            paint();
+          }
+        } else if (key === "u" || (enter && talk?.step === "failed")) rereadConsole();
+        else if (enter) void enterConsole();
         return true;
       }
       if (mode === "result") {
@@ -2604,6 +2773,7 @@ export function createProxmoxScreen(): Screen {
       else if (key === BACKUP_KEYS.panel || (key === "tab" && focus === "snapshots")) pickBackup(backupPick);
       else if (key === JOB_KEYS.panel || (key === "tab" && focus === "backups")) openJobs();
       else if (key === HARDWARE_KEYS.images) openImages();
+      else if (key === CONSOLE_KEY && focus === "servers") openShell();
       else if (key === "c" || (key === "tab" && focus !== "servers")) pickServer(serverName);
       else if (key === "g" || key === "tab" || ((focus === "snapshots" || focus === "backups" || ofServer()) && (key === "escape" || key === "backspace"))) pickGuest(guestKey);
       else if (key === BACKUP_KEYS.create && focus === "backups") openBackupForm();
@@ -2653,6 +2823,7 @@ export function createProxmoxScreen(): Screen {
         if (key === MEDIA_KEYS.media) { openMediaForm(); return true; }
         if (key === MEDIA_KEYS.boot) { openBootForm(); return true; }
         if (key === CLOUD_KEY) { openCloud(); return true; }
+        if (key === CONSOLE_KEY) { openConsole(); return true; }
         if (key === HARDWARE_KEYS.disks || key === HARDWARE_KEYS.nics) { openHardware(key === HARDWARE_KEYS.disks ? "disks" : "nics"); return true; }
         if (row && row.status !== "unknown" && (key === LIFECYCLE_KEYS.clone || key === LIFECYCLE_KEYS.erase)) {
           if (key === LIFECYCLE_KEYS.clone) openCloneForm(); else begin({ kind: "erase", row, purge: false });

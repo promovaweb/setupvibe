@@ -20,6 +20,7 @@ import type { GuestAction } from "../proxmox/actions.ts";
 import { getBackupJob, listBackupJobs, listUncoveredGuests, type BackupJob, type JobGuest, type UncoveredGuest } from "../proxmox/backup-jobs.ts";
 import { listBackups, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { getConnection, listConnections, openTransport, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
+import type { ConsoleDeps, ConsoleEnd } from "../proxmox/console.ts";
 import { listCatalog, type CatalogTemplate } from "../proxmox/images.ts";
 import { listBridges, listImages, type ImageKind, type ProxmoxBridge, type ProxmoxImage } from "../proxmox/provision.ts";
 import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
@@ -28,8 +29,11 @@ import { ProxmoxError } from "../proxmox/transport.ts";
 import { hasText, tr } from "./i18n.ts";
 import { clean, type Tone } from "./virtual-details.ts";
 
-/** Way to the machine and to the servers, replaceable in tests. */
-export const proxmoxTuiDeps: ProxmoxDeps = {};
+/** What a console opens on: a guest, or a node of a connection (spec 0098). */
+export type ConsoleTarget = { kind: "guest"; row: GuestRow } | { kind: "node"; connection: string; node: string };
+
+/** Way to the machine and to the servers, replaceable in tests. `openConsole` takes the place of the whole session, which has the terminal while it runs. */
+export const proxmoxTuiDeps: ProxmoxDeps & ConsoleDeps & { openConsole?: (target: ConsoleTarget) => Promise<ConsoleEnd> } = {};
 
 export interface Failure {
   /** `kind` of a Proxmox failure, or the name of the exit code (`credentials`, `usage`). */

@@ -20,11 +20,11 @@
  │   modelo       │  Descarte               ◉ Não   ○ Sim                                            │               █│
  │   VM 110 · 4.0 │                         Devolve ao armazenamento o espaço que a VM libera.       │               █│
  │ pve2 · 0/0     │                                                                                  │               █│
- │                │   Ver o plano    Cancelar                                                        │               █│
+ │                │   Ver o plano    Cancelar                                                        │               ▀│
  │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
  │                │                                                                                  │                │
  │                ╰──────────────────────────────────────────────────────────────────────────────────╯                │
- │                                        │ │                net1  vmbr1  BC:24:11:00:00:02                           │
+ │                                        │ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01                  │
  │                                        │ ╰─────────────────────────────────────────────────────────────────────────╯
  │                                        │ ╭─   p · Snapshots · 0 ──────────────────────────────────────────────────╮
  │                                        │ │ [n] Criar snapshot                                                      │

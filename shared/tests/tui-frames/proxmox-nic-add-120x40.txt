@@ -11,19 +11,19 @@
  │ tank pve2      │                         A rede do nó em que a máquina entra · rede da casa ·     │                │
  ╰────────────────│                         192.168.1.10/24                                          │────────────────╯
  ╭─   g · Máquina│  VLAN                                                                            │────────────────╮
- │ [M] Nova máquin│                         Vazio é sem VLAN.                                        │ups 0           │
- │ pve1 · 2/3     │  Firewall               ◉ Não   ○ Sim                                            │ [b] Discos     │
- │   web-01       │                         Aplica a esta placa as regras do firewall do Proxmox.    │                │
- │   VM 100 · CPU │  Endereço               ○ DHCP   ◉ Fixo                                          │                │
- │ ▌ proxy        │                         Você escolhe um IPv4 livre na sua rede.                  │)               │
- │ ▌ Contêiner 102│  Endereço com máscara                                                            │                │
- │   modelo       │                         Como 192.168.1.50/24.                                    │dos             │
- │   VM 110 · 4.0 │  Gateway                                                                         │/               │
- │ pve2 · 0/0     │                         Opcional. O roteador da rede, como 192.168.1.1.          │00:03           │
- │                │                                                                                  │                │
- │                │   Ver o plano    Cancelar                                                        │                │
- │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
- │                │                                                                                  │                │
+ │ [M] Nova máquin│                         Vazio é sem VLAN.                                        │ups 0          █│
+ │ pve1 · 2/3     │  Firewall               ◉ Não   ○ Sim                                            │ [b] Discos    █│
+ │   web-01       │                         Aplica a esta placa as regras do firewall do Proxmox.    │               █│
+ │   VM 100 · CPU │  Endereço               ○ DHCP   ◉ Fixo                                          │               █│
+ │ ▌ proxy        │                         Você escolhe um IPv4 livre na sua rede.                  │)              █│
+ │ ▌ Contêiner 102│  Endereço com máscara                                                            │               █│
+ │   modelo       │                         Como 192.168.1.50/24.                                    │dos            █│
+ │   VM 110 · 4.0 │  Gateway                                                                         │/              █│
+ │ pve2 · 0/0     │                         Opcional. O roteador da rede, como 192.168.1.1.          │               █│
+ │                │                                                                                  │00:03          █│
+ │                │   Ver o plano    Cancelar                                                        │               █│
+ │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │               █│
+ │                │                                                                                  │               █│
  │                ╰──────────────────────────────────────────────────────────────────────────────────╯                │
  │                                        │ ╰─────────────────────────────────────────────────────────────────────────╯
  │                                        │ ╭─   p · Snapshots · 0 ──────────────────────────────────────────────────╮

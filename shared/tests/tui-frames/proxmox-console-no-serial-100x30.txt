@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 2/4  Contêineres ━━━━━━━━━━━━━━━ 1/1  │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │ ▌ pve.casa:8006                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%             │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   g · Máquinas · 5/5 ─────────╮ ╭─   Console · grafica (110) ───────────────────────────────╮
+ │ [M] Nova máquina                │ │ ! Esta VM não tem porta serial, que o console de texto     │
+ │ pve1 · 3/5                      │ │   usa.                                                     │
+ │   web-01              ● ligado  │ │ → Rode o comando abaixo no nó pve1, ponha console=ttyS0    │
+ │   VM 100 · CPU 5% · 2.0 GB      │ │   nos parâmetros do kernel da VM, desligue e ligue.        │
+ │ ▌ grafica             ● ligado  │ │ [Esc] Voltar  [u] Ler de novo                              │
+ │ ▌ VM 110 · CPU 5% · 2.0 GB      │ │ Comando        qm set 110 --serial0 socket                 │
+ │   modelo              ◇ modelo  │ │ Console gráfico no navegador, com o login do Proxmox:      │
+ │   VM 120 · 4.0 GB               │ │ https://pve.casa:8006/?console=kvm&novnc=1&vmid=110&vmname │
+ │   parada           ○ desligado  │ │ =grafica&node=pve1&resize=off                              │
+ │   VM 130 · 4.0 GB               │ │ Máquina        VM 110                                      │
+ │   cache               ● ligado  │ │ Console        só gráfico                                  │
+ │   Contêiner 200 · CPU 5%        │ │ Estado         ● ligado                                    │
+ │                                 │ │ Nó             pve1                                        │
+ │                                 │ │                                                            │
+ │                                 │ │                                                            │
+ │                                 │ │                                                            │
+ │                                 │ │                                                            │
+ │                                 │ │                                                            │
+ ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

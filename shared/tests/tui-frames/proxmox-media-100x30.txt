@@ -18,9 +18,9 @@
  │   pro╰──────────────────────────────────────────────────────────────────────────────────╯     █│
  │   Contêiner 102 · CPU 5%        │ │ Memória        ━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB            █│
  │   modelo              ◇ modelo  │ │ Discos         scsi0  local-lvm:vm-100-disk-0  32 GB      █│
- │   VM 110 · 4.0 GB               │ │                scsi1  local-lvm:vm-100-disk-1  100 GB     █│
+ │   VM 110 · 4.0 GB               │ │                scsi1  local-lvm:vm-100-disk-1  100 GB     ▀│
  │ pve2 · 1/1                      │ │                unused0  local-lvm:vm-100-disk-7  sem uso   │
- │   fila                ● ligado  │ │ Mídia          ide2  local:iso/debian-13.iso               │
- │   Contêiner 200 · CPU 5%        │ │ Ordem de boot  scsi0, ide2                                 │
- │                                 │ │ Redes          net0  vmbr0  BC:24:11:00:00:01              │
+ │   fila                ● ligado  │ │ Console        só gráfico · sem texto                      │
+ │   Contêiner 200 · CPU 5%        │ │ Mídia          ide2  local:iso/debian-13.iso               │
+ │                                 │ │ Ordem de boot  scsi0, ide2                                 │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

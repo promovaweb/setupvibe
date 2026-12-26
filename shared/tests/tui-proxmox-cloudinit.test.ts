@@ -716,7 +716,8 @@ describe("Limits of the cloud-init in the TUI", () => {
     await h.key("RETURN");
     expect(h.form("Cloud-init de")).toContain("✗ Nada mudou.");
     expect(h.server.writes()).toEqual([]);
-  });
+    // It erases every field key by key, which takes almost the 5 s of the default limit.
+  }, 20_000);
 
   // SPECSFY: AC-027
   test("AC-027 a token without the permission says which role is missing, in the read of the configuration and in a write", async () => {

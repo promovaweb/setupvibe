@@ -17,7 +17,7 @@
  ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
  ╭─   g · Máquinas · 5/5 ──────────────────────────────────╮ ╭─   Detalhes · web-01 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
  │ [M] Nova máquina                                         │ │ [s] Desligar  [R] Reiniciar  [z] Suspender  [x] Parar à força  [l] Clonar  [m] Migrar  [i] Alterar  [r] Aumentar disco  [b] Discos    │
- │ pve1 · 2/4                                               │ │ [w] Placas  [t] Mídia  [U] Boot  [,] Cloud-init  [d] Remover                                                                          │
+ │ pve1 · 2/4                                               │ │ [w] Placas  [t] Mídia  [U] Boot  [,] Cloud-init  [.] Console  [d] Remover                                                             │
  │ ▌ web-01                                       ● ligado  │ │ Estado         ● ligado                                                                                                               │
  │ ▌ VM 100 · CPU 5% · 2.0 GB                               │ │ CPU            ━━━━━━━━━━━━━━━━━━━━━━━━ 5% de 2 núcleo(s)                                                                             │
  │   cache                                     ○ desligado╭─ Mídia de web-01 (100) ──────────────────────────────────────────────────────────╮                                                        │
@@ -31,8 +31,8 @@
  │   Contêiner 200 · CPU 5% · 2.0 GB                      │  Tab campo · ↑↓ opção · Enter mostra o plano · Esc cancela                       │                                                        │
  │                                                        │                                                                                  │                                                        │
  │                                                        ╰──────────────────────────────────────────────────────────────────────────────────╯                                                        │
+ │                                                          │ │ Ligado há      1 h 0 min                                                                                                              │
  │                                                          │ │ Liga com o nó  não                                                                                                                    │
- │                                                          │ │                                                                                                                                       │
  │                                                          │ │                                                                                                                                       │
  │                                                          │ │                                                                                                                                       │
  │                                                          │ │                                                                                                                                       │
