@@ -24,6 +24,7 @@ import type {
   MachineData,
   ModuleCard,
   Overview,
+  ProxmoxData,
   QemuData,
   SettingsView,
   SystemInfo,
@@ -41,6 +42,7 @@ import {
   InventorySummaryCard,
   MachineSummaryCard,
   PendingUpdatesCard,
+  ProxmoxCard,
   RecentRunsCard,
   ServiceSecurityCard,
   TailscalePeersCard,
@@ -81,6 +83,7 @@ export function HomeSections({ overview, items, system, dockerEnabled }: HomeSec
   const hasLogs = moduleIds.has("logs");
   const hasDocker = moduleIds.has("docker");
   const hasQemu = moduleIds.has("qemu");
+  const hasProxmox = moduleIds.has("proxmox");
   const hasTailscale = moduleIds.has("tailscale");
   const hasUsers = moduleIds.has("user");
   const hasSettings = moduleIds.has("settings") || moduleIds.has("service");
@@ -93,6 +96,7 @@ export function HomeSections({ overview, items, system, dockerEnabled }: HomeSec
   const logs = useOptionalResource<LogsData>(hasLogs, () => api.logs(), []);
   const containers = useOptionalResource<DockerContainer[]>(hasDocker && dockerEnabled, api.dockerContainers, []);
   const qemu = useOptionalResource<QemuData>(hasQemu, api.qemu, []);
+  const proxmox = useOptionalResource<ProxmoxData>(hasProxmox, api.proxmox, []);
   const tailscale = useOptionalResource<TailscaleData>(hasTailscale, api.tailscale, []);
   const users = useOptionalResource<UsersData>(hasUsers, api.users, []);
   const settings = useOptionalResource<SettingsView>(hasSettings, api.settings, []);
@@ -124,10 +128,16 @@ export function HomeSections({ overview, items, system, dockerEnabled }: HomeSec
     hasDocker && hasQemu
       ? balanceRow([dockerNatural, qemuNatural], dockerEnabled ? 0 : 1)
       : hasDocker
-        ? balanceRow([dockerNatural])
+        ? hasProxmox
+          ? // Proxmox closes the row with Docker; the one with a list keeps the two columns.
+            balanceRow([dockerNatural, 1], dockerNatural === 2 ? 0 : 1)
+          : balanceRow([dockerNatural])
         : balanceRow([qemuNatural]);
   const dockerSize = hasDocker ? virtualSizes[0]! : "1";
   const qemuSize = hasQemu ? (hasDocker ? virtualSizes[1]! : virtualSizes[0]!) : "1";
+
+  // Beside Docker alone it shares the row; after Docker and QEMU, or by itself, it takes a row of its own.
+  const proxmoxSize = hasDocker && !hasQemu ? virtualSizes[1]! : "3";
 
   const tsNatural: 1 | 2 = tailscale.data && !tailscale.data.installed ? 1 : 2;
   const networkSizes =
@@ -243,6 +253,7 @@ export function HomeSections({ overview, items, system, dockerEnabled }: HomeSec
                       style={enter(step++)}
                     />
                   ) : null}
+                  {hasProxmox ? <ProxmoxCard proxmox={proxmox} shortcut={shortcutOf("proxmox")} size={proxmoxSize} style={enter(step++)} /> : null}
                 </>
               ) : null}
 

@@ -185,6 +185,9 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       return w.netcheck ? ok(w.netcheck) : fail(503, "generic_error");
     case "GET /api/v1/machine":
       return w.machine ? ok(w.machine) : fail(500, "generic_error");
+    case "GET /api/v1/proxmox":
+      // The Home card of spec 0090 reads it; the Proxmox pages take their sample through `load`.
+      return ok({ connections: [] });
     case "GET /api/v1/qemu":
       return w.qemu ? ok(w.qemu) : fail(500, "generic_error");
     case "POST /api/v1/operations": {

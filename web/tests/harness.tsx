@@ -33,6 +33,8 @@ import type {
   OperationStatus,
   Overview,
   PlanStep,
+  ProxmoxData,
+  ProxmoxGuestData,
   QemuData,
   MigrationStatus,
   RunEvent,
@@ -128,6 +130,12 @@ export interface World {
   netcheck?: NetcheckResult;
   machine?: MachineData;
   qemu?: QemuData;
+  /** Answer of GET /api/v1/proxmox (spec 0090); absent, no connection was added. */
+  proxmox?: ProxmoxData;
+  /** Details of GET /api/v1/proxmox/:connection/guests/:vmid, by "connection/vmid". */
+  proxmoxGuests?: Record<string, ProxmoxGuestData>;
+  /** Answer of POST /api/v1/proxmox/connections; without it every addition is refused. */
+  onAddProxmox?: (body: any) => { status: number; data?: unknown; code?: string; details?: Record<string, unknown> };
   /** Answer of GET /api/v1/migration (spec 0048); absent, nothing to migrate. */
   migration?: MigrationStatus;
   docker?: { containers: DockerContainer[]; services: DockerService[]; stacks?: DockerStack[]; networks: DockerNetwork[]; volumes: DockerVolume[]; images: DockerImage[] };
@@ -436,6 +444,12 @@ function answer(w: World, call: Call): Response {
       return w.machine ? ok(w.machine) : fail(500, "generic_error");
     case "GET /api/v1/qemu":
       return w.qemu && w.edition === "omarchy" ? ok(w.qemu) : fail(404, "not_found");
+    case "GET /api/v1/proxmox":
+      return ok(w.proxmox ?? { connections: [] });
+    case "POST /api/v1/proxmox/connections": {
+      const answered = w.onAddProxmox?.(call.body) ?? { status: 500, code: "generic_error" };
+      return answered.code ? fail(answered.status, answered.code, {}, answered.details) : ok(answered.data, answered.status);
+    }
     case "POST /api/v1/operations":
       if (call.body.command?.[0] !== "edition") return operate(w, call.body);
       if (call.body.dry_run) return ok({ id: "op-1", status: "planned", plan: { steps: [`edition set ${call.body.args[0]}`] }, expires_at: "2026-12-06T12:05:00.000Z" }, 201);
@@ -460,6 +474,11 @@ function answer(w: World, call: Call): Response {
       size: String(call.body?.yaml ?? "").length,
       sha256: "fake-sha256",
     });
+  }
+  const guest = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/guests\/([^/]+)$/) : null;
+  if (guest) {
+    const detail = w.proxmoxGuests?.[`${decodeURIComponent(guest[1]!)}/${guest[2]}`];
+    return detail ? ok(detail) : fail(404, "not_found");
   }
   if (call.method === "GET" && call.path.startsWith("/api/v1/inventory/")) return itemSheet(w, decodeURIComponent(call.path.slice("/api/v1/inventory/".length)));
   if (call.method === "GET" && call.path.startsWith("/api/v1/bundles/")) {

@@ -32,6 +32,9 @@ import { LogsPage } from "../modules/logs/LogsPage.tsx";
 import { MigratePage } from "../modules/migrate/MigratePage.tsx";
 import { ApiPage } from "../features/api/ApiPage.tsx";
 import { MachinePage } from "../modules/machine/MachinePage.tsx";
+import { GuestDetailPage } from "../modules/proxmox/GuestDetailPage.tsx";
+import { ProxmoxPage } from "../modules/proxmox/ProxmoxPage.tsx";
+import { ofProxmox } from "../modules/proxmox/gate.tsx";
 import { QemuPage } from "../modules/qemu/QemuPage.tsx";
 import { TailscalePage } from "../modules/tailscale/TailscalePage.tsx";
 import { NewUserPage } from "../modules/users/NewUserPage.tsx";
@@ -58,6 +61,9 @@ const MODULE_ROUTES = [
   ["/machine/:view?", ofEdition("machine", MachinePage)],
   ["/about", ofEdition("about", AboutPage)],
   ["/qemu", ofEdition("qemu", QemuPage)],
+  // Spec 0090: the servers and, at its own address, one VM or container.
+  ["/proxmox", ofProxmox(ProxmoxPage)],
+  ["/proxmox/:connection/guests/:vmid", ofProxmox(GuestDetailPage)],
   ["/docker/logs/:kind/:ref", ofEdition("docker", DockerLogsPage)],
   ["/docker/stacks/fontes", ofEdition("docker", StackSourcesPage)],
   ["/docker/stacks/new", ofEdition("docker", StackEditorPage)],

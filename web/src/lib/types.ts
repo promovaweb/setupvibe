@@ -687,6 +687,97 @@ export interface QemuData {
   doctor: QemuPart<QemuHost>;
 }
 
+/* Proxmox VE (spec 0090): the shapes of GET /api/v1/proxmox and of the detail of a guest. */
+
+/** Why a connection, or a guest of it, could not be read: the name of the exit code of the command. */
+export interface ProxmoxFailure {
+  kind: "unauthorized" | "forbidden" | "tls" | "unreachable" | "timeout" | "not-found" | "unexpected-response" | "permission" | "credentials" | (string & {});
+  message: string;
+}
+
+export interface ProxmoxNode {
+  name: string;
+  status: "online" | "offline" | "unknown" | (string & {});
+  /** Share of the processors in use, from 0 to 1; null while the node is not online, as every reading below. */
+  cpu: number | null;
+  cores: number | null;
+  memUsedBytes: number | null;
+  memTotalBytes: number | null;
+  diskUsedBytes: number | null;
+  diskTotalBytes: number | null;
+  uptimeSeconds: number | null;
+}
+
+export interface ProxmoxGuest {
+  vmid: number;
+  name: string;
+  type: "vm" | "lxc";
+  node: string;
+  status: "running" | "stopped" | "paused" | "suspended" | "unknown" | (string & {});
+  cpu: number | null;
+  cores: number | null;
+  memUsedBytes: number | null;
+  memTotalBytes: number | null;
+  /** Null for a VM: Proxmox does not measure the use inside its disk. */
+  diskUsedBytes: number | null;
+  diskTotalBytes: number | null;
+  uptimeSeconds: number | null;
+  tags: string[];
+  template: boolean;
+}
+
+export interface ProxmoxStorage {
+  name: string;
+  node: string;
+  type: string;
+  content: string[];
+  usedBytes: number | null;
+  totalBytes: number | null;
+  active: boolean;
+  shared: boolean;
+}
+
+export interface ProxmoxConnection {
+  name: string;
+  mode: "api" | "local";
+  url: string | null;
+  tokenId: string | null;
+  tlsVerify: boolean;
+  testedAt: string | null;
+  version: string | null;
+  nodes: ProxmoxNode[];
+  guests: ProxmoxGuest[];
+  storage: ProxmoxStorage[];
+  error: ProxmoxFailure | null;
+}
+
+export interface ProxmoxData {
+  connections: ProxmoxConnection[];
+}
+
+export interface ProxmoxGuestDetail extends ProxmoxGuest {
+  os: string | null;
+  onBoot: boolean;
+  description: string | null;
+  disks: Array<{ id: string; source: string; storage: string | null; sizeBytes: number | null; cdrom: boolean; mountPoint: string | null }>;
+  networks: Array<{ id: string; name: string | null; model: string | null; mac: string | null; bridge: string | null; vlan: number | null; ip: string | null; ip6: string | null }>;
+}
+
+export interface ProxmoxGuestData {
+  connection: string;
+  guest: ProxmoxGuestDetail;
+}
+
+/** Body of POST /api/v1/proxmox/connections; the local mode sends only the name and the mode. */
+export interface ProxmoxNewConnection {
+  name: string;
+  mode: "api" | "local";
+  url?: string;
+  tokenId?: string;
+  tokenSecret?: string;
+  insecure?: boolean;
+}
+
 export interface DockerContainer {
   id: string;
   short_id: string;

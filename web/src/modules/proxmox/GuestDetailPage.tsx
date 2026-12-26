@@ -1,0 +1,252 @@
+/**
+ * One VM or container of a Proxmox server
+ * (`/proxmox/:connection/guests/:vmid`, spec 0090, T048): its state, where it
+ * runs, what it uses, its disks and networks, and the same power actions of
+ * the list. A guest that is gone, a token without permission and a server
+ * that does not answer each say so.
+ */
+import { useState, type ReactNode } from "react";
+import { ArrowLeft, RefreshCw, SearchX, Zap } from "lucide-react";
+import { Link, useRoute } from "wouter";
+import { Facts } from "../../components/data/DetailPanel.tsx";
+import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
+import { EmptyNote } from "../../components/state/RegionState.tsx";
+import { StatusBadge } from "../../components/state/StatusBadge.tsx";
+import { Button } from "../../components/ui/button.tsx";
+import { ErrorNote, Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
+import { MeterRow } from "../../components/viz/MeterRow.tsx";
+import { useResource } from "../../features/dashboard/useResource.ts";
+import { api, ApiError } from "../../lib/api.ts";
+import { bytes } from "../../lib/format.ts";
+import { useI18n } from "../../lib/i18n.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
+import type { ProxmoxGuestData } from "../../lib/types.ts";
+import { uptime } from "../machine/MachinePage.tsx";
+import { ACTION_ICONS, GuestActionDialog } from "./GuestActionDialog.tsx";
+import { actionsFor, failureKey, guestStateKey, guestTone, osLabel, share, type GuestAction } from "./model.ts";
+
+function DetailSkeleton() {
+  return (
+    <div aria-hidden="true" className="grid gap-gutter xl:grid-cols-12">
+      {["xl:col-span-8", "xl:col-span-4"].map((span) => (
+        <div key={span} className={`flex flex-col gap-3 rounded-lg border border-rule bg-raised p-4 ${span}`}>
+          <Skeleton className="h-5 w-40" />
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className="h-6 w-full" />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** One disk or network: what it is and, under it, its details. */
+function Piece({ id, title, children, aside }: { id: string; title: ReactNode; children?: ReactNode; aside?: ReactNode }) {
+  return (
+    <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-rule px-4 py-3 last:border-b-0">
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span className="font-mono text-sm font-medium">{id}</span>
+          <span className="min-w-0 text-sm break-words">{title}</span>
+        </p>
+        {children ? <p className="font-mono text-sm break-all text-ink-2">{children}</p> : null}
+      </div>
+      {aside ? <span className="num text-sm font-medium">{aside}</span> : null}
+    </li>
+  );
+}
+
+interface GuestDetailPageProps {
+  /** The guest to show; without it, the one of the address. */
+  connection?: string;
+  vmid?: string;
+  /** The read of the page; the mockup gives its own sample. */
+  load?(connection: string, vmid: string): Promise<ProxmoxGuestData>;
+}
+
+export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, load = api.proxmoxGuest }: GuestDetailPageProps) {
+  const { t, language } = useI18n();
+  const [, params] = useRoute<{ connection: string; vmid: string }>("/proxmox/:connection/guests/:vmid");
+  const connection = givenConnection ?? decodeURIComponent(params?.connection ?? "");
+  const vmid = givenVmid ?? decodeURIComponent(params?.vmid ?? "");
+  const [failure, setFailure] = useState<unknown>();
+  const [action, setAction] = useState<GuestAction>();
+  const resource = useResource(async () => {
+    try {
+      const answer = await load(connection, vmid);
+      setFailure(undefined);
+      return answer;
+    } catch (cause) {
+      setFailure(cause);
+      throw cause;
+    }
+  }, [connection, vmid]);
+
+  const guest = resource.data?.guest;
+  const missing = failure instanceof ApiError && (failure.status === 404 || failure.status === 400);
+  const kind = failure instanceof ApiError ? (failure.details?.kind ?? (failure.status === 403 ? "forbidden" : undefined)) : undefined;
+  const actions = guest ? actionsFor(guest) : [];
+  const memory = guest ? share(guest.memUsedBytes, guest.memTotalBytes) : undefined;
+  const disk = guest ? share(guest.diskUsedBytes, guest.diskTotalBytes) : undefined;
+  const of = (used: number | null, total: number | null) => t("pve.of", { used: bytes(used ?? 0, language), total: bytes(total ?? 0, language) });
+  const size = (value: number | null) => (value === null ? undefined : bytes(value, language));
+
+  const back = (
+    <Button asChild>
+      <Link href="/proxmox">
+        <ArrowLeft size={16} aria-hidden="true" />
+        <ActionText>{t("pve.back")}</ActionText>
+      </Link>
+    </Button>
+  );
+
+  return (
+    <>
+      <PageHeader
+        title={guest?.name ?? `${connection} / ${vmid}`}
+        icon={conceptIcon(guest?.type === "lxc" ? "containers" : "vm")}
+        meta={
+          guest ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
+              <span className="num rounded-sm border border-rule bg-well px-2 py-0.5 text-xs">ID {guest.vmid}</span>
+              <StatusBadge tone={guest.template ? "off" : guestTone(guest.status)}>{t(guest.template ? "pve.template" : guestStateKey(guest.status))}</StatusBadge>
+              <span>{[t(`pve.type.${guest.type}`), connection, guest.node].join(" · ")}</span>
+            </div>
+          ) : undefined
+        }
+        actions={
+          <>
+            {back}
+            <Button onClick={resource.reload}>
+              <RefreshCw size={16} aria-hidden="true" />
+              <ActionText>{t("mod.reload")}</ActionText>
+            </Button>
+          </>
+        }
+      />
+      {guest ? (
+        <div data-layout="fluid" className="grid gap-gutter xl:grid-cols-12">
+          {/* On a phone the actions come first: they are why most people open a guest. */}
+          <Panel aria-labelledby="sv-pve-actions" style={enter(1)} className="enter-rise h-auto xl:order-2 xl:col-span-4">
+            <PanelHeader id="sv-pve-actions" title={t("pve.power")} icon={Zap} />
+            <div className="flex flex-col gap-3 p-4">
+              {actions.length ? (
+                actions.map((entry) => {
+                  const Icon = ACTION_ICONS[entry];
+                  return (
+                    <div key={entry} className="flex flex-col gap-1">
+                      <Button variant={entry === "stop" ? "danger" : entry === "start" || entry === "resume" ? "primary" : "outline"} onClick={() => setAction(entry)}>
+                        <Icon size={16} aria-hidden="true" />
+                        {t(`pve.a.${entry}`)}
+                      </Button>
+                      <p className="text-sm text-ink-2">{t(`pve.about.${entry}`)}</p>
+                    </div>
+                  );
+                })
+              ) : (
+                <p className="text-sm text-ink-2">{t(guest.template ? "pve.noActionsTemplate" : "pve.noActions")}</p>
+              )}
+            </div>
+          </Panel>
+          <div style={enter(2)} className="enter-rise flex min-w-0 flex-col gap-gutter xl:order-1 xl:col-span-8">
+            <Panel aria-labelledby="sv-pve-about" className="h-auto">
+              <PanelHeader id="sv-pve-about" title={t("pve.about")} icon={conceptIcon("details")} />
+              <div className="flex flex-col gap-5 p-4">
+                {guest.cpu !== null || memory !== undefined || disk !== undefined ? (
+                  <div className="grid gap-x-8 gap-y-4 sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
+                    {guest.cpu !== null ? <MeterRow icon={conceptIcon("cpu")} label="CPU" percent={guest.cpu * 100} /> : null}
+                    {memory !== undefined ? <MeterRow icon={conceptIcon("memory")} label={t("vm.f.memory")} value={of(guest.memUsedBytes, guest.memTotalBytes)} percent={memory} /> : null}
+                    {disk !== undefined ? <MeterRow icon={conceptIcon("disk")} label={t("vm.c.disk")} value={of(guest.diskUsedBytes, guest.diskTotalBytes)} percent={disk} /> : null}
+                  </div>
+                ) : null}
+                <Facts
+                  columns
+                  rows={[
+                    [t("pve.server"), connection],
+                    [t("pve.node"), guest.node],
+                    [t("pve.coresLabel"), guest.cores === null ? undefined : <span className="num">{guest.cores}</span>],
+                    [t("pve.memTotal"), size(guest.memTotalBytes)],
+                    [t("vm.f.disk"), size(guest.diskTotalBytes)],
+                    [t("mc.uptime"), guest.uptimeSeconds ? <span className="num">{uptime(guest.uptimeSeconds)}</span> : undefined],
+                    [t("pve.os"), osLabel(guest.os)],
+                    [t("pve.onBoot"), t(guest.onBoot ? "vm.d.yes" : "vm.d.no")],
+                    [t("pve.tags"), guest.tags.join(", ")],
+                  ]}
+                />
+                {guest.description ? (
+                  <div className="text-sm">
+                    <p className="text-ink-2">{t("pve.notes")}</p>
+                    <p className="measure break-words whitespace-pre-line">{guest.description}</p>
+                  </div>
+                ) : null}
+              </div>
+            </Panel>
+            <div className="grid gap-gutter lg:grid-cols-2">
+              <Panel aria-labelledby="sv-pve-disks">
+                <PanelHeader id="sv-pve-disks" title={t("pve.disks")} icon={conceptIcon("disk")} />
+                {guest.disks.length ? (
+                  <ul className="mt-3 border-t border-rule">
+                    {guest.disks.map((entry) => (
+                      <Piece key={entry.id} id={entry.id} title={entry.cdrom ? t("pve.cdrom") : entry.mountPoint} aside={size(entry.sizeBytes)}>
+                        {entry.source}
+                      </Piece>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="p-4 text-sm text-ink-2">{t("pve.noDisks")}</p>
+                )}
+              </Panel>
+              <Panel aria-labelledby="sv-pve-nets">
+                <PanelHeader id="sv-pve-nets" title={t("pve.nets")} icon={conceptIcon("network")} />
+                {guest.networks.length ? (
+                  <ul className="mt-3 border-t border-rule">
+                    {guest.networks.map((entry) => (
+                      <Piece key={entry.id} id={entry.id} title={entry.bridge} aside={entry.vlan === null ? undefined : `VLAN ${entry.vlan}`}>
+                        {[entry.name, entry.model, entry.mac, entry.ip, entry.ip6].filter(Boolean).join(" · ")}
+                      </Piece>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="p-4 text-sm text-ink-2">{t("pve.noNets")}</p>
+                )}
+              </Panel>
+            </div>
+          </div>
+        </div>
+      ) : resource.failed && missing ? (
+        <EmptyNote
+          icon={SearchX}
+          title={t("pve.guestMissing")}
+          body={t("pve.guestMissingBody", { id: vmid, name: connection })}
+          className="max-w-none"
+          action={
+            <Button asChild variant="primary">
+              <Link href="/proxmox">
+                <ArrowLeft size={16} aria-hidden="true" />
+                {t("pve.back")}
+              </Link>
+            </Button>
+          }
+        />
+      ) : resource.failed ? (
+        <ErrorNote message={t(failureKey(kind))} hint={t(`${failureKey(kind)}.fix`)} retryLabel={t("app.retry")} onRetry={resource.reload} />
+      ) : (
+        <div role="status" aria-label={t("app.loading")} aria-busy="true">
+          <DetailSkeleton />
+        </div>
+      )}
+      {action && guest ? (
+        <GuestActionDialog
+          connection={connection}
+          vmid={guest.vmid}
+          name={guest.name}
+          action={action}
+          onClose={(changed) => {
+            setAction(undefined);
+            if (changed) resource.reload();
+          }}
+        />
+      ) : null}
+    </>
+  );
+}

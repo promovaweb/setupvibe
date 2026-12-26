@@ -1,0 +1,114 @@
+/**
+ * The VMs and containers of the module (spec 0090, T031 and T048): a grid of
+ * the full width whose whole row opens the guest, and under 40rem a list of
+ * cards with the same link and the same actions, so a phone never scrolls
+ * sideways. The menu of a guest offers only what its state takes.
+ */
+import { useMemo, useSyncExternalStore } from "react";
+import { Ellipsis } from "lucide-react";
+import { Link } from "wouter";
+import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
+import { StatusBadge } from "../../components/state/StatusBadge.tsx";
+import { DropdownMenu } from "../../components/ui/misc.tsx";
+import { bytes, percent } from "../../lib/format.ts";
+import { useI18n } from "../../lib/i18n.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
+import { ACTION_ICONS, type GuestAsk } from "./GuestActionDialog.tsx";
+import { actionsFor, guestHref, guestStateKey, guestTone, type GuestRow } from "./model.ts";
+
+const PHONE = "(max-width: 40rem)";
+
+/** True under 40rem; false where the browser cannot answer. */
+function usePhone(): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      const query = typeof matchMedia === "function" ? matchMedia(PHONE) : undefined;
+      query?.addEventListener?.("change", listener);
+      return () => query?.removeEventListener?.("change", listener);
+    },
+    () => (typeof matchMedia === "function" ? matchMedia(PHONE).matches : false),
+  );
+}
+
+interface GuestListProps {
+  rows: readonly GuestRow[];
+  /** Shows which server each guest is on, when there is more than one. */
+  servers?: boolean;
+  onAction(ask: GuestAsk): void;
+}
+
+export function GuestList({ rows, servers, onAction }: GuestListProps) {
+  const { t, language } = useI18n();
+  const phone = usePhone();
+  const memory = (guest: GuestRow) => (guest.memTotalBytes === null ? "—" : guest.memUsedBytes === null ? bytes(guest.memTotalBytes, language) : t("pve.of", { used: bytes(guest.memUsedBytes, language), total: bytes(guest.memTotalBytes, language) }));
+  const cpu = (guest: GuestRow) => (guest.cpu === null ? "—" : percent(guest.cpu * 100));
+  const state = (guest: GuestRow) => (guest.template ? <StatusBadge tone="off">{t("pve.template")}</StatusBadge> : <StatusBadge tone={guestTone(guest.status)}>{t(guestStateKey(guest.status))}</StatusBadge>);
+  const menu = (guest: GuestRow) => {
+    const actions = actionsFor(guest);
+    if (!actions.length) return null;
+    return (
+      <DropdownMenu
+        label={t("mod.actionsOf", { name: guest.name })}
+        trigger={<Ellipsis size={16} aria-hidden="true" />}
+        items={actions.map((action) => ({ label: t(`pve.a.${action}`), icon: ACTION_ICONS[action], onSelect: () => onAction({ connection: guest.connection, vmid: guest.vmid, name: guest.name, action }) }))}
+      />
+    );
+  };
+
+  const columns = useMemo<GridColumn<GuestRow>[]>(
+    () => [
+      { id: "vmid", header: "ID", accessorKey: "vmid", cell: (cell) => <span className="num">{cell.row.original.vmid}</span> },
+      { id: "name", header: t("pve.f.name"), accessorKey: "name", grow: true },
+      ...(servers ? [{ id: "connection", header: t("pve.server"), accessorKey: "connection", nowrap: true } satisfies GridColumn<GuestRow>] : []),
+      { id: "node", header: t("pve.node"), accessorKey: "node", nowrap: true },
+      { id: "type", header: t("pve.type"), accessorKey: "type", nowrap: true, cell: (cell) => t(`pve.type.${cell.row.original.type}`) },
+      { id: "status", header: t("vm.d.state"), accessorKey: "status", cell: (cell) => state(cell.row.original) },
+      { id: "cpu", header: "CPU", accessorKey: "cpu", numeric: true, cell: (cell) => cpu(cell.row.original) },
+      { id: "memory", header: t("vm.f.memory"), accessorKey: "memUsedBytes", numeric: true, cell: (cell) => memory(cell.row.original) },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t, language, servers],
+  );
+
+  if (!phone) {
+    return (
+      <DataGrid
+        flush
+        label={t("pve.guests")}
+        columns={columns}
+        rows={rows}
+        rowId={(guest) => `${guest.connection}/${guest.vmid}`}
+        href={(guest) => guestHref(guest.connection, guest.vmid)}
+        link="name"
+        actionsLabel={t("mod.actions")}
+        actions={menu}
+      />
+    );
+  }
+  return (
+    <ul aria-label={t("pve.guests")} className="mt-3 flex flex-col border-t border-rule">
+      {rows.map((guest) => {
+        const Icon = conceptIcon(guest.type === "vm" ? "vm" : "containers");
+        return (
+          <li key={`${guest.connection}/${guest.vmid}`} data-guest-card={guest.vmid} className="relative flex items-start gap-3 border-b border-rule px-4 py-3 last:border-b-0">
+            <Icon size={16} aria-hidden="true" className="mt-1 shrink-0 text-muted" />
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              {/* The link covers the whole card; the menu sits above it. */}
+              <Link href={guestHref(guest.connection, guest.vmid)} className="font-medium break-words text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus">
+                {guest.name} <span className="num text-sm font-normal text-ink-2">{guest.vmid}</span>
+              </Link>
+              <p className="text-sm text-ink-2">{[t(`pve.type.${guest.type}`), ...(servers ? [guest.connection] : []), guest.node].join(" · ")}</p>
+              {state(guest)}
+              {guest.cpu === null ? null : (
+                <p className="num text-sm text-ink-2">
+                  CPU {cpu(guest)} · {memory(guest)}
+                </p>
+              )}
+            </div>
+            <div className="relative z-10 shrink-0">{menu(guest)}</div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

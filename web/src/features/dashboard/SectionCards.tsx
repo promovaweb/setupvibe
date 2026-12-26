@@ -22,6 +22,7 @@ import type {
   LogsData,
   MachineData,
   ModuleCard,
+  ProxmoxData,
   QemuData,
   SettingsView,
   SystemInfo,
@@ -42,6 +43,7 @@ const Stethoscope = conceptIcon("doctor");
 const ScrollText = conceptIcon("logs");
 const Container = conceptIcon("docker");
 const MonitorCog = conceptIcon("qemu");
+const Proxmox = conceptIcon("proxmox");
 const Network = conceptIcon("tailscale");
 const Users = conceptIcon("users");
 const Settings = conceptIcon("settings");
@@ -656,6 +658,69 @@ export function VirtualCard({
             <StateBadge state={vm.state === "running" ? "ok" : "off"}>{vm.state}</StateBadge>
           </li>
         ))}
+      </ul>
+    </HomeCard>
+  );
+}
+
+/** The Proxmox servers and how many of their VMs and containers run (spec 0090). */
+export function ProxmoxCard({
+  proxmox,
+  shortcut,
+  size = "1",
+  style,
+}: {
+  proxmox: Resource<ProxmoxData>;
+  shortcut?: string;
+  size?: HomeCardSize;
+  style?: CSSProperties;
+}) {
+  const { t } = useI18n();
+  const connections = proxmox.data?.connections ?? [];
+  const guests = connections.flatMap((connection) => connection.guests);
+  const running = guests.filter((guest) => guest.status === "running").length;
+  const failing = connections.filter((connection) => connection.error).length;
+  const state: CardState | undefined = proxmox.data ? (connections.length === 0 ? "off" : failing > 0 ? "error" : "ok") : undefined;
+
+  return (
+    <HomeCard
+      id="proxmox"
+      size={size}
+      href="/proxmox"
+      icon={Proxmox}
+      title={t("tab.proxmox")}
+      shortcut={shortcut}
+      state={state}
+      stateLabel={state ? t(`state.${state}`) : undefined}
+      loading={proxmox.loading && !proxmox.data}
+      error={proxmox.failed && !proxmox.data ? t("dash.card.proxmoxError") : undefined}
+      retryLabel={t("app.retry")}
+      onRetry={proxmox.reload}
+      empty={proxmox.data && connections.length === 0 ? t("dash.card.proxmoxEmpty") : undefined}
+      style={style}
+    >
+      <dl className="flex flex-wrap gap-x-6 gap-y-1">
+        <div className="flex items-baseline gap-1.5">
+          <dd className={cn("num text-figure leading-none font-semibold", running > 0 ? "text-ok" : "text-ink")}>
+            {running}/{guests.length}
+          </dd>
+          <MetricLabel concept="vm">{t("dash.card.proxmoxRunning")}</MetricLabel>
+        </div>
+        <div className="flex items-baseline gap-1.5">
+          <dd className={cn("num text-figure leading-none font-semibold", failing > 0 ? "text-error" : "text-ink")}>
+            {connections.length - failing}/{connections.length}
+          </dd>
+          <MetricLabel concept="proxmox">{t("dash.card.proxmoxServers")}</MetricLabel>
+        </div>
+      </dl>
+      <ul className={cn("flex flex-col gap-1.5 border-t border-rule pt-2 text-sm", size === "3" && "sm:flex-row sm:flex-wrap sm:gap-x-6")}>
+        {connections.slice(0, MAX_LIST).map((connection) => (
+          <li key={connection.name} className="flex min-w-0 items-center gap-2.5">
+            <span className="min-w-0 truncate font-medium text-ink">{connection.name}</span>
+            <StateBadge state={connection.error ? "error" : "ok"}>{t(connection.error ? "pve.c.failed" : "pve.c.connected")}</StateBadge>
+          </li>
+        ))}
+        {connections.length > MAX_LIST ? <li className="text-xs text-ink-2">{t("dash.bentoMore", { n: connections.length - MAX_LIST })}</li> : null}
       </ul>
     </HomeCard>
   );

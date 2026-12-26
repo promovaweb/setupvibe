@@ -233,6 +233,22 @@
       ]
     },
     {
+      "path": "/proxmox",
+      "page": "proxmox",
+      "data": "proxmox.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/proxmox/:connection/guests/:vmid",
+      "page": "proxmox-guest",
+      "data": "proxmox.guest",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
       "path": "/tailscale",
       "page": "tailscale",
       "data": "tailscale.index",

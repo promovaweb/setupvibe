@@ -65,7 +65,7 @@ export const HOME_SECTIONS: readonly HomeSectionDef[] = [
   { id: "machine", titleKey: "dash.sec.machine", icon: "machine", modules: [] },
   { id: "tools", titleKey: "dash.sec.tools", icon: "inventory", modules: ["inventory"] },
   { id: "health", titleKey: "dash.sec.health", icon: "doctor", modules: ["doctor", "logs"] },
-  { id: "virtual", titleKey: "dash.sec.virtual", icon: "docker", modules: ["docker", "qemu", "wsl"] },
+  { id: "virtual", titleKey: "dash.sec.virtual", icon: "docker", modules: ["docker", "qemu", "proxmox", "wsl"] },
   { id: "network", titleKey: "dash.sec.network", icon: "tailscale", modules: ["tailscale", "user"] },
   { id: "service", titleKey: "dash.sec.service", icon: "service", modules: ["settings", "service", "about"] },
 ];

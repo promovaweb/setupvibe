@@ -27,6 +27,18 @@ Os lotes 1 a 3 entregaram o núcleo (`shared/proxmox/`), os commands
 (`shared/commands/proxmox.ts`), a API, o MCP e a página da web. Leia os
 relatórios dos lotes anteriores na pasta da spec.
 
+## Avisos dos lotes anteriores
+
+- Em `shared/parity.ts`, a linha `proxmox` tem `owner: "SPEC-0090"` para o
+  teste de paridade não cobrar a tela. Tire o `owner` quando a tela existir.
+- A web põe o item Proxmox no menu pela edição enquanto a TUI não registra a
+  tela (`web/src/app/modules.ts`, `PROXMOX_EDITIONS`). Registre a tela da TUI
+  logo depois da de QEMU e antes do Docker, a mesma posição do menu da web.
+  Se um teste da web (`web/tests/shell.test.tsx`, `views.test.tsx`) mudar de
+  resultado por causa da ordem ou das teclas, não edite a web: anote no
+  relatório.
+- Rode um comando simples por vez, sem laços nem arrays do shell.
+
 ## Leia antes
 
 1. `setupvibe/specs/in-progress/0090-proxmox-base/spec.md`: AC-020, AC-028,

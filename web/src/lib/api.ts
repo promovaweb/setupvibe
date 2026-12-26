@@ -39,6 +39,10 @@ import type {
   TailscalePanel, TailscalePrefs,
   OperationRequest,
   OperationView,
+  ProxmoxConnection,
+  ProxmoxData,
+  ProxmoxGuestData,
+  ProxmoxNewConnection,
   QemuData,
   TailscaleData,
   UsersData,
@@ -196,6 +200,13 @@ export const api = {
   tailscalePanel: () => request<TailscalePanel>("GET", "/tailscale/panel"),
   machine: () => request<MachineData>("GET", "/machine"),
   qemu: () => request<QemuData>("GET", "/qemu"),
+  /** Every Proxmox connection with its nodes, guests and storage (spec 0090); one that fails carries its own error. */
+  proxmox: () => request<ProxmoxData>("GET", "/proxmox"),
+  proxmoxGuest: (connection: string, vmid: string) =>
+    request<ProxmoxGuestData>("GET", `/proxmox/${encodeURIComponent(connection)}/guests/${encodeURIComponent(vmid)}`),
+  /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */
+  addProxmoxConnection: (body: ProxmoxNewConnection) =>
+    request<{ connection: Omit<ProxmoxConnection, "nodes" | "guests" | "storage" | "error"> }>("POST", "/proxmox/connections", { body }),
   dockerContainers: () => request<DockerContainer[]>("GET", "/docker/containers"),
   dockerServices: () => request<DockerService[]>("GET", "/docker/services"),
   dockerNetworks: () => request<DockerNetwork[]>("GET", "/docker/networks"),

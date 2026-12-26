@@ -94,6 +94,9 @@ const VIEWS: Record<string, ReadonlyArray<readonly [id: string, labelKey: string
 /** Editions that manage Tailscale (capability `tailscale-serve`, spec 0049): Remote, Server, Linux and Omarchy. */
 export const TAILSCALE_MANAGERS: ReadonlySet<string> = new Set(["remote", "server", "linux", "omarchy"]);
 
+/** Editions that manage Proxmox (capability `proxmox`, spec 0090): Remote, Omarchy, Linux and Server. */
+export const PROXMOX_EDITIONS: ReadonlySet<string> = new Set(["remote", "omarchy", "linux", "server"]);
+
 /** The views of a module at its route, or none; `edition` picks the Tailscale views of a manager edition. */
 export function viewsOf(id: string, route: string, edition?: string): NavView[] | undefined {
   const key = id === "tailscale" && edition && TAILSCALE_MANAGERS.has(edition) ? "tailscale-manager" : id;
@@ -128,6 +131,7 @@ const GROUPS: Record<string, NavGroup> = {
   machine: "machine",
   about: "machine",
   qemu: "virtual",
+  proxmox: "virtual",
   wsl: "virtual",
   docker: "virtual",
   settings: "service",
@@ -161,15 +165,22 @@ export function navItems(modules: readonly ModuleEntry[], dockerEnabled: boolean
   const numbered: Array<Omit<NavItem, "key" | "group">> = modules
     .filter((module) => module.id !== "docker" && module.id !== "service")
     .map((module) => ({ id: module.id, route: pageOf(module.id), labelKey: `tab.${module.id}`, subKey: `sub.${module.id}`, icon: conceptIcon(module.id) }));
+  // Spec 0090: the list of modules comes from the screens of the TUI; until it brings Proxmox, the edition does.
+  if (edition && PROXMOX_EDITIONS.has(edition) && !numbered.some((item) => item.id === "proxmox")) {
+    numbered.push({ id: "proxmox", route: "/proxmox", labelKey: "tab.proxmox", subKey: "sub.proxmox", icon: conceptIcon("proxmox") });
+  }
   numbered.push({ id: "docker", route: "/docker", labelKey: "nav.docker", subKey: "sub.docker", icon: conceptIcon("docker"), disabled: !dockerEnabled });
   numbered.push({ id: "settings", route: "/settings", labelKey: "nav.settings", subKey: "settings.sub", icon: conceptIcon("settings") });
+  // Ten digits for the keys: with eleven items (Omarchy, spec 0090) the newest one, Proxmox, stays without, and the others keep theirs.
+  const keyed = numbered.length > 10 ? numbered.filter((item) => item.id !== "proxmox") : numbered;
   let group: NavGroup = "env";
   return [
     { id: "dashboard", route: "/", labelKey: "nav.dashboard", subKey: "dash.sub", icon: conceptIcon("dashboard"), key: "Esc", group: "home" },
     ...(migration ? [{ id: "migrate", route: "/migrate", labelKey: "mig.title", subKey: "migp.sub", icon: conceptIcon("migrate"), key: "M", group: "home" as const, pending: true }] : []),
-    ...numbered.map((item, index) => {
+    ...numbered.map((item) => {
       group = GROUPS[item.id] ?? group;
-      return { ...item, key: keyForIndex(index) ?? "", group, views: viewsOf(item.id, item.route, edition) };
+      const index = keyed.indexOf(item);
+      return { ...item, key: index < 0 ? "" : keyForIndex(index) ?? "", group, views: viewsOf(item.id, item.route, edition) };
     }),
     // The API explorer (spec 0050, DEC-001): last of the Service group, without a number key, so the keys 1-9 of the modules stay as they were.
     { id: "api", route: "/api-docs", labelKey: "nav.api", subKey: "api.sub", icon: conceptIcon("api"), key: "", group: "service" },

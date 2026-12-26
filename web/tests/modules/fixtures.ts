@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -298,6 +298,67 @@ export function qemu(): QemuData {
     vms: { ok: true, data: { items: [vm("dev", "running"), vm("lab", "stopped", { port: 2223, phase: "disk-boot" })] } },
     isos: { ok: true, data: { items: [{ name: "debian-13.1.0-amd64-netinst.iso", bytes: 700 * 1024 ** 2 }] } },
     doctor: { ok: true, data: { kvm: true, cpus: 8, memoryMiB: 32_768, diskGiB: 400, missing: ["vncviewer"], ready: false } },
+  };
+}
+
+const GIB = 1024 ** 3;
+const pveGuest = (vmid: number, name: string, extra: Partial<ProxmoxGuest> = {}): ProxmoxGuest => ({
+  vmid, name, type: "vm", node: "pve1", status: "running", cpu: 0.12, cores: 4, memUsedBytes: 3 * GIB, memTotalBytes: 8 * GIB,
+  diskUsedBytes: null, diskTotalBytes: 64 * GIB, uptimeSeconds: 3 * 86_400 + 4 * 3600, tags: [], template: false, ...extra,
+});
+const pveOff = { cpu: null, memUsedBytes: null, uptimeSeconds: null };
+
+/** A cluster of two nodes, one of them offline, with guests in every state (spec 0090). */
+export function proxmoxConnection(extra: Partial<ProxmoxConnection> = {}): ProxmoxConnection {
+  return {
+    name: "casa", mode: "api", url: "https://pve.casa.lan:8006", tokenId: "root@pam!setupvibe", tlsVerify: true, testedAt: "2026-12-24T12:00:00.000Z", version: "9.1.2",
+    nodes: [
+      { name: "pve1", status: "online", cpu: 0.23, cores: 16, memUsedBytes: 40 * GIB, memTotalBytes: 64 * GIB, diskUsedBytes: 30 * GIB, diskTotalBytes: 100 * GIB, uptimeSeconds: 12 * 86_400 + 5 * 3600 },
+      { name: "pve2", status: "offline", cpu: null, cores: null, memUsedBytes: null, memTotalBytes: null, diskUsedBytes: null, diskTotalBytes: null, uptimeSeconds: null },
+    ],
+    guests: [
+      pveGuest(100, "web", { tags: ["producao"] }),
+      pveGuest(101, "banco", { type: "lxc", cores: 2, cpu: 0.04, memUsedBytes: 1 * GIB, memTotalBytes: 2 * GIB, diskUsedBytes: 6 * GIB, diskTotalBytes: 16 * GIB }),
+      pveGuest(102, "laboratorio", { status: "stopped", ...pveOff }),
+      pveGuest(103, "janela", { status: "paused" }),
+      pveGuest(200, "filial", { node: "pve2", status: "unknown", ...pveOff }),
+      pveGuest(9000, "debian-13-modelo", { status: "stopped", template: true, ...pveOff }),
+    ],
+    storage: [
+      { name: "local", node: "pve1", type: "dir", content: ["iso", "backup"], usedBytes: 30 * GIB, totalBytes: 100 * GIB, active: true, shared: false },
+      { name: "local-lvm", node: "pve1", type: "lvmthin", content: ["images", "rootdir"], usedBytes: 410 * GIB, totalBytes: 500 * GIB, active: true, shared: false },
+      { name: "nas", node: "pve2", type: "nfs", content: ["backup"], usedBytes: null, totalBytes: null, active: false, shared: true },
+    ],
+    error: null,
+    ...extra,
+  };
+}
+
+/** The same address answering with a failure: no node, guest or storage could be read. */
+export function proxmoxFailing(name = "escritorio", kind = "unreachable"): ProxmoxConnection {
+  return proxmoxConnection({
+    name, url: "https://10.0.0.5:8006", testedAt: null, version: null, nodes: [], guests: [], storage: [],
+    error: { kind, message: "Could not reach 10.0.0.5:8006." },
+  });
+}
+
+export function proxmox(...connections: ProxmoxConnection[]): ProxmoxData {
+  return { connections: connections.length ? connections : [proxmoxConnection()] };
+}
+
+/** GET /api/v1/proxmox/:connection/guests/:vmid of the VM 100. */
+export function proxmoxGuest(extra: Partial<ProxmoxGuestData["guest"]> = {}): ProxmoxGuestData {
+  return {
+    connection: "casa",
+    guest: {
+      ...pveGuest(100, "web", { tags: ["producao"] }), os: "l26", onBoot: true, description: "Site e proxy reverso",
+      disks: [
+        { id: "scsi0", source: "local-lvm:vm-100-disk-0", storage: "local-lvm", sizeBytes: 64 * GIB, cdrom: false, mountPoint: null },
+        { id: "ide2", source: "local:iso/debian-13.iso", storage: "local", sizeBytes: null, cdrom: true, mountPoint: null },
+      ],
+      networks: [{ id: "net0", name: null, model: "virtio", mac: "BC:24:11:0A:1B:2C", bridge: "vmbr0", vlan: 20, ip: null, ip6: null }],
+      ...extra,
+    },
   };
 }
 

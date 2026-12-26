@@ -81,7 +81,7 @@ test("AC-005 o item API fica no grupo Serviço, depois de Configurações, sem t
   const api = items.at(-1)!;
   expect(api).toMatchObject({ route: "/api-docs", group: "service", labelKey: "nav.api" });
   expect(api.key).not.toMatch(/^[0-9]$/);
-  expect(items.filter((item) => item.id !== "api").map((item) => item.key)).toEqual(["Esc", "1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+  expect(items.filter((item) => item.id !== "api").map((item) => item.key)).toEqual(["Esc", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]);
   expect(isServicePath("/api-docs")).toBe(false);
 });
 

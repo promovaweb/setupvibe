@@ -1,0 +1,46 @@
+/** Storybook stories for ProxmoxPage (spec 0090). The component lives in web/src/modules/proxmox/. */
+import type { Meta, StoryObj } from "@storybook/react";
+import { withMockService } from "../../../../.storybook/decorators.tsx";
+import { proxmox, proxmoxConnection, proxmoxFailing } from "../../../tests/modules/fixtures.ts";
+import { ProxmoxPage } from "../../modules/proxmox/ProxmoxPage.tsx";
+
+const meta: Meta<typeof ProxmoxPage> = {
+  title: "Proxmox/ProxmoxPage",
+  component: ProxmoxPage,
+  decorators: [
+    // The shell gives the space between the panels of a page.
+    (Story) => (
+      <div className="flex flex-col gap-gutter">
+        <Story />
+      </div>
+    ),
+    withMockService({ edition: "server" }),
+  ],
+};
+
+export default meta;
+type Story = StoryObj<typeof ProxmoxPage>;
+
+export const Default: Story = {
+  args: { load: async () => proxmox() },
+};
+
+export const SeveralServers: Story = {
+  args: { load: async () => proxmox(proxmoxConnection({ tlsVerify: false }), proxmoxFailing(), proxmoxFailing("cliente", "forbidden")) },
+};
+
+export const Empty: Story = {
+  args: { load: async () => ({ connections: [] }) },
+};
+
+export const Loading: Story = {
+  args: { load: () => new Promise<never>(() => undefined) },
+};
+
+export const Error: Story = {
+  args: {
+    load: async () => {
+      throw new globalThis.Error("story");
+    },
+  },
+};

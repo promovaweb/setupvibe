@@ -8,8 +8,8 @@ afterEach(reset);
 
 // SPECSFY: SPEC-0033 AC-007 US-003 FR-005 FR-006 NFR-003 NFR-004
 test.each([
-  ["server", true, "Painel, Inventário, Usuários, Doctor, Logs, Tailscale, Sistema, Sobre, Docker, Configurações, API"],
-  ["omarchy", false, "Painel, Inventário, Usuários, Doctor, Logs, Tailscale, Sistema, Sobre, QEMU, Docker, Configurações, API"],
+  ["server", true, "Painel, Inventário, Usuários, Doctor, Logs, Tailscale, Sistema, Sobre, Proxmox, Docker, Configurações, API"],
+  ["omarchy", false, "Painel, Inventário, Usuários, Doctor, Logs, Tailscale, Sistema, Sobre, QEMU, Proxmox, Docker, Configurações, API"],
 ])("AC-007: the sidebar of %s follows the modules of the edition in the TUI order", async (edition, docker, expected) => {
   const ui = mount("/", world({ edition, dockerEnabled: docker }));
   const nav = within(await ui.findByRole("navigation", { name: "Módulos" }));
@@ -20,7 +20,8 @@ test.each([
   for (const link of links) {
     expect(link.querySelector("svg")).not.toBeNull();
     // The API item of spec 0050 (DEC-001) has no key; every other item has one.
-    if (link.getAttribute("href") === "/api-docs") expect(link.querySelector("kbd")).toBeNull();
+    // Since spec 0090 Omarchy has eleven items for ten digits: the newest one, Proxmox, stays without.
+    if (link.getAttribute("href") === "/api-docs" || (edition === "omarchy" && link.getAttribute("href") === "/proxmox")) expect(link.querySelector("kbd")).toBeNull();
     else expect(link.querySelector("kbd")!.textContent).toMatch(/^([0-9]|Esc)$/);
   }
   expect(links.map((link) => link.querySelector("kbd")?.textContent).slice(1, 4)).toEqual(["1", "2", "3"]);

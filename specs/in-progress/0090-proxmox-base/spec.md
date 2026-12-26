@@ -1212,13 +1212,13 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T019 [TEST] [TDD] [US-004] Escrever o teste RED de AC-019 (página Proxmox na web) em `web/tests/modules/proxmox.test.tsx`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-004, FR-005, FR-006, FR-008, FR-011, FR-014 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T019 [TEST] [TDD] [US-004] Escrever o teste RED de AC-019 (página Proxmox na web) em `web/tests/modules/proxmox.test.tsx`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-004, FR-005, FR-006, FR-008, FR-011, FR-014 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T020 [TEST] [TDD] [US-004] Escrever o teste RED de AC-020 (aba Proxmox na TUI) em `shared/tests/tui-proxmox.test.ts`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-004, FR-005, FR-006, FR-011, FR-015, NFR-003 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1269,21 +1269,21 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T040 [TEST] [TDD] [US-004] Escrever o teste RED de AC-026 (formulário Adicionar servidor) em `web/tests/modules/proxmox.test.tsx`, com o marcador `SPECSFY: AC-026` — Refs: AC-026, US-004, FR-002, FR-014, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T040 [TEST] [TDD] [US-004] Escrever o teste RED de AC-026 (formulário Adicionar servidor) em `web/tests/modules/proxmox.test.tsx`, com o marcador `SPECSFY: AC-026` — Refs: AC-026, US-004, FR-002, FR-014, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T041 [TEST] [TDD] [US-004] Escrever o teste RED de AC-027 (estados da página Proxmox) em `web/tests/modules/proxmox.test.tsx`, com o marcador `SPECSFY: AC-027` — Refs: AC-027, US-004, FR-014, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T041 [TEST] [TDD] [US-004] Escrever o teste RED de AC-027 (estados da página Proxmox) em `web/tests/modules/proxmox.test.tsx`, com o marcador `SPECSFY: AC-027` — Refs: AC-027, US-004, FR-014, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T042 [TEST] [TDD] [US-004] Escrever o teste RED de AC-028 (conexões pela TUI) em `shared/tests/tui-proxmox.test.ts`, com o marcador `SPECSFY: AC-028` — Refs: AC-028, US-004, FR-001, FR-015 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1399,45 +1399,45 @@ Pending.
 
 #### Fase de interface
 
-- [ ] T031 [CODE] [US-004] Implementar a listagem com DataGrid de largura total e coluna ID (vmid), os nós com medidores, o armazenamento, a rota `/proxmox`, o cliente, os tipos e o cartão da Home em `web/src/modules/proxmox/ProxmoxPage.tsx` — Refs: US-004, FR-005, FR-006, FR-008, FR-014, AC-019, AC-027 — Depends: T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T031 [CODE] [US-004] Implementar a listagem com DataGrid de largura total e coluna ID (vmid), os nós com medidores, o armazenamento, a rota `/proxmox`, o cliente, os tipos e o cartão da Home em `web/src/modules/proxmox/ProxmoxPage.tsx` — Refs: US-004, FR-005, FR-006, FR-008, FR-014, AC-019, AC-027 — Depends: T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T045 [CODE] [US-004] Implementar o formulário de criação Adicionar servidor, com validação e segredo em campo de senha, em `web/src/modules/proxmox/ConnectionForm.tsx` — Refs: US-004, FR-002, FR-014, NFR-001, AC-026 — Depends: T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T045 [CODE] [US-004] Implementar o formulário de criação Adicionar servidor, com validação e segredo em campo de senha, em `web/src/modules/proxmox/ConnectionForm.tsx` — Refs: US-004, FR-002, FR-014, NFR-001, AC-026 — Depends: T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T046 [CODE] [US-004] Implementar o controle de edição do estado de energia, com os botões de ação Ligar, Desligar, Reiniciar, Suspender e Retomar e o diálogo de plano e resultado, em `web/src/modules/proxmox/GuestActionDialog.tsx` — Refs: US-004, FR-011, FR-014, AC-019 — Depends: T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T046 [CODE] [US-004] Implementar o controle de edição do estado de energia, com os botões de ação Ligar, Desligar, Reiniciar, Suspender e Retomar e o diálogo de plano e resultado, em `web/src/modules/proxmox/GuestActionDialog.tsx` — Refs: US-004, FR-011, FR-014, AC-019 — Depends: T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T047 [CODE] [US-004] Implementar a ação de exclusão Remover servidor, com o nome digitado e confirmação, e o botão Testar em `web/src/modules/proxmox/ConnectionCard.tsx` — Refs: US-004, FR-014, AC-027 — Depends: T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T047 [CODE] [US-004] Implementar a ação de exclusão Remover servidor, com o nome digitado e confirmação, e o botão Testar em `web/src/modules/proxmox/ConnectionCard.tsx` — Refs: US-004, FR-014, AC-027 — Depends: T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T048 [CODE] [US-004] Implementar o link da linha inteira para a tela de detalhe da VM ou do contêiner em `web/src/modules/proxmox/GuestDetailPage.tsx`, com os dados do mockup, a página do mockup e as stories dos componentes novos — Refs: US-004, FR-014, AC-019 — Depends: T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T048 [CODE] [US-004] Implementar o link da linha inteira para a tela de detalhe da VM ou do contêiner em `web/src/modules/proxmox/GuestDetailPage.tsx`, com os dados do mockup, a página do mockup e as stories dos componentes novos — Refs: US-004, FR-014, AC-019 — Depends: T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T032 [CODE] [US-004] Implementar a aba Proxmox da TUI em `shared/tui/proxmox.ts`, registrada nas quatro edições, com i18n, ícones, conexões, filtro e quadros de referência — Refs: US-004, FR-001, FR-005, FR-006, FR-011, FR-015, NFR-003, AC-020, AC-028, AC-029 — Depends: T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
