@@ -9,12 +9,12 @@
  ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
  ╭─   g · Máquinas · 7/7 ──╮ ╭─   Detalhes · web-01 ────────────────────────╮
  │ pve1 · 2/4              █│ │ [s] Desligar  [R] Reiniciar  [z] Suspender   █│
- │ ▌ web-01       ● ligado █│ │ [x] Parar à força                            █│
- │ ▌ VM 100 · CPU 5%       █│ │ Estado         ● ligado                      █│
- │   banco     ○ desligado █│ │ CPU            ━━━━━━ 5% de 2 núcleo(s)      █│
- │   VM 101 · 4.0 GB       ▀│ │ Memória        ━━━━━━ 2.0 GB de 4.0 GB       █│
- │   proxy        ● ligado  │ │ Discos         scsi0  local-lvm:vm-disk-0     │
- │   Contêiner 102          │ │                32 GB                          │
- │   modelo       ◇ modelo  │ │ Redes          net0  vmbr0  VLAN 20  BC:24:   │
- │   VM 110 · 4.0 GB        │ │                11:00:00:01                    │
+ │ ▌ web-01       ● ligado █│ │ [x] Parar à força  [p] Snapshots 0           █│
+ │ ▌ VM 100 · CPU 5%       █│ │ [l] Clonar  [d] Remover                      █│
+ │   banco     ○ desligado █│ │ Estado         ● ligado                      █│
+ │   VM 101 · 4.0 GB       ▀│ │ CPU            ━━━━━━ 5% de 2 núcleo(s)      █│
+ │   proxy        ● ligado  │ │ Memória        ━━━━━━ 2.0 GB de 4.0 GB        │
+ │   Contêiner 102          │ │ Discos         scsi0  local-lvm:vm-disk-0     │
+ │   modelo       ◇ modelo  │ │                32 GB                          │
+ │   VM 110 · 4.0 GB        │ │ Redes          net0  vmbr0  VLAN 20  BC:24:   │
  ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

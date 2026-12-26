@@ -1,0 +1,188 @@
+/**
+ * Form dialog of the Proxmox screen (spec 0091, FR-010): the fields of a new
+ * snapshot and of a clone, in the look of the add server dialog, with the
+ * label on the left, the value on the right and a help line under it.
+ *
+ * A field with `options` is a choice: the options sit side by side when they
+ * fit, and become `‹ value ›  2/5` when they do not. The options may depend
+ * on the other values, as the storages of the chosen node do. Tab and
+ * Shift+Tab move, space and the arrows change a choice, Enter goes on from
+ * any field and Esc cancels; every field and button also takes a click.
+ * `submit` returns the refused field to keep the form open, or nothing.
+ */
+import { BoxRenderable, InputRenderable, TextRenderable, type CliRenderer, type KeyEvent } from "@opentui/core";
+import type { Theme } from "../core/tui/theme.ts";
+import { tr, type TextKey } from "./i18n.ts";
+
+export type FormValues = Record<string, string>;
+export interface FormProblem { field: string; message: string }
+export interface FormField {
+  id: string;
+  label: TextKey;
+  help: (values: FormValues) => string;
+  options?: (values: FormValues) => Array<{ value: string; label: string }>;
+  maxLength?: number;
+}
+
+const LABEL_WIDTH = 23;
+/** Room of a choice at 80 columns, without the label. */
+const VALUE_WIDTH = 44;
+
+export function proxmoxForm(
+  renderer: CliRenderer, theme: Theme,
+  { title, fields, initial = {} }: { title: string; fields: FormField[]; initial?: FormValues },
+  submit: (values: FormValues) => FormProblem | undefined, closed: () => void,
+) {
+  const order = [...fields.map((field) => field.id), "ok", "cancel"];
+  let current = order[0]!;
+  let open = true;
+  const chosen: FormValues = {};
+  const inputs: Record<string, InputRenderable> = {};
+  const labels: Record<string, TextRenderable> = {};
+  const helps: Record<string, TextRenderable> = {};
+  const choices: Record<string, BoxRenderable> = {};
+
+  const overlay = new BoxRenderable(renderer, { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", zIndex: 20, alignItems: "center", justifyContent: "center" });
+  overlay.onMouseDown = (event) => event.stopPropagation();
+  const modal = new BoxRenderable(renderer, {
+    width: "94%", maxWidth: 84, flexDirection: "column", paddingX: 2, paddingY: renderer.height >= 28 ? 1 : 0,
+    borderStyle: "rounded", borderColor: theme.borderActive, title: ` ${title} `, titleColor: theme.accent, backgroundColor: theme.surface,
+  });
+  overlay.add(modal);
+
+  const text = (parent: BoxRenderable, content: string, fg = theme.text, extra: { width?: number; bg?: Theme["text"] } = {}, click?: () => void) => {
+    const node = new TextRenderable(renderer, { content, fg, selectable: false, flexShrink: 0, wrapMode: "none", ...extra });
+    if (click) node.onMouseDown = (event) => { event.stopPropagation(); click(); };
+    parent.add(node);
+    return node;
+  };
+
+  for (const field of fields) {
+    const { id } = field;
+    const box = new BoxRenderable(renderer, { flexDirection: "column", flexShrink: 0 });
+    box.onMouseDown = (event) => { event.stopPropagation(); focus(id); };
+    const line = new BoxRenderable(renderer, { flexDirection: "row", height: 1 });
+    labels[id] = text(line, tr(field.label), theme.textStrong, { width: LABEL_WIDTH });
+    if (field.options) {
+      chosen[id] = initial[id] ?? "";
+      choices[id] = new BoxRenderable(renderer, { flexDirection: "row", height: 1, flexGrow: 1 });
+      line.add(choices[id]);
+    } else {
+      inputs[id] = new InputRenderable(renderer, { flexGrow: 1, maxLength: field.maxLength ?? 64, value: initial[id] ?? "", backgroundColor: theme.surfaceHigh, textColor: theme.textStrong, focusedBackgroundColor: theme.surfaceHigh, focusedTextColor: theme.textStrong });
+      line.add(inputs[id]);
+    }
+    box.add(line);
+    const under = new BoxRenderable(renderer, { flexDirection: "row", paddingLeft: LABEL_WIDTH });
+    helps[id] = new TextRenderable(renderer, { content: "", fg: theme.textDim, selectable: false, wrapMode: "word", flexShrink: 1 });
+    under.add(helps[id]);
+    box.add(under);
+    modal.add(box);
+  }
+  const error = new TextRenderable(renderer, { content: " ", fg: theme.error, wrapMode: "word", minHeight: 1, flexShrink: 0, selectable: false });
+  modal.add(error);
+  const buttons = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, height: 1, flexShrink: 0 });
+  modal.add(buttons);
+  const ok = text(buttons, ` ${tr("px.f.plan")} `, theme.text, {}, send);
+  const cancel = text(buttons, ` ${tr("px.f.cancel")} `, theme.text, {}, close);
+  text(modal, tr("px.f.keysPlan"), theme.textDim);
+
+  function values(): FormValues {
+    return { ...chosen, ...Object.fromEntries(Object.entries(inputs).map(([id, input]) => [id, input.value.trim()])) };
+  }
+
+  function choose(id: string, value: string) {
+    chosen[id] = value;
+    focus(id);
+  }
+
+  /** The option `step` places away, around the ends. */
+  function cycle(field: FormField, step: number) {
+    const options = field.options!(values());
+    const at = options.findIndex((option) => option.value === chosen[field.id]);
+    choose(field.id, options[(at + step + options.length) % options.length]!.value);
+  }
+
+  function paint() {
+    for (const field of fields) {
+      const { id } = field;
+      const active = id === current;
+      labels[id]!.fg = active ? theme.accent : theme.textStrong;
+      const box = choices[id];
+      if (box) {
+        const options = field.options!(values());
+        // A choice that another field took away goes back to the first one.
+        if (!options.some((option) => option.value === chosen[id])) chosen[id] = options[0]!.value;
+        for (const child of box.getChildren()) child.destroyRecursively();
+        const at = options.findIndex((option) => option.value === chosen[id]);
+        const lit = { bg: active ? theme.surfaceHigh : theme.surface };
+        if (options.reduce((sum, option) => sum + option.label.length + 5, -3) <= VALUE_WIDTH) {
+          options.forEach((option, i) => {
+            if (i) text(box, "   ");
+            text(box, `${i === at ? "◉" : "○"} ${option.label}`, i === at ? theme.accent : theme.text, i === at ? lit : {}, () => choose(id, option.value));
+          });
+        } else {
+          text(box, "‹ ", theme.accent, {}, () => cycle(field, -1));
+          text(box, options[at]!.label.slice(0, VALUE_WIDTH - 12), theme.accent, lit, () => cycle(field, 1));
+          text(box, " ›", theme.accent, {}, () => cycle(field, 1));
+          text(box, `  ${at + 1}/${options.length}`, theme.textDim);
+        }
+      }
+      helps[id]!.content = field.help(values());
+    }
+    ok.bg = current === "ok" ? theme.accent : theme.keyBackground;
+    ok.fg = current === "ok" ? theme.background : theme.keyText;
+    cancel.bg = current === "cancel" ? theme.accent : theme.surfaceHigh;
+    cancel.fg = current === "cancel" ? theme.background : theme.text;
+  }
+
+  function focus(next: string) {
+    current = next;
+    for (const [id, input] of Object.entries(inputs)) if (id === next) input.focus(); else input.blur();
+    paint();
+  }
+
+  function close() {
+    if (!open) return;
+    open = false;
+    renderer.keyInput.off("keypress", onKey);
+    for (const input of Object.values(inputs)) input.blur();
+    if (!renderer.isDestroyed) overlay.destroyRecursively();
+    closed();
+  }
+
+  function send() {
+    const problem = submit(values());
+    if (!problem) return close();
+    error.content = `✗ ${problem.message}`;
+    focus(problem.field);
+  }
+
+  function onKey(key: KeyEvent) {
+    const enter = key.name === "return" || key.name === "enter";
+    const leave = key.name === "escape" || (key.ctrl && key.name === "c");
+    if (current in inputs && !enter && !leave && key.name !== "tab") return;
+    key.preventDefault();
+    key.stopPropagation();
+    if (leave) return close();
+    if (key.name === "tab") return focus(order[(order.indexOf(current) + (key.shift ? -1 : 1) + order.length) % order.length]!);
+    if (enter) return current === "cancel" ? close() : send();
+    const field = fields.find((f) => f.id === current);
+    if (!field?.options) return;
+    if (["space", "right", "down"].includes(key.name)) cycle(field, 1);
+    else if (["left", "up"].includes(key.name)) cycle(field, -1);
+  }
+
+  renderer.root.add(overlay);
+  renderer.keyInput.prependListener("keypress", onKey);
+  focus(current);
+  return {
+    close,
+    /** Fills a text field that is still empty and draws the help again. */
+    fill(id: string, value: string) {
+      if (!open || renderer.isDestroyed) return;
+      const input = inputs[id];
+      if (input && value && !input.value) input.value = value;
+      paint();
+    },
+  };
+}

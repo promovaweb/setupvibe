@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   Armazenamento ──────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
+ │ VMs ━━━━━━━━ 1/3  Contêineres ━━━━━━━━ 2/2  │ │ local-lvm pve1  ━━━━━━━━━━━━━  80%  │ │ ▌ casa                  ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │   320 GB de 400 GB · lvmthin · im…  │ │ ▌ pve.casa:8006                      │
+ │ pve2  CPU ━━━━━━━━  40% RAM ━━━━━━━━  25%   │ │ ssd pve1        ━━━━━━━━━━━━━  25%  │ │                                      │
+ │                                             │ │   100 GB de 400 GB · zfspool · im…  │ │                                      │
+ │                                             │ │ local-lvm pve2  ━━━━━━━━━━━━━  80%  │ │                                      │
+ │                                             │ │   320 GB de 400 GB · lvmthin · im…  │ │                                      │
+ │                                             │ │ ssd pve2        ━━━━━━━━━━━━━  25%  │ │                                      │
+ │                                             │ │   100 GB de 400 GB · zfspool · im…  │ │                                      │
+ ╰─────────────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰──────────────────────────────────────╯
+ ╭─   g · Máquinas · 5/5 ────────────────────╮ ╭─   Detalhes · web-01 ────────────────────────────────────────────────────────╮
+ │ pve1 · 2/4                                 │ │ [s] Desligar  [R] Reiniciar  [z] Suspender  [x] Parar à força  [l] Clonar     │
+ │ ▌ web-01                         ● ligado  │ │ [d] Remover                                                                   │
+ │ ▌ VM 100 · CPU 5% · 2.0 GB                 │ │ Estado         ● ligado                                                       │
+ │   banco                       ○ desligado  │ │ CPU            ━━━━━━━━━━━━━━━━━━━━━━━━ 5% de 2 núcleo(s)                     │
+ │   VM 101 · 4.0 GB                          │ │ Memória        ━━━━━━━━━━━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB                      │
+ │   proxy                          ● ligado  │ │ Discos         scsi0  local-lvm:vm-100-disk-0  32 GB                          │
+ │   Contêiner 102 · CPU 5% · 2.0 GB          │ │ Redes          net0  vmbr0  BC:24:11:00:00:01                                 │
+ │   modelo                         ◇ modelo  │ │ Tipo           VM 100                                                         │
+ │   VM 9000 · 4.0 GB                         │ │ Nó             pve1                                                           │
+ │ pve2 · 1/1                                 │ │ Sistema        Linux                                                          │
+ │   cache                          ● ligado  │ │ Ligado há      1 h 0 min                                                      │
+ │   Contêiner 200 · CPU 5% · 2.0 GB          │ │ Liga com o nó  não                                                            │
+ │                                            │ │                                                                               │
+ │                                            │ │                                                                               │
+ │                                            │ ╰───────────────────────────────────────────────────────────────────────────────╯
+ │                                            │ ╭─   p · Snapshots · 2 · web-01 ───────────────────────────────────────────────╮
+ │                                            │ │ [n] Criar snapshot  [b] Voltar  [d] Apagar                                    │
+ │                                            │ │ ▌ antes-upgrade                                                  com memória  │
+ │                                            │ │ ▌ 2025-12-22 10:40 UTC · Antes de trocar a versão do PostgreSQL e do PHP na   │
+ │                                            │ │ ▌ mesma janela                                                                │
+ │                                            │ │ ▌ Criado a partir de limpo                                                    │
+ │                                            │ │   limpo                                                                       │
+ │                                            │ │   2025-12-17 19:33 UTC · Sistema recém-instalado                              │
+ ╰────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────╯

@@ -1,5 +1,6 @@
 /**
- * Data of the Proxmox screen and of its Home card (spec 0090, FR-015).
+ * Data of the Proxmox screen and of its Home card (specs 0090, FR-015,
+ * and 0091, FR-010).
  *
  * Reads go straight to `shared/proxmox/`, the functions the commands use.
  * Every connection is read on its own, so a server that is down does not hold
@@ -18,6 +19,7 @@ import type { Command, Options, Result } from "../core/cli/registry.ts";
 import type { GuestAction } from "../proxmox/actions.ts";
 import { getConnection, listConnections, openTransport, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
+import { listSnapshots, type ProxmoxSnapshot } from "../proxmox/snapshots.ts";
 import { ProxmoxError } from "../proxmox/transport.ts";
 import { hasText, tr } from "./i18n.ts";
 import { clean, type Tone } from "./virtual-details.ts";
@@ -43,13 +45,19 @@ export interface ConnectionView {
   failure?: Failure;
 }
 
+/** Two kinds say more here: Proxmox answered with an error of its own, and a task that outlived the wait. */
+function kindOf(kind: string, details: { status?: unknown; upid?: unknown }): string {
+  if (kind === "unexpected-response" && typeof details.status === "number" && details.status >= 500) return "server-error";
+  return kind === "timeout" && details.upid ? "task-running" : kind;
+}
+
 export function failureOf(e: unknown): Failure {
   const message = clean(e instanceof Error ? e.message : String(e));
-  if (e instanceof ProxmoxError) return { kind: e.kind, message };
+  if (e instanceof ProxmoxError) return { kind: kindOf(e.kind, e.details), message };
   if (e instanceof AppError) {
-    const details = (e.details ?? {}) as { kind?: unknown; field?: unknown; reason?: unknown };
+    const details = (e.details ?? {}) as { kind?: unknown; field?: unknown; reason?: unknown; status?: unknown; upid?: unknown };
     const field = typeof details.field === "string" ? details.field : undefined;
-    const kind = typeof details.kind === "string" ? details.kind : typeof details.reason === "string" ? details.reason : exitCodeName(e.code).toLowerCase();
+    const kind = typeof details.kind === "string" ? kindOf(details.kind, details) : typeof details.reason === "string" ? details.reason : exitCodeName(e.code).toLowerCase();
     return { kind, message, ...(field ? { field } : {}) };
   }
   return { kind: "other", message };
@@ -85,6 +93,11 @@ export async function readGuest(connection: string, vmid: number): Promise<Proxm
   return getGuest(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), connection, vmid);
 }
 
+/** Snapshots of a guest, newest first. */
+export async function readSnapshots(connection: string, vmid: number): Promise<ProxmoxSnapshot[]> {
+  return listSnapshots(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), connection, vmid);
+}
+
 export const connectionExists = (name: string): boolean => getConnection(name, proxmoxTuiDeps) !== undefined;
 
 /* --------------------------------------------------------------- Commands */
@@ -107,9 +120,12 @@ export async function runProxmox(request: CommandRequest, extra: { onProgress?: 
   });
 }
 
+/** A value as the shell takes it. */
+const quoted = (value: string) => (/^[\w@%+:,./-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`);
+
 /** The CLI command of a request, shown in the plan. */
 export function commandText({ path, args, options }: CommandRequest): string {
-  const flags = Object.entries(options).flatMap(([name, value]) => (value === true ? [`--${name}`] : typeof value === "string" ? [`--${name}`, value] : []));
+  const flags = Object.entries(options).flatMap(([name, value]) => (value === true ? [`--${name}`] : typeof value !== "string" ? [] : value.startsWith("-") ? [`--${name}=${quoted(value)}`] : [`--${name}`, quoted(value)]));
   return [manifest.bin, manifest.edition, "proxmox", ...path, ...args, ...flags].join(" ");
 }
 
