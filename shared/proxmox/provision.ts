@@ -55,8 +55,8 @@ export interface ImageFilter {
 
 const contentSchema = z.array(z.object({ volid: z.string(), size: num }));
 
-const offlineError = (node: string) => new ProxmoxError("unreachable", `Node ${node} is offline.`, { node });
-const unknownNode = (node: string, nodes: ProxmoxNode[]) => new ProxmoxError("not-found", `No node "${node}". Existing: ${nodes.map((n) => n.name).join(", ")}.`, { node });
+export const offlineError = (node: string) => new ProxmoxError("unreachable", `Node ${node} is offline.`, { node });
+export const unknownNode = (node: string, nodes: ProxmoxNode[]) => new ProxmoxError("not-found", `No node "${node}". Existing: ${nodes.map((n) => n.name).join(", ")}.`, { node });
 
 /** ISOs and container templates of the active storage, by kind and name. */
 export async function listImages(transport: ProxmoxTransport, filter: ImageFilter = {}): Promise<ProxmoxImage[]> {

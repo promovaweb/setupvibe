@@ -40,6 +40,12 @@
  * generated configuration, and `set`, `drive` and `regenerate` take `--yes`.
  * No option takes its password, and no output has it.
  *
+ * `network list|show` (spec 0099) read the interfaces of the nodes and what
+ * waits to be applied. `network create|set|remove` only save a change; `network
+ * apply` puts it in use and `network revert` discards it. The interface the
+ * node is reached by is never removed, and `set` and `apply` only touch it with
+ * `--allow-management`.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -71,6 +77,7 @@ import { planBootChange, planMediaChange, readBoot, runBootChange, runMediaChang
 import { CHECKSUM_ALGORITHMS, IMAGE_TIMEOUT_MS, listCatalog, planImageDownload, planImageRemoval, runImageDownload, runImageRemoval, type ImageDownloadRequest, type ImageRemovalRequest } from "../proxmox/images.ts";
 import { CLONE_TIMEOUT_MS, planClone, planGuestRemoval, runClone, runGuestRemoval, type CloneRequest } from "../proxmox/lifecycle.ts";
 import { planMigration, requireLocalDisksOption, runMigration, type MigrationRequest } from "../proxmox/migrate.ts";
+import { BOND_MODES, EDITABLE_NETWORK_TYPES, getNetworkInterface, listNetwork, NETWORK_TYPES, planNetworkApply, planNetworkCreate, planNetworkRemoval, planNetworkRevert, planNetworkSet, requireManagementPermission, runNetworkApply, runNetworkCreate, runNetworkRemoval, runNetworkRevert, runNetworkSet, type NetworkApplyRequest, type NetworkCreateRequest, type NetworkInterface, type NetworkInterfaceDetail, type NetworkPendingPlan, type NetworkSetRequest, type NetworkUse, type NetworkValues, type NodeNetworkState } from "../proxmox/network.ts";
 import { CREATE_TIMEOUT_MS, IMAGE_KINDS, listBridges, listImages, OS_TYPES, planCtCreate, planVmCreate, runCtCreate, runVmCreate, VM_FIRMWARES, type CreateOptions, type CtCreateRequest, type GuestCreatePlan, type GuestCreateResult, type VmCreateRequest } from "../proxmox/provision.ts";
 import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type CloudInit, type CloudInitNetwork, type GuestFilter, type ProxmoxGuestDetail } from "../proxmox/resources.ts";
 import { listSnapshots, planSnapshotAction, runSnapshotAction, type SnapshotAction, type SnapshotActionRequest } from "../proxmox/snapshots.ts";
@@ -534,6 +541,8 @@ interface Change<P extends ChangePlan, R extends WriteResult> {
   describe(plan: P): string;
   /** Lines of the plan, label and value. */
   details(plan: P): Array<[string, string]>;
+  /** What a person has to see before the question, when it does not fit in it. */
+  preview?(plan: P): string;
   /** Text that must come in `--confirm`, for what deletes data; without it the action takes `--yes`. */
   typed?: string | ((plan: P) => string | undefined);
   /** `shown` is the plan the person accepted at the prompt. */
@@ -569,6 +578,7 @@ async function runChange<P extends ChangePlan, R extends WriteResult>(ctx: Conte
     if (textOption(ctx, "confirm") !== typed) throw error.usage(`${description}. ${plan.warning ?? ""} To go on, pass --confirm ${typed}.`, { option: "--confirm" });
   } else if (!ctx.options.yes) {
     if (!ctx.interactive) throw error.usage(`${description} needs confirmation. Pass --yes in non-interactive runs.`, { option: "--yes" });
+    if (change.preview) ctx.stderr(change.preview(plan));
     if (!(await confirm(`${description}, on ${plan.node ? `node ${plan.node} of ` : ""}${plan.connection}?${plan.warning ? ` ${plan.warning}` : ""}`))) return { code: ExitCode.INTERRUPTED, data: {}, text: "Cancelled." };
     shown = plan;
   }
@@ -1800,6 +1810,8 @@ const CHANGE_LABEL: Record<string, string> = {
   compress: "Compression", enabled: "Enabled", retention: "Retention", notesTemplate: "Notes", comment: "Comment",
   cores: "Cores", memory: "Memory", swap: "Swap", name: "Name", description: "Description", onboot: "On boot",
   bridge: "Bridge", vlan: "VLAN", firewall: "Firewall", model: "Model", ip: "Address", gateway: "Gateway",
+  address: "Address", address6: "IPv6", gateway6: "Gateway v6", ports: "Ports", vlanAware: "VLAN aware", members: "Members", bondMode: "Mode",
+  bondPrimary: "Primary", vlanDevice: "VLAN on", vlanId: "VLAN", mtu: "MTU", autostart: "On boot",
 };
 
 function backupUpdateCommand(deps: ProxmoxDeps): Command {
@@ -2074,6 +2086,298 @@ function backupCommand(deps: ProxmoxDeps): Command {
   };
 }
 
+/* ----------------------------------------------------------------- Network */
+
+const INTERFACE_ARGUMENT = { name: "interface", description: "Name of the interface, as shown by `proxmox network list`.", required: true } as const;
+const NETWORK_NODE_OPTION: OptionDefinition = { name: "--node", description: "Node of the interface; optional when the connection has only one.", argument: { name: "node" } };
+const ALLOW_MANAGEMENT_OPTION: OptionDefinition = { name: "--allow-management", description: "Allow a change of the interface the node is reached by, which may take it off the network." };
+const PENDING_NOTE = "pending until `proxmox network apply`";
+
+const indented = (block: string, by: string) => block.trimEnd().split("\n").map((l) => `${by}${l}`.trimEnd()).join("\n");
+const addressText = (i: NetworkInterface) => [i.cidr ?? (i.method === "dhcp" ? "dhcp" : null), i.cidr6 ?? (i.method6 === "dhcp" || i.method6 === "auto" ? `${i.method6} (IPv6)` : null)].filter(Boolean).join(", ") || "-";
+const partsText = (i: NetworkInterface) => [...i.ports, ...i.members].join(", ") || (i.vlanDevice === null ? "-" : `${i.vlanDevice}, VLAN ${i.vlanId ?? "-"}`);
+
+function networkUseLines({ guests, guestsNotRead, parent, vlans }: NetworkUse): Array<[string, string]> {
+  return [
+    ...(parent ? [["In", parent] as [string, string]] : []),
+    ...(vlans.length ? [["VLANs on it", vlans.join(", ")] as [string, string]] : []),
+    ...(guests.length ? [["Guests", guests.map((g) => `${g.vmid} ${g.name || "no name"} (${g.nic})`).join(", ")] as [string, string]] : []),
+    ...(guestsNotRead.length ? [["Not read", guestsNotRead.join(", ")] as [string, string]] : []),
+  ];
+}
+
+/** Values of an interface; the ones of another type are left out. */
+function interfaceLines(i: NetworkInterface): Array<[string, string]> {
+  return [
+    ["Type", i.type === "other" ? `${i.rawType ?? "unknown"}, only read` : i.type],
+    ["Active", i.active ? "yes" : "no"],
+    ["On boot", i.autostart ? "yes" : "no"],
+    ["Address", addressText(i)],
+    ["Gateway", [i.gateway, i.gateway6].filter(Boolean).join(", ") || "-"],
+    ...(i.type === "bridge" || i.ports.length ? [["Ports", i.ports.join(", ") || "none"], ["VLAN aware", i.vlanAware ? "yes" : "no"]] as Array<[string, string]> : []),
+    ...(i.type === "bond" || i.members.length ? [["Members", i.members.join(", ") || "none"], ["Mode", i.bondMode ?? "-"], ["Primary", i.bondPrimary ?? "-"]] as Array<[string, string]> : []),
+    ...(i.type === "vlan" ? [["VLAN", `${i.vlanId ?? "-"} on ${i.vlanDevice ?? "-"}`] as [string, string]] : []),
+    ["MTU", i.mtu === null ? "default" : String(i.mtu)],
+    ["Comment", i.comment?.replace(/\s+/g, " ") ?? "-"],
+  ];
+}
+
+function interfaceText(i: NetworkInterfaceDetail): string {
+  const { usedBy } = i;
+  const lines = [...interfaceLines(i), ...networkUseLines(usedBy)];
+  return [
+    `Interface ${i.name} of node ${i.node}`,
+    ...lines.map(([label, value]) => `${label.padEnd(11)} ${value}`),
+    ...(i.management ? [`! Management: node ${i.node} is reached through it.`] : []),
+    ...(i.pending ? ["! It has a change that is not applied yet."] : []),
+    ...(usedBy.guestsNotRead.length ? [`! The configuration of ${usedBy.guestsNotRead.join(", ")} could not be read, and may use it too.`] : []),
+  ].join("\n");
+}
+
+/** What waits on one node, and what could not be found out. */
+function nodeStateText({ node, pending, pendingKnown, management }: NodeNetworkState, connection: string, only: boolean): string {
+  const target = `--node ${node}${only ? "" : ` --connection ${connection}`}`;
+  return [
+    !pendingKnown ? `! ${node}: what is pending cannot be read through this connection; use one through the API, or run it on that node.`
+      : pending === null ? `${node}: no pending changes; the saved configuration is the one in use.`
+        : `! ${node}: there are pending changes, not in use yet. Apply them with \`proxmox network apply ${target}\`, or discard them with \`proxmox network revert ${target}\`.\n${indented(pending, "    ")}`,
+    ...(management.length ? [] : [`! ${node}: the management interface was not identified.`]),
+  ].join("\n");
+}
+
+const networkValueDefinitions = (create: boolean): OptionDefinition[] => {
+  const clear = create ? "" : "; an empty value takes it out";
+  return [
+    { name: "--ports", description: `Ports of a bridge, separated by commas${clear}.`, argument: { name: "interfaces" } },
+    { name: "--vlan-aware", description: "Let the bridge carry the VLANs of the guests." },
+    ...(create ? [] : [{ name: "--no-vlan-aware", description: "Do not carry the VLANs of the guests." }]),
+    { name: "--members", description: "Members of a bond, two or more, separated by commas.", argument: { name: "interfaces" } },
+    { name: "--bond-mode", description: `Mode of a bond${create ? " (default balance-rr)" : ""}.`, argument: { name: "mode", values: BOND_MODES } },
+    { name: "--bond-primary", description: `Member an active-backup bond prefers${clear}.`, argument: { name: "interface" } },
+    { name: "--vlan-device", description: "Interface a VLAN with its own name goes on.", argument: { name: "interface" } },
+    { name: "--vlan-id", description: "Number of a VLAN with its own name, 1 to 4094.", argument: { name: "number" } },
+    { name: "--address", description: `IPv4 address with its mask, such as 10.0.1.1/24${clear}.`, argument: { name: "address" } },
+    { name: "--gateway", description: `IPv4 gateway; a node has only one${clear}.`, argument: { name: "address" } },
+    { name: "--address6", description: `IPv6 address with its size, such as fd00::1/64${clear}.`, argument: { name: "address" } },
+    { name: "--gateway6", description: `IPv6 gateway; a node has only one${clear}.`, argument: { name: "address" } },
+    { name: "--mtu", description: `MTU, 1280 to 65520${clear}.`, argument: { name: "bytes" } },
+    ...(create ? [] : [{ name: "--autostart", description: "Start it with the node." }]),
+    { name: "--no-autostart", description: "Do not start it with the node." },
+    { name: "--comment", description: `Comment${clear}.`, argument: { name: "text" } },
+  ];
+};
+
+/** Two options that say the opposite; undefined without either. */
+function switchOf(ctx: Context, name: string): boolean | undefined {
+  const [on, off] = [ctx.options[name] === true, ctx.options[`no-${name}`] === true];
+  if (on && off) throw error.usage(`Use --${name} or --no-${name}, not both.`, { option: `--${name}` });
+  return on || off ? on : undefined;
+}
+
+const networkValues = (ctx: Context): NetworkValues => ({
+  ports: textOption(ctx, "ports"), vlanAware: switchOf(ctx, "vlan-aware"), members: textOption(ctx, "members"),
+  bondMode: textOption(ctx, "bond-mode"), bondPrimary: textOption(ctx, "bond-primary"), vlanDevice: textOption(ctx, "vlan-device"), vlanId: textOption(ctx, "vlan-id"),
+  address: textOption(ctx, "address"), gateway: textOption(ctx, "gateway"), address6: textOption(ctx, "address6"), gateway6: textOption(ctx, "gateway6"),
+  mtu: textOption(ctx, "mtu"), autostart: switchOf(ctx, "autostart"), comment: textOption(ctx, "comment"),
+});
+
+const savedText = (command: string) => `The change is pending and not in use yet. Apply it with: ${command}`;
+const warned = (text: string, warning: string | null) => (warning ? `${text}\n! ${warning}` : text);
+
+function networkReadCommands(deps: ProxmoxDeps): Command[] {
+  const bin = `${manifest.bin} proxmox network`;
+  return [
+    readCommand(deps, {
+      name: "list",
+      description: "Network interfaces of the nodes with type, state, address, ports and start, and the changes not applied yet.",
+      options: [NODE_OPTION, { name: "--type", description: "Show only this type; other is what is only read, such as Open vSwitch.", argument: { name: "type", values: NETWORK_TYPES } }],
+      examples: [`${bin} list`, `${bin} list --node pve1 --type bridge`, `${bin} list --node pve1 --json`],
+    }, async (transport, connection, ctx) => {
+      const { interfaces, nodes, offlineNodes } = await listNetwork(transport, { node: textOption(ctx, "node"), type: choice(ctx, "type", NETWORK_TYPES) });
+      const marks = (i: NetworkInterface) => [i.management ? "management" : null, i.pending ? "pending" : null].filter(Boolean).join(", ") || "-";
+      const text = [
+        table(["NAME", "NODE", "TYPE", "ACTIVE", "ON BOOT", "ADDRESS", "GATEWAY", "PORTS", "NOTES", "COMMENT"], interfaces.map((i) => [
+          i.name, i.node, i.type === "other" ? (i.rawType ?? "unknown") : i.type, i.active ? "yes" : "no", i.autostart ? "yes" : "no", addressText(i),
+          [i.gateway, i.gateway6].filter(Boolean).join(", ") || "-", partsText(i), marks(i), i.comment?.replace(/\s+/g, " ") ?? "-",
+        ])),
+        ...nodes.map((n) => nodeStateText(n, connection, transport.origin?.only !== false)),
+        ...(offlineNodes.length ? [`! Offline, not read: ${offlineNodes.join(", ")}.`] : []),
+      ].join("\n");
+      return { data: { connection, interfaces, nodes, offlineNodes }, text };
+    }),
+    readCommand(deps, {
+      name: "show",
+      description: "One network interface of a node, with the guests, bridges and VLANs that use it.",
+      arguments: [INTERFACE_ARGUMENT],
+      options: [NETWORK_NODE_OPTION],
+      examples: [`${bin} show vmbr0 --node pve1`, `${bin} show eno1 --node pve1 --json`],
+    }, async (transport, connection, ctx) => {
+      const found = await getNetworkInterface(transport, textOption(ctx, "node"), ctx.args[0] ?? "");
+      return { data: { connection, interface: found }, text: interfaceText(found) };
+    }),
+  ];
+}
+
+function networkCreateCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox network create --node pve1`;
+  return {
+    name: "create",
+    description: "Create a bridge, a VLAN or a bond on a node; it is only in use after `proxmox network apply`.",
+    longDescription: "A VLAN named after its interface, such as vmbr0.30, needs nothing else; one with its own name needs --vlan-device and --vlan-id. The interface starts with the node unless --no-autostart is given.",
+    options: [
+      CONNECTION_OPTION,
+      NETWORK_NODE_OPTION,
+      { name: "--type", description: "Type of the interface.", argument: { name: "type", values: EDITABLE_NETWORK_TYPES } },
+      { name: "--name", description: "Name: vmbr1 for a bridge, bond0 for a bond, vmbr0.30 or vlan30 for a VLAN.", argument: { name: "name" } },
+      ...networkValueDefinitions(true),
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [
+      `${bin} --type bridge --name vmbr1 --ports eno2 --address 10.0.1.1/24 --dry-run`,
+      `${bin} --type vlan --name vmbr0.30 --yes`,
+      `${bin} --type bond --name bond1 --members eno2,eno3 --bond-mode 802.3ad --yes --json`,
+    ],
+    run: guarded(async (ctx) => {
+      const options = { node: textOption(ctx, "node"), type: choice(ctx, "type", EDITABLE_NETWORK_TYPES), name: textOption(ctx, "name"), ...networkValues(ctx) };
+      const request = (connection: string): NetworkCreateRequest => ({ connection, ...options });
+      return runChange(ctx, deps, {
+        action: "network create",
+        item: options.name,
+        plan: (transport, connection) => planNetworkCreate(transport, request(connection)),
+        describe: (p) => `Create the ${p.type} ${p.name}, ${PENDING_NOTE}`,
+        details: (p) => [["Interface", p.name], ["Type", p.type], ...p.values.map(({ field, value }): [string, string] => [CHANGE_LABEL[field] ?? field, value])],
+        run: (transport, connection) => runNetworkCreate(transport, request(connection)),
+        done: ({ plan, applyCommand }) => warned(`Saved the new ${plan.type} ${plan.name} of node ${plan.node}. ${savedText(applyCommand)}`, plan.warning),
+      });
+    }),
+  };
+}
+
+function networkSetCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox network set vmbr1 --node pve1`;
+  return {
+    name: "set",
+    description: "Change a network interface of a node; the change is only in use after `proxmox network apply`.",
+    longDescription: "What is not mentioned stays. A physical interface only takes --comment, --mtu, --autostart and --no-autostart.",
+    arguments: [INTERFACE_ARGUMENT],
+    options: [CONNECTION_OPTION, NETWORK_NODE_OPTION, ...networkValueDefinitions(false), ALLOW_MANAGEMENT_OPTION, YES_OPTION, DRY_RUN_OPTION],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --address 10.0.2.1/24 --comment internal --dry-run`, `${bin} --address= --gateway= --yes`, `${bin} --ports eno2,eno3 --yes --json`],
+    run: guarded(async (ctx) => {
+      const allowManagement = ctx.options["allow-management"] === true;
+      const options = { name: ctx.args[0] ?? "", node: textOption(ctx, "node"), allowManagement, ...networkValues(ctx) };
+      const request = (connection: string): NetworkSetRequest => ({ connection, ...options });
+      return runChange(ctx, deps, {
+        action: "network set",
+        item: options.name,
+        plan: (transport, connection) => planNetworkSet(transport, request(connection)),
+        unchanged: (p) => (p.changes.length ? null : `${p.name} of node ${p.node} already has these values: nothing to do.`),
+        check: (p) => requireManagementPermission(p, allowManagement),
+        describe: (p) => `Change ${p.name}, ${PENDING_NOTE}`,
+        details: (p) => [["Interface", p.name], ["Type", p.type], ...changeLines(p.changes)],
+        preview: (p) => changeLines(p.changes).map(([label, value]) => `  ${label.padEnd(11)} ${value}`).join("\n"),
+        run: (transport, connection) => runNetworkSet(transport, request(connection)),
+        done: ({ plan, applyCommand }) => warned(`Saved the change of ${plan.name} of node ${plan.node}. ${savedText(applyCommand)}`, plan.warning),
+      });
+    }),
+  };
+}
+
+function networkRemoveCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox network remove vmbr1 --node pve1`;
+  return {
+    name: "remove",
+    description: "Remove a bridge, a VLAN or a bond of a node; it is only gone after `proxmox network apply`.",
+    longDescription: "The interface the node is reached by, its ports and its members are never removed, also with --allow-management.",
+    arguments: [INTERFACE_ARGUMENT],
+    options: [CONNECTION_OPTION, NETWORK_NODE_OPTION, { ...ALLOW_MANAGEMENT_OPTION, hidden: true }, YES_OPTION, DRY_RUN_OPTION],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --yes --json`],
+    run: guarded(async (ctx) => {
+      const name = ctx.args[0] ?? "";
+      const request = (connection: string) => ({ connection, name, node: textOption(ctx, "node") });
+      return runChange(ctx, deps, {
+        action: "network remove",
+        item: name,
+        plan: (transport, connection) => planNetworkRemoval(transport, request(connection)),
+        describe: (p) => `Remove the ${p.interface.type} ${p.name}, ${PENDING_NOTE}`,
+        details: (p) => [["Interface", p.name], ...interfaceLines(p.interface), ...networkUseLines(p.usedBy)],
+        run: (transport, connection) => runNetworkRemoval(transport, request(connection)),
+        done: ({ plan, applyCommand }) => warned(`Saved the removal of ${plan.name} of node ${plan.node}. ${savedText(applyCommand)}`, plan.warning),
+      });
+    }),
+  };
+}
+
+const nothingPending = (p: NetworkPendingPlan) => (p.pending === null ? `Node ${p.node} has no pending changes: nothing to do.` : null);
+const pendingDetails = (p: NetworkPendingPlan): Array<[string, string]> => [["Changes", `\n${indented(p.pending ?? "", "    ")}`]];
+const pendingPreview = (p: NetworkPendingPlan) => indented(p.pending ?? "", "  ");
+
+function networkApplyCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox network apply --node pve1`;
+  return {
+    name: "apply",
+    description: "Put the pending network changes of a node in use, reloading its network.",
+    longDescription: "Applies everything that is pending on the node, also what was changed in Proxmox itself: the plan shows the whole difference. The node needs ifupdown2; without it, the changes take effect at its next restart.",
+    options: [CONNECTION_OPTION, NETWORK_NODE_OPTION, ALLOW_MANAGEMENT_OPTION, YES_OPTION, DRY_RUN_OPTION],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --yes`, `${bin} --allow-management --yes --json`],
+    run: guarded(async (ctx) => {
+      const allowManagement = ctx.options["allow-management"] === true;
+      const request = (connection: string): NetworkApplyRequest => ({ connection, node: textOption(ctx, "node"), allowManagement });
+      return runChange(ctx, deps, {
+        action: "network apply",
+        item: textOption(ctx, "node") ?? "network",
+        timeoutMs: ACTION_TIMEOUT_MS,
+        plan: (transport, connection) => planNetworkApply(transport, request(connection)),
+        unchanged: nothingPending,
+        check: (p) => requireManagementPermission(p, allowManagement),
+        describe: (p) => `Apply the pending network changes of node ${p.node}`,
+        details: pendingDetails,
+        preview: pendingPreview,
+        run: (transport, connection, options, shown) => runNetworkApply(transport, request(connection), options, shown),
+        done: ({ plan, network }) => `Applied the pending network changes of node ${plan.node}.${network === null ? " The network could not be read afterwards: check that the node answers." : network.pending === null ? "" : " There are new pending changes."}`,
+      });
+    }),
+  };
+}
+
+function networkRevertCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox network revert --node pve1`;
+  return {
+    name: "revert",
+    description: "Discard the pending network changes of a node; the network in use stays as it is.",
+    longDescription: "Discards everything that is pending on the node, also what was changed in Proxmox itself: the plan shows the whole difference.",
+    options: [CONNECTION_OPTION, NETWORK_NODE_OPTION, YES_OPTION, DRY_RUN_OPTION],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --yes --json`],
+    run: guarded(async (ctx) => {
+      const request = (connection: string): NetworkApplyRequest => ({ connection, node: textOption(ctx, "node") });
+      return runChange(ctx, deps, {
+        action: "network revert",
+        item: textOption(ctx, "node") ?? "network",
+        plan: (transport, connection) => planNetworkRevert(transport, request(connection)),
+        unchanged: nothingPending,
+        describe: (p) => `Discard the pending network changes of node ${p.node}`,
+        details: pendingDetails,
+        preview: pendingPreview,
+        run: (transport, connection, _options, shown) => runNetworkRevert(transport, request(connection), shown),
+        done: ({ plan }) => `Discarded the pending changes of node ${plan.node}. The network in use did not change.`,
+      });
+    }),
+  };
+}
+
+function networkCommand(deps: ProxmoxDeps): Command {
+  return {
+    name: "network",
+    description: "Read, create, change or remove the network interfaces of a node, and apply or discard the pending changes.",
+    subcommands: [...networkReadCommands(deps), networkCreateCommand(deps), networkSetCommand(deps), networkRemoveCommand(deps), networkApplyCommand(deps), networkRevertCommand(deps)],
+  };
+}
+
 /** Builds the command tree; tests pass a fake server, clock, database and terminal. */
 export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Command {
   const bin = `${manifest.bin} proxmox`;
@@ -2191,6 +2495,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Comm
           : node === undefined ? "No node has a bridge." : `Node ${node} has no bridge.`;
         return { data: { connection, bridges, offlineNodes }, text: offlineNodes.length ? `${text}\n! Offline, not read: ${offlineNodes.join(", ")}.` : text };
       }),
+      networkCommand(deps),
       readCommand(deps, {
         name: "storage",
         description: "Storage of each node with type, content, usage and state.",

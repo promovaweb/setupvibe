@@ -102,6 +102,7 @@
 | 95 | 0096-proxmox-midia-boot-mover-disco | Complete | — |
 | 96 | 0097-proxmox-cloud-init | Complete | — |
 | 97 | 0098-proxmox-console | Complete | — |
+| 98 | 0099-proxmox-redes-do-no | Implementing | — |
 
 ## Marcos
 

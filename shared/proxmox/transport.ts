@@ -59,6 +59,18 @@ export interface ProxmoxTransport {
   request<T>(method: ProxmoxMethod, path: string, params?: ProxmoxParams): Promise<T>;
   /** Changes what already exists: `PUT`, answered at once and without a task. */
   update(path: string, params: ProxmoxParams): Promise<void>;
+  /**
+   * Reads the network of a node with the changes that were saved and not applied
+   * (spec 0099). The API sends them beside `data`; `pvesh` leaves them out, so
+   * the local transport compares the files of its own node.
+   */
+  requestNetwork?(path: string, isThisNode: () => Promise<boolean>): Promise<NetworkAnswer>;
+}
+
+export interface NetworkAnswer {
+  data: unknown;
+  /** Unified diff; null without changes and undefined when it cannot be known. */
+  changes: string | null | undefined;
 }
 
 /** Options the API transport passes to `fetch`; `tls` is the Bun extension. */
@@ -128,50 +140,57 @@ export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
   // A proxy or the runtime may quote what it received: the secret never goes on.
   const clean = (text: string) => text.replaceAll(secret, "***");
 
+  /** Sends one request and returns the whole body, which has `data`. */
+  async function exchange(method: ProxmoxMethod, path: string, params: ProxmoxParams = {}): Promise<{ data: unknown; changes?: unknown }> {
+    const hasForm = method === "POST" || method === "PUT";
+    const form = new URLSearchParams(paramPairs(params)).toString();
+    const target = `${url}/api2/json${path.split("/").map(encodeURIComponent).join("/")}${!hasForm && form ? `?${form}` : ""}`;
+    let response: Response;
+    let text: string;
+    try {
+      response = await send(target, {
+        method,
+        headers: {
+          Accept: "application/json",
+          ...apiHeaders({ tokenId, secret }),
+          ...(hasForm ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+        },
+        redirect: "manual",
+        // The same signal covers the headers and the body.
+        signal: AbortSignal.timeout(timeoutMs),
+        ...(hasForm ? { body: form } : {}),
+        ...apiTls(tlsVerify),
+      });
+      text = await response.text();
+    } catch (e) {
+      throw networkFailure(e, url, timeoutMs, clean);
+    }
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = undefined;
+    }
+    const { status } = response;
+    const reason = clean(reasonOf(body, response));
+    const details = { status, path };
+    if (status === 401) throw new ProxmoxError("unauthorized", `${url} refused the API token ${tokenId} (401). Check the token and its secret.`, details);
+    if (status === 403) throw new ProxmoxError("forbidden", `The API token lacks permission on ${url} (403)${reason ? `: ${reason}` : "."}`, details);
+    if (status === 404 || /does not exist/i.test(reason)) throw new ProxmoxError("not-found", `Proxmox did not find ${path}${reason ? `: ${reason}` : "."}`, details);
+    // 595 to 599: the node that answered could not reach the node of the path.
+    if (status >= 595 && status <= 599) throw new ProxmoxError("unreachable", `Proxmox could not reach the node of ${path} (${status})${reason ? `: ${reason}` : "."}`, details);
+    if (status < 200 || status > 299 || !body || typeof body !== "object" || !("data" in body)) {
+      throw new ProxmoxError("unexpected-response", `Unexpected response from ${url} (status ${status})${reason ? `: ${reason}` : "."}`, details);
+    }
+    return body;
+  }
+
   const transport: ProxmoxTransport = {
     update: (path, params) => transport.request("PUT", path, params),
-    async request<T>(method: ProxmoxMethod, path: string, params: ProxmoxParams = {}): Promise<T> {
-      const hasForm = method === "POST" || method === "PUT";
-      const form = new URLSearchParams(paramPairs(params)).toString();
-      const target = `${url}/api2/json${path.split("/").map(encodeURIComponent).join("/")}${!hasForm && form ? `?${form}` : ""}`;
-      let response: Response;
-      let text: string;
-      try {
-        response = await send(target, {
-          method,
-          headers: {
-            Accept: "application/json",
-            ...apiHeaders({ tokenId, secret }),
-            ...(hasForm ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
-          },
-          redirect: "manual",
-          // The same signal covers the headers and the body.
-          signal: AbortSignal.timeout(timeoutMs),
-          ...(hasForm ? { body: form } : {}),
-          ...apiTls(tlsVerify),
-        });
-        text = await response.text();
-      } catch (e) {
-        throw networkFailure(e, url, timeoutMs, clean);
-      }
-      let body: unknown;
-      try {
-        body = JSON.parse(text);
-      } catch {
-        body = undefined;
-      }
-      const { status } = response;
-      const reason = clean(reasonOf(body, response));
-      const details = { status, path };
-      if (status === 401) throw new ProxmoxError("unauthorized", `${url} refused the API token ${tokenId} (401). Check the token and its secret.`, details);
-      if (status === 403) throw new ProxmoxError("forbidden", `The API token lacks permission on ${url} (403)${reason ? `: ${reason}` : "."}`, details);
-      if (status === 404 || /does not exist/i.test(reason)) throw new ProxmoxError("not-found", `Proxmox did not find ${path}${reason ? `: ${reason}` : "."}`, details);
-      // 595 to 599: the node that answered could not reach the node of the path.
-      if (status >= 595 && status <= 599) throw new ProxmoxError("unreachable", `Proxmox could not reach the node of ${path} (${status})${reason ? `: ${reason}` : "."}`, details);
-      if (status < 200 || status > 299 || !body || typeof body !== "object" || !("data" in body)) {
-        throw new ProxmoxError("unexpected-response", `Unexpected response from ${url} (status ${status})${reason ? `: ${reason}` : "."}`, details);
-      }
-      return body.data as T;
+    request: async <T>(method: ProxmoxMethod, path: string, params?: ProxmoxParams) => (await exchange(method, path, params)).data as T,
+    async requestNetwork(path) {
+      const { data, changes } = await exchange("GET", path);
+      return { data, changes: typeof changes === "string" && changes ? changes : null };
     },
   };
   return transport;
@@ -224,6 +243,10 @@ function parsePvesh(stdout: string, write: boolean): unknown {
   }
 }
 
+/** The network file of a node and the one with the changes not applied yet, both readable by every user. */
+const NETWORK_FILE = "/etc/network/interfaces";
+const PENDING_NETWORK_FILE = "/etc/network/interfaces.new";
+
 const PVESH_COMMAND: Record<ProxmoxMethod, string> = { GET: "get", POST: "create", PUT: "set", DELETE: "delete" };
 
 /** Transport over `pvesh` on a Proxmox node. */
@@ -232,6 +255,14 @@ export function localTransport(options: LocalTransportOptions = {}): ProxmoxTran
   const writeTimeoutMs = Math.max(timeoutMs, options.writeTimeoutMs ?? timeoutMs);
   const transport: ProxmoxTransport = {
     update: (path, params) => transport.request("PUT", path, params),
+    async requestNetwork(path, isThisNode) {
+      const data = await transport.request("GET", path);
+      if (!(await isThisNode())) return { data, changes: undefined };
+      // The same comparison Proxmox makes. Without -N, a missing file is an error and not an empty one.
+      const { code, stdout, stderr } = await run(["diff", "-b", "-u", NETWORK_FILE, PENDING_NETWORK_FILE], { timeoutMs });
+      if (code === 1 && stdout) return { data, changes: stdout };
+      return { data, changes: code === 0 || /interfaces\.new: No such file/.test(stderr) ? null : undefined };
+    },
     async request<T>(method: ProxmoxMethod, path: string, params: ProxmoxParams = {}): Promise<T> {
       const write = method !== "GET";
       const limit = write ? writeTimeoutMs : timeoutMs;
