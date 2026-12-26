@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | twenty-one tools over `proxmox` (specs 0090 to 0093), the same on stdio and HTTP |
+ * | proxmox_* | twenty-five tools over `proxmox` (specs 0090 to 0094), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -77,6 +77,8 @@ import { GUEST_ACTIONS } from "../proxmox/actions.ts";
 import { CLEARABLE, KEEP_RULES } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES } from "../proxmox/backups.ts";
 import { CONNECTION_NAME_PATTERN } from "../proxmox/connections.ts";
+import { GUEST_NAME_PATTERN } from "../proxmox/lifecycle.ts";
+import { IMAGE_KINDS, OS_TYPES, VM_FIRMWARES } from "../proxmox/provision.ts";
 import { GUEST_STATUSES, GUEST_TYPES } from "../proxmox/resources.ts";
 import { SNAPSHOT_ACTIONS, SNAPSHOT_NAME_PATTERN } from "../proxmox/snapshots.ts";
 
@@ -842,7 +844,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
-  // Specs 0090 to 0093: the twenty-one Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  // Specs 0090 to 0094: the twenty-five Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
   const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
   const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
   const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
@@ -1239,6 +1241,123 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     args: ({ connection, vmid, target, with_local_disks, target_storage, timeout, dry_run }) => [
       "proxmox", "guest", "migrate", String(vmid), ...pveOptions({ connection, target, "target-storage": target_storage, timeout }),
       ...(with_local_disks === true ? ["--with-local-disks"] : []), dry_run !== false ? "--dry-run" : "--yes",
+    ],
+  });
+  command({
+    name: "proxmox_images", path: ["proxmox", "image", "list"], title: "Proxmox images",
+    summary: "ISOs and container templates of the storage with volume, kind, storage, node and size.",
+    description: "Runs proxmox image list. The volume is what proxmox_guest_create takes in iso or template. Read-only.",
+    input: {
+      connection: pveConnection,
+      kind: z.enum(IMAGE_KINDS).optional().describe("Only ISOs or only container templates."),
+      storage: pveStorage.describe("Only this storage."),
+      node: pveNode.describe("Only what this node can use."),
+    },
+    annotations: { readOnlyHint: true },
+    args: ({ connection, kind, storage, node }) => ["proxmox", "image", "list", ...pveOptions({ connection, kind, storage, node })],
+  });
+  command({
+    name: "proxmox_bridges", path: ["proxmox", "bridges"], title: "Proxmox bridges",
+    summary: "Network bridges of the nodes with state, address and comment.",
+    description: "Runs proxmox bridges. Read-only.",
+    input: { connection: pveConnection, node: pveNode }, annotations: { readOnlyHint: true },
+    args: ({ connection, node }) => ["proxmox", "bridges", ...pveOptions({ connection, node })],
+  });
+  const pveCores = z.number().int().min(1).max(999_999_999).optional();
+  const pveMiB = (min: number) => z.number().int().min(min).max(999_999_999).optional();
+  /** Fields of only one kind of guest; the other kind refuses them, also when false. */
+  const pveVmFields = {
+    iso: pveVolume.optional().describe("Only for vm: volume of the installation ISO, as listed by proxmox_images. Without it the VM has no installation media."),
+    ostype: z.enum(OS_TYPES).optional().describe("Only for vm: guest system (l26, a present Linux, by default)."),
+    bios: z.enum(VM_FIRMWARES).optional().describe("Only for vm: firmware (seabios by default); ovmf is UEFI."),
+    agent: z.boolean().optional().describe("Only for vm: turn on the QEMU guest agent, which is installed inside the VM."),
+    description: z.string().optional().describe("Only for vm: text kept with the VM."),
+  };
+  const pveCtFields = {
+    template: pveVolume.optional().describe("Only for ct, which needs it: volume of the container template, as listed by proxmox_images."),
+    swap: pveMiB(0).describe("Only for ct: swap in MiB (512 by default); 0 for none."),
+    ip: z.string().optional().describe("Only for ct: dhcp (default) or a fixed IPv4 with its mask, such as 192.168.1.50/24."),
+    gateway: z.string().optional().describe("Only for ct: IPv4 of the gateway, only with a fixed address."),
+    ssh_public_key: z.string().optional().describe("Only for ct: public key of root, in the OpenSSH format. Never send a private key."),
+    privileged: z.boolean().optional().describe("Only for ct: root of the container is root of the node; it is unprivileged by default."),
+    nesting: z.boolean().optional().describe("Only for ct: allow containers inside it, as Docker needs."),
+  };
+  command({
+    name: "proxmox_guest_create", path: ["proxmox"], title: "Create a Proxmox VM or container",
+    summary: "Creates a VM, with an ISO to install from, or a container, from a template; dry run by default and needs confirm: true.",
+    description: "Runs proxmox vm create or proxmox ct create, follows the Proxmox task and returns its UPID and the new guest. A field of the other kind is refused. There is no password: the way in to a container is the public key, or the console of the node, so never ask the user for one. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      kind: z.enum(["vm", "ct"]).describe("vm creates a VM; ct creates a container."),
+      node: pveNode.unwrap().describe("Node of the new guest."),
+      name: z.string().regex(GUEST_NAME_PATTERN).max(63).describe("Name of the VM, or hostname of the container: letters, digits, hyphens and dots."),
+      vmid: pveVmid.optional().describe("Id of the new guest; the next free one by default."),
+      cores: pveCores.describe("CPU cores (2 by default in a VM and 1 in a container)."),
+      memory: pveMiB(16).describe("Memory in MiB (2048 by default in a VM and 512 in a container)."),
+      storage: pveStorage.unwrap().describe("Storage of the disk, as listed by proxmox_storage: images in its content for a VM, rootdir for a container."),
+      disk: z.number().int().min(1).max(999_999_999).describe("Size of the disk in GiB."),
+      bridge: z.string().regex(/^[A-Za-z][\w.-]*$/).optional().describe("Network bridge of the node (vmbr0 by default), as listed by proxmox_bridges."),
+      onboot: z.boolean().optional().describe("Start it when the node boots."),
+      start: z.boolean().optional().describe("Start it as soon as it is created."),
+      ...pveVmFields,
+      ...pveCtFields,
+      timeout: pveTimeout(600),
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    guard: (input) => {
+      const wrong = Object.keys(input.kind === "vm" ? pveCtFields : pveVmFields).filter((field) => input[field] !== undefined);
+      if (wrong.length) return pveRefuse(`${input.kind} does not take ${wrong.join(", ")}.`);
+      if (input.kind === "ct" && input.template === undefined) return pveRefuse("ct needs template.");
+      return pveGuard("Creating a guest")(input);
+    },
+    args: ({ connection, kind, node, name, vmid, cores, memory, storage, disk, bridge, onboot, start, iso, ostype, bios, agent, description, template, swap, ip, gateway, ssh_public_key, privileged, nesting, timeout, dry_run }) => [
+      "proxmox", String(kind), "create", ...pveOptions({ connection, node, [kind === "vm" ? "name" : "hostname"]: name, vmid, cores, memory, storage, disk, bridge, iso, ostype, bios, template, swap }),
+      ...pveTexts({ ip, gateway, "ssh-public-key": ssh_public_key, description }),
+      ...Object.entries({ agent, privileged, nesting, onboot, start }).flatMap(([flag, on]) => (on === true ? [`--${flag}`] : [])),
+      ...pveOptions({ timeout }), dry_run !== false ? "--dry-run" : "--yes",
+    ],
+  });
+  /** Fields of each action of the configuration; the other action refuses them. */
+  const pveSetFields = {
+    cores: pveCores.describe("Only for set: CPU cores."),
+    memory: pveMiB(16).describe("Only for set: memory in MiB."),
+    swap: pveMiB(0).describe("Only for set, and only in a container: swap in MiB; 0 for none."),
+    name: z.string().regex(GUEST_NAME_PATTERN).max(63).optional().describe("Only for set: name of the VM, or hostname of the container."),
+    description: z.string().optional().describe("Only for set: text kept with the guest; an empty text erases it."),
+    onboot: z.boolean().optional().describe("Only for set: whether it starts when the node boots."),
+  };
+  const pveResizeFields = {
+    disk: z.string().regex(/^[a-z]+\d*$/).optional().describe("Only for resize, which needs it: disk, as listed by proxmox_guest: scsi0, rootfs."),
+    size: z.string().optional().describe("Only for resize, which needs it: final size in whole GiB, such as 50G, or how much to add, such as +10G."),
+    timeout: pveTimeout(120).describe("Only for resize: seconds to wait for the Proxmox task (120 by default)."),
+  };
+  command({
+    name: "proxmox_guest_config", path: ["proxmox", "guest"], title: "Change a Proxmox guest",
+    summary: "Changes cores, memory, swap, name, description or start on boot of a VM or container, or makes a disk larger; dry run by default and needs confirm: true.",
+    description: "Runs proxmox guest set <vmid> or proxmox guest resize <vmid>. set sends only what is different; new cores and memory of a running guest may only take effect after a restart. resize only makes a disk larger, and it cannot be made smaller afterwards; in a VM, the partition and the file system inside it are made larger apart. A field of the other action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      action: z.enum(["set", "resize"]).describe("set changes the configuration; resize makes a disk larger."),
+      vmid: pveVmid,
+      ...pveSetFields,
+      ...pveResizeFields,
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const { action } = input;
+      const wrong = Object.keys(action === "set" ? pveResizeFields : pveSetFields).filter((field) => input[field] !== undefined);
+      if (wrong.length) return pveRefuse(`${action} does not take ${wrong.join(", ")}.`);
+      if (action === "set" && Object.keys(pveSetFields).every((field) => input[field] === undefined)) return pveRefuse(`Nothing to change: send ${Object.keys(pveSetFields).join(", ")}.`);
+      const missing = action === "resize" ? ["disk", "size"].filter((field) => input[field] === undefined) : [];
+      if (missing.length) return pveRefuse(`resize needs ${missing.join(" and ")}.`);
+      return pveGuard("Changing a guest")(input);
+    },
+    args: ({ connection, action, vmid, cores, memory, swap, name, description, onboot, disk, size, timeout, dry_run }) => [
+      "proxmox", "guest", String(action), String(vmid), ...pveOptions({ connection, cores, memory, swap, name, onboot, disk }), ...pveTexts({ description, size }), ...pveOptions({ timeout }),
+      dry_run !== false ? "--dry-run" : "--yes",
     ],
   });
 

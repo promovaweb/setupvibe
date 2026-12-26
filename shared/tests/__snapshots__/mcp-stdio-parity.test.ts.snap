@@ -346,6 +346,22 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Moves a VM or container to another node of the cluster; dry run by default and needs confirm: true.",
       "name": "proxmox_guest_migrate",
     },
+    {
+      "description": "ISOs and container templates of the storage with volume, kind, storage, node and size.",
+      "name": "proxmox_images",
+    },
+    {
+      "description": "Network bridges of the nodes with state, address and comment.",
+      "name": "proxmox_bridges",
+    },
+    {
+      "description": "Creates a VM, with an ISO to install from, or a container, from a template; dry run by default and needs confirm: true.",
+      "name": "proxmox_guest_create",
+    },
+    {
+      "description": "Changes cores, memory, swap, name, description or start on boot of a VM or container, or makes a disk larger; dry run by default and needs confirm: true.",
+      "name": "proxmox_guest_config",
+    },
   ],
 }
 `;

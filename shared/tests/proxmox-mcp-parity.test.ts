@@ -25,12 +25,12 @@ import { openServiceDb } from "../service/db";
 import { startMcpFixture } from "./fixtures/service-mcp";
 
 const TOOLS = [
-  "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups",
+  "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges",
   "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections",
-  "proxmox_guest", "proxmox_guest_action", "proxmox_guest_clone", "proxmox_guest_migrate", "proxmox_guest_remove", "proxmox_guests", "proxmox_nodes",
+  "proxmox_guest", "proxmox_guest_action", "proxmox_guest_clone", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_migrate", "proxmox_guest_remove", "proxmox_guests", "proxmox_images", "proxmox_nodes",
   "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage",
 ];
-const READS = ["proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_connections", "proxmox_guest", "proxmox_guests", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage"];
+const READS = ["proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_connections", "proxmox_guest", "proxmox_guests", "proxmox_images", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const SECRET = "test-secret-0000";
@@ -180,6 +180,13 @@ describe("reads and connections", () => {
     await t.proxmox_backup_job_action!.call({ action: "update", id: "backup-1", enabled: false });
     await t.proxmox_backup_job_action!.call({ action: "remove", id: "backup-1" });
     await t.proxmox_backup_update!.call({ volume, notes: "x" });
+    // Spec 0094: images, bridges, creation and configuration.
+    await t.proxmox_images!.call();
+    await t.proxmox_bridges!.call();
+    await t.proxmox_guest_create!.call({ kind: "vm", node: "pve1", name: "web01", storage: "local", disk: 32 });
+    await t.proxmox_guest_create!.call({ kind: "ct", node: "pve1", name: "app01", storage: "local", disk: 8, template: "local:vztmpl/debian.tar.zst" });
+    await t.proxmox_guest_config!.call({ action: "set", vmid: 100, cores: 2 });
+    await t.proxmox_guest_config!.call({ action: "resize", vmid: 100, disk: "scsi0", size: "+1G" });
     const leaves: string[] = [];
     const walk = (c: Command, path: string[]) => {
       if (c.run) leaves.push([...path, c.name].join(" "));

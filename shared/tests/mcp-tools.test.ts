@@ -182,7 +182,7 @@ describe("tool handlers (task 16)", () => {
       "docker_stack_adopt", "docker_stack_candidates", "docker_stack_deploy", "docker_stack_graph", "docker_stack_release", "docker_stack_remove", "docker_stack_save", "docker_stack_show", "docker_stacks",
       "docker_volume_remove", "docker_volumes",
       "doctor", "health", "init", "install", "item", "language_set", "language_versions", "languages", "list", "logs", "machine", "migrate", "migration_status",
-      "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_guest", "proxmox_guest_action", "proxmox_guest_clone", "proxmox_guest_migrate", "proxmox_guest_remove", "proxmox_guests", "proxmox_nodes", "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage",
+      "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges", "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_guest", "proxmox_guest_action", "proxmox_guest_clone", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_migrate", "proxmox_guest_remove", "proxmox_guests", "proxmox_images", "proxmox_nodes", "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage",
       "remove", "report", "system", "tailscale", "tailscale_manage", "update", "upgrade",
     ]);
     // Spec 0049: tailscale_manage joins the four editions with the service.
@@ -195,7 +195,8 @@ describe("tool handlers (task 16)", () => {
     // Spec 0091: 4 more, for snapshots, clone and removal.
     // Spec 0092: 4 more, for backups, restore and migration.
     // Spec 0093: 4 more, for the backup jobs and the change of a backup.
-    expect(catalog.tools.length).toBe(70);
+    // Spec 0094: 4 more, for images, bridges, creation and configuration.
+    expect(catalog.tools.length).toBe(74);
     expect(catalog.resources.map((r) => r.name)).toEqual(["inventory", "selection"]);
   });
 

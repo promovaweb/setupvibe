@@ -226,7 +226,7 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   },
   {
     tui: "proxmox", kind: "module", web: "/proxmox", editions: ALL,
-    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, disks and networks", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "backup jobs with schedule, state, storage, guests, retention and next run", "guests in no backup job", "storage with type, content, use and state"],
+    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, disks and networks", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "backup jobs with schedule, state, storage, guests, retention and next run", "guests in no backup job", "storage with type, content, use and state", "ISOs and container templates with volume, storage, node and size", "bridges with node, state, address and comment"],
     actions: [
       read("proxmox connection list", "c", "GET /api/v1/proxmox"),
       read("proxmox nodes", "u", "GET /api/v1/proxmox"),
@@ -240,6 +240,9 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       read("proxmox backup job show", "h", "GET /api/v1/proxmox/:connection/backup-jobs/:id"),
       read("proxmox backup uncovered", "h", "GET /api/v1/proxmox/:connection/backup-jobs/uncovered"),
       read("proxmox storage", "u", "GET /api/v1/proxmox"),
+      // Spec 0094: the forms of the creation read them; the keys come with the forms of the TUI.
+      read("proxmox image list", undefined, "GET /api/v1/proxmox/:connection/images"),
+      read("proxmox bridges", undefined, "GET /api/v1/proxmox/:connection/bridges"),
       // Not an operation: the operations are stored and this one carries the token secret.
       { label: "add connection", key: "a", command: ["proxmox", "connection", "add"], route: "POST /api/v1/proxmox/connections", changes: true },
       op("test connection", "t", ["proxmox", "connection", "test"], { changes: false }),
@@ -267,6 +270,10 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("update backup job", "i", ["proxmox", "backup", "job", "update"], { required: ["--yes"] }),
       op("remove backup job", "d", ["proxmox", "backup", "job", "remove"]),
       op("migrate guest", "m", ["proxmox", "guest", "migrate"], { required: ["--yes"] }),
+      op("create VM", undefined, ["proxmox", "vm", "create"], { required: ["--yes"] }),
+      op("create container", undefined, ["proxmox", "ct", "create"], { required: ["--yes"] }),
+      op("update guest", undefined, ["proxmox", "guest", "set"], { required: ["--yes"] }),
+      op("resize disk", undefined, ["proxmox", "guest", "resize"], { required: ["--yes"] }),
     ],
   },
   {

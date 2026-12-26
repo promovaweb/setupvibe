@@ -8,14 +8,16 @@
  * snapshots (spec 0091, FR-007) the same as `proxmox snapshot list --json`.
  * The backups of a connection (spec 0092, FR-006) are the ones of `proxmox
  * backup list --json`, and the backup jobs (spec 0093, FR-007) the ones of
- * `proxmox backup job list`, `job show` and `backup uncovered`.
+ * `proxmox backup job list`, `job show` and `backup uncovered`. The images and
+ * the bridges (spec 0094, FR-007) are the ones of `proxmox image list` and
+ * `proxmox bridges`.
  *
  * `POST /api/v1/proxmox/connections` is not an operation because it takes the
  * token secret in the body, and the operations are stored. It runs the same
  * validation and writes the same run log as `proxmox connection add`; the
  * secret goes only to the vault and no answer, message or log carries it. The
  * test, the removal, the power actions, the snapshot, backup and job actions, the
- * clone, the migration and the guest removal go through
+ * creation, the resources, the clone, the migration and the guest removal go through
  * `POST /api/v1/operations` (shared/parity.ts).
  */
 import { z } from "zod";
@@ -27,6 +29,7 @@ import { getBackupJob, KEEP_RULES, listBackupJobs, listUncoveredGuests, type Kee
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
 import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
+import { IMAGE_KINDS, listBridges, listImages } from "../../../proxmox/provision.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../../../proxmox/snapshots.ts";
 import { ProxmoxError, type ProxmoxTransport } from "../../../proxmox/transport.ts";
 import { readJson } from "../../router.ts";
@@ -122,16 +125,23 @@ async function readBackups(input: ApiInput): Promise<{ connection: string; backu
   }
 }
 
-/** A read of the backup jobs: the connection of the address and what `read` brings from its server. */
-const jobRead = <T extends object>(read: (transport: ProxmoxTransport, params: ApiInput["params"]) => Promise<T>) => async (input: ApiInput): Promise<{ connection: string } & T> => {
+/** A read of one connection: its name and what `read` brings from its server. */
+const connectionRead = <T extends object>(read: (transport: ProxmoxTransport, input: ApiInput) => Promise<T>) => async (input: ApiInput): Promise<{ connection: string } & T> => {
   waitForServer(input);
   const connection = requireNamed(input);
   try {
-    return { connection: connection.name, ...(await read(openTransport(connection, depsOf(input.runtime)), input.params)) };
+    return { connection: connection.name, ...(await read(openTransport(connection, depsOf(input.runtime)), input)) };
   } catch (e) {
     throw readError(e);
   }
 };
+
+const imagesQuery = z.object({
+  kind: z.enum(IMAGE_KINDS).optional().describe("Only ISOs or only container templates."),
+  storage: z.string().optional().describe("Only this storage."),
+  node: z.string().optional().describe("Only what this node can use."),
+});
+const bridgesQuery = z.object({ node: z.string().optional().describe("Only this node.") });
 
 function vmidFilter(raw: string): number {
   try {
@@ -273,6 +283,22 @@ const jobSchema = z.object({
   }),
 });
 const uncoveredSchema = z.object({ connection: z.string(), guests: z.array(z.object({ vmid: z.number(), name: word, type: z.enum(GUEST_TYPES) })).describe("By vmid.") });
+const imagesSchema = z.object({
+  connection: z.string(),
+  images: z.array(z.object({
+    volume: z.string().describe("Volume, storage:iso/file or storage:vztmpl/file: what a creation takes."),
+    name: z.string().describe("Name of the file."),
+    kind: z.enum(IMAGE_KINDS),
+    storage: z.string(),
+    node: z.string().describe("Node it was read from; a shared storage is read from one node only."),
+    sizeBytes: count,
+  })).describe("By kind and name."),
+});
+const bridgesSchema = z.object({
+  connection: z.string(),
+  bridges: z.array(z.object({ name: z.string(), node: z.string(), active: z.boolean(), address: word.describe("With the mask when Proxmox sends it."), comment: word })).describe("By node and name."),
+  offlineNodes: z.array(z.string()).describe("Nodes that were not read because they are not online."),
+});
 const createdSchema = z.object({ connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }) });
 
 const available = (edition: EditionId) => EDITION_CAPABILITIES[edition].includes("proxmox");
@@ -339,7 +365,7 @@ export const proxmoxRoutes: ApiRoute[] = [
     available,
     data: jobsSchema,
     errors: [400, 404, 502],
-    handler: jobRead(async (transport) => ({ jobs: await listBackupJobs(transport) })),
+    handler: connectionRead(async (transport) => ({ jobs: await listBackupJobs(transport) })),
   },
   {
     // Before the route with `:id`: the first match answers.
@@ -350,7 +376,7 @@ export const proxmoxRoutes: ApiRoute[] = [
     available,
     data: uncoveredSchema,
     errors: [400, 404, 502],
-    handler: jobRead(async (transport) => ({ guests: await listUncoveredGuests(transport) })),
+    handler: connectionRead(async (transport) => ({ guests: await listUncoveredGuests(transport) })),
   },
   {
     method: "GET",
@@ -360,7 +386,29 @@ export const proxmoxRoutes: ApiRoute[] = [
     available,
     data: jobSchema,
     errors: [400, 404, 502],
-    handler: jobRead(async (transport, params) => ({ job: await getBackupJob(transport, params.id ?? "") })),
+    handler: connectionRead(async (transport, { params }) => ({ job: await getBackupJob(transport, params.id ?? "") })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/images",
+    summary: "ISOs and container templates of a connection, by kind and name.",
+    tag: "proxmox",
+    available,
+    query: imagesQuery,
+    data: imagesSchema,
+    errors: [400, 404, 502],
+    handler: connectionRead(async (transport, { query }) => ({ images: await listImages(transport, query as z.infer<typeof imagesQuery>) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/bridges",
+    summary: "Network bridges of one node, or of every node that is online.",
+    tag: "proxmox",
+    available,
+    query: bridgesQuery,
+    data: bridgesSchema,
+    errors: [400, 404, 502],
+    handler: connectionRead((transport, { query }) => listBridges(transport, query as z.infer<typeof bridgesQuery>)),
   },
   {
     method: "POST",

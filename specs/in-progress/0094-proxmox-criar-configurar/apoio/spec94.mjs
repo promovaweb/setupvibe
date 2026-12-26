@@ -331,7 +331,7 @@ const AC = [
       | rota                                        | condição                 | status | código               |
       | GET /api/v1/proxmox/casa/images             | sem sessão               | 401    | session_required     |
       | GET /api/v1/proxmox/sumiu/images            | conexão que não existe   | 404    | connection_not_found |
-      | GET /api/v1/proxmox/casa/images?kind=disco  | tipo inválido            | 400    | invalid_input        |
+      | GET /api/v1/proxmox/casa/images?kind=disco  | tipo inválido            | 400    | usage                |
       | GET /api/v1/proxmox/casa/bridges?node=pve9  | nó que não existe        | 404    | not_found            |
       | GET /api/v1/proxmox/casa/bridges            | servidor fora do ar      | 502    | unreachable          |`],
   ["Tools novas no MCP", "US-004, FR-008, FR-001, FR-002, NFR-003", "mcp", `Feature: Tools do MCP

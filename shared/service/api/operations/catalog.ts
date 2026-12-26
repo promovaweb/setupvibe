@@ -151,10 +151,10 @@ export const TYPED_CONFIRMATION: Readonly<Record<string, TypedConfirmation>> = O
 });
 
 /** Options that take `true` or `false` as text: a false sent as a boolean is a value there, not an option left out. */
-const STATE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--protected"] });
+const STATE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--protected"], "proxmox guest set": ["--onboot"] });
 
-/** Options whose empty text means something: empty notes erase the ones of the backup. */
-const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"] });
+/** Options whose empty text means something: it erases the notes of the backup or the description of the guest. */
+const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"] });
 
 /** The text a real run must bring in `--confirm` and its name; undefined when the request needs none. */
 function typedConfirmation(entry: EditionEntry, args: string[], options: Record<string, string | true>): { name: string; expected: string | true | undefined } | undefined {

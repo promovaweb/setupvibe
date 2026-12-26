@@ -206,3 +206,29 @@ Ao terminar ou travar, avise o orquestrador com:
 ```bash
 hc send t5zj 'Lote 3 da 0094 (Proxmox criar e configurar na web): <resumo em uma linha>. Relatório em setupvibe/specs/in-progress/0094-proxmox-criar-configurar/relatorio-lote-3.md'
 ```
+
+## Avisos dos lotes 1 e 2
+
+- `cores`, `memory`, `swap` e `disk` vão como texto nas operações; em
+  `proxmox guest resize`, `size` vai como `+10G` ou `50G`, com o sinal de
+  mais preservado.
+- Em `proxmox guest set`, envie `onboot` como booleano (`true` ou `false`)
+  e `description` igual a `""` para apagar a descrição.
+- A API de operações recusa quebra de linha e mais de 1.024 caracteres em
+  qualquer opção: a descrição é um campo de uma linha, e a chave pública
+  também (ela já é uma linha só). Decisão do orquestrador: descrição de uma
+  linha é o limite aceito na web.
+- `proxmox ct create` não tem `description`; só a VM tem.
+- `kind` inválido em `/images` responde 400 `usage`. Conexão que não
+  existe responde 404 `connection_not_found`; servidor fora do ar, 502 com
+  o `kind` do erro.
+- `/bridges` devolve `{ bridges, offlineNodes }`. `/images` devolve a lista
+  com `volume`, `name`, `kind` (`iso` ou `template`), `storage`, `node` e
+  `sizeBytes`. Os esquemas estão em
+  `setupvibe/shared/service/api/routes/proxmox.ts`.
+- O plano de `proxmox guest set` traz a configuração atual no mesmo formato
+  do resultado (`config`), que serve ao diálogo Editar; o detalhe do guest
+  já traz os discos com `sizeBytes` e `cdrom`.
+- Em VM com mais de um soquete, `cores` é por soquete.
+- Criar sem o nó pela API devolve 201 com `status: "failed"` e a causa em
+  `result`: trate a falha do plano no diálogo.
