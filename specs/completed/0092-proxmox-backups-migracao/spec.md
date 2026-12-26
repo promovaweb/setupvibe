@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0092 |
 | Slug | 0092-proxmox-backups-migracao |
-| Status | Implementing |
+| Status | Complete |
 | Effort | 9 |
 | Effort updated at | 2026-12-25 |
 | Effort rationale | Amplia o módulo do Proxmox das specs 0090 e 0091 com backups, restauração e migração: dois módulos de lógica novos, cinco commands, uma rota de leitura, quatro tools do MCP, seção nova na web com mockup e Storybook, painel novo na TUI e manuais de quatro edições em dois idiomas. Sem tabela nova. |
@@ -14,10 +14,10 @@
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | In Progress |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (seção Backups e ação Migrar na web e na aba Proxmox da TUI) |
-| Atualizada em | 2026-12-25 |
+| Atualizada em | 2026-12-26 |
 
 ## Ato I — Definir
 
@@ -953,18 +953,18 @@ Cada lote registra no relatório o RED observado e o GREEN de cada cenário.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001, AC-002, AC-011, AC-015, AC-018, AC-024 | Unidade | `shared/tests/proxmox-backups.test.ts` | Pending |
-| FR-002 | AC-003, AC-004, AC-005, AC-011, AC-021, AC-024 | Unidade | `shared/tests/proxmox-backups.test.ts` | Pending |
-| FR-003 | AC-006, AC-007, AC-011, AC-019, AC-022, AC-025 | Unidade | `shared/tests/proxmox-backups.test.ts` | Pending |
-| FR-004 | AC-008, AC-009, AC-010, AC-011, AC-019, AC-022, AC-025 | Unidade | `shared/tests/proxmox-backups.test.ts` | Pending |
-| FR-005 | AC-012, AC-013, AC-014, AC-023, AC-026 | Unidade | `shared/tests/proxmox-migrate.test.ts` | Pending |
-| FR-006 | AC-015, AC-016, AC-017 | Integração | `shared/tests/proxmox-backups-api.test.ts` | Pending |
-| FR-007 | AC-018, AC-019, AC-020, AC-027 | Integração | `shared/tests/proxmox-backups-mcp.test.ts` | Pending |
-| FR-008 | AC-021, AC-022, AC-023 | Componente | `web/tests/modules/proxmox-backups.test.tsx` | Pending |
-| FR-009 | AC-024, AC-025, AC-026 | Componente | `shared/tests/tui-proxmox-backups.test.ts` | Pending |
-| NFR-001 | AC-006, AC-007, AC-009, AC-010, AC-017, AC-019, AC-022, AC-025 | Unidade | `shared/tests/proxmox-backups.test.ts` | Pending |
-| NFR-002 | AC-004, AC-005, AC-007, AC-010, AC-013, AC-014, AC-016 | Unidade | `shared/tests/proxmox-backups.test.ts` | Pending |
-| NFR-003 | AC-018, AC-020, AC-027 | Integração | `shared/tests/proxmox-backups-mcp.test.ts` | Pending |
+| FR-001 | AC-001, AC-002, AC-011, AC-015, AC-018, AC-024 | Unidade | `shared/tests/proxmox-backups.test.ts` | Passed: `bun test shared/tests/proxmox-backups.test.ts` com 46 casos e 0 falhas; `bun run validate` com 2503 passando e 0 falhas em 26/12/2026 |
+| FR-002 | AC-003, AC-004, AC-005, AC-011, AC-021, AC-024 | Unidade | `shared/tests/proxmox-backups.test.ts` | Passed: `bun test shared/tests/proxmox-backups.test.ts` com 46 casos e 0 falhas; `bun run validate` com 2503 passando e 0 falhas em 26/12/2026 |
+| FR-003 | AC-006, AC-007, AC-011, AC-019, AC-022, AC-025 | Unidade | `shared/tests/proxmox-backups.test.ts` | Passed: `bun test shared/tests/proxmox-backups.test.ts` com 46 casos e 0 falhas; `bun run validate` com 2503 passando e 0 falhas em 26/12/2026 |
+| FR-004 | AC-008, AC-009, AC-010, AC-011, AC-019, AC-022, AC-025 | Unidade | `shared/tests/proxmox-backups.test.ts` | Passed: `bun test shared/tests/proxmox-backups.test.ts` com 46 casos e 0 falhas; `bun run validate` com 2503 passando e 0 falhas em 26/12/2026 |
+| FR-005 | AC-012, AC-013, AC-014, AC-023, AC-026 | Unidade | `shared/tests/proxmox-migrate.test.ts` | Passed: `bun test shared/tests/proxmox-migrate.test.ts` com 16 casos e 0 falhas; `bun run validate` com 2503 passando e 0 falhas em 26/12/2026 |
+| FR-006 | AC-015, AC-016, AC-017 | Integração | `shared/tests/proxmox-backups-api.test.ts` | Passed: `bun test shared/tests/proxmox-backups-api.test.ts` com 13 casos e 0 falhas; `bun run validate` com 2503 passando e 0 falhas em 26/12/2026 |
+| FR-007 | AC-018, AC-019, AC-020, AC-027 | Integração | `shared/tests/proxmox-backups-mcp.test.ts` | Passed: `bun test shared/tests/proxmox-backups-mcp.test.ts` com 15 casos e 0 falhas; `bun run validate` com 2503 passando e 0 falhas em 26/12/2026 |
+| FR-008 | AC-021, AC-022, AC-023 | Componente | `web/tests/modules/proxmox-backups.test.tsx` | Passed: `bun test web/tests/modules/proxmox-backups.test.tsx` com 20 casos e 0 falhas; `bun run validate` com 2503 passando e 0 falhas em 26/12/2026 |
+| FR-009 | AC-024, AC-025, AC-026 | Componente | `shared/tests/tui-proxmox-backups.test.ts` | Passed: `bun test shared/tests/tui-proxmox-backups.test.ts` com 44 casos e 0 falhas; `bun run validate` com 2503 passando e 0 falhas em 26/12/2026 |
+| NFR-001 | AC-006, AC-007, AC-009, AC-010, AC-017, AC-019, AC-022, AC-025 | Unidade | `shared/tests/proxmox-backups.test.ts` | Passed: `bun test shared/tests/proxmox-backups.test.ts` com 46 casos e 0 falhas; `bun run validate` com 2503 passando e 0 falhas em 26/12/2026 |
+| NFR-002 | AC-004, AC-005, AC-007, AC-010, AC-013, AC-014, AC-016 | Unidade | `shared/tests/proxmox-backups.test.ts` | Passed: `bun test shared/tests/proxmox-backups.test.ts` com 46 casos e 0 falhas; `bun run validate` com 2503 passando e 0 falhas em 26/12/2026 |
+| NFR-003 | AC-018, AC-020, AC-027 | Integração | `shared/tests/proxmox-backups-mcp.test.ts` | Passed: `bun test shared/tests/proxmox-backups-mcp.test.ts` com 15 casos e 0 falhas; `bun run validate` com 2503 passando e 0 falhas em 26/12/2026 |
 
 ### 13. Validações
 
@@ -985,7 +985,7 @@ Passed: plano técnico sem tabela nova, 27 tarefas TDD (uma por cenário), 12 de
 
 #### Gate do Ato III — Entrega
 
-Pending.
+Passed: 41 tarefas concluídas; `bun run validate` com 2503 passando, 8 ignorados e 0 falhas em 252 arquivos; `docs:coverage` em 100%; 390 capturas sem mudança; revisão visual da web em 1440, 1024 e 390 px e da TUI nos quatro tamanhos de referência registrada nos relatórios dos lotes 3 e 4, em 26/12/2026. Nenhum command rodou contra um servidor Proxmox real.
 
 ### 14. Tarefas
 
@@ -1216,6 +1216,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T028","refs":["AC-001","AC-002","AC-003","AC-004","AC-005","AC-007","AC-010","AC-011","AC-013","AC-014","AC-015","AC-016","AC-018","AC-021","AC-024","US-001","FR-001","FR-002","NFR-002"],"files":["shared/proxmox/backups.ts"],"commands":[{"run":"bun test shared/tests/proxmox-backups.test.ts shared/tests/proxmox-migrate.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T029 [CODE] [US-002] Implementar a remoção e a restauração de backup (recusa do protegido, próximo ID, restauração por cima com o guest desligado e do mesmo tipo, plano com a perda) em `shared/proxmox/backups.ts` — Refs: AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-019, AC-022, AC-025, US-002, FR-003, FR-004, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1224,6 +1225,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T029","refs":["AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","AC-010","AC-011","AC-013","AC-014","AC-016","AC-017","AC-019","AC-022","AC-025","US-002","FR-003","FR-004","NFR-001","NFR-002"],"files":["shared/proxmox/backups.ts"],"commands":[{"run":"bun test shared/tests/proxmox-backups.test.ts shared/tests/proxmox-migrate.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T030 [CODE] [US-001] Registrar os commands `proxmox backup list|create|remove|restore` em `shared/commands/proxmox.ts`, com `--connection`, `--json`, `--dry-run`, `--yes`, `--confirm` e `--timeout` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-015, AC-017, AC-018, AC-019, AC-021, AC-022, AC-024, AC-025, US-001, FR-001, FR-002, FR-003, FR-004, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1232,6 +1234,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T030","refs":["AC-001","AC-002","AC-003","AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","AC-010","AC-011","AC-015","AC-017","AC-018","AC-019","AC-021","AC-022","AC-024","AC-025","US-001","FR-001","FR-002","FR-003","FR-004","NFR-001"],"files":["shared/commands/proxmox.ts"],"commands":[{"run":"bun test shared/tests/proxmox-backups.test.ts shared/tests/proxmox-migrate.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T031 [CODE] [US-003] Implementar a migração (condições lidas do Proxmox, validação do destino, plano, online, reinício do contêiner, discos locais e espera de até 1800 s) em `shared/proxmox/migrate.ts` e o command `proxmox guest migrate` em `shared/commands/proxmox.ts` — Refs: AC-004, AC-005, AC-007, AC-010, AC-012, AC-013, AC-014, AC-016, AC-023, AC-026, US-003, FR-005, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1240,6 +1243,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T031","refs":["AC-004","AC-005","AC-007","AC-010","AC-012","AC-013","AC-014","AC-016","AC-023","AC-026","US-003","FR-005","NFR-002"],"files":["shared/proxmox/migrate.ts","shared/commands/proxmox.ts"],"commands":[{"run":"bun test shared/tests/proxmox-backups.test.ts shared/tests/proxmox-migrate.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T032 [CODE] [US-004] Implementar a rota `GET /api/v1/proxmox/:connection/backups` em `shared/service/api/routes/proxmox.ts`, descrevê-la em `shared/service/api/openapi.ts` e aceitar os quatro commands em `shared/service/api/operations/catalog.ts`, com a confirmação digitada — Refs: AC-004, AC-005, AC-006, AC-007, AC-009, AC-010, AC-013, AC-014, AC-015, AC-016, AC-017, AC-019, AC-022, AC-025, US-004, FR-006, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1248,6 +1252,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T032","refs":["AC-004","AC-005","AC-006","AC-007","AC-009","AC-010","AC-013","AC-014","AC-015","AC-016","AC-017","AC-019","AC-022","AC-025","US-004","FR-006","NFR-001","NFR-002"],"files":["shared/service/api/routes/proxmox.ts","shared/service/api/openapi.ts","shared/service/api/operations/catalog.ts"],"commands":[{"run":"bun test shared/tests/proxmox-backups-api.test.ts shared/tests/proxmox-backups-mcp.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T033 [CODE] [US-004] Registrar as quatro tools novas em `shared/mcp/tools.ts` e os commands novos em `shared/parity.ts`, com `dry_run` verdadeiro por padrão e `confirm_name` nas destrutivas — Refs: AC-006, AC-007, AC-009, AC-010, AC-017, AC-018, AC-019, AC-020, AC-022, AC-025, AC-027, US-004, FR-007, NFR-001, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1256,6 +1261,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T033","refs":["AC-006","AC-007","AC-009","AC-010","AC-017","AC-018","AC-019","AC-020","AC-022","AC-025","AC-027","US-004","FR-007","NFR-001","NFR-003"],"files":["shared/mcp/tools.ts","shared/parity.ts"],"commands":[{"run":"bun test shared/tests/proxmox-backups-api.test.ts shared/tests/proxmox-backups-mcp.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T034 [CODE] [US-004] Implementar a listagem de backups com DataGrid em largura total e a coluna ID (volume do backup) em `web/src/modules/proxmox/BackupList.tsx`, com story, e os dados em `mockup/data/proxmox.ts` — Refs: AC-001, AC-002, AC-011, AC-015, AC-018, AC-021, AC-022, AC-023, AC-024, US-004, FR-008, FR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1264,6 +1270,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T034","refs":["AC-001","AC-002","AC-011","AC-015","AC-018","AC-021","AC-022","AC-023","AC-024","US-004","FR-008","FR-001"],"files":["web/src/modules/proxmox/BackupList.tsx","mockup/data/proxmox.ts"],"commands":[{"run":"bun test web/tests/modules/proxmox-backups.test.tsx","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T035 [CODE] [US-004] Implementar o formulário de criação do backup (armazenamento, modo, compressão, notas e proteção) em `web/src/modules/proxmox/BackupForm.tsx`, com story — Refs: AC-003, AC-004, AC-005, AC-011, AC-021, AC-022, AC-023, AC-024, US-004, FR-008, FR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1272,6 +1279,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T035","refs":["AC-003","AC-004","AC-005","AC-011","AC-021","AC-022","AC-023","AC-024","US-004","FR-008","FR-002"],"files":["web/src/modules/proxmox/BackupForm.tsx"],"commands":[{"run":"bun test web/tests/modules/proxmox-backups.test.tsx","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T036 [CODE] [US-004] Implementar o formulário de restauração, com o próximo ID livre e a ação de edição que atualiza um guest existente a partir do backup, com o botão de atualizar liberado só depois da perda descrita e do ID digitado, em `web/src/modules/proxmox/BackupRestoreDialog.tsx`, com story — Refs: AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-017, AC-019, AC-021, AC-022, AC-023, AC-025, US-004, FR-008, FR-004, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1280,6 +1288,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T036","refs":["AC-006","AC-007","AC-008","AC-009","AC-010","AC-011","AC-017","AC-019","AC-021","AC-022","AC-023","AC-025","US-004","FR-008","FR-004","NFR-001"],"files":["web/src/modules/proxmox/BackupRestoreDialog.tsx"],"commands":[{"run":"bun test web/tests/modules/proxmox-backups.test.tsx","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T037 [CODE] [US-004] Implementar a ação de exclusão do backup, com o volume digitado e o botão desabilitado no backup protegido, em `web/src/modules/proxmox/BackupRemoveDialog.tsx`, com story — Refs: AC-006, AC-007, AC-009, AC-010, AC-011, AC-017, AC-019, AC-021, AC-022, AC-023, AC-025, US-004, FR-008, FR-003, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1288,6 +1297,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T037","refs":["AC-006","AC-007","AC-009","AC-010","AC-011","AC-017","AC-019","AC-021","AC-022","AC-023","AC-025","US-004","FR-008","FR-003","NFR-001"],"files":["web/src/modules/proxmox/BackupRemoveDialog.tsx"],"commands":[{"run":"bun test web/tests/modules/proxmox-backups.test.tsx","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T038 [CODE] [US-004] Ligar a seção Backups em `web/src/modules/proxmox/ProxmoxPage.tsx` e em `web/src/modules/proxmox/GuestDetailPage.tsx`, com o link da linha do backup abrindo o painel de detalhe dele, e a ação Migrar em `web/src/modules/proxmox/MigrateDialog.tsx`, com as leituras em `web/src/lib/api.ts` e os textos em `web/src/i18n/web-messages.ts` — Refs: AC-001, AC-002, AC-011, AC-012, AC-013, AC-014, AC-015, AC-018, AC-021, AC-022, AC-023, AC-024, AC-026, US-004, FR-008, FR-001, FR-005 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1296,6 +1306,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T038","refs":["AC-001","AC-002","AC-011","AC-012","AC-013","AC-014","AC-015","AC-018","AC-021","AC-022","AC-023","AC-024","AC-026","US-004","FR-008","FR-001","FR-005"],"files":["web/src/modules/proxmox/ProxmoxPage.tsx","web/src/modules/proxmox/GuestDetailPage.tsx","web/src/modules/proxmox/MigrateDialog.tsx","web/src/lib/api.ts","web/src/i18n/web-messages.ts"],"commands":[{"run":"bun test web/tests/modules/proxmox-backups.test.tsx","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T039 [CODE] [US-004] Implementar o painel de backups e as ações criar, restaurar, apagar e migrar na aba Proxmox em `shared/tui/proxmox.ts`, com os textos em `shared/tui/i18n.ts` e os quadros de referência — Refs: AC-006, AC-007, AC-009, AC-010, AC-017, AC-019, AC-022, AC-024, AC-025, AC-026, US-004, FR-009, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1304,6 +1315,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T039","refs":["AC-006","AC-007","AC-009","AC-010","AC-017","AC-019","AC-022","AC-024","AC-025","AC-026","US-004","FR-009","NFR-001"],"files":["shared/tui/proxmox.ts","shared/tui/i18n.ts"],"commands":[{"run":"bun test shared/tests/tui-proxmox-backups.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 #### Fase 3 — Documentação e regressão
 
@@ -1315,13 +1327,13 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T041 [TEST] [US-004] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/proxmox-backups-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-018, AC-020, AC-027, US-004, NFR-003 — Depends: T040
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run validate`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T041 [TEST] [US-004] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/proxmox-backups-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-018, AC-020, AC-027, US-004, NFR-003 — Depends: T040
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run validate`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 ### 15. Ordem de execução
 
@@ -1382,13 +1394,13 @@ T041 fica com o orquestrador, junto do commit e da release.
 
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 
 ## Effort history
 

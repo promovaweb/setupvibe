@@ -95,7 +95,7 @@
 | 88 | 0089-swarm-stacks-fonte | Complete | — |
 | 89 | 0090-proxmox-base | Complete | — |
 | 90 | 0091-proxmox-snapshots-clone-remocao | Complete | — |
-| 91 | 0092-proxmox-backups-migracao | Implementing | — |
+| 91 | 0092-proxmox-backups-migracao | Complete | — |
 
 ## Marcos
 
