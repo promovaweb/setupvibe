@@ -99,7 +99,7 @@
 | 92 | 0093-proxmox-agendamento-backups | Complete | — |
 | 93 | 0094-proxmox-criar-configurar | Complete | — |
 | 94 | 0095-proxmox-imagens-discos-placas | Complete | — |
-| 95 | 0096-proxmox-midia-boot-mover-disco | Implementing | — |
+| 95 | 0096-proxmox-midia-boot-mover-disco | Complete | — |
 
 ## Marcos
 

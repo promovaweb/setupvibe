@@ -32,7 +32,7 @@ const TOOLS = ["proxmox_bridges", "proxmox_guest_config", "proxmox_guest_create"
 /** Proxmox tools up to spec 0093. */
 const BEFORE = 21;
 /** Tools of spec 0095, counted in proxmox-hardware-mcp.test.ts. */
-const AFTER = ["proxmox_guest_disk", "proxmox_guest_nic", "proxmox_image_catalog", "proxmox_image_manage"];
+const AFTER = ["proxmox_guest_disk", "proxmox_guest_nic", "proxmox_image_catalog", "proxmox_image_manage", "proxmox_guest_media", "proxmox_guest_boot"];
 const READS: Record<string, string> = {
   "image list": "GET /api/v1/proxmox/:connection/images",
   bridges: "GET /api/v1/proxmox/:connection/bridges",
