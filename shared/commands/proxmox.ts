@@ -31,6 +31,11 @@
  * remove` needs `--confirm <volume>`, and `guest disk remove`, when it deletes
  * the volume, `--confirm <vmid>`.
  *
+ * `guest media`, `guest boot`, `guest disk move` and `backup job run` (spec
+ * 0096) take `--yes`; `guest boot` without `--order` only reads. `backup job
+ * run` sends one backup per node and ends with a failure when one of them fails,
+ * with the result of every node.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -41,17 +46,18 @@
  * guest not found, 7 the token or this user lacks permission, 130 confirmation
  * declined.
  */
-import { error } from "../core/app/errors.ts";
+import { error, type AppError } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { confirm, readStdin } from "../core/cli/input.ts";
 import type { Command, Context, OptionDefinition, Result } from "../core/cli/registry.ts";
 import { ACTION_TIMEOUT_MS, planGuestAction, runGuestAction, type GuestAction, type GuestActionOptions, type GuestActionPlan } from "../proxmox/actions.ts";
-import { getBackupJob, KEEP_RULES, listBackupJobs, listUncoveredGuests, planJobCreation, planJobRemoval, planJobUpdate, retentionText, runJobCreation, runJobRemoval, runJobUpdate, selectionText, type BackupJob, type JobCreateRequest, type JobGuest, type JobOptions, type JobRetention, type JobUpdateRequest } from "../proxmox/backup-jobs.ts";
+import { getBackupJob, JOB_RUN_TIMEOUT_MS, KEEP_RULES, listBackupJobs, listUncoveredGuests, planJobCreation, planJobRemoval, planJobRun, planJobUpdate, retentionText, runJobCreation, runJobRemoval, runJobRun, runJobUpdate, selectionText, type BackupJob, type JobCreateRequest, type JobGuest, type JobNodeResult, type JobOptions, type JobRetention, type JobRunRequest, type JobUpdateRequest } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBackup, planBackupRemoval, planBackupUpdate, planRestore, runBackup, runBackupRemoval, runBackupUpdate, runRestore, type BackupCreateRequest, type BackupRestoreRequest, type BackupUpdateRequest, type FieldChange, type InstantRequest, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { addConnection, addHint, credentialName, listConnections, openTransport, planConnection, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { planGuestResize, planGuestSet, runGuestResize, runGuestSet, type GuestResizeRequest, type GuestSetRequest } from "../proxmox/guest-config.ts";
-import { DISK_BUSES, NIC_MODELS, planDiskAdd, planDiskRemove, planNicAdd, planNicRemove, planNicSet, runDiskAdd, runDiskRemove, runNicAdd, runNicRemove, runNicSet, type DiskAddRequest, type DiskRemoveRequest, type NicAddRequest, type NicSetRequest } from "../proxmox/guest-hardware.ts";
+import { DISK_BUSES, DISK_FORMATS, MOVE_TIMEOUT_MS, NIC_MODELS, planDiskAdd, planDiskMove, planDiskRemove, planNicAdd, planNicRemove, planNicSet, runDiskAdd, runDiskMove, runDiskRemove, runNicAdd, runNicRemove, runNicSet, type DiskAddRequest, type DiskMoveRequest, type DiskRemoveRequest, type NicAddRequest, type NicSetRequest } from "../proxmox/guest-hardware.ts";
+import { planBootChange, planMediaChange, readBoot, runBootChange, runMediaChange, type MediaChangeRequest } from "../proxmox/guest-media.ts";
 import { CHECKSUM_ALGORITHMS, IMAGE_TIMEOUT_MS, listCatalog, planImageDownload, planImageRemoval, runImageDownload, runImageRemoval, type ImageDownloadRequest, type ImageRemovalRequest } from "../proxmox/images.ts";
 import { CLONE_TIMEOUT_MS, planClone, planGuestRemoval, runClone, runGuestRemoval, type CloneRequest } from "../proxmox/lifecycle.ts";
 import { planMigration, requireLocalDisksOption, runMigration, type MigrationRequest } from "../proxmox/migrate.ts";
@@ -296,6 +302,8 @@ function readCommand(deps: ProxmoxDeps, definition: Omit<Command, "run" | "exitC
   };
 }
 
+const bootText = (order: string[]) => order.join(", ") || "the default of Proxmox";
+
 function guestText(g: ProxmoxGuestDetail): string {
   const indent = (block: string) => block.split("\n").map((l) => `  ${l}`).join("\n");
   return [
@@ -307,6 +315,7 @@ function guestText(g: ProxmoxGuestDetail): string {
     `Memory   ${usageText(g.memUsedBytes, g.memTotalBytes)}`,
     `Uptime   ${uptimeText(g.uptimeSeconds)}`,
     `On boot  ${g.onBoot ? "yes" : "no"}`,
+    ...(g.bootOrder ? [`Boot     ${bootText(g.bootOrder)}`] : []),
     `Tags     ${g.tags.join(", ") || "-"}`,
     "Disks",
     indent(table(["ID", "SOURCE", "SIZE", "MOUNT"], [
@@ -394,8 +403,9 @@ function actionCommand(deps: ProxmoxDeps, action: GuestAction): Command {
 /**
  * What every plan of these writes has; `vmid` is null on a backup of an unknown
  * guest and, with `node`, absent on a backup job, which belongs to the cluster.
+ * The run of a job has one request per node, in `runs`.
  */
-type ChangePlan = InstantRequest & { connection: string; node?: string | null; vmid?: number | null; warning?: string | null };
+type ChangePlan = (InstantRequest | { runs: InstantRequest[] }) & { connection: string; node?: string | null; vmid?: number | null; warning?: string | null };
 
 /** What every result of these writes has; without a task there is no `upid`. */
 interface WriteResult {
@@ -404,7 +414,7 @@ interface WriteResult {
   exitStatus?: string;
 }
 
-/** One write of specs 0091 to 0095: how it is planned, shown, confirmed, run and reported. */
+/** One write of specs 0091 to 0096: how it is planned, shown, confirmed, run and reported. */
 interface Change<P extends ChangePlan, R extends WriteResult> {
   /** Command path after `proxmox`, such as `snapshot create`. */
   action: string;
@@ -425,6 +435,8 @@ interface Change<P extends ChangePlan, R extends WriteResult> {
   typed?: string | ((plan: P) => string | undefined);
   /** `shown` is the plan the person accepted at the prompt. */
   run(transport: ProxmoxTransport, connection: string, options: GuestActionOptions, shown?: P): Promise<R>;
+  /** Exit code and text of a result where a part failed; undefined when all of it worked. */
+  failure?(result: R): { code: ExitCode; text: string } | undefined;
   done(result: R): string;
 }
 
@@ -441,7 +453,9 @@ async function runChange<P extends ChangePlan, R extends WriteResult>(ctx: Conte
   }
 
   if (ctx.options["dry-run"]) {
-    const details: Array<[string, string]> = [["Connection", plan.connection], ...(plan.node ? [["Node", plan.node] as [string, string]] : []), ...change.details(plan), ["Request", `${plan.method} ${plan.path}`]];
+    const sent: ChangePlan = plan;
+    const requests = "runs" in sent ? sent.runs : [sent];
+    const details: Array<[string, string]> = [["Connection", plan.connection], ...(plan.node ? [["Node", plan.node] as [string, string]] : []), ...change.details(plan), ...requests.map((r): [string, string] => ["Request", `${r.method} ${r.path}`])];
     const lines = [`• ${description}`, ...details.map(([label, value]) => `  ${label.padEnd(11)} ${value}`), ...(plan.warning ? [`! ${plan.warning}`] : [])];
     return { data: { dryRun: true, plan, steps: [{ id: `proxmox-${action.replaceAll(" ", "-")}`, description }] }, text: lines.join("\n") };
   }
@@ -456,13 +470,20 @@ async function runChange<P extends ChangePlan, R extends WriteResult>(ctx: Conte
     shown = plan;
   }
 
-  const { value: result, log } = await logged(ctx, action, `${plan.connection}/${change.item ?? plan.vmid ?? "backup"}`, (info) => change.run(transport, connection.name, {
-    timeoutMs, now: deps.clock, sleep: deps.sleep,
-    onTask: (upid) => {
-      info(`Task ${upid}`);
-      if (!ctx.json) ctx.stderr(`Task ${upid} started; waiting up to ${(timeoutMs ?? ACTION_TIMEOUT_MS) / 1000} s.`);
-    },
-  }, shown));
+  const { value: result, log } = await logged(ctx, action, `${plan.connection}/${change.item ?? plan.vmid ?? "backup"}`, async (info) => {
+    const value = await change.run(transport, connection.name, {
+      timeoutMs, now: deps.clock, sleep: deps.sleep,
+      onTask: (upid) => {
+        info(`Task ${upid}`);
+        if (!ctx.json) ctx.stderr(`Task ${upid} started; waiting up to ${(timeoutMs ?? ACTION_TIMEOUT_MS) / 1000} s.`);
+      },
+    }, shown);
+    const failure = change.failure?.(value);
+    if (failure) info(failure.text);
+    return value;
+  });
+  const failure = change.failure?.(result);
+  if (failure) return { code: failure.code, data: { ...result, log }, text: `✗ ${failure.text}` };
   // A change that was ahead in the queue may have done the same.
   if (!result.changed) return { data: { ...result, log }, text: `• ${description}: it already was as asked, so nothing was sent.` };
   return { data: { ...result, log }, text: `✓ ${change.done(result)}${result.upid ? `\n  Task ${result.upid}: ${result.exitStatus}` : ""}` };
@@ -961,8 +982,136 @@ function diskRemoveCommand(deps: ProxmoxDeps): Command {
   };
 }
 
+function diskMoveCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest disk move`;
+  return {
+    name: "move",
+    description: "Move a disk of a VM or container to another storage of the same node.",
+    longDescription: "The old volume stays with the guest as an unused disk, unless --delete-source asks to delete it after the copy. A VM can be running; a container has to be shut down.",
+    arguments: [VMID_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--disk", description: "Disk to move, such as scsi1, rootfs or mp0; without it, the answer lists the disks.", argument: { name: "disk" } },
+      { name: "--storage", description: "Storage that receives the disk, one that takes disks of this kind of guest.", argument: { name: "storage" } },
+      { name: "--delete-source", description: "Delete the old volume after the copy." },
+      { name: "--format", description: "Format of the new volume, only for VMs; Proxmox chooses by default.", argument: { name: "format", values: DISK_FORMATS } },
+      timeoutOption(MOVE_TIMEOUT_MS),
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} 100 --disk scsi1 --storage ssd --dry-run`, `${bin} 100 --disk scsi1 --storage ssd --format qcow2 --delete-source --yes`, `${bin} 102 --disk mp0 --storage ssd --yes --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const format = choice(ctx, "format", DISK_FORMATS);
+      const request = (connection: string): DiskMoveRequest => ({ connection, vmid, disk: textOption(ctx, "disk"), storage: textOption(ctx, "storage"), deleteSource: ctx.options["delete-source"] === true, format });
+      return runChange(ctx, deps, {
+        action: "guest disk move",
+        timeoutMs: timeoutOf(ctx, MOVE_TIMEOUT_MS),
+        plan: (transport, connection) => planDiskMove(transport, request(connection)),
+        describe: (p) => `Move the disk ${p.disk} of ${guestLabel(p.type, p.vmid, p.name)} to ${p.target}`,
+        details: (p) => [
+          ["Status", p.status], ["Disk", p.disk], ["Volume", p.volume], ["Size", bytes(p.sizeBytes)], ["Storage", `${p.source} → ${p.target}`],
+          ...(p.format === null ? [] : [["Format", p.format] as [string, string]]), ["Old volume", p.deleteSource ? "deleted after the copy" : "kept as an unused disk"],
+        ],
+        run: (transport, connection, options) => runDiskMove(transport, request(connection), options),
+        done: ({ plan, disk, unused }) => {
+          const { volume } = plan;
+          const moved = `Moved the disk ${plan.disk} of ${guestLabel(plan.type, plan.vmid, plan.name)} to ${disk?.source ?? plan.target}`;
+          const removal = `To delete it: ${manifest.bin} ${manifest.edition} proxmox guest disk remove ${vmid} --disk ${unused} --confirm ${vmid}`;
+          if (unused !== null) return plan.deleteSource ? `${moved}, but Proxmox did not delete the old volume ${volume}, kept as ${unused}. ${removal}` : `${moved}; the old volume ${volume} is kept as ${unused}. ${removal}`;
+          return plan.deleteSource ? `${moved}; the old volume ${volume} was deleted.` : `${moved}; the old volume ${volume} is kept as an unused disk.`;
+        },
+      });
+    }),
+  };
+}
+
 function guestDiskCommand(deps: ProxmoxDeps): Command {
-  return { name: "disk", description: "Add or remove disks of a VM or container.", subcommands: [diskAddCommand(deps), diskRemoveCommand(deps)] };
+  return { name: "disk", description: "Add, move or remove disks of a VM or container.", subcommands: [diskAddCommand(deps), diskMoveCommand(deps), diskRemoveCommand(deps)] };
+}
+
+const mediaText = (media: string | null) => media ?? "empty";
+
+function guestMediaCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest media 100`;
+  return {
+    name: "media",
+    description: "Put an ISO in the CD drive of a VM, or eject it.",
+    longDescription: "Without --drive it uses the first CD drive of the VM, and makes ide2 when there is none. The cloud-init drive is never used.",
+    arguments: [VMID_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--iso", description: "Volume of the ISO, such as local:iso/debian-13.iso, as shown by `image list`.", argument: { name: "volume" } },
+      { name: "--eject", description: "Leave the drive empty." },
+      { name: "--drive", description: "CD drive to change, such as ide2; on a VM without one, the free position of the new drive.", argument: { name: "drive" } },
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --iso local:iso/debian-13.iso --dry-run`, `${bin} --eject --yes`, `${bin} --iso local:iso/debian-13.iso --drive sata1 --yes --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const request = (connection: string): MediaChangeRequest => ({ connection, vmid, iso: textOption(ctx, "iso"), eject: ctx.options.eject === true, drive: textOption(ctx, "drive") });
+      return runChange(ctx, deps, {
+        action: "guest media",
+        timeoutMs: ACTION_TIMEOUT_MS,
+        plan: (transport, connection) => planMediaChange(transport, request(connection)),
+        unchanged: (p) => {
+          if (p.changes) return null;
+          return `${p.drive} of ${guestLabel(p.type, p.vmid, p.name)} ${p.next === null ? "has no media" : `already has ${p.next}`}: nothing to do.`;
+        },
+        describe: (p) => (p.next === null ? `Eject the media of ${p.drive} of ${guestLabel(p.type, p.vmid, p.name)}` : `Put ${p.next} in ${p.drive} of ${guestLabel(p.type, p.vmid, p.name)}`),
+        details: (p) => [["Status", p.status], ["Drive", p.creates ? `${p.drive}, which is created` : p.drive], ["Media", `${mediaText(p.current)} → ${mediaText(p.next)}`]],
+        run: (transport, connection, options) => runMediaChange(transport, request(connection), options),
+        done: ({ plan }) => {
+          const guest = guestLabel(plan.type, plan.vmid, plan.name);
+          return plan.next === null ? `Ejected ${plan.current} from ${plan.drive} of ${guest}.` : `Put ${plan.next} in ${plan.drive} of ${guest}.`;
+        },
+      });
+    }),
+  };
+}
+
+function guestBootCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest boot 100`;
+  return {
+    name: "boot",
+    description: "Show the boot order of a VM or, with --order, change it.",
+    longDescription: "Without --order it only reads: the present order and the devices that can be in it. A device that is not in --order leaves the boot order. On a running VM the new order applies at its next start.",
+    arguments: [VMID_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--order", description: "New order, devices separated by commas, such as scsi0,ide2,net0.", argument: { name: "devices" } },
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [bin, `${bin} --order scsi0,ide2 --dry-run`, `${bin} --order scsi0,ide2 --yes --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const asked = textOption(ctx, "order");
+      if (asked === undefined) {
+        const connection = resolveConnection(textOption(ctx, "connection"), deps);
+        const boot = await readBoot(openTransport(connection, deps), connection.name, vmid);
+        return {
+          data: { connection: connection.name, vmid, ...boot },
+          text: [`Boot order of vm ${vmid}: ${bootText(boot.order)}`, table(["DEVICE", "KIND", "CONTENT"], boot.devices.map((d) => [d.id, d.kind, d.label]))].join("\n"),
+        };
+      }
+      const order = asked.split(",");
+      return runChange(ctx, deps, {
+        action: "guest boot",
+        timeoutMs: ACTION_TIMEOUT_MS,
+        plan: (transport, connection) => planBootChange(transport, { connection, vmid, order }),
+        unchanged: (p) => (p.changes ? null : `${guestLabel(p.type, p.vmid, p.name)} already has the boot order ${bootText(p.next)}: nothing to do.`),
+        describe: (p) => `Change the boot order of ${guestLabel(p.type, p.vmid, p.name)}`,
+        details: (p) => [["Status", p.status], ["Order", `${bootText(p.current)} → ${bootText(p.next)}`]],
+        run: (transport, connection, options) => runBootChange(transport, { connection, vmid, order }, options),
+        done: ({ plan, order: next }) => `Changed the boot order of ${guestLabel(plan.type, plan.vmid, plan.name)} to ${bootText(next)}${plan.status === "stopped" ? "" : ", from its next start on"}.`,
+      });
+    }),
+  };
 }
 
 const NIC_OPTION: OptionDefinition = { name: "--nic", description: "Network card, such as net0; without it, the answer lists the cards.", argument: { name: "nic" } };
@@ -1536,6 +1685,51 @@ function jobRemoveCommand(deps: ProxmoxDeps): Command {
   };
 }
 
+function jobRunCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox backup job run backup-1a2b3c4d-5e6f`;
+  return {
+    name: "run",
+    description: "Run a backup job now, with one backup per node.",
+    longDescription: "Uses the guests, storage, mode, compression, notes and retention of the job, one node after the other. A node that fails does not stop the next ones, and the command then ends with a failure. The schedule of the job stays as it is.",
+    arguments: [JOB_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--node", description: "Run only on this node.", argument: { name: "node" } },
+      { name: "--timeout", description: `Seconds to wait for the Proxmox task of each node (default ${JOB_RUN_TIMEOUT_MS / 1000}).`, argument: { name: "seconds" } },
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --yes`, `${bin} --node pve1 --yes --json`],
+    run: guarded(async (ctx) => {
+      const id = ctx.args[0] ?? "";
+      const request = (connection: string): JobRunRequest => ({ connection, id, node: textOption(ctx, "node") });
+      const nodeLine = (r: JobNodeResult) => `${r.node}: ${r.ok ? `backed up ${r.vmids.join(", ")} (${r.message}). Task: ${r.upid}` : `failed for ${r.vmids.join(", ")}. ${r.message}`}`;
+      return runChange(ctx, deps, {
+        action: "backup job run",
+        item: id,
+        timeoutMs: timeoutOf(ctx, JOB_RUN_TIMEOUT_MS),
+        plan: (transport, connection) => planJobRun(transport, request(connection)),
+        describe: (p) => `Run the backup job ${p.id} now on ${p.runs.map((r) => r.node).join(", ")}`,
+        details: (p) => [
+          ...p.runs.map((r): [string, string] => ["Guests", `${r.node}: ${jobGuestsText(r.guests)}`]),
+          ["Storage", p.storage ?? "-"], ["Mode", p.mode], ["Compression", p.compress ?? "-"], ["Retention", retentionLine(p.retention)], ["Notes", p.notesTemplate ?? "-"],
+        ],
+        run: (transport, connection, options) => runJobRun(transport, request(connection), options),
+        failure: ({ runs }) => {
+          const failed = runs.filter((r) => !r.ok);
+          const [first] = failed;
+          if (!first) return undefined;
+          // The code of the first failure, as if it were the only backup.
+          const { code } = asAppError(new ProxmoxError(first.errorKind ?? "task-failed", first.message)) as AppError;
+          return { code, text: [`The backup job ${id} failed on ${failed.length} of ${runs.length} ${runs.length === 1 ? "node" : "nodes"}.`, ...runs.map((r) => `  ${nodeLine(r)}`)].join("\n") };
+        },
+        done: ({ runs }) => [`Ran the backup job ${id}.`, ...runs.map((r) => `  ${nodeLine(r)}`)].join("\n"),
+      });
+    }),
+  };
+}
+
 function uncoveredCommand(deps: ProxmoxDeps): Command {
   const bin = `${manifest.bin} proxmox backup uncovered`;
   return readCommand(deps, {
@@ -1559,8 +1753,8 @@ function backupCommand(deps: ProxmoxDeps): Command {
       backupListCommand(deps), backupCreateCommand(deps), backupUpdateCommand(deps), backupRemoveCommand(deps), backupRestoreCommand(deps),
       {
         name: "job",
-        description: "List, show, create, update or remove the backup jobs of the cluster.",
-        subcommands: [...jobReadCommands(deps), jobCreateCommand(deps), jobUpdateCommand(deps), jobRemoveCommand(deps)],
+        description: "List, show, create, update, run or remove the backup jobs of the cluster.",
+        subcommands: [...jobReadCommands(deps), jobCreateCommand(deps), jobUpdateCommand(deps), jobRunCommand(deps), jobRemoveCommand(deps)],
       },
       uncoveredCommand(deps),
     ],
@@ -1610,7 +1804,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
       }),
       {
         name: "guest",
-        description: "Show, change, clone, migrate or remove a VM or container, its disks and network cards, or change its power state.",
+        description: "Show, change, clone, migrate or remove a VM or container, its disks, media, boot order and network cards, or change its power state.",
         subcommands: [
           readCommand(deps, {
             name: "show",
@@ -1625,6 +1819,8 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
           guestSetCommand(deps),
           guestResizeCommand(deps),
           guestDiskCommand(deps),
+          guestMediaCommand(deps),
+          guestBootCommand(deps),
           guestNicCommand(deps),
           cloneCommand(deps),
           migrateCommand(deps),

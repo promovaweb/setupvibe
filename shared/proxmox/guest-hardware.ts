@@ -1,6 +1,6 @@
 /**
  * Disks and network cards of an existing Proxmox VM or container (spec 0095,
- * FR-004 to FR-006).
+ * FR-004 to FR-006; the move of a disk to another storage, spec 0096, FR-003).
  *
  * A disk that is taken out keeps its volume as `unusedN`, unless `destroy`
  * asks to delete it, which is a second request. A network card is one text of
@@ -12,16 +12,16 @@
 import { posix } from "node:path";
 import { error } from "../core/app/errors.ts";
 import { withConnectionLock, type GuestActionOptions } from "./actions.ts";
-import { requireStorage, sendInstant, type FieldChange, type InstantRequest } from "./backups.ts";
+import { requireStorage, sendCopyTask, sendInstant, type FieldChange, type InstantRequest } from "./backups.ts";
 import { sendFollowed, type FollowedTask } from "./images.ts";
 import { checkAddress, checkBridge, CREATE_TIMEOUT_MS, wholeNumber } from "./provision.ts";
 import { bootDiskOf, configSchema, currentStatus, disksOf, findGuest, guestPath, listStorage, networksOf, NIC_MODEL, read, requireReachable, unusedDisksOf, type GuestDisk, type GuestNetwork, type GuestStatus, type GuestType, type ProxmoxGuest } from "./resources.ts";
 import { ProxmoxError, type ProxmoxTransport } from "./transport.ts";
 
-type GuestConfig = Record<string, unknown>;
+export type GuestConfig = Record<string, unknown>;
 
 /** What every plan of this module says about the guest. */
-interface HardwarePlan extends InstantRequest {
+export interface HardwarePlan extends InstantRequest {
   connection: string;
   vmid: number;
   name: string;
@@ -32,18 +32,18 @@ interface HardwarePlan extends InstantRequest {
 }
 
 /** The guest with its live state, and its configuration as Proxmox writes it. */
-async function readGuest(transport: ProxmoxTransport, connection: string, vmid: number): Promise<{ guest: ProxmoxGuest; config: GuestConfig }> {
+export async function readGuest(transport: ProxmoxTransport, connection: string, vmid: number): Promise<{ guest: ProxmoxGuest; config: GuestConfig }> {
   const guest = await findGuest(transport, connection, vmid);
   requireReachable(guest);
   const [status, config] = await Promise.all([currentStatus(transport, guest), read(transport, configSchema, `${guestPath(guest)}/config`)]);
   return { guest: { ...guest, status }, config };
 }
 
-const planBase = (connection: string, { vmid, name, type, node, status }: ProxmoxGuest) => ({ connection, vmid, name, type, node, status });
+export const planBase = (connection: string, { vmid, name, type, node, status }: ProxmoxGuest) => ({ connection, vmid, name, type, node, status });
 const planGuest = (plan: HardwarePlan) => ({ vmid: plan.vmid, node: plan.node, type: plan.type }) as ProxmoxGuest;
 const readConfig = (transport: ProxmoxTransport, plan: HardwarePlan) => read(transport, configSchema, `${guestPath(planGuest(plan))}/config`);
-const label = (guest: Pick<ProxmoxGuest, "type" | "vmid">) => `${guest.type} ${guest.vmid}`;
-const isOn = (guest: ProxmoxGuest) => guest.status !== "stopped";
+export const label = (guest: Pick<ProxmoxGuest, "type" | "vmid">) => `${guest.type} ${guest.vmid}`;
+export const isOn = (guest: ProxmoxGuest) => guest.status !== "stopped";
 
 /** The first position that is not in the configuration; undefined when all are taken. */
 function freePosition(config: GuestConfig, prefix: string, count: number): string | undefined {
@@ -256,6 +256,102 @@ export async function runDiskRemove(transport: ProxmoxTransport, request: DiskRe
       const state = e.kind === "timeout" ? `but the end of the deletion of its volume ${volume}, ${unused}, was not seen` : `but its volume ${volume} is still kept as ${unused}`;
       throw new ProxmoxError(e.kind, `${disk} was detached, ${state}: ${e.message}`, { ...e.details, disk, unused, volume });
     }
+  });
+}
+
+/* --------------------------------------------------------------- Disk move */
+
+/** Default time limit of a move, which copies the whole disk: 3600 s. */
+export const MOVE_TIMEOUT_MS = 3_600_000;
+
+export const DISK_FORMATS = ["raw", "qcow2", "vmdk"] as const;
+export type DiskFormat = (typeof DISK_FORMATS)[number];
+
+export interface DiskMoveRequest {
+  connection: string;
+  vmid: number;
+  /** Position of the disk, such as `scsi1`, `rootfs` or `mp0`. */
+  disk?: string;
+  /** Storage that receives it, on the node of the guest. */
+  storage?: string;
+  /** Delete the old volume after the copy, instead of keeping it as an unused disk. */
+  deleteSource?: boolean;
+  /** VM only; Proxmox chooses when omitted. */
+  format?: DiskFormat;
+}
+
+export interface DiskMovePlan extends HardwarePlan {
+  method: "POST";
+  disk: string;
+  /** Present volume. */
+  volume: string;
+  sizeBytes: number | null;
+  /** Present storage. */
+  source: string;
+  /** Storage that receives the disk. */
+  target: string;
+  deleteSource: boolean;
+  /** Null lets Proxmox choose. */
+  format: DiskFormat | null;
+}
+
+export interface DiskMoveResult {
+  plan: DiskMovePlan;
+  changed: true;
+  upid: string;
+  exitStatus: string;
+  /** The disk on the new storage; null when it could not be read back. */
+  disk: GuestDisk | null;
+  /** Unused disk that keeps the old volume, also when Proxmox could not delete it; null when there is none or it could not be read. */
+  unused: string | null;
+}
+
+/** What the move would do. Never writes. */
+export async function planDiskMove(transport: ProxmoxTransport, request: DiskMoveRequest): Promise<DiskMovePlan> {
+  const { connection, vmid, deleteSource = false, format = null } = request;
+  const { guest, config } = await readGuest(transport, connection, vmid);
+  const vm = guest.type === "vm";
+  const disks = disksOf(config, guest.type);
+  const existing = disks.filter((d) => !d.cdrom).map((d) => d.id).join(", ") || "none";
+  const option = "--disk";
+  const id = request.disk?.trim();
+  if (!id) throw error.usage(`Give the disk of ${label(guest)} with --disk. Existing: ${existing}.`, { option });
+  const target = request.storage?.trim();
+  if (!target) throw error.usage("Give the storage that receives the disk with --storage.", { option: "--storage" });
+  onlyFor(guest, "vm", [["--format", request.format]]);
+
+  if (unusedDisksOf(config).some((d) => d.id === id)) throw error.usage(`"${id}" is an unused disk: only a disk in use can be moved. Existing: ${existing}.`, { option });
+  const disk = disks.find((d) => d.id === id);
+  if (!disk) throw new ProxmoxError("not-found", `${label(guest)} has no disk "${id}". Existing: ${existing}.`, { vmid, disk: id });
+  if (disk.cdrom) throw error.usage(`"${id}" is a CD drive, not a disk.`, { option });
+  const { source: volume, storage: source, sizeBytes } = disk;
+  if (source === null) throw error.usage(`"${id}" is a folder or device of the node (${volume}), not a volume of Proxmox: it cannot be moved.`, { option });
+  if (source === target) throw error.usage(`"${id}" of ${label(guest)} is already on ${target}: choose another storage.`, { option: "--storage" });
+  requireStorage(await listStorage(transport, { node: guest.node }), guest.node, target, vm ? "images" : "rootdir");
+  return {
+    ...planBase(connection, guest), disk: id, volume, sizeBytes, source, target, deleteSource, format,
+    warning: [
+      deleteSource ? `The old volume ${volume} is deleted after the copy.` : `The old volume ${volume} is kept as an unused disk and still takes space on ${source}.`,
+      ...(!isOn(guest) ? [] : [vm ? `${label(guest)} is ${guest.status}: the disk is copied while it is in use.` : `${label(guest)} is ${guest.status}: Proxmox may refuse to move a volume of a running container. Shut it down first.`]),
+    ].join(" "),
+    method: "POST", path: `${guestPath(guest)}/${vm ? "move_disk" : "move_volume"}`,
+    params: { [vm ? "disk" : "volume"]: id, storage: target, ...(deleteSource ? { delete: 1 } : {}), ...(format === null ? {} : { format }) },
+  };
+}
+
+/** Moves a disk to another storage and returns its new volume. */
+export async function runDiskMove(transport: ProxmoxTransport, request: DiskMoveRequest, options: GuestActionOptions = {}): Promise<DiskMoveResult> {
+  const { timeoutMs = MOVE_TIMEOUT_MS } = options;
+  return withConnectionLock(request.connection, async () => {
+    const plan = await planDiskMove(transport, request);
+    const task = await sendCopyTask(transport, plan, "move", { ...options, timeoutMs });
+    // The disk is moved: a failure to read it does not turn it into an error.
+    const config = await readConfig(transport, plan).catch((): GuestConfig => ({}));
+    return {
+      plan, changed: true, ...task,
+      disk: disksOf(config, plan.type).find((d) => d.id === plan.disk) ?? null,
+      unused: unusedDisksOf(config).find((d) => d.volume === plan.volume)?.id ?? null,
+    };
   });
 }
 

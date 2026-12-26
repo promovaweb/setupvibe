@@ -87,6 +87,8 @@ export interface ProxmoxGuestDetail extends ProxmoxGuest {
   disks: GuestDisk[];
   /** Disk a VM starts from, which cannot be removed; null on a container or when it starts from something else. */
   bootDisk: string | null;
+  /** Boot order of a VM, empty when Proxmox uses its default; null on a container. */
+  bootOrder: string[] | null;
   unusedDisks: UnusedDisk[];
   networks: GuestNetwork[];
 }
@@ -186,11 +188,19 @@ export function disksOf(config: Record<string, unknown>, type: GuestType): Guest
   });
 }
 
+/** `order=` of the option `boot`; undefined without one or in the old format. */
+const orderText = ({ boot }: Record<string, unknown>) => (typeof boot === "string" ? boot.match(/(?:^|,)order=([^,]*)/)?.[1] : undefined);
+
+/** Devices of the boot order; empty without one or in the old format, and null on a container. */
+export function bootOrderOf(config: Record<string, unknown>, type: GuestType): string[] | null {
+  return type === "vm" ? (orderText(config) ?? "").split(";").filter(Boolean) : null;
+}
+
 /** Disk a VM starts from; null when it starts from something else, and on a container. */
 export function bootDiskOf(config: Record<string, unknown>, type: GuestType): string | null {
   if (type !== "vm") return null;
   const disks = disksOf(config, type).filter((d) => !d.cdrom).map((d) => d.id);
-  const order = typeof config.boot === "string" ? config.boot.match(/(?:^|,)order=([^,]*)/)?.[1] : undefined;
+  const order = orderText(config);
   if (order !== undefined) return order.split(";").find((id) => disks.includes(id)) ?? null;
   // Before the boot order, `bootdisk` named it.
   return [config.bootdisk, "scsi0", "virtio0", "sata0", "ide0"].find((id): id is string => typeof id === "string" && disks.includes(id)) ?? null;
@@ -312,6 +322,7 @@ export async function getGuest(transport: ProxmoxTransport, connection: string, 
     description: word("description"),
     disks: disksOf(config, guest.type),
     bootDisk: bootDiskOf(config, guest.type),
+    bootOrder: bootOrderOf(config, guest.type),
     unusedDisks: unusedDisksOf(config),
     networks: networksOf(config),
   };

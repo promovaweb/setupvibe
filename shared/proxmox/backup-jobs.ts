@@ -1,11 +1,12 @@
 /**
- * Backup jobs of a Proxmox cluster (spec 0093, FR-001 to FR-005).
+ * Backup jobs of a Proxmox cluster (spec 0093, FR-001 to FR-005; running one
+ * now, spec 0096, FR-004).
  *
  * A job runs in Proxmox itself: here it is read, created, changed and removed.
  * As in the other modules, each write has a plan that checks the rules without
  * writing, and a run that plans again inside the lock of the connection.
- * Proxmox answers these writes at once, without a task to follow. The typed
- * confirmation of the removal belongs to the command.
+ * Proxmox answers these writes at once, without a task to follow; only the run
+ * of a job has tasks, one per node. The typed confirmation of the removal belongs to the command.
  *
  * The requests take the options as they were typed, so the refusals come in
  * one order and name the option.
@@ -13,10 +14,11 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { error } from "../core/app/errors.ts";
-import { withConnectionLock } from "./actions.ts";
-import { BACKUP_COMPRESSIONS, BACKUP_MODES, sendInstant, type FieldChange, type InstantRequest } from "./backups.ts";
+import { withConnectionLock, type GuestActionOptions } from "./actions.ts";
+import { BACKUP_COMPRESSIONS, BACKUP_MODES, requireStorage, sendCopyTask, sendInstant, type FieldChange, type InstantRequest } from "./backups.ts";
 import { listGuests, listNodes, listStorage, read, type GuestType, type ProxmoxGuest } from "./resources.ts";
-import { ProxmoxError, type ProxmoxParams, type ProxmoxTransport } from "./transport.ts";
+import type { TaskRequest } from "./snapshots.ts";
+import { ProxmoxError, type ProxmoxErrorKind, type ProxmoxParams, type ProxmoxTransport } from "./transport.ts";
 
 const JOBS_PATH = "/cluster/backup";
 
@@ -103,7 +105,7 @@ const jobFields = {
   "notes-template": text, comment: text,
   "next-run": z.coerce.number().int().positive().nullish().catch(null),
 };
-const jobSchema = z.object({ ...jobFields, id: z.string().optional() });
+const jobSchema = z.looseObject({ ...jobFields, id: z.string().optional() });
 const jobsSchema = z.array(z.object({ ...jobFields, id: z.string() }));
 const poolSchema = z.object({ members: z.array(z.object({ vmid: z.coerce.number().int().optional() })).nullish() });
 const uncoveredSchema = z.array(z.object({ vmid: z.coerce.number().int(), name: text, type: z.enum(["qemu", "lxc"]) }));
@@ -141,10 +143,13 @@ export async function listBackupJobs(transport: ProxmoxTransport): Promise<Backu
   return rows.map((raw) => jobOf(raw, raw.id)).sort((a, b) => a.id.localeCompare(b.id, "en"));
 }
 
-async function readJob(transport: ProxmoxTransport, id: string): Promise<BackupJob> {
+const readJob = async (transport: ProxmoxTransport, id: string): Promise<BackupJob> => jobOf(await readJobRow(transport, id), id);
+
+/** The job as Proxmox writes it, with the options that `BackupJob` does not have. */
+async function readJobRow(transport: ProxmoxTransport, id: string): Promise<z.output<typeof jobSchema>> {
   if (!/^\w[\w.:-]*$/.test(id)) throw error.usage(`Invalid job id "${id}". Use the id shown by the job list.`, { argument: "id" });
   try {
-    return jobOf(await read(transport, jobSchema, `${JOBS_PATH}/${id}`), id);
+    return await read(transport, jobSchema, `${JOBS_PATH}/${id}`);
   } catch (e) {
     // Proxmox refuses an unknown id as an invalid parameter, not as a missing page.
     if (!(e instanceof ProxmoxError) || (e.kind !== "not-found" && !/no such job/i.test(e.message))) throw e;
@@ -570,5 +575,150 @@ export async function runJobRemoval(transport: ProxmoxTransport, request: JobRem
     const left = await listBackupJobs(transport).catch(() => null);
     if (left?.some((j) => j.id === id)) throw new ProxmoxError("unexpected-response", `Proxmox accepted the removal, but the backup job "${id}" is still in the list.`, { id });
     return { plan, changed: true, removed: true, id, confirmed: left !== null };
+  });
+}
+
+/* ----------------------------------------------------------------- Run now */
+
+/** Default time limit of the backup of each node: 14400 s. */
+export const JOB_RUN_TIMEOUT_MS = 14_400_000;
+
+export interface JobRunRequest {
+  connection: string;
+  id: string;
+  /** Run only on this node. */
+  node?: string;
+}
+
+/** The backup of one node: one request, one task. */
+export interface JobNodeBackup extends TaskRequest {
+  method: "POST";
+  vmids: number[];
+  guests: JobGuest[];
+}
+
+export interface JobRunPlan {
+  connection: string;
+  id: string;
+  job: BackupJob;
+  /** Null leaves the storage to Proxmox. */
+  storage: string | null;
+  mode: string;
+  compress: string | null;
+  retention: JobRetention | null;
+  notesTemplate: string | null;
+  /** One backup per node, in the order they are sent. */
+  runs: JobNodeBackup[];
+  warning: string | null;
+}
+
+export interface JobNodeResult {
+  node: string;
+  vmids: number[];
+  /** Null when Proxmox did not accept the backup. */
+  upid: string | null;
+  ok: boolean;
+  /** End of the task, or why it failed. */
+  message: string;
+  /** Kind of the failure; null on a backup that worked. */
+  errorKind: ProxmoxErrorKind | null;
+}
+
+export interface JobRunResult {
+  plan: JobRunPlan;
+  /** Whether Proxmox accepted at least one backup. */
+  changed: boolean;
+  /** Whether at least one node failed. */
+  failed: boolean;
+  runs: JobNodeResult[];
+}
+
+/** Options of a job that change the backup and that this module does not know, so they are not sent. */
+const OTHER_OPTIONS = ["protected", "fleecing", "performance", "bwlimit", "ionice", "pigz", "zstd", "exclude-path", "stdexcludes", "lockwait", "stopwait", "script", "pbs-change-detection-mode"];
+const isSet = (value: unknown) => value !== undefined && value !== null && !/^(?:|0|enabled=0.*)$/.test(String(value));
+
+/** The job as Proxmox writes it; one that does not exist is refused with the ones that do. */
+async function requireJobRow(transport: ProxmoxTransport, id: string) {
+  try {
+    return await readJobRow(transport, id);
+  } catch (e) {
+    if (!(e instanceof ProxmoxError) || e.kind !== "not-found") throw e;
+    const jobs = await listBackupJobs(transport).catch(() => null);
+    throw jobs ? new ProxmoxError("not-found", `${e.message} Existing: ${jobs.map((j) => j.id).join(", ") || "none"}.`, e.details) : e;
+  }
+}
+
+/** What running the job now would send to each node. Never writes. */
+export async function planJobRun(transport: ProxmoxTransport, request: JobRunRequest): Promise<JobRunPlan> {
+  const { connection, id } = request;
+  const only = request.node?.trim();
+  if (only === "") throw error.usage("Give the name of the node in --node.", { option: "--node" });
+  const row = await requireJobRow(transport, id);
+  const job = jobOf(row, id);
+  const [known, nodes, storages] = await Promise.all([listGuests(transport), listNodes(transport), listStorage(transport)]);
+  if (only !== undefined && !nodes.some((n) => n.name === only)) throw new ProxmoxError("not-found", `No node "${only}". Existing: ${nodes.map((n) => n.name).join(", ")}.`, { node: only });
+
+  const covered = await coveredGuests(transport, job.selection, job.node, known);
+  const templates = new Set(known.filter((g) => g.template).map((g) => g.vmid));
+  const gone = covered.filter((g) => g.node === null);
+  const present = covered.filter((g) => g.node !== null && !templates.has(g.vmid));
+  if (!present.length) throw new ProxmoxError("not-found", `The backup job "${id}" covers no VM or container that exists: there is nothing to back up.`, { id });
+  // The nodes come in order, so the backups do too.
+  const covering = nodes.filter((n) => present.some((g) => g.node === n.name));
+  const chosen = covering.filter((n) => only === undefined || n.name === only);
+  if (!chosen.length) throw error.usage(`No VM or container of the backup job "${id}" is on node ${only}. Nodes with them: ${covering.map((n) => n.name).join(", ")}.`, { option: "--node" });
+  const guestsOf = (node: string) => present.filter((g) => g.node === node);
+  const list = (guests: JobGuest[]) => guests.map((g) => g.vmid).join(", ");
+  const offline = chosen.filter((n) => n.status === "offline").map((n) => n.name);
+  const online = chosen.filter((n) => n.status !== "offline").map((n) => n.name);
+  if (!online.length) throw new ProxmoxError("unreachable", `Nothing was sent: ${offline.map((n) => `node ${n} is offline`).join(", ")}.`, { nodes: offline });
+  const { storage, mode, compress, retention, notesTemplate } = job;
+  if (storage !== null) for (const node of online) requireStorage(storages, node, storage, "backup", "--node");
+
+  const skipped = covered.filter((g) => templates.has(g.vmid) && (only === undefined || g.node === only));
+  // Proxmox only takes the notes together with the storage.
+  const notSent = [...OTHER_OPTIONS.filter((key) => isSet(row[key])), ...(notesTemplate !== null && storage === null ? ["notes-template"] : [])];
+  const params: ProxmoxParams = {
+    ...(storage === null ? {} : { storage }), mode,
+    ...(compress === null ? {} : { compress: compressParam(compress) }),
+    ...(notesTemplate === null || storage === null ? {} : { "notes-template": escapeNotes(notesTemplate) }),
+    ...(retention === null ? {} : { "prune-backups": retentionText(retention) }),
+  };
+  return {
+    connection, id, job, storage, mode, compress, retention, notesTemplate,
+    runs: online.map((node): JobNodeBackup => {
+      const guests = guestsOf(node);
+      const vmids = guests.map((g) => g.vmid);
+      return { node, vmids, guests, method: "POST", path: `/nodes/${node}/vzdump`, params: { vmid: vmids.join(","), ...params } };
+    }),
+    warning: sentences([
+      !job.enabled && "The job is off; running it now does not turn it on.",
+      ...offline.map((node) => `Node ${node} is offline: ${list(guestsOf(node))} stay out.`),
+      gone.length > 0 && `No longer exist: ${list(gone)}.`,
+      skipped.length > 0 && `Templates stay out: ${list(skipped)}.`,
+      mode === "stop" && "Each guest stays off while its backup is copied.",
+      retention && prunes(retention) && "The backups beyond the retention are deleted, except the protected ones.",
+      notSent.length > 0 && `Options of the job that are not sent by this run: ${notSent.join(", ")}.`,
+    ]),
+  };
+}
+
+/** Runs a job now, one node after the other. A node that fails does not stop the next ones: see `failed`. */
+export async function runJobRun(transport: ProxmoxTransport, request: JobRunRequest, options: GuestActionOptions = {}): Promise<JobRunResult> {
+  const { timeoutMs = JOB_RUN_TIMEOUT_MS } = options;
+  return withConnectionLock(request.connection, async () => {
+    const plan = await planJobRun(transport, request);
+    const runs: JobNodeResult[] = [];
+    for (const backup of plan.runs) {
+      const { node, vmids } = backup;
+      try {
+        const { upid, exitStatus } = await sendCopyTask(transport, backup, "backup", { ...options, timeoutMs });
+        runs.push({ node, vmids, upid, ok: true, message: exitStatus, errorKind: null });
+      } catch (e) {
+        if (!(e instanceof ProxmoxError)) throw e;
+        runs.push({ node, vmids, upid: typeof e.details.upid === "string" ? e.details.upid : null, ok: false, message: e.message, errorKind: e.kind });
+      }
+    }
+    return { plan, changed: runs.some((r) => r.upid !== null), failed: runs.some((r) => !r.ok), runs };
   });
 }

@@ -235,6 +235,7 @@ const detailSchema = z.object({
     description: word,
     disks: z.array(z.object({ id: z.string(), source: z.string(), storage: word, sizeBytes: count, cdrom: z.boolean(), mountPoint: word })),
     bootDisk: word.describe("Disk a VM starts from, such as scsi0, which cannot be removed; null on a container or when it starts from something else."),
+    bootOrder: z.array(z.string()).nullable().describe("Boot order of a VM, such as scsi0 and ide2; empty when Proxmox uses its default, null on a container."),
     unusedDisks: z.array(z.object({ id: z.string(), volume: z.string() })).describe("Detached disks whose volume is kept, such as unused0."),
     networks: z.array(z.object({ id: z.string(), name: word, model: word, mac: word, bridge: word, vlan: count, firewall: z.boolean(), ip: word, gateway: word, ip6: word })),
   }),
