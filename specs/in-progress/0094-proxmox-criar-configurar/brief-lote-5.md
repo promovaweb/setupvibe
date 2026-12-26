@@ -138,3 +138,19 @@ Ao terminar ou travar, avise o orquestrador com:
 ```bash
 hc send t5zj 'Lote 5 da 0094 (Proxmox manuais de criar e configurar): <resumo em uma linha>. Relatório em setupvibe/specs/in-progress/0094-proxmox-criar-configurar/relatorio-lote-5.md'
 ```
+
+## Avisos dos lotes anteriores
+
+- Teclas novas na aba Proxmox da TUI: `M` (maiúsculo), nas máquinas e nos
+  servidores, abre a escolha entre VM e contêiner e o formulário; `i`, na
+  máquina selecionada, altera núcleos, memória, swap, nome, descrição e
+  início automático; `r`, na máquina selecionada, aumenta um disco com
+  `+N` ou `N` em GiB. O `tui.md` das quatro edições e a ajuda precisam
+  delas. Confira em `shared/parity.ts` e em `relatorio-lote-4.md`.
+- Na web, a descrição é um campo de uma linha; `proxmox ct create` não tem
+  `--description`.
+- `vm create`, `ct create` e `guest resize` aceitam `--timeout` (600 s na
+  criação e 120 s no disco).
+- Em VM com mais de um soquete, `--cores` é por soquete.
+- `kind` inválido em `/images` responde 400 `usage`.
+- Leia os quatro relatórios para os textos, formatos e estados exatos.

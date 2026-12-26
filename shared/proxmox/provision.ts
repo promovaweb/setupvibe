@@ -352,7 +352,7 @@ export interface CtCreatePlan extends GuestCreatePlan {
   nesting: boolean;
 }
 
-function checkAddress(ip: string, gateway: string | null): void {
+export function checkAddress(ip: string, gateway: string | null): void {
   const [address = "", mask, ...rest] = ip.split("/");
   const cidr = isIPv4(address) && /^(?:[1-9]|[12]\d|3[0-2])$/.test(mask ?? "") && !rest.length;
   if (ip !== "dhcp" && !cidr) throw error.usage(`Invalid --ip "${ip}". Use dhcp or an IPv4 address with its mask, such as 192.168.1.50/24.`, { option: "--ip" });
@@ -362,7 +362,7 @@ function checkAddress(ip: string, gateway: string | null): void {
 }
 
 /** Type and base64 body, which always starts with the length of the type, and an optional comment, in one line. */
-const PUBLIC_KEY_PATTERN = /^(?:ssh-ed25519|ssh-rsa|ecdsa-sha2-[a-z0-9]+|sk-[a-z0-9-]+@openssh\.com) AAAA[A-Za-z0-9+/]+={0,3}(?:[ \t].*)?$/;
+export const PUBLIC_KEY_PATTERN = /^(?:ssh-ed25519|ssh-rsa|ecdsa-sha2-[a-z0-9]+|sk-[a-z0-9-]+@openssh\.com) AAAA[A-Za-z0-9+/]+={0,3}(?:[ \t].*)?$/;
 
 /** What the new container would be. Never writes. */
 export async function planCtCreate(transport: ProxmoxTransport, request: CtCreateRequest): Promise<CtCreatePlan> {

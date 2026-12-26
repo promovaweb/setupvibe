@@ -240,9 +240,9 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       read("proxmox backup job show", "h", "GET /api/v1/proxmox/:connection/backup-jobs/:id"),
       read("proxmox backup uncovered", "h", "GET /api/v1/proxmox/:connection/backup-jobs/uncovered"),
       read("proxmox storage", "u", "GET /api/v1/proxmox"),
-      // Spec 0094: the forms of the creation read them; the keys come with the forms of the TUI.
-      read("proxmox image list", undefined, "GET /api/v1/proxmox/:connection/images"),
-      read("proxmox bridges", undefined, "GET /api/v1/proxmox/:connection/bridges"),
+      // Spec 0094: the forms of the creation read them, so they share its key in the TUI.
+      read("proxmox image list", "M", "GET /api/v1/proxmox/:connection/images"),
+      read("proxmox bridges", "M", "GET /api/v1/proxmox/:connection/bridges"),
       // Not an operation: the operations are stored and this one carries the token secret.
       { label: "add connection", key: "a", command: ["proxmox", "connection", "add"], route: "POST /api/v1/proxmox/connections", changes: true },
       op("test connection", "t", ["proxmox", "connection", "test"], { changes: false }),
@@ -270,10 +270,10 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("update backup job", "i", ["proxmox", "backup", "job", "update"], { required: ["--yes"] }),
       op("remove backup job", "d", ["proxmox", "backup", "job", "remove"]),
       op("migrate guest", "m", ["proxmox", "guest", "migrate"], { required: ["--yes"] }),
-      op("create VM", undefined, ["proxmox", "vm", "create"], { required: ["--yes"] }),
-      op("create container", undefined, ["proxmox", "ct", "create"], { required: ["--yes"] }),
-      op("update guest", undefined, ["proxmox", "guest", "set"], { required: ["--yes"] }),
-      op("resize disk", undefined, ["proxmox", "guest", "resize"], { required: ["--yes"] }),
+      op("create VM", "M", ["proxmox", "vm", "create"], { required: ["--yes"] }),
+      op("create container", "M", ["proxmox", "ct", "create"], { required: ["--yes"] }),
+      op("update guest", "i", ["proxmox", "guest", "set"], { required: ["--yes"] }),
+      op("resize disk", "r", ["proxmox", "guest", "resize"], { required: ["--yes"] }),
     ],
   },
   {

@@ -1,0 +1,20 @@
+ A│  Nome                                                                    │
+ ╭│  ID                                                                      │╮
+ ││  Template               ◉ debian-13-standard_13.0-1_amd64.tar.zst        ││
+ ││  Núcleos                1                                                ││
+ ││  Memória (MiB)          512                                              ││
+ ││  Swap (MiB)             512                                              ││
+ ││  Armazenamento          ◉ local-lvm                                      ││
+ ││  Disco (GiB)                                                             ││
+ ╰│  Bridge                 ◉ vmbr0   ○ br9                                  │╯
+ ╭│  Endereço               ◉ DHCP   ○ Fixo                                  │╮
+ ││  Chave pública                                                           ││
+ ││  Privilegiado           ◉ Não   ○ Sim                                    ││
+ ││  Aninhamento            ◉ Não   ○ Sim                                    ││
+ ││  Início automático      ◉ Não   ○ Sim                                    ││
+ ││  Ligar depois de criar  ◉ Não   ○ Sim                                    ││
+ ││  Onde a máquina nova vai rodar.                                          ││
+ ││                                                                          ││
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ╰│  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           │╯

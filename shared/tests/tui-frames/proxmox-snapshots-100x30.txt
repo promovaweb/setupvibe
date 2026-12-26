@@ -9,18 +9,18 @@
  │ ssd pve2        ━━━━━━━━━━━━━━━━━━━━━━━━  25%             │ │                                  │
  ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
  ╭─   g · Máquinas · 5/5 ─────────╮ ╭─   p · Snapshots · 2 · web-01 ────────────────────────────╮
- │ pve1 · 2/4                      │ │ [n] Criar snapshot  [b] Voltar  [d] Apagar                 │
- │ ▌ web-01              ● ligado  │ │ ▌ antes-upgrade                               com memória  │
- │ ▌ VM 100 · CPU 5% · 2.0 GB      │ │ ▌ 2025-12-22 10:40 UTC · Antes de trocar a versão do       │
- │   banco            ○ desligado  │ │ ▌ PostgreSQL e do PHP na mesma janela                      │
- │   VM 101 · 4.0 GB               │ │ ▌ Criado a partir de limpo                                 │
- │   proxy               ● ligado  │ │   limpo                                                    │
- │   Contêiner 102 · CPU 5%        │ │   2025-12-17 19:33 UTC · Sistema recém-instalado           │
+ │ [M] Nova máquina                │ │ [n] Criar snapshot  [b] Voltar  [d] Apagar                 │
+ │ pve1 · 2/4                      │ │ ▌ antes-upgrade                               com memória  │
+ │ ▌ web-01              ● ligado  │ │ ▌ 2025-12-22 10:40 UTC · Antes de trocar a versão do       │
+ │ ▌ VM 100 · CPU 5% · 2.0 GB      │ │ ▌ PostgreSQL e do PHP na mesma janela                      │
+ │   banco            ○ desligado  │ │ ▌ Criado a partir de limpo                                 │
+ │   VM 101 · 4.0 GB               │ │   limpo                                                    │
+ │   proxy               ● ligado  │ │   2025-12-17 19:33 UTC · Sistema recém-instalado           │
+ │   Contêiner 102 · CPU 5%        │ │                                                            │
  │   modelo              ◇ modelo  │ │                                                            │
  │   VM 9000 · 4.0 GB              │ │                                                            │
  │ pve2 · 1/1                      │ │                                                            │
  │   cache               ● ligado  │ │                                                            │
  │   Contêiner 200 · CPU 5%        │ │                                                            │
- │                                 │ │                                                            │
  │                                 │ │                                                            │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

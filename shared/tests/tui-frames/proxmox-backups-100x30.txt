@@ -9,17 +9,17 @@
  │ local-lvm pve2  ━━━━━━━━━━━━━━━━━━━━━━━━  80%             │ │                                  │
  ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
  ╭─   g · Máquinas · 4/4 ─────────╮ ╭─   o · Backups · 2 · web-01 ──────────────────────────────╮
- │ pve1 · 2/3                      │ │ [n] Fazer backup  [i] Alterar  [r] Restaurar  [d] Apagar   │
- │ ▌ web-01              ● ligado  │ │ [h] Agendamentos                                           │
- │ ▌ VM 100 · CPU 5% · 2.0 GB      │ │ ▌ 2026-12-20 03:00 UTC                     ○ sem proteção  │
- │   banco            ○ desligado  │ │ ▌ 5.0 GB · nfs · rotina da madrugada com o PostgreSQL      │
- │   VM 101 · 4.0 GB               │ │ ▌ parado e a fila de envios vazia                          │
- │   proxy               ● ligado  │ │ ▌ nfs:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst   │
- │   Contêiner 102 · CPU 5%        │ │   2026-12-01 03:00 UTC                        ✓ protegido  │
- │ pve2 · 1/1                      │ │   4.0 GB · nfs · antes da virada do ano                    │
+ │ [M] Nova máquina                │ │ [n] Fazer backup  [i] Alterar  [r] Restaurar  [d] Apagar   │
+ │ pve1 · 2/3                      │ │ [h] Agendamentos                                           │
+ │ ▌ web-01              ● ligado  │ │ ▌ 2026-12-20 03:00 UTC                     ○ sem proteção  │
+ │ ▌ VM 100 · CPU 5% · 2.0 GB      │ │ ▌ 5.0 GB · nfs · rotina da madrugada com o PostgreSQL      │
+ │   banco            ○ desligado  │ │ ▌ parado e a fila de envios vazia                          │
+ │   VM 101 · 4.0 GB               │ │ ▌ nfs:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst   │
+ │   proxy               ● ligado  │ │   2026-12-01 03:00 UTC                        ✓ protegido  │
+ │   Contêiner 102 · CPU 5%        │ │   4.0 GB · nfs · antes da virada do ano                    │
+ │ pve2 · 1/1                      │ │                                                            │
  │   cache               ● ligado  │ │                                                            │
  │   Contêiner 200 · CPU 5%        │ │                                                            │
- │                                 │ │                                                            │
  │                                 │ │                                                            │
  │                                 │ │                                                            │
  │                                 │ │                                                            │

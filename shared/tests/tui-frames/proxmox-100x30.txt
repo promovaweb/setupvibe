@@ -8,9 +8,10 @@
  │ nfs             ━━━━━━━━━━━━━━━━━━━━━━━━  20%             │ │                                  │
  ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
  ╭─   g · Máquinas · 7/7 ─────────╮ ╭─   Detalhes · web-01 ─────────────────────────────────────╮
- │ pve1 · 2/4                     █│ │ [s] Desligar  [R] Reiniciar  [z] Suspender                 │
- │ ▌ web-01              ● ligado █│ │ [x] Parar à força  [p] Snapshots 0  [o] Backups 0          │
- │ ▌ VM 100 · CPU 5% · 2.0 GB     █│ │ [l] Clonar  [m] Migrar  [d] Remover                        │
+ │ [M] Nova máquina               █│ │ [s] Desligar  [R] Reiniciar  [z] Suspender                 │
+ │ pve1 · 2/4                     █│ │ [x] Parar à força  [p] Snapshots 0  [o] Backups 0          │
+ │ ▌ web-01              ● ligado █│ │ [l] Clonar  [m] Migrar  [i] Alterar  [r] Disco             │
+ │ ▌ VM 100 · CPU 5% · 2.0 GB     █│ │ [d] Remover                                                │
  │   banco            ○ desligado █│ │ Estado         ● ligado                                    │
  │   VM 101 · 4.0 GB              █│ │ CPU            ━━━━━━━━━━━━━━ 5% de 2 núcleo(s)            │
  │   proxy               ● ligado █│ │ Memória        ━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB             │
@@ -19,8 +20,7 @@
  │   VM 110 · 4.0 GB              █│ │ Tipo           VM 100                                      │
  │ pve2 · 1/2                     █│ │ Nó             pve1                                        │
  │   cache               ● ligado █│ │ Sistema        Linux                                       │
- │   Contêiner 200 · CPU 5%       █│ │ Ligado há      1 h 0 min                                   │
- │   homologa           ◐ pausado █│ │ Liga com o nó  sim                                         │
+ │   Contêiner 200 · CPU 5%       ▀│ │ Ligado há      1 h 0 min                                   │
+ │   homologa           ◐ pausado  │ │ Liga com o nó  sim                                         │
  │   VM 201 · 4.0 GB               │ │ Etiquetas      prod                                        │
- │ pve3 · ✗ offline                │ │                                                            │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

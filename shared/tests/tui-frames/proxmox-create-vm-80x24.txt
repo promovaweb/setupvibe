@@ -1,0 +1,20 @@
+ A│  Nó                     ◉ pve1   ○ pve2                                  │
+ ╭│  Nome                                                                    │╮
+ ││  ID                                                                      ││
+ ││  Núcleos                2                                                ││
+ ││  Memória (MiB)          2048                                             ││
+ ││  Armazenamento          ◉ local-lvm   ○ ssd                              ││
+ ││  Disco (GiB)                                                             ││
+ ││  ISO                    ◉ Sem mídia   ○ debian-13.iso                    ││
+ ╰│  Bridge                 ◉ vmbr0   ○ br9                                  │╯
+ ╭│  Sistema                ‹ Linux atual ›  1/8                             │╮
+ ││  Firmware               ◉ BIOS   ○ UEFI                                  ││
+ ││  Agente do QEMU         ◉ Não   ○ Sim                                    ││
+ ││  Início automático      ◉ Não   ○ Sim                                    ││
+ ││  Ligar depois de criar  ◉ Não   ○ Sim                                    ││
+ ││  Onde a máquina nova vai rodar.                                          ││
+ ││                                                                          ││
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
+ ╰╰──────────────────────────────────────────────────────────────────────────╯╯

@@ -1,0 +1,56 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1         │ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · dir · iso, vztmpl                             │ │ ▌ pve.casa:8006                      │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │ pve3  ✗ offline                                        ╭─ Novo contêiner em casa ─────────────────────────────────────────────────────────╮               │ │                                      │
+ │                                                        │                                                                                  │               │ │                                      │
+ │                                                        │  Nó                     ◉ pve1   ○ pve2                                          │               │ │                                      │
+ │                                                        │                         Onde a máquina nova vai rodar.                           │               │ │                                      │
+ │                                                        │  Nome                                                                            │               │ │                                      │
+ │                                                        │                         O nome da máquina nova, sem espaço.                      │               │ │                                      │
+ │                                                        │  ID                                                                              │               │ │                                      │
+ ╰────────────────────────────────────────────────────────│                         Vazio usa o próximo livre.                               │───────────────╯ ╰──────────────────────────────────────╯
+ ╭─   g · Máquinas · 3/3 ────────────────────────────────│  Template               ◉ debian-13-standard_13.0-1_amd64.tar.zst                │────────────────────────────────────────────────────────╮
+ │ [M] Nova máquina                                       │                         local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst ·   │ Migrar  [i] Alterar  [r] Disco  [d] Remover            │
+ │ pve1 · 2/3                                             │                         124 MB                                                   │                                                        │
+ │ ▌ web-01                                       ● ligado│  Núcleos                1                                                        │                                                        │
+ │ ▌ VM 100 · CPU 5% · 2.0 GB                             │                         Quantos a máquina pode usar.                             │                                                        │
+ │   proxy                                        ● ligado│  Memória (MiB)          512                                                      │                                                        │
+ │   Contêiner 102 · CPU 5% · 2.0 GB                      │                         1024 MiB são 1 GiB.                                      │                                                        │
+ │   modelo                                       ◇ modelo│  Swap (MiB)             512                                                      │                                                        │
+ │   VM 110 · 4.0 GB                                      │                         Use 0 para nenhum.                                       │                                                        │
+ │ pve2 · 0/0                                             │  Armazenamento          ◉ local-lvm                                              │                                                        │
+ │ pve3 · ✗ offline                                       │                         Onde o disco fica guardado.                              │                                                        │
+ │                                                        │  Disco (GiB)                                                                     │                                                        │
+ │                                                        │                         Dá para aumentar depois, mas não diminuir.               │                                                        │
+ │                                                        │  Bridge                 ◉ vmbr0   ○ br9                                          │                                                        │
+ │                                                        │                         A rede do nó em que a máquina entra · rede da casa ·     │                                                        │
+ │                                                        │                         192.168.1.10/24                                          │                                                        │
+ │                                                        │  Endereço               ◉ DHCP   ○ Fixo                                          │                                                        │
+ │                                                        │                         A rede dá o endereço sozinha.                            │                                                        │
+ │                                                        │  Chave pública                                                                   │                                                        │
+ │                                                        │                         Opcional. A linha do arquivo .pub, como ~/.ssh/          │                                                        │
+ │                                                        │                         id_ed25519.pub. Sem ela, a entrada é pelo console do     │                                                        │
+ │                                                        │                         nó.                                                      │                                                        │
+ │                                                        │  Privilegiado           ◉ Não   ○ Sim                                            │                                                        │
+ │                                                        │                         O root do contêiner passa a ser o root do nó. Use só     │                                                        │
+ │                                                        │                         quando o programa exigir.                                │                                                        │
+ │                                                        │  Aninhamento            ◉ Não   ○ Sim                                            │                                                        │
+ │                                                        │                         Permite rodar contêineres dentro dele, como o Docker     │────────────────────────────────────────────────────────╯
+ │                                                        │                         pede.                                                    │────────────────────────────────────────────────────────╮
+ │                                                        │  Início automático      ◉ Não   ○ Sim                                            │                                                        │
+ │                                                        │                         Liga junto com o nó.                                     │                                                        │
+ │                                                        │  Ligar depois de criar  ◉ Não   ○ Sim                                            │                                                        │
+ │                                                        │                         Liga assim que a criação terminar.                       │                                                        │
+ │                                                        │                                                                                  │                                                        │
+ │                                                        │   Ver o plano    Cancelar                                                        │                                                        │
+ │                                                        │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │────────────────────────────────────────────────────────╯
+ │                                                        │                                                                                  │────────────────────────────────────────────────────────╮
+ │                                                        ╰──────────────────────────────────────────────────────────────────────────────────╯                                                        │
+ │                                                          │ │ ○ Nenhum backup ainda                                                                                                                 │
+ │                                                          │ │ Um backup recupera a máquina mesmo se ela for apagada. Sem o papel PVEDatastoreUser, o Proxmox esconde os backups que existem.        │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ │                                                          │ │                                                                                                                                       │
+ ╰──────────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

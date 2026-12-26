@@ -8,13 +8,13 @@
  │ local-lvm pve2  ━━━━━━━━━━━━━━━━━━━━━  80%  │ │                            │
  ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
  ╭─   g · Máquinas · 5/5 ──╮ ╭─   p · Snapshots · 2 · web-01 ───────────────╮
- │ pve1 · 2/4              █│ │ [n] Criar snapshot  [b] Voltar  [d] Apagar    │
- │ ▌ web-01       ● ligado █│ │ ▌ antes-upgrade                  com memória  │
- │ ▌ VM 100 · CPU 5%       █│ │ ▌ 2025-12-22 10:40 UTC · Antes de trocar a    │
- │   banco     ○ desligado █│ │ ▌ versão do PostgreSQL e do PHP na mesma      │
- │   VM 101 · 4.0 GB       █│ │ ▌ janela                                      │
- │   proxy        ● ligado █│ │ ▌ Criado a partir de limpo                    │
- │   Contêiner 102         ▀│ │   limpo                                       │
- │   modelo       ◇ modelo  │ │   2025-12-17 19:33 UTC · Sistema recém-inst…  │
- │   VM 9000 · 4.0 GB       │ │                                               │
+ │ [M] Nova máquina        █│ │ [n] Criar snapshot  [b] Voltar  [d] Apagar    │
+ │ pve1 · 2/4              █│ │ ▌ antes-upgrade                  com memória  │
+ │ ▌ web-01       ● ligado █│ │ ▌ 2025-12-22 10:40 UTC · Antes de trocar a    │
+ │ ▌ VM 100 · CPU 5%       █│ │ ▌ versão do PostgreSQL e do PHP na mesma      │
+ │   banco     ○ desligado █│ │ ▌ janela                                      │
+ │   VM 101 · 4.0 GB       █│ │ ▌ Criado a partir de limpo                    │
+ │   proxy        ● ligado  │ │   limpo                                       │
+ │   Contêiner 102          │ │   2025-12-17 19:33 UTC · Sistema recém-inst…  │
+ │   modelo       ◇ modelo  │ │                                               │
  ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

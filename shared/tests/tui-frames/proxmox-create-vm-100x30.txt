@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   R╭─ Nova VM em casa ────────────────────────────────────────────────────────────────╮──────╮
+ │ VMs ━│                                                                                  │tado  │
+ │ pve1 │  Nó                     ◉ pve1   ○ pve2                                          │      │
+ │ pve2 │  Nome                                                                            │      │
+ │ pve3 │  ID                                                                              │      │
+ │ local│  Núcleos                2                                                        │      │
+ │ local│  Memória (MiB)          2048                                                     │      │
+ │ ssd p│  Armazenamento          ◉ local-lvm   ○ ssd                                      │      │
+ ╰──────│  Disco (GiB)                                                                     │──────╯
+ ╭─   g│  ISO                    ◉ Sem mídia   ○ debian-13.iso                            │──────╮
+ │ [M] N│  Bridge                 ◉ vmbr0   ○ br9                                          │     █│
+ │ pve1 │  Sistema                ‹ Linux atual ›  1/8                                     │     █│
+ │ ▌ web│  Firmware               ◉ BIOS   ○ UEFI                                          │     █│
+ │ ▌ VM │  Agente do QEMU         ◉ Não   ○ Sim                                            │     █│
+ │   pro│  Início automático      ◉ Não   ○ Sim                                            │     █│
+ │   Con│  Ligar depois de criar  ◉ Não   ○ Sim                                            │     █│
+ │   mod│  Onde a máquina nova vai rodar.                                                  │     █│
+ │   VM │                                                                                  │     █│
+ │ pve2 │                                                                                  │     █│
+ │ pve3 │   Ver o plano    Cancelar                                                        │     █│
+ │      │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │     █│
+ │      │                                                                                  │     █│
+ │      ╰──────────────────────────────────────────────────────────────────────────────────╯      │
+ │                                 │ │ Ligado há      1 h 0 min                                   │
+ ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

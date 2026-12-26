@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ pve.casa:8006                  │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
+ │ pve3  ✗ offline╭─ Novo contêiner em casa ─────────────────────────────────────────────────────────╮                │
+ │ local pve1     │                                                                                  │                │
+ │ local-lvm pve1 │  Nó                     ◉ pve1   ○ pve2                                          │                │
+ │ ssd pve1       │  Nome                                                                            │                │
+ │ local pve2     │  ID                                                                              │                │
+ │ tank pve2      │  Template               ◉ debian-13-standard_13.0-1_amd64.tar.zst                │                │
+ ╰────────────────│  Núcleos                1                                                        │────────────────╯
+ ╭─   g · Máquina│  Memória (MiB)          512                                                      │────────────────╮
+ │ [M] Nova máquin│  Swap (MiB)             512                                                      │força          █│
+ │ pve1 · 2/3     │  Armazenamento          ◉ local-lvm                                              │Disco          █│
+ │ ▌ web-01       │  Disco (GiB)                                                                     │               █│
+ │ ▌ VM 100 · CPU │  Bridge                 ◉ vmbr0   ○ br9                                          │               █│
+ │   proxy        │  Endereço               ◉ DHCP   ○ Fixo                                          │)              █│
+ │   Contêiner 102│  Chave pública                                                                   │               █│
+ │   modelo       │  Privilegiado           ◉ Não   ○ Sim                                            │               █│
+ │   VM 110 · 4.0 │  Aninhamento            ◉ Não   ○ Sim                                            │               █│
+ │ pve2 · 0/0     │  Início automático      ◉ Não   ○ Sim                                            │               █│
+ │ pve3 · ✗ offlin│  Ligar depois de criar  ◉ Não   ○ Sim                                            │               █│
+ │                │  Onde a máquina nova vai rodar.                                                  │               █│
+ │                │                                                                                  │               █│
+ │                │                                                                                  │               █│
+ │                │   Ver o plano    Cancelar                                                        │                │
+ │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │────────────────╯
+ │                │                                                                                  │────────────────╮
+ │                ╰──────────────────────────────────────────────────────────────────────────────────╯                │
+ │                                        │ │ ○ Nenhum snapshot ainda                                                 │
+ │                                        │ │ Crie um antes de uma mudança grande para poder voltar.                  │
+ │                                        │ │                                                                         │
+ │                                        │ │                                                                         │
+ │                                        │ │                                                                         │
+ ╰────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────────────────────╯

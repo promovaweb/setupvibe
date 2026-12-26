@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ pve.casa:8006                  │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
+ │ pve3  ✗ offline                                                               │ │                                  │
+ │ local pve1     ╭─ Nova VM em casa ────────────────────────────────────────────────────────────────╮                │
+ │ local-lvm pve1 │                                                                                  │                │
+ │ ssd pve1       │  Nó                     ◉ pve1   ○ pve2                                          │                │
+ │ local pve2     │  Nome                                                                            │                │
+ │ tank pve2      │  ID                                                                              │                │
+ ╰────────────────│  Núcleos                2                                                        │────────────────╯
+ ╭─   g · Máquina│  Memória (MiB)          2048                                                     │────────────────╮
+ │ [M] Nova máquin│  Armazenamento          ◉ local-lvm   ○ ssd                                      │força          █│
+ │ pve1 · 2/3     │  Disco (GiB)                                                                     │Disco          █│
+ │ ▌ web-01       │  ISO                    ◉ Sem mídia   ○ debian-13.iso                            │               █│
+ │ ▌ VM 100 · CPU │  Bridge                 ◉ vmbr0   ○ br9                                          │               █│
+ │   proxy        │  Sistema                ‹ Linux atual ›  1/8                                     │)              █│
+ │   Contêiner 102│  Firmware               ◉ BIOS   ○ UEFI                                          │               █│
+ │   modelo       │  Agente do QEMU         ◉ Não   ○ Sim                                            │               █│
+ │   VM 110 · 4.0 │  Início automático      ◉ Não   ○ Sim                                            │               █│
+ │ pve2 · 0/0     │  Ligar depois de criar  ◉ Não   ○ Sim                                            │               █│
+ │ pve3 · ✗ offlin│  Onde a máquina nova vai rodar.                                                  │               █│
+ │                │                                                                                  │               █│
+ │                │                                                                                  │               █│
+ │                │   Ver o plano    Cancelar                                                        │               █│
+ │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
+ │                │                                                                                  │────────────────╯
+ │                ╰──────────────────────────────────────────────────────────────────────────────────╯────────────────╮
+ │                                        │ │ [n] Criar snapshot                                                      │
+ │                                        │ │ ○ Nenhum snapshot ainda                                                 │
+ │                                        │ │ Crie um antes de uma mudança grande para poder voltar.                  │
+ │                                        │ │                                                                         │
+ │                                        │ │                                                                         │
+ │                                        │ │                                                                         │
+ ╰────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────────────────────╯

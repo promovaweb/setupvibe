@@ -1,6 +1,7 @@
 /**
- * Form dialog of the Proxmox screen (specs 0091, FR-010, 0092, FR-009, and 0093,
- * FR-010): the fields of a snapshot, a clone, a backup, a restore, a migration and a backup job, in the look of the add server dialog, with the
+ * Form dialog of the Proxmox screen (specs 0091, FR-010, 0092, FR-009, 0093,
+ * FR-010, and 0094, FR-010): the fields of a snapshot, a clone, a backup, a
+ * restore, a migration, a backup job, a new guest, its resources and its disk, in the look of the add server dialog, with the
  * label on the left, the value on the right and a help line under it.
  *
  * A field with `options` is a choice: the options sit side by side when they
@@ -15,9 +16,10 @@
  * scrolls, `counters` are small numbers side by side and `examples` are ready
  * texts that the arrows bring to a text field. A form with more fields than the
  * terminal has room for shows only the help of the current field, in a fixed
- * place under the fields.
+ * place under the fields. When not even so they fit, the fields scroll: the one
+ * with the focus is always on the screen, and PgUp and PgDn go several at once.
  */
-import { BoxRenderable, InputRenderable, InputRenderableEvents, TextRenderable, type CliRenderer, type KeyEvent } from "@opentui/core";
+import { BoxRenderable, InputRenderable, InputRenderableEvents, ScrollBoxRenderable, TextRenderable, type CliRenderer, type KeyEvent } from "@opentui/core";
 import type { Theme } from "../core/tui/theme.ts";
 import { tr, type TextKey } from "./i18n.ts";
 
@@ -39,22 +41,37 @@ export interface FormField {
   when?: (values: FormValues) => boolean;
 }
 
+/** What the title, the buttons and the keys say in a form that does not end in a plan, and what takes the place of its fields. */
+export interface FormLook {
+  title: string;
+  fields: FormField[];
+  initial?: FormValues;
+  /** Label of the main button and line of keys; the ones of a plan when omitted. */
+  action?: (values: FormValues) => { label: string; keys: string } | undefined;
+  /** Why there is nothing to fill now, under the fields that are left. */
+  empty?: (values: FormValues) => { title: string; body: string; failed: boolean } | undefined;
+}
+
 const LABEL_WIDTH = 23;
 /** Room of a choice at 80 columns, without the label. */
 const VALUE_WIDTH = 44;
+/** Lines of a compact form around its fields: borders, help, error, buttons and keys. */
+const COMPACT_LINES = 7;
 /** Counters in a row, and the width of the label of each one. */
 const COUNTERS = 3;
 const COUNTER_LABEL = 8;
 
 export function proxmoxForm(
   renderer: CliRenderer, theme: Theme,
-  { title, fields, initial = {} }: { title: string; fields: FormField[]; initial?: FormValues },
-  submit: (values: FormValues) => FormProblem | undefined, closed: () => void,
+  { title, fields, initial = {}, action, empty }: FormLook,
+  submit: (values: FormValues) => FormProblem | "stay" | undefined, closed: () => void,
 ) {
   /** Fields on the screen, then the buttons. */
   const order = () => [...fields.filter((field) => !field.when || field.when(values())).map((field) => field.id), "ok", "cancel"];
   let current = fields[0]!.id;
   let open = true;
+  /** Whether the error takes a second line, which the fields give away. */
+  let tall = false;
   const chosen: FormValues = {};
   const inputs: Record<string, InputRenderable> = {};
   const labels: Record<string, TextRenderable> = {};
@@ -67,6 +84,12 @@ export function proxmoxForm(
   /** Items of a list on the screen at once: what the other fields of the longest form leave. */
   const listRows = compact ? Math.max(3, Math.min(8, renderer.height - 21)) : 8;
 
+  /** Lines for the fields when they do not all fit; a list already gives its own lines away. */
+  const room = Math.max(3, renderer.height - COMPACT_LINES);
+  const scrolls = compact && !fields.some((field) => field.multi) && fields.length >= room;
+  /** Columns of a text under the fields: the dialog without borders and padding. */
+  const columns = Math.min(84, Math.floor(renderer.width * 0.94)) - 6;
+
   const overlay = new BoxRenderable(renderer, { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", zIndex: 20, alignItems: "center", justifyContent: "center" });
   overlay.onMouseDown = (event) => event.stopPropagation();
   const modal = new BoxRenderable(renderer, {
@@ -74,6 +97,13 @@ export function proxmoxForm(
     borderStyle: "rounded", borderColor: theme.borderActive, title: ` ${title} `, titleColor: theme.accent, backgroundColor: theme.surface,
   });
   overlay.add(modal);
+  const scroller = scrolls ? new ScrollBoxRenderable(renderer, { scrollX: false, scrollY: true, flexShrink: 0, height: room, backgroundColor: theme.surface }) : undefined;
+  if (scroller) {
+    // A click on a label focuses its field: the box around must not take the focus from it.
+    scroller.focusable = false;
+    modal.add(scroller);
+  }
+  const holder = scroller ?? modal;
 
   const text = (parent: BoxRenderable, content: string, fg = theme.text, extra: { width?: number; bg?: Theme["text"] } = {}, click?: () => void) => {
     const node = new TextRenderable(renderer, { content, fg, selectable: false, flexShrink: 0, wrapMode: "none", ...extra });
@@ -101,7 +131,7 @@ export function proxmoxForm(
       line.add(choices[id]);
     } else {
       inputs[id] = new InputRenderable(renderer, { flexGrow: 1, maxLength: field.maxLength ?? 64, value: initial[id] ?? "", backgroundColor: theme.surfaceHigh, textColor: theme.textStrong, focusedBackgroundColor: theme.surfaceHigh, focusedTextColor: theme.textStrong });
-      inputs[id].on(InputRenderableEvents.INPUT, paint);
+      inputs[id].on(InputRenderableEvents.INPUT, () => { error.content = " "; tall = false; paint(); });
       line.add(inputs[id]);
       if (field.examples) text(line, ` ${tr("px.f.examples")}`, theme.accent, {}, () => { focus(id); example(field, 1); });
     }
@@ -110,8 +140,16 @@ export function proxmoxForm(
     helps[id] = new TextRenderable(renderer, { content: "", fg: theme.textDim, selectable: false, wrapMode: "word", flexShrink: 1 });
     under.add(helps[id]);
     if (!compact) box.add(under);
-    modal.add(box);
+    holder.add(box);
     boxes[id] = box;
+  }
+  const nothing = empty ? new BoxRenderable(renderer, { flexDirection: "column", flexShrink: 0, paddingY: 1, visible: false }) : undefined;
+  const nothingTitle = new TextRenderable(renderer, { content: "", fg: theme.textStrong, selectable: false, wrapMode: "word" });
+  const nothingBody = new TextRenderable(renderer, { content: "", fg: theme.textDim, selectable: false, wrapMode: "word" });
+  if (nothing) {
+    nothing.add(nothingTitle);
+    nothing.add(nothingBody);
+    modal.add(nothing);
   }
   const sharedHelp = compact ? new TextRenderable(renderer, { content: "", fg: theme.textDim, selectable: false, wrapMode: "word", height: 2, flexShrink: 0 }) : undefined;
   if (sharedHelp) modal.add(sharedHelp);
@@ -121,7 +159,7 @@ export function proxmoxForm(
   modal.add(buttons);
   const ok = text(buttons, ` ${tr("px.f.plan")} `, theme.text, {}, send);
   const cancel = text(buttons, ` ${tr("px.f.cancel")} `, theme.text, {}, close);
-  text(modal, tr("px.f.keysPlan"), theme.textDim);
+  const keys = text(modal, tr("px.f.keysPlan"), theme.textDim);
 
   function values(): FormValues {
     return { ...chosen, ...Object.fromEntries(Object.entries(inputs).map(([id, input]) => [id, input.value.trim()])) };
@@ -198,6 +236,18 @@ export function proxmoxForm(
   }
 
   function paint() {
+    // The field with the focus may have left the screen: a read that ended may take it away.
+    if (!order().includes(current)) return focus(order()[0]!);
+    const none = empty?.(values());
+    if (nothing) {
+      nothing.visible = none !== undefined;
+      nothingTitle.content = none?.title ?? "";
+      nothingTitle.fg = none?.failed ? theme.error : theme.textStrong;
+      nothingBody.content = none?.body ?? "";
+    }
+    const look = action?.(values());
+    ok.content = ` ${look?.label ?? tr("px.f.plan")} `;
+    keys.content = look?.keys ?? tr("px.f.keysPlan");
     for (const field of fields) {
       const { id } = field;
       boxes[id]!.visible = !field.when || field.when(values());
@@ -221,7 +271,8 @@ export function proxmoxForm(
           });
         } else {
           text(box, "‹ ", theme.accent, {}, () => cycle(field, -1));
-          text(box, options[at]!.label.slice(0, VALUE_WIDTH - 12), theme.accent, lit, () => cycle(field, 1));
+          const { label } = options[at]!;
+          text(box, label.length > VALUE_WIDTH - 12 ? `${label.slice(0, VALUE_WIDTH - 13)}…` : label, theme.accent, lit, () => cycle(field, 1));
           text(box, " ›", theme.accent, {}, () => cycle(field, 1));
           text(box, `  ${at + 1}/${options.length}`, theme.textDim);
         }
@@ -230,6 +281,14 @@ export function proxmoxForm(
       if (sharedHelp && active) sharedHelp.content = helps[id]!.content;
     }
     if (sharedHelp && !(current in boxes)) sharedHelp.content = "";
+    if (scroller) {
+      // Every field takes one line here.
+      const shown = order().slice(0, -2);
+      const at = shown.indexOf(current);
+      const height = scroller.height = Math.min(tall ? room - 1 : room, shown.length);
+      if (at >= 0 && at < scroller.scrollTop) scroller.scrollTo(at);
+      else if (at >= scroller.scrollTop + height) scroller.scrollTo(at - height + 1);
+    }
     ok.bg = current === "ok" ? theme.accent : theme.keyBackground;
     ok.fg = current === "ok" ? theme.background : theme.keyText;
     cancel.bg = current === "cancel" ? theme.accent : theme.surfaceHigh;
@@ -254,7 +313,10 @@ export function proxmoxForm(
   function send() {
     const problem = submit(values());
     if (!problem) return close();
-    error.content = `✗ ${problem.message}`;
+    const message = problem === "stay" ? " " : `✗ ${problem.message}`;
+    error.content = message;
+    tall = message.length > columns;
+    if (problem === "stay") return paint();
     focus(problem.field);
   }
 
@@ -263,7 +325,8 @@ export function proxmoxForm(
     const leave = key.name === "escape" || (key.ctrl && key.name === "c");
     const field = fields.find((f) => f.id === current);
     const ready = field?.examples && (key.name === "up" || key.name === "down");
-    if (current in inputs && !enter && !leave && !ready && key.name !== "tab") return;
+    const page = scrolls && (key.name === "pageup" || key.name === "pagedown");
+    if (current in inputs && !enter && !leave && !ready && !page && key.name !== "tab") return;
     key.preventDefault();
     key.stopPropagation();
     if (leave) return close();
@@ -272,6 +335,11 @@ export function proxmoxForm(
       return focus(ids[(ids.indexOf(current) + (key.shift ? -1 : 1) + ids.length) % ids.length]!);
     }
     if (enter) return current === "cancel" ? close() : send();
+    if (page) {
+      const ids = order().slice(0, -2);
+      const at = current in boxes ? ids.indexOf(current) : ids.length - 1;
+      return focus(ids[Math.max(0, Math.min(ids.length - 1, at + (key.name === "pageup" ? 1 - room : room - 1)))]!);
+    }
     if (field?.examples) return example(field, key.name === "up" ? -1 : 1);
     const step = ["right", "down"].includes(key.name) ? 1 : ["left", "up"].includes(key.name) ? -1 : 0;
     if (field?.multi) {

@@ -1,6 +1,6 @@
 /**
  * Data of the Proxmox screen and of its Home card (specs 0090, FR-015,
- * 0091, FR-010, 0092, FR-009, and 0093, FR-010).
+ * 0091, FR-010, 0092, FR-009, 0093, FR-010, and 0094, FR-010).
  *
  * Reads go straight to `shared/proxmox/`, the functions the commands use.
  * Every connection is read on its own, so a server that is down does not hold
@@ -20,6 +20,7 @@ import type { GuestAction } from "../proxmox/actions.ts";
 import { getBackupJob, listBackupJobs, listUncoveredGuests, type BackupJob, type JobGuest, type UncoveredGuest } from "../proxmox/backup-jobs.ts";
 import { listBackups, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { getConnection, listConnections, openTransport, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
+import { listBridges, listImages, type ImageKind, type ProxmoxBridge, type ProxmoxImage } from "../proxmox/provision.ts";
 import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../proxmox/snapshots.ts";
 import { ProxmoxError } from "../proxmox/transport.ts";
@@ -123,6 +124,28 @@ export async function readJobs(connection: string): Promise<JobsRead> {
 /** Guests a job covers now, those of a pool included. */
 export async function readJobGuests(connection: string, id: string): Promise<JobGuest[]> {
   return (await getBackupJob(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), id)).guests;
+}
+
+/** What a node offers to a new guest. One read that fails does not hide the other. */
+export interface NodePlaces {
+  images?: ProxmoxImage[];
+  imagesFailure?: Failure;
+  bridges?: ProxmoxBridge[];
+  bridgesFailure?: Failure;
+}
+
+/** ISOs or templates and bridges of a node. Never throws. */
+export async function readPlaces(connection: string, node: string, kind: ImageKind): Promise<NodePlaces> {
+  try {
+    const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+    const [images, bridges] = await Promise.all([
+      listImages(transport, { kind, node }).then((found): NodePlaces => ({ images: found }), (e: unknown): NodePlaces => ({ imagesFailure: failureOf(e) })),
+      listBridges(transport, { node }).then((found): NodePlaces => ({ bridges: found.bridges }), (e: unknown): NodePlaces => ({ bridgesFailure: failureOf(e) })),
+    ]);
+    return { ...images, ...bridges };
+  } catch (e) {
+    return { imagesFailure: failureOf(e), bridgesFailure: failureOf(e) };
+  }
 }
 
 export const connectionExists = (name: string): boolean => getConnection(name, proxmoxTuiDeps) !== undefined;

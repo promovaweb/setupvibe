@@ -1,0 +1,26 @@
+ Atualiz╭─ Novo contêiner em casa ─────────────────────────────────────────────────────────╮
+ ╭─   R│                                                                                  │──────╮
+ │ VMs ━│  Nó                     ◉ pve1   ○ pve2                                          │tado  │
+ │ pve1 │  Nome                                                                            │      │
+ │ pve2 │  ID                                                                              │      │
+ │ pve3 │  Template               ◉ debian-13-standard_13.0-1_amd64.tar.zst                │      │
+ │ local│  Núcleos                1                                                        │      │
+ │ local│  Memória (MiB)          512                                                      │      │
+ │ ssd p│  Swap (MiB)             512                                                      │      │
+ ╰──────│  Armazenamento          ◉ local-lvm                                              │──────╯
+ ╭─   g│  Disco (GiB)                                                                     │──────╮
+ │ [M] N│  Bridge                 ◉ vmbr0   ○ br9                                          │     █│
+ │ pve1 │  Endereço               ◉ DHCP   ○ Fixo                                          │     █│
+ │ ▌ web│  Chave pública                                                                   │     █│
+ │ ▌ VM │  Privilegiado           ◉ Não   ○ Sim                                            │     █│
+ │   pro│  Aninhamento            ◉ Não   ○ Sim                                            │     █│
+ │   Con│  Início automático      ◉ Não   ○ Sim                                            │     █│
+ │   mod│  Ligar depois de criar  ◉ Não   ○ Sim                                            │     █│
+ │   VM │  Onde a máquina nova vai rodar.                                                  │     █│
+ │ pve2 │                                                                                  │     █│
+ │ pve3 │                                                                                  │     █│
+ │      │   Ver o plano    Cancelar                                                        │     █│
+ │      │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │     █│
+ │      │                                                                                  │      │
+ │      ╰──────────────────────────────────────────────────────────────────────────────────╯      │
+ ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯
