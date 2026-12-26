@@ -9,7 +9,7 @@
  * Nothing here draws.
  */
 import type { CliRenderer } from "@opentui/core";
-import { attachGuestConsole, attachNodeConsole, CONSOLE_REASONS, ESCAPE_NAME, LOCAL_CONSOLE, requireNode, type ConsoleEnd, type GuestConsole } from "../proxmox/console.ts";
+import { asksContainerLogin, attachGuestConsole, attachNodeConsole, CONSOLE_REASONS, ESCAPE_NAME, LOCAL_CONSOLE, requireNode, type ConsoleEnd, type GuestConsole } from "../proxmox/console.ts";
 import { openTransport, requireConnection } from "../proxmox/connections.ts";
 import { getGuest, listNodeAddresses, type ProxmoxGuestDetail, type ProxmoxNode } from "../proxmox/resources.ts";
 import { tr } from "./i18n.ts";
@@ -53,7 +53,7 @@ export const consoleSummary = ({ kind, reason }: GuestConsole): string => `${tr(
 
 /** `here` is the node of a local connection, null when it is not known; undefined through the API. */
 export function guestNotice(row: GuestRow, found: Pick<ProxmoxGuestDetail, "node" | "status" | "template" | "console">, here: string | null | undefined): ConsoleNotice {
-  const { kind, reason, url, command } = found.console;
+  const { kind, mode, reason, url, command } = found.console;
   const node = clean(found.node);
   const state = guestState(found);
   const lines: Line[] = [
@@ -66,8 +66,8 @@ export function guestNotice(row: GuestRow, found: Pick<ProxmoxGuestDetail, "node
   if (reason === "template" || reason === "stopped") return { open: false, about: tr(`px.co.${reason}`), fix: tr(`px.co.${reason}Fix`), lines };
   if (reason === "no-serial") return { open: false, about: tr("px.co.noSerial"), fix: tr("px.co.noSerialFix", { node }), lines: [{ label: "px.d.command", value: `qm set ${row.vmid} --serial0 socket` }], address, rest: lines };
   if (here !== undefined && here !== found.node) return { open: false, about: tr("px.co.otherNode", { node }), fix: tr("px.co.otherNodeFix"), lines: [], address, rest: lines };
-  const leave = here === undefined ? ESCAPE_NAME : row.type === "lxc" ? tr("px.co.leaveLxc") : LOCAL_CONSOLE.vm.leave;
-  return { open: true, about: tr("px.co.about"), lines: [{ label: "px.co.leave", value: leave, tone: "warn" }, ...lines, ...(command ? [{ label: "px.d.command" as const, value: command }] : [])], address };
+  const leave = here === undefined ? ESCAPE_NAME : row.type === "lxc" ? tr(mode === "shell" ? "px.co.leaveShell" : "px.co.leaveLxc") : LOCAL_CONSOLE.vm.leave;
+  return { open: true, about: tr("px.co.about"), ...(asksContainerLogin(found.console) ? { fix: tr("px.co.loginLxc", { vmid: row.vmid }) } : {}), lines: [{ label: "px.co.leave", value: leave, tone: "warn" }, ...lines, ...(command ? [{ label: "px.d.command" as const, value: command }] : [])], address };
 }
 
 export function nodeNotice({ name, status, console: { url, command, online } }: Pick<ProxmoxNode, "name" | "status" | "console">, here: string | null | undefined): ConsoleNotice {

@@ -541,7 +541,7 @@ export async function getGuest(transport: ProxmoxTransport, connection: string, 
     networks: networksOf(config),
     cloudInit,
     // Another kind of serial port is a device of the node, not a console.
-    console: consoleOf(originOf(guest.node), { ...guest, name, status, serial: config.serial0 === "socket" }),
+    console: consoleOf(originOf(guest.node), { ...guest, name, status, serial: config.serial0 === "socket", cmode: word("cmode") }),
   };
 }
 

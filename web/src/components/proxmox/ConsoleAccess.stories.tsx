@@ -17,8 +17,11 @@ const meta: Meta<typeof ConsoleAccess> = {
 export default meta;
 type Story = StoryObj<typeof ConsoleAccess>;
 
-/** A container that is on. */
+/** A container that is on, whose console asks for its login. */
 export const Default: Story = {};
+
+/** A container in the shell mode: there is no login to speak of. */
+export const ContainerShell: Story = { args: { guest: container, access: proxmoxConsole(container, { mode: "shell" }) } };
 
 /** The graphical console by the link and the text one by the command. */
 export const WithSerial: Story = { args: { guest: vm, access: proxmoxConsole(vm) } };

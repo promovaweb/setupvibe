@@ -293,7 +293,7 @@ A sessão ocupa o terminal inteiro. A tecla de saída aparece antes de ela abrir
 | --- | --- |
 | API | `Ctrl+]` |
 | Local, numa VM | `Ctrl+O` |
-| Local, num contêiner | `Ctrl+A` e depois `q` |
+| Local, num contêiner | `Ctrl+A` e depois `q`; com `cmode: shell`, `exit` |
 
 Sair do console não encerra a conta em que você entrou na máquina. Use `exit` antes. Quando a máquina fecha a sessão ou a rede cai, a mensagem é a mesma, porque o Proxmox não diz qual dos dois aconteceu.
 
@@ -309,7 +309,7 @@ As versões anteriores recusam a sessão por token. Nelas, use `--link` ou rode 
 
 ### Entrar num contêiner sem chave de SSH
 
-O console de um contêiner pede login, e o SetupVibe não define senha. Num contêiner recém-criado, crie a senha antes, a partir do nó:
+O console de um contêiner pede login, e o SetupVibe não define senha. A CLI, a TUI e a web avisam disso antes de você abrir. Só um contêiner com `cmode: shell` abre direto num shell, sem login. Num contêiner recém-criado, crie a senha antes, a partir do nó:
 
 1. Abra o shell do nó. Com um token, ele pede um usuário e uma senha do nó: use o root.
 

@@ -307,6 +307,29 @@ describe("Opening the console from the TUI", () => {
   });
 
   // SPECSFY: AC-019
+  test("AC-019 a container in the shell mode leaves with exit on the node, and its notice has no login", async () => {
+    const h = await fixture({ local: true, before: (server) => { server.configs[200]!.cmode = "shell"; } });
+    await h.select(200, "cache");
+    await h.open(ENTER);
+    expect(h.frame()).toMatch(/Para sair +exit ou Ctrl\+D/);
+    expect(h.flat()).not.toContain("pct enter");
+  });
+
+  // SPECSFY: AC-019
+  test("AC-019 a container tells of its login and how to enter without a password, and a VM does not", async () => {
+    for (const cmode of [undefined, "console"]) {
+      const h = await fixture({ before: (server) => { server.configs[200]!.cmode = cmode; } });
+      await h.open(ENTER);
+      expect(h.flat()).not.toContain("pct enter");
+      await h.key("ESCAPE");
+      await h.select(200, "cache");
+      await h.open(ENTER);
+      expect(h.flat()).toMatch(/pede o login do contêiner.*criado sem senha.*pct enter 200/);
+      expect(h.frame()).toMatch(/Para sair +Ctrl\+\]/);
+    }
+  });
+
+  // SPECSFY: AC-019
   test("AC-019 a program of the node that fails says which one and its code", async () => {
     const h = await fixture({ local: true, end: async () => ({ ended: "error", exitCode: 255, message: "qm terminal ended with code 255" }) });
     await h.open(ENTER);

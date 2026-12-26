@@ -722,6 +722,8 @@ export interface ProxmoxNodeConsole {
 export interface ProxmoxGuestConsole {
   /** `serial` is a VM with a serial port, which has the graphical console too. */
   kind: "container" | "serial" | "graphical";
+  /** Console mode of a container: `shell` has no login; null on a VM. */
+  mode: "tty" | "console" | "shell" | null;
   /** Whether a text session can be opened now. */
   text: boolean;
   /** Why it cannot; null when it can. */

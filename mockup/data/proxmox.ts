@@ -35,7 +35,7 @@ export function index(rawVariant = "default", context: MockupDataContext = {}): 
   return { world, backups: proxmoxBackups(), jobs: proxmoxJobs(), uncovered: proxmoxUncovered(), images: proxmoxImages(), catalog: proxmoxCatalog(), bridges: proxmoxBridges(), data: proxmox(proxmoxConnection({ tlsVerify: false }), proxmoxFailing(), proxmoxFailing("cliente", "forbidden")) };
 }
 
-type ConsoleSample = "serial" | "no-serial" | "container" | "stopped" | "template" | "no-address";
+type ConsoleSample = "serial" | "no-serial" | "container" | "container-shell" | "stopped" | "template" | "no-address";
 
 interface GuestSample {
   world: MockupWorldData;
@@ -69,10 +69,12 @@ function machine(extra: Partial<ProxmoxGuestDetail>): Partial<ProxmoxGuestDetail
   return { ...extra, console: proxmoxGuest(extra).guest.console };
 }
 const off = { status: "stopped", cpu: null, memUsedBytes: null, uptimeSeconds: null };
+const sampleContainer: Partial<ProxmoxGuestDetail> = { vmid: 101, name: "banco", type: "lxc", cloudInit: null, bootOrder: null, bootDevices: [] };
 const consoles: GuestSample["consoles"] = {
   serial: consoleOf(),
   "no-serial": consoleOf({ serial: false }),
-  container: machine({ vmid: 101, name: "banco", type: "lxc", cloudInit: null, bootOrder: null, bootDevices: [] }),
+  container: machine(sampleContainer),
+  "container-shell": { ...sampleContainer, console: proxmoxConsole(proxmoxGuest(sampleContainer).guest, { mode: "shell" }) },
   stopped: machine(off),
   template: machine({ ...off, vmid: 9000, name: "debian-13-modelo", template: true }),
   "no-address": consoleOf({ address: false }),

@@ -31,7 +31,7 @@ import { AppError } from "../../../core/app/errors.ts";
 import { ExitCode, exitCodeName } from "../../../core/app/exit-codes.ts";
 import { getBackupJob, KEEP_RULES, listBackupJobs, listUncoveredGuests, type KeepRule } from "../../../proxmox/backup-jobs.ts";
 import { CLOUDINIT_DUMP_TYPES, dumpCloudInit, type CloudInitDump, type CloudInitDumpType } from "../../../proxmox/cloudinit.ts";
-import { CONSOLE_KINDS, CONSOLE_REASONS } from "../../../proxmox/console.ts";
+import { CONSOLE_KINDS, CONSOLE_MODES, CONSOLE_REASONS } from "../../../proxmox/console.ts";
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
 import { BOOT_KINDS, getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
@@ -288,6 +288,7 @@ const detailSchema = z.object({
     }).nullable().describe("Cloud-init of a VM; null on a container."),
     console: z.object({
       kind: z.enum(CONSOLE_KINDS).describe("container, serial (a VM with a serial port, which also has the graphical console) or graphical."),
+      mode: z.enum(CONSOLE_MODES).nullable().describe("Console mode of a container (`cmode`): tty, the default, and console ask for its login; shell opens a shell without one. Null on a VM."),
       text: z.boolean().describe("Whether a text session can be opened now, in a terminal."),
       reason: z.enum(CONSOLE_REASONS).nullable().describe("Why it cannot: stopped (it is not running), template, or no-serial (a VM without a serial port, which only has the graphical console); null when it can."),
       url: consoleUrl,

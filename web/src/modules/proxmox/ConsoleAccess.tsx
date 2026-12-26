@@ -25,6 +25,9 @@ const REASON_ID = "sv-pve-console-reason";
 /** Why nothing opens now; a VM without a serial port still has the graphical console. */
 const offReason = (access: ProxmoxGuestConsole) => (access.reason === "stopped" || access.reason === "template" ? access.reason : undefined);
 
+/** Whether the console that opens is the one of a container that asks for its login; the shell mode has none. */
+const asksContainerLogin = ({ mode, text }: ProxmoxGuestConsole) => text && (mode === "tty" || mode === "console");
+
 /** A link that looks like a button and opens another tab, without handing it this page. */
 function TabLink({ href, name, children }: { href: string; name: string; children: ReactNode }) {
   return (
@@ -84,6 +87,7 @@ function GuestConsole({ guest, access }: { guest: Pick<ProxmoxGuestDetail, "vmid
           <p id={off ? REASON_ID : undefined} className="text-ink-2">
             {t(off ? `pve.co.${off}` : access.url === null ? "pve.co.noAddress" : access.kind === "serial" ? "pve.co.loginSerial" : "pve.co.login")}
           </p>
+          {asksContainerLogin(access) ? <p className="text-ink-2">{t("pve.co.loginContainer", { vmid: guest.vmid })}</p> : null}
         </div>
         {access.reason === "no-serial" ? <Command about={t("pve.co.noSerial", { node: guest.node })} command={`qm set ${guest.vmid} --serial0 socket`} label={t("pve.co.serialCommand")} /> : null}
         {access.text && access.command !== null ? <Command about={t("pve.co.command")} command={access.command} label={t("pve.co.commandOf", { name: guest.name })} /> : null}

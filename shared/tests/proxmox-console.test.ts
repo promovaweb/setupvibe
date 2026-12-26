@@ -102,7 +102,7 @@ describe("address of the console", () => {
     expect(r.code).toBe(0);
     expect(r.data).toMatchObject({ connection: "casa", vmid: 110, node: "pve1" });
     expect(r.data.console).toEqual({
-      kind: "graphical", text: false, reason: "no-serial", command: null,
+      kind: "graphical", mode: null, text: false, reason: "no-serial", command: null,
       url: "https://pve.casa:8006/?console=kvm&novnc=1&vmid=110&vmname=bare&node=pve1&resize=off",
     });
     noSession();
@@ -173,6 +173,46 @@ describe("what each machine offers", () => {
     // The command stays: it is the one that explains.
     expect((await run("guest", "console", "120", "--link")).data.console).toMatchObject({ text: false, reason: "stopped", command: "setupvibe proxmox guest console 120" });
     expect((await run("guest", "console", "130", "--link")).data.console).toMatchObject({ text: false, reason: "template" });
+  });
+});
+
+describe("login and mode of the console of a container", () => {
+  const LOGIN = /asks for the login of the container.*without a password.*`pct enter 200`/;
+  const config = () => routes["/nodes/pve1/lxc/200/config"] as Record<string, unknown>;
+
+  // SPECSFY: AC-002
+  test("AC-002 a container says that its console asks for a login and how to enter without a password", async () => {
+    add();
+    for (const [cmode, mode] of [[undefined, "tty"], ["tty", "tty"], ["console", "console"]] as const) {
+      config().cmode = cmode;
+      const r = await run("guest", "console", "200", "--link");
+      expect(r.data.console.mode).toBe(mode);
+      expect(r.text).toMatch(LOGIN);
+    }
+    // The mode comes with the configuration: it is read once.
+    expect(calls.filter((c) => c.endsWith("/lxc/200/config"))).toHaveLength(3);
+    noSession();
+  });
+
+  // SPECSFY: AC-002
+  test("AC-002 a container in the shell mode has no login, so there is no notice", async () => {
+    add();
+    config().cmode = "shell";
+    const r = await run("guest", "console", "200", "--link");
+    expect(r.data.console).toMatchObject({ kind: "container", mode: "shell", text: true });
+    expect(r.text).not.toContain("pct enter");
+  });
+
+  // SPECSFY: AC-002
+  test("AC-002 a VM has no mode, and neither it nor a container that is off has the notice", async () => {
+    add();
+    const vm = await run("guest", "console", "100", "--link");
+    expect(vm.data.console.mode).toBeNull();
+    expect(vm.text).not.toContain("pct enter");
+    (routes["/nodes/pve1/lxc/200/status/current"] as any).status = "stopped";
+    const off = await run("guest", "console", "200", "--link");
+    expect(off.data.console).toMatchObject({ mode: "tty", reason: "stopped" });
+    expect(off.text).not.toContain("pct enter");
   });
 });
 

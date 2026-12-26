@@ -63,7 +63,7 @@ import { ACTION_TIMEOUT_MS, planGuestAction, runGuestAction, type GuestAction, t
 import { getBackupJob, JOB_RUN_TIMEOUT_MS, KEEP_RULES, listBackupJobs, listUncoveredGuests, planJobCreation, planJobRemoval, planJobRun, planJobUpdate, retentionText, runJobCreation, runJobRemoval, runJobRun, runJobUpdate, selectionText, type BackupJob, type JobCreateRequest, type JobGuest, type JobNodeResult, type JobOptions, type JobRetention, type JobRunRequest, type JobUpdateRequest } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBackup, planBackupRemoval, planBackupUpdate, planRestore, runBackup, runBackupRemoval, runBackupUpdate, runRestore, type BackupCreateRequest, type BackupRestoreRequest, type BackupUpdateRequest, type FieldChange, type InstantRequest, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { CLOUDINIT_DUMP_TYPES, dumpCloudInit, planCloudInitDrive, planCloudInitRegenerate, planCloudInitSet, readCloudInit, runCloudInitDrive, runCloudInitRegenerate, runCloudInitSet, type CloudInitChange, type CloudInitDriveRequest, type CloudInitSetRequest, type CloudInitValue } from "../proxmox/cloudinit.ts";
-import { attachGuestConsole, attachNodeConsole, noTerminalError, requireNode, type ConsoleDeps, type ConsoleEnd, type ConsoleKind, type ConsoleReason, type GuestConsole } from "../proxmox/console.ts";
+import { asksContainerLogin, attachGuestConsole, attachNodeConsole, containerLoginNote, noTerminalError, requireNode, type ConsoleDeps, type ConsoleEnd, type ConsoleKind, type ConsoleReason, type GuestConsole } from "../proxmox/console.ts";
 import { addConnection, addHint, credentialName, listConnections, openTransport, planConnection, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { planGuestResize, planGuestSet, runGuestResize, runGuestSet, type GuestResizeRequest, type GuestSetRequest } from "../proxmox/guest-config.ts";
 import { DISK_BUSES, DISK_FORMATS, MOVE_TIMEOUT_MS, NIC_MODELS, planDiskAdd, planDiskMove, planDiskRemove, planNicAdd, planNicRemove, planNicSet, runDiskAdd, runDiskMove, runDiskRemove, runNicAdd, runNicRemove, runNicSet, type DiskAddRequest, type DiskMoveRequest, type DiskRemoveRequest, type NicAddRequest, type NicSetRequest } from "../proxmox/guest-hardware.ts";
@@ -469,14 +469,14 @@ function guestConsoleCommand(deps: ProxmoxDeps & ConsoleDeps): Command {
   return consoleCommand(deps, {
     name: "console",
     description: "Open the text console of a container, or of a VM with a serial port, in this terminal, or show the address of its console.",
-    longDescription: "Through the API, Ctrl+] leaves the session. On the node itself, qm terminal and pct console run with their own keys, which are shown first. A VM without a serial port only has the graphical console: use --link.",
+    longDescription: "Through the API, Ctrl+] leaves the session. On the node itself, qm terminal and pct console run with their own keys, which are shown first, and a container in the shell console mode leaves with exit. A container in the other modes asks for its login. A VM without a serial port only has the graphical console: use --link.",
     arguments: [VMID_ARGUMENT],
     examples: [`${bin} 200`, `${bin} 100 --link`, `${bin} 100 --link --json`],
   }, async (transport, connection, ctx) => {
     const { vmid, name, type, node, console: access } = await getGuest(transport, connection, vmidOf(ctx));
     return {
       data: { connection, vmid, name, node, console: access },
-      text: [`${type === "vm" ? "VM" : "Container"} ${vmid} ${name}`, `Console  ${consoleText(access)}`, ...linkLines(access.url, access.command)].join("\n"),
+      text: [`${type === "vm" ? "VM" : "Container"} ${vmid} ${name}`, `Console  ${consoleText(access)}`, ...linkLines(access.url, access.command), ...(asksContainerLogin(access) ? [containerLoginNote(vmid)] : [])].join("\n"),
     };
   }, async (connection, ctx) => {
     const vmid = vmidOf(ctx);

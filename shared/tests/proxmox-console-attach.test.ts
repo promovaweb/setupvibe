@@ -55,6 +55,8 @@ function world() {
     keys: new Set<(data: Uint8Array) => void>(), resizes: new Set<() => void>(),
     timers: new Set<{ ms: number; every: boolean; fn: () => void }>(),
     programs: [] as string[][], programCode: 0,
+    /** Console mode of the container; without it, the one of Proxmox. */
+    cmode: undefined as string | undefined,
     answer(method: string, path: string, params: string): Response {
       self.calls.push(`${method} ${path}${params ? `?${params}` : ""}`);
       const ok = (data: unknown) => Response.json({ data });
@@ -66,7 +68,7 @@ function world() {
       if (path === "/cluster/resources") return self.guests;
       if (path === "/cluster/status") return [{ type: "node", name: "pve1", ip: "192.0.2.11", local: 1 }, { type: "node", name: "pve2", ip: "192.0.2.12", local: 0 }];
       if (path.endsWith("/status/current")) return { status: "running" };
-      if (path.endsWith("/config")) return path.includes("/qemu/") ? { serial0: "socket" } : { hostname: "app" };
+      if (path.endsWith("/config")) return path.includes("/qemu/") ? { serial0: "socket" } : { hostname: "app", cmode: self.cmode };
       throw new Error(`no route ${path}`);
     },
     text: () => Buffer.concat(self.output).toString(),
@@ -371,6 +373,49 @@ describe("console on the node itself", () => {
     expect(pve.programs).toEqual([["pct", "console", "200"]]);
     expect(pve.text()).toMatch(/container 200 \(app\).*Ctrl\+A.*q/);
     expect(r.code).toBe(3);
+  });
+
+  // SPECSFY: AC-007
+  test("AC-007 a container in the shell mode leaves with exit, without the notice of the login", async () => {
+    addLocal();
+    pve.cmode = "shell";
+    expect((await run("guest", "console", "200")).code).toBe(0);
+    expect(pve.programs).toEqual([["pct", "console", "200"]]);
+    expect(pve.text()).toMatch(/container 200 \(app\).*Type exit to leave/);
+    expect(pve.text()).not.toMatch(/Ctrl\+A|pct enter/);
+  });
+
+  // SPECSFY: AC-007
+  test("AC-007 the tty and console modes keep Ctrl+A and q, and tell of the login before the program", async () => {
+    addLocal();
+    for (const cmode of ["tty", "console"]) {
+      pve = world();
+      pve.cmode = cmode;
+      await run("guest", "console", "200");
+      expect(pve.text()).toMatch(/Ctrl\+A and then q/);
+      expect(pve.text()).toMatch(/login of the container.*`pct enter 200`/);
+      expect(pve.events.lastIndexOf("write")).toBeLessThan(pve.events.indexOf("program"));
+    }
+    pve = world();
+    await run("guest", "console", "100");
+    expect(pve.text()).not.toContain("pct enter");
+  });
+
+  // SPECSFY: AC-007
+  test("AC-007 through the API the notice of the login follows the mode, and Ctrl+] leaves in every one", async () => {
+    addCasa();
+    for (const [cmode, told] of [[undefined, true], ["shell", false]] as const) {
+      pve = world();
+      pve.cmode = cmode;
+      const running = run("guest", "console", "200");
+      const socket = await untilSocket(running);
+      expect(pve.text()).toContain("Ctrl+]");
+      expect(pve.text().includes("`pct enter 200`")).toBe(told);
+      socket.on.open();
+      socket.on.message(Buffer.from("OK"));
+      pve.type("\x1d");
+      expect((await running).code).toBe(0);
+    }
   });
 
   // SPECSFY: AC-007

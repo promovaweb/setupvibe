@@ -2575,7 +2575,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Com `vmid`, envelope com `data.connection`, `data.vmid`, `data.name`, `data.node` e `data.console`: `kind` (`container`, `serial` ou `graphical`), `text` (se há console de texto agora), `reason` (`stopped`, `template`, `no-serial` ou `null`), `url` e `command`. Com `node`, `data.connection`, `data.node` e `data.console`, com `url`, `command` e `online`. `note` lembra que a sessão é aberta por uma pessoa. `command` vem `null` numa VM ligada sem porta serial, e `url`, numa conexão local que não informa o endereço do nó.
+**Saída.** Com `vmid`, envelope com `data.connection`, `data.vmid`, `data.name`, `data.node` e `data.console`: `kind` (`container`, `serial` ou `graphical`), `mode` (o `cmode` de um contêiner: `tty` e `console` pedem login, `shell` não; `null` numa VM), `text` (se há console de texto agora), `reason` (`stopped`, `template`, `no-serial` ou `null`), `url` e `command`. Com `node`, `data.connection`, `data.node` e `data.console`, com `url`, `command` e `online`. `note` lembra que a sessão é aberta por uma pessoa. `command` vem `null` numa VM ligada sem porta serial, e `url`, numa conexão local que não informa o endereço do nó.
 
 **Efeitos e permissões.** Só lê o servidor, com `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. A sessão que a pessoa abre no terminal pede `VM.Console` na máquina ou `Sys.Console` no nó. O endereço abre a interface do Proxmox, que pede o login dela.
 

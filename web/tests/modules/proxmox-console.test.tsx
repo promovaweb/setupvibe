@@ -7,6 +7,7 @@ const VM = "/proxmox/casa/guests/100";
 const CT = "/proxmox/casa/guests/200";
 const OPEN = "Abrir console (abre em outra aba)";
 const LOGIN = /interface do Proxmox.*pede o login/;
+const CT_LOGIN = /console pede o login do contêiner.*pct enter 200/;
 const NO_ADDRESS = /conexão local não tem endereço de rede/;
 
 type Detail = Parameters<typeof proxmoxGuest>[0];
@@ -36,6 +37,12 @@ const linux = (overrides: Partial<World> = {}) =>
 const vm = (detail: Detail = {}, options: Parameters<typeof proxmoxConsole>[1] = {}) => {
   const { guest } = proxmoxGuest(detail);
   return linux({ proxmoxGuests: { "casa/100": proxmoxGuest({ ...detail, console: proxmoxConsole(guest, options) }) } });
+};
+
+/** The container 200 with other data, and its console built from them. */
+const container = (detail: Detail = {}, options: Parameters<typeof proxmoxConsole>[1] = {}) => {
+  const own = { vmid: 200, name: "banco", type: "lxc" as const, ...detail };
+  return linux({ proxmoxGuests: { "casa/200": proxmoxGuest({ ...own, console: proxmoxConsole(proxmoxGuest(own).guest, options) }) } });
 };
 
 const region = async (ui: Ui, name = "Console") => within(await ui.findByRole("region", { name }));
@@ -94,6 +101,25 @@ test("AC-016: a service that does not tell the console shows neither the block n
   const ui = mount(VM, linux({ proxmoxGuests: { "casa/100": proxmoxGuest({ console: undefined }) } }));
   await region(ui, "Discos");
   expect([isGone(ui.queryByRole("region", { name: "Console" })), noLinks(ui, /^Abrir console/)]).toEqual([true, true]);
+});
+
+// SPECSFY: SPEC-0098 AC-016 US-003 FR-006
+test("AC-016: a container that asks for a login says so and how to enter by the node", async () => {
+  for (const mode of ["tty", "console"] as const) {
+    const block = await region(mount(CT, container({}, { mode })));
+    await block.findByText(CT_LOGIN);
+    reset();
+  }
+});
+
+// SPECSFY: SPEC-0098 AC-016 US-003 FR-006
+test("AC-016: a container in the shell mode, one that is off and a VM do not speak of that login", async () => {
+  for (const [path, w] of [[CT, container({}, { mode: "shell" })], [CT, container({ status: "stopped" })], [VM, linux()]] as const) {
+    const block = await region(mount(path, w));
+    await block.findByText(/^Console (do contêiner|de texto)/);
+    expect(isGone(block.queryByText(/pct enter/))).toBe(true);
+    reset();
+  }
 });
 
 /* ------------------------------------------------------------------ AC-017 */

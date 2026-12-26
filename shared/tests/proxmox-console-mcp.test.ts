@@ -133,7 +133,7 @@ describe("tool", () => {
     const data = succeeded(await call({ vmid: 100 }));
     expect(data).toEqual({
       connection: "casa", vmid: 100, name: "web", node: "pve1",
-      console: { kind: "serial", text: true, reason: null, url: `${BASE}/?console=kvm&novnc=1&vmid=100&vmname=web&node=pve1&resize=off`, command: "setupvibe proxmox guest console 100" },
+      console: { kind: "serial", mode: null, text: true, reason: null, url: `${BASE}/?console=kvm&novnc=1&vmid=100&vmname=web&node=pve1&resize=off`, command: "setupvibe proxmox guest console 100" },
     });
     expect(data).toEqual((await runCli(["server", "proxmox", "guest", "console", "100", "--link"])).envelope!.data);
     expect(succeeded(await call({ vmid: 110, connection: "casa" })).console).toMatchObject({ kind: "graphical", text: false, reason: "no-serial", command: null });

@@ -7,18 +7,18 @@
  ╭─   g · Máquinas · 5/5 ─────────╮ ╭─   Console · cache (200) ─────────────────────────────────╮
  │ [M] Nova máquina                │ │ A sessão ocupa o terminal inteiro. No fim, esta tela       │
  │ pve1 · 3/5                      │ │ volta como está.                                           │
- │   web-01              ● ligado  │ │ [Enter] Entrar  [Esc] Cancelar                             │
- │   VM 100 · CPU 5% · 2.0 GB      │ │ Para sair      Ctrl+]                                      │
- │   grafica             ● ligado  │ │ Máquina        Contêiner 200                               │
- │   VM 110 · CPU 5% · 2.0 GB      │ │ Console        contêiner                                   │
- │   modelo              ◇ modelo  │ │ Estado         ● ligado                                    │
- │   VM 120 · 4.0 GB               │ │ Nó             pve1                                        │
- │   parada           ○ desligado  │ │ Comando        setupvibe proxmox guest console 200         │
- │   VM 130 · 4.0 GB               │ │ Console no navegador, com o login do Proxmox:              │
- │ ▌ cache               ● ligado  │ │ https://pve.casa:8006/?console=lxc&xtermjs=1&vmid=200&vmna │
- │ ▌ Contêiner 200 · CPU 5%        │ │ me=cache&node=pve1                                         │
- │                                 │ │                                                            │
- │                                 │ │                                                            │
+ │   web-01              ● ligado  │ │ O console pede o login do contêiner. Se ele foi criado     │
+ │   VM 100 · CPU 5% · 2.0 GB      │ │ sem senha, entre pelo nó com pct enter 200.                │
+ │   grafica             ● ligado  │ │ [Enter] Entrar  [Esc] Cancelar                             │
+ │   VM 110 · CPU 5% · 2.0 GB      │ │ Para sair      Ctrl+]                                      │
+ │   modelo              ◇ modelo  │ │ Máquina        Contêiner 200                               │
+ │   VM 120 · 4.0 GB               │ │ Console        contêiner                                   │
+ │   parada           ○ desligado  │ │ Estado         ● ligado                                    │
+ │   VM 130 · 4.0 GB               │ │ Nó             pve1                                        │
+ │ ▌ cache               ● ligado  │ │ Comando        setupvibe proxmox guest console 200         │
+ │ ▌ Contêiner 200 · CPU 5%        │ │ Console no navegador, com o login do Proxmox:              │
+ │                                 │ │ https://pve.casa:8006/?console=lxc&xtermjs=1&vmid=200&vmna │
+ │                                 │ │ me=cache&node=pve1                                         │
  │                                 │ │                                                            │
  │                                 │ │                                                            │
  │                                 │ │                                                            │

@@ -2521,7 +2521,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-**Output.** With `vmid`, envelope with `data.connection`, `data.vmid`, `data.name`, `data.node` and `data.console`: `kind` (`container`, `serial` or `graphical`), `text` (whether there is a text console now), `reason` (`stopped`, `template`, `no-serial` or `null`), `url` and `command`. With `node`, `data.connection`, `data.node` and `data.console`, with `url`, `command` and `online`. `note` recalls that a person opens the session. `command` is `null` on a running VM without a serial port, and `url`, on a local connection that does not report the address of the node.
+**Output.** With `vmid`, envelope with `data.connection`, `data.vmid`, `data.name`, `data.node` and `data.console`: `kind` (`container`, `serial` or `graphical`), `mode` (the `cmode` of a container: `tty` and `console` ask for a login, `shell` does not; `null` on a VM), `text` (whether there is a text console now), `reason` (`stopped`, `template`, `no-serial` or `null`), `url` and `command`. With `node`, `data.connection`, `data.node` and `data.console`, with `url`, `command` and `online`. `note` recalls that a person opens the session. `command` is `null` on a running VM without a serial port, and `url`, on a local connection that does not report the address of the node.
 
 **Effects and permissions.** Only reads the server, with `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. The session a person opens in the terminal needs `VM.Console` on the machine or `Sys.Console` on the node. The address opens the Proxmox interface, which asks for its own login.
 

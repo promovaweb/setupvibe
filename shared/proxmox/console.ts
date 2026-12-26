@@ -26,10 +26,15 @@ export const CONSOLE_KINDS = ["container", "serial", "graphical"] as const;
 export type ConsoleKind = (typeof CONSOLE_KINDS)[number];
 export const CONSOLE_REASONS = ["stopped", "template", "no-serial"] as const;
 export type ConsoleReason = (typeof CONSOLE_REASONS)[number];
+/** `cmode` of a container: a terminal with a login, `/dev/console`, or a shell without a login. */
+export const CONSOLE_MODES = ["tty", "console", "shell"] as const;
+export type ConsoleMode = (typeof CONSOLE_MODES)[number];
 
 export interface GuestConsole {
   /** `serial` is a VM with a serial port, which has the graphical console too. */
   kind: ConsoleKind;
+  /** Console mode of a container; null on a VM. */
+  mode: ConsoleMode | null;
   /** Whether a text session can be opened now. */
   text: boolean;
   /** Why it cannot; null when it can. */
@@ -46,7 +51,7 @@ export interface NodeConsole {
   online: boolean;
 }
 
-type ConsoleGuest = Pick<ProxmoxGuest, "vmid" | "name" | "type" | "node" | "status" | "template"> & { /** Whether `serial0` is a socket. */ serial: boolean };
+type ConsoleGuest = Pick<ProxmoxGuest, "vmid" | "name" | "type" | "node" | "status" | "template"> & { /** Whether `serial0` is a socket. */ serial: boolean; /** `cmode` of the configuration; null leaves the default of Proxmox. */ cmode: string | null };
 
 /** Parameters encoded as the interface of Proxmox does it, with `%20` for a space. */
 const addressOf = (origin: ConnectionOrigin, params: Array<[string, string | number]>) =>
@@ -61,12 +66,19 @@ export function consoleOf(origin: ConnectionOrigin, guest: ConsoleGuest): GuestC
   const viewer: Array<[string, string | number]> = type === "lxc" ? [["console", "lxc"], ["xtermjs", 1]] : [["console", "kvm"], ["novnc", 1]];
   return {
     kind,
+    mode: type === "lxc" ? (CONSOLE_MODES.find((mode) => mode === guest.cmode) ?? "tty") : null,
     text: reason === null,
     reason,
     url: addressOf(origin, [...viewer, ["vmid", vmid], ["vmname", name], ["node", node], ...(type === "lxc" ? [] : [["resize", "off"] as [string, string]])]),
     command: reason === "no-serial" ? null : commandOf(origin, `guest console ${vmid}`),
   };
 }
+
+/** Whether the console that opens now is the one of a container that asks for its login. */
+export const asksContainerLogin = ({ mode, text }: Pick<GuestConsole, "mode" | "text">) => text && mode !== null && mode !== "shell";
+
+/** What to know before the login of a container: SetupVibe creates it without a password. */
+export const containerLoginNote = (vmid: number) => `The console asks for the login of the container. If it was created without a password, enter it from its node with \`pct enter ${vmid}\`.`;
 
 export function nodeConsoleOf(origin: ConnectionOrigin, node: Pick<ProxmoxNode, "name" | "status">): NodeConsole {
   return {
@@ -203,6 +215,8 @@ interface SessionRequest {
   params?: ProxmoxParams;
   /** Machine or node, for the person. */
   label: string;
+  /** Shown before the session, after the key that leaves it. */
+  note?: string;
 }
 
 /** Asks for a session and carries it until it ends. A failure before the terminal is attached is thrown; a later one is an `error` end. */
@@ -210,7 +224,7 @@ async function runApiSession(connection: ProxmoxConnection, transport: ProxmoxTr
   const access = apiAccess(connection);
   const secrets = [access.secret];
   const clean = (text: string) => maskSession(text, secrets);
-  terminal.write(`Connecting to ${request.label}, connection ${connection.name}. Press ${ESCAPE_NAME} to leave.\n`);
+  terminal.write(`Connecting to ${request.label}, connection ${connection.name}. Press ${ESCAPE_NAME} to leave.\n${request.note ?? ""}`);
 
   const answer = ticketSchema.safeParse(await transport.request("POST", `${request.path}/termproxy`, request.params));
   // The answer has the ticket: it is not quoted.
@@ -330,11 +344,13 @@ async function runApiSession(connection: ProxmoxConnection, transport: ProxmoxTr
   });
 }
 
-/** Programs of the node, with the keys that leave each one. */
+/** Programs of the node, with the keys that leave each one. A container in the shell mode has no key: `SHELL_LEAVE` does it. */
 export const LOCAL_CONSOLE = {
   vm: { argv: ["qm", "terminal"], leave: "Ctrl+O" },
   lxc: { argv: ["pct", "console"], leave: "Ctrl+A and then q" },
 } as const;
+/** In the shell mode `pct console` runs `lxc-attach`, which ends with the shell. */
+export const SHELL_LEAVE = "exit";
 
 const guestLabel = (guest: Pick<ProxmoxGuest, "type" | "vmid" | "name">) => `${guest.type === "vm" ? "VM" : "container"} ${guest.vmid} (${guest.name || "no name"})`;
 
@@ -344,7 +360,8 @@ export async function attachGuestConsole(connection: ProxmoxConnection, vmid: nu
   if (!terminal.isTTY) throw noTerminalError();
   const transport = openTransport(connection, deps);
   const guest = await getGuest(transport, connection.name, vmid);
-  const { reason, url } = guest.console;
+  const { reason, url, mode } = guest.console;
+  const note = asksContainerLogin(guest.console) ? `${containerLoginNote(vmid)}\n` : "";
   const label = guestLabel(guest);
   const refuse = (message: string) => error.usage(message, { vmid, node: guest.node, ...(reason ? { reason } : {}), url });
   if (reason === "template") throw refuse(`The ${label} is a template: it never runs, so it has no console.`);
@@ -352,13 +369,13 @@ export async function attachGuestConsole(connection: ProxmoxConnection, vmid: nu
   if (reason === "no-serial") {
     throw refuse(`The ${label} has no text console, because it has no serial port. To create one, run \`qm set ${vmid} --serial0 socket\` on node ${guest.node}, add console=ttyS0 to the kernel parameters of its system, and stop and start it.${alternative(url)}`);
   }
-  if (connection.mode === "api") return runApiSession(connection, transport, terminal, { path: guestPath(guest), params: guest.type === "vm" ? { serial: "serial0" } : {}, label: `${label} on node ${guest.node}` }, deps);
+  if (connection.mode === "api") return runApiSession(connection, transport, terminal, { path: guestPath(guest), params: guest.type === "vm" ? { serial: "serial0" } : {}, label: `${label} on node ${guest.node}`, note }, deps);
 
   // `qm` and `pct` only reach the guests of their own node.
   const here = (await listNodeAddresses(transport)).find((n) => n.local)?.name;
   if (guest.node !== here) throw refuse(`The ${label} is on node ${guest.node}, and this connection only opens the consoles of ${here ? `node ${here}` : "its own node"}.${alternative(url)}`);
   const { argv, leave } = LOCAL_CONSOLE[guest.type];
-  terminal.write(`Opening the console of ${label} with ${argv.join(" ")}. Press ${leave} to leave.\n`);
+  terminal.write(`Opening the console of ${label} with ${argv.join(" ")}. ${mode === "shell" ? `Type ${SHELL_LEAVE}` : `Press ${leave}`} to leave.\n${note}`);
   // Without -n, unlike pvesh: there is a person here to type the password of sudo.
   const exitCode = await runProgram([...(isRoot() ? [] : ["sudo"]), ...argv, String(vmid)]);
   return { ended: exitCode === 0 ? "closed" : "error", exitCode, ...(exitCode === 0 ? {} : { message: `${argv.join(" ")} ended with code ${exitCode}` }) };

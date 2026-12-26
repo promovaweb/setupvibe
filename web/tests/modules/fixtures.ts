@@ -311,12 +311,12 @@ const pveOff = { cpu: null, memUsedBytes: null, uptimeSeconds: null };
 const PVE_URL = "https://pve.casa.lan:8006";
 
 /** `console` of a guest (spec 0098), as the service builds it; `address: false` is a local connection without the address of the node. */
-export function proxmoxConsole(guest: Pick<ProxmoxGuest, "vmid" | "name" | "type" | "node" | "status" | "template">, { serial = true, address = true } = {}): ProxmoxGuestConsole {
+export function proxmoxConsole(guest: Pick<ProxmoxGuest, "vmid" | "name" | "type" | "node" | "status" | "template">, { serial = true, address = true, mode = "tty" }: { serial?: boolean; address?: boolean; /** Of a container. */ mode?: "tty" | "console" | "shell" } = {}): ProxmoxGuestConsole {
   const { vmid, name, type, node } = guest;
   const kind = type === "lxc" ? "container" : serial ? "serial" : "graphical";
   const reason = guest.template ? "template" : guest.status !== "running" ? "stopped" : kind === "graphical" ? "no-serial" : null;
   const query = type === "lxc" ? `console=lxc&xtermjs=1&vmid=${vmid}&vmname=${name}&node=${node}` : `console=kvm&novnc=1&vmid=${vmid}&vmname=${name}&node=${node}&resize=off`;
-  return { kind, text: reason === null, reason, url: address ? `${PVE_URL}/?${query}` : null, command: reason === "no-serial" ? null : `setupvibe proxmox guest console ${vmid}` };
+  return { kind, mode: type === "lxc" ? mode : null, text: reason === null, reason, url: address ? `${PVE_URL}/?${query}` : null, command: reason === "no-serial" ? null : `setupvibe proxmox guest console ${vmid}` };
 }
 
 /** `console` of a node (spec 0098). */

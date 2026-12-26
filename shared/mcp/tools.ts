@@ -1529,7 +1529,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   command({
     name: "proxmox_console", path: ["proxmox", "guest", "console"], title: "Proxmox console", strict: true,
     summary: "Address of the console of a VM or container, or of the shell of a node, and the command that a person runs in a terminal to open it.",
-    description: "Runs proxmox guest console <vmid> --link, or proxmox node console <node> --link. Send vmid or node, not both. The address is the one of the web interface of Proxmox, which asks for its login. text says whether a guest has a text console now, and reason why not. This tool never opens a session: a person does, in the CLI or in the TUI. Read-only.",
+    description: "Runs proxmox guest console <vmid> --link, or proxmox node console <node> --link. Send vmid or node, not both. The address is the one of the web interface of Proxmox, which asks for its login. text says whether a guest has a text console now, and reason why not. mode is the console mode of a container: tty and console ask for its login, shell does not. This tool never opens a session: a person does, in the CLI or in the TUI. Read-only.",
     input: {
       connection: pveConnection,
       vmid: pveVmid.optional().describe("Numeric id of the VM or container, for its console."),

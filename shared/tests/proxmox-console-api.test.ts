@@ -77,11 +77,11 @@ describe("console in the reads", () => {
   test("AC-010 the detail of a VM and of a container bring the kind, the text console, the address and the command", async () => {
     await start();
     expect(await consoleOf(100)).toEqual({
-      kind: "serial", text: true, reason: null, command: "setupvibe proxmox guest console 100",
+      kind: "serial", mode: null, text: true, reason: null, command: "setupvibe proxmox guest console 100",
       url: `${BASE}/?console=kvm&novnc=1&vmid=100&vmname=web&node=pve1&resize=off`,
     });
     expect(await consoleOf(200)).toEqual({
-      kind: "container", text: true, reason: null, command: "setupvibe proxmox guest console 200",
+      kind: "container", mode: "tty", text: true, reason: null, command: "setupvibe proxmox guest console 200",
       url: `${BASE}/?console=lxc&xtermjs=1&vmid=200&vmname=app01&node=pve1`,
     });
   });
@@ -106,7 +106,7 @@ describe("console in the reads", () => {
       const dataOf = (operation: any) => operation.responses["200"].content["application/json"].schema.properties.data.properties;
       const guest = dataOf(detail).guest.properties.console;
       const node = dataOf(overview).connections.items.properties.nodes.items.properties.console;
-      expect(Object.keys(guest.properties).sort()).toEqual(["command", "kind", "reason", "text", "url"]);
+      expect(Object.keys(guest.properties).sort()).toEqual(["command", "kind", "mode", "reason", "text", "url"]);
       expect(Object.keys(node.properties).sort()).toEqual(["command", "online", "url"]);
       for (const schema of [guest, node]) {
         expect(schema.description).toBeTruthy();
@@ -189,7 +189,7 @@ describe("states and refusals", () => {
   // SPECSFY: AC-012
   test("AC-012 a VM without a serial port has only the address of the graphical console", async () => {
     await start();
-    expect(await consoleOf(110)).toEqual({ kind: "graphical", text: false, reason: "no-serial", command: null, url: `${BASE}/?console=kvm&novnc=1&vmid=110&vmname=bare&node=pve1&resize=off` });
+    expect(await consoleOf(110)).toEqual({ kind: "graphical", mode: null, text: false, reason: "no-serial", command: null, url: `${BASE}/?console=kvm&novnc=1&vmid=110&vmname=bare&node=pve1&resize=off` });
   });
 
   // SPECSFY: AC-012

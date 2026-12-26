@@ -293,7 +293,7 @@ The session takes the whole terminal. The key that leaves shows before it opens,
 | --- | --- |
 | API | `Ctrl+]` |
 | Local, on a VM | `Ctrl+O` |
-| Local, on a container | `Ctrl+A` and then `q` |
+| Local, on a container | `Ctrl+A` and then `q`; with `cmode: shell`, `exit` |
 
 Leaving the console does not log out the account you entered on the machine. Use `exit` first. When the machine closes the session or the network drops, the message is the same, because Proxmox does not say which of the two happened.
 
@@ -309,7 +309,7 @@ Earlier versions refuse the session by token. On them, use `--link` or run Setup
 
 ### Enter a container without an SSH key
 
-The console of a container asks for a login, and SetupVibe sets no password. On a container you just created, make the password first, from the node:
+The console of a container asks for a login, and SetupVibe sets no password. The CLI, the TUI and the web tell you so before you open it. Only a container with `cmode: shell` opens straight in a shell, without a login. On a container you just created, make the password first, from the node:
 
 1. Open the shell of the node. With a token, it asks for a user and password of the node: use root.
 

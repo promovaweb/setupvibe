@@ -8320,9 +8320,9 @@ Without `--link`, the terminal becomes the one of the machine. Before that, a li
 | --- | --- | --- |
 | API | terminal session of Proxmox | `Ctrl+]` |
 | Local, VM | `qm terminal` | `Ctrl+O` |
-| Local, container | `pct console` | `Ctrl+A` and then `q` |
+| Local, container | `pct console` | `Ctrl+A` and then `q`; with `cmode: shell`, `exit` |
 
-With `--link`, the name of the machine and the `Console`, `Address` and `Terminal` lines, with what it offers, the address and the command of the session. `data` carries `connection`, `vmid`, `name`, `node` and `console`, with `kind` (`container`, `serial` or `graphical`), `text` (whether there is a text console now), `reason` (`stopped`, `template`, `no-serial` or `null`), `url` and `command`. The address asks for the login of Proxmox itself and carries no credential.
+With `--link`, the name of the machine and the `Console`, `Address` and `Terminal` lines, with what it offers, the address and the command of the session. `data` carries `connection`, `vmid`, `name`, `node` and `console`, with `kind` (`container`, `serial` or `graphical`), `mode` (the `cmode` of a container: `tty` and `console` ask for a login, `shell` does not; `null` on a VM), `text` (whether there is a text console now), `reason` (`stopped`, `template`, `no-serial` or `null`), `url` and `command`. The address asks for the login of Proxmox itself and carries no credential.
 
 #### Persistent effects
 
@@ -8350,7 +8350,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 A VM only shows text when it has the serial port, created on the node with `qm set <vmid> --serial0 socket`, and when its system writes to that port, with `console=ttyS0` in the kernel parameters. Then stop the VM and start it. The graphical console does not open in the terminal.
 
-The console asks for the login of the machine. SetupVibe sets no password: on a new container, create one first, with `pct enter <vmid>` and `passwd` on the node. Only a person in a terminal opens the session: the web, the API and MCP show the address and the command. On a local connection, the address uses the IP the cluster reports and is missing when it reports none.
+The console asks for the login of the machine. SetupVibe sets no password: on a new container, create one first, with `pct enter <vmid>` and `passwd` on the node. The command tells you so before the session and in `--link`. A container with `cmode: shell` opens straight in a shell, without a login and without the notice. Only a person in a terminal opens the session: the web, the API and MCP show the address and the command. On a local connection, the address uses the IP the cluster reports and is missing when it reports none.
 
 #### Examples
 
