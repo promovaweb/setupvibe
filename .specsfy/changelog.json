@@ -12,6 +12,63 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.112",
+      "status": "released",
+      "date": "2026-12-26",
+      "target": null,
+      "summary": "Proxmox: console das máquinas e dos nós",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0098-01",
+          "type": "added",
+          "text": "Proxmox: entrar no console de texto de um contêiner ou de uma VM com porta serial pelo terminal, com proxmox guest console, pela API do Proxmox e no próprio nó.",
+          "spec": "0098",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T23:23:23Z"
+        },
+        {
+          "id": "i-0098-02",
+          "type": "added",
+          "text": "Proxmox: abrir o shell de um nó com proxmox node console.",
+          "spec": "0098",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T23:23:23Z"
+        },
+        {
+          "id": "i-0098-03",
+          "type": "added",
+          "text": "Proxmox: endereço do console na interface do Proxmox, com --link, no detalhe da máquina, nos nós, na web (Abrir console e Abrir shell) e na TUI (tecla ponto).",
+          "spec": "0098",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T23:23:23Z"
+        },
+        {
+          "id": "i-0098-04",
+          "type": "added",
+          "text": "MCP: tool proxmox_console, de leitura (83 tools); API, MCP e web não abrem sessão de terminal.",
+          "spec": "0098",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T23:23:23Z"
+        },
+        {
+          "id": "i-0098-05",
+          "type": "changed",
+          "text": "API: um command que pede terminal, como qemu vm console, responde 400 na rota de operações, com a explicação; antes era 403.",
+          "spec": "0098",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T23:23:23Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-26T23:23:24Z"
+    },
+    {
       "version": "2.0.0-dev.111",
       "status": "released",
       "date": "2026-12-26",

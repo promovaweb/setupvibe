@@ -4,6 +4,21 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.112] - 2026-12-26
+
+Proxmox: console das máquinas e dos nós
+
+### Adicionado
+
+- Proxmox: entrar no console de texto de um contêiner ou de uma VM com porta serial pelo terminal, com proxmox guest console, pela API do Proxmox e no próprio nó.
+- Proxmox: abrir o shell de um nó com proxmox node console.
+- Proxmox: endereço do console na interface do Proxmox, com --link, no detalhe da máquina, nos nós, na web (Abrir console e Abrir shell) e na TUI (tecla ponto).
+- MCP: tool proxmox_console, de leitura (83 tools); API, MCP e web não abrem sessão de terminal.
+
+### Alterado
+
+- API: um command que pede terminal, como qemu vm console, responde 400 na rota de operações, com a explicação; antes era 403.
+
 ## [2.0.0-dev.111] - 2026-12-26
 
 Proxmox: cloud-init das VMs
