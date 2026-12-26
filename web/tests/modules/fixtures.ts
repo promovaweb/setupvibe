@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -359,6 +359,19 @@ export function proxmoxGuest(extra: Partial<ProxmoxGuestData["guest"]> = {}): Pr
       networks: [{ id: "net0", name: null, model: "virtio", mac: "BC:24:11:0A:1B:2C", bridge: "vmbr0", vlan: 20, ip: null, ip6: null }],
       ...extra,
     },
+  };
+}
+
+/** GET /api/v1/proxmox/:connection/guests/:vmid/snapshots of the VM 100 (spec 0091): one with the memory, taken from the other. */
+export function proxmoxSnapshots(extra: Partial<ProxmoxSnapshotsData> = {}): ProxmoxSnapshotsData {
+  return {
+    connection: "casa",
+    vmid: 100,
+    snapshots: [
+      { name: "antes-upgrade", description: "Antes de atualizar o PHP", createdAt: "2026-12-20T15:30:00.000Z", parent: "limpo", vmstate: true },
+      { name: "limpo", description: null, createdAt: "2026-11-02T12:00:00.000Z", parent: null, vmstate: false },
+    ],
+    ...extra,
   };
 }
 

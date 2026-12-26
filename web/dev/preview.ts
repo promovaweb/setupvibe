@@ -356,6 +356,11 @@ async function api(request: Request, url: URL): Promise<Response> {
         const key = id === "bat" || id === "build-deps" || id === "php" ? id : "composer";
         return json({ system: "debian", item: sample.itemInfo(key) });
       }
+      // Spec 0090: the detail of any guest of the sample, so the screen opens in the preview.
+      const guest = /^GET \/proxmox\/[^/]+\/guests\/(\d+)$/.exec(route);
+      if (guest) return json(sample.proxmoxGuest({ vmid: Number(guest[1]) }));
+      // Spec 0091: the snapshots of any guest of the sample.
+      if (/^GET \/proxmox\/[^/]+\/guests\/[^/]+\/snapshots$/.test(route)) return json(sample.proxmoxSnapshots(empty ? { snapshots: [] } : {}));
       return fail(404, "not_found");
     }
   }

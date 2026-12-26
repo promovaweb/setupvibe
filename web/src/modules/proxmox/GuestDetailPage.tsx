@@ -2,16 +2,18 @@
  * One VM or container of a Proxmox server
  * (`/proxmox/:connection/guests/:vmid`, spec 0090, T048): its state, where it
  * runs, what it uses, its disks and networks, and the same power actions of
- * the list. A guest that is gone, a token without permission and a server
+ * the list. Spec 0091 adds the clone, the removal, disabled while the guest is
+ * not stopped, and the section of the snapshots. A guest that is gone, a token without permission and a server
  * that does not answer each say so.
  */
-import { useState, type ReactNode } from "react";
-import { ArrowLeft, RefreshCw, SearchX, Zap } from "lucide-react";
-import { Link, useRoute } from "wouter";
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, CircleCheck, Copy, RefreshCw, SearchX, Trash2, Zap } from "lucide-react";
+import { Link, useLocation, useRoute } from "wouter";
 import { Facts } from "../../components/data/DetailPanel.tsx";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { EmptyNote } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
+import { Alert, AlertDescription } from "../../components/ui/alert.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { ErrorNote, Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
 import { MeterRow } from "../../components/viz/MeterRow.tsx";
@@ -20,11 +22,14 @@ import { api, ApiError } from "../../lib/api.ts";
 import { bytes } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
-import type { ProxmoxGuestData } from "../../lib/types.ts";
+import type { ProxmoxData, ProxmoxGuestData, ProxmoxSnapshotsData } from "../../lib/types.ts";
 import { uptime } from "../machine/MachinePage.tsx";
 import { ACTION_ICONS, GuestActionDialog } from "./GuestActionDialog.tsx";
-import { actionsFor, failureKey, guestStateKey, guestTone, osLabel, share, type GuestAction } from "./model.ts";
+import { CloneDialog } from "./CloneDialog.tsx";
+import { GuestRemoveDialog } from "./GuestRemoveDialog.tsx";
 import { Meta } from "./Meta.tsx";
+import { actionsFor, failureKey, failureKind, guestHref, guestStateKey, guestTone, osLabel, share, type GuestAction } from "./model.ts";
+import { SnapshotSection } from "./SnapshotSection.tsx";
 
 function DetailSkeleton() {
   return (
@@ -63,15 +68,23 @@ interface GuestDetailPageProps {
   vmid?: string;
   /** The read of the page; the mockup gives its own sample. */
   load?(connection: string, vmid: string): Promise<ProxmoxGuestData>;
+  loadSnapshots?(connection: string, vmid: string): Promise<ProxmoxSnapshotsData>;
+  /** The read of the nodes and storages the clone offers. */
+  loadPlaces?(): Promise<ProxmoxData>;
 }
 
-export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, load = api.proxmoxGuest }: GuestDetailPageProps) {
+export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, load = api.proxmoxGuest, loadSnapshots, loadPlaces }: GuestDetailPageProps) {
   const { t, language } = useI18n();
   const [, params] = useRoute<{ connection: string; vmid: string }>("/proxmox/:connection/guests/:vmid");
   const connection = givenConnection ?? decodeURIComponent(params?.connection ?? "");
   const vmid = givenVmid ?? decodeURIComponent(params?.vmid ?? "");
   const [failure, setFailure] = useState<unknown>();
-  const [action, setAction] = useState<GuestAction>();
+  const [action, setAction] = useState<GuestAction | "clone" | "remove">();
+  const [cloned, setCloned] = useState<{ vmid: number; name: string }>();
+  const [turn, setTurn] = useState(0);
+  const [, navigate] = useLocation();
+  // The news of a clone belongs to the guest it was made from.
+  useEffect(() => setCloned(undefined), [connection, vmid]);
   const resource = useResource(async () => {
     try {
       const answer = await load(connection, vmid);
@@ -84,9 +97,18 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
   }, [connection, vmid]);
 
   const guest = resource.data?.guest;
+  const reload = () => {
+    resource.reload();
+    setTurn((value) => value + 1);
+  };
+  const close = (changed: boolean) => {
+    setAction(undefined);
+    if (changed) reload();
+  };
   const missing = failure instanceof ApiError && (failure.status === 404 || failure.status === 400);
-  const kind = failure instanceof ApiError ? (failure.details?.kind ?? (failure.status === 403 ? "forbidden" : undefined)) : undefined;
+  const kind = failureKind(failure);
   const actions = guest ? actionsFor(guest) : [];
+  const stopped = guest?.status === "stopped";
   const memory = guest ? share(guest.memUsedBytes, guest.memTotalBytes) : undefined;
   const disk = guest ? share(guest.diskUsedBytes, guest.diskTotalBytes) : undefined;
   const of = (used: number | null, total: number | null) => t("pve.of", { used: bytes(used ?? 0, language), total: bytes(total ?? 0, language) });
@@ -118,18 +140,32 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
         actions={
           <>
             {back}
-            <Button onClick={resource.reload}>
+            <Button onClick={reload}>
               <RefreshCw size={16} aria-hidden="true" />
               <ActionText>{t("mod.reload")}</ActionText>
             </Button>
           </>
         }
       />
+      {guest && cloned ? (
+        <Alert role="status" className="items-center">
+          <CircleCheck aria-hidden="true" className="text-ok" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <span className="min-w-0 break-words">{t("pve.cl.ready", { name: cloned.name, id: cloned.vmid })}</span>
+            <Button asChild>
+              <Link href={guestHref(connection, cloned.vmid)}>
+                {t("pve.cl.open", { name: cloned.name })}
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {guest ? (
         <div data-layout="fluid" className="grid gap-gutter xl:grid-cols-12">
           {/* On a phone the actions come first: they are why most people open a guest. */}
           <Panel aria-labelledby="sv-pve-actions" style={enter(1)} className="enter-rise h-auto xl:order-2 xl:col-span-4">
-            <PanelHeader id="sv-pve-actions" title={t("pve.power")} icon={Zap} />
+            <PanelHeader id="sv-pve-actions" title={t("pve.actions")} icon={Zap} />
             <div className="flex flex-col gap-3 p-4">
               {actions.length ? (
                 actions.map((entry) => {
@@ -147,6 +183,26 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
               ) : (
                 <p className="text-sm text-ink-2">{t(guest.template ? "pve.noActionsTemplate" : "pve.noActions")}</p>
               )}
+            </div>
+            <div className="mx-4 flex flex-col gap-3 border-t border-rule py-4">
+              {guest.status === "unknown" ? null : (
+                <div className="flex flex-col gap-1">
+                  <Button variant={guest.template ? "primary" : "outline"} onClick={() => setAction("clone")}>
+                    <Copy size={16} aria-hidden="true" />
+                    {t("pve.cl.action")}
+                  </Button>
+                  <p className="text-sm text-ink-2">{t("pve.cl.about")}</p>
+                </div>
+              )}
+              <div className="flex flex-col gap-1">
+                <Button variant="danger" disabled={!stopped} aria-describedby="sv-pve-remove-about" onClick={() => setAction("remove")}>
+                  <Trash2 size={16} aria-hidden="true" />
+                  {t("pve.rm.action")}
+                </Button>
+                <p id="sv-pve-remove-about" className="text-sm text-ink-2">
+                  {t(stopped ? "pve.rm.about" : guest.status === "unknown" ? "pve.rm.noState" : "pve.rm.turnOff")}
+                </p>
+              </div>
             </div>
           </Panel>
           <div style={enter(2)} className="enter-rise flex min-w-0 flex-col gap-gutter xl:order-1 xl:col-span-8">
@@ -213,6 +269,9 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
               </Panel>
             </div>
           </div>
+          <div className="min-w-0 xl:order-3 xl:col-span-12">
+            <SnapshotSection connection={connection} guest={guest} turn={turn} onChanged={reload} load={loadSnapshots} />
+          </div>
         </div>
       ) : resource.failed && missing ? (
         <EmptyNote
@@ -230,23 +289,33 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
           }
         />
       ) : resource.failed ? (
-        <ErrorNote message={t(failureKey(kind))} hint={t(`${failureKey(kind)}.fix`)} retryLabel={t("app.retry")} onRetry={resource.reload} />
+        <ErrorNote message={t(failureKey(kind))} hint={t(`${failureKey(kind)}.fix`)} retryLabel={t("app.retry")} onRetry={reload} />
       ) : (
         <div role="status" aria-label={t("app.loading")} aria-busy="true">
           <DetailSkeleton />
         </div>
       )}
-      {action && guest ? (
-        <GuestActionDialog
+      {guest && action === "clone" ? (
+        <CloneDialog
           connection={connection}
-          vmid={guest.vmid}
-          name={guest.name}
-          action={action}
-          onClose={(changed) => {
-            setAction(undefined);
-            if (changed) resource.reload();
+          guest={guest}
+          load={loadPlaces}
+          onClose={(changed, created) => {
+            close(changed);
+            if (created) setCloned(created);
           }}
         />
+      ) : guest && action === "remove" ? (
+        <GuestRemoveDialog
+          connection={connection}
+          guest={guest}
+          onClose={(changed, removed) => {
+            if (removed) return navigate("/proxmox");
+            close(changed);
+          }}
+        />
+      ) : guest && action && action !== "clone" && action !== "remove" ? (
+        <GuestActionDialog connection={connection} vmid={guest.vmid} name={guest.name} action={action} onClose={close} />
       ) : null}
     </>
   );

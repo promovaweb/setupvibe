@@ -20,7 +20,7 @@ import { Meta } from "./Meta.tsx";
 const PHONE = "(max-width: 40rem)";
 
 /** True under 40rem; false where the browser cannot answer. */
-function usePhone(): boolean {
+export function usePhone(): boolean {
   return useSyncExternalStore(
     (listener) => {
       const query = typeof matchMedia === "function" ? matchMedia(PHONE) : undefined;

@@ -43,6 +43,7 @@ import type {
   ProxmoxData,
   ProxmoxGuestData,
   ProxmoxNewConnection,
+  ProxmoxSnapshotsData,
   QemuData,
   TailscaleData,
   UsersData,
@@ -204,6 +205,9 @@ export const api = {
   proxmox: () => request<ProxmoxData>("GET", "/proxmox"),
   proxmoxGuest: (connection: string, vmid: string) =>
     request<ProxmoxGuestData>("GET", `/proxmox/${encodeURIComponent(connection)}/guests/${encodeURIComponent(vmid)}`),
+  /** Snapshots of a guest, newest first (spec 0091). */
+  proxmoxSnapshots: (connection: string, vmid: string) =>
+    request<ProxmoxSnapshotsData>("GET", `/proxmox/${encodeURIComponent(connection)}/guests/${encodeURIComponent(vmid)}/snapshots`),
   /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */
   addProxmoxConnection: (body: ProxmoxNewConnection) =>
     request<{ connection: Omit<ProxmoxConnection, "nodes" | "guests" | "storage" | "error"> }>("POST", "/proxmox/connections", { body }),

@@ -21,7 +21,7 @@ import {
   THEME_KEY,
   themeFromTui,
 } from "../../../web/src/lib/theme.ts";
-import type { ItemInfo } from "../../../web/src/lib/types.ts";
+import type { ItemInfo, ProxmoxSnapshotsData } from "../../../web/src/lib/types.ts";
 import type { MockupWorldData } from "../../../mockup/lib/world.ts";
 
 interface Originals {
@@ -43,6 +43,8 @@ function getOriginals(): Originals {
 }
 
 let activeWorld: MockupWorldData | null = null;
+/** Snapshots of the guest on the page (spec 0091), from the page props. */
+let activeSnapshots: ProxmoxSnapshotsData | null = null;
 let activeOverrides: { theme?: "night" | "day" | "terminal"; lang?: Language } = {};
 
 const jsonResponse = (status: number, body: unknown, headers: Record<string, string> = {}) =>
@@ -194,6 +196,8 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       const command = Array.isArray(body.command) ? body.command.join(" ") : "action";
       const args = Array.isArray(body.args) ? body.args.join(" ") : "";
       const summary = `${command} ${args}`.trim();
+      // Spec 0091: the clone reads the next free id from its plan.
+      const plan = command === "proxmox guest clone" ? { newid: 104 } : undefined;
       if (body.dry_run) {
         return ok(
           {
@@ -203,6 +207,7 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
               preview: true,
               data: {
                 dryRun: true,
+                ...(plan ? { plan } : {}),
                 steps: [
                   { id: "check", description: `Check prerequisites for ${summary}` },
                   { id: "apply", description: `Apply ${summary} (simulated)` },
@@ -216,6 +221,10 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       }
       return ok({ id: "op-mockup-1", mode: "run", status: "succeeded", exit_code: 0, events: [] }, 202);
     }
+  }
+
+  if (method === "GET" && /^\/api\/v1\/proxmox\/[^/]+\/guests\/[^/]+\/snapshots$/.test(pathname)) {
+    return activeSnapshots ? ok(activeSnapshots) : fail(404, "guest_not_found");
   }
 
   if (method === "GET" && pathname.startsWith("/api/v1/operations/")) {
@@ -373,7 +382,7 @@ export function MockupScreen({
   chrome?: "shell" | "auth";
   children: ReactNode;
 }) {
-  const page = usePage<{ world?: MockupWorldData }>();
+  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null }>();
   const world = page.props.world;
 
   if (!world) {
@@ -384,6 +393,7 @@ export function MockupScreen({
   const overrides = readQueryOverrides();
   activeOverrides = overrides;
   activeWorld = world;
+  activeSnapshots = page.props.snapshots ?? null;
   if (typeof window !== "undefined" && overrides.theme) {
     try {
       window.localStorage.setItem(THEME_KEY, themeFromTui(overrides.theme));

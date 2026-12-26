@@ -1,9 +1,9 @@
 {
-  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page. Spec 0051 added GET /bundles, the read of the Bundles tab of the Inventory, and its types. Spec 0052 added GET /inventory/:id, the sheet of the item drawer, and its type. Spec 0058 added GET /bundles/:id for the Kits detail drawer. Spec 0059 added GET /stats/forecast, GET /stats/items and telemetry history reads for the Machine module. Spec 0072 added guide and verify to ItemInfo for the dedicated tool detail page. Spec 0087 added DockerLogLine, the line of the live log stream of /docker/logs/:kind/:ref. Spec 0088 added DockerStack* types and /docker/stacks, /docker/stacks/:name, /docker/stacks/:name/export and PUT /docker/stacks/:name/file. Spec 0089 replaced /docker/stacks/:name/export with /docker/stacks/candidates, /docker/stacks/:name/graph and /docker/stacks/:name/source, and added source/candidates/graph types. Spec 0090 added GET /proxmox, GET /proxmox/:connection/guests/:vmid and POST /proxmox/connections, and the Proxmox types.",
+  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page. Spec 0051 added GET /bundles, the read of the Bundles tab of the Inventory, and its types. Spec 0052 added GET /inventory/:id, the sheet of the item drawer, and its type. Spec 0058 added GET /bundles/:id for the Kits detail drawer. Spec 0059 added GET /stats/forecast, GET /stats/items and telemetry history reads for the Machine module. Spec 0072 added guide and verify to ItemInfo for the dedicated tool detail page. Spec 0087 added DockerLogLine, the line of the live log stream of /docker/logs/:kind/:ref. Spec 0088 added DockerStack* types and /docker/stacks, /docker/stacks/:name, /docker/stacks/:name/export and PUT /docker/stacks/:name/file. Spec 0089 replaced /docker/stacks/:name/export with /docker/stacks/candidates, /docker/stacks/:name/graph and /docker/stacks/:name/source, and added source/candidates/graph types. Spec 0090 added GET /proxmox, GET /proxmox/:connection/guests/:vmid and POST /proxmox/connections, and the Proxmox types. Spec 0091 added GET /proxmox/:connection/guests/:vmid/snapshots and the snapshot types.",
   "files": {
-    "lib/api.ts": "4682d8d3b987e0c239e3b45915a2d035071403577ccf7205251b01f424457d5d",
+    "lib/api.ts": "8c34cafbe57232eac6ddc89021393a4d49f27e784fb5693de20539d1e1d23b7b",
     "lib/operations.ts": "dffe1db6d3ab24ce8960c0307010dafedf6450eef30aa4edf0b16b3bc882fcfb",
-    "lib/types.ts": "d149e54535673563ca56a39635222ee40f873cd98d5f472b49baa33532d64033"
+    "lib/types.ts": "bc191caa0c6674fd0b8ba79523887bddbbbdd6e1122ad0989a8057b515f852e7"
   },
   "routes": [
     "DELETE /settings/api-key",
@@ -32,6 +32,7 @@
     "GET /operations/",
     "GET /overview",
     "GET /proxmox",
+    "GET /proxmox/",
     "GET /proxmox/",
     "GET /qemu",
     "GET /settings",

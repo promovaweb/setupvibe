@@ -1,11 +1,14 @@
 /**
- * Rules of the Proxmox module that need no screen (spec 0090): what the form
- * accepts, which power actions a guest takes in its state and how a state
- * reads. The rules mirror the ones of the command (`shared/proxmox/`), which
+ * Rules of the Proxmox module that need no screen (specs 0090 and 0091): what
+ * the forms accept, which power actions a guest takes in its state, how a
+ * state reads and the requests of the snapshots, the clone and the removals. The rules mirror the ones of the command (`shared/proxmox/`), which
  * has the last word: here they only spare a trip to the service.
  */
 import type { Tone } from "../../components/state/StatusBadge.tsx";
-import type { ProxmoxConnection, ProxmoxGuest, ProxmoxNewConnection } from "../../lib/types.ts";
+import { ApiError } from "../../lib/api.ts";
+import type { OperationRequest, OperationView, ProxmoxConnection, ProxmoxGuest, ProxmoxNewConnection, ProxmoxStorage } from "../../lib/types.ts";
+
+type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 export type GuestAction = "start" | "shutdown" | "reboot" | "suspend" | "resume" | "stop";
 
@@ -44,6 +47,9 @@ const FAILURES = ["unauthorized", "forbidden", "tls", "unreachable", "timeout", 
 
 /** Message key of why a server could not be read. */
 export const failureKey = (kind: unknown) => `pve.err.${typeof kind === "string" && FAILURES.includes(kind) ? kind : "other"}`;
+
+/** Why a read of one guest failed: the `kind` of the answer, or the lack of permission of a 403. */
+export const failureKind = (cause: unknown): unknown => (cause instanceof ApiError ? (cause.details?.kind ?? (cause.status === 403 ? "forbidden" : undefined)) : undefined);
 
 /** The system as people know it: Proxmox names the ones of a VM by a code, such as "l26" and "win11". */
 export function osLabel(os: string | null): string | null {
@@ -104,4 +110,127 @@ export function connectionBody(values: ConnectionValues): ProxmoxNewConnection {
   if (values.mode === "local") return { name, mode: "local" };
   const secret = values.tokenSecret.trim();
   return { name, mode: "api", url: values.url.trim(), tokenId: values.tokenId.trim(), ...(secret ? { tokenSecret: secret } : {}), ...(values.insecure ? { insecure: true } : {}) };
+}
+
+/* ------------------------------------------- Snapshots, clone and removal */
+
+/** What a write of Proxmox answers, in the fields the screens read. */
+export interface TaskData {
+  plan?: { status?: string };
+  changed?: boolean;
+  upid?: string | null;
+  exitStatus?: string | null;
+  status?: string;
+  /** The new guest of a clone. */
+  guest?: { vmid: number; name: string };
+}
+
+export const taskData = (view: OperationView | undefined): TaskData | undefined => (view?.result?.data as TaskData | null | undefined) ?? undefined;
+
+/** Lines of the outcome: the task of Proxmox with its end and the state the guest is in now. */
+export function taskLines(view: OperationView, t: Translate): string[] {
+  const data = taskData(view);
+  if (!data) return [];
+  const before = data.plan?.status;
+  const after = data.status;
+  return [
+    ...(data.changed === false ? [t("pve.r.unchanged")] : []),
+    ...(data.upid ? [`UPID: ${data.upid}`, t("pve.r.task", { status: data.exitStatus ?? t("pve.r.taskRunning") })] : []),
+    ...(after ? [before && before !== after ? t("pve.r.changed", { before: t(guestStateKey(before)), after: t(guestStateKey(after)) }) : t("pve.r.state", { state: t(guestStateKey(after)) })] : []),
+  ];
+}
+
+/** A field of the plan of a dry run, such as `warning` and `newid`. */
+export const planField = (view: OperationView | undefined, field: string): unknown => (view?.plan?.data as { plan?: Record<string, unknown> } | null | undefined)?.plan?.[field];
+
+export interface SnapshotValues {
+  name: string;
+  description: string;
+  vmstate: boolean;
+}
+
+const SNAPSHOT_NAME = /^[A-Za-z][A-Za-z0-9_-]{1,39}$/;
+const RESERVED_SNAPSHOTS = ["current", "pending"];
+
+/** Message key of what is wrong in the name of a new snapshot. */
+export function snapshotNameError(value: string, existing: readonly string[]): string | undefined {
+  const name = value.trim();
+  if (!SNAPSHOT_NAME.test(name)) return "pve.e.snapName";
+  if (RESERVED_SNAPSHOTS.includes(name)) return "pve.e.snapReserved";
+  return existing.includes(name) ? "pve.e.snapTaken" : undefined;
+}
+
+export function snapshotCreateRequest(connection: string, vmid: number, values: SnapshotValues): OperationRequest {
+  const description = values.description.trim();
+  return {
+    command: ["proxmox", "snapshot", "create"],
+    args: [String(vmid), values.name.trim()],
+    options: { connection, ...(description ? { description } : {}), ...(values.vmstate ? { vmstate: true as const } : {}) },
+    fixed: ["--yes"],
+  };
+}
+
+/** Going back to a snapshot or deleting it. The plan already carries the name as the confirmation: the service refuses a run whose options differ from the plan. */
+export const snapshotRequest = (action: "rollback" | "remove", connection: string, vmid: number, name: string): OperationRequest => ({
+  command: ["proxmox", "snapshot", action],
+  args: [String(vmid), name],
+  options: { connection, confirm: name },
+});
+
+export const guestRemoveRequest = (connection: string, vmid: number, purge: boolean): OperationRequest => ({
+  command: ["proxmox", "guest", "remove"],
+  args: [String(vmid)],
+  options: { connection, confirm: String(vmid), ...(purge ? { purge: true as const } : {}) },
+});
+
+export interface CloneValues {
+  name: string;
+  /** Empty lets Proxmox pick the next free one. */
+  newid: string;
+  mode: "full" | "linked";
+  /** Empty keeps the node of the original. */
+  target: string;
+  /** Empty keeps the storage of the original. */
+  storage: string;
+}
+
+export type CloneErrors = Partial<Record<"name" | "newid", string>>;
+
+const GUEST_NAME = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
+const VMID = /^[1-9]\d{2,8}$/;
+
+/** Message key of what is wrong in each field of the clone; `used` are the ids of the server. */
+export function validateClone(values: Pick<CloneValues, "name" | "newid">, used: readonly number[]): CloneErrors {
+  const errors: CloneErrors = {};
+  if (!GUEST_NAME.test(values.name.trim())) errors.name = "pve.e.cloneName";
+  const id = values.newid.trim();
+  if (id && !VMID.test(id)) errors.newid = "pve.e.cloneId";
+  else if (id && used.includes(Number(id))) errors.newid = "pve.e.cloneIdTaken";
+  return errors;
+}
+
+export function cloneRequest(connection: string, vmid: number, values: CloneValues): OperationRequest {
+  const id = values.newid.trim();
+  return {
+    command: ["proxmox", "guest", "clone"],
+    args: [String(vmid)],
+    options: {
+      connection,
+      name: values.name.trim(),
+      ...(id ? { newid: id } : {}),
+      [values.mode]: true as const,
+      ...(values.target ? { target: values.target } : {}),
+      ...(values.mode === "full" && values.storage ? { storage: values.storage } : {}),
+    },
+    fixed: ["--yes"],
+  };
+}
+
+/** The plan that tells the next free id: the command asks a name, and a dry run changes nothing. */
+export const nextIdRequest = (connection: string, vmid: number): OperationRequest => ({ command: ["proxmox", "guest", "clone"], args: [String(vmid)], options: { connection, name: "clone" } });
+
+/** Names of the storages of a node that take the disks of a guest of this type. */
+export function cloneStorages(storages: readonly ProxmoxStorage[], node: string, type: ProxmoxGuest["type"]): string[] {
+  const content = type === "vm" ? "images" : "rootdir";
+  return [...new Set(storages.filter((entry) => entry.active && entry.node === node && entry.content.includes(content)).map((entry) => entry.name))];
 }

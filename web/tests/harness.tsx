@@ -35,6 +35,7 @@ import type {
   PlanStep,
   ProxmoxData,
   ProxmoxGuestData,
+  ProxmoxSnapshotsData,
   QemuData,
   MigrationStatus,
   RunEvent,
@@ -134,6 +135,8 @@ export interface World {
   proxmox?: ProxmoxData;
   /** Details of GET /api/v1/proxmox/:connection/guests/:vmid, by "connection/vmid". */
   proxmoxGuests?: Record<string, ProxmoxGuestData>;
+  /** Snapshots of a guest (spec 0091), by "connection/vmid", or how the read fails; a guest without an entry has none. */
+  proxmoxSnapshots?: Record<string, ProxmoxSnapshotsData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** Answer of POST /api/v1/proxmox/connections; without it every addition is refused. */
   onAddProxmox?: (body: any) => { status: number; data?: unknown; code?: string; details?: Record<string, unknown> };
   /** Answer of GET /api/v1/migration (spec 0048); absent, nothing to migrate. */
@@ -244,7 +247,9 @@ function operate(w: World, body: any): Response {
     if (ops.noPreview) return ok({ id: `plan-${ops.count}`, status: "planned", plan: { preview: false, argv: ops.noPreview }, expires_at: "2026-12-06T12:10:00.000Z" }, 201);
     return ok({ id: `plan-${ops.count}`, status: "planned", plan: { preview: true, data: { dryRun: true, steps: ops.steps, ...(ops.planPayload ? { plan: ops.planPayload } : {}) }, ...(ops.sudo ? { sudo: ops.sudo } : {}) }, expires_at: "2026-12-06T12:10:00.000Z" }, 201);
   }
-  if (body.plan_id !== `plan-${ops.count}`) return fail(409, "plan_mismatch");
+  // The service keeps every plan until it expires: any id it gave is good (spec 0091 reads a plan before the dialog does).
+  const planned = Number(/^plan-(\d+)$/.exec(String(body.plan_id))?.[1]);
+  if (!(planned >= 1 && planned <= ops.count)) return fail(409, "plan_mismatch");
   // Spec 0036: a refused sudo password keeps the plan, and too many of them answer 429.
   if (body.sudo_secret !== undefined && ops.sudoWait) return fail(429, "too_many_attempts", { "Retry-After": String(ops.sudoWait) });
   if (body.sudo_secret !== undefined && ops.sudoPassword !== undefined && body.sudo_secret !== ops.sudoPassword) return fail(403, "sudo_denied");
@@ -474,6 +479,14 @@ function answer(w: World, call: Call): Response {
       size: String(call.body?.yaml ?? "").length,
       sha256: "fake-sha256",
     });
+  }
+  const snapshots = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/guests\/([^/]+)\/snapshots$/) : null;
+  if (snapshots) {
+    const id = `${decodeURIComponent(snapshots[1]!)}/${snapshots[2]}`;
+    const given = w.proxmoxSnapshots?.[id];
+    if (given && "status" in given) return fail(given.status, given.code, {}, given.details);
+    if (given) return ok(given);
+    return w.proxmoxGuests?.[id] ? ok({ connection: snapshots[1], vmid: Number(snapshots[2]), snapshots: [] }) : fail(404, "guest_not_found");
   }
   const guest = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/guests\/([^/]+)$/) : null;
   if (guest) {

@@ -768,6 +768,25 @@ export interface ProxmoxGuestData {
   guest: ProxmoxGuestDetail;
 }
 
+/** A snapshot of GET /api/v1/proxmox/:connection/guests/:vmid/snapshots (spec 0091). */
+export interface ProxmoxSnapshot {
+  name: string;
+  description: string | null;
+  /** ISO date. */
+  createdAt: string | null;
+  /** Snapshot this one was taken from. */
+  parent: string | null;
+  /** Whether it keeps the memory of the VM. */
+  vmstate: boolean;
+}
+
+export interface ProxmoxSnapshotsData {
+  connection: string;
+  vmid: number;
+  /** Newest first, without the `current` entry of Proxmox. */
+  snapshots: ProxmoxSnapshot[];
+}
+
 /** Body of POST /api/v1/proxmox/connections; the local mode sends only the name and the mode. */
 export interface ProxmoxNewConnection {
   name: string;

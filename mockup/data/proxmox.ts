@@ -1,10 +1,11 @@
 /**
- * Mockup data for the Proxmox screens (spec 0090): the servers with their
- * nodes, guests and storage, and the detail of one VM. The pages take the
- * sample through their `load`, so the world only carries the shell.
+ * Mockup data for the Proxmox screens (specs 0090 and 0091): the servers with
+ * their nodes, guests and storage, and the detail of one VM with its
+ * snapshots. The pages take the sample through their `load`, so the world
+ * only carries the shell; the shell answers the snapshots from the page props.
  */
-import type { ProxmoxData, ProxmoxGuestData } from "../../web/src/lib/types.ts";
-import { proxmox, proxmoxConnection, proxmoxFailing, proxmoxGuest } from "../../web/tests/modules/fixtures.ts";
+import type { ProxmoxData, ProxmoxGuestData, ProxmoxSnapshotsData } from "../../web/src/lib/types.ts";
+import { proxmox, proxmoxConnection, proxmoxFailing, proxmoxGuest, proxmoxSnapshots } from "../../web/tests/modules/fixtures.ts";
 import { buildWorld, DEFAULT_SEED, normalizeVariant, type MockupDataContext, type MockupWorldData } from "../lib/world.ts";
 
 const shell = (path: string, variant: "default" | "empty" | "error", context: MockupDataContext) =>
@@ -19,12 +20,21 @@ export function index(rawVariant = "default", context: MockupDataContext = {}): 
   return { world, data: proxmox(proxmoxConnection({ tlsVerify: false }), proxmoxFailing(), proxmoxFailing("cliente", "forbidden")) };
 }
 
-export function guest(rawVariant = "default", context: MockupDataContext = {}): { world: MockupWorldData; data: ProxmoxGuestData | null } {
+interface GuestSample {
+  world: MockupWorldData;
+  data: ProxmoxGuestData | null;
+  snapshots: ProxmoxSnapshotsData | null;
+  /** Nodes and storages the clone offers. */
+  places: ProxmoxData;
+}
+
+export function guest(rawVariant = "default", context: MockupDataContext = {}): GuestSample {
   const variant = normalizeVariant(rawVariant);
   const world = shell("/proxmox/casa/guests/100", variant, context);
-  if (variant === "error") return { world, data: null };
+  const places = proxmox();
+  if (variant === "error") return { world, data: null, snapshots: null, places };
   if (variant === "empty") {
-    return { world, data: proxmoxGuest({ status: "stopped", cpu: null, memUsedBytes: null, uptimeSeconds: null, os: null, description: null, tags: [], disks: [], networks: [] }) };
+    return { world, places, snapshots: proxmoxSnapshots({ snapshots: [] }), data: proxmoxGuest({ status: "stopped", cpu: null, memUsedBytes: null, uptimeSeconds: null, os: null, description: null, tags: [], disks: [], networks: [] }) };
   }
-  return { world, data: proxmoxGuest() };
+  return { world, data: proxmoxGuest(), snapshots: proxmoxSnapshots(), places };
 }

@@ -1,8 +1,8 @@
-/** Storybook stories for GuestDetailPage (spec 0090). The component lives in web/src/modules/proxmox/. */
+/** Storybook stories for GuestDetailPage (specs 0090 and 0091). The component lives in web/src/modules/proxmox/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
 import { ApiError } from "../../lib/api.ts";
-import { proxmoxGuest } from "../../../tests/modules/fixtures.ts";
+import { proxmox, proxmoxGuest, proxmoxSnapshots } from "../../../tests/modules/fixtures.ts";
 import { GuestDetailPage } from "../../modules/proxmox/GuestDetailPage.tsx";
 
 const meta: Meta<typeof GuestDetailPage> = {
@@ -17,7 +17,7 @@ const meta: Meta<typeof GuestDetailPage> = {
     ),
     withMockService({ edition: "server" }),
   ],
-  args: { connection: "casa", vmid: "100" },
+  args: { connection: "casa", vmid: "100", loadSnapshots: async () => proxmoxSnapshots(), loadPlaces: async () => proxmox() },
 };
 
 export default meta;
@@ -27,8 +27,13 @@ export const Default: Story = {
   args: { load: async () => proxmoxGuest() },
 };
 
+/** Stopped: Remover is released, and there is no snapshot yet. */
 export const Empty: Story = {
-  args: { load: async () => proxmoxGuest({ status: "stopped", cpu: null, memUsedBytes: null, uptimeSeconds: null, disks: [], networks: [], description: null, tags: [] }) },
+  args: { loadSnapshots: async () => proxmoxSnapshots({ snapshots: [] }), load: async () => proxmoxGuest({ status: "stopped", cpu: null, memUsedBytes: null, uptimeSeconds: null, disks: [], networks: [], description: null, tags: [] }) },
+};
+
+export const Template: Story = {
+  args: { loadSnapshots: async () => proxmoxSnapshots({ snapshots: [] }), load: async () => proxmoxGuest({ vmid: 9000, name: "debian-13-modelo", template: true, status: "stopped", cpu: null, memUsedBytes: null, uptimeSeconds: null }) },
 };
 
 export const Loading: Story = {
