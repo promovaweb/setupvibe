@@ -3873,3 +3873,13 @@ const en: Record<WebKey, string> = {
 };
 
 export const webMessages = { "pt-BR": pt, en } as const;
+
+/**
+ * Adds the texts of a page that loads on demand (spec 0097): they come with the
+ * page and stay out of the first load, which has a size limit. The keys are the
+ * same in both languages, and none repeats a key above.
+ */
+export function addWebMessages<K extends string>(texts: Record<keyof typeof webMessages, Record<K, string>>): void {
+  Object.assign(pt, texts["pt-BR"]);
+  Object.assign(en, texts.en);
+}

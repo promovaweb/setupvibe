@@ -9,7 +9,7 @@
  * grow, the action that makes it larger. Spec 0095 adds, takes out and deletes
  * disks and adds, changes and takes out network cards. Spec 0096 changes the
  * media of a CD drive and the boot order of a VM and moves a disk to another
- * storage. A guest that is gone, a token without permission and a server that
+ * storage. Spec 0097 adds the cloud-init of a VM. A guest that is gone, a token without permission and a server that
  * does not answer each say so.
  */
 import { useEffect, useState, type ReactNode } from "react";
@@ -35,6 +35,7 @@ import { BackupSection, type LoadBackups } from "./BackupSection.tsx";
 import { CloneDialog } from "./CloneDialog.tsx";
 import { DiskResizeDialog } from "./DiskResizeDialog.tsx";
 import { GuestBootDialog } from "./GuestBootDialog.tsx";
+import { GuestCloudInitSection } from "./GuestCloudInitSection.tsx";
 import { GuestConfigDialog } from "./GuestConfigDialog.tsx";
 import { GuestDiskDialog } from "./GuestDiskDialog.tsx";
 import { GuestMediaDialog } from "./GuestMediaDialog.tsx";
@@ -425,6 +426,8 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
                 )}
               </Panel>
             </div>
+            {/* A service older than spec 0097 does not tell the cloud-init. */}
+            {guest.type === "vm" && guest.cloudInit ? <GuestCloudInitSection connection={connection} guest={guest} cloudInit={guest.cloudInit} onChanged={reload} loadPlaces={loadPlaces} /> : null}
           </div>
           <div className="min-w-0 xl:order-3 xl:col-span-12">
             <SnapshotSection connection={connection} guest={guest} turn={turn} onChanged={reload} load={loadSnapshots} />

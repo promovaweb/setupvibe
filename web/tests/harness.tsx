@@ -7,7 +7,7 @@ import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
 import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "../src/lib/theme.ts";
-import { proxmoxJob } from "./modules/fixtures.ts";
+import { proxmoxCloudInitDump, proxmoxJob } from "./modules/fixtures.ts";
 import type {
   ItemInfo,
   BundlesData,
@@ -38,6 +38,7 @@ import type {
   ProxmoxBackupsData,
   ProxmoxBridgesData,
   ProxmoxCatalogData,
+  ProxmoxCloudInitDumpType,
   ProxmoxData,
   ProxmoxGuestData,
   ProxmoxImagesData,
@@ -155,6 +156,8 @@ export interface World {
   proxmoxBridges?: Record<string, ProxmoxBridgesData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** Container templates of GET /api/v1/proxmox/:connection/image-catalog (spec 0095), the same for every node. */
   proxmoxCatalog?: Record<string, ProxmoxCatalogData | { status: number; code: string; details?: Record<string, unknown> }>;
+  /** Error of GET /api/v1/proxmox/:connection/guests/:vmid/cloudinit-dump (spec 0097); absent, the texts of the fixture. */
+  proxmoxDumpError?: { status: number; code: string; details?: Record<string, unknown> };
   /** Answer of POST /api/v1/proxmox/connections; without it every addition is refused. */
   onAddProxmox?: (body: any) => { status: number; data?: unknown; code?: string; details?: Record<string, unknown> };
   /** Answer of GET /api/v1/migration (spec 0048); absent, nothing to migrate. */
@@ -544,6 +547,11 @@ function answer(w: World, call: Call): Response {
     if (given && "status" in given) return fail(given.status, given.code, {}, given.details);
     if (given) return ok(given);
     return w.proxmoxGuests?.[id] ? ok({ connection: snapshots[1], vmid: Number(snapshots[2]), snapshots: [] }) : fail(404, "guest_not_found");
+  }
+  const dump = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/guests\/(\d+)\/cloudinit-dump$/) : null;
+  if (dump) {
+    if (w.proxmoxDumpError) return fail(w.proxmoxDumpError.status, w.proxmoxDumpError.code, {}, w.proxmoxDumpError.details);
+    return ok(proxmoxCloudInitDump((call.query.get("type") ?? "user") as ProxmoxCloudInitDumpType, Number(dump[2])));
   }
   const guest = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/guests\/([^/]+)$/) : null;
   if (guest) {

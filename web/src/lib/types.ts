@@ -764,6 +764,38 @@ export interface ProxmoxBootDevice {
   label: string;
 }
 
+/** Cloud-init of a VM (spec 0097). The password never comes: only whether there is one. */
+export interface ProxmoxCloudInit {
+  /** Null when the VM has none: the fields are kept, but do not reach its system. */
+  drive: { id: string; volume: string; storage: string | null } | null;
+  user: string | null;
+  passwordSet: boolean;
+  /** `key` is the public text, null on a stored key that could not be read. */
+  sshKeys: Array<{ type: string; comment: string | null; fingerprint: string | null; key: string | null }>;
+  /** One per network card; `ip` and `ip6` are `dhcp`, `auto` (only `ip6`) or an address with its size. */
+  networks: Array<{ net: string; bridge: string | null; configured: boolean; ip: string | null; gateway: string | null; ip6: string | null; gateway6: string | null }>;
+  nameserver: string | null;
+  searchdomain: string | null;
+  /** Whether the packages are upgraded at the first start. */
+  upgrade: boolean;
+  type: string | null;
+  /** Files of the node that replace the generated ones. */
+  custom: string | null;
+  /** Fields that are not in the image yet; null when Proxmox does not tell. It may miss a change of an address. */
+  pending: string[] | null;
+  warning: string | null;
+}
+
+export type ProxmoxCloudInitDumpType = "user" | "network" | "meta";
+
+/** GET /api/v1/proxmox/:connection/guests/:vmid/cloudinit-dump (spec 0097), with every password masked by the service. */
+export interface ProxmoxCloudInitDump {
+  connection: string;
+  vmid: number;
+  type: ProxmoxCloudInitDumpType;
+  text: string;
+}
+
 export interface ProxmoxGuestDetail extends ProxmoxGuest {
   os: string | null;
   onBoot: boolean;
@@ -778,6 +810,8 @@ export interface ProxmoxGuestDetail extends ProxmoxGuest {
   bootOrder?: string[] | null;
   /** What can be in the boot order; empty in a container. */
   bootDevices?: ProxmoxBootDevice[];
+  /** Null in a container. Absent in a service older than spec 0097. */
+  cloudInit?: ProxmoxCloudInit | null;
 }
 
 export interface ProxmoxGuestData {

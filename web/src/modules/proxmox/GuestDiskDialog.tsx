@@ -52,7 +52,7 @@ export function GuestDiskDialog({ remove, move, load, initial, ...common }: Gues
 }
 
 /** The server of the guest, with its storages. */
-function usePlaces(connection: string, load: () => Promise<ProxmoxData>) {
+export function usePlaces(connection: string, load: () => Promise<ProxmoxData>) {
   return useResource(async () => {
     const found = (await load()).connections.find((entry) => entry.name === connection);
     if (!found || found.error) throw new Error("The server could not be read.");

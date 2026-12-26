@@ -21,7 +21,7 @@ import {
   THEME_KEY,
   themeFromTui,
 } from "../../../web/src/lib/theme.ts";
-import type { ItemInfo, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxImagesData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
+import type { ItemInfo, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxImagesData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
 import { proxmoxJob, proxmoxJobRun, proxmoxSettings } from "../../../web/tests/modules/fixtures.ts";
 import type { MockupWorldData } from "../../../mockup/lib/world.ts";
 
@@ -56,6 +56,8 @@ let activeImages: ProxmoxImagesData | null = null;
 let activeBridges: ProxmoxBridgesData | null = null;
 /** Templates of the catalog (spec 0095), from the page props. */
 let activeCatalog: ProxmoxCatalogData | null = null;
+/** Generated configuration of the cloud-init, by part (spec 0097), from the page props. */
+let activeDumps: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null = null;
 
 /** What the plan of a Proxmox command tells the forms: the next free id, the conditions of a node, the present configuration. */
 const PROXMOX_PLANS: Record<string, Record<string, unknown>> = {
@@ -65,6 +67,9 @@ const PROXMOX_PLANS: Record<string, Record<string, unknown>> = {
   "proxmox backup restore": { vmid: 104, unique: true, warning: null },
   "proxmox guest migrate": { node: "pve1", target: "pve3", mode: "online", needsLocalDisks: true, localDisks: [{ volid: "local-lvm:vm-100-disk-0", sizeBytes: 34359738368 }], warning: null },
   "proxmox backup job run": { ...proxmoxJobRun() },
+  "proxmox guest cloudinit set": { changes: [{ field: "user", from: "debian", to: "admin" }], regenerates: true, warning: null },
+  "proxmox guest cloudinit drive": { action: "create", drive: "ide2", storage: "local-lvm", volume: null, warning: null },
+  "proxmox guest cloudinit regenerate": { drive: "ide0", pending: [], warning: null },
 };
 let activeOverrides: { theme?: "night" | "day" | "terminal"; lang?: Language } = {};
 
@@ -271,6 +276,10 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
   if (method === "GET" && /^\/api\/v1\/proxmox\/[^/]+\/guests\/[^/]+\/snapshots$/.test(pathname)) {
     return activeSnapshots ? ok(activeSnapshots) : fail(404, "guest_not_found");
   }
+  if (method === "GET" && /^\/api\/v1\/proxmox\/[^/]+\/guests\/\d+\/cloudinit-dump$/.test(pathname)) {
+    const dump = activeDumps?.[(query.get("type") ?? "user") as ProxmoxCloudInitDumpType];
+    return dump ? ok(dump) : fail(404, "guest_not_found");
+  }
 
   if (method === "GET" && pathname.startsWith("/api/v1/operations/")) {
     return ok({
@@ -427,7 +436,7 @@ export function MockupScreen({
   chrome?: "shell" | "auth";
   children: ReactNode;
 }) {
-  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null }>();
+  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
   const world = page.props.world;
 
   if (!world) {
@@ -445,6 +454,7 @@ export function MockupScreen({
   activeImages = page.props.images ?? null;
   activeBridges = page.props.bridges ?? null;
   activeCatalog = page.props.catalog ?? null;
+  activeDumps = page.props.dumps ?? null;
   if (typeof window !== "undefined" && overrides.theme) {
     try {
       window.localStorage.setItem(THEME_KEY, themeFromTui(overrides.theme));

@@ -44,6 +44,8 @@ import type {
   ProxmoxBackupsData,
   ProxmoxBridgesData,
   ProxmoxCatalogData,
+  ProxmoxCloudInitDump,
+  ProxmoxCloudInitDumpType,
   ProxmoxConnection,
   ProxmoxData,
   ProxmoxGuestData,
@@ -215,6 +217,9 @@ export const api = {
   /** Snapshots of a guest, newest first (spec 0091). */
   proxmoxSnapshots: (connection: string, vmid: string) =>
     request<ProxmoxSnapshotsData>("GET", `/proxmox/${encodeURIComponent(connection)}/guests/${encodeURIComponent(vmid)}/snapshots`),
+  /** The configuration Proxmox generates for the cloud-init of a VM (spec 0097); the service masks every password. */
+  proxmoxCloudInitDump: (connection: string, vmid: number, type: ProxmoxCloudInitDumpType) =>
+    request<ProxmoxCloudInitDump>("GET", `/proxmox/${encodeURIComponent(connection)}/guests/${vmid}/cloudinit-dump?${query({ type })}`),
   /** Backups of a connection, newest first, or only the ones of a guest (spec 0092). */
   proxmoxBackups: (connection: string, vmid?: number) =>
     request<ProxmoxBackupsData>("GET", `/proxmox/${encodeURIComponent(connection)}/backups${vmid === undefined ? "" : `?${query({ vmid })}`}`),

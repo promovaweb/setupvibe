@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxJobNodeResult, ProxmoxJobRunPlan, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInit, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxJobNodeResult, ProxmoxJobRunPlan, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -369,6 +369,43 @@ export function proxmoxGuest(extra: Partial<ProxmoxGuestData["guest"]> = {}): Pr
     : [];
   return { connection: "casa", guest: { ...guest, bootDisk: vm ? guest.bootDisk : null, bootOrder: vm ? ["scsi0", "ide2", "net0"].filter((id) => bootDevices.some((device) => device.id === id)) : null, bootDevices, ...extra } };
 }
+
+/** A made-up public key: the type and the shape are real, the body is one repeated letter. */
+export const proxmoxPublicKey = (letter: string, comment = "") => `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI${letter.repeat(43)}${comment && ` ${comment}`}`;
+
+/** Cloud-init of the VM 100 (spec 0097), with its drive and nothing pending. */
+export function proxmoxCloudInit(extra: Partial<ProxmoxCloudInit> = {}): ProxmoxCloudInit {
+  return {
+    drive: { id: "ide0", volume: "local-lvm:vm-100-cloudinit", storage: "local-lvm" },
+    user: "debian",
+    passwordSet: false,
+    sshKeys: [
+      { type: "ssh-ed25519", comment: "ana@notebook", fingerprint: "SHA256:exemplo-ana", key: proxmoxPublicKey("a", "ana@notebook") },
+      { type: "ssh-ed25519", comment: "deploy@ci", fingerprint: "SHA256:exemplo-deploy", key: proxmoxPublicKey("b", "deploy@ci") },
+    ],
+    networks: [{ net: "net0", bridge: "vmbr0", configured: true, ip: "192.168.1.20/24", gateway: "192.168.1.1", ip6: "auto", gateway6: null }],
+    nameserver: "1.1.1.1 9.9.9.9",
+    searchdomain: "casa.lan",
+    upgrade: true,
+    type: null,
+    custom: null,
+    pending: [],
+    warning: null,
+    ...extra,
+  };
+}
+
+/** The same VM without a drive: the fields are kept. */
+export const proxmoxCloudInitNoDrive = (extra: Partial<ProxmoxCloudInit> = {}) => proxmoxCloudInit({ drive: null, sshKeys: [], networks: [{ net: "net0", bridge: "vmbr0", configured: false, ip: null, gateway: null, ip6: null, gateway6: null }], nameserver: null, searchdomain: null, ...extra });
+
+const CLOUDINIT_TEXTS: Record<ProxmoxCloudInitDumpType, string> = {
+  user: `#cloud-config\nhostname: web\nmanage_etc_hosts: true\nfqdn: web.casa.lan\nuser: debian\npassword: (oculta)\nssh_authorized_keys:\n  - ${proxmoxPublicKey("a", "ana@notebook")}\n  - ${proxmoxPublicKey("b", "deploy@ci")}\nchpasswd:\n  expire: False\nusers:\n  - default\npackage_upgrade: true\n`,
+  network: "version: 1\nconfig:\n    - type: physical\n      name: eth0\n      mac_address: 'bc:24:11:0a:1b:2c'\n      subnets:\n      - type: static\n        address: '192.168.1.20'\n        netmask: '255.255.255.0'\n        gateway: '192.168.1.1'\n      - type: ipv6_slaac\n    - type: nameserver\n      address:\n      - '1.1.1.1'\n      - '9.9.9.9'\n      search:\n      - 'casa.lan'\n",
+  meta: "instance-id: 3f1c0b7e5a9d42c8\n",
+};
+
+/** GET /api/v1/proxmox/:connection/guests/:vmid/cloudinit-dump (spec 0097), masked as the service does. */
+export const proxmoxCloudInitDump = (type: ProxmoxCloudInitDumpType = "user", vmid = 100): ProxmoxCloudInitDump => ({ connection: "casa", vmid, type, text: CLOUDINIT_TEXTS[type] });
 
 /** The plan of `proxmox backup job run` (spec 0096) of a job with guests on two nodes. */
 export function proxmoxJobRun(extra: Partial<ProxmoxJobRunPlan> = {}): ProxmoxJobRunPlan {

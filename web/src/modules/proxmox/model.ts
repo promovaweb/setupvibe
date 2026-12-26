@@ -637,7 +637,7 @@ export type CreateErrors = Partial<Record<CreateField, string>>;
 const isWhole = (value: string, min: number) => /^(?:0|[1-9]\d{0,8})$/.test(value.trim()) && Number(value) >= min;
 const isGuestName = (value: string) => value.trim().length <= 63 && GUEST_NAME.test(value.trim());
 const IPV4 = "(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(?:\\.(?!$|/)|(?=$|/))){4}";
-const ADDRESS = new RegExp(`^${IPV4}$`);
+export const ADDRESS = new RegExp(`^${IPV4}$`);
 const CIDR = new RegExp(`^${IPV4}/(?:[1-9]|[12]\\d|3[0-2])$`);
 const PUBLIC_KEY = /^(?:ssh-ed25519|ssh-rsa|ecdsa-sha2-[a-z0-9]+|sk-[a-z0-9-]+@openssh\.com) AAAA[A-Za-z0-9+/]+={0,3}(?:[ \t].*)?$/;
 

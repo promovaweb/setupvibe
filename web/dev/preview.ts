@@ -113,6 +113,13 @@ const fail = (status: number, code: string, headers: Record<string, string> = {}
 const settings = () => ({ username: state.account?.username ?? "", apiEnabled: state.apiEnabled, dockerEnabled: state.dockerEnabled, apiKey: state.apiKey, mcpUrl: state.mcpUrl, connection: process.argv.includes("--insecure") ? { secure: false, reason: "plain" } : { secure: true, reason: "loopback" } });
 const secret = (prefix: string) => `${prefix}${[...crypto.getRandomValues(new Uint8Array(24))].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
 
+/** Plans of the cloud-init commands (spec 0097). */
+const CLOUDINIT_PLANS: Record<string, Record<string, unknown>> = {
+  "proxmox guest cloudinit set": { changes: [{ field: "user", from: "debian", to: "admin" }], regenerates: true, warning: null },
+  "proxmox guest cloudinit drive": { action: "create", drive: "ide2", storage: "local-lvm", volume: null, warning: null },
+  "proxmox guest cloudinit regenerate": { drive: "ide0", pending: [], warning: null },
+};
+
 async function api(request: Request, url: URL): Promise<Response> {
   const route = `${request.method} ${url.pathname.replace("/api/v1", "")}`;
   const body = request.method === "GET" || request.method === "DELETE" ? {} : ((await request.json().catch(() => ({}))) as Record<string, any>);
@@ -323,7 +330,7 @@ async function api(request: Request, url: URL): Promise<Response> {
     }
     case "POST /operations": {
       const what = `${body.command.join(" ")} ${(body.args ?? []).join(" ")}`.trim();
-      if (body.dry_run) return json({ id: "op-preview", status: "planned", plan: { preview: true, data: { dryRun: true, steps: [{ id: "check", description: `Check the machine for: ${what}` }, { id: "apply", description: `Apply: ${what}` }], ...(body.command.join(" ") === "proxmox guest set" ? { plan: { config: { cores: 2, memoryMiB: 2048, swapMiB: null, name: "web-01", description: null, onBoot: false } } } : body.command.join(" ") === "proxmox backup job run" ? { plan: sample.proxmoxJobRun() } : {}) }, ...(process.argv.includes("--sudo") ? { sudo: { required: true, passwordless: false } } : {}) }, expires_at: new Date(Date.now() + 300_000).toISOString() }, 201);
+      if (body.dry_run) return json({ id: "op-preview", status: "planned", plan: { preview: true, data: { dryRun: true, steps: [{ id: "check", description: `Check the machine for: ${what}` }, { id: "apply", description: `Apply: ${what}` }], ...(body.command.join(" ") === "proxmox guest set" ? { plan: { config: { cores: 2, memoryMiB: 2048, swapMiB: null, name: "web-01", description: null, onBoot: false } } } : body.command.join(" ") === "proxmox backup job run" ? { plan: sample.proxmoxJobRun() } : CLOUDINIT_PLANS[body.command.join(" ")] ? { plan: CLOUDINIT_PLANS[body.command.join(" ")] } : {}) }, ...(process.argv.includes("--sudo") ? { sudo: { required: true, passwordless: false } } : {}) }, expires_at: new Date(Date.now() + 300_000).toISOString() }, 201);
       // `--sudo`: the plan asks the sudo password; "sudo-preview" is accepted, and the fifth wrong one answers 429.
       if (process.argv.includes("--sudo") && body.sudo_secret !== "sudo-preview") {
         sudoErrors += 1;
@@ -358,7 +365,10 @@ async function api(request: Request, url: URL): Promise<Response> {
       }
       // Spec 0090: the detail of any guest of the sample, so the screen opens in the preview.
       const guest = /^GET \/proxmox\/[^/]+\/guests\/(\d+)$/.exec(route);
-      if (guest) return json(sample.proxmoxGuest({ vmid: Number(guest[1]) }));
+      // Spec 0097: the VM 110 has no cloud-init drive and the 120 has changes that are not in its image.
+      if (guest) return json(sample.proxmoxGuest({ vmid: Number(guest[1]), cloudInit: guest[1] === "110" ? sample.proxmoxCloudInitNoDrive() : sample.proxmoxCloudInit(guest[1] === "120" ? { pending: ["user", "sshKeys", "network:net0"] } : {}) }));
+      const dump = /^GET \/proxmox\/[^/]+\/guests\/(\d+)\/cloudinit-dump$/.exec(route);
+      if (dump) return json(sample.proxmoxCloudInitDump((url.searchParams.get("type") ?? "user") as "user" | "network" | "meta", Number(dump[1])));
       // Spec 0091: the snapshots of any guest of the sample.
       if (/^GET \/proxmox\/[^/]+\/guests\/[^/]+\/snapshots$/.test(route)) return json(sample.proxmoxSnapshots(empty ? { snapshots: [] } : {}));
       // Spec 0092: the backups of the server, or only the ones of a guest.
