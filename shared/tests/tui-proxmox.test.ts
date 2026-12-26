@@ -322,6 +322,10 @@ describe("Proxmox module of the TUI", () => {
     expect(h.frame()).toContain("✓ casa");
     await h.click("8 Proxmox");
     await h.see("pve1 · 2/4");
+    // The Home is one instance for the process and keeps the clicked card: back to the first one for the suites that run next.
+    await h.key("ESCAPE");
+    for (let i = 0; i < 4; i++) await h.key("k");
+    for (let i = 0; i < 6; i++) await h.key("h");
   });
 
   // SPECSFY: AC-020
