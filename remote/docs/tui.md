@@ -31,8 +31,9 @@ binário roda.
 | 5 Tailscale | dispositivo, IP, tailnet, serviços publicados e teste de rede |
 | 6 Sistema | CPU, memória, disco, rede, carga e processos |
 | 7 Sobre | versão, edição, atualização, sistema e idioma |
-| 8 Docker | contêineres, quantos rodam, volumes e imagens da última leitura do módulo; com o acesso desligado, o aviso |
-| 9 Serviço | estado do serviço da web, endereços, acessos da API e do Docker, chave da API, URL do MCP pelo prefixo e tema de cores ativo; aviso de reinício com o command quando o binário em disco é mais novo que o serviço |
+| 8 Proxmox | máquinas ligadas sobre o total e até quatro servidores com o estado, a versão e a maior RAM em uso entre os nós, ou a causa da falha |
+| 9 Docker | contêineres, quantos rodam, volumes e imagens da última leitura do módulo; com o acesso desligado, o aviso |
+| 0 Serviço | estado do serviço da web, endereços, acessos da API e do Docker, chave da API, URL do MCP pelo prefixo e tema de cores ativo; aviso de reinício com o command quando o binário em disco é mais novo que o serviço |
 
 O cartão do Início resume o estado e o próximo passo recomendado. Um clique ou
 `Enter` abre o módulo correspondente.
@@ -45,7 +46,7 @@ O cartão do Início resume o estado e o próximo passo recomendado. Um clique o
 | --- | --- |
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | move entre os cartões do Início; `u` relê os cartões |
 | `Enter`, `espaço` | abre o cartão selecionado |
-| `1` a `9` | abre o módulo de mesmo número |
+| `1` a `9`, `0` | abre o módulo de mesmo número; `0` abre o décimo, Serviço |
 | `Esc`, `Backspace` | volta ao Início; no Início, `Esc` sai |
 | `L` | troca o idioma entre português e inglês |
 | `T` | alterna o modo de brilho (`night`, `day` e `terminal`) sem alterar `tui.palette` |
@@ -87,21 +88,19 @@ Com a ajuda aberta, só `?`, `Esc` e `Backspace`, que a fecham, e `q` agem.
 | Sistema | `u` | relê o sistema |
 | Sobre | `U` | atualiza o binário pelo arquivo `SEMVER` (plano `--dry-run`, confirmação `s`, progresso e resultado) |
 | Sobre | `u` | refaz a verificação de versão pelo arquivo `SEMVER` |
-| Docker | `Tab` | troca a coleção: contêineres, serviços, stacks, redes, volumes e imagens |
-| Docker | `j` `k`, `↓` `↑` | escolhe o item da coleção |
+| Proxmox | `c`, `g`, `Tab`, `↑` `↓`, `j` `k`, `PgUp` `PgDn` | `c` leva o foco aos servidores, `g` às máquinas e `Tab` alterna entre os dois; as setas e `j` `k` escolhem o item; `PgUp` `PgDn` rolam o painel de detalhes |
+| Proxmox | `/`, `f`, `e`, `a`, `t`, `u` | `/` filtra as máquinas por texto (`Enter` aplica, `Esc` limpa), `f` por tipo e `e` por estado; `a` abre o formulário **Adicionar servidor**, `t` testa o servidor selecionado na hora e `u` relê os servidores (também acontece a cada 15 segundos) |
+| Proxmox | `S`, `s`, `R`, `z`, `v`, `x` | `S` liga, `s` desliga, `R` reinicia, `z` suspende e `v` retoma (as duas últimas só em VMs), com plano e confirmação; `x` para a máquina à força e exige digitar o ID ou, nos servidores, remove a conexão e exige digitar o nome |
+| Docker | `Tab`, `j` `k`, `↓` `↑` | `Tab` troca a coleção (contêineres, serviços, stacks, redes, volumes e imagens); as outras escolhem o item |
 | Docker | `Enter`, `l` | na coleção Stacks, `Enter` abre o detalhe da stack; `l` abre logs ao vivo do contêiner ou serviço selecionado (inclusive no detalhe; `p` pausa, `/` filtra, `Esc` volta) |
 | Docker | `f`, `m`, `n`, `e`, `d` | na coleção Stacks, `f` abre **Selecionar stacks** (`Espaço` marca, `Enter` escolhe candidato, `o` informa outro caminho, `s` salva com plano), `m` alterna o painel **Mapa** no detalhe, `n` cria, `e` edita o arquivo fonte no editor do terminal (`$VISUAL`, `$EDITOR`, `nano` ou `vi`) com `--base-sha256` e `d` faz deploy (`p` alterna `--prune`) |
 | Docker | `s` | para o contêiner selecionado ou escala o serviço replicado selecionado; a primeira tecla monta o plano e a segunda executa |
-| Docker | `S` | inicia o contêiner selecionado, com plano e confirmação |
-| Docker | `R` | reinicia o contêiner selecionado, com plano e confirmação |
-| Docker | `r` | reinicia o serviço do Swarm selecionado (`ForceUpdate`), com plano e confirmação |
+| Docker | `S`, `R`, `r` | `S` inicia e `R` reinicia o contêiner selecionado; `r` reinicia o serviço do Swarm selecionado (`ForceUpdate`); todas com plano e confirmação |
 | Docker | `x` | remove o contêiner, o serviço avulso do Swarm, a stack (exige digitar o nome; `Tab` alterna apagar o arquivo), a imagem, o volume ou a rede selecionada, sem forçar, com plano e confirmação |
 | Docker | `u` | relê as coleções; o módulo também relê sozinho a cada 5 segundos |
-| Serviço | `k` | gera uma chave nova da API: a primeira tecla mostra o plano, `s` executa e a chave aparece uma vez |
-| Serviço | `m` | gera uma URL nova do MCP, com o mesmo plano e confirmação; a URL aparece uma vez |
+| Serviço | `k`, `m` | `k` gera uma chave nova da API e `m`, uma URL nova do MCP: a primeira tecla mostra o plano, `s` executa e a chave ou a URL aparece uma vez |
 | Serviço | `p` | troca o PIN de 6 dígitos da conta: digitado duas vezes, enviado a `{{bin}} service reset-pin --pin-stdin` pela entrada padrão, e todas as sessões são encerradas |
-| Serviço | `c` | abre o seletor dos 21 temas de cor da máquina e grava em `tui.palette` |
-| Serviço | `u` | relê o estado do serviço |
+| Serviço | `c`, `u` | `c` abre o seletor dos 21 temas de cor da máquina e grava em `tui.palette`; `u` relê o estado do serviço |
 
 No Tailscale, `Tab` troca a visão (spec 0049). **Serviços** lista o que o Serve publica e `a` abre o formulário de publicar (porta local, caminho, protocolo e porta na tailnet); `x` deixa de publicar o endereço escolhido. **Funnel** diz se a tailnet permite o Funnel e mostra cada endereço HTTPS; `f` abre ou fecha o endereço na internet, com um aviso que nomeia a URL e a porta. **Painel** (spec 0054) publica o SetupVibe pelo nome desta máquina na tailnet com o Tailscale Serve, só dentro da tailnet: mostra o estado, o endereço, o destino e a porta local e cada impedimento com o próximo passo; `espaço` liga ou desliga, e com outro destino no endereço planeja a substituição com `--replace`. **Configurações** mostra as opções de `tailscale set`; `espaço` liga ou desliga e `e` edita nome, exit node e rotas. Em **Esta máquina**, `c` conecta, `d` desconecta e `o` sai da tailnet, com o aviso de que o acesso pela tailnet cai. Toda ação passa pelo plano do `--dry-run`: a mesma tecla confirma e qualquer outra cancela. A chave de autenticação nunca aparece na tela.
 
@@ -158,9 +157,11 @@ da administração.
 
 ![Tailscale na edição Remote: estado da tailnet e máquinas online](../../docs/images/tui/remote-tailscale.png)
 
-Abra o cartão 9 ou execute `{{bin}} tui --tab service`. O módulo **Serviço** (`service`) mostra o que `{{bin}} service status` e `{{bin}} service url` respondem: se o serviço está instalado e rodando, os endereços (os do serviço em execução; com ele parado, os das chaves `service.host` e `service.port`, com a nota `das configurações: o serviço não está rodando`), se a conta existe (com o código de configuração enquanto ela não existe), os acessos da API e do Docker, a chave da API e a URL do MCP só pelo prefixo e o tema de cores ativo da máquina com amostra truecolor. `k` roda `{{bin}} service api-key create` e `m` roda `{{bin}} service mcp-url --rotate`: a primeira tecla mostra o plano, `s` confirma e qualquer outra tecla cancela. A chave ou a URL nova fica na tela até o `Enter` e é apagada dela em seguida. `p` pede o PIN novo de 6 dígitos duas vezes, recusa na tela o que não tem 6 dígitos e o entrega a `{{bin}} service reset-pin --pin-stdin` pela entrada padrão, nunca na linha de comando; um PIN fraco volta com a mensagem do command. `c` abre o seletor dos 21 temas de cor e grava em `tui.palette`. Em uma versão sem um desses commands, a tecla correspondente não aparece. A web tem os mesmos dados e ações em **Configurações** (`/settings`, incluindo **Aparência** em `/settings/appearance`).
+Abra o cartão 8 ou execute `{{bin}} tui --tab proxmox`. O módulo mostra os servidores Proxmox VE cadastrados com `{{bin}} proxmox connection add <name>` ou com a tecla `a`, com cinco painéis: **Resumo** (VMs e contêineres ligados, CPU e RAM de cada nó), **Armazenamento** (uso por nó, num painel próprio a partir de 130 colunas e dentro do Resumo abaixo disso), **Servidores**, **Máquinas** (agrupadas por nó) e **Detalhes**. O estado de cada máquina aparece com símbolo e palavra: `●` ligado, `○` desligado, `◐` pausado, `◌` suspenso, `?` sem leitura e `◇` modelo. `a` abre o formulário **Adicionar servidor**: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome, endereço, identificador do token, segredo do token e certificado (**Verificar** ou **Aceitar sem verificar**). O segredo aparece como máscara e vai cifrado para o cofre. Com o certificado sem verificação, o servidor mostra o aviso `! TLS sem verificação`. As ações de energia e a remoção rodam o command `proxmox` com `--dry-run` e mostram o plano: a mesma tecla confirma e qualquer outra cancela. Parar à força pede o ID da máquina, e remover um servidor pede o nome dele, porque a primeira corta a energia e a segunda apaga o token guardado. Só aparecem as ações que o estado permite: um modelo não tem ação de energia, e contêiner não tem `z` nem `v`. A ação continua se você sair da tela, e o resultado traz o identificador da tarefa no Proxmox. Um servidor com falha mostra a causa e o que fazer, e os outros seguem visíveis. A web tem o mesmo módulo em `/proxmox`, com os mesmos dados e ações.
 
-Abra o cartão 8 ou execute `{{bin}} tui --tab docker`. O módulo mostra o Docker local em seis coleções, trocadas com `Tab`: **Contêineres** (ID curto, nome, imagem, estado com símbolo, situação, portas, CPU, memória e criação), **Serviços** do Swarm (modo, réplicas e imagem), **Stacks** do Swarm (serviços, réplicas, origem do arquivo e última gravação), **Redes** (driver, escopo e contêineres), **Volumes** (driver, montagem e o tamanho medido pelo serviço, ou `medindo`) e **Imagens** (tags, tamanho, criação e uso). O painel de baixo mostra os campos do item selecionado.
+Abra o cartão 0 ou execute `{{bin}} tui --tab service`. O módulo **Serviço** (`service`) mostra o que `{{bin}} service status` e `{{bin}} service url` respondem: se o serviço está instalado e rodando, os endereços (os do serviço em execução; com ele parado, os das chaves `service.host` e `service.port`, com a nota `das configurações: o serviço não está rodando`), se a conta existe (com o código de configuração enquanto ela não existe), os acessos da API e do Docker, a chave da API e a URL do MCP só pelo prefixo e o tema de cores ativo da máquina com amostra truecolor. `k` roda `{{bin}} service api-key create` e `m` roda `{{bin}} service mcp-url --rotate`: a primeira tecla mostra o plano, `s` confirma e qualquer outra tecla cancela. A chave ou a URL nova fica na tela até o `Enter` e é apagada dela em seguida. `p` pede o PIN novo de 6 dígitos duas vezes, recusa na tela o que não tem 6 dígitos e o entrega a `{{bin}} service reset-pin --pin-stdin` pela entrada padrão, nunca na linha de comando; um PIN fraco volta com a mensagem do command. `c` abre o seletor dos 21 temas de cor e grava em `tui.palette`. Em uma versão sem um desses commands, a tecla correspondente não aparece. A web tem os mesmos dados e ações em **Configurações** (`/settings`, incluindo **Aparência** em `/settings/appearance`).
+
+Abra o cartão 9 ou execute `{{bin}} tui --tab docker`. O módulo mostra o Docker local em seis coleções, trocadas com `Tab`: **Contêineres** (ID curto, nome, imagem, estado com símbolo, situação, portas, CPU, memória e criação), **Serviços** do Swarm (modo, réplicas e imagem), **Stacks** do Swarm (serviços, réplicas, origem do arquivo e última gravação), **Redes** (driver, escopo e contêineres), **Volumes** (driver, montagem e o tamanho medido pelo serviço, ou `medindo`) e **Imagens** (tags, tamanho, criação e uso). O painel de baixo mostra os campos do item selecionado.
 
 As ações seguem o padrão do Inventário: a primeira tecla (`s`, `S`, `R`, `r`, `d` ou `x`) roda o command `docker` com `--dry-run` e mostra o plano; a mesma tecla de novo executa; qualquer outra tecla cancela. Em contêineres, `s` para, `S` inicia e `R` reinicia. Em serviços do Swarm, `s` pede a quantidade de réplicas para escalar (recusa serviços globais), `r` reinicia incrementando `ForceUpdate` e `x` remove serviços avulsos (recusa serviços que pertencem a uma stack). Em stacks do Swarm, `f` abre **Selecionar stacks** (`Espaço` marca ou desmarca, `Enter` mostra os arquivos fonte candidatos, `o` pede outro caminho e `s` grava a seleção com plano e confirmação), `Enter` abre o detalhe (com `m` para alternar o painel **Mapa** e `l` para os logs do serviço selecionado), `n` cria uma stack nova, `e` edita o arquivo fonte no editor do terminal (`$VISUAL`, `$EDITOR`, `nano` ou `vi`) validando com `docker stack config` na pasta do arquivo e gravando com `--base-sha256` (oferecendo recarregar se o arquivo mudou por fora), `d` faz o deploy pelo arquivo fonte (`p` alterna `--prune` no plano) e `x` remove exigindo digitar o nome da stack (`Tab` alterna apagar a pasta do SetupVibe; arquivos fonte adotados nunca são apagados). `x` também remove contêiner, imagem, volume ou rede, sempre sem forçar. Em contêineres e serviços, `l` abre os logs ao vivo no painel de detalhes, com `p` para pausar ou retomar, `/` para filtrar texto e `Esc` para voltar à lista. As ações rodam o CLI em outro processo, o mesmo caminho da web e do `{{bin}} docker`.
 
@@ -186,7 +187,7 @@ Pressione `n` para criar uma conta. Preencha nome, permissão, senha local e con
 
 ## Migração
 
-A tela **Migração** move uma máquina preparada pelo SetupVibe 1 para o SetupVibe 2. Ela existe só enquanto a migração é possível: a edição tem o command `{{bin}} migrate`, o SetupVibe 1 foi encontrado e `config.json` ainda não tem `migratedFromV1`. Nesse caso, a tecla `M` abre a tela de qualquer lugar, a barra do Início mostra `M ● Migração`, a ajuda lista a tecla e a faixa de próximo passo do Início diz `SetupVibe 1 encontrado. Aperte M para abrir a tela Migração.`; um clique nela também abre a tela. Fora disso, `M` não faz nada. A tela fica fora da numeração, então `1` a `9` não mudam.
+A tela **Migração** move uma máquina preparada pelo SetupVibe 1 para o SetupVibe 2. Ela existe só enquanto a migração é possível: a edição tem o command `{{bin}} migrate`, o SetupVibe 1 foi encontrado e `config.json` ainda não tem `migratedFromV1`. Nesse caso, a tecla `M` abre a tela de qualquer lugar, a barra do Início mostra `M ● Migração`, a ajuda lista a tecla e a faixa de próximo passo do Início diz `SetupVibe 1 encontrado. Aperte M para abrir a tela Migração.`; um clique nela também abre a tela. Fora disso, `M` não faz nada. A tela fica fora da numeração, então `1` a `9` e `0` não mudam.
 
 A tela tem três painéis:
 
@@ -241,7 +242,8 @@ uma VPS:
 ```
 
 `tui.initialTab` aceita `overview`, `inventory`, `user`, `doctor`, `logs`,
-`tailscale`, `machine` e `about`. `--tab` tem prioridade sobre a preferência.
+`tailscale`, `machine`, `about`, `proxmox`, `docker` e `service`. `--tab` tem
+prioridade sobre a preferência.
 Com `tui.mouse false`, a interface responde só ao teclado, o que ajuda em
 clientes SSH que repassam cliques de forma irregular.
 

@@ -42,7 +42,7 @@ serve another edition; the Effect column says what applies on Windows.
 | --- | --- | --- | --- | --- |
 | `output.format` | `enum` | `text` | `text`, `json` | default output format when `--json` is not passed |
 | `output.colors` | `boolean` | `true` | `true`, `false` | ANSI colors in text output; `NO_COLOR` always turns them off |
-| `tui.initialTab` | `enum` | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `docker`, `service` | module opened when the TUI starts; `qemu` only exists on Omarchy and, on Windows, opens the Home |
+| `tui.initialTab` | `enum` | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `proxmox`, `docker`, `service` | module opened when the TUI starts; `qemu` only exists on Omarchy and `proxmox` on Remote, Omarchy, Linux and Server; on Windows, both open the Home |
 | `tui.language` | `enum` | `pt-BR` | `pt-BR`, `en` | language of the TUI and of `docs` without `--lang` |
 | `tui.icons` | `boolean` | `true` | `true`, `false` | Nerd Font icons; turn them off without a Nerd Font in the terminal |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | mouse click and wheel in the TUI |

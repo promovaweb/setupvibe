@@ -26,6 +26,7 @@ code envolvido.
 | comando em pipe imprime a ajuda e sai com 2 | [Sem terminal](#sem-terminal) |
 | `Wrong PIN.`, HTTP 429 ou HTTP 423 na entrada do serviço | [PIN do serviço esquecido ou entrada travada](#pin-do-serviço-esquecido-ou-entrada-travada) |
 | a primeira tela do serviço pede um código de configuração | [Código de configuração do serviço](#código-de-configuração-do-serviço) |
+| `refused the API token`, `is not trusted` ou `cannot run pvesh as root` no `proxmox` | [Servidor Proxmox recusado](#servidor-proxmox-recusado) |
 
 ## Sudo sem senha
 
@@ -447,3 +448,21 @@ peça de novo:
 
 **Exit code.** Nenhum: `service status` sai com 0. Um código errado na tela
 conta no limite de 5 tentativas por endereço em 15 minutos.
+
+## Servidor Proxmox recusado
+
+**Sintoma.** Um command `proxmox` sai com `refused the API token`, `lacks permission`, `is not trusted` ou `This user cannot run pvesh as root`.
+
+**Causa.** Nessa ordem: o token foi apagado ou o segredo mudou; falta um privilégio ao token; o servidor usa o certificado que o Proxmox cria sozinho; ou, no modo local, o usuário não é root e não tem regra de sudo para o `pvesh`.
+
+**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
+
+```bash
+{{bin}} proxmox connection test casa
+{{bin}} proxmox connection remove casa --confirm casa
+{{bin}} proxmox connection add casa --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-env PVE_TOKEN --insecure
+```
+
+No modo local, rode como root ou libere o `pvesh` no sudoers com `<user> ALL=(root) NOPASSWD: /usr/bin/pvesh`.
+
+**Exit code.** 5 (`NETWORK_OR_API`) para token recusado, certificado ou rede; 7 (`PERMISSION`) sem permissão; 4 (`CREDENTIALS`) quando o segredo não está mais no cofre.

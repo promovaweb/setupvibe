@@ -22,6 +22,7 @@ is in `~/.setupvibe/logs/`.
 | Command without an edition | [Missing edition](#missing-edition) |
 | Shell changes do not appear | [PATH and shell block](#path-and-shell-block) |
 | Setup code or PIN refused on the service | [Service access](#service-access) |
+| `refused the API token`, `is not trusted` or `cannot run pvesh as root` in `proxmox` | [Proxmox server refused](#proxmox-server-refused) |
 
 ## Root without a working account
 
@@ -250,3 +251,7 @@ service user (sessions end, the entry unlocks, the rest stays):
 ```bash
 {{bin}} install specsfy --force && {{bin}} check specsfy
 ```
+
+## Proxmox server refused
+
+**Symptom.** `refused the API token`, `lacks permission`, `is not trusted` or `This user cannot run pvesh as root`; exits with 5, 7 or 4. **Cause.** A deleted or changed token, a missing privilege, the certificate Proxmox creates by itself, or local mode without root and without a sudo rule. **Command.** See the cause with `{{bin}} proxmox connection test casa` and check in Proxmox that the token has `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit`. If the secret changed, or to accept the certificate on a trusted network with `--insecure`, run `{{bin}} proxmox connection remove casa --confirm casa` and add the server again. In local mode, allow `pvesh` in sudoers with `<user> ALL=(root) NOPASSWD: /usr/bin/pvesh`.

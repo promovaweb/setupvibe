@@ -39,6 +39,9 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | código 2 com `run setupvibe remote ... inside the distribution` | command do stack Linux na edição `wsl` | rode o command com `setupvibe remote` dentro da distro |
 | código 13 no Windows | operação de administrador sem `--allow-elevation` ou sem PowerShell elevado | repita na sessão elevada com `--allow-elevation` |
 | `ssh copy-id` ou `ssh test` saem com 10 no macOS ou no Windows | o servidor não está em `known_hosts` ou recusou a chave | confira a impressão digital, conecte uma vez com `ssh` e repita |
+| `refused the API token` no `proxmox` | token apagado, trocado ou segredo errado | `setupvibe linux proxmox connection remove <nome> --confirm <nome>` e adicionar de novo |
+| `The certificate of ... is not trusted` no `proxmox` | o Proxmox usa um certificado próprio | instalar um certificado válido ou adicionar com `--insecure` numa rede de confiança |
+| `This user cannot run pvesh as root` | modo local sem root e sem regra de sudo | rodar como root ou criar a regra de sudo do `pvesh` |
 | código 30 numa ação de WSL ou QEMU | outra operação de virtualização segura a trava | espere a outra terminar |
 
 ## Sudo sem senha
@@ -129,6 +132,11 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | catálogo | os CLIs e as skills da Promovaweb fixados no binário, por versão e por commit |
 | distro | distribuição Linux registrada no WSL 2 do Windows |
 | convidado | o Linux dentro do WSL 2 ou de uma VM do QEMU, onde roda a Remote |
+| Proxmox VE | plataforma de virtualização que o módulo Proxmox consulta e controla pela API ou pelo `pvesh` |
+| conexão do Proxmox | um servidor cadastrado com `proxmox connection add`; o endereço fica em `service.db` e o segredo do token, no cofre |
+| nó | uma máquina física ou virtual que roda o Proxmox VE, sozinha ou num cluster |
+| LXC | contêiner de sistema do Proxmox, que divide o kernel com o nó |
+| UPID | identificador que o Proxmox dá a cada tarefa, como ligar ou desligar uma máquina |
 | pack | conjunto de componentes visuais do Omarchy, instalado e removido com `setupvibe omarchy pack` |
 | variante | classificação da máquina: local, remota sem interface ou remota exposta |
 | headless | máquina sem sessão gráfica; itens `gui` ficam de fora |

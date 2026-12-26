@@ -58,7 +58,7 @@ O bloco `network` evita repetir opção em toda execução. Grave-o no
 | --- | --- | --- | --- | --- |
 | `output.format` | enum | `text` | `text`, `json` | formato padrão quando `--json` não é passado |
 | `output.colors` | boolean | `true` | `true`, `false` | cores ANSI na saída de texto |
-| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `docker`, `service` | módulo aberto quando a TUI inicia; na Remote, `wsl` e `qemu` abrem o Início |
+| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `proxmox`, `docker`, `service` | módulo aberto quando a TUI inicia; na Remote, `wsl` e `qemu` abrem o Início |
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | idioma da TUI e da documentação |
 | `tui.icons` | boolean | `true` | `true`, `false` | ícones da Nerd Font |
 | `tui.mouse` | boolean | `true` | `true`, `false` | clique e roda na TUI |

@@ -58,7 +58,7 @@ The `network` block avoids repeating the option in every run. Write it to
 | --- | --- | --- | --- | --- |
 | `output.format` | enum | `text` | `text`, `json` | default format when `--json` is not passed |
 | `output.colors` | boolean | `true` | `true`, `false` | ANSI colours in text output |
-| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `docker`, `service` | module opened when the TUI starts; on Remote, `wsl` and `qemu` open the Home |
+| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `proxmox`, `docker`, `service` | module opened when the TUI starts; on Remote, `wsl` and `qemu` open the Home |
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | TUI and documentation language |
 | `tui.icons` | boolean | `true` | `true`, `false` | Nerd Font icons |
 | `tui.mouse` | boolean | `true` | `true`, `false` | click and wheel in the TUI |

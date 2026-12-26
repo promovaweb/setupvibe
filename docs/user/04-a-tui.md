@@ -26,10 +26,10 @@ TTY sai com 8, `NO_TTY`.
 ## Início
 
 A TUI não tem abas. Ela abre no **Início**, um painel com um cartão por módulo:
-sete nas edições de desenvolvimento e servidor, com um oitavo nas que
-administram máquinas virtuais. A edição `wsl` tem cinco: Logs, Tailscale,
-Sistema, Sobre e WSL. Acima dos cartões fica o próximo passo recomendado: migrar uma máquina
-do SetupVibe 1, concluir o `init`, corrigir item com falha, atualizar versões ou
+dez na Remote, na Linux e na Server, onze na Omarchy, sete na `macos` e oito na
+`windows`. A edição `wsl` tem cinco: Logs, Tailscale, Sistema, Sobre e WSL.
+Acima dos cartões fica o próximo passo recomendado: migrar uma máquina do
+SetupVibe 1, concluir o `init`, corrigir item com falha, atualizar versões ou
 instalar itens. Um clique no passo abre o módulo onde ele se resolve.
 
 | Cartão | O que resume |
@@ -43,13 +43,17 @@ instalar itens. Um clique no passo abre o módulo onde ele se resolve.
 | Sobre | versão, edição, sistema detectado e aviso de versão nova |
 | WSL (cartão 8 na `windows`, cartão 5 na `wsl`) | distros do host, com contagem de ativas e paradas e até cinco nomes |
 | QEMU (cartão 8, edição `omarchy`) | host, medidor de VMs ativas, contagem de ativas e paradas e até cinco nomes |
+| Proxmox (cartão 8 na Remote, Linux e Server; sem número na Omarchy) | máquinas ligadas sobre o total e o estado de até quatro servidores Proxmox VE |
+| Docker (cartão 9 na Remote, Omarchy, Linux e Server) | contêineres, quantos rodam, volumes e imagens |
+| Serviço (tecla `0` na Remote, Omarchy, Linux e Server) | atalho para o estado do serviço da web, os acessos e o tema |
 
-![Tela Início da edição Linux com os sete módulos e o próximo passo](../images/tui/linux-inicio.png)
+![Tela Início da edição Linux com os cartões dos módulos e o próximo passo](../images/tui/linux-inicio.png)
 
-Depois de uma mudança feita no CLI, use `u` para reler o estado. As teclas `1`
-a `7`, e `8` quando a edição tem o cartão WSL ou QEMU, abrem o módulo
-correspondente a partir de qualquer tela. Na edição `wsl`, as teclas vão de `1`
-a `5`.
+Depois de uma mudança feita no CLI, use `u` para reler o estado. As teclas de
+número abrem o módulo correspondente a partir de qualquer tela: `1` a `9` e `0`
+na Remote, Linux, Server e Omarchy, `1` a `7` na `macos`, `1` a `8` na
+`windows` e `1` a `5` na `wsl`. A Omarchy tem um módulo a mais que as teclas:
+abra o Proxmox com as setas e `Enter` ou com um clique no cartão.
 
 ## Cabeçalho, rodapé e idioma
 
@@ -72,7 +76,7 @@ fica fixo nas próximas execuções.
 
 | Tecla | Ação |
 | --- | --- |
-| `1` a `7` (`8` com WSL ou QEMU, `1` a `5` na `wsl`) | abre o módulo do número |
+| `1` a `9` e `0` (`1` a `7` na `macos`, `1` a `8` na `windows`, `1` a `5` na `wsl`) | abre o módulo do número |
 | `←` `→` `↑` `↓` | move entre os cartões do Início |
 | `Enter` ou `espaço` | abre o cartão selecionado |
 | `E` | troca a edição salva |
@@ -285,6 +289,50 @@ dados dela, e a tela avisa para exportar antes.
 
 ![Formulário Criar VM na tela QEMU da edição Omarchy, campo 1 de 5](../images/tui/omarchy-qemu-criar.png)
 
+## Proxmox
+
+Nas edições Remote, Omarchy, Linux e Server, o módulo **Proxmox** mostra os seus
+servidores Proxmox VE e controla a energia das VMs e dos contêineres LXC. A
+página de conceito [Proxmox](../conceitos/proxmox.md) explica como criar o token
+com a permissão mínima e a diferença entre conectar pela rede e usar o próprio
+nó.
+
+Sem nenhum servidor, a tela convida a cadastrar o primeiro. `a` abre o
+formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
+endereço, identificador do token, segredo e certificado. O segredo aparece como
+máscara e vai cifrado para o cofre.
+
+Com um servidor conectado, a tela tem cinco partes: **Resumo**, com as máquinas
+ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
+**Máquinas**, agrupadas por nó, e **Detalhes**. Num terminal com menos de 130
+colunas, o armazenamento aparece dentro do Resumo. A leitura se repete a cada 15
+segundos.
+
+| Tecla | Ação |
+| --- | --- |
+| `c` e `g` | levam o foco aos servidores e às máquinas |
+| `Tab` | alterna o foco entre os dois painéis |
+| `↑` `↓` | escolhe o servidor ou a máquina |
+| `/` | filtra as máquinas por texto |
+| `f` e `e` | alternam o filtro de tipo e o de estado |
+| `S` | liga a máquina |
+| `s` | desliga pelo sistema da máquina |
+| `R` | reinicia |
+| `z` e `v` | suspendem e retomam uma VM |
+| `x` | nas máquinas, para à força; nos servidores, remove a conexão |
+| `a` e `t` | adicionam e testam um servidor |
+| `PgUp` `PgDn` | rolam os detalhes |
+| `u` | relê os servidores |
+
+As ações de energia mostram o plano primeiro. A mesma tecla confirma e qualquer
+outra cancela. Parar à força corta a energia na hora, então a tela pede o número
+da máquina. Remover um servidor pede o nome dele. Você pode sair da tela durante
+uma ação: ela continua, e o resultado traz o identificador da tarefa no Proxmox.
+
+Prefira `s` a `x`: desligar pelo sistema dá tempo de gravar os dados. Se um
+servidor não responde, a tela mostra a causa e o que fazer, e os outros seguem
+visíveis.
+
 ## Tema, ícones e mouse
 
 A TUI separa **modo de brilho** (`tui.theme`) de **tema de cores** (`tui.palette`),
@@ -353,11 +401,12 @@ setupvibe omarchy config set tui.initialTab qemu
 ```
 
 Os valores são `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`,
-`machine` e `about`, mais `wsl` nas edições `windows` e `wsl` e `qemu` na
-`omarchy`. A edição `wsl` aceita só `overview`, `logs`, `tailscale`,
+`machine` e `about`, mais `wsl` nas edições `windows` e `wsl`, `qemu` na
+`omarchy` e `proxmox`, `docker` e `service` na Remote, Omarchy, Linux e Server.
+A edição `wsl` aceita só `overview`, `logs`, `tailscale`,
 `machine`, `about` e `wsl`, em `--tab` e em `tui.initialTab`. A option `--tab`
-aceita só os valores da edição. Em `tui.initialTab`, `wsl` e `qemu` gravados
-numa edição sem o módulo abrem o Início. O nome `tab` ficou do modelo antigo por compatibilidade:
+aceita só os valores da edição. Em `tui.initialTab`, um módulo gravado
+numa edição que não o tem abre o Início. O nome `tab` ficou do modelo antigo por compatibilidade:
 `tui.initialTab` e `--tab` continuam com esse nome, mas a interface não tem
 abas.
 

@@ -1,6 +1,6 @@
 # Conceitos do SetupVibe 2
 
-Esta pasta explica como o SetupVibe 2 instala ferramentas, organiza catálogos, gerencia o shell, grava configurações e expõe o serviço web e o servidor MCP.
+Esta pasta explica como o SetupVibe 2 instala ferramentas, organiza catálogos, gerencia o shell, grava configurações, expõe o serviço web e o servidor MCP e administra servidores Proxmox.
 
 ## Páginas desta pasta
 
@@ -14,5 +14,6 @@ Esta pasta explica como o SetupVibe 2 instala ferramentas, organiza catálogos, 
 | [Shell e PATH](shell-e-path.md) | Bloco delimitado em `.zshrc` e `.bashrc`, arquivos `.local`, backups, ordem do `PATH`, Starship, tmux e aliases. |
 | [Configuração](configuracao.md) | Estrutura de `~/.setupvibe/`, chaves de `settings.json`, cofre de credenciais e variáveis `SETUPVIBE_*`. |
 | [Serviço web e MCP](servico-web-e-mcp.md) | Como funcionam o serviço HTTP, o coletor em SQLite, a autenticação, a interface web, a API e o MCP (stdio e HTTP). |
+| [Proxmox](proxmox.md) | Como conectar servidores Proxmox VE pela API ou no próprio nó, criar o token com a permissão mínima, guardar o segredo e controlar VMs e contêineres LXC. |
 
 Voltar para a [documentação principal](../README.md).

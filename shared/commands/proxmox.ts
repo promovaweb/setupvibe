@@ -208,8 +208,8 @@ function connectionCommand(deps: ProxmoxDeps): Command {
         ],
         exitCodes: [ExitCode.CONFIG, ExitCode.CREDENTIALS, ExitCode.NOT_FOUND, ExitCode.PERMISSION],
         examples: [
-          `${bin} add home --url https://pve.example.com:8006 --token-id root@pam!setupvibe --token-env PVE_TOKEN`,
-          `printf '%s' "$PVE_TOKEN" | ${bin} add home --url https://192.0.2.10 --token-id root@pam!setupvibe --token-stdin --insecure`,
+          `${bin} add home --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-env PVE_TOKEN`,
+          `printf '%s' "$PVE_TOKEN" | ${bin} add home --url https://192.0.2.10 --token-id 'root@pam!setupvibe' --token-stdin --insecure`,
           `${bin} add node --local --dry-run`,
         ],
         run: guarded((ctx) => runAdd(ctx, deps)),

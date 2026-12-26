@@ -14,7 +14,9 @@ exits with code 8.
 ## Home and modules
 
 The TUI has no tabs. It opens on the **Home**, a bento grid with one card per
-module. The numbers follow the module order, not the grid position.
+module. The numbers follow the module order, not the grid position. Omarchy
+has eleven modules and ten number keys: open Proxmox with the arrows and `Enter`,
+with a click or with `--tab proxmox`.
 
 | Number and module | Grid position | What the card sums up |
 | --- | --- | --- |
@@ -26,8 +28,9 @@ module. The numbers follow the module order, not the grid position.
 | 6 System | first row, right | CPU, RAM, root disk, load, network per second and CPU history, refreshed every 2 seconds |
 | 7 About | second row, right | version, edition, update status, outdated items, system and language |
 | 8 QEMU | first row, right | host, meter of running VMs, running and stopped counts and up to five names, refreshed every 15 seconds |
-| 9 Docker | second row, right | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
-| 0 Service | second row, right | state of the web service, its addresses, the API and Docker accesses, the API key, the MCP URL by prefix and the active color theme; a restart notice with the command when the binary on disk is newer than the service |
+| 9 Docker | third row, centre | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
+| Proxmox (no number) | third row, left | running guests over the total and up to four servers with their state, version and the highest RAM use among the nodes, or the cause of the failure |
+| 0 Service | third row, right | state of the web service, its addresses, the API and Docker accesses, the API key, the MCP URL by prefix and the active color theme; a restart notice with the command when the binary on disk is newer than the service |
 
 Above the cards, the recommended **next step**: migrate SetupVibe 1, finish
 `init`, fix items with a failure, update versions or install items. A
@@ -67,7 +70,8 @@ hold `Shift` while dragging. The keyboard stays complete.
 
 The TUI opens on the Home, or on the module of `tui.initialTab` in
 `settings.json` or of `--tab` (`overview` is the Home; `inventory`, `user`,
-`doctor`, `logs`, `tailscale`, `machine`, `about`, `qemu` or `docker`). In a terminal
+`doctor`, `logs`, `tailscale`, `machine`, `about`, `qemu`, `proxmox`,
+`docker` or `service`). In a terminal
 with fewer than 110 columns or 32 rows, the Inventory narrows the columns, shortens the
 detail panel and reduces the spacing; the lists scroll when they do not fit.
 
@@ -146,6 +150,23 @@ The bottom bar follows the mode of the module: in a field or the filter it shows
 | QEMU | `Enter`, `Esc` | in a field or the filter, confirm or cancel |
 | QEMU | `Enter`, `Esc`, `u` | in the result, go back to the list |
 | QEMU | `PgUp` `PgDn` | scroll the detail panel |
+| Proxmox | `c` | moves the focus to the servers |
+| Proxmox | `g` | moves the focus to the guests (VMs and LXC containers) |
+| Proxmox | `Tab` | switches the focus between servers and guests |
+| Proxmox | `↑` `↓`, `j` `k` | chooses the server or the guest in the focused panel |
+| Proxmox | `PgUp` `PgDn` | scrolls the detail panel |
+| Proxmox | `/` | filters the guests by text; `Enter` applies and `Esc` clears |
+| Proxmox | `f` | switches the type filter: all, VMs and containers |
+| Proxmox | `e` | switches the state filter |
+| Proxmox | `a` | opens the **Add server** form |
+| Proxmox | `t` | tests the selected server at once and records the version and the date |
+| Proxmox | `S` | starts the selected guest, with plan and confirmation |
+| Proxmox | `s` | shuts the guest down through its system, with plan and confirmation |
+| Proxmox | `R` | reboots the guest, with plan and confirmation |
+| Proxmox | `z` | suspends the VM, with plan and confirmation |
+| Proxmox | `v` | resumes the suspended or paused VM, with plan and confirmation |
+| Proxmox | `x` | on guests, force stops and requires typing the ID; on servers, removes the connection and requires typing its name |
+| Proxmox | `u` | reads the servers again; the module also reads them every 15 seconds |
 | Docker | `Tab` | switches the collection: containers, services, stacks, networks, volumes and images |
 | Docker | `j` `k`, `↓` `↑` | chooses the item of the collection |
 | Docker | `Enter` | in the Stacks collection, opens the stack detail (services, networks, configs, secrets and source file) |
@@ -302,6 +323,16 @@ codes, data file format). The description and the standards follow the TUI
 language.
 
 ![Omarchy About: version, executable and credits](../../../docs/images/tui/en/omarchy-sobre.png)
+
+### Proxmox
+
+Open the Proxmox card or run `{{bin}} tui --tab proxmox`. The module shows the Proxmox VE servers registered with `{{bin}} proxmox connection add <name>` or with the `a` key, in five panels: **Summary** (running VMs and containers, CPU and RAM of each node), **Storage** (use per node, in its own panel from 130 columns and inside the Summary below that), **Servers**, **Guests** (grouped by node) and **Details**. The state of each guest has a symbol and a word: `●` running, `○` stopped, `◐` paused, `◌` suspended, `?` unknown and `◇` template.
+
+`a` opens the **Add server** form: where Proxmox is (**Over the network** or **This machine**), name, address, token ID, token secret and certificate (**Verify** or **Accept unverified**). The secret shows as a mask and goes encrypted to the vault. With an unverified certificate, the server shows the warning `! TLS not verified`.
+
+Power actions and removal run the `proxmox` command with `--dry-run` and show the plan: the same key confirms and any other key cancels. A force stop asks for the ID of the guest, and removing a server asks for its name, because the first cuts the power and the second deletes the kept token. Only the actions the state allows appear: a template has no power action, and a container has no `z` or `v`. The action goes on if you leave the screen, and the result carries the identifier of the task in Proxmox.
+
+A failing server shows the cause and what to do, and the others stay visible. The web has the same module at `/proxmox`, with the same data and actions.
 
 ### Docker
 

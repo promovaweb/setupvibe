@@ -66,7 +66,7 @@ To compare what each edition installs and refuses, read [Choose an edition](gett
 | Folder | What you will find there |
 | --- | --- |
 | [getting-started/](getting-started/README.md) | What SetupVibe is, choosing an edition, quick install and first run. |
-| [concepts/](concepts/README.md) | How mise, kits, profiles, the inventory, channels, install methods, shell, configuration, the web service and MCP work. |
+| [concepts/](concepts/README.md) | How mise, kits, profiles, the inventory, channels, install methods, shell, configuration, the web service, MCP and Proxmox work. |
 | [editions/](editions/README.md) | Installation, configuration and daily use guides per edition. |
 | [items/](items/README.md) | One page per catalog item, grouped by category, with versions, install methods and a practical guide. |
 | [kits/](kits/README.md) | Step-by-step installation tutorials for the 13 ready-made kits. |

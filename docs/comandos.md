@@ -211,11 +211,28 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`docker volume remove`](#docker-volume-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker network`](#docker-network) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker network remove`](#docker-network-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox`](#proxmox) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox connection`](#proxmox-connection) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox connection list`](#proxmox-connection-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox connection add`](#proxmox-connection-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox connection test`](#proxmox-connection-test) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox connection remove`](#proxmox-connection-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox nodes`](#proxmox-nodes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guests`](#proxmox-guests) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest`](#proxmox-guest) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest show`](#proxmox-guest-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest start`](#proxmox-guest-start) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest shutdown`](#proxmox-guest-shutdown) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest stop`](#proxmox-guest-stop) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest reboot`](#proxmox-guest-reboot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest suspend`](#proxmox-guest-suspend) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest resume`](#proxmox-guest-resume) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox storage`](#proxmox-storage) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
 | [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
 
-A Remote tem seu próprio `init`. Remote, Omarchy, Linux e Server têm a árvore `tailscale`, que gerencia serviços, Funnel, configurações do nó e a sessão (spec 0049). O Server acrescenta `swarm`. Remote, Omarchy, Linux e Server têm o serviço (`service` e a option `--service`) e a árvore `docker`. Linux e Server oferecem `security`. macOS e Windows registram `ssh key` e `ssh test`. A WSL registra a árvore `distro`, e `init`, `list`, `check` e `doctor` têm sentido próprio nela. No Omarchy, `shell apply` usa Bash e mantém a configuração do tmux da distribuição. Com `--preset`, o Starship usa um arquivo do SetupVibe.
+A Remote tem seu próprio `init`. Remote, Omarchy, Linux e Server têm a árvore `tailscale`, que gerencia serviços, Funnel, configurações do nó e a sessão (spec 0049). O Server acrescenta `swarm`. Remote, Omarchy, Linux e Server têm o serviço (`service` e a option `--service`) e as árvores `docker` e `proxmox`. Linux e Server oferecem `security`. macOS e Windows registram `ssh key` e `ssh test`. A WSL registra a árvore `distro`, e `init`, `list`, `check` e `doctor` têm sentido próprio nela. No Omarchy, `shell apply` usa Bash e mantém a configuração do tmux da distribuição. Com `--preset`, o Starship usa um arquivo do SetupVibe.
 
 ## Códigos de saída
 
@@ -313,7 +330,7 @@ setupvibe <edição> tui [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows e WSL), `qemu` (Omarchy) | `tui.initialTab` / `overview` | não | R, M, W, WS, O, L, S | Abre a TUI no módulo escolhido. A WSL aceita só `overview`, `logs`, `tailscale`, `machine`, `about` e `wsl`. |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows e WSL), `qemu` (Omarchy), `proxmox`, `docker` e `service` (Remote, Omarchy, Linux e Server) | `tui.initialTab` / `overview` | não | R, M, W, WS, O, L, S | Abre a TUI no módulo escolhido. A WSL aceita só `overview`, `logs`, `tailscale`, `machine`, `about` e `wsl`. |
 
 Códigos de saída `0`, `1`, `2`, `8`, `11`, `12`.
 
@@ -3750,6 +3767,390 @@ Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server docker network remove app-net --yes
+```
+
+### `proxmox`
+
+Consulte e opere servidores Proxmox VE.
+
+```bash
+setupvibe server proxmox <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox connection list
+```
+
+### `proxmox connection`
+
+Administre os servidores Proxmox cadastrados.
+
+```bash
+setupvibe server proxmox connection <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox connection list
+```
+
+### `proxmox connection list`
+
+Liste os servidores cadastrados.
+
+```bash
+setupvibe server proxmox connection list [--json]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox connection list
+```
+
+### `proxmox connection add`
+
+Cadastre um servidor Proxmox.
+
+```bash
+setupvibe server proxmox connection add <name> --url <url> --token-id <id> [--token-env <variable> | --token-stdin] [--insecure] [--dry-run]
+setupvibe server proxmox connection add <name> --local [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--url` `<url>` | – | texto | – | sim, sem `--local` | R, O, L, S | Endereço `https://host[:porta]`, sem caminho nem usuário. Sem porta, vale 8006. Obrigatória sem `--local`. |
+| `--token-id` `<id>` | – | texto | – | sim, sem `--local` | R, O, L, S | Identificador do token no formato `user@realm!id`, sem o segredo. Obrigatória sem `--local`. |
+| `--token-env` `<variable>` | – | texto | – | não | R, O, L, S | Nome da variável de ambiente que guarda o segredo do token. |
+| `--token-stdin` | – | booleano | desligado | não | R, O, L, S | Lê o segredo do token pela entrada padrão. Não combina com `--token-env`. |
+| `--insecure` | – | booleano | desligado | não | R, O, L, S | Não verifica o certificado TLS do servidor. A conexão guarda um aviso. |
+| `--local` | – | booleano | desligado | não | R, O, L, S | Usa o `pvesh` desta máquina, que precisa ser um nó Proxmox. Não combina com endereço, token ou `--insecure`. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra a conexão e os passos sem gravar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox connection add casa --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-env PVE_TOKEN --dry-run
+```
+
+### `proxmox connection test`
+
+Confira o acesso a um servidor cadastrado.
+
+```bash
+setupvibe server proxmox connection test <name> [--json]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox connection test casa
+```
+
+### `proxmox connection remove`
+
+Esqueça um servidor e o segredo do token.
+
+```bash
+setupvibe server proxmox connection remove <name> --confirm <name> [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm` `<name>` | – | texto | – | sim, salvo com `--dry-run` | R, O, L, S | O nome exato da conexão outra vez. Dispensável só com `--dry-run`. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o que seria apagado, sem apagar. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox connection remove casa --dry-run
+```
+
+### `proxmox nodes`
+
+Veja os nós com CPU, memória e disco.
+
+```bash
+setupvibe server proxmox nodes [--connection <name>] [--json]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox nodes --connection casa
+```
+
+### `proxmox guests`
+
+Liste VMs e contêineres LXC.
+
+```bash
+setupvibe server proxmox guests [--connection <name>] [--node <node>] [--type vm|lxc] [--status <status>] [--json]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Só as máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só contêineres. |
+| `--status` `<status>` | – | `running`, `stopped`, `paused`, `suspended`, `unknown` | – | não | R, O, L, S | Só as máquinas neste estado. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guests --type lxc --status stopped
+```
+
+### `proxmox guest`
+
+Consulte uma máquina ou mude o estado de energia dela.
+
+```bash
+setupvibe server proxmox guest <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest show 100
+```
+
+### `proxmox guest show`
+
+Veja os detalhes de uma VM ou de um contêiner.
+
+```bash
+setupvibe server proxmox guest show <vmid> [--connection <name>] [--json]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest show 100
+```
+
+### `proxmox guest start`
+
+Ligue uma VM ou um contêiner.
+
+```bash
+setupvibe server proxmox guest start <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest start 100 --dry-run
+```
+
+### `proxmox guest shutdown`
+
+Peça ao sistema da máquina que desligue.
+
+```bash
+setupvibe server proxmox guest shutdown <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest shutdown 100 --dry-run
+```
+
+### `proxmox guest stop`
+
+Corte a energia de uma VM ou de um contêiner.
+
+```bash
+setupvibe server proxmox guest stop <vmid> [--connection <name>] [--timeout <seconds>] --confirm <vmid> [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--confirm` `<vmid>` | – | texto | – | sim, salvo com `--dry-run` | R, O, L, S | O número da máquina outra vez, para confirmar o corte. Dispensável só com `--dry-run`. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest stop 100 --dry-run
+```
+
+### `proxmox guest reboot`
+
+Reinicie uma VM ou um contêiner.
+
+```bash
+setupvibe server proxmox guest reboot <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest reboot 200 --dry-run
+```
+
+### `proxmox guest suspend`
+
+Pause uma VM na memória.
+
+```bash
+setupvibe server proxmox guest suspend <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest suspend 100 --dry-run
+```
+
+### `proxmox guest resume`
+
+Retome uma VM pausada.
+
+```bash
+setupvibe server proxmox guest resume <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox guest resume 100 --dry-run
+```
+
+### `proxmox storage`
+
+Veja o armazenamento e o espaço usado.
+
+```bash
+setupvibe server proxmox storage [--connection <name>] [--node <node>] [--json]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Só o armazenamento deste nó. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox storage --node pve1
 ```
 
 ### `swarm`

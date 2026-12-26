@@ -26,8 +26,9 @@ module. The numbers follow the module order, not the grid position.
 | 5 Tailscale | second row | state, IP, tailnet and the online machines, refreshed every 15 seconds |
 | 6 System | first row, right | CPU, RAM, root disk, load, network per second and CPU history, refreshed every 2 seconds |
 | 7 About | second row, right | version, edition, update status, outdated items, system and language |
-| 8 Docker | second row, right | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
-| 9 Service | first row, right | state of the web service, its addresses, the API and Docker accesses, the API key, the MCP URL by prefix and the active color theme; a restart notice with the command when the binary on disk is newer than the service |
+| 8 Proxmox | third row, left | running guests over the total and up to four servers with their state, version and the highest RAM use among the nodes, or the cause of the failure |
+| 9 Docker | third row, centre | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
+| 0 Service | third row, right | state of the web service, its addresses, the API and Docker accesses, the API key, the MCP URL by prefix and the active color theme; a restart notice with the command when the binary on disk is newer than the service |
 
 Above the cards, the recommended **next step**: migrate SetupVibe 1, finish
 `init`, fix items with a failure, update versions or install items. A
@@ -67,7 +68,8 @@ hold `Shift` while dragging. The keyboard stays complete.
 
 The TUI opens on the Home, or on the module of `tui.initialTab` in
 `settings.json` or of `--tab` (`overview` is the Home; `inventory`, `user`,
-`doctor`, `logs`, `tailscale`, `machine`, `about` or `docker`). In a terminal with fewer
+`doctor`, `logs`, `tailscale`, `machine`, `about`, `proxmox`,
+`docker` or `service`). In a terminal with fewer
 than 110 columns or 32 rows, the Inventory narrows the columns, shortens the
 detail panel and reduces the spacing; the lists scroll when they do not fit.
 
@@ -79,7 +81,7 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | --- | --- |
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | on the Home, move between the cards |
 | `Enter`, `space` | open the selected card |
-| `1` to `9` | open the module with that number, from anywhere |
+| `1` to `9`, `0` | open the module with that number; `0` opens the tenth, Service, from anywhere |
 | `Esc`, `Backspace` | go back to the Home; on the Home, `Esc` quits |
 | `E` | open the edition menu to change the saved edition |
 | `M` | opens the Migration screen while the migration from SetupVibe 1 is possible; otherwise it does nothing |
@@ -138,6 +140,23 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | System | `u` | reload the system reading |
 | About | `U` | upgrades the binary from the `SEMVER` file on branch `v2` (`--dry-run` plan, `s` confirmation, progress and result) |
 | About | `u` | refreshes the version check from the `SEMVER` file |
+| Proxmox | `c` | moves the focus to the servers |
+| Proxmox | `g` | moves the focus to the guests (VMs and LXC containers) |
+| Proxmox | `Tab` | switches the focus between servers and guests |
+| Proxmox | `↑` `↓`, `j` `k` | chooses the server or the guest in the focused panel |
+| Proxmox | `PgUp` `PgDn` | scrolls the detail panel |
+| Proxmox | `/` | filters the guests by text; `Enter` applies and `Esc` clears |
+| Proxmox | `f` | switches the type filter: all, VMs and containers |
+| Proxmox | `e` | switches the state filter |
+| Proxmox | `a` | opens the **Add server** form |
+| Proxmox | `t` | tests the selected server at once and records the version and the date |
+| Proxmox | `S` | starts the selected guest, with plan and confirmation |
+| Proxmox | `s` | shuts the guest down through its system, with plan and confirmation |
+| Proxmox | `R` | reboots the guest, with plan and confirmation |
+| Proxmox | `z` | suspends the VM, with plan and confirmation |
+| Proxmox | `v` | resumes the suspended or paused VM, with plan and confirmation |
+| Proxmox | `x` | on guests, force stops and requires typing the ID; on servers, removes the connection and requires typing its name |
+| Proxmox | `u` | reads the servers again; the module also reads them every 15 seconds |
 | Docker | `Tab` | switches the collection: containers, services, stacks, networks, volumes and images |
 | Docker | `j` `k`, `↓` `↑` | chooses the item of the collection |
 | Docker | `Enter` | in the Stacks collection, opens the stack detail (services, networks, configs, secrets and source file) |
@@ -297,11 +316,21 @@ language.
 
 ![Server About: version, executable and credits](../../../docs/images/tui/en/server-sobre.png)
 
+### Proxmox
+
+Open card 8 or run `{{bin}} tui --tab proxmox`. The module shows the Proxmox VE servers registered with `{{bin}} proxmox connection add <name>` or with the `a` key, in five panels: **Summary** (running VMs and containers, CPU and RAM of each node), **Storage** (use per node, in its own panel from 130 columns and inside the Summary below that), **Servers**, **Guests** (grouped by node) and **Details**. The state of each guest has a symbol and a word: `●` running, `○` stopped, `◐` paused, `◌` suspended, `?` unknown and `◇` template.
+
+`a` opens the **Add server** form: where Proxmox is (**Over the network** or **This machine**), name, address, token ID, token secret and certificate (**Verify** or **Accept unverified**). The secret shows as a mask and goes encrypted to the vault. With an unverified certificate, the server shows the warning `! TLS not verified`.
+
+Power actions and removal run the `proxmox` command with `--dry-run` and show the plan: the same key confirms and any other key cancels. A force stop asks for the ID of the guest, and removing a server asks for its name, because the first cuts the power and the second deletes the kept token. Only the actions the state allows appear: a template has no power action, and a container has no `z` or `v`. The action goes on if you leave the screen, and the result carries the identifier of the task in Proxmox.
+
+A failing server shows the cause and what to do, and the others stay visible. The web has the same module at `/proxmox`, with the same data and actions.
+
 ### Docker
 
-Open card 9 or run `{{bin}} tui --tab service`. The **Service** module (`service`) shows what `{{bin}} service status` and `{{bin}} service url` answer: whether the service is installed and running, its addresses (the ones of the running service; with it stopped, the ones of the `service.host` and `service.port` keys, with the note `from the settings: the service is not running`), whether the account exists (with the setup code while it does not), the API and Docker accesses, the API key and the MCP URL by their prefix only, and the active machine color theme with its truecolor swatch. `k` runs `{{bin}} service api-key create` and `m` runs `{{bin}} service mcp-url --rotate`: the first key shows the plan, `s` confirms and any other key cancels. The new key or URL stays on screen until `Enter`, and is erased from it then. `p` asks for the new 6-digit PIN twice, refuses on the screen what does not have 6 digits and hands it to `{{bin}} service reset-pin --pin-stdin` by standard input, never on the command line; a weak PIN comes back with the message of the command. `c` opens the selector for the 21 color themes and saves to `tui.palette`. On a version without one of these commands, its key does not appear. The web has the same data and actions in **Settings** (`/settings`, including **Appearance** at `/settings/appearance`).
+Open card 0 or run `{{bin}} tui --tab service`. The **Service** module (`service`) shows what `{{bin}} service status` and `{{bin}} service url` answer: whether the service is installed and running, its addresses (the ones of the running service; with it stopped, the ones of the `service.host` and `service.port` keys, with the note `from the settings: the service is not running`), whether the account exists (with the setup code while it does not), the API and Docker accesses, the API key and the MCP URL by their prefix only, and the active machine color theme with its truecolor swatch. `k` runs `{{bin}} service api-key create` and `m` runs `{{bin}} service mcp-url --rotate`: the first key shows the plan, `s` confirms and any other key cancels. The new key or URL stays on screen until `Enter`, and is erased from it then. `p` asks for the new 6-digit PIN twice, refuses on the screen what does not have 6 digits and hands it to `{{bin}} service reset-pin --pin-stdin` by standard input, never on the command line; a weak PIN comes back with the message of the command. `c` opens the selector for the 21 color themes and saves to `tui.palette`. On a version without one of these commands, its key does not appear. The web has the same data and actions in **Settings** (`/settings`, including **Appearance** at `/settings/appearance`).
 
-Open card 8 or run `{{bin}} tui --tab docker`. The module shows the local Docker in six collections, switched with `Tab`: **Containers** (short ID, name, image, state with a symbol, status, ports, CPU, memory and creation), Swarm **Services** (mode, replicas and image), Swarm **Stacks** (services, replicas, file origin and last update), **Networks** (driver, scope and containers), **Volumes** (driver, mount point and the size measured by the service, or `measuring`) and **Images** (tags, size, creation and use). The bottom panel shows the fields of the selected item.
+Open card 9 or run `{{bin}} tui --tab docker`. The module shows the local Docker in six collections, switched with `Tab`: **Containers** (short ID, name, image, state with a symbol, status, ports, CPU, memory and creation), Swarm **Services** (mode, replicas and image), Swarm **Stacks** (services, replicas, file origin and last update), **Networks** (driver, scope and containers), **Volumes** (driver, mount point and the size measured by the service, or `measuring`) and **Images** (tags, size, creation and use). The bottom panel shows the fields of the selected item.
 
 Actions follow the Inventory pattern: the first press (`s`, `S`, `R`, `r`, `d` or `x`) runs the `docker` command with `--dry-run` and shows the plan; the same key again runs it; any other key cancels. On containers, `s` stops, `S` starts and `R` restarts. On Swarm services, `s` asks for the desired replica count to scale (refuses global services), `r` restarts by incrementing `ForceUpdate` and `x` removes standalone services (refuses services belonging to a stack). On Swarm stacks, `f` opens **Select stacks** (`Space` toggles selection, `Enter` lists candidate source files, `o` prompts for another path and `s` saves the selection with plan and confirmation), `Enter` opens the stack detail (with `m` to toggle the **Map** panel and `l` for the selected service logs), `n` creates a new stack, `e` edits the source file in the terminal editor (`$VISUAL`, `$EDITOR`, `nano` or `vi`) validating with `docker stack config` in the source directory and saving with `--base-sha256` (offering to reload on conflict), `d` deploys from the source file (`p` toggles `--prune` in the plan) and `x` removes requiring you to type the stack name (`Tab` toggles deleting the SetupVibe folder; adopted source files are never deleted). `x` also removes a container, image, volume or network, never with force. On containers and services, `l` opens live logs in the details panel, with `p` to pause or resume, `/` to filter text and `Esc` to return to the list. Actions run the CLI in another process, the same path as the web and `{{bin}} docker`.
 
@@ -315,7 +344,7 @@ With the Docker access off in the service settings, the module shows the warning
 
 ## Migration
 
-The **Migration** screen moves a machine set up by SetupVibe 1 to SetupVibe 2. It exists only while the migration is possible: the edition has the `{{bin}} migrate` command, SetupVibe 1 was found and `config.json` has no `migratedFromV1` yet. Then the `M` key opens the screen from anywhere, the Home bar shows `M ● Migration`, the help lists the key and the next-step band of the Home says `SetupVibe 1 found. Press M to open the Migration screen.`; a click on it also opens the screen. Otherwise `M` does nothing. The screen stays out of the numbering, so `1` to `9` do not change.
+The **Migration** screen moves a machine set up by SetupVibe 1 to SetupVibe 2. It exists only while the migration is possible: the edition has the `{{bin}} migrate` command, SetupVibe 1 was found and `config.json` has no `migratedFromV1` yet. Then the `M` key opens the screen from anywhere, the Home bar shows `M ● Migration`, the help lists the key and the next-step band of the Home says `SetupVibe 1 found. Press M to open the Migration screen.`; a click on it also opens the screen. Otherwise `M` does nothing. The screen stays out of the numbering, so `1` to `9` and `0` do not change.
 
 The screen has three panels:
 

@@ -1449,13 +1449,13 @@ Pending.
 
 #### Fase final — Qualidade
 
-- [ ] T033 [DOC] [US-004] Documentar os commands, as tools, a aba e a página nos manuais das quatro edições em português e inglês, no mapa de comandos `docs/comandos.md` e nos guias do usuário, e regenerar as capturas — Refs: US-001, US-002, US-003, US-004, FR-012, FR-013, FR-014, FR-015 — Depends: T031, T032, T045, T046, T047, T048
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run docs:coverage`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T033 [DOC] [US-004] Documentar os commands, as tools, a aba e a página nos manuais das quatro edições em português e inglês, no mapa de comandos `docs/comandos.md` e nos guias do usuário, e regenerar as capturas — Refs: US-001, US-002, US-003, US-004, FR-012, FR-013, FR-014, FR-015 — Depends: T031, T032, T045, T046, T047, T048
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run docs:coverage`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T034 [TEST] [US-004] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/proxmox-mcp-parity.test.ts`, e registrar a evidência na seção 12 — Refs: US-001, US-002, US-003, US-004, NFR-001, NFR-002, NFR-003, NFR-004 — Depends: T033
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.

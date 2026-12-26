@@ -9,10 +9,10 @@ must handle the code before interpreting the message.
 | 1 | `GENERIC_ERROR` | read the message and the `report`; without a clear cause, attach the report to an issue |
 | 2 | `USAGE` | check the command `--help` and the value passed |
 | 3 | `CONFIG` | fix the state file or run the command the message asks for |
-| 4 | `CREDENTIALS` | store the credential with `credentials set` or recover the master key |
-| 5 | `NETWORK_OR_API` | see proxy, CA, DNS and clock in [troubleshooting.md](troubleshooting.md) |
-| 6 | `NOT_FOUND` | create the file, choose another key or install the tool first |
-| 7 | `PERMISSION` | fix the owner and mode of the given path |
+| 4 | `CREDENTIALS` | store the credential with `credentials set` or recover the master key; for `proxmox`, remove the connection and add it again with the secret |
+| 5 | `NETWORK_OR_API` | see proxy, CA, DNS and clock in [troubleshooting.md](troubleshooting.md); for `proxmox`, test the connection and check the address, the token and the certificate |
+| 6 | `NOT_FOUND` | create the file, choose another key or install the tool first; for `proxmox`, check the connection with `proxmox connection list` and the number with `proxmox guests` |
+| 7 | `PERMISSION` | fix the owner and mode of the given path; for `proxmox`, check the token privileges or the sudo rule for `pvesh` |
 | 8 | `NO_TTY` | run it on the terminal, or use the CLI with `--json` |
 | 9 | `MCP` | check the MCP client configuration and the server stderr |
 | 10 | `PARTIAL` | read the log; part of the steps stayed applied |

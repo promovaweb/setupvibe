@@ -48,7 +48,7 @@ A key outside the schema is accepted as text.
 | --- | --- | --- | --- | --- |
 | `output.format` | enum | `text` | `text`, `json` | default output format when `--json` is not passed |
 | `output.colors` | boolean | `true` | `true`, `false` | ANSI colors in text; `NO_COLOR` always turns them off |
-| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `docker`, `service` | module opened when the TUI starts; `wsl`, `qemu`, `docker` and `service` open Home on macOS; `--tab` wins |
+| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `proxmox`, `docker`, `service` | module opened when the TUI starts; `wsl`, `qemu`, `proxmox`, `docker` and `service` open Home on macOS; `--tab` wins |
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | TUI language; `L` and the `PT · EN` selector write here |
 | `tui.icons` | boolean | `true` | `true`, `false` | Nerd Font icons; `false` switches to common symbols |
 | `tui.mouse` | boolean | `true` | `true`, `false` | mouse clicks and wheel in the TUI |

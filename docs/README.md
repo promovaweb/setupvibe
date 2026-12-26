@@ -66,7 +66,7 @@ Para comparar o que cada edição instala e recusa, leia [Escolher a edição](c
 | Pasta | O que você encontra lá |
 | --- | --- |
 | [comecar/](comecar/README.md) | O que é o SetupVibe, escolha da edição, instalação rápida e primeiro uso. |
-| [conceitos/](conceitos/README.md) | Como funcionam o mise, os kits, os perfis, o inventário, os canais, os métodos de instalação, o shell, a configuração, o serviço web e o MCP. |
+| [conceitos/](conceitos/README.md) | Como funcionam o mise, os kits, os perfis, o inventário, os canais, os métodos de instalação, o shell, a configuração, o serviço web, o MCP e o Proxmox. |
 | [edicoes/](edicoes/README.md) | Guias de instalação, configuração e uso diário por edição. |
 | [itens/](itens/README.md) | Uma página por item do catálogo, organizada por categoria, com versões, métodos de instalação e guia prático. |
 | [kits/](kits/README.md) | Tutoriais de instalação dos 13 kits prontos, item a item. |

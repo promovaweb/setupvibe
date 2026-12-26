@@ -211,11 +211,28 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`docker volume remove`](#docker-volume-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker network`](#docker-network) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker network remove`](#docker-network-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox`](#proxmox) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox connection`](#proxmox-connection) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox connection list`](#proxmox-connection-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox connection add`](#proxmox-connection-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox connection test`](#proxmox-connection-test) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox connection remove`](#proxmox-connection-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox nodes`](#proxmox-nodes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guests`](#proxmox-guests) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest`](#proxmox-guest) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest show`](#proxmox-guest-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest start`](#proxmox-guest-start) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest shutdown`](#proxmox-guest-shutdown) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest stop`](#proxmox-guest-stop) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest reboot`](#proxmox-guest-reboot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest suspend`](#proxmox-guest-suspend) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest resume`](#proxmox-guest-resume) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox storage`](#proxmox-storage) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
 | [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
 
-Remote provides its own `init`. Remote, Omarchy, Linux and Server have the `tailscale` namespace, which manages services, Funnel, node settings and the session (spec 0049). Server adds `swarm`. Linux and Server provide `security`. macOS and Windows register `ssh key` and `ssh test`. WSL registers the `distro` namespace, and `init`, `list`, `check` and `doctor` have their own meaning there. On Omarchy, `shell apply` uses Bash and preserves the distribution’s tmux settings. With `--preset`, Starship uses a separate SetupVibe file.
+Remote provides its own `init`. Remote, Omarchy, Linux and Server have the `tailscale` namespace, which manages services, Funnel, node settings and the session (spec 0049). Server adds `swarm`. Remote, Omarchy, Linux and Server have the service (`service` and the `--service` option) and the `docker` and `proxmox` namespaces. Linux and Server provide `security`. macOS and Windows register `ssh key` and `ssh test`. WSL registers the `distro` namespace, and `init`, `list`, `check` and `doctor` have their own meaning there. On Omarchy, `shell apply` uses Bash and preserves the distribution’s tmux settings. With `--preset`, Starship uses a separate SetupVibe file.
 
 ## Exit codes
 
@@ -313,7 +330,7 @@ setupvibe <edition> tui [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows and WSL), `qemu` (Omarchy) | `tui.initialTab` / `overview` | no | R, M, W, WS, O, L, S | Initial tab. Overrides `tui.initialTab` from `settings.json`. WSL accepts only `overview`, `logs`, `tailscale`, `machine`, `about` and `wsl`. |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows and WSL), `qemu` (Omarchy), `proxmox`, `docker` and `service` (Remote, Omarchy, Linux and Server) | `tui.initialTab` / `overview` | no | R, M, W, WS, O, L, S | Initial tab. Overrides `tui.initialTab` from `settings.json`. WSL accepts only `overview`, `logs`, `tailscale`, `machine`, `about` and `wsl`. |
 
 Exit codes `0`, `1`, `2`, `8`, `11`, `12`.
 
@@ -3750,6 +3767,390 @@ Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server docker network remove app-net --yes
+```
+
+### `proxmox`
+
+Read and operate Proxmox VE servers.
+
+```bash
+setupvibe server proxmox <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox connection list
+```
+
+### `proxmox connection`
+
+Manage the registered Proxmox servers.
+
+```bash
+setupvibe server proxmox connection <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox connection list
+```
+
+### `proxmox connection list`
+
+List the registered servers.
+
+```bash
+setupvibe server proxmox connection list [--json]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `3`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox connection list
+```
+
+### `proxmox connection add`
+
+Register a Proxmox server.
+
+```bash
+setupvibe server proxmox connection add <name> --url <url> --token-id <id> [--token-env <variable> | --token-stdin] [--insecure] [--dry-run]
+setupvibe server proxmox connection add <name> --local [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--url` `<url>` | – | text | – | yes, without `--local` | R, O, L, S | Address `https://host[:port]`, without a path or a user. Without a port, 8006 applies. Required without `--local`. |
+| `--token-id` `<id>` | – | text | – | yes, without `--local` | R, O, L, S | Token identifier in the form `user@realm!id`, without the secret. Required without `--local`. |
+| `--token-env` `<variable>` | – | text | – | no | R, O, L, S | Name of the environment variable that holds the token secret. |
+| `--token-stdin` | – | boolean | off | no | R, O, L, S | Reads the token secret from standard input. Cannot be combined with `--token-env`. |
+| `--insecure` | – | boolean | off | no | R, O, L, S | Does not verify the TLS certificate of the server. The connection keeps a warning. |
+| `--local` | – | boolean | off | no | R, O, L, S | Uses `pvesh` on this machine, which must be a Proxmox node. Cannot be combined with address, token or `--insecure`. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the connection and the steps without writing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox connection add casa --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-env PVE_TOKEN --dry-run
+```
+
+### `proxmox connection test`
+
+Check the access to a registered server.
+
+```bash
+setupvibe server proxmox connection test <name> [--json]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox connection test casa
+```
+
+### `proxmox connection remove`
+
+Forget a server and its token secret.
+
+```bash
+setupvibe server proxmox connection remove <name> --confirm <name> [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm` `<name>` | – | text | – | yes, except with `--dry-run` | R, O, L, S | The exact name of the connection again. Not needed only with `--dry-run`. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows what would be deleted, without deleting. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox connection remove casa --dry-run
+```
+
+### `proxmox nodes`
+
+See the nodes with CPU, memory and disk.
+
+```bash
+setupvibe server proxmox nodes [--connection <name>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox nodes --connection casa
+```
+
+### `proxmox guests`
+
+List VMs and LXC containers.
+
+```bash
+setupvibe server proxmox guests [--connection <name>] [--node <node>] [--type vm|lxc] [--status <status>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Only the machines on this node. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | no | R, O, L, S | Only VMs or only containers. |
+| `--status` `<status>` | – | `running`, `stopped`, `paused`, `suspended`, `unknown` | – | no | R, O, L, S | Only the machines in this state. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guests --type lxc --status stopped
+```
+
+### `proxmox guest`
+
+Read a machine or change its power state.
+
+```bash
+setupvibe server proxmox guest <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest show 100
+```
+
+### `proxmox guest show`
+
+See the details of a VM or container.
+
+```bash
+setupvibe server proxmox guest show <vmid> [--connection <name>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest show 100
+```
+
+### `proxmox guest start`
+
+Start a VM or container.
+
+```bash
+setupvibe server proxmox guest start <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest start 100 --dry-run
+```
+
+### `proxmox guest shutdown`
+
+Ask the guest system to shut down.
+
+```bash
+setupvibe server proxmox guest shutdown <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest shutdown 100 --dry-run
+```
+
+### `proxmox guest stop`
+
+Cut the power of a VM or container.
+
+```bash
+setupvibe server proxmox guest stop <vmid> [--connection <name>] [--timeout <seconds>] --confirm <vmid> [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--confirm` `<vmid>` | – | text | – | yes, except with `--dry-run` | R, O, L, S | The machine number again, to confirm the power cut. Not needed only with `--dry-run`. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest stop 100 --dry-run
+```
+
+### `proxmox guest reboot`
+
+Reboot a VM or container.
+
+```bash
+setupvibe server proxmox guest reboot <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest reboot 200 --dry-run
+```
+
+### `proxmox guest suspend`
+
+Pause a VM in memory.
+
+```bash
+setupvibe server proxmox guest suspend <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest suspend 100 --dry-run
+```
+
+### `proxmox guest resume`
+
+Resume a paused VM.
+
+```bash
+setupvibe server proxmox guest resume <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest resume 100 --dry-run
+```
+
+### `proxmox storage`
+
+See the storage and the used space.
+
+```bash
+setupvibe server proxmox storage [--connection <name>] [--node <node>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Only the storage of this node. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox storage --node pve1
 ```
 
 ### `swarm`

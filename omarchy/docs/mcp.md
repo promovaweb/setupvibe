@@ -16,7 +16,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-Na Omarchy, o servidor expõe 26 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
+Na Omarchy, o servidor expõe 67 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
 
 ## Como o servidor responde
 
@@ -59,7 +59,7 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 Com o serviço rodando (`{{bin}} service run` ou a unit de `{{bin}} service install`), o mesmo servidor MCP também responde por HTTP em `POST /mcp/<hash>`, na porta do serviço. `{{bin}} service mcp-url --rotate` gera a URL e a mostra uma vez; `{{bin}} service mcp-url` mostra o estado sem o hash e `--revoke` desliga o acesso. O hash tem 32 bytes aleatórios e é a única credencial: o serviço guarda só o SHA-256 dele.
 
-A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 26 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada.
+A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 26 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As nove tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -94,6 +94,15 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `logs` | execuções e eventos de uma delas | não |
 | `tailscale` | cliente local do Tailscale | não |
 | `machine` | sistema, CPU, memória, discos, rede e processos | não |
+| `proxmox_connections` | servidores Proxmox cadastrados, sem o segredo do token | não |
+| `proxmox_nodes` | nós com estado, CPU, memória, disco e tempo ligado | não |
+| `proxmox_guests` | VMs e contêineres LXC, com filtros | não |
+| `proxmox_guest` | dados completos de uma VM ou de um contêiner | não |
+| `proxmox_storage` | armazenamento de cada nó, com uso e estado | não |
+| `proxmox_connection_add` | cadastra um servidor; o segredo nunca passa pela chamada | só com `dry_run: false` e `confirm: true` |
+| `proxmox_connection_test` | lê versão e nós de um servidor e anota a data | só a versão e a data no cadastro |
+| `proxmox_connection_remove` | esquece um servidor e apaga o segredo do cofre | só com `dry_run: false` e `confirm: true` |
+| `proxmox_guest_action` | liga, desliga, para, reinicia, suspende ou retoma uma máquina | só com `dry_run: false` e `confirm: true` |
 | `omarchy_qemu` | KVM, mídia Debian e VMs do QEMU | só com `dry_run: false` e `confirm: true` |
 | `omarchy_pack` | componentes do pack Promovaweb | só com `dry_run: false` e `confirm: true` |
 | `edition_skills` | skills do catálogo por `agent` e `scope` | só com `dry_run: false` e `confirm: true` |
@@ -1612,6 +1621,242 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Remover e apagar pasta do SetupVibe:** `docker_stack_remove { "name": "demo", "delete_file": true, "dry_run": false, "confirm": true }` remove do Swarm e apaga `~/.setupvibe/stacks/demo/`.
 - **Testar a guarda de confirmação:** `docker_stack_remove { "name": "demo", "dry_run": false }` recusa com código 2.
 - **Planejar na edição Remote:** `docker_stack_remove { "edition": "remote", "name": "demo", "dry_run": true }` monta o plano na Remote.
+
+### Tool `proxmox_connections`
+
+**Finalidade.** Lista os servidores Proxmox cadastrados. Use antes das outras tools para saber os nomes das conexões.
+
+**Entrada.**
+
+Nenhum campo próprio.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connections`: `name`, `mode`, `url`, `tokenId`, `tlsVerify`, `createdAt`, `testedAt`, `version` e, sem verificação de TLS, `warning`. O segredo nunca aparece.
+
+**Efeitos e permissões.** Só leitura do cadastro em `~/.setupvibe/service.db`. Não chama os servidores.
+
+**Recusas e limites.** Banco de estado ilegível devolve `3`. `version` e `testedAt` são do último teste.
+
+**Exemplos.**
+
+- **Listar os servidores:** `proxmox_connections {}` devolve as conexões cadastradas.
+- **Descobrir os nomes:** `proxmox_connections {}` traz em `name` o valor que as outras tools recebem em `connection`.
+- **Achar conexões sem TLS verificado:** `proxmox_connections {}` marca essas conexões com `warning`.
+- **Ver quando foi o último teste:** `proxmox_connections {}` mostra a data em `testedAt`, ou `null` sem teste.
+- **Listar na edição Server:** `proxmox_connections { "edition": "server" }` roda pela edição Server.
+
+### Tool `proxmox_nodes`
+
+**Finalidade.** Mostra os nós de um servidor Proxmox com estado e uso.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection` e `data.nodes`: `name`, `status`, `cpu` de 0 a 1, `cores`, `memUsedBytes`, `memTotalBytes`, `diskUsedBytes`, `diskTotalBytes` e `uptimeSeconds`.
+
+**Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Nó offline vem sem medidas.
+
+**Exemplos.**
+
+- **Ver os nós:** `proxmox_nodes {}` usa a única conexão cadastrada.
+- **Escolher o servidor:** `proxmox_nodes { "connection": "casa" }` lê os nós de `casa`.
+- **Procurar nó fora do ar:** `proxmox_nodes { "connection": "casa" }` mostra `status: "offline"` no nó que caiu.
+- **Comparar a memória livre:** `proxmox_nodes { "connection": "casa" }` traz memória usada e total de cada nó.
+- **Ler pela edição Remote:** `proxmox_nodes { "edition": "remote", "connection": "casa" }` roda pela edição Remote.
+
+### Tool `proxmox_guests`
+
+**Finalidade.** Lista VMs e contêineres LXC de um servidor, com filtros por nó, tipo e estado.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `node`: string; obrigatório: não; padrão: nenhum. Só este nó.
+- `type`: `vm` ou `lxc`; obrigatório: não; padrão: nenhum. Só VMs ou só contêineres.
+- `status`: `running`, `stopped`, `paused`, `suspended` ou `unknown`; obrigatório: não; padrão: nenhum. Só máquinas neste estado.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection` e `data.guests`: `vmid`, `name`, `type`, `node`, `status`, medidas de uso, `tags` e `template`.
+
+**Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Máquina em nó offline vem como `unknown`. O disco de uma VM traz só o tamanho.
+
+**Exemplos.**
+
+- **Listar tudo:** `proxmox_guests {}` devolve VMs e contêineres da única conexão.
+- **Ver contêineres parados:** `proxmox_guests { "type": "lxc", "status": "stopped" }` filtra por tipo e estado.
+- **Ver um nó:** `proxmox_guests { "connection": "casa", "node": "pve1" }` traz só as máquinas de `pve1`.
+- **Achar o número de uma VM:** `proxmox_guests { "type": "vm" }` traz `vmid` e `name` de cada VM.
+- **Listar pela edição Linux:** `proxmox_guests { "edition": "linux", "status": "running" }` traz as máquinas ligadas.
+
+### Tool `proxmox_guest`
+
+**Finalidade.** Mostra uma VM ou um contêiner por completo, com discos, redes e sistema.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection` e `data.guest`: os campos de `proxmox_guests` mais `os`, `onBoot`, `description`, `disks` e `networks`.
+
+**Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Máquina inexistente devolve `6`; máquina em nó offline, `5`. IP recebido por DHCP numa VM não aparece.
+
+**Exemplos.**
+
+- **Ver uma VM:** `proxmox_guest { "vmid": 100 }` devolve estado, discos e redes da VM 100.
+- **Ver um contêiner:** `proxmox_guest { "vmid": 200 }` traz também o sistema e os pontos de montagem.
+- **Escolher o servidor:** `proxmox_guest { "connection": "casa", "vmid": 100 }` lê a máquina em `casa`.
+- **Conferir o estado antes de agir:** `proxmox_guest { "connection": "casa", "vmid": 100 }` mostra em `status` se a VM está ligada.
+- **Ler pela edição Omarchy:** `proxmox_guest { "edition": "omarchy", "vmid": 100 }` roda pela edição Omarchy.
+
+### Tool `proxmox_storage`
+
+**Finalidade.** Mostra o armazenamento de cada nó com tipo, conteúdo, uso e estado.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `node`: string; obrigatório: não; padrão: nenhum. Só este nó.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection` e `data.storage`: `name`, `node`, `type`, `content`, `usedBytes`, `totalBytes`, `active` e `shared`.
+
+**Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Armazenamento compartilhado aparece uma vez por nó.
+
+**Exemplos.**
+
+- **Ver o armazenamento:** `proxmox_storage {}` traz todos os nós da única conexão.
+- **Ver um nó:** `proxmox_storage { "node": "pve1" }` filtra por `pve1`.
+- **Escolher o servidor:** `proxmox_storage { "connection": "casa" }` lê o armazenamento de `casa`.
+- **Procurar pouco espaço:** `proxmox_storage { "connection": "casa" }` traz `usedBytes` e `totalBytes` para calcular o uso.
+- **Ler pela edição Server:** `proxmox_storage { "edition": "server", "connection": "casa" }` roda pela edição Server.
+
+### Tool `proxmox_connection_add`
+
+**Finalidade.** Cadastra um servidor Proxmox. O agente nunca recebe nem pede o segredo: a pessoa o deixa numa variável de ambiente do processo do SetupVibe ou o grava antes com `{{bin}} credentials set proxmox.<name>`.
+
+**Entrada.**
+
+- `name`: string; obrigatório: sim; padrão: nenhum. Nome da conexão: letras minúsculas, números e hífens, até 32.
+- `mode`: `api` ou `local`; obrigatório: sim; padrão: nenhum. `api` usa endereço e token; `local` usa o `pvesh` desta máquina.
+- `url`: string; obrigatório: não; padrão: nenhum. Endereço `https://host[:porta]`; só com `api`.
+- `token_id`: string; obrigatório: não; padrão: nenhum. Identificador `user@realm!id`, sem o segredo; só com `api`.
+- `token_env`: string; obrigatório: não; padrão: nenhum. Nome da variável de ambiente que guarda o segredo; dispensável com a credencial `proxmox.<name>` já no cofre.
+- `insecure`: boolean; obrigatório: não; padrão: `false`. Não verifica o certificado TLS.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.connection` e `data.steps` no plano, ou `data.connection` e `data.log` na execução.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Na execução, grava a conexão em `~/.setupvibe/service.db`, o segredo cifrado no cofre e o registro em `~/.setupvibe/logs/`. O servidor não é acessado.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Nome repetido, endereço inválido ou segredo ausente devolve `2`. `local` numa máquina sem `pvesh` devolve `6`.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_connection_add { "name": "casa", "mode": "api", "url": "https://pve.example.com:8006", "token_id": "root@pam!setupvibe", "token_env": "PVE_TOKEN" }` mostra os passos sem gravar.
+- **Cadastrar com a variável:** `proxmox_connection_add { "name": "casa", "mode": "api", "url": "https://pve.example.com:8006", "token_id": "root@pam!setupvibe", "token_env": "PVE_TOKEN", "dry_run": false, "confirm": true }` grava a conexão.
+- **Usar o segredo do cofre:** `proxmox_connection_add { "name": "casa", "mode": "api", "url": "https://pve.example.com:8006", "token_id": "root@pam!setupvibe", "dry_run": false, "confirm": true }` lê a credencial `proxmox.casa`.
+- **Usar o próprio nó:** `proxmox_connection_add { "name": "pve1", "mode": "local" }` mostra o plano da conexão pelo `pvesh`.
+- **Testar a guarda de confirmação:** `proxmox_connection_add { "name": "pve1", "mode": "local", "dry_run": false }` recusa com código 2.
+
+### Tool `proxmox_connection_test`
+
+**Finalidade.** Confere endereço, certificado e token de uma conexão.
+
+**Entrada.**
+
+- `name`: string; obrigatório: sim; padrão: nenhum. Nome da conexão, como em `proxmox_connections`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection`, `data.version`, `data.release`, `data.nodes` e `data.testedAt`.
+
+**Efeitos e permissões.** Grava a versão e a data no cadastro local. O servidor não muda, por isso a tool não tem `dry_run` nem `confirm`.
+
+**Recusas e limites.** Conexão inexistente devolve `6`. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. O teste não confere `VM.PowerMgmt`.
+
+**Exemplos.**
+
+- **Testar uma conexão:** `proxmox_connection_test { "name": "casa" }` devolve versão e quantidade de nós.
+- **Testar logo após cadastrar:** `proxmox_connection_test { "name": "casa" }` confirma que o token vale.
+- **Testar o nó local:** `proxmox_connection_test { "name": "pve1" }` usa o `pvesh` da máquina.
+- **Diagnosticar uma falha:** `proxmox_connection_test { "name": "casa" }` traz em `error.message` a causa da recusa.
+- **Testar pela edição Remote:** `proxmox_connection_test { "edition": "remote", "name": "casa" }` roda pela edição Remote.
+
+### Tool `proxmox_connection_remove`
+
+**Finalidade.** Remove uma conexão e o segredo do token. O Proxmox e as máquinas ficam como estão.
+
+**Entrada.**
+
+- `name`: string; obrigatório: sim; padrão: nenhum. Nome da conexão, como em `proxmox_connections`.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.name` e `data.steps` no plano, ou `data.name`, `data.removed` e `data.log` na execução.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Na execução, apaga a conexão e a credencial `proxmox.<name>` e grava o registro em `~/.setupvibe/logs/`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Conexão inexistente devolve `6`; cofre que não abre, `4`. O token continua valendo no Proxmox até ser apagado lá.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_connection_remove { "name": "casa" }` lista o que seria apagado.
+- **Remover:** `proxmox_connection_remove { "name": "casa", "dry_run": false, "confirm": true }` apaga a conexão e o segredo.
+- **Remover o nó local:** `proxmox_connection_remove { "name": "pve1", "dry_run": false, "confirm": true }` apaga só o cadastro, porque não há segredo.
+- **Testar a guarda de confirmação:** `proxmox_connection_remove { "name": "casa", "dry_run": false }` recusa com código 2.
+- **Planejar pela edição Server:** `proxmox_connection_remove { "edition": "server", "name": "casa" }` monta o plano pela Server.
+
+### Tool `proxmox_guest_action`
+
+**Finalidade.** Muda o estado de energia de uma VM ou de um contêiner e acompanha a tarefa do Proxmox. Prefira `shutdown`: `stop` corta a energia na hora.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+- `action`: `start`, `shutdown`, `stop`, `reboot`, `suspend` ou `resume`; obrigatório: sim; padrão: nenhum. Ação de energia; `suspend` e `resume` só para VMs.
+- `timeout`: integer; obrigatório: não; padrão: nenhum. Segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 120.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+- `confirm_name`: string; obrigatório: não; padrão: nenhum. Só para `stop`: o `vmid` outra vez, digitado pela pessoa.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano, ou `data.plan`, `data.changed`, `data.upid`, `data.exitStatus`, `data.status` e `data.log` na execução.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, envia a ação ao Proxmox e grava o registro em `~/.setupvibe/logs/`. O token precisa de `VM.PowerMgmt`, além de `VM.Audit` e `Sys.Audit`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `stop` também recusa sem `confirm_name` igual ao `vmid`. Ação incompatível com o estado, contêiner em `suspend` ou `resume` e modelo devolvem `2`. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_guest_action { "vmid": 100, "action": "shutdown" }` mostra nó, estado e pedido.
+- **Ligar uma VM:** `proxmox_guest_action { "connection": "casa", "vmid": 100, "action": "start", "dry_run": false, "confirm": true }` liga e devolve o UPID.
+- **Reiniciar um contêiner com mais tempo:** `proxmox_guest_action { "vmid": 200, "action": "reboot", "timeout": 300, "dry_run": false, "confirm": true }` espera até cinco minutos.
+- **Cortar a energia:** `proxmox_guest_action { "vmid": 100, "action": "stop", "dry_run": false, "confirm": true, "confirm_name": "100" }` para a VM na hora, com o número repetido pela pessoa.
+- **Testar a guarda de confirmação:** `proxmox_guest_action { "vmid": 100, "action": "shutdown", "dry_run": false }` recusa com código 2.
 
 ### Resource `setupvibe://inventory`
 

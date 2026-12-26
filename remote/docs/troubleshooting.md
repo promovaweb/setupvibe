@@ -22,6 +22,7 @@ fica em `~/.setupvibe/logs/`.
 | Comando sem edição | [Edição ausente](#edição-ausente) |
 | Alterações do shell não aparecem | [PATH e bloco do shell](#path-e-bloco-do-shell) |
 | Código de configuração ou PIN recusado no serviço | [Acesso ao serviço](#acesso-ao-serviço) |
+| `refused the API token`, `is not trusted` ou `cannot run pvesh as root` no `proxmox` | [Servidor Proxmox recusado](#servidor-proxmox-recusado) |
 
 ## Root sem conta de trabalho
 
@@ -250,3 +251,7 @@ do serviço (as sessões terminam, a entrada destrava, o resto fica):
 ```bash
 {{bin}} install specsfy --force && {{bin}} check specsfy
 ```
+
+## Servidor Proxmox recusado
+
+**Sintoma.** `refused the API token`, `lacks permission`, `is not trusted` ou `This user cannot run pvesh as root`; sai com 5, 7 ou 4. **Causa.** Token apagado ou trocado, privilégio que falta, o certificado que o Proxmox cria sozinho, ou modo local sem root e sem regra de sudo. **Comando.** Veja a causa com `{{bin}} proxmox connection test casa` e confira no Proxmox se o token tem `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Se o segredo mudou, ou para aceitar o certificado numa rede de confiança com `--insecure`, rode `{{bin}} proxmox connection remove casa --confirm casa` e adicione o servidor de novo. No modo local, libere o `pvesh` no sudoers com `<user> ALL=(root) NOPASSWD: /usr/bin/pvesh`.

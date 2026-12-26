@@ -26,6 +26,7 @@ cause, the command and the exit code involved.
 | a command in a pipe prints the help and exits with 2 | [No terminal](#no-terminal) |
 | `Wrong PIN.`, HTTP 429 or HTTP 423 on the service sign-in | [Forgotten service PIN or locked entry](#forgotten-service-pin-or-locked-entry) |
 | the first screen of the service asks for a setup code | [Service setup code](#service-setup-code) |
+| `refused the API token`, `is not trusted` or `cannot run pvesh as root` in `proxmox` | [Proxmox server refused](#proxmox-server-refused) |
 
 ## Sudo without a password
 
@@ -514,3 +515,21 @@ ahead of the generic footer.
 ```
 
 **Exit code.** 0 in `--dry-run`; 10 (`PARTIAL`) when a step fails.
+
+## Proxmox server refused
+
+**Symptom.** A `proxmox` command exits with `refused the API token`, `lacks permission`, `is not trusted` or `This user cannot run pvesh as root`.
+
+**Cause.** In that order: the token was deleted or its secret changed; the token lacks a privilege; the server uses the certificate Proxmox creates by itself; or, in local mode, the user is not root and has no sudo rule for `pvesh`.
+
+**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
+
+```bash
+{{bin}} proxmox connection test casa
+{{bin}} proxmox connection remove casa --confirm casa
+{{bin}} proxmox connection add casa --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-env PVE_TOKEN --insecure
+```
+
+In local mode, run as root or allow `pvesh` in sudoers with `<user> ALL=(root) NOPASSWD: /usr/bin/pvesh`.
+
+**Exit code.** 5 (`NETWORK_OR_API`) for a refused token, certificate or network; 7 (`PERMISSION`) without permission; 4 (`CREDENTIALS`) when the secret is no longer in the vault.

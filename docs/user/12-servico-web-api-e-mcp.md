@@ -431,13 +431,15 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Docker | `/docker` | `8` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
-| Configurações | `/settings` | `9` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
+| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`) e controla a energia dela |
+| Docker | `/docker` | `9` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
+| Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
 | Migração | `/migrate` | `M` | Migração | aparece só enquanto há um SetupVibe 1 a migrar; mostra o que foi encontrado e roda o `migrate` |
 
 Os números seguem a ordem da edição. Na Omarchy, o módulo QEMU (`/qemu`)
-entra na lista e os números seguintes mudam. Sem sessão, a web abre em
+fica com o `8`, Docker com o `9` e Configurações com o `0`; o Proxmox não tem
+tecla e abre pela barra lateral. Sem sessão, a web abre em
 `/login`; antes de a conta existir, em `/setup`.
 
 ### Inventário e a ficha de um item
@@ -520,6 +522,28 @@ O aviso de versão nova (`system.update.latest`, na web, na Home da TUI e em
 gravado, uma versão de pré-lançamento, como `2.0.0-dev.64`, consulta o canal
 `beta`, e uma versão final consulta o `stable`, para não oferecer uma versão
 mais velha que a instalada.
+
+### Proxmox na web
+
+A página `/proxmox` reúne os servidores cadastrados, com o mesmo conteúdo do
+módulo da TUI. O topo resume quantos servidores respondem, os nós online e as
+máquinas ligadas. Abaixo ficam os servidores, os nós, as VMs e os contêineres,
+com filtros por texto, nó, tipo e estado, e o armazenamento.
+
+**Adicionar servidor** abre o formulário, com o passo a passo para criar o token.
+Escolha **Pela rede** para outro servidor ou **Nesta máquina** quando o
+SetupVibe roda no próprio nó. O segredo vai cifrado para o cofre e a página não
+o mostra de novo. Sem HTTPS no serviço, ele passa em texto pela rede até chegar
+lá: cadastre pelo endereço da tailnet ou pelo terminal da máquina.
+
+Cada servidor tem **Testar** e **Remover**. Uma falha aparece no cartão do
+servidor, com a causa e o que fazer, e os outros seguem visíveis. A página de
+uma máquina mostra recursos, discos, redes e os botões de energia que o estado
+permite. A ação segue o mesmo caminho de plano, confirmação, execução e
+resultado, e **Parar à força** pede o ID da máquina.
+
+A criação do token com a permissão mínima e o aviso de certificado estão na
+página de conceito [Proxmox](../conceitos/proxmox.md).
 
 ### Migração do SetupVibe 1
 
@@ -683,6 +707,9 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/users/:name` | sessão ou chave | ficha de uma conta: grupos, pasta, shell, regras de sudo e datas da senha |
 | `GET /api/v1/logs` | sessão ou chave | execuções, da mais nova para a mais antiga, e os eventos de uma delas |
 | `GET /api/v1/qemu` | sessão ou chave | VMs do QEMU, mídias e conferência do host; só na Omarchy |
+| `GET /api/v1/proxmox` | sessão ou chave | conexões do Proxmox, cada uma com nós, VMs, contêineres e armazenamento; a conexão com falha traz `error` com `kind` e `message` e não derruba as outras |
+| `GET /api/v1/proxmox/:connection/guests/:vmid` | sessão ou chave | uma VM ou um contêiner com recursos, discos e redes; conexão ou número desconhecido devolve 404 |
+| `POST /api/v1/proxmox/connections` | sessão ou chave; com `tokenSecret`, só sessão | cadastra um servidor com `name`, `mode` (`api` ou `local`), `url`, `tokenId`, `tokenSecret` e `insecure` (201); a chave da API com `tokenSecret` recebe `403 session_required` |
 | `GET /api/v1/stats/live` | sessão ou chave | última leitura: CPU, núcleos, memória, swap, carga, rede, discos, temperaturas e processos |
 | `GET /api/v1/stats/history` | sessão ou chave | histórico de uma métrica com `metric`, `period` (`24h`, `48h`, `72h` ou `7d`), `from`, `to` e `step`, em pontos com média, mínimo e máximo |
 | `GET /api/v1/stats/forecast` | sessão ou chave | projeção para as próximas 48 h (ou `horizon` de 1 a 72 h) com faixa de incerteza e data estimada de disco cheio quando houver tendência |
@@ -731,6 +758,8 @@ curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/users"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/users/ana"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/logs"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/qemu"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/guests/100"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/stats/live"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/disks"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/directories"
@@ -808,6 +837,13 @@ voltou com a recusa do próprio command:
 
 ```text
 {"ok":true,"data":{"id":"<id>","status":"failed","plan":null,"result":{"ok":false,"command":"setupvibe install","error":{"code":3,"name":"CONFIG","message":"✗ init has not been completed. Run: setupvibe linux init"},"data":{"init":false}},"expires_at":"2026-12-07T19:22:00.376Z"}}
+```
+
+Testar e remover um servidor Proxmox e controlar a energia de uma máquina também
+passam por aqui. O plano de desligar a VM `100` do servidor `casa`:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","shutdown"],"args":["100"],"options":{"connection":"casa"}}' "$SV/api/v1/operations"
 ```
 
 A senha de `user create` vai em `stdin_secret`, só com sessão, direto para a
@@ -995,9 +1031,14 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-No ensaio, com o acesso ao Docker desligado, a conexão registrou 26 tools: as
-20 da edição Linux e `stats_live`, `stats_history`, `stats_forecast`,
-`stats_items`, `disks` e `directories`.
+Na edição Linux, a conexão tem 44 tools com o acesso ao Docker desligado: 38 da
+edição, entre elas as nove do Proxmox, e `stats_live`, `stats_history`,
+`stats_forecast`, `stats_items`, `disks` e `directories`.
+As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
+`proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
+`proxmox_connection_add`, `proxmox_connection_test`,
+`proxmox_connection_remove` e `proxmox_guest_action`. O segredo do token nunca
+passa por elas.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
 `docker_volumes` e `docker_images`), `docker_logs` (até 1000 linhas, com `since`),
@@ -1081,6 +1122,9 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | `curl` com a chave recebe `403 api_disabled` | a API está desligada | `service settings --api on` |
 | o módulo Docker aparece desabilitado | o acesso ao Docker está desligado | `service settings --docker on`; confira `Docker socket` |
 | `Docker socket` não abre | o usuário do serviço não está no grupo `docker` | `sudo usermod -aG docker <usuário>` e reinicie o serviço |
+| um servidor Proxmox mostra que o certificado não foi aceito | o Proxmox usa um certificado próprio | instale um certificado válido ou remova e adicione o servidor aceitando sem verificar |
+| um servidor Proxmox recusa o token | o token foi apagado, trocado ou não tem permissão | confira o token e as permissões no Proxmox; se o segredo mudou, remova e adicione o servidor |
+| o Proxmox local pede permissão | a conta do serviço não executa o `pvesh` como root | crie a regra de sudo do `pvesh` ou conecte por token |
 | o cliente MCP recebe 404 | a URL foi girada ou revogada | gere outra com `service mcp-url --rotate` |
 | `service url` mostra a porta das chaves, não a do `--port` | o serviço está parado e a linha final diz `From the settings` | suba o serviço ou grave `service.port` com `config set` |
 | o gráfico de histórico está vazio | o serviço acabou de subir | a primeira leitura chega em até 1 minuto |

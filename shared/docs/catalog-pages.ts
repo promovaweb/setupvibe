@@ -92,6 +92,7 @@ export const CONCEPT_PAGES: Readonly<Record<DocsLanguage, readonly string[]>> = 
     "shell-e-path.md",
     "configuracao.md",
     "servico-web-e-mcp.md",
+    "proxmox.md",
   ],
   en: [
     "README.md",
@@ -103,6 +104,7 @@ export const CONCEPT_PAGES: Readonly<Record<DocsLanguage, readonly string[]>> = 
     "shell-and-path.md",
     "configuration.md",
     "web-service-and-mcp.md",
+    "proxmox.md",
   ],
 });
 

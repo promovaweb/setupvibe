@@ -10,7 +10,7 @@ O modo serviço existe nas edições Linux com systemd: `remote`, `linux`, `omar
 - **Instalar no systemd:** `setupvibe <edição> service install` grava `/etc/systemd/system/setupvibe.service` com `~/.local/bin` e os shims do `mise` no `PATH`, habilita e inicia o serviço.
 - **Coleta e histórico:** o coletor grava métricas do sistema a cada minuto (e tamanhos de diretórios de `service.directories` a cada 10 minutos, mais Docker quando autorizado) em `~/.setupvibe/service.db`, mantendo 7 dias de histórico.
 - **Autenticação e permissões:** na primeira execução, o terminal exibe um código de setup único para criar o PIN de 6 dígitos na interface web. Senhas usam `argon2id`, sessões usam cookie `HttpOnly` + `SameSite=Strict`, e a API HTTP, o acesso ao socket do Docker e o endpoint MCP por HTTP ficam desligados até você habilitá-los no painel. O serviço não faz TLS: exponha-o por Tailscale (`tailscale panel on` ou `tailscale serve`) ou atrás de um proxy reverso.
-- **Paridade TUI e web:** tudo o que a TUI da edição mostra ou executa (inventário, kits, plano, confirmação, progresso, Docker, Tailscale, usuários, logs e doctor) existe na interface web usando o mesmo motor de comandos.
+- **Paridade TUI e web:** tudo o que a TUI da edição mostra ou executa (inventário, kits, plano, confirmação, progresso, Docker, [Proxmox](proxmox.md), Tailscale, usuários, logs e doctor) existe na interface web usando o mesmo motor de comandos.
 
 ## Logs e serviços do Docker Swarm
 

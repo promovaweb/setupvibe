@@ -32,8 +32,9 @@ TUI runs where the binary runs.
 | 5 Tailscale | device, IP, tailnet, published services and network check |
 | 6 System | CPU, memory, disk, network, load and processes |
 | 7 About | version, edition, update, system and language |
-| 8 Docker | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
-| 9 Service | state of the web service, its addresses, the API and Docker accesses, the API key, the MCP URL by prefix and the active color theme; a restart notice with the command when the binary on disk is newer than the service |
+| 8 Proxmox | running guests over the total and up to four servers with their state, version and the highest RAM use among the nodes, or the cause of the failure |
+| 9 Docker | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
+| 0 Service | state of the web service, its addresses, the API and Docker accesses, the API key, the MCP URL by prefix and the active color theme; a restart notice with the command when the binary on disk is newer than the service |
 
 The Home card summarises the state and the recommended next step. A click or
 `Enter` opens the matching module.
@@ -46,7 +47,7 @@ The Home card summarises the state and the recommended next step. A click or
 | --- | --- |
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | move between the Home cards; `u` reloads the cards |
 | `Enter`, `space` | open the selected card |
-| `1` to `9` | open the module with that number |
+| `1` to `9`, `0` | open the module with that number; `0` opens the tenth, Service |
 | `Esc`, `Backspace` | back to the Home; on the Home, `Esc` quits |
 | `L` | switch the language between Portuguese and English |
 | `T` | switch the brightness mode (`night`, `day` and `terminal`) without changing `tui.palette` |
@@ -88,21 +89,19 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 | System | `u` | read the system again |
 | About | `U` | upgrades the binary from the root `SEMVER` file (`--dry-run` plan, `s` confirmation, progress and result) |
 | About | `u` | refreshes the version check from the `SEMVER` file |
-| Docker | `Tab` | switches the collection: containers, services, stacks, networks, volumes and images |
-| Docker | `j` `k`, `↓` `↑` | chooses the item of the collection |
+| Proxmox | `c`, `g`, `Tab`, `↑` `↓`, `j` `k`, `PgUp` `PgDn` | `c` moves the focus to the servers, `g` to the guests and `Tab` between the two; the arrows and `j` `k` choose the item; `PgUp` `PgDn` scroll the detail panel |
+| Proxmox | `/`, `f`, `e`, `a`, `t`, `u` | `/` filters the guests by text (`Enter` applies, `Esc` clears), `f` by type and `e` by state; `a` opens the **Add server** form, `t` tests the selected server at once and `u` reads the servers again (it also happens every 15 seconds) |
+| Proxmox | `S`, `s`, `R`, `z`, `v`, `x` | `S` starts, `s` shuts down, `R` reboots, `z` suspends and `v` resumes (the last two only for VMs), with plan and confirmation; `x` force stops the guest and requires typing its ID or, on servers, removes the connection and requires typing its name |
+| Docker | `Tab`, `j` `k`, `↓` `↑` | `Tab` switches the collection (containers, services, stacks, networks, volumes and images); the others choose the item |
 | Docker | `Enter`, `l` | in the Stacks collection, `Enter` opens the stack detail; `l` opens live logs for the selected container or service (including inside a stack detail; `p` pauses, `/` filters, `Esc` goes back) |
 | Docker | `f`, `m`, `n`, `e`, `d` | in the Stacks collection, `f` opens **Select stacks** (`Space` toggles, `Enter` picks a candidate, `o` enters another path, `s` saves with plan), `m` toggles the **Map** panel in the detail view, `n` creates, `e` edits the source file in the terminal editor (`$VISUAL`, `$EDITOR`, `nano` or `vi`) with `--base-sha256` and `d` deploys (`p` toggles `--prune`) |
 | Docker | `s` | stops the selected container or scales the selected replicated service; the first press builds the plan and the second runs it |
-| Docker | `S` | starts the selected container, with plan and confirmation |
-| Docker | `R` | restarts the selected container, with plan and confirmation |
-| Docker | `r` | restarts the selected Swarm service (`ForceUpdate`), with plan and confirmation |
+| Docker | `S`, `R`, `r` | `S` starts and `R` restarts the selected container; `r` restarts the selected Swarm service (`ForceUpdate`); all with plan and confirmation |
 | Docker | `x` | removes the selected container, standalone Swarm service, stack (requires typing its name; `Tab` toggles deleting the saved file), image, volume or network, without force, with plan and confirmation |
 | Docker | `u` | reads the collections again; the module also reads them every 5 seconds |
-| Service | `k` | creates a new API key: the first key shows the plan, `s` runs it and the key appears once |
-| Service | `m` | creates a new MCP URL, with the same plan and confirmation; the URL appears once |
+| Service | `k`, `m` | `k` creates a new API key and `m` a new MCP URL: the first key shows the plan, `s` runs it and the key or the URL appears once |
 | Service | `p` | changes the 6-digit PIN of the account: typed twice, sent to `{{bin}} service reset-pin --pin-stdin` by standard input, and every session ends |
-| Service | `c` | opens the selector for the 21 machine color themes and saves to `tui.palette` |
-| Service | `u` | reads the state of the service again |
+| Service | `c`, `u` | `c` opens the selector for the 21 machine color themes and saves to `tui.palette`; `u` reads the state of the service again |
 
 In Tailscale, `Tab` switches the view (spec 0049). **Services** lists what Serve publishes and `a` opens the publish form (local port, path, protocol and port in the tailnet); `x` stops publishing the chosen address. **Funnel** says whether the tailnet allows Funnel and shows each HTTPS address; `f` opens or closes the address to the internet, with a warning that names the URL and the port. **Panel** (spec 0054) publishes SetupVibe by the name of this machine in the tailnet with Tailscale Serve, only inside the tailnet: it shows the state, the address, the target and the local port, and each impediment with the next step; `space` turns it on or off, and with another target at the address it plans the replacement with `--replace`. **Settings** shows the options of `tailscale set`; `space` toggles and `e` edits the name, the exit node and the routes. In **This machine**, `c` connects, `d` disconnects and `o` signs out, with the warning that the tailnet access drops. Every action goes through the plan of `--dry-run`: the same key confirms and any other key cancels. The auth key never shows on the screen.
 
@@ -160,9 +159,11 @@ still an administration step.
 
 ![Remote Tailscale: tailnet state and online machines](../../../docs/images/tui/en/remote-tailscale.png)
 
-Open card 9 or run `{{bin}} tui --tab service`. The **Service** module (`service`) shows what `{{bin}} service status` and `{{bin}} service url` answer: whether the service is installed and running, its addresses (the ones of the running service; with it stopped, the ones of the `service.host` and `service.port` keys, with the note `from the settings: the service is not running`), whether the account exists (with the setup code while it does not), the API and Docker accesses, the API key and the MCP URL by their prefix only, and the active machine color theme with its truecolor swatch. `k` runs `{{bin}} service api-key create` and `m` runs `{{bin}} service mcp-url --rotate`: the first key shows the plan, `s` confirms and any other key cancels. The new key or URL stays on screen until `Enter`, and is erased from it then. `p` asks for the new 6-digit PIN twice, refuses on the screen what does not have 6 digits and hands it to `{{bin}} service reset-pin --pin-stdin` by standard input, never on the command line; a weak PIN comes back with the message of the command. `c` opens the selector for the 21 color themes and saves to `tui.palette`. On a version without one of these commands, its key does not appear. The web has the same data and actions in **Settings** (`/settings`, including **Appearance** at `/settings/appearance`).
+Open card 8 or run `{{bin}} tui --tab proxmox`. The module shows the Proxmox VE servers registered with `{{bin}} proxmox connection add <name>` or with the `a` key, in five panels: **Summary** (running VMs and containers, CPU and RAM of each node), **Storage** (use per node, in its own panel from 130 columns and inside the Summary below that), **Servers**, **Guests** (grouped by node) and **Details**. The state of each guest has a symbol and a word: `●` running, `○` stopped, `◐` paused, `◌` suspended, `?` unknown and `◇` template. `a` opens the **Add server** form: where Proxmox is (**Over the network** or **This machine**), name, address, token ID, token secret and certificate (**Verify** or **Accept unverified**). The secret shows as a mask and goes encrypted to the vault. With an unverified certificate, the server shows the warning `! TLS not verified`. Power actions and removal run the `proxmox` command with `--dry-run` and show the plan: the same key confirms and any other key cancels. A force stop asks for the ID of the guest, and removing a server asks for its name, because the first cuts the power and the second deletes the kept token. Only the actions the state allows appear: a template has no power action, and a container has no `z` or `v`. The action goes on if you leave the screen, and the result carries the identifier of the task in Proxmox. A failing server shows the cause and what to do, and the others stay visible. The web has the same module at `/proxmox`, with the same data and actions.
 
-Open card 8 or run `{{bin}} tui --tab docker`. The module shows the local Docker in six collections, switched with `Tab`: **Containers** (short ID, name, image, state with a symbol, status, ports, CPU, memory and creation), Swarm **Services** (mode, replicas and image), Swarm **Stacks** (services, replicas, file origin and last update), **Networks** (driver, scope and containers), **Volumes** (driver, mount point and the size measured by the service, or `measuring`) and **Images** (tags, size, creation and use). The bottom panel shows the fields of the selected item.
+Open card 0 or run `{{bin}} tui --tab service`. The **Service** module (`service`) shows what `{{bin}} service status` and `{{bin}} service url` answer: whether the service is installed and running, its addresses (the ones of the running service; with it stopped, the ones of the `service.host` and `service.port` keys, with the note `from the settings: the service is not running`), whether the account exists (with the setup code while it does not), the API and Docker accesses, the API key and the MCP URL by their prefix only, and the active machine color theme with its truecolor swatch. `k` runs `{{bin}} service api-key create` and `m` runs `{{bin}} service mcp-url --rotate`: the first key shows the plan, `s` confirms and any other key cancels. The new key or URL stays on screen until `Enter`, and is erased from it then. `p` asks for the new 6-digit PIN twice, refuses on the screen what does not have 6 digits and hands it to `{{bin}} service reset-pin --pin-stdin` by standard input, never on the command line; a weak PIN comes back with the message of the command. `c` opens the selector for the 21 color themes and saves to `tui.palette`. On a version without one of these commands, its key does not appear. The web has the same data and actions in **Settings** (`/settings`, including **Appearance** at `/settings/appearance`).
+
+Open card 9 or run `{{bin}} tui --tab docker`. The module shows the local Docker in six collections, switched with `Tab`: **Containers** (short ID, name, image, state with a symbol, status, ports, CPU, memory and creation), Swarm **Services** (mode, replicas and image), Swarm **Stacks** (services, replicas, file origin and last update), **Networks** (driver, scope and containers), **Volumes** (driver, mount point and the size measured by the service, or `measuring`) and **Images** (tags, size, creation and use). The bottom panel shows the fields of the selected item.
 
 Actions follow the Inventory pattern: the first press (`s`, `S`, `R`, `r`, `d` or `x`) runs the `docker` command with `--dry-run` and shows the plan; the same key again runs it; any other key cancels. On containers, `s` stops, `S` starts and `R` restarts. On Swarm services, `s` asks for the desired replica count to scale (refuses global services), `r` restarts by incrementing `ForceUpdate` and `x` removes standalone services (refuses services belonging to a stack). On Swarm stacks, `f` opens **Select stacks** (`Space` toggles selection, `Enter` lists candidate source files, `o` prompts for another path and `s` saves the selection with plan and confirmation), `Enter` opens the stack detail (with `m` to toggle the **Map** panel and `l` for the selected service logs), `n` creates a new stack, `e` edits the source file in the terminal editor (`$VISUAL`, `$EDITOR`, `nano` or `vi`) validating with `docker stack config` in the source directory and saving with `--base-sha256` (offering to reload on conflict), `d` deploys from the source file (`p` toggles `--prune` in the plan) and `x` removes requiring you to type the stack name (`Tab` toggles deleting the SetupVibe folder; adopted source files are never deleted). `x` also removes a container, image, volume or network, never with force. On containers and services, `l` opens live logs in the details panel, with `p` to pause or resume, `/` to filter text and `Esc` to return to the list. Actions run the CLI in another process, the same path as the web and `{{bin}} docker`.
 
@@ -188,7 +189,7 @@ Press `n` to create an account. Enter the name, access mode and local password t
 
 ## Migration
 
-The **Migration** screen moves a machine set up by SetupVibe 1 to SetupVibe 2. It exists only while the migration is possible: the edition has the `{{bin}} migrate` command, SetupVibe 1 was found and `config.json` has no `migratedFromV1` yet. Then the `M` key opens the screen from anywhere, the Home bar shows `M ● Migration`, the help lists the key and the next-step band of the Home says `SetupVibe 1 found. Press M to open the Migration screen.`; a click on it also opens the screen. Otherwise `M` does nothing. The screen stays out of the numbering, so `1` to `9` do not change.
+The **Migration** screen moves a machine set up by SetupVibe 1 to SetupVibe 2. It exists only while the migration is possible: the edition has the `{{bin}} migrate` command, SetupVibe 1 was found and `config.json` has no `migratedFromV1` yet. Then the `M` key opens the screen from anywhere, the Home bar shows `M ● Migration`, the help lists the key and the next-step band of the Home says `SetupVibe 1 found. Press M to open the Migration screen.`; a click on it also opens the screen. Otherwise `M` does nothing. The screen stays out of the numbering, so `1` to `9` and `0` do not change.
 
 The screen has three panels:
 
@@ -243,9 +244,9 @@ ones on a VPS:
 ```
 
 `tui.initialTab` accepts `overview`, `inventory`, `user`, `doctor`, `logs`,
-`tailscale`, `machine` and `about`. `--tab` takes priority over the preference.
-With `tui.mouse false`, the interface answers only to the keyboard, which helps
-in SSH clients that forward clicks unevenly.
+`tailscale`, `machine`, `about`, `proxmox`, `docker` and `service`. `--tab` takes
+priority over the preference. With `tui.mouse false`, the interface answers only to
+the keyboard, which helps in SSH clients that forward clicks unevenly.
 
 ## Limits
 

@@ -23,7 +23,7 @@ The receipt `<GUID>` is the identifier of the distribution registration in `HKCU
 | --- | --- | --- | --- | --- |
 | `output.format` | `enum` | `text` | `text`, `json` | default output format; `json` equals `--json` on every command |
 | `output.colors` | `boolean` | `true` | `true`, `false` | ANSI colors in the text output |
-| `tui.initialTab` | `enum` | `overview` | `overview`, `logs`, `tailscale`, `machine`, `about`, `wsl` | module the TUI opens; in this edition, `config set` refuses `inventory`, `user`, `doctor`, `qemu`, `docker` and `service` with `CONFIG` (3) |
+| `tui.initialTab` | `enum` | `overview` | `overview`, `logs`, `tailscale`, `machine`, `about`, `wsl` | module the TUI opens; in this edition, `config set` refuses `inventory`, `user`, `doctor`, `qemu`, `proxmox`, `docker` and `service` with `CONFIG` (3) |
 | `tui.language` | `enum` | `pt-BR` | `pt-BR`, `en` | TUI language, when `SETUPVIBE_LANG` is not set |
 | `tui.icons` | `boolean` | `true` | `true`, `false` | Nerd Font icons in the TUI |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | mouse clicks and scrolling in the TUI |

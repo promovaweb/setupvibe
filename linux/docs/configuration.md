@@ -64,7 +64,7 @@ fora do schema é aceita como texto, para projetos derivados.
 | --- | --- | --- | --- | --- |
 | `output.format` | enum | `text` | `text`, `json` | formato padrão da saída do CLI quando `--json` não é passado |
 | `output.colors` | boolean | `true` | `true`, `false` | cores ANSI na saída de texto; `NO_COLOR` sempre desliga |
-| `tui.initialTab` | enum | `overview` | `overview` (Início), `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows e WSL), `qemu` (Omarchy), `docker` (Remote, Omarchy, Linux e Server), `service` (Remote, Omarchy, Linux e Server) | módulo aberto quando a TUI inicia; `--tab` tem prioridade |
+| `tui.initialTab` | enum | `overview` | `overview` (Início), `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows e WSL), `qemu` (Omarchy), `proxmox` (Remote, Omarchy, Linux e Server), `docker` (Remote, Omarchy, Linux e Server), `service` (Remote, Omarchy, Linux e Server) | módulo aberto quando a TUI inicia; `--tab` tem prioridade |
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | idioma da TUI; a tecla `L` e o seletor `PT · EN` gravam aqui |
 | `tui.icons` | boolean | `true` | `true`, `false` | ícones da Nerd Font; `false` troca por símbolos que toda fonte tem |
 | `tui.mouse` | boolean | `true` | `true`, `false` | clique em cartões, itens, botões e teclas, e roda para rolar |

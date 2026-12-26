@@ -14,7 +14,7 @@ O catálogo enxuto da Server reúne 45 itens organizados em 8 kits:
 - **Base, shell e monitoramento:** [mise](../../itens/system/mise.md), [Git](../../itens/system/git.md), [Zsh](../../itens/shell/zsh.md), [tmux](../../itens/shell/tmux.md), [ctop](../../itens/devops/ctop.md), [LazyDocker](../../itens/devops/lazydocker.md) e [kit Base](../../kits/base.md).
 - **Containers, segurança e rede:** [Docker](../../itens/devops/docker.md), [Portainer](../../itens/devops/portainer.md), [PM2](../../itens/devops/pm2.md), [UFW](../../itens/security/ufw.md), [Fail2ban](../../itens/security/fail2ban.md), [Unattended Upgrades](../../itens/security/unattended-upgrades.md), [Time Sync](../../itens/security/time-sync.md), [Tailscale](../../itens/network/tailscale.md) e os kits [DevOps](../../kits/devops.md), [Segurança](../../kits/security.md) e [Rede](../../kits/network.md).
 - **Runtimes e automação:** [Node.js](../../itens/languages/node.md), [Python](../../itens/languages/python.md), [Claude Code](../../itens/ai/claude-code.md), [Codex](../../itens/ai/codex.md) e os kits [JavaScript](../../kits/javascript.md), [Python](../../kits/python.md), [IA](../../kits/ai.md) e [Documentos](../../kits/documents.md).
-- **Operação de servidor:** criação de conta de trabalho (`--user`, `user`), módulo de segurança (`security`), cluster Docker Swarm (`swarm`), serviço HTTP com painel web e MCP (`service`, `mcp`).
+- **Operação de servidor:** criação de conta de trabalho (`--user`, `user`), módulo de segurança (`security`), cluster Docker Swarm (`swarm`), servidores [Proxmox VE](../../conceitos/proxmox.md) (`proxmox`), serviço HTTP com painel web e MCP (`service`, `mcp`).
 
 ## O que ela recusa
 

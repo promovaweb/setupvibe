@@ -14,7 +14,9 @@ encerra com exit code 8.
 ## Início e módulos
 
 A TUI não tem abas. Ela abre no **Início**, um bento grid com um cartão por
-módulo. Os números seguem a ordem dos módulos, não a posição no grid.
+módulo. Os números seguem a ordem dos módulos, não a posição no grid. A
+Omarchy tem onze módulos e dez teclas de número: abra o Proxmox com as setas e
+`Enter`, com um clique ou com `--tab proxmox`.
 
 | Número e módulo | Onde fica no grid | O que o cartão resume |
 | --- | --- | --- |
@@ -26,8 +28,9 @@ módulo. Os números seguem a ordem dos módulos, não a posição no grid.
 | 6 Sistema | primeira linha, à direita | CPU, RAM, disco raiz, carga, rede por segundo e histórico de CPU, atualizados a cada 2 segundos |
 | 7 Sobre | segunda linha, à direita | versão, edição, estado da atualização, itens desatualizados, sistema e idioma |
 | 8 QEMU | primeira linha, à direita | host, medidor de VMs ativas, contagem de ativas e paradas e até cinco nomes, atualizados a cada 15 segundos |
-| 9 Docker | segunda linha, à direita | contêineres, quantos rodam, volumes e imagens da última leitura do módulo; com o acesso desligado, o aviso |
-| 0 Serviço | segunda linha, à direita | estado do serviço da web, endereços, acessos da API e do Docker, chave da API, URL do MCP pelo prefixo e tema de cores ativo; aviso de reinício com o command quando o binário em disco é mais novo que o serviço |
+| 9 Docker | terceira linha, ao centro | contêineres, quantos rodam, volumes e imagens da última leitura do módulo; com o acesso desligado, o aviso |
+| Proxmox (sem número) | terceira linha, à esquerda | máquinas ligadas sobre o total e até quatro servidores com o estado, a versão e a maior RAM em uso entre os nós, ou a causa da falha |
+| 0 Serviço | terceira linha, à direita | estado do serviço da web, endereços, acessos da API e do Docker, chave da API, URL do MCP pelo prefixo e tema de cores ativo; aviso de reinício com o command quando o binário em disco é mais novo que o serviço |
 
 Acima dos cartões, o **próximo passo** recomendado: migrar o SetupVibe 1,
 concluir o `init`, corrigir itens com falha, atualizar versões ou instalar o
@@ -68,7 +71,8 @@ completo.
 
 A TUI abre no Início, ou no módulo de `tui.initialTab` no `settings.json` ou de
 `--tab` (`overview` é o Início; `inventory`, `user`, `doctor`, `logs`,
-`tailscale`, `machine`, `about`, `qemu` ou `docker`). Num terminal com menos de 110
+`tailscale`, `machine`, `about`, `qemu`, `proxmox`,
+`docker` ou `service`). Num terminal com menos de 110
 colunas ou 32 linhas, o Inventário estreita as colunas, encurta o painel de detalhes e reduz
 os espaços; as listas rolam quando não cabem.
 
@@ -147,6 +151,23 @@ A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
 | QEMU | `Enter`, `Esc` | num campo ou no filtro, confirma ou cancela |
 | QEMU | `Enter`, `Esc`, `u` | no resultado, volta à lista |
 | QEMU | `PgUp` `PgDn` | rola o painel de detalhes |
+| Proxmox | `c` | leva o foco aos servidores |
+| Proxmox | `g` | leva o foco às máquinas (VMs e contêineres LXC) |
+| Proxmox | `Tab` | alterna o foco entre servidores e máquinas |
+| Proxmox | `↑` `↓`, `j` `k` | escolhe o servidor ou a máquina no painel com foco |
+| Proxmox | `PgUp` `PgDn` | rola o painel de detalhes |
+| Proxmox | `/` | filtra as máquinas por texto; `Enter` aplica e `Esc` limpa |
+| Proxmox | `f` | alterna o filtro de tipo: todos, VMs e contêineres |
+| Proxmox | `e` | alterna o filtro de estado |
+| Proxmox | `a` | abre o formulário **Adicionar servidor** |
+| Proxmox | `t` | testa o servidor selecionado na hora e anota a versão e a data |
+| Proxmox | `S` | liga a máquina selecionada, com plano e confirmação |
+| Proxmox | `s` | desliga a máquina pelo sistema, com plano e confirmação |
+| Proxmox | `R` | reinicia a máquina, com plano e confirmação |
+| Proxmox | `z` | suspende a VM, com plano e confirmação |
+| Proxmox | `v` | retoma a VM suspensa ou pausada, com plano e confirmação |
+| Proxmox | `x` | nas máquinas, para à força e exige digitar o ID; nos servidores, remove a conexão e exige digitar o nome |
+| Proxmox | `u` | relê os servidores; o módulo também relê sozinho a cada 15 segundos |
 | Docker | `Tab` | troca a coleção: contêineres, serviços, stacks, redes, volumes e imagens |
 | Docker | `j` `k`, `↓` `↑` | escolhe o item da coleção |
 | Docker | `Enter` | na coleção Stacks, abre o detalhe da stack (serviços, redes, configs, segredos e arquivo fonte) |
@@ -301,6 +322,16 @@ fixos, formato dos arquivos de dados). A descrição e os padrões seguem o idio
 da TUI.
 
 ![Sobre na edição Omarchy: versão, executável e créditos](../../docs/images/tui/omarchy-sobre.png)
+
+### Proxmox
+
+Abra o cartão Proxmox ou execute `{{bin}} tui --tab proxmox`. O módulo mostra os servidores Proxmox VE cadastrados com `{{bin}} proxmox connection add <name>` ou com a tecla `a`, com cinco painéis: **Resumo** (VMs e contêineres ligados, CPU e RAM de cada nó), **Armazenamento** (uso por nó, num painel próprio a partir de 130 colunas e dentro do Resumo abaixo disso), **Servidores**, **Máquinas** (agrupadas por nó) e **Detalhes**. O estado de cada máquina aparece com símbolo e palavra: `●` ligado, `○` desligado, `◐` pausado, `◌` suspenso, `?` sem leitura e `◇` modelo.
+
+`a` abre o formulário **Adicionar servidor**: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome, endereço, identificador do token, segredo do token e certificado (**Verificar** ou **Aceitar sem verificar**). O segredo aparece como máscara e vai cifrado para o cofre. Com o certificado sem verificação, o servidor mostra o aviso `! TLS sem verificação`.
+
+As ações de energia e a remoção rodam o command `proxmox` com `--dry-run` e mostram o plano: a mesma tecla confirma e qualquer outra cancela. Parar à força pede o ID da máquina, e remover um servidor pede o nome dele, porque a primeira corta a energia e a segunda apaga o token guardado. Só aparecem as ações que o estado permite: um modelo não tem ação de energia, e contêiner não tem `z` nem `v`. A ação continua se você sair da tela, e o resultado traz o identificador da tarefa no Proxmox.
+
+Um servidor com falha mostra a causa e o que fazer, e os outros seguem visíveis. A web tem o mesmo módulo em `/proxmox`, com os mesmos dados e ações.
 
 ### Docker
 

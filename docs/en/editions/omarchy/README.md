@@ -15,7 +15,7 @@ The Omarchy catalog contains 56 items organized into 9 kits:
 - **Agents, networking and utilities:** [Tailscale](../../items/network/tailscale.md), [Claude Code](../../items/ai/claude-code.md), [Codex](../../items/ai/codex.md), [OpenCode](../../items/ai/opencode.md) and the [AI](../../kits/ai.md), [DevOps](../../kits/devops.md), [Network](../../kits/network.md), [Documents](../../kits/documents.md) and [Promovaweb](../../kits/promovaweb.md) kits.
 - **Promovaweb pack (`pack`):** menu shortcuts, theme, wallpaper, bar plugin and tmux extension with backup and restore.
 - **Virtualization (`qemu`):** verified Debian ISO download, persistent-disk VMs and provisioning of the [Remote edition](../remote/README.md) inside the VM.
-- **Service and management:** accounts (`user`), Tailscale (`tailscale`), HTTP service with web panel and MCP (`service`, `mcp`, `skill`).
+- **Service and management:** accounts (`user`), Tailscale (`tailscale`), [Proxmox VE](../../concepts/proxmox.md) servers (`proxmox`), HTTP service with web panel and MCP (`service`, `mcp`, `skill`).
 
 ## What it refuses
 

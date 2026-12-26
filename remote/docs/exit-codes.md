@@ -9,10 +9,10 @@ devem tratar o code antes de interpretar a mensagem.
 | 1 | `GENERIC_ERROR` | leia a mensagem e o `report`; sem causa clara, anexe o relatório numa issue |
 | 2 | `USAGE` | confira `--help` do comando e o valor passado |
 | 3 | `CONFIG` | corrija o arquivo de estado ou rode o comando que a mensagem pede |
-| 4 | `CREDENTIALS` | grave a credencial com `credentials set` ou recupere a master key |
-| 5 | `NETWORK_OR_API` | veja proxy, CA, DNS e relógio em [troubleshooting.md](troubleshooting.md) |
-| 6 | `NOT_FOUND` | crie o arquivo, escolha outra key ou instale a ferramenta primeiro |
-| 7 | `PERMISSION` | corrija o dono e o modo do caminho indicado |
+| 4 | `CREDENTIALS` | grave a credencial com `credentials set` ou recupere a master key; no `proxmox`, remova a conexão e adicione de novo com o segredo |
+| 5 | `NETWORK_OR_API` | veja proxy, CA, DNS e relógio em [troubleshooting.md](troubleshooting.md); no `proxmox`, teste a conexão e confira o endereço, o token e o certificado |
+| 6 | `NOT_FOUND` | crie o arquivo, escolha outra key ou instale a ferramenta primeiro; no `proxmox`, confira a conexão com `proxmox connection list` e o número com `proxmox guests` |
+| 7 | `PERMISSION` | corrija o dono e o modo do caminho indicado; no `proxmox`, confira os privilégios do token ou a regra de sudo do `pvesh` |
 | 8 | `NO_TTY` | rode no terminal, ou use o CLI com `--json` |
 | 9 | `MCP` | confira a configuração do cliente MCP e o stderr do servidor |
 | 10 | `PARTIAL` | leia o log; parte dos passos ficou aplicada |

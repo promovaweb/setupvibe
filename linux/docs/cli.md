@@ -266,7 +266,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` | `tui.initialTab`, ou `overview` | não | R, M, W, WS, O, L, S | Abre a TUI nesta aba. Substitui `tui.initialTab` do `settings.json`. |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `proxmox`, `docker`, `service` | `tui.initialTab`, ou `overview` | não | R, M, W, WS, O, L, S | Abre a TUI nesta aba. Substitui `tui.initialTab` do `settings.json`. |
 
 #### Saída
 
@@ -7480,6 +7480,1218 @@ Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reini
 
 ```bash
 {{bin}} docker network remove app-net --yes --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} proxmox`
+
+Reúne a leitura e as ações de energia de servidores Proxmox VE: conexões, nós, VMs, contêineres LXC e armazenamento. Cada servidor é uma conexão, pela API com um token ou pelo `pvesh` quando o SetupVibe roda no próprio nó.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox  <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token e do `pvesh` estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Ainda não cria nem clona máquinas, não edita configuração e não trata snapshots, backups nem redes.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox connection list   # servidores cadastrados
+```
+
+```bash
+{{bin}} proxmox nodes   # nós com CPU, memória e disco
+```
+
+```bash
+{{bin}} proxmox guests --json   # VMs e contêineres em JSON
+```
+
+```bash
+{{bin}} proxmox storage   # armazenamento de cada nó
+```
+
+```bash
+{{bin}} proxmox guest shutdown 100 --dry-run   # plano sem desligar
+```
+
+### `{{bin}} proxmox connection`
+
+Reúne o cadastro dos servidores Proxmox: `list`, `add`, `test` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox connection <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token e do `pvesh` estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não há edição de conexão. Para trocar o endereço ou o token, remova e cadastre de novo.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox connection list   # servidores cadastrados
+```
+
+```bash
+{{bin}} proxmox connection list --json   # os mesmos dados em JSON
+```
+
+```bash
+{{bin}} proxmox connection test casa   # confere acesso e versão
+```
+
+```bash
+{{bin}} proxmox connection add pve1 --local --dry-run   # plano para usar o nó atual
+```
+
+```bash
+{{bin}} proxmox connection remove casa --dry-run   # plano da remoção
+```
+
+### `{{bin}} proxmox connection list`
+
+Lista os servidores cadastrados, com endereço, identificador do token, versão e último teste. O segredo nunca aparece.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox connection list [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Tabela com `NAME`, `MODE`, `ADDRESS`, `TOKEN`, `VERSION`, `TESTED` e `WARNING`. Sem conexões, o texto mostra o comando para cadastrar a primeira. `data.connections` traz `name`, `mode` (`api` ou `local`), `url`, `tokenId`, `tlsVerify`, `createdAt`, `testedAt` e `version`, mais `warning` quando a verificação de TLS está desligada.
+
+#### Efeitos persistentes
+
+Nenhum. Lê o cadastro local.
+
+#### Permissões
+
+Leitura de `~/.setupvibe/service.db` pela conta atual. O comando não chama os servidores nem abre o cofre.
+
+#### Recusas e exit codes
+
+Banco de estado ilegível ou criado por uma versão mais nova: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+`VERSION` e `TESTED` são do último `connection test`, não do momento da consulta.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox connection list   # tabela das conexões
+```
+
+```bash
+{{bin}} proxmox connection list --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox connection list --json | jq -r '.data.connections[].name'   # só os nomes
+```
+
+```bash
+{{bin}} proxmox connection list --json | jq '.data.connections[] | select(.tlsVerify == false)'   # conexões sem verificação de TLS
+```
+
+```bash
+{{bin}} proxmox connection list --no-color   # saída sem cor
+```
+
+### `{{bin}} proxmox connection add`
+
+Cadastra um servidor Proxmox pela API, com endereço e token, ou esta máquina pelo `pvesh` quando ela é um nó. O segredo do token nunca vai como argumento: ele vem de uma variável de ambiente, da entrada padrão ou da credencial `proxmox.<name>` já guardada no cofre.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox connection add <name> --url <url> --token-id <id> [--token-env <variable> | --token-stdin] [--insecure] [--dry-run]
+{{bin}} proxmox connection add <name> --local [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome da conexão: letras minúsculas, números e hífens, até 32, começando por letra ou número. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--url` `<url>` | – | texto | – | sim, sem `--local` | R, O, L, S | Endereço `https://host[:porta]`, sem caminho nem usuário. Sem porta, vale 8006. Obrigatória sem `--local`. |
+| `--token-id` `<id>` | – | texto | – | sim, sem `--local` | R, O, L, S | Identificador do token no formato `user@realm!id`, sem o segredo. Obrigatória sem `--local`. |
+| `--token-env` `<variable>` | – | texto | – | não | R, O, L, S | Nome da variável de ambiente que guarda o segredo do token. |
+| `--token-stdin` | – | flag | `false` | não | R, O, L, S | Lê o segredo do token pela entrada padrão. Não combina com `--token-env`. |
+| `--insecure` | – | flag | `false` | não | R, O, L, S | Não verifica o certificado TLS do servidor. A conexão guarda um aviso. |
+| `--local` | – | flag | `false` | não | R, O, L, S | Usa o `pvesh` desta máquina, que precisa ser um nó Proxmox. Não combina com endereço, token ou `--insecure`. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra a conexão e os passos sem gravar nada. |
+
+#### Saída
+
+Texto com `✓`, o nome, o endereço, o identificador do token e o comando de teste. `data` traz `connection` e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `connection` e `steps`. O segredo não aparece em nenhuma saída.
+
+#### Efeitos persistentes
+
+Grava a conexão em `~/.setupvibe/service.db`, o segredo cifrado em `~/.setupvibe/credentials.json` com o nome `proxmox.<name>` e o registro da execução em `~/.setupvibe/logs/`. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Escrita em `~/.setupvibe/` pela conta atual. Nada muda no servidor Proxmox.
+
+#### Recusas e exit codes
+
+Nome já usado, endereço ou identificador inválido, variável de `--token-env` vazia, `--token-env` junto de `--token-stdin`, ou nenhum segredo informado nem guardado no cofre: `USAGE` (2). Cofre que não abre: `CREDENTIALS` (4). `--local` numa máquina sem `pvesh`: `NOT_FOUND` (6). Arquivo de estado sem permissão de escrita: `PERMISSION` (7). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O cadastro não acessa o servidor. Rode `connection test` em seguida para conferir endereço, certificado e token. Escreva o identificador do token entre aspas simples, porque o `!` tem significado próprio em shells interativos.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox connection add casa --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-env PVE_TOKEN --dry-run   # plano sem gravar
+```
+
+```bash
+{{bin}} proxmox connection add casa --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-env PVE_TOKEN   # segredo numa variável
+```
+
+```bash
+printf '%s' "$PVE_TOKEN" | {{bin}} proxmox connection add casa --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-stdin   # segredo pela entrada padrão
+```
+
+```bash
+{{bin}} proxmox connection add casa --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-env PVE_TOKEN --insecure   # certificado próprio do Proxmox, em rede de confiança
+```
+
+```bash
+{{bin}} proxmox connection add pve1 --local --json   # o próprio nó, pelo pvesh
+```
+
+### `{{bin}} proxmox connection test`
+
+Lê a versão e os nós de uma conexão para confirmar endereço, certificado e token.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox connection test <name> [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome da conexão, como aparece em `connection list`. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto com `✓`, o nome da conexão, a versão do Proxmox VE e a quantidade de nós. `data` traz `connection`, `version`, `release`, `nodes` e `testedAt`.
+
+#### Efeitos persistentes
+
+Grava a versão e a data do teste na conexão, em `~/.setupvibe/service.db`. O servidor não muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit` para ler. O SetupVibe não usa `sudo` nesse caso. Na conexão local, o `pvesh` roda como root: quem não é root precisa de uma regra de `sudo` sem senha para `/usr/bin/pvesh`.
+
+#### Recusas e exit codes
+
+Conexão inexistente: `NOT_FOUND` (6).
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O teste confirma a leitura. Ele não verifica se o token também tem `VM.PowerMgmt` para as ações de energia.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox connection test casa   # versão e quantidade de nós
+```
+
+```bash
+{{bin}} proxmox connection test casa --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox connection test casa --json | jq -r .data.version   # só a versão
+```
+
+```bash
+{{bin}} proxmox connection test casa && {{bin}} proxmox guests -c casa   # lista as máquinas se o teste passar
+```
+
+```bash
+{{bin}} proxmox connection test pve1   # conexão local, pelo pvesh
+```
+
+### `{{bin}} proxmox connection remove`
+
+Esquece um servidor e apaga do cofre o segredo do token. O Proxmox, as VMs e os contêineres ficam como estão.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox connection remove <name> --confirm <name> [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome da conexão, como aparece em `connection list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm` `<name>` | – | texto | – | sim, salvo com `--dry-run` | R, O, L, S | O nome exato da conexão outra vez. Dispensável só com `--dry-run`. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o que seria apagado, sem apagar. |
+
+#### Saída
+
+Texto com `✓` e o nome removido. `data` traz `name`, `removed` e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `name` e `steps`.
+
+#### Efeitos persistentes
+
+Apaga a conexão de `~/.setupvibe/service.db` e a credencial `proxmox.<name>` do cofre, e grava o registro da execução em `~/.setupvibe/logs/`. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Escrita em `~/.setupvibe/` pela conta atual. Nenhuma permissão no Proxmox.
+
+#### Recusas e exit codes
+
+Sem `--confirm` com o nome exato: `USAGE` (2), também num terminal interativo. Conexão inexistente: `NOT_FOUND` (6). Cofre que não abre: `CREDENTIALS` (4). Arquivo de estado sem permissão de escrita: `PERMISSION` (7). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O token continua valendo no Proxmox. Para revogar o acesso, apague o token também em **Datacenter**, **Permissions**, **API Tokens**.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox connection remove casa --dry-run   # plano da remoção
+```
+
+```bash
+{{bin}} proxmox connection remove casa --confirm casa   # remove com o nome repetido
+```
+
+```bash
+{{bin}} proxmox connection remove casa --confirm casa --json   # resultado em JSON
+```
+
+```bash
+{{bin}} proxmox connection remove casa --dry-run --json   # plano em JSON
+```
+
+```bash
+{{bin}} proxmox connection list   # confere o que restou
+```
+
+### `{{bin}} proxmox nodes`
+
+Mostra os nós do servidor com estado, CPU, memória, disco raiz e tempo ligado.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox nodes [--connection <name>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Tabela com `NODE`, `STATUS`, `CPU`, `MEMORY`, `DISK` e `UPTIME`. `data` traz `connection` e `nodes`, cada um com `name`, `status` (`online`, `offline` ou `unknown`), `cpu` de 0 a 1, `cores`, `memUsedBytes`, `memTotalBytes`, `diskUsedBytes`, `diskTotalBytes` e `uptimeSeconds`.
+
+#### Efeitos persistentes
+
+Nenhum. O comando só lê o servidor.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit` para ler. O SetupVibe não usa `sudo` nesse caso. Na conexão local, o `pvesh` roda como root: quem não é root precisa de uma regra de `sudo` sem senha para `/usr/bin/pvesh`.
+
+#### Recusas e exit codes
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um nó offline aparece sem medidas. Cada chamada consulta uma conexão.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox nodes   # nós da única conexão
+```
+
+```bash
+{{bin}} proxmox nodes --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox nodes -c casa --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox nodes --json | jq -r '.data.nodes[] | select(.status != "online") | .name'   # nós fora do ar
+```
+
+```bash
+{{bin}} proxmox nodes --no-color   # saída sem cor
+```
+
+### `{{bin}} proxmox guests`
+
+Lista as VMs e os contêineres LXC com nó, estado, CPU, memória, disco, tempo ligado e etiquetas.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guests [--connection <name>] [--node <node>] [--type vm|lxc] [--status <status>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Só as máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só contêineres. |
+| `--status` `<status>` | – | `running`, `stopped`, `paused`, `suspended`, `unknown` | – | não | R, O, L, S | Só as máquinas neste estado. |
+
+#### Saída
+
+Tabela com `VMID`, `NAME`, `TYPE`, `NODE`, `STATUS`, `CPU`, `MEMORY`, `DISK`, `UPTIME` e `TAGS`. `data` traz `connection` e `guests`, cada um com `vmid`, `name`, `type`, `node`, `status`, `cpu`, `cores`, `memUsedBytes`, `memTotalBytes`, `diskUsedBytes`, `diskTotalBytes`, `uptimeSeconds`, `tags` e `template`.
+
+#### Efeitos persistentes
+
+Nenhum. O comando só lê o servidor.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit` para ler. O SetupVibe não usa `sudo` nesse caso. Na conexão local, o `pvesh` roda como root: quem não é root precisa de uma regra de `sudo` sem senha para `/usr/bin/pvesh`.
+
+#### Recusas e exit codes
+
+Valor fora da lista em `--type` ou `--status`: `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O Proxmox não mede o uso interno do disco de uma VM, então a tabela mostra só o tamanho. Máquina em nó offline aparece como `unknown`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guests   # VMs e contêineres
+```
+
+```bash
+{{bin}} proxmox guests --type lxc --status stopped   # contêineres parados
+```
+
+```bash
+{{bin}} proxmox guests --node pve1   # máquinas de um nó
+```
+
+```bash
+{{bin}} proxmox guests -c casa --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox guests --type vm --status running --json | jq '.data.guests | length'   # quantas VMs estão ligadas
+```
+
+### `{{bin}} proxmox guest`
+
+Reúne a consulta de uma VM ou de um contêiner e as ações de energia: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend` e `resume`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token e do `pvesh` estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+`suspend` e `resume` valem só para VMs. Cada chamada age sobre uma máquina.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest show 100   # dados de uma VM
+```
+
+```bash
+{{bin}} proxmox guest show 200 --json   # dados de um contêiner em JSON
+```
+
+```bash
+{{bin}} proxmox guest start 100 --dry-run   # plano para ligar
+```
+
+```bash
+{{bin}} proxmox guest shutdown 100 --yes   # desliga com cuidado
+```
+
+```bash
+{{bin}} proxmox guest stop 100 --dry-run   # plano do corte de energia
+```
+
+### `{{bin}} proxmox guest show`
+
+Mostra uma VM ou um contêiner por completo: estado, nó, sistema, CPU, memória, discos, redes, etiquetas e se liga junto com o nó.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest show <vmid> [--connection <name>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Texto com os dados da máquina e as tabelas de discos (`ID`, `SOURCE`, `SIZE`, `MOUNT`) e redes (`ID`, `MODEL`, `MAC`, `BRIDGE`, `VLAN`, `IP`). `data` traz `connection` e `guest`, com os campos de `guests` mais `os`, `onBoot`, `description`, `disks` e `networks`.
+
+#### Efeitos persistentes
+
+Nenhum. O comando só lê o servidor.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit` para ler. O SetupVibe não usa `sudo` nesse caso. Na conexão local, o `pvesh` roda como root: quem não é root precisa de uma regra de `sudo` sem senha para `/usr/bin/pvesh`.
+
+#### Recusas e exit codes
+
+Número inválido: `USAGE` (2). Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O IP vem da configuração do Proxmox. Uma VM que recebe endereço por DHCP não informa o IP aqui.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest show 100   # dados da VM
+```
+
+```bash
+{{bin}} proxmox guest show 200   # dados do contêiner
+```
+
+```bash
+{{bin}} proxmox guest show 100 --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox guest show 100 --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox guest show 100 --json | jq '.data.guest.disks'   # só os discos
+```
+
+### `{{bin}} proxmox guest start`
+
+Liga uma VM ou um contêiner parado. Antes de executar, lê o estado atual e monta o plano; depois acompanha a tarefa do Proxmox e confere o estado novo.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest start <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, a ação, o fim da tarefa, o estado novo e o UPID, o identificador da tarefa no Proxmox. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `status` (`running` quando deu certo) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `action`, `node`, `type`, `name`, `status`, `method`, `path` e `noop`) e `steps`.
+
+#### Efeitos persistentes
+
+Muda o estado de energia da máquina no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+VM pausada: `USAGE` (2), com a indicação de usar `resume`. Modelo de VM ou contêiner: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
+
+Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), e a tarefa segue no Proxmox.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Uma máquina que já está ligada não recebe pedido: o comando sai com 0 e `changed: false`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest start 100 --dry-run   # plano com nó, estado e pedido
+```
+
+```bash
+{{bin}} proxmox guest start 100 --yes   # executa e acompanha a tarefa
+```
+
+```bash
+{{bin}} proxmox guest start 100 --connection casa --yes   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox guest start 100 --timeout 300 --yes   # espera até cinco minutos
+```
+
+```bash
+{{bin}} proxmox guest start 100 --yes --json   # resultado em JSON, com o UPID
+```
+
+### `{{bin}} proxmox guest shutdown`
+
+Pede ao sistema da máquina que encerre com cuidado. Antes de executar, lê o estado atual e monta o plano; depois acompanha a tarefa do Proxmox e confere o estado novo.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest shutdown <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, a ação, o fim da tarefa, o estado novo e o UPID, o identificador da tarefa no Proxmox. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `status` (`stopped` quando deu certo) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `action`, `node`, `type`, `name`, `status`, `method`, `path` e `noop`) e `steps`.
+
+#### Efeitos persistentes
+
+Muda o estado de energia da máquina no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Quando o sistema da máquina não atende ao pedido, a tarefa falha ou passa do tempo e o comando sai com `NETWORK_OR_API` (5). Modelo de VM ou contêiner: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
+
+Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), e a tarefa segue no Proxmox.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O comando nunca corta a energia por conta própria. Se a máquina não desligar, `guest stop` faz o corte com confirmação separada.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest shutdown 100 --dry-run   # plano com nó, estado e pedido
+```
+
+```bash
+{{bin}} proxmox guest shutdown 100 --yes   # executa e acompanha a tarefa
+```
+
+```bash
+{{bin}} proxmox guest shutdown 100 --connection casa --yes   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox guest shutdown 100 --timeout 300 --yes   # espera até cinco minutos
+```
+
+```bash
+{{bin}} proxmox guest shutdown 100 --yes --json   # resultado em JSON, com o UPID
+```
+
+### `{{bin}} proxmox guest stop`
+
+Corta a energia de uma VM ou de um contêiner na hora. O que não foi salvo se perde. Antes de executar, lê o estado atual e monta o plano; depois acompanha a tarefa do Proxmox e confere o estado novo.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest stop <vmid> [--connection <name>] [--timeout <seconds>] --confirm <vmid> [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--confirm` `<vmid>` | – | texto | – | sim, salvo com `--dry-run` | R, O, L, S | O número da máquina outra vez, para confirmar o corte. Dispensável só com `--dry-run`. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, a ação, o fim da tarefa, o estado novo e o UPID, o identificador da tarefa no Proxmox. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `status` (`stopped` quando deu certo) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `action`, `node`, `type`, `name`, `status`, `method`, `path` e `noop`) e `steps`.
+
+#### Efeitos persistentes
+
+Muda o estado de energia da máquina no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--confirm` com o mesmo número da máquina: `USAGE` (2), também num terminal interativo. Ctrl+C: `INTERRUPTED` (130). Modelo de VM ou contêiner: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó.
+
+Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), e a tarefa segue no Proxmox.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Prefira `guest shutdown`. O `stop` não aceita `--yes` e não faz pergunta no terminal: só o número repetido em `--confirm` libera o corte.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest stop 100 --dry-run   # plano com nó, estado e pedido
+```
+
+```bash
+{{bin}} proxmox guest stop 100 --confirm 100   # executa e acompanha a tarefa
+```
+
+```bash
+{{bin}} proxmox guest stop 100 --connection casa --confirm 100   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox guest stop 100 --timeout 300 --confirm 100   # espera até cinco minutos
+```
+
+```bash
+{{bin}} proxmox guest stop 100 --confirm 100 --json   # resultado em JSON, com o UPID
+```
+
+### `{{bin}} proxmox guest reboot`
+
+Reinicia uma VM ou um contêiner ligado, com desligamento limpo. Antes de executar, lê o estado atual e monta o plano; depois acompanha a tarefa do Proxmox e confere o estado novo.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest reboot <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, a ação, o fim da tarefa, o estado novo e o UPID, o identificador da tarefa no Proxmox. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `status` (`running` quando deu certo) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `action`, `node`, `type`, `name`, `status`, `method`, `path` e `noop`) e `steps`.
+
+#### Efeitos persistentes
+
+Muda o estado de energia da máquina no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Máquina parada: `USAGE` (2), com a indicação de usar `start`. Modelo de VM ou contêiner: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
+
+Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), e a tarefa segue no Proxmox.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O reinício depende do sistema da máquina. Um sistema travado não responde ao pedido.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest reboot 200 --dry-run   # plano com nó, estado e pedido
+```
+
+```bash
+{{bin}} proxmox guest reboot 200 --yes   # executa e acompanha a tarefa
+```
+
+```bash
+{{bin}} proxmox guest reboot 200 --connection casa --yes   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox guest reboot 200 --timeout 300 --yes   # espera até cinco minutos
+```
+
+```bash
+{{bin}} proxmox guest reboot 200 --yes --json   # resultado em JSON, com o UPID
+```
+
+### `{{bin}} proxmox guest suspend`
+
+Pausa uma VM na memória até você retomar. Antes de executar, lê o estado atual e monta o plano; depois acompanha a tarefa do Proxmox e confere o estado novo.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest suspend <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, a ação, o fim da tarefa, o estado novo e o UPID, o identificador da tarefa no Proxmox. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `status` (`paused` quando deu certo) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `action`, `node`, `type`, `name`, `status`, `method`, `path` e `noop`) e `steps`.
+
+#### Efeitos persistentes
+
+Muda o estado de energia da máquina no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Contêiner LXC: `USAGE` (2), porque a ação só existe para VMs. VM parada: `USAGE` (2), com a indicação de usar `start`. Modelo de VM ou contêiner: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
+
+Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), e a tarefa segue no Proxmox.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A VM pausada continua ocupando a memória do nó. A suspensão em disco não faz parte deste comando.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest suspend 100 --dry-run   # plano com nó, estado e pedido
+```
+
+```bash
+{{bin}} proxmox guest suspend 100 --yes   # executa e acompanha a tarefa
+```
+
+```bash
+{{bin}} proxmox guest suspend 100 --connection casa --yes   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox guest suspend 100 --timeout 300 --yes   # espera até cinco minutos
+```
+
+```bash
+{{bin}} proxmox guest suspend 100 --yes --json   # resultado em JSON, com o UPID
+```
+
+### `{{bin}} proxmox guest resume`
+
+Retoma uma VM pausada de onde ela parou. Antes de executar, lê o estado atual e monta o plano; depois acompanha a tarefa do Proxmox e confere o estado novo.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest resume <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, a ação, o fim da tarefa, o estado novo e o UPID, o identificador da tarefa no Proxmox. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `status` (`running` quando deu certo) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `action`, `node`, `type`, `name`, `status`, `method`, `path` e `noop`) e `steps`.
+
+#### Efeitos persistentes
+
+Muda o estado de energia da máquina no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Contêiner LXC: `USAGE` (2), porque a ação só existe para VMs. VM parada: `USAGE` (2), com a indicação de usar `start`. Modelo de VM ou contêiner: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
+
+Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), e a tarefa segue no Proxmox.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Uma VM que já está ligada não recebe pedido: o comando sai com 0 e `changed: false`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest resume 100 --dry-run   # plano com nó, estado e pedido
+```
+
+```bash
+{{bin}} proxmox guest resume 100 --yes   # executa e acompanha a tarefa
+```
+
+```bash
+{{bin}} proxmox guest resume 100 --connection casa --yes   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox guest resume 100 --timeout 300 --yes   # espera até cinco minutos
+```
+
+```bash
+{{bin}} proxmox guest resume 100 --yes --json   # resultado em JSON, com o UPID
+```
+
+### `{{bin}} proxmox storage`
+
+Mostra o armazenamento de cada nó com tipo, conteúdo aceito, uso e estado.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox storage [--connection <name>] [--node <node>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Só o armazenamento deste nó. |
+
+#### Saída
+
+Tabela com `NAME`, `NODE`, `TYPE`, `CONTENT`, `USAGE`, `ACTIVE` e `SHARED`. `data` traz `connection` e `storage`, cada um com `name`, `node`, `type`, `content`, `usedBytes`, `totalBytes`, `active` e `shared`.
+
+#### Efeitos persistentes
+
+Nenhum. O comando só lê o servidor.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit` para ler. O SetupVibe não usa `sudo` nesse caso. Na conexão local, o `pvesh` roda como root: quem não é root precisa de uma regra de `sudo` sem senha para `/usr/bin/pvesh`.
+
+#### Recusas e exit codes
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um armazenamento compartilhado aparece uma vez por nó que o monta. O comando não lista os volumes guardados nele.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox storage   # armazenamento de todos os nós
+```
+
+```bash
+{{bin}} proxmox storage --node pve1   # só um nó
+```
+
+```bash
+{{bin}} proxmox storage --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox storage -c casa --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox storage --json | jq -r '.data.storage[] | select(.active == false) | .name'   # armazenamentos inativos
 ```
 
 ### `{{bin}} about`
