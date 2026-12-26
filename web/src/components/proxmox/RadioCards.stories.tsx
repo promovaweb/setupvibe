@@ -1,4 +1,4 @@
-/** Storybook stories for RadioCards (spec 0092). The component lives in web/src/modules/proxmox/. */
+/** Storybook stories for RadioCards (specs 0092 and 0095). The component lives in web/src/modules/proxmox/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
 import { RadioCards } from "../../modules/proxmox/RadioCards.tsx";
@@ -22,3 +22,6 @@ export default meta;
 type Story = StoryObj<typeof RadioCards>;
 
 export const Default: Story = {};
+
+/** A long list scrolls in its own box, with one option that is not offered. */
+export const Scrolling: Story = { args: { label: "Template", scroll: true, value: "t2", options: Array.from({ length: 9 }, (_, index) => ({ value: `t${index}`, label: `modelo-${index}`, help: index === 1 ? "Já baixado" : "Imagem padrão do Proxmox", disabled: index === 1 })) } };

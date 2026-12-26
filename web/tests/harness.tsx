@@ -37,6 +37,7 @@ import type {
   ProxmoxBackupJobsData,
   ProxmoxBackupsData,
   ProxmoxBridgesData,
+  ProxmoxCatalogData,
   ProxmoxData,
   ProxmoxGuestData,
   ProxmoxImagesData,
@@ -152,6 +153,8 @@ export interface World {
   /** ISOs and templates, and bridges, of GET /api/v1/proxmox/:connection/images and /bridges (spec 0094), filtered as the service does. */
   proxmoxImages?: Record<string, ProxmoxImagesData | { status: number; code: string; details?: Record<string, unknown> }>;
   proxmoxBridges?: Record<string, ProxmoxBridgesData | { status: number; code: string; details?: Record<string, unknown> }>;
+  /** Container templates of GET /api/v1/proxmox/:connection/image-catalog (spec 0095), the same for every node. */
+  proxmoxCatalog?: Record<string, ProxmoxCatalogData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** Answer of POST /api/v1/proxmox/connections; without it every addition is refused. */
   onAddProxmox?: (body: any) => { status: number; data?: unknown; code?: string; details?: Record<string, unknown> };
   /** Answer of GET /api/v1/migration (spec 0048); absent, nothing to migrate. */
@@ -513,6 +516,13 @@ function answer(w: World, call: Call): Response {
     }
     const given = w.proxmoxBridges?.[connection] ?? { connection, bridges: [], offlineNodes: [] };
     return "status" in given ? fail(given.status, given.code, {}, given.details) : ok({ ...given, bridges: given.bridges.filter((bridge) => fits(bridge)) });
+  }
+  const catalog = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/image-catalog$/) : null;
+  if (catalog) {
+    const connection = decodeURIComponent(catalog[1]!);
+    const node = call.query.get("node") ?? "pve1";
+    const given = w.proxmoxCatalog?.[connection] ?? { connection, node, total: 0, templates: [] };
+    return "status" in given ? fail(given.status, given.code, {}, given.details) : ok({ ...given, node });
   }
   const jobs = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/backup-jobs(?:\/([^/]+))?$/) : null;
   if (jobs) {

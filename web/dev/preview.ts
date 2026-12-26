@@ -367,6 +367,8 @@ async function api(request: Request, url: URL): Promise<Response> {
         const all = sample.proxmoxBackups(empty ? { backups: [] } : {});
         return json({ ...all, backups: all.backups.filter((backup) => vmid === null || String(backup.vmid) === vmid) });
       }
+      // Spec 0095: the catalog of templates of a node; empty, it was never read.
+      if (/^GET \/proxmox\/[^/]+\/image-catalog$/.test(route)) return json(sample.proxmoxCatalog({ node: url.searchParams.get("node") ?? "pve1", ...(empty ? { total: 0, templates: [] } : {}) }));
       // Spec 0094: the images and the bridges of a node.
       const creation = /^GET \/proxmox\/[^/]+\/(images|bridges)$/.exec(route);
       if (creation) {

@@ -224,7 +224,7 @@ test("AC-022: removing a stopped VM asks its ID, takes the cleanup and leads bac
   w.ops.steps = [{ id: "proxmox-guest-remove", description: "Remove vm 102 (laboratorio)" }];
   succeed(w, { removed: true });
   const ui = open(w, 102);
-  fireEvent.click(await ui.findByRole("button", { name: "Remover" }));
+  fireEvent.click(await within(await ui.findByRole("region", { name: "Ações" })).findByRole("button", { name: "Remover" }));
   const dialog = within(await ui.findByRole("alertdialog", { name: "Remover laboratorio (102)" }));
   await dialog.findByText("A VM laboratorio e os discos dela são apagados. Não há como desfazer.");
   fireEvent.click(await dialog.findByRole("switch", { name: "Limpar também o que cita esta VM" }));
@@ -245,7 +245,7 @@ test("AC-022: removing a stopped VM asks its ID, takes the cleanup and leads bac
 test("AC-022: with the VM running, Remover is disabled and says why", async () => {
   const w = linux();
   const ui = open(w);
-  const remove = await ui.findByRole("button", { name: "Remover" });
+  const remove = await within(await ui.findByRole("region", { name: "Ações" })).findByRole("button", { name: "Remover" });
   expect(disabled(remove)).toBe(true);
   const reason = document.getElementById(remove.getAttribute("aria-describedby") ?? "");
   expect(reason?.textContent).toBe("Desligue antes de remover.");
@@ -259,7 +259,7 @@ test("AC-022: a removal that fails keeps the person on the guest", async () => {
   const w = linux();
   w.ops.outcome = { status: "failed", exit_code: 1, result: { ok: false, error: { code: 1, message: "linked clones still use this template" } } };
   const ui = open(w, 9000);
-  fireEvent.click(await ui.findByRole("button", { name: "Remover" }));
+  fireEvent.click(await within(await ui.findByRole("region", { name: "Ações" })).findByRole("button", { name: "Remover" }));
   const dialog = within(await ui.findByRole("alertdialog", { name: "Remover debian-13-modelo (9000)" }));
   type(await dialog.findByLabelText("Digite o ID para confirmar"), "9000");
   fireEvent.click(dialog.getByRole("button", { name: "Confirmar remoção" }));

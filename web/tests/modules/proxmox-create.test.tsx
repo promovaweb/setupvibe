@@ -126,7 +126,8 @@ test("AC-025: another node brings its own bridges, ISOs and storage", async () =
   await waitFor(() => expect(optionsOf(form.getByLabelText("ISO"))).toEqual(["local:iso/virtio-win.iso"]));
   await waitFor(() => expect(optionsOf(form.getByLabelText("Bridge"))).toEqual(["vmbr3"]));
   expect(["ISO", "Bridge", "Armazenamento"].map((label) => valueOf(form.getByLabelText(label)))).toEqual(["", "vmbr3", "ssd-lvm"]);
-  expect(callsTo(w, "GET", "/api/v1/proxmox/casa/images").map((call) => [call.query.get("kind"), call.query.get("node")])).toEqual([["iso", "pve1"], ["iso", "pve3"]]);
+  // The section of images of the page reads them all, without a kind (spec 0095).
+  expect(callsTo(w, "GET", "/api/v1/proxmox/casa/images").filter((call) => call.query.has("kind")).map((call) => [call.query.get("kind"), call.query.get("node")])).toEqual([["iso", "pve1"], ["iso", "pve3"]]);
   expect(callsTo(w, "GET", "/api/v1/proxmox/casa/bridges").map((call) => call.query.get("node"))).toEqual(["pve1", "pve3"]);
 });
 
@@ -212,7 +213,7 @@ test("AC-026: there is no password field, and the form says how to get in", asyn
 /* ------------------------------------------------------------------ AC-027 */
 
 const openEdit = async (ui: Ui, name = "web", id = 100) => {
-  fireEvent.click(await ui.findByRole("button", { name: "Editar" }));
+  fireEvent.click(await within(await ui.findByRole("region", { name: "Ações" })).findByRole("button", { name: "Editar" }));
   const form = within(await ui.findByRole("dialog", { name: `Editar ${name} (${id})` }));
   await form.findByLabelText("Núcleos");
   return form;
@@ -281,7 +282,7 @@ test("AC-027: a container has the swap, and a configuration that could not be re
   const w = linux({ proxmoxGuests: { "casa/101": container() } });
   w.ops.refuse = { ok: false, error: { code: 1, message: "Permission check failed (/vms/101, VM.Audit)" } } as any;
   const ui = mount("/proxmox/casa/guests/101", w);
-  fireEvent.click(await ui.findByRole("button", { name: "Editar" }));
+  fireEvent.click(await within(await ui.findByRole("region", { name: "Ações" })).findByRole("button", { name: "Editar" }));
   const form = within(await ui.findByRole("dialog", { name: "Editar banco (101)" }));
   await form.findByText(/Permission check failed/);
   expect(disabled(form.getByRole("button", { name: "Atualizar" }))).toBe(true);
@@ -358,7 +359,7 @@ test("AC-028: without a template the container form is empty, says the next step
   const w = linux({ proxmoxImages: { casa: proxmoxImages({ images: proxmoxImages().images.filter((image) => image.kind === "iso") }) } });
   const form = await open(mount("/proxmox", w), "Novo contêiner");
   await form.findByText("Nenhum template de contêiner neste nó");
-  form.getByText(/CT Templates/);
+  form.getByText(/Baixar imagem/);
   expect(disabled(planButton(form))).toBe(true);
   // Another node may have one, and the list can be read again after the download.
   form.getByLabelText("Nó");

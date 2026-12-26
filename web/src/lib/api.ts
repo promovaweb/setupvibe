@@ -43,6 +43,7 @@ import type {
   ProxmoxBackupJobsData,
   ProxmoxBackupsData,
   ProxmoxBridgesData,
+  ProxmoxCatalogData,
   ProxmoxConnection,
   ProxmoxData,
   ProxmoxGuestData,
@@ -221,7 +222,9 @@ export const api = {
   proxmoxBackupJobs: (connection: string) => request<ProxmoxBackupJobsData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs`),
   proxmoxBackupJob: (connection: string, id: string) => request<ProxmoxBackupJobData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs/${encodeURIComponent(id)}`),
   /** What a new guest needs (spec 0094): the ISOs or the container templates a node can use, and its bridges. */
-  proxmoxImages: (connection: string, filter: { kind: "iso" | "template"; node: string }) => request<ProxmoxImagesData>("GET", `/proxmox/${encodeURIComponent(connection)}/images?${query(filter)}`),
+  proxmoxImages: (connection: string, filter?: { kind: "iso" | "template"; node: string }) => request<ProxmoxImagesData>("GET", `/proxmox/${encodeURIComponent(connection)}/images${filter ? `?${query(filter)}` : ""}`),
+  /** The container templates a node offers to download (spec 0095). */
+  proxmoxImageCatalog: (connection: string, node: string) => request<ProxmoxCatalogData>("GET", `/proxmox/${encodeURIComponent(connection)}/image-catalog?${query({ node })}`),
   proxmoxBridges: (connection: string, node: string) => request<ProxmoxBridgesData>("GET", `/proxmox/${encodeURIComponent(connection)}/bridges?${query({ node })}`),
   proxmoxUncovered: (connection: string) => request<ProxmoxUncoveredData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs/uncovered`),
   /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */

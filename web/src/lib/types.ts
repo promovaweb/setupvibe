@@ -760,7 +760,9 @@ export interface ProxmoxGuestDetail extends ProxmoxGuest {
   onBoot: boolean;
   description: string | null;
   disks: Array<{ id: string; source: string; storage: string | null; sizeBytes: number | null; cdrom: boolean; mountPoint: string | null }>;
-  networks: Array<{ id: string; name: string | null; model: string | null; mac: string | null; bridge: string | null; vlan: number | null; ip: string | null; ip6: string | null }>;
+  networks: Array<{ id: string; name: string | null; model: string | null; mac: string | null; bridge: string | null; vlan: number | null; firewall: boolean; ip: string | null; gateway: string | null; ip6: string | null }>;
+  /** Volumes kept after their disk was taken out (spec 0095); they can only be deleted. */
+  unusedDisks: Array<{ id: string; volume: string }>;
 }
 
 export interface ProxmoxGuestData {
@@ -885,6 +887,28 @@ export interface ProxmoxImage {
 export interface ProxmoxImagesData {
   connection: string;
   images: ProxmoxImage[];
+}
+
+/** A template of GET /api/v1/proxmox/:connection/image-catalog (spec 0095). */
+export interface ProxmoxCatalogTemplate {
+  /** File name: what a download takes. */
+  template: string;
+  package: string | null;
+  version: string | null;
+  section: string | null;
+  os: string | null;
+  headline: string | null;
+  /** Volume, when the file already is on a storage of the node. */
+  volume: string | null;
+}
+
+export interface ProxmoxCatalogData {
+  connection: string;
+  /** Node the catalog was read from. */
+  node: string;
+  /** Size before the filters; zero when the node never loaded its catalog. */
+  total: number;
+  templates: ProxmoxCatalogTemplate[];
 }
 
 /** A network bridge of GET /api/v1/proxmox/:connection/bridges (spec 0094). */

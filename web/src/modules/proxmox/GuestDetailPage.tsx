@@ -6,11 +6,12 @@
  * not stopped, and the section of the snapshots. Spec 0092 adds the migration,
  * disabled on a server without another online node, and the backups of the
  * guest. Spec 0094 adds the edition of its resources and, on each disk that can
- * grow, the action that makes it larger. A guest that is gone, a token without permission and a server that
+ * grow, the action that makes it larger. Spec 0095 adds, takes out and deletes
+ * disks and adds, changes and takes out network cards. A guest that is gone, a token without permission and a server that
  * does not answer each say so.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ArrowRightLeft, CircleCheck, Copy, Pencil, RefreshCw, SearchX, Trash2, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowRightLeft, CircleCheck, Copy, Pencil, Plus, RefreshCw, SearchX, Trash2, Zap } from "lucide-react";
 import { Link, useLocation, useRoute } from "wouter";
 import { Facts } from "../../components/data/DetailPanel.tsx";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
@@ -32,10 +33,12 @@ import { BackupSection, type LoadBackups } from "./BackupSection.tsx";
 import { CloneDialog } from "./CloneDialog.tsx";
 import { DiskResizeDialog } from "./DiskResizeDialog.tsx";
 import { GuestConfigDialog } from "./GuestConfigDialog.tsx";
+import { GuestDiskDialog } from "./GuestDiskDialog.tsx";
+import { GuestNicDialog } from "./GuestNicDialog.tsx";
 import { GuestRemoveDialog } from "./GuestRemoveDialog.tsx";
 import { Meta } from "./Meta.tsx";
 import { MigrateDialog } from "./MigrateDialog.tsx";
-import { actionsFor, canResize, failureKey, failureKind, guestHref, guestStateKey, guestTone, migrationTargets, osLabel, share, type GuestAction } from "./model.ts";
+import { actionsFor, canRemoveDisk, canResize, failureKey, failureKind, guestHref, guestStateKey, guestTone, migrationTargets, osLabel, share, type GuestAction, type GuestNic } from "./model.ts";
 import { SnapshotSection } from "./SnapshotSection.tsx";
 
 function DetailSkeleton() {
@@ -53,7 +56,7 @@ function DetailSkeleton() {
   );
 }
 
-/** One disk or network: what it is and, under it, its details. */
+/** One disk or network: what it is, its details and, always under them, its actions, so every row lines up. */
 function Piece({ id, titleId, title, children, aside, action }: { id: string; titleId?: string; title: ReactNode; children?: ReactNode; aside?: ReactNode; action?: ReactNode }) {
   return (
     <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-rule px-4 py-3 last:border-b-0">
@@ -64,12 +67,8 @@ function Piece({ id, titleId, title, children, aside, action }: { id: string; ti
         </p>
         {children ? <p className="font-mono text-sm break-all text-ink-2">{children}</p> : null}
       </div>
-      {aside || action ? (
-        <div className="flex items-center gap-3">
-          {aside ? <span className="num text-sm font-medium">{aside}</span> : null}
-          {action}
-        </div>
-      ) : null}
+      {aside ? <span className="num text-sm font-medium">{aside}</span> : null}
+      {action ? <div className="flex w-full flex-wrap gap-2 pt-1.5">{action}</div> : null}
     </li>
   );
 }
@@ -94,6 +93,8 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
   const [failure, setFailure] = useState<unknown>();
   const [action, setAction] = useState<GuestAction | "edit" | "clone" | "migrate" | "remove">();
   const [growing, setGrowing] = useState<{ id: string; source: string; sizeBytes: number }>();
+  const [disk, setDisk] = useState<"add" | { id: string; source: string; storage: string | null; unused?: boolean }>();
+  const [card, setCard] = useState<{ mode: "add" } | { mode: "edit" | "remove"; nic: GuestNic }>();
   const [cloned, setCloned] = useState<{ vmid: number; name: string }>();
   const [turn, setTurn] = useState(0);
   const [, navigate] = useLocation();
@@ -133,7 +134,7 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
   const actions = guest ? actionsFor(guest) : [];
   const stopped = guest?.status === "stopped";
   const memory = guest ? share(guest.memUsedBytes, guest.memTotalBytes) : undefined;
-  const disk = guest ? share(guest.diskUsedBytes, guest.diskTotalBytes) : undefined;
+  const diskUse = guest ? share(guest.diskUsedBytes, guest.diskTotalBytes) : undefined;
   const of = (used: number | null, total: number | null) => t("pve.of", { used: bytes(used ?? 0, language), total: bytes(total ?? 0, language) });
   const size = (value: number | null) => (value === null ? undefined : bytes(value, language));
 
@@ -252,11 +253,11 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
             <Panel aria-labelledby="sv-pve-about" className="h-auto">
               <PanelHeader id="sv-pve-about" title={t("pve.about")} icon={conceptIcon("details")} />
               <div className="flex flex-col gap-5 p-4">
-                {guest.cpu !== null || memory !== undefined || disk !== undefined ? (
+                {guest.cpu !== null || memory !== undefined || diskUse !== undefined ? (
                   <div className="grid gap-x-8 gap-y-4 sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
                     {guest.cpu !== null ? <MeterRow icon={conceptIcon("cpu")} label="CPU" percent={guest.cpu * 100} /> : null}
                     {memory !== undefined ? <MeterRow icon={conceptIcon("memory")} label={t("vm.f.memory")} value={of(guest.memUsedBytes, guest.memTotalBytes)} percent={memory} /> : null}
-                    {disk !== undefined ? <MeterRow icon={conceptIcon("disk")} label={t("vm.c.disk")} value={of(guest.diskUsedBytes, guest.diskTotalBytes)} percent={disk} /> : null}
+                    {diskUse !== undefined ? <MeterRow icon={conceptIcon("disk")} label={t("vm.c.disk")} value={of(guest.diskUsedBytes, guest.diskTotalBytes)} percent={diskUse} /> : null}
                   </div>
                 ) : null}
                 <Facts
@@ -283,8 +284,15 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
             </Panel>
             <div className="grid gap-gutter lg:grid-cols-2">
               <Panel aria-labelledby="sv-pve-disks">
-                <PanelHeader id="sv-pve-disks" title={t("pve.disks")} icon={conceptIcon("disk")} />
-                {guest.disks.length ? (
+                <PanelHeader id="sv-pve-disks" title={t("pve.disks")} icon={conceptIcon("disk")}>
+                  {guest.template || guest.status === "unknown" ? null : (
+                    <Button onClick={() => setDisk("add")}>
+                      <Plus size={16} aria-hidden="true" />
+                      {t("pve.dk.add")}
+                    </Button>
+                  )}
+                </PanelHeader>
+                {guest.disks.length || guest.unusedDisks.length ? (
                   <ul className="mt-3 border-t border-rule">
                     {guest.disks.map((entry) => (
                       <Piece
@@ -294,14 +302,40 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
                         title={entry.cdrom ? t("pve.cdrom") : entry.mountPoint}
                         aside={size(entry.sizeBytes)}
                         action={
-                          canResize(guest, entry) ? (
-                            <Button aria-describedby={`sv-pve-disk-${entry.id}`} onClick={() => setGrowing({ id: entry.id, source: entry.source, sizeBytes: entry.sizeBytes! })}>
-                              {t("pve.rs.action")}
-                            </Button>
+                          canResize(guest, entry) || canRemoveDisk(guest, entry) ? (
+                            <>
+                              {canResize(guest, entry) ? (
+                                <Button aria-describedby={`sv-pve-disk-${entry.id}`} onClick={() => setGrowing({ id: entry.id, source: entry.source, sizeBytes: entry.sizeBytes! })}>
+                                  {t("pve.rs.action")}
+                                </Button>
+                              ) : null}
+                              {canRemoveDisk(guest, entry) ? (
+                                <Button aria-describedby={`sv-pve-disk-${entry.id}`} onClick={() => setDisk(entry)}>
+                                  {t("pve.rm.action")}
+                                </Button>
+                              ) : null}
+                            </>
                           ) : undefined
                         }
                       >
                         {entry.source}
+                      </Piece>
+                    ))}
+                    {guest.unusedDisks.map((entry) => (
+                      <Piece
+                        key={entry.id}
+                        id={entry.id}
+                        titleId={`sv-pve-disk-${entry.id}`}
+                        title={t("pve.dk.unused")}
+                        action={
+                          guest.status === "unknown" ? undefined : (
+                            <Button aria-describedby={`sv-pve-disk-${entry.id}`} onClick={() => setDisk({ id: entry.id, source: entry.volume, storage: entry.volume.split(":")[0]!, unused: true })}>
+                              {t("pve.im.removeShort")}
+                            </Button>
+                          )
+                        }
+                      >
+                        {entry.volume}
                       </Piece>
                     ))}
                   </ul>
@@ -310,12 +344,37 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
                 )}
               </Panel>
               <Panel aria-labelledby="sv-pve-nets">
-                <PanelHeader id="sv-pve-nets" title={t("pve.nets")} icon={conceptIcon("network")} />
+                <PanelHeader id="sv-pve-nets" title={t("pve.nets")} icon={conceptIcon("network")}>
+                  {guest.status === "unknown" ? null : (
+                    <Button onClick={() => setCard({ mode: "add" })}>
+                      <Plus size={16} aria-hidden="true" />
+                      {t("pve.nc.add")}
+                    </Button>
+                  )}
+                </PanelHeader>
                 {guest.networks.length ? (
                   <ul className="mt-3 border-t border-rule">
                     {guest.networks.map((entry) => (
-                      <Piece key={entry.id} id={entry.id} title={entry.bridge} aside={entry.vlan === null ? undefined : `VLAN ${entry.vlan}`}>
-                        <Meta items={[entry.name, entry.model, entry.mac, entry.ip, entry.ip6]} />
+                      <Piece
+                        key={entry.id}
+                        id={entry.id}
+                        titleId={`sv-pve-net-${entry.id}`}
+                        title={entry.bridge}
+                        aside={entry.vlan === null ? undefined : `VLAN ${entry.vlan}`}
+                        action={
+                          guest.status === "unknown" ? undefined : (
+                            <>
+                              <Button aria-describedby={`sv-pve-net-${entry.id}`} onClick={() => setCard({ mode: "edit", nic: entry })}>
+                                {t("pve.edit")}
+                              </Button>
+                              <Button aria-describedby={`sv-pve-net-${entry.id}`} onClick={() => setCard({ mode: "remove", nic: entry })}>
+                                {t("pve.rm.action")}
+                              </Button>
+                            </>
+                          )
+                        }
+                      >
+                        <Meta items={[entry.name, entry.model, entry.mac, entry.ip, entry.gateway && <span className="font-body">{t("pve.nc.gatewayOf", { address: entry.gateway })}</span>, entry.ip6, entry.firewall && <span className="font-body">{t("pve.nc.firewallOn")}</span>]} />
                       </Piece>
                     ))}
                   </ul>
@@ -361,6 +420,29 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
           disk={growing}
           onClose={(changed) => {
             setGrowing(undefined);
+            if (changed) reload();
+          }}
+        />
+      ) : null}
+      {guest && disk ? (
+        <GuestDiskDialog
+          connection={connection}
+          guest={guest}
+          remove={disk === "add" ? undefined : disk}
+          load={loadPlaces}
+          onClose={(changed) => {
+            setDisk(undefined);
+            if (changed) reload();
+          }}
+        />
+      ) : null}
+      {guest && card ? (
+        <GuestNicDialog
+          connection={connection}
+          guest={guest}
+          {...card}
+          onClose={(changed) => {
+            setCard(undefined);
             if (changed) reload();
           }}
         />

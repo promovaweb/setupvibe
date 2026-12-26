@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -325,7 +325,7 @@ export function proxmoxConnection(extra: Partial<ProxmoxConnection> = {}): Proxm
       pveGuest(9000, "debian-13-modelo", { status: "stopped", template: true, ...pveOff }),
     ],
     storage: [
-      { name: "local", node: "pve1", type: "dir", content: ["iso", "backup"], usedBytes: 30 * GIB, totalBytes: 100 * GIB, active: true, shared: false },
+      { name: "local", node: "pve1", type: "dir", content: ["iso", "vztmpl", "backup"], usedBytes: 30 * GIB, totalBytes: 100 * GIB, active: true, shared: false },
       { name: "local-lvm", node: "pve1", type: "lvmthin", content: ["images", "rootdir"], usedBytes: 410 * GIB, totalBytes: 500 * GIB, active: true, shared: false },
       { name: "nas", node: "pve2", type: "nfs", content: ["backup"], usedBytes: null, totalBytes: null, active: false, shared: true },
     ],
@@ -356,7 +356,8 @@ export function proxmoxGuest(extra: Partial<ProxmoxGuestData["guest"]> = {}): Pr
         { id: "scsi0", source: "local-lvm:vm-100-disk-0", storage: "local-lvm", sizeBytes: 64 * GIB, cdrom: false, mountPoint: null },
         { id: "ide2", source: "local:iso/debian-13.iso", storage: "local", sizeBytes: null, cdrom: true, mountPoint: null },
       ],
-      networks: [{ id: "net0", name: null, model: "virtio", mac: "BC:24:11:0A:1B:2C", bridge: "vmbr0", vlan: 20, ip: null, ip6: null }],
+      networks: [{ id: "net0", name: null, model: "virtio", mac: "BC:24:11:0A:1B:2C", bridge: "vmbr0", vlan: 20, firewall: true, ip: null, gateway: null, ip6: null }],
+      unusedDisks: [],
       ...extra,
     },
   };
@@ -430,6 +431,7 @@ export function proxmoxCluster(): ProxmoxConnection {
     storage: [
       ...base.storage,
       { name: "cofre", node: "pve1", type: "pbs", content: ["backup"], usedBytes: 200 * GIB, totalBytes: 900 * GIB, active: true, shared: true },
+      { name: "local", node: "pve3", type: "dir", content: ["iso", "vztmpl"], usedBytes: 12 * GIB, totalBytes: 100 * GIB, active: true, shared: false },
       { name: "ssd-lvm", node: "pve3", type: "lvmthin", content: ["images", "rootdir"], usedBytes: 90 * GIB, totalBytes: 500 * GIB, active: true, shared: false },
     ],
   };
@@ -445,6 +447,22 @@ export function proxmoxImages(extra: Partial<ProxmoxImagesData> = {}): ProxmoxIm
       { volume: "local:iso/virtio-win.iso", name: "virtio-win.iso", kind: "iso", storage: "local", node: "pve3", sizeBytes: 600 * 1024 ** 2 },
       { volume: "local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst", name: "debian-13-standard_13.1-2_amd64.tar.zst", kind: "template", storage: "local", node: "pve1", sizeBytes: 130 * 1024 ** 2 },
       { volume: "local:vztmpl/alpine-3.23-default_20261201_amd64.tar.xz", name: "alpine-3.23-default_20261201_amd64.tar.xz", kind: "template", storage: "local", node: "pve3", sizeBytes: 4 * 1024 ** 2 },
+    ],
+    ...extra,
+  };
+}
+
+/** GET /api/v1/proxmox/:connection/image-catalog (spec 0095) of pve1: one of the four already is on its storage. */
+export function proxmoxCatalog(extra: Partial<ProxmoxCatalogData> = {}): ProxmoxCatalogData {
+  return {
+    connection: "casa",
+    node: "pve1",
+    total: 4,
+    templates: [
+      { template: "debian-12-turnkey-gitea_18.0-1_amd64.tar.gz", package: "debian-12-turnkey-gitea", version: "18.0-1", section: "turnkeylinux", os: "debian-12", headline: "TurnKey Gitea", volume: null },
+      { template: "alpine-3.23-default_20261201_amd64.tar.xz", package: "alpine-3.23-default", version: "20261201", section: "system", os: "alpine", headline: "LXC default image for alpine 3.23 (20261201)", volume: null },
+      { template: "debian-13-standard_13.1-2_amd64.tar.zst", package: "debian-13-standard", version: "13.1-2", section: "system", os: "debian-13", headline: "Debian 13 Trixie (standard)", volume: "local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst" },
+      { template: "ubuntu-26.04-standard_26.04-1_amd64.tar.zst", package: "ubuntu-26.04-standard", version: "26.04-1", section: "system", os: "ubuntu-26.04", headline: "Ubuntu 26.04 LTS (standard)", volume: null },
     ],
     ...extra,
   };
@@ -916,3 +934,6 @@ export function itemInfo(id: "composer" | "php" | "bat" | "build-deps"): ItemInf
     command: `setupvibe linux remove ${id}`,
   };
 }
+
+/** Address of an ISO, for the download by URL (spec 0095). */
+export const proxmoxIsoUrl = "https://cdimage.debian.org/debian-cd/13.2.0/amd64/iso-cd/debian-13.2.0-amd64-netinst.iso";

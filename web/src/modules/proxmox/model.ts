@@ -1,14 +1,15 @@
 /**
- * Rules of the Proxmox module that need no screen (specs 0090 to 0094): what
+ * Rules of the Proxmox module that need no screen (specs 0090 to 0095): what
  * the forms accept, which power actions a guest takes in its state, how a
  * state reads and the requests of the snapshots, the clone, the removals, the
- * backups, the migration, the backup jobs, the creation, the resources and the disks. The
+ * backups, the migration, the backup jobs, the creation, the resources, the disks, the
+ * images and the network cards. The
  * rules mirror the ones of the command (`shared/proxmox/`), which has the last word: here they only spare a trip to
  * the service.
  */
 import type { Tone } from "../../components/state/StatusBadge.tsx";
 import { ApiError } from "../../lib/api.ts";
-import type { OperationRequest, OperationView, ProxmoxBackup, ProxmoxBackupJob, ProxmoxConnection, ProxmoxGuest, ProxmoxGuestDetail, ProxmoxGuestSettings, ProxmoxNewConnection, ProxmoxRetention, ProxmoxStorage } from "../../lib/types.ts";
+import type { OperationRequest, OperationView, ProxmoxBackup, ProxmoxBackupJob, ProxmoxConnection, ProxmoxGuest, ProxmoxGuestDetail, ProxmoxGuestSettings, ProxmoxImage, ProxmoxNewConnection, ProxmoxRetention, ProxmoxStorage } from "../../lib/types.ts";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
@@ -131,7 +132,13 @@ export interface TaskData {
   /** The new guest of a creation or a clone, or the restored one; only the creation tells its state. */
   guest?: { vmid: number; name: string; status?: string };
   /** A disk after it was made larger, when it could be read back. */
-  disk?: { sizeBytes: number | null } | null;
+  disk?: { id?: string; sizeBytes: number | null } | null;
+  /** Volume of an image that was downloaded. */
+  volume?: string;
+  /** Unused disk that keeps the volume of one that was taken out. */
+  unused?: string | null;
+  /** The network card that was added. */
+  nic?: { id: string } | null;
   /** The new backup, when it could be read back. */
   backup?: { volid: string } | null;
   /** Node of a guest after its migration. */
@@ -756,3 +763,250 @@ export function resizeOf(mode: ResizeMode, value: string, currentBytes: number):
 }
 
 export const resizeRequest = (connection: string, vmid: number, disk: string, size: string): OperationRequest => ({ command: ["proxmox", "guest", "resize"], args: [String(vmid)], options: { connection, disk, size }, fixed: ["--yes"] });
+
+/* --------------------------------------- Images, disks and network cards (spec 0095) */
+
+export type ImageKind = ProxmoxImage["kind"];
+export const IMAGE_CONTENT: Record<ImageKind, string> = { iso: "iso", template: "vztmpl" };
+export const CHECKSUM_ALGORITHMS = ["sha256", "sha512", "sha384", "sha224", "sha1", "md5"] as const;
+
+/** Id of an image on the page: the storage of the same name on two nodes may have the same file. */
+export const imageId = (image: Pick<ProxmoxImage, "node" | "volume">) => `${image.node}/${image.volume}`;
+
+/** Names of the active storages of a node that take images of a kind or, without it, of any. */
+export function imageStorages(storages: readonly ProxmoxStorage[], node: string, kind?: ImageKind): string[] {
+  const contents = kind ? [IMAGE_CONTENT[kind]] : Object.values(IMAGE_CONTENT);
+  return [...new Set(storages.filter((entry) => entry.active && entry.node === node && contents.some((content) => entry.content.includes(content))).map((entry) => entry.name))];
+}
+
+const FILE_NAME = /^[\w.-]{1,255}$/;
+
+/** The kind of an image by the extension of its file. */
+export const kindOfFile = (name: string): ImageKind | undefined => (/.\.(?:iso|img)$/i.test(name) ? "iso" : /.\.tar\.(?:gz|xz|zst)$/i.test(name) ? "template" : undefined);
+
+/** The file name at the end of an address, or empty when it has none that Proxmox takes. */
+export function fileOfUrl(address: string): string {
+  if (!URL.canParse(address.trim())) return "";
+  const last = new URL(address.trim()).pathname.split("/").pop() ?? "";
+  let name = last;
+  try {
+    name = decodeURIComponent(last);
+  } catch {
+    // A stray percent sign: the name goes as it was written.
+  }
+  return FILE_NAME.test(name) ? name : "";
+}
+
+export interface DownloadValues {
+  source: "url" | "catalog";
+  node: string;
+  storage: string;
+  url: string;
+  /** Already with what the address gives, when the person typed nothing. */
+  filename: string;
+  /** Empty when the name does not tell and nothing was chosen. */
+  kind: ImageKind | "";
+  algorithm: (typeof CHECKSUM_ALGORITHMS)[number];
+  checksum: string;
+  /** File name of a template of the catalog. */
+  template: string;
+}
+
+/** Fields that may be refused, in the order of the form. */
+export const DOWNLOAD_FIELDS = ["node", "storage", "url", "filename", "kind", "checksum", "template"] as const;
+export type DownloadErrors = Partial<Record<(typeof DOWNLOAD_FIELDS)[number], string>>;
+
+/** Message key of what is wrong in each field, with the rules of the command. */
+export function validateDownload(values: DownloadValues): DownloadErrors {
+  const errors: DownloadErrors = {};
+  if (!values.node) errors.node = "pve.e.createNode";
+  if (!values.storage) errors.storage = "pve.e.imageStorage";
+  if (values.source === "catalog") {
+    if (!values.template) errors.template = "pve.e.imageTemplate";
+    return errors;
+  }
+  const address = values.url.trim();
+  const name = values.filename.trim();
+  if (!/^https?:\/\//i.test(address) || !URL.canParse(address)) errors.url = "pve.e.imageUrl";
+  else if (new URL(address).username || new URL(address).password) errors.url = "pve.e.imageUrlUser";
+  else if (address.length > OPTION_LIMIT) errors.url = "pve.e.imageUrlLong";
+  if (!name) errors.filename = "pve.e.imageNoName";
+  else if (!FILE_NAME.test(name)) errors.filename = "pve.e.imageName";
+  else if (!kindOfFile(name)) errors.filename = "pve.e.imageExtension";
+  else if (values.kind && values.kind !== kindOfFile(name)) errors.kind = "pve.e.imageKind";
+  if (values.checksum.trim().length > OPTION_LIMIT) errors.checksum = "pve.e.imageChecksum";
+  return errors;
+}
+
+export function downloadRequest(connection: string, values: DownloadValues): OperationRequest {
+  const { node, storage } = values;
+  const checksum = values.checksum.trim();
+  return {
+    command: ["proxmox", "image", "download"],
+    options: {
+      connection, node, storage,
+      ...(values.source === "catalog"
+        ? { template: values.template }
+        : { url: values.url.trim(), filename: values.filename.trim(), ...(values.kind ? { kind: values.kind } : {}), ...(checksum ? { checksum, "checksum-algorithm": values.algorithm } : {}) }),
+    },
+    fixed: ["--yes"],
+  };
+}
+
+/** The plan already carries the confirmation: the service refuses a run whose options differ from the plan. */
+export const imageRemoveRequest = (connection: string, image: Pick<ProxmoxImage, "volume" | "node">): OperationRequest => ({ command: ["proxmox", "image", "remove"], args: [image.volume], options: { connection, node: image.node, confirm: image.volume } });
+
+type HardwareGuest = Pick<ProxmoxGuestDetail, "type" | "status" | "template" | "disks">;
+
+/**
+ * The disk a VM most likely starts from. The API does not tell the boot order,
+ * so this is the rule the command uses without one; the command reads the
+ * order and has the last word.
+ */
+export const bootDisk = (guest: Pick<HardwareGuest, "type" | "disks">): string | undefined => (guest.type === "vm" ? ["scsi0", "virtio0", "sata0", "ide0"].find((id) => guest.disks.some((disk) => disk.id === id && !disk.cdrom)) : undefined);
+
+/** A disk that can be taken out: not the one it starts from, the main one of a container nor a CD drive. */
+export const canRemoveDisk = (guest: HardwareGuest, disk: GuestDisk) => !guest.template && guest.status !== "unknown" && !disk.cdrom && disk.id !== "rootfs" && disk.id !== bootDisk(guest);
+
+export const DISK_BUSES = ["scsi", "virtio", "sata"] as const;
+
+export interface DiskValues {
+  storage: string;
+  /** Whole GiB. */
+  size: string;
+  bus: (typeof DISK_BUSES)[number];
+  ssd: boolean;
+  discard: boolean;
+  /** Where a container mounts it. */
+  path: string;
+  backup: boolean;
+}
+
+export const DISK_FIELDS = ["storage", "size", "path"] as const;
+export type DiskErrors = Partial<Record<(typeof DISK_FIELDS)[number], { key: string; values?: Record<string, string> }>>;
+
+const plainPath = (path: string) => `/${path.split("/").filter(Boolean).join("/")}`;
+
+function pathError(raw: string, disks: readonly GuestDisk[]): DiskErrors["path"] {
+  const path = raw.trim();
+  if (!path.startsWith("/")) return { key: "pve.e.mountStart" };
+  // A comma would start another property of the disk.
+  if (/[,\p{Cc}]/u.test(path) || path.split("/").some((part) => part === "." || part === "..")) return { key: "pve.e.mountPlain" };
+  if (path.length > OPTION_LIMIT) return { key: "pve.e.mountLong" };
+  if (plainPath(path) === "/") return { key: "pve.e.mountRoot" };
+  const taken = disks.find((disk) => disk.mountPoint !== null && plainPath(disk.mountPoint) === plainPath(path));
+  return taken && { key: "pve.e.mountTaken", values: { disk: taken.id } };
+}
+
+/** What is wrong in each field of a new disk. */
+export function validateDisk(values: DiskValues, guest: Pick<HardwareGuest, "type" | "disks">): DiskErrors {
+  const path = guest.type === "lxc" ? pathError(values.path, guest.disks) : undefined;
+  return {
+    ...(values.storage ? {} : { storage: { key: "pve.e.createStorage" } }),
+    ...(isWhole(values.size, 1) ? {} : { size: { key: "pve.e.disk" } }),
+    ...(path ? { path } : {}),
+  };
+}
+
+export function diskAddRequest(connection: string, guest: Pick<ProxmoxGuestDetail, "vmid" | "type">, values: DiskValues): OperationRequest {
+  const options: Options = { connection, storage: values.storage, size: values.size.trim() };
+  if (guest.type === "vm") {
+    options.bus = values.bus;
+    // The virtio bus has no such property.
+    if (values.ssd && values.bus !== "virtio") options.ssd = true;
+    if (values.discard) options.discard = true;
+  } else {
+    options.path = values.path.trim();
+    if (!values.backup) options["no-backup"] = true;
+  }
+  return { command: ["proxmox", "guest", "disk", "add"], args: [String(guest.vmid)], options, fixed: ["--yes"] };
+}
+
+/** Takes a disk out; with `destroy`, its volume goes too and the plan already carries the id as the confirmation. */
+export const diskRemoveRequest = (connection: string, vmid: number, disk: string, destroy: boolean): OperationRequest => ({
+  command: ["proxmox", "guest", "disk", "remove"],
+  args: [String(vmid)],
+  options: { connection, disk, ...(destroy ? { destroy: true as const, confirm: String(vmid) } : {}) },
+  ...(destroy ? {} : { fixed: ["--yes"] }),
+});
+
+export type GuestNic = ProxmoxGuestDetail["networks"][number];
+export const NIC_MODELS = ["virtio", "e1000", "rtl8139", "vmxnet3"] as const;
+
+export interface NicValues {
+  bridge: string;
+  /** Empty is no VLAN. */
+  vlan: string;
+  firewall: boolean;
+  /** Only in a VM. */
+  model: string;
+  /** Only in a container; `none` is a card that exists without an IPv4 of its own. */
+  address: "dhcp" | "fixed" | "none";
+  ip: string;
+  gateway: string;
+}
+
+/** What the form opens with: the defaults of the command, or the present values of a card. */
+export function nicValues(card?: GuestNic): NicValues {
+  if (!card) return { bridge: "vmbr0", vlan: "", firewall: false, model: "virtio", address: "dhcp", ip: "", gateway: "" };
+  const fixed = card.ip?.includes("/") ?? false;
+  return { bridge: card.bridge ?? "", vlan: card.vlan === null ? "" : String(card.vlan), firewall: card.firewall, model: card.model ?? "", address: fixed ? "fixed" : card.ip === "dhcp" ? "dhcp" : "none", ip: fixed ? card.ip! : "", gateway: card.gateway ?? "" };
+}
+
+export const NIC_FIELDS = ["bridge", "vlan", "ip", "gateway"] as const;
+export type NicErrors = Partial<Record<(typeof NIC_FIELDS)[number], string>>;
+
+/** Message key of what is wrong in each field; of a card that exists, only in what changed. */
+export function validateNic(type: ProxmoxGuest["type"], values: NicValues, before?: NicValues): NicErrors {
+  const errors: NicErrors = {};
+  const changed = (field: "bridge" | "vlan" | "ip" | "gateway") => !before || values[field].trim() !== before[field].trim();
+  const vlan = values.vlan.trim();
+  const gateway = values.gateway.trim();
+  if (changed("bridge") && !values.bridge) errors.bridge = "pve.e.bridge";
+  if (changed("vlan") && vlan && !(isWhole(vlan, 1) && Number(vlan) <= 4094)) errors.vlan = "pve.e.vlan";
+  if (type === "vm" || values.address !== "fixed") return errors;
+  if ((changed("ip") || before?.address !== "fixed") && !CIDR.test(values.ip.trim())) errors.ip = "pve.e.ip";
+  if (changed("gateway")) {
+    if (gateway && !ADDRESS.test(gateway)) errors.gateway = "pve.e.gateway";
+    // The command has no option that takes only the gateway out.
+    else if (!gateway && before?.gateway) errors.gateway = "pve.e.gatewayStays";
+  }
+  return errors;
+}
+
+export function nicAddRequest(connection: string, guest: Pick<ProxmoxGuestDetail, "vmid" | "type">, values: NicValues): OperationRequest {
+  const options: Options = { connection, bridge: values.bridge };
+  if (values.vlan.trim()) options.vlan = values.vlan.trim();
+  if (values.firewall) options.firewall = true;
+  if (guest.type === "vm") options.model = values.model;
+  else {
+    options.ip = values.address === "fixed" ? values.ip.trim() : "dhcp";
+    if (values.address === "fixed" && values.gateway.trim()) options.gateway = values.gateway.trim();
+  }
+  return { command: ["proxmox", "guest", "nic", "add"], args: [String(guest.vmid)], options, fixed: ["--yes"] };
+}
+
+/** The change with only what is different, or undefined. The firewall goes as text, so the command shown to copy has its value. */
+export function nicSetRequest(connection: string, guest: Pick<ProxmoxGuestDetail, "vmid" | "type">, nic: string, before: NicValues, values: NicValues): OperationRequest | undefined {
+  const options: Options = {};
+  const now = (field: "bridge" | "vlan" | "model" | "ip" | "gateway") => (values[field].trim() === before[field].trim() ? undefined : values[field].trim());
+  const bridge = now("bridge");
+  const vlan = now("vlan");
+  const model = now("model");
+  if (bridge !== undefined) options.bridge = bridge;
+  if (vlan !== undefined) options.vlan = vlan || "none";
+  if (values.firewall !== before.firewall) options.firewall = String(values.firewall);
+  if (guest.type === "vm") {
+    if (model !== undefined) options.model = model;
+  } else if (values.address !== before.address || values.address === "fixed") {
+    if (values.address === "dhcp") options.ip = "dhcp";
+    if (values.address === "fixed") {
+      if (before.address !== "fixed" || now("ip") !== undefined) options.ip = values.ip.trim();
+      const gateway = now("gateway");
+      if (gateway !== undefined) options.gateway = gateway;
+    }
+  }
+  return Object.keys(options).length ? { command: ["proxmox", "guest", "nic", "set"], args: [String(guest.vmid)], options: { connection, nic, ...options }, fixed: ["--yes"] } : undefined;
+}
+
+export const nicRemoveRequest = (connection: string, vmid: number, nic: string): OperationRequest => ({ command: ["proxmox", "guest", "nic", "remove"], args: [String(vmid)], options: { connection, nic }, fixed: ["--yes"] });

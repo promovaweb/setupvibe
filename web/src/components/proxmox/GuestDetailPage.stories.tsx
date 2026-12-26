@@ -1,4 +1,4 @@
-/** Storybook stories for GuestDetailPage (specs 0090 to 0092). The component lives in web/src/modules/proxmox/. */
+/** Storybook stories for GuestDetailPage (specs 0090 to 0092 and 0095). The component lives in web/src/modules/proxmox/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
 import { ApiError } from "../../lib/api.ts";
@@ -20,12 +20,24 @@ const meta: Meta<typeof GuestDetailPage> = {
   args: { connection: "casa", vmid: "100", loadSnapshots: async () => proxmoxSnapshots(), loadBackups: async (_connection, vmid) => proxmoxBackups({ backups: proxmoxBackups().backups.filter((backup) => backup.vmid === vmid) }), loadPlaces: async () => proxmox(proxmoxCluster()) },
 };
 
+const guestHardware = () => {
+  const { disks, networks } = proxmoxGuest().guest;
+  return proxmoxGuest({
+    disks: [...disks, { id: "scsi1", source: "local-lvm:vm-100-disk-1", storage: "local-lvm", sizeBytes: 50 * 1024 ** 3, cdrom: false, mountPoint: null }],
+    unusedDisks: [{ id: "unused0", volume: "local-lvm:vm-100-disk-7" }],
+    networks: [...networks, { ...networks[0]!, id: "net1", mac: "BC:24:11:0A:1B:3E", bridge: "vmbr1", vlan: null, firewall: false, ip: null, ip6: null }],
+  });
+};
+
 export default meta;
 type Story = StoryObj<typeof GuestDetailPage>;
 
 export const Default: Story = {
   args: { load: async () => proxmoxGuest() },
 };
+
+/** A disk that can go away, an unused one and two cards (spec 0095). */
+export const Hardware: Story = { args: { load: async () => guestHardware() } };
 
 /** Stopped: Remover is released, and there is no snapshot and no backup yet; the other node is offline, so there is nowhere to migrate. */
 export const Empty: Story = {

@@ -1,0 +1,60 @@
+/** Storybook stories for ImageDownloadDialog (spec 0095). The component lives in web/src/modules/proxmox/. */
+import type { Meta, StoryObj } from "@storybook/react";
+import { withMockService } from "../../../../.storybook/decorators.tsx";
+import { proxmoxCatalog, proxmoxCluster, proxmoxIsoUrl as url } from "../../../tests/modules/fixtures.ts";
+import { ApiError } from "../../lib/api.ts";
+import { ImageDownloadDialog } from "../../modules/proxmox/ImageDownloadDialog.tsx";
+
+const meta: Meta<typeof ImageDownloadDialog> = {
+  title: "Proxmox/ImageDownloadDialog",
+  component: ImageDownloadDialog,
+  decorators: [withMockService({ edition: "server", operationSteps: [{ id: "proxmox-image-download", description: "Download debian-13.2.0-amd64-netinst.iso to local on node pve1" }] })],
+  args: { connection: "casa", places: proxmoxCluster(), onClose: () => undefined, loadCatalog: async () => proxmoxCatalog() },
+};
+
+export default meta;
+type Story = StoryObj<typeof ImageDownloadDialog>;
+
+/** By URL, still empty. */
+export const Default: Story = {};
+
+/** The name and the type come from the address; the checksum is open. */
+export const Filled: Story = { args: { initial: { url, checksum: "677c4d57aa034dc192b5191870141057574c1b05df2b9569c0ee08aa4e32125d" } } };
+
+export const Catalog: Story = { args: { initial: { source: "catalog" } } };
+
+/** The node never read its catalog. */
+export const EmptyCatalog: Story = { args: { initial: { source: "catalog" }, loadCatalog: async () => proxmoxCatalog({ total: 0, templates: [] }) } };
+
+export const LoadingCatalog: Story = { args: { initial: { source: "catalog" }, loadCatalog: () => new Promise<never>(() => undefined) } };
+
+export const Error: Story = {
+  args: {
+    initial: { source: "catalog" },
+    loadCatalog: async () => {
+      throw new ApiError(502, "timeout", "story", undefined, undefined, { kind: "timeout" });
+    },
+  },
+};
+
+/** Ask for the plan and confirm to follow the task. */
+export const Running: Story = { decorators: [withMockService({ edition: "server", operationMode: "running", operationSteps: [{ id: "proxmox-image-download", description: "Download debian-13.2.0-amd64-netinst.iso to local on node pve1" }] })], args: { initial: { url } } };
+
+/** Ask for the plan and confirm to see the volume and the task. */
+export const Outcome: Story = {
+  decorators: [
+    withMockService({
+      edition: "server",
+      operationMode: "running",
+      operationSteps: [{ id: "proxmox-image-download", description: "Download debian-13.2.0-amd64-netinst.iso to local on node pve1" }],
+      operationOutcome: { status: "succeeded", exit_code: 0, result: { ok: true, data: { changed: true, upid: "UPID:pve1:0003A1B2:00F1E2D3:6766A1B2:download:debian:root@pam!setupvibe:", exitStatus: "OK", volume: "local:iso/debian-13.2.0-amd64-netinst.iso", log: [] } } },
+    }),
+  ],
+  args: { initial: { url } },
+};
+
+/** Ask for the plan and confirm to see the message of Proxmox. */
+export const TaskFailed: Story = {
+  decorators: [withMockService({ edition: "server", operationMode: "running", operationSteps: [{ id: "proxmox-image-download", description: "Download debian-13.2.0-amd64-netinst.iso to local on node pve1" }], operationOutcome: { status: "failed", exit_code: 1, result: { ok: false, error: { code: 1, message: "The task failed in Proxmox: checksum mismatch" } } } })],
+  args: { initial: { url } },
+};

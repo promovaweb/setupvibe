@@ -17,11 +17,11 @@ import { Dialog } from "../../components/ui/dialog.tsx";
 import { Field, Input, Select } from "../../components/ui/field.tsx";
 import { ErrorNote, Segmented } from "../../components/ui/misc.tsx";
 import { SwitchRow } from "../../components/ui/switch.tsx";
-import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { ProxmoxBridgesData, ProxmoxConnection, ProxmoxImagesData } from "../../lib/types.ts";
 import { cloneStorages, CREATE_FIELDS, CREATE_TYPE, createLines, createRequest, createValues, failureKey, failureKind, focusField, OS_TYPES, validateCreate, VM_FIRMWARES, type CreateErrors, type CreateField, type CreateKind, type CreateValues, type Places } from "./model.ts";
+import { useNodeRead } from "./useNodeRead.ts";
 
 interface GuestCreateFormProps {
   kind: CreateKind;
@@ -45,21 +45,6 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
       {children}
     </div>
   );
-}
-
-/** One read of a node that keeps why it failed; `value` is undefined until the read of this very node ends. */
-function useNodeRead<T>(connection: string, node: string, load: () => Promise<T>) {
-  const key = `${connection}/${node}`;
-  const resource = useResource(async (): Promise<{ key: string; value?: T; cause?: unknown }> => {
-    if (!node) return { key };
-    try {
-      return { key, value: await load() };
-    } catch (cause) {
-      return { key, cause };
-    }
-  }, [key]);
-  const answer = !resource.loading && resource.data?.key === key ? resource.data : undefined;
-  return { reading: !answer, value: answer?.value, failed: answer?.cause !== undefined, cause: answer?.cause, reload: resource.reload };
 }
 
 export function GuestCreateForm({ kind, servers, onClose, initial, loadImages = api.proxmoxImages, loadBridges = api.proxmoxBridges }: GuestCreateFormProps) {

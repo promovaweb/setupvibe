@@ -176,3 +176,23 @@ Ao terminar ou travar, avise o orquestrador com:
 ```bash
 hc send t5zj 'Lote 4 da 0095 (Proxmox imagens, discos e placas na TUI): <resumo em uma linha>. Relatório em setupvibe/specs/in-progress/0095-proxmox-imagens-discos-placas/relatorio-lote-4.md'
 ```
+
+## Avisos do lote 3 e pedido do orquestrador
+
+- O detalhe do guest (`shared/proxmox/resources.ts`) traz, desde o lote 2,
+  `firewall` e `gateway` em cada placa e `unusedDisks` (`id` e `volume`).
+  Mostre os discos sem uso na escolha do disco a remover, marcados como
+  "sem uso": eles só podem ser apagados, com o ID digitado.
+- Pedido extra: acrescente `bootDisk` (texto ou `null`) ao detalhe do guest
+  em `shared/proxmox/resources.ts`, com a mesma regra que
+  `shared/proxmox/guest-hardware.ts` usa para recusar o disco de boot
+  (extraia a função para um lugar só), exponha no esquema do guest em
+  `shared/service/api/routes/proxmox.ts` e ajuste os testes que conferem o
+  formato do guest. A TUI usa esse campo para tirar o disco de boot da
+  lista; a web passa a usar depois, pelo orquestrador. Esta é a única
+  exceção à regra de não tocar em `shared/service/`.
+- `image remove` aceita `--node`: passe o nó da imagem selecionada.
+- `--ssd` com `--bus virtio` é recusado: não ofereça SSD nesse barramento.
+- `nic set` não tira só o gateway de um contêiner; ele sai com DHCP.
+- Rode os comandos um por vez: no lote 3 a carga da máquina chegou a 9 e um
+  teste alheio estourou o tempo.

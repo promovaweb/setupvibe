@@ -1,12 +1,12 @@
 /**
- * Mockup data for the Proxmox screens (specs 0090 to 0094): the servers with
+ * Mockup data for the Proxmox screens (specs 0090 to 0095): the servers with
  * their nodes, guests and storage, and the detail of one VM with its
  * snapshots, the backups of both and the backup jobs. The pages take the sample through their `load`, so
- * the world only carries the shell; the shell answers the snapshots, the backups, the jobs, the images and the
- * bridges from the page props.
+ * the world only carries the shell; the shell answers the snapshots, the backups, the jobs, the images,
+ * the catalog and the bridges from the page props.
  */
-import type { ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxData, ProxmoxGuestData, ProxmoxImagesData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../web/src/lib/types.ts";
-import { proxmox, proxmoxBackups, proxmoxBridges, proxmoxCluster, proxmoxConnection, proxmoxFailing, proxmoxGuest, proxmoxImages, proxmoxJobs, proxmoxSnapshots, proxmoxUncovered } from "../../web/tests/modules/fixtures.ts";
+import type { ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxData, ProxmoxGuestData, ProxmoxImagesData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../web/src/lib/types.ts";
+import { proxmox, proxmoxBackups, proxmoxBridges, proxmoxCatalog, proxmoxCluster, proxmoxConnection, proxmoxFailing, proxmoxGuest, proxmoxImages, proxmoxJobs, proxmoxSnapshots, proxmoxUncovered } from "../../web/tests/modules/fixtures.ts";
 import { buildWorld, DEFAULT_SEED, normalizeVariant, type MockupDataContext, type MockupWorldData } from "../lib/world.ts";
 
 const shell = (path: string, variant: "default" | "empty" | "error", context: MockupDataContext) =>
@@ -22,15 +22,17 @@ interface IndexSample {
   uncovered: ProxmoxUncoveredData | null;
   /** ISOs, templates and bridges the creation of a guest offers (spec 0094). */
   images: ProxmoxImagesData | null;
+  /** Templates the download of an image offers (spec 0095). */
+  catalog: ProxmoxCatalogData | null;
   bridges: ProxmoxBridgesData | null;
 }
 
 export function index(rawVariant = "default", context: MockupDataContext = {}): IndexSample {
   const variant = normalizeVariant(rawVariant);
   const world = shell("/proxmox", variant, context);
-  if (variant === "empty") return { world, data: { connections: [] }, backups: null, jobs: null, uncovered: null, images: null, bridges: null };
-  if (variant === "error") return { world, data: null, backups: null, jobs: null, uncovered: null, images: null, bridges: null };
-  return { world, backups: proxmoxBackups(), jobs: proxmoxJobs(), uncovered: proxmoxUncovered(), images: proxmoxImages(), bridges: proxmoxBridges(), data: proxmox(proxmoxConnection({ tlsVerify: false }), proxmoxFailing(), proxmoxFailing("cliente", "forbidden")) };
+  if (variant === "empty") return { world, data: { connections: [] }, backups: null, jobs: null, uncovered: null, images: null, catalog: null, bridges: null };
+  if (variant === "error") return { world, data: null, backups: null, jobs: null, uncovered: null, images: null, catalog: null, bridges: null };
+  return { world, backups: proxmoxBackups(), jobs: proxmoxJobs(), uncovered: proxmoxUncovered(), images: proxmoxImages(), catalog: proxmoxCatalog(), bridges: proxmoxBridges(), data: proxmox(proxmoxConnection({ tlsVerify: false }), proxmoxFailing(), proxmoxFailing("cliente", "forbidden")) };
 }
 
 interface GuestSample {
@@ -40,15 +42,23 @@ interface GuestSample {
   backups: ProxmoxBackupsData | null;
   /** Nodes and storages the clone, the restore and the migration offer. */
   places: ProxmoxData;
+  /** Bridges a network card offers (spec 0095). */
+  bridges: ProxmoxBridgesData | null;
 }
 
 export function guest(rawVariant = "default", context: MockupDataContext = {}): GuestSample {
   const variant = normalizeVariant(rawVariant);
   const world = shell("/proxmox/casa/guests/100", variant, context);
   const places = proxmox(proxmoxCluster());
-  if (variant === "error") return { world, data: null, snapshots: null, backups: null, places };
+  if (variant === "error") return { world, data: null, snapshots: null, backups: null, places, bridges: null };
   if (variant === "empty") {
-    return { world, places, backups: proxmoxBackups({ backups: [] }), snapshots: proxmoxSnapshots({ snapshots: [] }), data: proxmoxGuest({ status: "stopped", cpu: null, memUsedBytes: null, uptimeSeconds: null, os: null, description: null, tags: [], disks: [], networks: [] }) };
+    return { world, places, bridges: proxmoxBridges(), backups: proxmoxBackups({ backups: [] }), snapshots: proxmoxSnapshots({ snapshots: [] }), data: proxmoxGuest({ status: "stopped", cpu: null, memUsedBytes: null, uptimeSeconds: null, os: null, description: null, tags: [], disks: [], networks: [] }) };
   }
-  return { world, data: proxmoxGuest(), snapshots: proxmoxSnapshots(), backups: proxmoxBackups(), places };
+  const { disks, networks } = proxmoxGuest().guest;
+  const data = proxmoxGuest({
+    disks: [...disks, { id: "scsi1", source: "local-lvm:vm-100-disk-1", storage: "local-lvm", sizeBytes: 50 * 1024 ** 3, cdrom: false, mountPoint: null }],
+    unusedDisks: [{ id: "unused0", volume: "local-lvm:vm-100-disk-7" }],
+    networks,
+  });
+  return { world, data, bridges: proxmoxBridges(), snapshots: proxmoxSnapshots(), backups: proxmoxBackups(), places };
 }

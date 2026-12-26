@@ -21,7 +21,7 @@ import {
   THEME_KEY,
   themeFromTui,
 } from "../../../web/src/lib/theme.ts";
-import type { ItemInfo, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxImagesData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
+import type { ItemInfo, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxImagesData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
 import { proxmoxJob, proxmoxSettings } from "../../../web/tests/modules/fixtures.ts";
 import type { MockupWorldData } from "../../../mockup/lib/world.ts";
 
@@ -54,11 +54,14 @@ let activeUncovered: ProxmoxUncoveredData | null = null;
 /** Images and bridges the creation of a guest offers (spec 0094), from the page props. */
 let activeImages: ProxmoxImagesData | null = null;
 let activeBridges: ProxmoxBridgesData | null = null;
+/** Templates of the catalog (spec 0095), from the page props. */
+let activeCatalog: ProxmoxCatalogData | null = null;
 
 /** What the plan of a Proxmox command tells the forms: the next free id, the conditions of a node, the present configuration. */
 const PROXMOX_PLANS: Record<string, Record<string, unknown>> = {
   "proxmox guest clone": { newid: 104 },
   "proxmox guest set": { config: proxmoxSettings() },
+  "proxmox image remove": { usedBy: [100], unchecked: [] },
   "proxmox backup restore": { vmid: 104, unique: true, warning: null },
   "proxmox guest migrate": { node: "pve1", target: "pve3", mode: "online", needsLocalDisks: true, localDisks: [{ volid: "local-lvm:vm-100-disk-0", sizeBytes: 34359738368 }], warning: null },
 };
@@ -213,7 +216,7 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       const command = Array.isArray(body.command) ? body.command.join(" ") : "action";
       const args = Array.isArray(body.args) ? body.args.join(" ") : "";
       const summary = `${command} ${args}`.trim();
-      // Specs 0091, 0092 and 0094: the forms of Proxmox read what they offer from the plan.
+      // Specs 0091, 0092, 0094 and 0095: the forms of Proxmox read what they offer from the plan.
       const plan = PROXMOX_PLANS[command];
       if (body.dry_run) {
         return ok(
@@ -245,13 +248,14 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
     const vmid = query.get("vmid");
     return ok({ ...activeBackups, backups: activeBackups.backups.filter((backup) => vmid === null || String(backup.vmid) === vmid) });
   }
-  const creation = method === "GET" ? /^\/api\/v1\/proxmox\/[^/]+\/(images|bridges)$/.exec(pathname) : null;
+  const creation = method === "GET" ? /^\/api\/v1\/proxmox\/[^/]+\/(images|image-catalog|bridges)$/.exec(pathname) : null;
   if (creation) {
-    if (!activeImages || !activeBridges) return fail(404, "connection_not_found");
     const node = query.get("node");
+    if (creation[1] === "image-catalog") return activeCatalog ? ok({ ...activeCatalog, node: node ?? activeCatalog.node }) : fail(404, "connection_not_found");
     const kind = query.get("kind");
     const here = (entry: { node: string }) => node === null || entry.node === node;
-    if (creation[1] === "bridges") return ok({ ...activeBridges, bridges: activeBridges.bridges.filter(here) });
+    if (creation[1] === "bridges") return activeBridges ? ok({ ...activeBridges, bridges: activeBridges.bridges.filter(here) }) : fail(404, "connection_not_found");
+    if (!activeImages) return fail(404, "connection_not_found");
     return ok({ ...activeImages, images: activeImages.images.filter((image) => here(image) && (kind === null || image.kind === kind)) });
   }
   const jobs = method === "GET" ? /^\/api\/v1\/proxmox\/[^/]+\/backup-jobs(?:\/([^/]+))?$/.exec(pathname) : null;
@@ -422,7 +426,7 @@ export function MockupScreen({
   chrome?: "shell" | "auth";
   children: ReactNode;
 }) {
-  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; bridges?: ProxmoxBridgesData | null }>();
+  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null }>();
   const world = page.props.world;
 
   if (!world) {
@@ -439,6 +443,7 @@ export function MockupScreen({
   activeUncovered = page.props.uncovered ?? null;
   activeImages = page.props.images ?? null;
   activeBridges = page.props.bridges ?? null;
+  activeCatalog = page.props.catalog ?? null;
   if (typeof window !== "undefined" && overrides.theme) {
     try {
       window.localStorage.setItem(THEME_KEY, themeFromTui(overrides.theme));
