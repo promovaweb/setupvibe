@@ -361,6 +361,12 @@ async function api(request: Request, url: URL): Promise<Response> {
       if (guest) return json(sample.proxmoxGuest({ vmid: Number(guest[1]) }));
       // Spec 0091: the snapshots of any guest of the sample.
       if (/^GET \/proxmox\/[^/]+\/guests\/[^/]+\/snapshots$/.test(route)) return json(sample.proxmoxSnapshots(empty ? { snapshots: [] } : {}));
+      // Spec 0092: the backups of the server, or only the ones of a guest.
+      if (/^GET \/proxmox\/[^/]+\/backups$/.test(route)) {
+        const vmid = url.searchParams.get("vmid");
+        const all = sample.proxmoxBackups(empty ? { backups: [] } : {});
+        return json({ ...all, backups: all.backups.filter((backup) => vmid === null || String(backup.vmid) === vmid) });
+      }
       return fail(404, "not_found");
     }
   }

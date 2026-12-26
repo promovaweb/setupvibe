@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupsData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -372,6 +372,33 @@ export function proxmoxSnapshots(extra: Partial<ProxmoxSnapshotsData> = {}): Pro
       { name: "limpo", description: null, createdAt: "2026-11-02T12:00:00.000Z", parent: null, vmstate: false },
     ],
     ...extra,
+  };
+}
+
+/** GET /api/v1/proxmox/:connection/backups (spec 0092): two of the VM 100, the newest one protected, and one of the container 101. */
+export function proxmoxBackups(extra: Partial<ProxmoxBackupsData> = {}): ProxmoxBackupsData {
+  return {
+    connection: "casa",
+    backups: [
+      { volid: "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", storage: "local", node: "pve1", vmid: 100, type: "qemu", createdAt: "2026-12-20T15:00:00.000Z", size: 12 * GIB, format: "vma.zst", notes: "Antes de atualizar o PHP", protected: true },
+      { volid: "local:backup/vzdump-lxc-101-2026_12_19-03_00_00.tar.zst", storage: "local", node: "pve1", vmid: 101, type: "lxc", createdAt: "2026-12-19T15:00:00.000Z", size: 2 * GIB, format: "tar.zst", notes: null, protected: false },
+      { volid: "local:backup/vzdump-qemu-100-2026_12_13-03_00_00.vma.zst", storage: "local", node: "pve1", vmid: 100, type: "qemu", createdAt: "2026-12-13T15:00:00.000Z", size: 11 * GIB, format: "vma.zst", notes: null, protected: false },
+    ],
+    ...extra,
+  };
+}
+
+/** The server of `proxmoxConnection` with a second online node, so a guest can migrate, and a Proxmox Backup Server. */
+export function proxmoxCluster(): ProxmoxConnection {
+  const base = proxmoxConnection();
+  return {
+    ...base,
+    nodes: [...base.nodes, { ...base.nodes[0]!, name: "pve3" }],
+    storage: [
+      ...base.storage,
+      { name: "cofre", node: "pve1", type: "pbs", content: ["backup"], usedBytes: 200 * GIB, totalBytes: 900 * GIB, active: true, shared: true },
+      { name: "ssd-lvm", node: "pve3", type: "lvmthin", content: ["images", "rootdir"], usedBytes: 90 * GIB, totalBytes: 500 * GIB, active: true, shared: false },
+    ],
   };
 }
 

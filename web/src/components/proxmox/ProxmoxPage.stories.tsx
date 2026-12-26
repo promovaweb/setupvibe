@@ -1,7 +1,7 @@
-/** Storybook stories for ProxmoxPage (spec 0090). The component lives in web/src/modules/proxmox/. */
+/** Storybook stories for ProxmoxPage (specs 0090 and 0092). The component lives in web/src/modules/proxmox/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
-import { proxmox, proxmoxConnection, proxmoxFailing } from "../../../tests/modules/fixtures.ts";
+import { proxmox, proxmoxBackups, proxmoxConnection, proxmoxFailing } from "../../../tests/modules/fixtures.ts";
 import { ProxmoxPage } from "../../modules/proxmox/ProxmoxPage.tsx";
 
 const meta: Meta<typeof ProxmoxPage> = {
@@ -16,6 +16,7 @@ const meta: Meta<typeof ProxmoxPage> = {
     ),
     withMockService({ edition: "server" }),
   ],
+  args: { loadBackups: async () => proxmoxBackups() },
 };
 
 export default meta;

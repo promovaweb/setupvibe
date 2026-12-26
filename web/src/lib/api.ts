@@ -39,6 +39,7 @@ import type {
   TailscalePanel, TailscalePrefs,
   OperationRequest,
   OperationView,
+  ProxmoxBackupsData,
   ProxmoxConnection,
   ProxmoxData,
   ProxmoxGuestData,
@@ -208,6 +209,9 @@ export const api = {
   /** Snapshots of a guest, newest first (spec 0091). */
   proxmoxSnapshots: (connection: string, vmid: string) =>
     request<ProxmoxSnapshotsData>("GET", `/proxmox/${encodeURIComponent(connection)}/guests/${encodeURIComponent(vmid)}/snapshots`),
+  /** Backups of a connection, newest first, or only the ones of a guest (spec 0092). */
+  proxmoxBackups: (connection: string, vmid?: number) =>
+    request<ProxmoxBackupsData>("GET", `/proxmox/${encodeURIComponent(connection)}/backups${vmid === undefined ? "" : `?${query({ vmid })}`}`),
   /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */
   addProxmoxConnection: (body: ProxmoxNewConnection) =>
     request<{ connection: Omit<ProxmoxConnection, "nodes" | "guests" | "storage" | "error"> }>("POST", "/proxmox/connections", { body }),

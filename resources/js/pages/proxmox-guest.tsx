@@ -1,6 +1,6 @@
 /**
- * Mockup Inertia page for one VM or container of Proxmox (specs 0090 and 0091).
- * The snapshots come from the mockup shell, which answers their route.
+ * Mockup Inertia page for one VM or container of Proxmox (specs 0090 to 0092).
+ * The snapshots and the backups come from the mockup shell, which answers their routes.
  */
 import { usePage } from "@inertiajs/react";
 import { ApiError } from "../../../web/src/lib/api.ts";

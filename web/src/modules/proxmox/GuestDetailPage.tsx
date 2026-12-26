@@ -3,11 +3,13 @@
  * (`/proxmox/:connection/guests/:vmid`, spec 0090, T048): its state, where it
  * runs, what it uses, its disks and networks, and the same power actions of
  * the list. Spec 0091 adds the clone, the removal, disabled while the guest is
- * not stopped, and the section of the snapshots. A guest that is gone, a token without permission and a server
- * that does not answer each say so.
+ * not stopped, and the section of the snapshots. Spec 0092 adds the migration,
+ * disabled on a server without another online node, and the backups of the
+ * guest. A guest that is gone, a token without permission and a server that
+ * does not answer each say so.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, CircleCheck, Copy, RefreshCw, SearchX, Trash2, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowRightLeft, CircleCheck, Copy, RefreshCw, SearchX, Trash2, Zap } from "lucide-react";
 import { Link, useLocation, useRoute } from "wouter";
 import { Facts } from "../../components/data/DetailPanel.tsx";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
@@ -25,10 +27,12 @@ import { conceptIcon } from "../../lib/icons.ts";
 import type { ProxmoxData, ProxmoxGuestData, ProxmoxSnapshotsData } from "../../lib/types.ts";
 import { uptime } from "../machine/MachinePage.tsx";
 import { ACTION_ICONS, GuestActionDialog } from "./GuestActionDialog.tsx";
+import { BackupSection, type LoadBackups } from "./BackupSection.tsx";
 import { CloneDialog } from "./CloneDialog.tsx";
 import { GuestRemoveDialog } from "./GuestRemoveDialog.tsx";
 import { Meta } from "./Meta.tsx";
-import { actionsFor, failureKey, failureKind, guestHref, guestStateKey, guestTone, osLabel, share, type GuestAction } from "./model.ts";
+import { MigrateDialog } from "./MigrateDialog.tsx";
+import { actionsFor, failureKey, failureKind, guestHref, guestStateKey, guestTone, migrationTargets, osLabel, share, type GuestAction } from "./model.ts";
 import { SnapshotSection } from "./SnapshotSection.tsx";
 
 function DetailSkeleton() {
@@ -69,17 +73,18 @@ interface GuestDetailPageProps {
   /** The read of the page; the mockup gives its own sample. */
   load?(connection: string, vmid: string): Promise<ProxmoxGuestData>;
   loadSnapshots?(connection: string, vmid: string): Promise<ProxmoxSnapshotsData>;
-  /** The read of the nodes and storages the clone offers. */
+  loadBackups?: LoadBackups;
+  /** The read of the nodes and storages the clone, the restore and the migration offer. */
   loadPlaces?(): Promise<ProxmoxData>;
 }
 
-export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, load = api.proxmoxGuest, loadSnapshots, loadPlaces }: GuestDetailPageProps) {
+export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, load = api.proxmoxGuest, loadSnapshots, loadBackups, loadPlaces = api.proxmox }: GuestDetailPageProps) {
   const { t, language } = useI18n();
   const [, params] = useRoute<{ connection: string; vmid: string }>("/proxmox/:connection/guests/:vmid");
   const connection = givenConnection ?? decodeURIComponent(params?.connection ?? "");
   const vmid = givenVmid ?? decodeURIComponent(params?.vmid ?? "");
   const [failure, setFailure] = useState<unknown>();
-  const [action, setAction] = useState<GuestAction | "clone" | "remove">();
+  const [action, setAction] = useState<GuestAction | "clone" | "migrate" | "remove">();
   const [cloned, setCloned] = useState<{ vmid: number; name: string }>();
   const [turn, setTurn] = useState(0);
   const [, navigate] = useLocation();
@@ -96,7 +101,16 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
     }
   }, [connection, vmid]);
 
+  const server = useResource(async () => {
+    const found = (await loadPlaces()).connections.find((entry) => entry.name === connection);
+    if (!found || found.error) throw new Error("The server could not be read.");
+    return found;
+  }, [connection, turn]);
+  const places = server.data?.name === connection ? server.data : undefined;
+
   const guest = resource.data?.guest;
+  const targets = guest && places ? migrationTargets(places.nodes, guest.node) : [];
+  const migrateAbout = targets.length ? "pve.mg.about" : places ? (places.nodes.length > 1 ? "pve.mg.noTarget" : "pve.mg.oneNode") : server.loading ? "pve.mg.reading" : "pve.mg.noPlaces";
   const reload = () => {
     resource.reload();
     setTurn((value) => value + 1);
@@ -194,6 +208,17 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
                   <p className="text-sm text-ink-2">{t("pve.cl.about")}</p>
                 </div>
               )}
+              {guest.status === "unknown" ? null : (
+                <div className="flex flex-col gap-1">
+                  <Button disabled={!targets.length} aria-describedby="sv-pve-migrate-about" onClick={() => setAction("migrate")}>
+                    <ArrowRightLeft size={16} aria-hidden="true" />
+                    {t("pve.mg.action")}
+                  </Button>
+                  <p id="sv-pve-migrate-about" className="text-sm text-ink-2">
+                    {t(migrateAbout)}
+                  </p>
+                </div>
+              )}
               <div className="flex flex-col gap-1">
                 <Button variant="danger" disabled={!stopped} aria-describedby="sv-pve-remove-about" onClick={() => setAction("remove")}>
                   <Trash2 size={16} aria-hidden="true" />
@@ -272,6 +297,9 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
           <div className="min-w-0 xl:order-3 xl:col-span-12">
             <SnapshotSection connection={connection} guest={guest} turn={turn} onChanged={reload} load={loadSnapshots} />
           </div>
+          <div className="min-w-0 xl:order-4 xl:col-span-12">
+            <BackupSection key={`${connection}/${guest.vmid}`} connection={connection} guest={guest} places={places} turn={turn} onChanged={reload} load={loadBackups} />
+          </div>
         </div>
       ) : resource.failed && missing ? (
         <EmptyNote
@@ -305,6 +333,8 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
             if (created) setCloned(created);
           }}
         />
+      ) : guest && places && action === "migrate" ? (
+        <MigrateDialog connection={connection} guest={guest} places={places} onClose={close} />
       ) : guest && action === "remove" ? (
         <GuestRemoveDialog
           connection={connection}
@@ -314,7 +344,7 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
             close(changed);
           }}
         />
-      ) : guest && action && action !== "clone" && action !== "remove" ? (
+      ) : guest && action && action !== "clone" && action !== "migrate" && action !== "remove" ? (
         <GuestActionDialog connection={connection} vmid={guest.vmid} name={guest.name} action={action} onClose={close} />
       ) : null}
     </>

@@ -1151,29 +1151,29 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T021 [TEST] [TDD] [US-004] Escrever o teste RED de AC-021 (seção backups na web) em `web/tests/modules/proxmox-backups.test.tsx`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-004, FR-002, FR-008 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T021 [TEST] [TDD] [US-004] Escrever o teste RED de AC-021 (seção backups na web) em `web/tests/modules/proxmox-backups.test.tsx`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-004, FR-002, FR-008 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T022 [TEST] [TDD] [US-004] Escrever o teste RED de AC-022 (diálogos de restaurar e apagar backup na web) em `web/tests/modules/proxmox-backups.test.tsx`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-004, FR-003, FR-004, FR-008, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T022 [TEST] [TDD] [US-004] Escrever o teste RED de AC-022 (diálogos de restaurar e apagar backup na web) em `web/tests/modules/proxmox-backups.test.tsx`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-004, FR-003, FR-004, FR-008, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T023 [TEST] [TDD] [US-004] Escrever o teste RED de AC-023 (diálogo de migração e tela estreita) em `web/tests/modules/proxmox-backups.test.tsx`, com o marcador `SPECSFY: AC-023` — Refs: AC-023, US-004, FR-005, FR-008 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T023 [TEST] [TDD] [US-004] Escrever o teste RED de AC-023 (diálogo de migração e tela estreita) em `web/tests/modules/proxmox-backups.test.tsx`, com o marcador `SPECSFY: AC-023` — Refs: AC-023, US-004, FR-005, FR-008 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T024 [TEST] [TDD] [US-004] Escrever o teste RED de AC-024 (backups na aba proxmox da tui) em `shared/tests/tui-proxmox-backups.test.ts`, com o marcador `SPECSFY: AC-024` — Refs: AC-024, US-004, FR-001, FR-002, FR-009 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1257,45 +1257,45 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T034 [CODE] [US-004] Implementar a listagem de backups com DataGrid em largura total e a coluna ID (volume do backup) em `web/src/modules/proxmox/BackupList.tsx`, com story, e os dados em `mockup/data/proxmox.ts` — Refs: AC-001, AC-002, AC-011, AC-015, AC-018, AC-021, AC-022, AC-023, AC-024, US-004, FR-008, FR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T034 [CODE] [US-004] Implementar a listagem de backups com DataGrid em largura total e a coluna ID (volume do backup) em `web/src/modules/proxmox/BackupList.tsx`, com story, e os dados em `mockup/data/proxmox.ts` — Refs: AC-001, AC-002, AC-011, AC-015, AC-018, AC-021, AC-022, AC-023, AC-024, US-004, FR-008, FR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T035 [CODE] [US-004] Implementar o formulário de criação do backup (armazenamento, modo, compressão, notas e proteção) em `web/src/modules/proxmox/BackupForm.tsx`, com story — Refs: AC-003, AC-004, AC-005, AC-011, AC-021, AC-022, AC-023, AC-024, US-004, FR-008, FR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T035 [CODE] [US-004] Implementar o formulário de criação do backup (armazenamento, modo, compressão, notas e proteção) em `web/src/modules/proxmox/BackupForm.tsx`, com story — Refs: AC-003, AC-004, AC-005, AC-011, AC-021, AC-022, AC-023, AC-024, US-004, FR-008, FR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T036 [CODE] [US-004] Implementar o formulário de restauração, com o próximo ID livre e a ação de edição que atualiza um guest existente a partir do backup, com o botão de atualizar liberado só depois da perda descrita e do ID digitado, em `web/src/modules/proxmox/BackupRestoreDialog.tsx`, com story — Refs: AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-017, AC-019, AC-021, AC-022, AC-023, AC-025, US-004, FR-008, FR-004, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T036 [CODE] [US-004] Implementar o formulário de restauração, com o próximo ID livre e a ação de edição que atualiza um guest existente a partir do backup, com o botão de atualizar liberado só depois da perda descrita e do ID digitado, em `web/src/modules/proxmox/BackupRestoreDialog.tsx`, com story — Refs: AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-017, AC-019, AC-021, AC-022, AC-023, AC-025, US-004, FR-008, FR-004, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T037 [CODE] [US-004] Implementar a ação de exclusão do backup, com o volume digitado e o botão desabilitado no backup protegido, em `web/src/modules/proxmox/BackupRemoveDialog.tsx`, com story — Refs: AC-006, AC-007, AC-009, AC-010, AC-011, AC-017, AC-019, AC-021, AC-022, AC-023, AC-025, US-004, FR-008, FR-003, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T037 [CODE] [US-004] Implementar a ação de exclusão do backup, com o volume digitado e o botão desabilitado no backup protegido, em `web/src/modules/proxmox/BackupRemoveDialog.tsx`, com story — Refs: AC-006, AC-007, AC-009, AC-010, AC-011, AC-017, AC-019, AC-021, AC-022, AC-023, AC-025, US-004, FR-008, FR-003, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T038 [CODE] [US-004] Ligar a seção Backups em `web/src/modules/proxmox/ProxmoxPage.tsx` e em `web/src/modules/proxmox/GuestDetailPage.tsx`, com o link da linha do backup abrindo o painel de detalhe dele, e a ação Migrar em `web/src/modules/proxmox/MigrateDialog.tsx`, com as leituras em `web/src/lib/api.ts` e os textos em `web/src/i18n/web-messages.ts` — Refs: AC-001, AC-002, AC-011, AC-012, AC-013, AC-014, AC-015, AC-018, AC-021, AC-022, AC-023, AC-024, AC-026, US-004, FR-008, FR-001, FR-005 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T038 [CODE] [US-004] Ligar a seção Backups em `web/src/modules/proxmox/ProxmoxPage.tsx` e em `web/src/modules/proxmox/GuestDetailPage.tsx`, com o link da linha do backup abrindo o painel de detalhe dele, e a ação Migrar em `web/src/modules/proxmox/MigrateDialog.tsx`, com as leituras em `web/src/lib/api.ts` e os textos em `web/src/i18n/web-messages.ts` — Refs: AC-001, AC-002, AC-011, AC-012, AC-013, AC-014, AC-015, AC-018, AC-021, AC-022, AC-023, AC-024, AC-026, US-004, FR-008, FR-001, FR-005 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-backups.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T039 [CODE] [US-004] Implementar o painel de backups e as ações criar, restaurar, apagar e migrar na aba Proxmox em `shared/tui/proxmox.ts`, com os textos em `shared/tui/i18n.ts` e os quadros de referência — Refs: AC-006, AC-007, AC-009, AC-010, AC-017, AC-019, AC-022, AC-024, AC-025, AC-026, US-004, FR-009, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.

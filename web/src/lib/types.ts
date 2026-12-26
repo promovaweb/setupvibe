@@ -787,6 +787,31 @@ export interface ProxmoxSnapshotsData {
   snapshots: ProxmoxSnapshot[];
 }
 
+/** A backup of GET /api/v1/proxmox/:connection/backups (spec 0092). */
+export interface ProxmoxBackup {
+  /** Volume, `storage:path`: the id of the backup. */
+  volid: string;
+  storage: string;
+  /** Node it was read from; a shared storage is read from one node only. */
+  node: string;
+  /** Null on a file whose name does not tell the guest. */
+  vmid: number | null;
+  type: "qemu" | "lxc" | null;
+  /** ISO date. */
+  createdAt: string | null;
+  /** Bytes. */
+  size: number | null;
+  format: string | null;
+  notes: string | null;
+  protected: boolean;
+}
+
+export interface ProxmoxBackupsData {
+  connection: string;
+  /** Newest first. */
+  backups: ProxmoxBackup[];
+}
+
 /** Body of POST /api/v1/proxmox/connections; the local mode sends only the name and the mode. */
 export interface ProxmoxNewConnection {
   name: string;

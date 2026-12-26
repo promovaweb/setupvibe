@@ -1,8 +1,8 @@
-/** Storybook stories for GuestDetailPage (specs 0090 and 0091). The component lives in web/src/modules/proxmox/. */
+/** Storybook stories for GuestDetailPage (specs 0090 to 0092). The component lives in web/src/modules/proxmox/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
 import { ApiError } from "../../lib/api.ts";
-import { proxmox, proxmoxGuest, proxmoxSnapshots } from "../../../tests/modules/fixtures.ts";
+import { proxmox, proxmoxBackups, proxmoxCluster, proxmoxGuest, proxmoxSnapshots } from "../../../tests/modules/fixtures.ts";
 import { GuestDetailPage } from "../../modules/proxmox/GuestDetailPage.tsx";
 
 const meta: Meta<typeof GuestDetailPage> = {
@@ -17,7 +17,7 @@ const meta: Meta<typeof GuestDetailPage> = {
     ),
     withMockService({ edition: "server" }),
   ],
-  args: { connection: "casa", vmid: "100", loadSnapshots: async () => proxmoxSnapshots(), loadPlaces: async () => proxmox() },
+  args: { connection: "casa", vmid: "100", loadSnapshots: async () => proxmoxSnapshots(), loadBackups: async (_connection, vmid) => proxmoxBackups({ backups: proxmoxBackups().backups.filter((backup) => backup.vmid === vmid) }), loadPlaces: async () => proxmox(proxmoxCluster()) },
 };
 
 export default meta;
@@ -27,9 +27,9 @@ export const Default: Story = {
   args: { load: async () => proxmoxGuest() },
 };
 
-/** Stopped: Remover is released, and there is no snapshot yet. */
+/** Stopped: Remover is released, and there is no snapshot and no backup yet; the other node is offline, so there is nowhere to migrate. */
 export const Empty: Story = {
-  args: { loadSnapshots: async () => proxmoxSnapshots({ snapshots: [] }), load: async () => proxmoxGuest({ status: "stopped", cpu: null, memUsedBytes: null, uptimeSeconds: null, disks: [], networks: [], description: null, tags: [] }) },
+  args: { loadSnapshots: async () => proxmoxSnapshots({ snapshots: [] }), loadBackups: async () => proxmoxBackups({ backups: [] }), loadPlaces: async () => proxmox(), load: async () => proxmoxGuest({ status: "stopped", cpu: null, memUsedBytes: null, uptimeSeconds: null, disks: [], networks: [], description: null, tags: [] }) },
 };
 
 export const Template: Story = {

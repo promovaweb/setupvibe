@@ -33,6 +33,7 @@ import type {
   OperationStatus,
   Overview,
   PlanStep,
+  ProxmoxBackupsData,
   ProxmoxData,
   ProxmoxGuestData,
   ProxmoxSnapshotsData,
@@ -137,6 +138,8 @@ export interface World {
   proxmoxGuests?: Record<string, ProxmoxGuestData>;
   /** Snapshots of a guest (spec 0091), by "connection/vmid", or how the read fails; a guest without an entry has none. */
   proxmoxSnapshots?: Record<string, ProxmoxSnapshotsData | { status: number; code: string; details?: Record<string, unknown> }>;
+  /** Backups of a connection (spec 0092), by its name, or how the read fails; a connection without an entry has none. */
+  proxmoxBackups?: Record<string, ProxmoxBackupsData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** Answer of POST /api/v1/proxmox/connections; without it every addition is refused. */
   onAddProxmox?: (body: any) => { status: number; data?: unknown; code?: string; details?: Record<string, unknown> };
   /** Answer of GET /api/v1/migration (spec 0048); absent, nothing to migrate. */
@@ -479,6 +482,14 @@ function answer(w: World, call: Call): Response {
       size: String(call.body?.yaml ?? "").length,
       sha256: "fake-sha256",
     });
+  }
+  const backups = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/backups$/) : null;
+  if (backups) {
+    const connection = decodeURIComponent(backups[1]!);
+    const given = w.proxmoxBackups?.[connection] ?? { connection, backups: [] };
+    if ("status" in given) return fail(given.status, given.code, {}, given.details);
+    const vmid = call.query.get("vmid");
+    return ok({ ...given, backups: given.backups.filter((backup) => vmid === null || String(backup.vmid) === vmid) });
   }
   const snapshots = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/guests\/([^/]+)\/snapshots$/) : null;
   if (snapshots) {

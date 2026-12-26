@@ -1,12 +1,14 @@
 /**
- * Rules of the Proxmox module that need no screen (specs 0090 and 0091): what
+ * Rules of the Proxmox module that need no screen (specs 0090 to 0092): what
  * the forms accept, which power actions a guest takes in its state, how a
- * state reads and the requests of the snapshots, the clone and the removals. The rules mirror the ones of the command (`shared/proxmox/`), which
- * has the last word: here they only spare a trip to the service.
+ * state reads and the requests of the snapshots, the clone, the removals, the
+ * backups and the migration. The rules mirror the ones of the command
+ * (`shared/proxmox/`), which has the last word: here they only spare a trip to
+ * the service.
  */
 import type { Tone } from "../../components/state/StatusBadge.tsx";
 import { ApiError } from "../../lib/api.ts";
-import type { OperationRequest, OperationView, ProxmoxConnection, ProxmoxGuest, ProxmoxNewConnection, ProxmoxStorage } from "../../lib/types.ts";
+import type { OperationRequest, OperationView, ProxmoxBackup, ProxmoxConnection, ProxmoxGuest, ProxmoxNewConnection, ProxmoxStorage } from "../../lib/types.ts";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
@@ -112,6 +114,11 @@ export function connectionBody(values: ConnectionValues): ProxmoxNewConnection {
   return { name, mode: "api", url: values.url.trim(), tokenId: values.tokenId.trim(), ...(secret ? { tokenSecret: secret } : {}), ...(values.insecure ? { insecure: true } : {}) };
 }
 
+/** Puts the focus on a field of the form by its name, for the first error of a submit. */
+export function focusField(form: EventTarget | null, name: string): void {
+  if (form instanceof HTMLFormElement) form.querySelector<HTMLElement>(`[name="${name}"]`)?.focus();
+}
+
 /* ------------------------------------------- Snapshots, clone and removal */
 
 /** What a write of Proxmox answers, in the fields the screens read. */
@@ -121,8 +128,12 @@ export interface TaskData {
   upid?: string | null;
   exitStatus?: string | null;
   status?: string;
-  /** The new guest of a clone. */
+  /** The new guest of a clone or the restored one. */
   guest?: { vmid: number; name: string };
+  /** The new backup, when it could be read back. */
+  backup?: { volid: string } | null;
+  /** Node of a guest after its migration. */
+  node?: string;
 }
 
 export const taskData = (view: OperationView | undefined): TaskData | undefined => (view?.result?.data as TaskData | null | undefined) ?? undefined;
@@ -234,3 +245,118 @@ export function cloneStorages(storages: readonly ProxmoxStorage[], node: string,
   const content = type === "vm" ? "images" : "rootdir";
   return [...new Set(storages.filter((entry) => entry.active && entry.node === node && entry.content.includes(content)).map((entry) => entry.name))];
 }
+
+/* -------------------------------------------------- Backups and migration */
+
+/** What the backup and migration screens need from the read of a server. */
+export type Places = Pick<ProxmoxConnection, "nodes" | "guests" | "storage">;
+
+/** Id of a backup on the page: the same volume may exist on two nodes. */
+export const backupId = (connection: string, backup: Pick<ProxmoxBackup, "node" | "volid">) => `${connection}/${backup.node}/${backup.volid}`;
+
+/** Type of the guest a backup is of, in the words of the other screens; null when Proxmox does not tell. */
+export const backupType = (backup: Pick<ProxmoxBackup, "type">): ProxmoxGuest["type"] | null => (backup.type === "qemu" ? "vm" : backup.type);
+
+/** Name of the guest of a backup; without one (it was deleted), its type and id. */
+export function backupGuestName(backup: Pick<ProxmoxBackup, "type" | "vmid">, guests: readonly Pick<ProxmoxGuest, "vmid" | "name" | "type">[], t: Translate): string {
+  if (backup.vmid === null) return t("pve.bk.unknownGuest");
+  const type = backupType(backup);
+  const guest = guests.find((entry) => entry.vmid === backup.vmid && (type === null || entry.type === type));
+  return guest?.name || `${type ? `${t(`pve.type.${type}`)} ` : ""}${backup.vmid}`;
+}
+
+/** Active storages of a node that take backups. */
+export const backupStorages = (storages: readonly ProxmoxStorage[], node: string): ProxmoxStorage[] => storages.filter((entry) => entry.active && entry.node === node && entry.content.includes("backup"));
+
+export const BACKUP_MODES = ["snapshot", "suspend", "stop"] as const;
+export const BACKUP_COMPRESSIONS = ["zstd", "gzip", "lzo", "none"] as const;
+
+export interface BackupValues {
+  /** Id of the guest, as the field holds it. */
+  vmid: string;
+  /** Empty lets the command use the only one of the node. */
+  storage: string;
+  mode: (typeof BACKUP_MODES)[number];
+  /** Undefined on a Proxmox Backup Server, which compresses by itself. */
+  compress?: (typeof BACKUP_COMPRESSIONS)[number];
+  notes: string;
+  protected: boolean;
+}
+
+export function backupCreateRequest(connection: string, values: BackupValues): OperationRequest {
+  const notes = values.notes.trim();
+  return {
+    command: ["proxmox", "backup", "create"],
+    args: [values.vmid],
+    options: {
+      connection,
+      ...(values.storage ? { storage: values.storage } : {}),
+      mode: values.mode,
+      ...(values.compress ? { compress: values.compress } : {}),
+      ...(notes ? { notes } : {}),
+      ...(values.protected ? { protected: true as const } : {}),
+    },
+    fixed: ["--yes"],
+  };
+}
+
+export const backupRemoveRequest = (connection: string, volid: string): OperationRequest => ({ command: ["proxmox", "backup", "remove"], args: [volid], options: { connection, confirm: volid } });
+
+export interface RestoreValues {
+  vmid: string;
+  /** Empty keeps the storage written in the backup; a container always names one. */
+  storage: string;
+  /** Replace the guest that has the id. */
+  force: boolean;
+}
+
+export type RestoreErrors = Partial<Record<"vmid" | "storage", { key: string; values?: Record<string, string | number> }>>;
+
+/** What is wrong in each field of the restore; `guests` are the ones of the server. */
+export function validateRestore(values: RestoreValues, type: ProxmoxGuest["type"], guests: readonly ProxmoxGuest[] | undefined): RestoreErrors {
+  const errors: RestoreErrors = {};
+  const id = values.vmid.trim();
+  const current = guests?.find((guest) => String(guest.vmid) === id);
+  if (!VMID.test(id)) errors.vmid = { key: "pve.e.cloneId" };
+  else if (!values.force) {
+    if (current) errors.vmid = { key: "pve.e.restoreTaken", values: { id } };
+  } else if (guests && !current) errors.vmid = { key: "pve.e.restoreMissing", values: { id } };
+  else if (current && current.type !== type) errors.vmid = { key: "pve.e.restoreType", values: { id } };
+  else if (current && current.status !== "stopped") errors.vmid = { key: "pve.e.restoreOn", values: { name: current.name } };
+  if (type === "lxc" && !values.storage) errors.storage = { key: "pve.e.restoreStorage" };
+  return errors;
+}
+
+/** The restore; without values, the dry run that tells the next free id. */
+export function restoreRequest(connection: string, volid: string, values?: RestoreValues): OperationRequest {
+  const vmid = values?.vmid.trim();
+  return {
+    command: ["proxmox", "backup", "restore"],
+    args: [volid],
+    options: {
+      connection,
+      ...(vmid ? { vmid } : {}),
+      ...(values?.storage ? { storage: values.storage } : {}),
+      // The plan already carries the confirmation: the service refuses a run whose options differ from the plan.
+      ...(values?.force && vmid ? { force: true as const, confirm: vmid } : {}),
+    },
+    ...(values && !values.force ? { fixed: ["--yes"] } : {}),
+  };
+}
+
+/** Online nodes a guest can move to. */
+export const migrationTargets = (nodes: Places["nodes"], node: string): string[] => nodes.filter((entry) => entry.status === "online" && entry.name !== node).map((entry) => entry.name);
+
+export interface MigrateValues {
+  target: string;
+  localDisks: boolean;
+  /** Empty keeps the storage of the same name. */
+  storage: string;
+}
+
+export const migrateRequest = (connection: string, vmid: number, values: MigrateValues): OperationRequest => ({
+  command: ["proxmox", "guest", "migrate"],
+  args: [String(vmid)],
+  options: { connection, target: values.target, ...(values.localDisks ? { "with-local-disks": true as const } : {}), ...(values.storage ? { "target-storage": values.storage } : {}) },
+  fixed: ["--yes"],
+});

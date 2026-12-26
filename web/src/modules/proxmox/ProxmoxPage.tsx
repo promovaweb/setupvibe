@@ -1,7 +1,8 @@
 /**
  * Proxmox of the web (spec 0090, T031): the servers that were added, the
  * nodes with their use, the VMs and containers with filters kept in the
- * address (`?conn=`, `?q=`, `?node=`, `?type=`, `?state=`) and the storage.
+ * address (`?conn=`, `?q=`, `?node=`, `?type=`, `?state=`), the storage and, for each server that answers, its
+ * backups (spec 0092).
  * With more than one server a selector at the top narrows everything under
  * the servers. Without any, the page is the form that adds the first one.
  *
@@ -28,6 +29,7 @@ import { isTextTarget } from "../../lib/shortcuts.ts";
 import type { ProxmoxData, ProxmoxNode, ProxmoxStorage } from "../../lib/types.ts";
 import { useUrlState } from "../../lib/url.ts";
 import { uptime } from "../machine/MachinePage.tsx";
+import { BackupSection, type LoadBackups } from "./BackupSection.tsx";
 import { ConnectionCard, ConnectionRemoveDialog, ConnectionTestDialog } from "./ConnectionCard.tsx";
 import { ConnectionForm } from "./ConnectionForm.tsx";
 import { GuestActionDialog, type GuestAsk } from "./GuestActionDialog.tsx";
@@ -108,12 +110,18 @@ function StorageItem({ storage, server }: { storage: ProxmoxStorage; server?: st
 interface ProxmoxPageProps {
   /** The read of the page; the mockup gives its own sample. */
   load?(): Promise<ProxmoxData>;
+  loadBackups?: LoadBackups;
 }
 
-export function ProxmoxPage({ load = api.proxmox }: ProxmoxPageProps) {
+export function ProxmoxPage({ load = api.proxmox, loadBackups }: ProxmoxPageProps) {
   const { t } = useI18n();
   const url = useUrlState();
   const data = useResource(load, []);
+  const [turn, setTurn] = useState(0);
+  const reload = () => {
+    data.reload();
+    setTurn((value) => value + 1);
+  };
   const [adding, setAdding] = useState(false);
   const [testing, setTesting] = useState<string>();
   const [removing, setRemoving] = useState<string>();
@@ -144,7 +152,7 @@ export function ProxmoxPage({ load = api.proxmox }: ProxmoxPageProps) {
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || isTextTarget(event.target) || document.querySelector("dialog[open]")) return;
       if (event.key === "n" && connections.length) setAdding(true);
-      else if (event.key === "u") data.reload();
+      else if (event.key === "u") reload();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -177,7 +185,7 @@ export function ProxmoxPage({ load = api.proxmox }: ProxmoxPageProps) {
         icon={conceptIcon("proxmox")}
         actions={
           <>
-            <Button onClick={data.reload}>
+            <Button onClick={reload}>
               <RefreshCw size={16} aria-hidden="true" />
               <ActionText>{t("mod.reload")}</ActionText>
             </Button>
@@ -291,6 +299,10 @@ export function ProxmoxPage({ load = api.proxmox }: ProxmoxPageProps) {
             </ul>
           </Panel>
         ) : null}
+
+        {shown.map((connection) =>
+          connection.error ? null : <BackupSection key={connection.name} connection={connection.name} places={connection} several={several} turn={turn} order={6} onChanged={reload} load={loadBackups} />,
+        )}
       </RegionState>
 
       {adding ? (

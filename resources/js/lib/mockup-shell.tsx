@@ -21,7 +21,7 @@ import {
   THEME_KEY,
   themeFromTui,
 } from "../../../web/src/lib/theme.ts";
-import type { ItemInfo, ProxmoxSnapshotsData } from "../../../web/src/lib/types.ts";
+import type { ItemInfo, ProxmoxBackupsData, ProxmoxSnapshotsData } from "../../../web/src/lib/types.ts";
 import type { MockupWorldData } from "../../../mockup/lib/world.ts";
 
 interface Originals {
@@ -45,6 +45,15 @@ function getOriginals(): Originals {
 let activeWorld: MockupWorldData | null = null;
 /** Snapshots of the guest on the page (spec 0091), from the page props. */
 let activeSnapshots: ProxmoxSnapshotsData | null = null;
+/** Backups of the server or of the guest on the page (spec 0092), from the page props. */
+let activeBackups: ProxmoxBackupsData | null = null;
+
+/** What the plan of a Proxmox command tells the forms: the next free id, the conditions of a node. */
+const PROXMOX_PLANS: Record<string, Record<string, unknown>> = {
+  "proxmox guest clone": { newid: 104 },
+  "proxmox backup restore": { vmid: 104, unique: true, warning: null },
+  "proxmox guest migrate": { node: "pve1", target: "pve3", mode: "online", needsLocalDisks: true, localDisks: [{ volid: "local-lvm:vm-100-disk-0", sizeBytes: 34359738368 }], warning: null },
+};
 let activeOverrides: { theme?: "night" | "day" | "terminal"; lang?: Language } = {};
 
 const jsonResponse = (status: number, body: unknown, headers: Record<string, string> = {}) =>
@@ -196,8 +205,8 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       const command = Array.isArray(body.command) ? body.command.join(" ") : "action";
       const args = Array.isArray(body.args) ? body.args.join(" ") : "";
       const summary = `${command} ${args}`.trim();
-      // Spec 0091: the clone reads the next free id from its plan.
-      const plan = command === "proxmox guest clone" ? { newid: 104 } : undefined;
+      // Specs 0091 and 0092: the forms of Proxmox read what they offer from the plan.
+      const plan = PROXMOX_PLANS[command];
       if (body.dry_run) {
         return ok(
           {
@@ -223,6 +232,11 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
     }
   }
 
+  if (method === "GET" && /^\/api\/v1\/proxmox\/[^/]+\/backups$/.test(pathname)) {
+    if (!activeBackups) return fail(404, "connection_not_found");
+    const vmid = query.get("vmid");
+    return ok({ ...activeBackups, backups: activeBackups.backups.filter((backup) => vmid === null || String(backup.vmid) === vmid) });
+  }
   if (method === "GET" && /^\/api\/v1\/proxmox\/[^/]+\/guests\/[^/]+\/snapshots$/.test(pathname)) {
     return activeSnapshots ? ok(activeSnapshots) : fail(404, "guest_not_found");
   }
@@ -382,7 +396,7 @@ export function MockupScreen({
   chrome?: "shell" | "auth";
   children: ReactNode;
 }) {
-  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null }>();
+  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null }>();
   const world = page.props.world;
 
   if (!world) {
@@ -394,6 +408,7 @@ export function MockupScreen({
   activeOverrides = overrides;
   activeWorld = world;
   activeSnapshots = page.props.snapshots ?? null;
+  activeBackups = page.props.backups ?? null;
   if (typeof window !== "undefined" && overrides.theme) {
     try {
       window.localStorage.setItem(THEME_KEY, themeFromTui(overrides.theme));
