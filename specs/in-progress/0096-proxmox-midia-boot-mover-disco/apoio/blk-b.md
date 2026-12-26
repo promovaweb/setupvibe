@@ -8,8 +8,8 @@
   iniciar.
 - Disco movido sem `--delete-source`: o volume antigo fica como disco sem
   uso e continua ocupando espaço; o plano diz isso.
-- Contêiner ligado: o Proxmox pode recusar a mudança de volume; a recusa
-  chega inteira.
+- Contêiner ligado: o Proxmox recusa a mudança de volume; o command
+  recusa antes de enviar e pede para desligar.
 - Agendamento com máquinas em vários nós: um backup por nó, em sequência;
   a falha de um não impede os outros e o command termina com falha.
 - Nó offline: as máquinas dele ficam de fora, com aviso no plano.

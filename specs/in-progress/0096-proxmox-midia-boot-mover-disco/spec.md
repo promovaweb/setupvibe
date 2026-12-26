@@ -365,7 +365,7 @@ Feature: Mover um disco para outro armazenamento
 
   Scenario: plano de contêiner
     When o operador roda "proxmox guest disk move 200 --disk rootfs --storage ssd --dry-run"
-    Then o plano mostra o volume "rootfs" e avisa quando o contêiner está ligado
+    Then o plano mostra o volume "rootfs" do contêiner desligado
 ```
 
 #### AC-008 — Disco movido e tarefa esperada
@@ -439,7 +439,7 @@ Feature: Rodar um agendamento de backup agora
 
   Scenario: agendamento de todas as máquinas
     Given o agendamento com "todas", menos a 110
-    Then o plano lista as máquinas de cada nó sem a 110 e sem os modelos
+    Then o plano lista as máquinas de cada nó sem a 110, com os modelos, como no horário
 
   Scenario: agendamento desligado
     Given o agendamento está desligado
@@ -563,10 +563,15 @@ Feature: Entradas recusadas pela API
 
     Examples:
       | chamada                                                          | status | código               |
-      | a operação "proxmox guest boot" com ordem de disco que não existe | 400    | invalid_argument     |
+      | a operação "proxmox guest boot" sem order                         | 400    | invalid_argument     |
       | a operação "proxmox guest media" sem iso nem eject                | 400    | invalid_argument     |
-      | a operação "proxmox guest disk move" numa conexão que não existe  | 404    | connection_not_found |
+      | a operação "proxmox guest media" com iso e eject                  | 400    | invalid_argument     |
       | qualquer operação sem sessão                                     | 401    | session_required     |
+
+  Scenario: plano recusado pelo command
+    When a operação "proxmox guest boot" traz um disco que não existe, ou a conexão não existe
+    Then a resposta é 201 com o plano em estado "failed", sem plano para executar e com o erro do command
+    And nada é escrito no Proxmox
 
   Scenario: edição sem Proxmox
     When a edição é "macos"
@@ -800,7 +805,7 @@ Feature: Estados da TUI
 - **FR-001**: `proxmox guest media <vmid>` deve trocar a mídia do leitor de CD de uma VM com `--iso <volume>` ou esvaziá-lo com `--eject`, no leitor de `--drive` (padrão: o primeiro leitor da VM; sem leitor, cria `ide2`). Mostra o plano com a mídia atual e a nova, pede confirmação (`--yes` dispensa) e confere que a ISO existe no nó da VM.
 - **FR-002**: `proxmox guest boot <vmid>` deve mostrar a ordem de boot de uma VM e os dispositivos que podem entrar nela e, com `--order <lista>`, gravar a ordem nova, com plano e confirmação. O detalhe do guest passa a trazer `bootOrder`.
 - **FR-003**: `proxmox guest disk move <vmid> --disk <disco> --storage <destino>` deve mover um disco de VM ou um volume de contêiner para outro armazenamento do mesmo nó, com `--delete-source` e, em VM, `--format raw|qcow2|vmdk`. Mostra o plano, espera a tarefa (`--timeout`, 3600 s) e devolve o volume novo.
-- **FR-004**: `proxmox backup job run <id>` deve rodar agora um agendamento de backup: um backup por nó com as máquinas do agendamento que estão nele, com o armazenamento, o modo, a compressão, o modelo de anotação e a retenção do agendamento. Aceita `--node`, mostra o plano por nó, espera as tarefas (`--timeout`, 14400 s) e devolve o resultado de cada nó.
+- **FR-004**: `proxmox backup job run <id>` deve rodar agora um agendamento de backup: um backup por nó com as máquinas do agendamento que estão nele, com as opções que o agendamento usa no horário. Aceita `--node`, mostra o plano por nó, espera as tarefas (`--timeout`, 14400 s) e devolve o resultado de cada nó.
 - **FR-005**: A API do serviço deve aceitar os quatro commands novos em `POST /api/v1/operations`, trazer `bootOrder` no detalhe do guest e descrever tudo no OpenAPI.
 - **FR-006**: O MCP deve registrar `proxmox_guest_media` e `proxmox_guest_boot`, a ação `move` em `proxmox_guest_disk` e a ação `run` em `proxmox_backup_job_action`, por stdio e HTTP, nas quatro edições com Proxmox. As escritas vêm com `dry_run` verdadeiro.
 - **FR-007**: A web deve oferecer, no detalhe da VM, Trocar mídia e Ordem de boot; em cada disco, Mover; e, em cada agendamento, Rodar agora, cada ação com plano, progresso e resultado.
@@ -822,8 +827,8 @@ Feature: Estados da TUI
   iniciar.
 - Disco movido sem `--delete-source`: o volume antigo fica como disco sem
   uso e continua ocupando espaço; o plano diz isso.
-- Contêiner ligado: o Proxmox pode recusar a mudança de volume; a recusa
-  chega inteira.
+- Contêiner ligado: o Proxmox recusa a mudança de volume; o command
+  recusa antes de enviar e pede para desligar.
 - Agendamento com máquinas em vários nós: um backup por nó, em sequência;
   a falha de um não impede os outros e o command termina com falha.
 - Nó offline: as máquinas dele ficam de fora, com aviso no plano.
@@ -1160,53 +1165,53 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T013 [TEST] [TDD] [US-004] Escrever o teste RED de AC-013 (operações novas na api) em `shared/tests/proxmox-media-api.test.ts`, com o marcador `SPECSFY: AC-013` — Refs: AC-013, US-004, FR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T013 [TEST] [TDD] [US-004] Escrever o teste RED de AC-013 (operações novas na api) em `shared/tests/proxmox-media-api.test.ts`, com o marcador `SPECSFY: AC-013` — Refs: AC-013, US-004, FR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T014 [TEST] [TDD] [US-004] Escrever o teste RED de AC-014 (operação da api espera a tarefa) em `shared/tests/proxmox-media-api.test.ts`, com o marcador `SPECSFY: AC-014` — Refs: AC-014, US-004, FR-005, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T014 [TEST] [TDD] [US-004] Escrever o teste RED de AC-014 (operação da api espera a tarefa) em `shared/tests/proxmox-media-api.test.ts`, com o marcador `SPECSFY: AC-014` — Refs: AC-014, US-004, FR-005, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T015 [TEST] [TDD] [US-004] Escrever o teste RED de AC-015 (api: recusas) em `shared/tests/proxmox-media-api.test.ts`, com o marcador `SPECSFY: AC-015` — Refs: AC-015, US-004, FR-005, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T015 [TEST] [TDD] [US-004] Escrever o teste RED de AC-015 (api: recusas) em `shared/tests/proxmox-media-api.test.ts`, com o marcador `SPECSFY: AC-015` — Refs: AC-015, US-004, FR-005, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T016 [TEST] [TDD] [US-004] Escrever o teste RED de AC-016 (tools novas no mcp) em `shared/tests/proxmox-media-mcp.test.ts`, com o marcador `SPECSFY: AC-016` — Refs: AC-016, US-004, FR-006, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T016 [TEST] [TDD] [US-004] Escrever o teste RED de AC-016 (tools novas no mcp) em `shared/tests/proxmox-media-mcp.test.ts`, com o marcador `SPECSFY: AC-016` — Refs: AC-016, US-004, FR-006, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T017 [TEST] [TDD] [US-004] Escrever o teste RED de AC-017 (tools de escrita com dry_run) em `shared/tests/proxmox-media-mcp.test.ts`, com o marcador `SPECSFY: AC-017` — Refs: AC-017, US-004, FR-006 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T017 [TEST] [TDD] [US-004] Escrever o teste RED de AC-017 (tools de escrita com dry_run) em `shared/tests/proxmox-media-mcp.test.ts`, com o marcador `SPECSFY: AC-017` — Refs: AC-017, US-004, FR-006 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T018 [TEST] [TDD] [US-004] Escrever o teste RED de AC-018 (paridade dos commands novos) em `shared/tests/proxmox-media-mcp.test.ts`, com o marcador `SPECSFY: AC-018` — Refs: AC-018, US-004, FR-006, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T018 [TEST] [TDD] [US-004] Escrever o teste RED de AC-018 (paridade dos commands novos) em `shared/tests/proxmox-media-mcp.test.ts`, com o marcador `SPECSFY: AC-018` — Refs: AC-018, US-004, FR-006, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T019 [TEST] [TDD] [US-004] Escrever o teste RED de AC-019 (mídia e ordem de boot na web) em `web/tests/modules/proxmox-media.test.tsx`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-004, FR-007 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1298,21 +1303,21 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T030 [CODE] [US-004] Aceitar os quatro commands em `shared/service/api/operations/catalog.ts`, expor `bootOrder` no esquema do guest em `shared/service/api/routes/proxmox.ts` e descrever as operações em `shared/service/api/openapi.ts` — Refs: AC-003, AC-006, AC-009, AC-012, AC-013, AC-014, AC-015, AC-022, AC-025, US-004, FR-005, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T030 [CODE] [US-004] Aceitar os quatro commands em `shared/service/api/operations/catalog.ts`, expor `bootOrder` no esquema do guest em `shared/service/api/routes/proxmox.ts` e descrever as operações em `shared/service/api/openapi.ts` — Refs: AC-003, AC-006, AC-009, AC-012, AC-013, AC-014, AC-015, AC-022, AC-025, US-004, FR-005, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T031 [CODE] [US-004] Registrar as tools `proxmox_guest_media` e `proxmox_guest_boot` e as ações `move` e `run` em `shared/mcp/tools.ts`, e os commands novos em `shared/parity.ts`, com `dry_run` verdadeiro por padrão — Refs: AC-002, AC-005, AC-008, AC-011, AC-014, AC-016, AC-017, AC-018, AC-020, AC-023, US-004, FR-006, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T031 [CODE] [US-004] Registrar as tools `proxmox_guest_media` e `proxmox_guest_boot` e as ações `move` e `run` em `shared/mcp/tools.ts`, e os commands novos em `shared/parity.ts`, com `dry_run` verdadeiro por padrão — Refs: AC-002, AC-005, AC-008, AC-011, AC-014, AC-016, AC-017, AC-018, AC-020, AC-023, US-004, FR-006, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-media-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T032 [CODE] [US-004] Implementar a ação de edição da mídia, que abre com a mídia atual, em `web/src/modules/proxmox/GuestMediaDialog.tsx` e a ação de edição da ordem de boot em `web/src/modules/proxmox/GuestBootDialog.tsx`, com stories e os dados em `mockup/data/proxmox.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-019, AC-020, AC-021, AC-022, US-004, FR-007, FR-001, FR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.

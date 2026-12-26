@@ -80,6 +80,17 @@ export interface UnusedDisk {
   volume: string;
 }
 
+export const BOOT_KINDS = ["disk", "cdrom", "net", "usb", "pci"] as const;
+
+/** Device that can be in the boot order of a VM. */
+export interface BootDevice {
+  /** Position, such as `scsi0`, `net0`, `usb0` or `hostpci0`. */
+  id: string;
+  kind: (typeof BOOT_KINDS)[number];
+  /** Volume of a disk, media of a CD drive (`empty` without one), bridge of a card, or the device or mapping of the node on USB and PCI. */
+  label: string;
+}
+
 export interface ProxmoxGuestDetail extends ProxmoxGuest {
   os: string | null;
   onBoot: boolean;
@@ -89,6 +100,8 @@ export interface ProxmoxGuestDetail extends ProxmoxGuest {
   bootDisk: string | null;
   /** Boot order of a VM, empty when Proxmox uses its default; null on a container. */
   bootOrder: string[] | null;
+  /** What can be in the boot order: disks and CD drives, network cards, USB and PCI devices. Empty on a container. */
+  bootDevices: BootDevice[];
   unusedDisks: UnusedDisk[];
   networks: GuestNetwork[];
 }
@@ -229,6 +242,27 @@ export function networksOf(config: Record<string, unknown>): GuestNetwork[] {
   });
 }
 
+/** Position that Proxmox can start from: the disks of the firmware and of the TPM are left out. */
+const BOOT_DISK = /^(?:ide|sata|scsi|virtio)\d+$/;
+
+/** Media of a CD drive; null on an empty one. */
+export const mediaOf = (disk: GuestDisk | undefined) => (!disk || disk.source === "none" ? null : disk.source);
+
+/** Devices that can be in the boot order of a VM; none on a container. */
+export function bootDevicesOf(config: Record<string, unknown>, type: GuestType): BootDevice[] {
+  if (type !== "vm") return [];
+  const passed = (key: RegExp, kind: "usb" | "pci") => configEntries(config, key).map(([id, value]): BootDevice => {
+    const { first, pairs } = properties(value);
+    return { id, kind, label: first || pairs.host || pairs.mapping || "unknown" };
+  });
+  return [
+    ...disksOf(config, type).filter((d) => BOOT_DISK.test(d.id)).map((d): BootDevice => (d.cdrom ? { id: d.id, kind: "cdrom", label: mediaOf(d) ?? "empty" } : { id: d.id, kind: "disk", label: d.source })),
+    ...networksOf(config).map((n): BootDevice => ({ id: n.id, kind: "net", label: n.bridge ?? "no bridge" })),
+    ...passed(/^usb\d+$/, "usb"),
+    ...passed(/^hostpci\d+$/, "pci"),
+  ];
+}
+
 /* ------------------------------------------------------------------- Reads */
 
 /** Nodes by name. A node that is not online has no usage. */
@@ -323,6 +357,7 @@ export async function getGuest(transport: ProxmoxTransport, connection: string, 
     disks: disksOf(config, guest.type),
     bootDisk: bootDiskOf(config, guest.type),
     bootOrder: bootOrderOf(config, guest.type),
+    bootDevices: bootDevicesOf(config, guest.type),
     unusedDisks: unusedDisksOf(config),
     networks: networksOf(config),
   };

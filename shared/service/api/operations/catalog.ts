@@ -21,6 +21,8 @@
  * that read files or stdin are refused unless the action always takes them.
  * A confirmed run of `TYPED_CONFIRMATION` is refused without its typed
  * `--confirm` (specs 0091 to 0095, NFR-001); the plan does not need it.
+ * `ONE_OF` refuses a request without the option that makes it a change
+ * (spec 0096): `proxmox guest boot` alone is a read, not an operation.
  *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
@@ -160,6 +162,9 @@ const STATE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze
 /** Options whose empty text means something: it erases the notes of the backup or the description of the guest. */
 const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"] });
 
+/** Options of which a request takes exactly one, in the plan and in the run. */
+const ONE_OF: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest media": ["--iso", "--eject"], "proxmox guest boot": ["--order"] });
+
 /** The text a real run must bring in `--confirm` and its name; undefined when the request needs none. */
 function typedConfirmation(entry: EditionEntry, args: string[], options: Record<string, string | true>): { name: string; expected: string | true | undefined } | undefined {
   const rule = TYPED_CONFIRMATION[entry.path.join(" ")];
@@ -273,6 +278,10 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   }
   const sorted = Object.fromEntries(Object.entries(options).sort(([a], [b]) => a.localeCompare(b)));
   const args = rawArgs as string[];
+  const oneOf = ONE_OF[key];
+  if (oneOf && oneOf.filter((option) => sorted[option] !== undefined).length !== 1) {
+    throw apiError("invalid_argument", oneOf.length === 1 ? `This operation needs the option ${oneOf[0]!.slice(2)}.` : `This operation takes one of the options ${oneOf.map((o) => o.slice(2)).join(" and ")}, and only one.`, { field: "options", option: oneOf[0] });
+  }
   const typed = typedConfirmation(entry, args, sorted);
   // A flag without a value (`true`) is never the typed text.
   if (request.confirm === true && typed && (typeof typed.expected !== "string" || sorted["--confirm"] !== typed.expected)) {

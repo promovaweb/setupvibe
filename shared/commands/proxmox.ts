@@ -1690,7 +1690,7 @@ function jobRunCommand(deps: ProxmoxDeps): Command {
   return {
     name: "run",
     description: "Run a backup job now, with one backup per node.",
-    longDescription: "Uses the guests, storage, mode, compression, notes and retention of the job, one node after the other. A node that fails does not stop the next ones, and the command then ends with a failure. The schedule of the job stays as it is.",
+    longDescription: "Uses the guests, also the templates, and every backup option of the job, such as storage, mode, compression, notes, retention and protection, one node after the other. A node that fails does not stop the next ones, and the command then ends with a failure. The schedule of the job stays as it is.",
     arguments: [JOB_ARGUMENT],
     options: [
       CONNECTION_OPTION,
@@ -1714,6 +1714,7 @@ function jobRunCommand(deps: ProxmoxDeps): Command {
         details: (p) => [
           ...p.runs.map((r): [string, string] => ["Guests", `${r.node}: ${jobGuestsText(r.guests)}`]),
           ["Storage", p.storage ?? "-"], ["Mode", p.mode], ["Compression", p.compress ?? "-"], ["Retention", retentionLine(p.retention)], ["Notes", p.notesTemplate ?? "-"],
+          ...(Object.keys(p.options).length ? [["Options", Object.entries(p.options).map(([name, value]) => `${name}=${Array.isArray(value) ? value.join(" ") : value}`).join(", ")] as [string, string]] : []),
         ],
         run: (transport, connection, options) => runJobRun(transport, request(connection), options),
         failure: ({ runs }) => {

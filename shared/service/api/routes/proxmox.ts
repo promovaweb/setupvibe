@@ -18,8 +18,8 @@
  * validation and writes the same run log as `proxmox connection add`; the
  * secret goes only to the vault and no answer, message or log carries it. The
  * test, the removal, the power actions, the snapshot, backup and job actions, the
- * creation, the resources, the disks, the network cards, the download and removal
- * of images, the clone, the migration and the guest removal go through
+ * creation, the resources, the disks, the network cards, the media, the boot order,
+ * the download and removal of images, the clone, the migration and the guest removal go through
  * `POST /api/v1/operations` (shared/parity.ts).
  */
 import { z } from "zod";
@@ -30,7 +30,7 @@ import { ExitCode, exitCodeName } from "../../../core/app/exit-codes.ts";
 import { getBackupJob, KEEP_RULES, listBackupJobs, listUncoveredGuests, type KeepRule } from "../../../proxmox/backup-jobs.ts";
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
-import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
+import { BOOT_KINDS, getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
 import { IMAGE_KINDS, listBridges, listImages } from "../../../proxmox/provision.ts";
 import { listCatalog } from "../../../proxmox/images.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../../../proxmox/snapshots.ts";
@@ -236,6 +236,11 @@ const detailSchema = z.object({
     disks: z.array(z.object({ id: z.string(), source: z.string(), storage: word, sizeBytes: count, cdrom: z.boolean(), mountPoint: word })),
     bootDisk: word.describe("Disk a VM starts from, such as scsi0, which cannot be removed; null on a container or when it starts from something else."),
     bootOrder: z.array(z.string()).nullable().describe("Boot order of a VM, such as scsi0 and ide2; empty when Proxmox uses its default, null on a container."),
+    bootDevices: z.array(z.object({
+      id: z.string().describe("What the boot order takes, such as scsi0, net0, usb0 or hostpci0."),
+      kind: z.enum(BOOT_KINDS),
+      label: z.string().describe("Volume of a disk, media of a CD drive (`empty` without one), bridge of a card, or the USB or PCI device of the node."),
+    })).describe("Devices that can be in the boot order of a VM; empty on a container."),
     unusedDisks: z.array(z.object({ id: z.string(), volume: z.string() })).describe("Detached disks whose volume is kept, such as unused0."),
     networks: z.array(z.object({ id: z.string(), name: word, model: word, mac: word, bridge: word, vlan: count, firewall: z.boolean(), ip: word, gateway: word, ip6: word })),
   }),

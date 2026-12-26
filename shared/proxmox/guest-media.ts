@@ -12,7 +12,7 @@ import { withConnectionLock, type GuestActionOptions } from "./actions.ts";
 import { isOn, label, planBase, readGuest, type GuestConfig, type HardwarePlan } from "./guest-hardware.ts";
 import { sendFollowed, type FollowedTask } from "./images.ts";
 import { listImages } from "./provision.ts";
-import { bootOrderOf, configSchema, disksOf, findGuest, guestPath, networksOf, read, requireReachable, unusedDisksOf, type GuestDisk, type ProxmoxGuest } from "./resources.ts";
+import { bootDevicesOf, bootOrderOf, configSchema, disksOf, findGuest, guestPath, mediaOf, read, requireReachable, unusedDisksOf, type BootDevice, type GuestDisk, type ProxmoxGuest } from "./resources.ts";
 import { ProxmoxError, type ProxmoxTransport } from "./transport.ts";
 
 function onlyVm(guest: ProxmoxGuest, what: string): void {
@@ -56,7 +56,6 @@ export interface MediaChangeResult extends FollowedTask {
 }
 
 const isCloudInit = (disk: GuestDisk) => /[:/]vm-\d+-cloudinit\b/.test(disk.source);
-const mediaOf = (disk: GuestDisk | undefined) => (!disk || disk.source === "none" ? null : disk.source);
 
 /** Chooses the drive; `creates` when the VM has none. */
 function chooseDrive(guest: ProxmoxGuest, config: GuestConfig, asked: string | undefined): { drive: string; creates: boolean } {
@@ -121,33 +120,14 @@ export async function runMediaChange(transport: ProxmoxTransport, request: Media
 
 /* -------------------------------------------------------------- Boot order */
 
-export interface BootDevice {
-  /** Position, such as `scsi0` or `net0`. */
-  id: string;
-  kind: "disk" | "cdrom" | "net";
-  /** Volume of a disk, media of a CD drive (`empty` without one) or bridge of a card. */
-  label: string;
-}
-
 export interface BootOrder {
   /** Empty when the VM has none, or has the old format: Proxmox then uses its default. */
   order: string[];
-  /** What can be in the order: disks and CD drives, then network cards. */
+  /** What can be in the order: disks and CD drives, network cards, USB and PCI devices. */
   devices: BootDevice[];
 }
 
-/** Position that Proxmox can start from: the disks of the firmware and of the TPM are left out. */
-const BOOT_DISK = /^(?:ide|sata|scsi|virtio)\d+$/;
-
-function bootOf(config: GuestConfig): BootOrder {
-  return {
-    order: bootOrderOf(config, "vm") ?? [],
-    devices: [
-      ...disksOf(config, "vm").filter((d) => BOOT_DISK.test(d.id)).map((d): BootDevice => (d.cdrom ? { id: d.id, kind: "cdrom", label: mediaOf(d) ?? "empty" } : { id: d.id, kind: "disk", label: d.source })),
-      ...networksOf(config).map((n): BootDevice => ({ id: n.id, kind: "net", label: n.bridge ?? "no bridge" })),
-    ],
-  };
-}
+const bootOf = (config: GuestConfig): BootOrder => ({ order: bootOrderOf(config, "vm") ?? [], devices: bootDevicesOf(config, "vm") });
 
 /** Boot order of a VM and the devices that can be in it. */
 export async function readBoot(transport: ProxmoxTransport, connection: string, vmid: number): Promise<BootOrder> {

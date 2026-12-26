@@ -226,12 +226,14 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   },
   {
     tui: "proxmox", kind: "module", web: "/proxmox", editions: ALL,
-    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, disks, unused disks and networks", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "backup jobs with schedule, state, storage, guests, retention and next run", "guests in no backup job", "storage with type, content, use and state", "ISOs and container templates with volume, storage, node and size", "catalog of container templates with version, section, system and volume", "bridges with node, state, address and comment"],
+    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, boot order, disks, unused disks and networks", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "backup jobs with schedule, state, storage, guests, retention and next run", "guests in no backup job", "storage with type, content, use and state", "ISOs and container templates with volume, storage, node and size", "catalog of container templates with version, section, system and volume", "bridges with node, state, address and comment"],
     actions: [
       read("proxmox connection list", "c", "GET /api/v1/proxmox"),
       read("proxmox nodes", "u", "GET /api/v1/proxmox"),
       read("proxmox guests", "g", "GET /api/v1/proxmox"),
       read("proxmox guest show", undefined, "GET /api/v1/proxmox/:connection/guests/:vmid"),
+      // Spec 0096: the order and the devices that can be in it are in the detail of the guest.
+      read("proxmox guest boot", undefined, "GET /api/v1/proxmox/:connection/guests/:vmid"),
       read("proxmox snapshot list", "p", "GET /api/v1/proxmox/:connection/guests/:vmid/snapshots"),
       // Spec 0092: the keys of the backups and of the migration come with the panel of the TUI.
       read("proxmox backup list", "o", "GET /api/v1/proxmox/:connection/backups"),
@@ -284,6 +286,11 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("add network card", "w", ["proxmox", "guest", "nic", "add"], { required: ["--yes"] }),
       op("update network card", "w", ["proxmox", "guest", "nic", "set"], { required: ["--yes"] }),
       op("remove network card", "w", ["proxmox", "guest", "nic", "remove"], { required: ["--yes"] }),
+      // Spec 0096: the keys come with the screens of the TUI.
+      op("change media", undefined, ["proxmox", "guest", "media"], { required: ["--yes"] }),
+      op("change boot order", undefined, ["proxmox", "guest", "boot"], { required: ["--yes"] }),
+      op("move disk", undefined, ["proxmox", "guest", "disk", "move"], { required: ["--yes"] }),
+      op("run backup job", undefined, ["proxmox", "backup", "job", "run"], { required: ["--yes"] }),
     ],
   },
   {

@@ -31,6 +31,8 @@ import { startMcpFixture } from "./fixtures/service-mcp";
 const TOOLS = ["proxmox_guest_disk", "proxmox_guest_nic", "proxmox_image_catalog", "proxmox_image_manage"];
 /** Proxmox tools up to spec 0094. */
 const BEFORE = 25;
+/** Tools of spec 0096, which came after these. */
+const AFTER = ["proxmox_guest_boot", "proxmox_guest_media"];
 const CATALOG_ROUTE = "GET /api/v1/proxmox/:connection/image-catalog";
 /** Whether the operation always takes `--yes`; the removal of an image only takes the typed text. */
 const WRITES: Record<string, boolean> = { "guest disk add": true, "guest disk remove": true, "guest nic add": true, "guest nic remove": true, "guest nic set": true, "image download": true, "image remove": false };
@@ -193,11 +195,11 @@ describe("new tools", () => {
     const stdio = tools();
     const fields = (name: string) => Object.keys(stdio[name]!.inputSchema).filter((f) => !["edition", "connection", "action", "dry_run", "confirm", "confirm_name"].includes(f)).sort();
     expect(fields("proxmox_image_manage")).toEqual(["checksum", "checksum_algorithm", "filename", "kind", "node", "storage", "template", "timeout", "url", "volume"]);
-    expect(fields("proxmox_guest_disk")).toEqual(["bus", "destroy", "discard", "disk", "no_backup", "path", "size", "ssd", "storage", "timeout", "vmid"]);
+    expect(fields("proxmox_guest_disk")).toEqual(["bus", "delete_source", "destroy", "discard", "disk", "format", "no_backup", "path", "size", "ssd", "storage", "timeout", "vmid"]);
     expect(fields("proxmox_guest_nic")).toEqual(["bridge", "firewall", "gateway", "ip", "model", "nic", "vlan", "vmid"]);
-    for (const [name, actions] of [["proxmox_image_manage", ["download", "remove"]], ["proxmox_guest_disk", ["add", "remove"]], ["proxmox_guest_nic", ["add", "set", "remove"]]] as const) {
+    for (const [name, actions] of [["proxmox_image_manage", ["download", "remove"]], ["proxmox_guest_disk", ["add", "move", "remove"]], ["proxmox_guest_nic", ["add", "set", "remove"]]] as const) {
       const { action } = stdio[name]!.inputSchema;
-      for (const value of ["download", "add", "set", "remove"]) expect(action!.safeParse(value).success, `${name} ${value}`).toBe((actions as readonly string[]).includes(value));
+      for (const value of ["download", "add", "move", "set", "remove"]) expect(action!.safeParse(value).success, `${name} ${value}`).toBe((actions as readonly string[]).includes(value));
     }
   });
 });
@@ -357,7 +359,7 @@ describe("parity of the new commands", () => {
   // SPECSFY: AC-024
   test("AC-024 the Proxmox tools are four more than in spec 0094, with the same schema over stdio and HTTP", async () => {
     for (const edition of WITH) {
-      const names = buildServer({ defaultEdition: edition }).catalog.tools.map((t) => t.name).filter((n) => n.startsWith("proxmox_"));
+      const names = buildServer({ defaultEdition: edition }).catalog.tools.map((t) => t.name).filter((n) => n.startsWith("proxmox_") && !AFTER.includes(n));
       expect(names, edition).toHaveLength(BEFORE + TOOLS.length);
     }
     const stdio = tools();

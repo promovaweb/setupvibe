@@ -607,6 +607,8 @@ export interface JobRunPlan {
   compress: string | null;
   retention: JobRetention | null;
   notesTemplate: string | null;
+  /** The other options of the job that go with the backup, as Proxmox names them, such as `protected`. */
+  options: ProxmoxParams;
   /** One backup per node, in the order they are sent. */
   runs: JobNodeBackup[];
   warning: string | null;
@@ -633,9 +635,22 @@ export interface JobRunResult {
   runs: JobNodeResult[];
 }
 
-/** Options of a job that change the backup and that this module does not know, so they are not sent. */
-const OTHER_OPTIONS = ["protected", "fleecing", "performance", "bwlimit", "ionice", "pigz", "zstd", "exclude-path", "stdexcludes", "lockwait", "stopwait", "script", "pbs-change-detection-mode"];
-const isSet = (value: unknown) => value !== undefined && value !== null && !/^(?:|0|enabled=0.*)$/.test(String(value));
+/** Keys that belong to the job and not to the backup, the ones that the interface of Proxmox leaves out too, and the choice of guests, which goes as `vmid`. */
+const JOB_KEYS = ["id", "schedule", "enabled", "comment", "next-run", "type", "node", "repeat-missed", "starttime", "dow", "digest", "vmid", "all", "exclude", "pool"];
+/** Options that the plan has in fields of its own. */
+const OWN_FIELDS = ["storage", "mode", "compress", "prune-backups", "notes-template"];
+
+/** The other options of the job in the format `vzdump` takes: a group of properties, such as `fleecing`, goes as text. */
+function otherOptions(row: Record<string, unknown>): ProxmoxParams {
+  const plain = (value: unknown) => (typeof value === "boolean" ? Number(value) : value);
+  return Object.fromEntries(Object.entries(row).flatMap(([key, value]): Array<[string, ProxmoxParams[string]]> => {
+    if (JOB_KEYS.includes(key) || OWN_FIELDS.includes(key) || value === null || value === undefined || value === "") return [];
+    if (Array.isArray(value)) return value.length ? [[key, value.map(String)]] : [];
+    if (typeof value !== "object") return [[key, plain(value) as string | number]];
+    const properties = Object.entries(value).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => `${k}=${plain(v)}`).join(",");
+    return properties ? [[key, properties]] : [];
+  }));
+}
 
 /** The job as Proxmox writes it; one that does not exist is refused with the ones that do. */
 async function requireJobRow(transport: ProxmoxTransport, id: string) {
@@ -659,9 +674,8 @@ export async function planJobRun(transport: ProxmoxTransport, request: JobRunReq
   if (only !== undefined && !nodes.some((n) => n.name === only)) throw new ProxmoxError("not-found", `No node "${only}". Existing: ${nodes.map((n) => n.name).join(", ")}.`, { node: only });
 
   const covered = await coveredGuests(transport, job.selection, job.node, known);
-  const templates = new Set(known.filter((g) => g.template).map((g) => g.vmid));
   const gone = covered.filter((g) => g.node === null);
-  const present = covered.filter((g) => g.node !== null && !templates.has(g.vmid));
+  const present = covered.filter((g) => g.node !== null);
   if (!present.length) throw new ProxmoxError("not-found", `The backup job "${id}" covers no VM or container that exists: there is nothing to back up.`, { id });
   // The nodes come in order, so the backups do too.
   const covering = nodes.filter((n) => present.some((g) => g.node === n.name));
@@ -675,17 +689,16 @@ export async function planJobRun(transport: ProxmoxTransport, request: JobRunReq
   const { storage, mode, compress, retention, notesTemplate } = job;
   if (storage !== null) for (const node of online) requireStorage(storages, node, storage, "backup", "--node");
 
-  const skipped = covered.filter((g) => templates.has(g.vmid) && (only === undefined || g.node === only));
-  // Proxmox only takes the notes together with the storage.
-  const notSent = [...OTHER_OPTIONS.filter((key) => isSet(row[key])), ...(notesTemplate !== null && storage === null ? ["notes-template"] : [])];
+  const options = otherOptions(row);
   const params: ProxmoxParams = {
     ...(storage === null ? {} : { storage }), mode,
     ...(compress === null ? {} : { compress: compressParam(compress) }),
-    ...(notesTemplate === null || storage === null ? {} : { "notes-template": escapeNotes(notesTemplate) }),
+    ...(notesTemplate === null ? {} : { "notes-template": escapeNotes(notesTemplate) }),
     ...(retention === null ? {} : { "prune-backups": retentionText(retention) }),
+    ...options,
   };
   return {
-    connection, id, job, storage, mode, compress, retention, notesTemplate,
+    connection, id, job, storage, mode, compress, retention, notesTemplate, options,
     runs: online.map((node): JobNodeBackup => {
       const guests = guestsOf(node);
       const vmids = guests.map((g) => g.vmid);
@@ -695,10 +708,8 @@ export async function planJobRun(transport: ProxmoxTransport, request: JobRunReq
       !job.enabled && "The job is off; running it now does not turn it on.",
       ...offline.map((node) => `Node ${node} is offline: ${list(guestsOf(node))} stay out.`),
       gone.length > 0 && `No longer exist: ${list(gone)}.`,
-      skipped.length > 0 && `Templates stay out: ${list(skipped)}.`,
       mode === "stop" && "Each guest stays off while its backup is copied.",
       retention && prunes(retention) && "The backups beyond the retention are deleted, except the protected ones.",
-      notSent.length > 0 && `Options of the job that are not sent by this run: ${notSent.join(", ")}.`,
     ]),
   };
 }

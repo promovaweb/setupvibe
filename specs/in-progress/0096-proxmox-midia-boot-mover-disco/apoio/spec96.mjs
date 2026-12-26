@@ -130,7 +130,7 @@ const AC = [
 
   Scenario: plano de contêiner
     When o operador roda "proxmox guest disk move 200 --disk rootfs --storage ssd --dry-run"
-    Then o plano mostra o volume "rootfs" e avisa quando o contêiner está ligado`],
+    Then o plano mostra o volume "rootfs" do contêiner desligado`],
   ["Disco movido e tarefa esperada", "US-002, FR-003, NFR-002", "mov", `Feature: Executar a mudança de armazenamento
 
   Scenario: VM
@@ -180,7 +180,7 @@ const AC = [
 
   Scenario: agendamento de todas as máquinas
     Given o agendamento com "todas", menos a 110
-    Then o plano lista as máquinas de cada nó sem a 110 e sem os modelos
+    Then o plano lista as máquinas de cada nó sem a 110, com os modelos, como no horário
 
   Scenario: agendamento desligado
     Given o agendamento está desligado
@@ -264,10 +264,15 @@ const AC = [
 
     Examples:
       | chamada                                                          | status | código               |
-      | a operação "proxmox guest boot" com ordem de disco que não existe | 400    | invalid_argument     |
+      | a operação "proxmox guest boot" sem order                         | 400    | invalid_argument     |
       | a operação "proxmox guest media" sem iso nem eject                | 400    | invalid_argument     |
-      | a operação "proxmox guest disk move" numa conexão que não existe  | 404    | connection_not_found |
+      | a operação "proxmox guest media" com iso e eject                  | 400    | invalid_argument     |
       | qualquer operação sem sessão                                     | 401    | session_required     |
+
+  Scenario: plano recusado pelo command
+    When a operação "proxmox guest boot" traz um disco que não existe, ou a conexão não existe
+    Then a resposta é 201 com o plano em estado "failed", sem plano para executar e com o erro do command
+    And nada é escrito no Proxmox
 
   Scenario: edição sem Proxmox
     When a edição é "macos"
@@ -424,7 +429,7 @@ const FR = {
   "FR-001": "`proxmox guest media <vmid>` deve trocar a mídia do leitor de CD de uma VM com `--iso <volume>` ou esvaziá-lo com `--eject`, no leitor de `--drive` (padrão: o primeiro leitor da VM; sem leitor, cria `ide2`). Mostra o plano com a mídia atual e a nova, pede confirmação (`--yes` dispensa) e confere que a ISO existe no nó da VM.",
   "FR-002": "`proxmox guest boot <vmid>` deve mostrar a ordem de boot de uma VM e os dispositivos que podem entrar nela e, com `--order <lista>`, gravar a ordem nova, com plano e confirmação. O detalhe do guest passa a trazer `bootOrder`.",
   "FR-003": "`proxmox guest disk move <vmid> --disk <disco> --storage <destino>` deve mover um disco de VM ou um volume de contêiner para outro armazenamento do mesmo nó, com `--delete-source` e, em VM, `--format raw|qcow2|vmdk`. Mostra o plano, espera a tarefa (`--timeout`, 3600 s) e devolve o volume novo.",
-  "FR-004": "`proxmox backup job run <id>` deve rodar agora um agendamento de backup: um backup por nó com as máquinas do agendamento que estão nele, com o armazenamento, o modo, a compressão, o modelo de anotação e a retenção do agendamento. Aceita `--node`, mostra o plano por nó, espera as tarefas (`--timeout`, 14400 s) e devolve o resultado de cada nó.",
+  "FR-004": "`proxmox backup job run <id>` deve rodar agora um agendamento de backup: um backup por nó com as máquinas do agendamento que estão nele, com as opções que o agendamento usa no horário. Aceita `--node`, mostra o plano por nó, espera as tarefas (`--timeout`, 14400 s) e devolve o resultado de cada nó.",
   "FR-005": "A API do serviço deve aceitar os quatro commands novos em `POST /api/v1/operations`, trazer `bootOrder` no detalhe do guest e descrever tudo no OpenAPI.",
   "FR-006": "O MCP deve registrar `proxmox_guest_media` e `proxmox_guest_boot`, a ação `move` em `proxmox_guest_disk` e a ação `run` em `proxmox_backup_job_action`, por stdio e HTTP, nas quatro edições com Proxmox. As escritas vêm com `dry_run` verdadeiro.",
   "FR-007": "A web deve oferecer, no detalhe da VM, Trocar mídia e Ordem de boot; em cada disco, Mover; e, em cada agendamento, Rodar agora, cada ação com plano, progresso e resultado.",

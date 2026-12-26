@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | twenty-nine tools over `proxmox` (specs 0090 to 0095), the same on stdio and HTTP |
+ * | proxmox_* | thirty-one tools over `proxmox` (specs 0090 to 0096), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -77,7 +77,7 @@ import { GUEST_ACTIONS } from "../proxmox/actions.ts";
 import { CLEARABLE, KEEP_RULES } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES } from "../proxmox/backups.ts";
 import { CONNECTION_NAME_PATTERN } from "../proxmox/connections.ts";
-import { DISK_BUSES, NIC_MODELS } from "../proxmox/guest-hardware.ts";
+import { DISK_BUSES, DISK_FORMATS, NIC_MODELS } from "../proxmox/guest-hardware.ts";
 import { CHECKSUM_ALGORITHMS } from "../proxmox/images.ts";
 import { GUEST_NAME_PATTERN } from "../proxmox/lifecycle.ts";
 import { IMAGE_KINDS, OS_TYPES, VM_FIRMWARES } from "../proxmox/provision.ts";
@@ -846,7 +846,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
-  // Specs 0090 to 0095: the twenty-nine Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  // Specs 0090 to 0096: the thirty-one Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
   const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
   const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
   const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
@@ -1182,7 +1182,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     all: z.boolean().optional().describe("Back up every VM and container, also the ones created later."),
     exclude: z.array(pveVmid).min(1).optional().describe("Guests left out of all."),
     pool: z.string().regex(/^[^\s-]\S*$/).optional().describe("Back up the guests of this pool."),
-    node: pveNode.describe("Run only on this node; the guests of the others are left out."),
+    node: pveNode.describe("Run only on this node; the guests of the others are left out. In run, only this time."),
     mode: z.enum(BACKUP_MODES).optional().describe("How the guests are copied (snapshot by default in create); stop keeps them off meanwhile."),
     compress: z.enum(BACKUP_COMPRESSIONS).optional().describe("Compression (zstd by default in create); not used by a Proxmox Backup Server."),
     ...(Object.fromEntries(KEEP_RULES.map((rule) => [`keep_${rule}`, z.number().int().min(0).max(999_999_999).optional().describe(rule === "last" ? "Keep this many of the newest backups of each guest." : `Keep the newest backup of each of this many ${{ hourly: "hours", daily: "days", weekly: "weeks", monthly: "months", yearly: "years" }[rule]}.`)]))),
@@ -1194,14 +1194,15 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   const pveClear = z.array(z.enum(Object.keys(CLEARABLE) as Array<keyof typeof CLEARABLE>)).min(1).optional();
   command({
     name: "proxmox_backup_job_action", path: ["proxmox", "backup", "job"], title: "Proxmox backup job action",
-    summary: "Creates, changes, turns on or off or removes a backup job; dry run by default and needs confirm: true.",
-    description: "Runs proxmox backup job <action> and returns the id of the job. A retention deletes the backups beyond it at each run, except the protected ones. update sends only what is different, and a keep field changes that rule and leaves the others. remove keeps the backups already made and also needs confirm_name with the id. A field the action does not use is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    summary: "Creates, changes, turns on or off, runs now or removes a backup job; dry run by default and needs confirm: true.",
+    description: "Runs proxmox backup job <action> and returns the id of the job. A retention deletes the backups beyond it at each run, except the protected ones. update sends only what is different, and a keep field changes that rule and leaves the others. run backs up now the guests of the job with its options, one node after the other, follows the Proxmox tasks and returns one line per node; when a node fails the others still run and the answer is an error with all the lines. remove keeps the backups already made and also needs confirm_name with the id. A field the action does not use is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
     input: {
       connection: pveConnection,
-      action: z.enum(["create", "update", "remove"]).describe("Backup job action."),
-      id: pveJob.optional().describe("Only for update and remove, which need it: id of the job, as listed by proxmox_backup_jobs."),
+      action: z.enum(["create", "update", "run", "remove"]).describe("Backup job action."),
+      id: pveJob.optional().describe("Only for update, run and remove, which need it: id of the job, as listed by proxmox_backup_jobs."),
       ...pveJobFields,
       clear: pveClear.describe("Only for update: take these options out; retention goes back to the one of the storage."),
+      timeout: pveTimeout(14_400).describe("Only for run: seconds to wait for the Proxmox task of each node (14400 by default)."),
       dry_run: pveDryRun,
       confirm: pveConfirm,
       confirm_name: z.string().optional().describe("Only for remove: the id again, typed by the user."),
@@ -1209,19 +1210,24 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     annotations: { destructiveHint: true },
     guard: (input) => {
       const { action, id } = input;
-      const foreign = action === "create" ? ["id", "clear", "confirm_name"] : action === "update" ? ["confirm_name"] : [...Object.keys(pveJobFields), "clear"];
-      const wrong = foreign.filter((field) => input[field] !== undefined);
+      const foreign: Record<string, string[]> = {
+        create: ["id", "clear", "timeout", "confirm_name"],
+        update: ["timeout", "confirm_name"],
+        run: [...Object.keys(pveJobFields).filter((field) => field !== "node"), "clear", "confirm_name"],
+        remove: [...Object.keys(pveJobFields), "clear", "timeout"],
+      };
+      const wrong = foreign[String(action)]!.filter((field) => input[field] !== undefined);
       if (wrong.length) return pveRefuse(`${action} does not take ${wrong.join(", ")}.`);
       if (action !== "create" && id === undefined) return pveRefuse(`${action} needs id.`);
       return (action === "remove" ? pveTyped(input, String(id), "A removed backup job cannot be recovered") : undefined) ?? pveGuard("A backup job action")(input);
     },
-    args: ({ connection, action, id, schedule, storage, vmid, all, exclude, pool, node, mode, compress, keep_all, notes_template, comment, enabled, clear, dry_run, ...rest }) => [
+    args: ({ connection, action, id, schedule, storage, vmid, all, exclude, pool, node, mode, compress, keep_all, notes_template, comment, enabled, clear, timeout, dry_run, ...rest }) => [
       "proxmox", "backup", "job", String(action), ...(id === undefined ? [] : [String(id)]),
       ...pveOptions({ connection }), ...pveTexts({ schedule }), ...pveOptions({ storage, vmid }), ...(all === true ? ["--all"] : []),
       ...pveOptions({ exclude, pool, node, mode, compress, ...Object.fromEntries(KEEP_RULES.map((rule) => [`keep-${rule}`, rest[`keep_${rule}`]])) }), ...(keep_all === true ? ["--keep-all"] : []),
       ...pveTexts({ "notes-template": notes_template, comment }),
       ...(action === "create" ? (enabled === false ? ["--disabled"] : []) : enabled === undefined ? [] : [enabled === true ? "--enable" : "--disable"]),
-      ...pveOptions({ clear }),
+      ...pveOptions({ clear, timeout }),
       ...(dry_run !== false ? ["--dry-run"] : action === "remove" ? ["--confirm", String(id)] : ["--yes"]),
     ],
   });
@@ -1420,50 +1426,96 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       ...(dry_run !== false ? ["--dry-run"] : action === "remove" ? ["--confirm", String(volume)] : ["--yes"]),
     ],
   });
-  const pveDiskAddFields = {
-    storage: pveStorage.describe("Only for add, which needs it: storage of the disk, as listed by proxmox_storage: images in its content for a VM, rootdir for a container."),
+  /** Fields that each action of the disks takes, besides connection and vmid; the others are refused. */
+  const pveDiskTakes: Record<string, { fields: string[]; needed: string[] }> = {
+    add: { fields: ["storage", "size", "bus", "ssd", "discard", "path", "no_backup", "timeout"], needed: ["storage", "size"] },
+    move: { fields: ["disk", "storage", "delete_source", "format", "timeout"], needed: ["disk", "storage"] },
+    remove: { fields: ["disk", "destroy", "confirm_name"], needed: ["disk"] },
+  };
+  const pveDiskFields = {
+    storage: pveStorage.describe("Only for add and move, which need it: storage of the disk, or the one it moves to, as listed by proxmox_storage: images in its content for a VM, rootdir for a container."),
     size: z.number().int().min(1).max(999_999_999).optional().describe("Only for add, which needs it: size of the disk in GiB."),
     bus: z.enum(DISK_BUSES).optional().describe("Only for add, and only in a VM: bus of the disk (scsi by default)."),
     ssd: z.boolean().optional().describe("Only for add, and only in a VM, on scsi or sata: tell the system that it is a solid state disk."),
     discard: z.boolean().optional().describe("Only for add, and only in a VM: give the space that the system frees back to the storage."),
     path: z.string().optional().describe("Only for add, and only in a container, which needs it: where the disk is mounted, such as /data."),
     no_backup: z.boolean().optional().describe("Only for add, and only in a container: leave the disk out of the backups."),
-    timeout: pveTimeout(600).describe("Only for add: seconds to wait for the Proxmox task (600 by default)."),
-  };
-  const pveDiskRemoveFields = {
-    disk: z.string().regex(/^[a-z]+\d*$/).optional().describe("Only for remove, which needs it: disk, as listed by proxmox_guest: scsi1, mp0, unused0."),
+    timeout: pveTimeout(600).describe("Only for add and move: seconds to wait for the Proxmox task (600 by default in add, 3600 in move)."),
+    disk: z.string().regex(/^[a-z]+\d*$/).optional().describe("Only for move and remove, which need it: disk, as listed by proxmox_guest: scsi1, mp0; in move also rootfs, in remove also unused0."),
+    delete_source: z.boolean().optional().describe("Only for move: delete the old volume after the copy; otherwise it is kept as an unused disk."),
+    format: z.enum(DISK_FORMATS).optional().describe("Only for move, and only in a VM: format of the new volume; Proxmox chooses by default."),
     destroy: z.boolean().optional().describe("Only for remove: also delete the volume, which cannot be undone."),
     confirm_name: z.string().optional().describe("Only for a remove that deletes the volume, with destroy or of an unused disk: the vmid again, typed by the user."),
   };
+  /** Whether the request deletes the volume of the disk. */
+  const pveDestroys = ({ action, destroy, disk }: Record<string, unknown>) => action === "remove" && (destroy === true || String(disk).startsWith("unused"));
   command({
-    name: "proxmox_guest_disk", path: ["proxmox", "guest", "disk"], title: "Add or remove a Proxmox disk",
-    summary: "Adds a disk to a VM or a mount point to a container, or removes one; dry run by default and needs confirm: true.",
-    description: "Runs proxmox guest disk add <vmid> or proxmox guest disk remove <vmid>, follows the Proxmox task and returns its UPID and the disk. In a VM, the partition and the file system inside the new disk are made apart. remove detaches the disk and keeps its volume as an unused disk, such as unused0; with destroy, or on an unused disk, the volume is deleted, which cannot be undone, so it also needs confirm_name with the vmid. A field of the other action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    name: "proxmox_guest_disk", path: ["proxmox", "guest", "disk"], title: "Add, move or remove a Proxmox disk",
+    summary: "Adds a disk to a VM or a mount point to a container, moves one to another storage or removes one; dry run by default and needs confirm: true.",
+    description: "Runs proxmox guest disk <action> <vmid>, follows the Proxmox task and returns its UPID and the disk. In a VM, the partition and the file system inside the new disk are made apart. move copies the disk to another storage of the same node and keeps the old volume as an unused disk, unless delete_source is true; a VM can be running, a container has to be stopped. remove detaches the disk and keeps its volume as an unused disk, such as unused0; with destroy, or on an unused disk, the volume is deleted, which cannot be undone, so it also needs confirm_name with the vmid. A field of another action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
     input: {
       connection: pveConnection,
-      action: z.enum(["add", "remove"]).describe("add makes a disk; remove detaches or deletes one."),
+      action: z.enum(["add", "move", "remove"]).describe("add makes a disk; move changes its storage; remove detaches or deletes one."),
       vmid: pveVmid,
-      ...pveDiskAddFields,
-      ...pveDiskRemoveFields,
+      ...pveDiskFields,
       dry_run: pveDryRun,
       confirm: pveConfirm,
     },
     annotations: { destructiveHint: true },
     guard: (input) => {
-      const add = input.action === "add";
-      const refused = add ? pveFields(input, Object.keys(pveDiskRemoveFields), ["storage", "size"]) : pveFields(input, Object.keys(pveDiskAddFields), ["disk"]);
+      const { fields, needed } = pveDiskTakes[String(input.action)]!;
+      const refused = pveFields(input, Object.keys(pveDiskFields).filter((field) => !fields.includes(field)), needed);
       if (refused) return refused;
-      if (!add && (input.destroy === true || String(input.disk).startsWith("unused"))) {
+      if (pveDestroys(input)) {
         const untyped = pveTyped(input, String(input.vmid), "The volume of the disk is deleted and cannot be recovered");
         if (untyped) return untyped;
       } else if (input.confirm_name !== undefined) return pveRefuse("confirm_name is only for a remove that deletes the volume.");
       return pveGuard("Changing the disks")(input);
     },
-    args: ({ connection, action, vmid, storage, size, bus, ssd, discard, path, no_backup, timeout, disk, destroy, dry_run }) => [
-      "proxmox", "guest", "disk", String(action), String(vmid), ...pveOptions({ connection, storage, size, bus, timeout, disk }), ...pveTexts({ path }),
-      ...Object.entries({ ssd, discard, "no-backup": no_backup, destroy }).flatMap(([flag, on]) => (on === true ? [`--${flag}`] : [])),
-      ...(dry_run !== false ? ["--dry-run"] : destroy === true || String(disk).startsWith("unused") ? ["--confirm", String(vmid)] : ["--yes"]),
+    args: (input) => {
+      const { connection, action, vmid, storage, size, bus, ssd, discard, path, no_backup, timeout, disk, format, delete_source, destroy, dry_run } = input;
+      return [
+        "proxmox", "guest", "disk", String(action), String(vmid), ...pveOptions({ connection, storage, size, bus, timeout, disk, format }), ...pveTexts({ path }),
+        ...Object.entries({ ssd, discard, "no-backup": no_backup, "delete-source": delete_source, destroy }).flatMap(([flag, on]) => (on === true ? [`--${flag}`] : [])),
+        ...(dry_run !== false ? ["--dry-run"] : pveDestroys(input) ? ["--confirm", String(vmid)] : ["--yes"]),
+      ];
+    },
+  });
+  command({
+    name: "proxmox_guest_media", path: ["proxmox", "guest", "media"], title: "Change the media of a Proxmox VM",
+    summary: "Puts an ISO in the CD drive of a VM or ejects it; dry run by default and needs confirm: true.",
+    description: "Runs proxmox guest media <vmid>, follows the Proxmox task and returns its UPID. It needs iso or eject: true, not both. Without drive it uses the first CD drive of the VM, and makes ide2 when there is none. Only for VMs. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      vmid: pveVmid,
+      iso: pveVolume.optional().describe("Volume of the ISO, as listed by proxmox_images: local:iso/debian-13.iso."),
+      eject: z.boolean().optional().describe("Leave the drive empty."),
+      drive: z.string().regex(/^[a-z]+\d+$/).optional().describe("CD drive to change, as listed by proxmox_guest: ide2; on a VM without one, the free position of the new drive."),
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => ((input.iso !== undefined) === (input.eject === true) ? pveRefuse("Send iso or eject: true, one of them.") : pveGuard("Changing the media")(input)),
+    args: ({ connection, vmid, iso, eject, drive, dry_run }) => [
+      "proxmox", "guest", "media", String(vmid), ...pveOptions({ connection, iso, drive }), ...(eject === true ? ["--eject"] : []),
+      dry_run !== false ? "--dry-run" : "--yes",
     ],
+  });
+  command({
+    name: "proxmox_guest_boot", path: ["proxmox", "guest", "boot"], title: "Proxmox VM boot order",
+    summary: "Boot order of a VM and the devices that can be in it; with order, changes it: dry run by default and needs confirm: true.",
+    description: "Runs proxmox guest boot <vmid>. Without order it only reads, whatever dry_run says, and needs no confirmation. With order it changes the boot order: a device that is not in the list leaves it, and on a running VM the new order applies at its next start. Only for VMs. With order, returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      vmid: pveVmid,
+      order: z.array(z.string().regex(/^[a-z]+\d+$/)).min(1).optional().describe("New order, from the first device to the last, such as scsi0, ide2, net0. Leave it out to read the present one."),
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => (input.order === undefined ? undefined : pveGuard("Changing the boot order")(input)),
+    // The read goes as a dry run: over HTTP, a run of this command counts as a change and waits for the one running.
+    args: ({ connection, vmid, order, dry_run }) => ["proxmox", "guest", "boot", String(vmid), ...pveOptions({ connection, order }), order === undefined || dry_run !== false ? "--dry-run" : "--yes"],
   });
   /** Fields that add and set take; remove refuses them. */
   const pveNicFields = {

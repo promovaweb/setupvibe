@@ -130,7 +130,7 @@ const AC = [
 
   Scenario: plano de contêiner
     When o operador roda "proxmox guest disk move 200 --disk rootfs --storage ssd --dry-run"
-    Then o plano mostra o volume "rootfs" e avisa quando o contêiner está ligado`],
+    Then o plano mostra o volume "rootfs" do contêiner desligado`],
   ["Disco movido e tarefa esperada", "US-002, FR-003, NFR-002", "mov", `Feature: Executar a mudança de armazenamento
 
   Scenario: VM
@@ -180,7 +180,7 @@ const AC = [
 
   Scenario: agendamento de todas as máquinas
     Given o agendamento com "todas", menos a 110
-    Then o plano lista as máquinas de cada nó sem a 110 e sem os modelos
+    Then o plano lista as máquinas de cada nó sem a 110, com os modelos, como no horário
 
   Scenario: agendamento desligado
     Given o agendamento está desligado
@@ -264,10 +264,15 @@ const AC = [
 
     Examples:
       | chamada                                                          | status | código               |
-      | a operação "proxmox guest boot" com ordem de disco que não existe | 400    | invalid_argument     |
+      | a operação "proxmox guest boot" sem order                         | 400    | invalid_argument     |
       | a operação "proxmox guest media" sem iso nem eject                | 400    | invalid_argument     |
-      | a operação "proxmox guest disk move" numa conexão que não existe  | 404    | connection_not_found |
+      | a operação "proxmox guest media" com iso e eject                  | 400    | invalid_argument     |
       | qualquer operação sem sessão                                     | 401    | session_required     |
+
+  Scenario: plano recusado pelo command
+    When a operação "proxmox guest boot" traz um disco que não existe, ou a conexão não existe
+    Then a resposta é 201 com o plano em estado "failed", sem plano para executar e com o erro do command
+    And nada é escrito no Proxmox
 
   Scenario: edição sem Proxmox
     When a edição é "macos"

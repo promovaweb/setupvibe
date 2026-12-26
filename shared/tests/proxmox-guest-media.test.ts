@@ -287,6 +287,26 @@ describe("proxmox guest boot", () => {
     expect(ct.text).not.toMatch(/^Boot /m);
   });
 
+  // SPECSFY: AC-004
+  test("AC-004 the USB and PCI devices of the VM are among the ones that can be in the order", async () => {
+    Object.assign(pve.configs[100]!, { boot: "order=usb0;scsi0;hostpci0", usb0: "host=0951:1666,usb3=1", usb1: "mapping=pendrive", hostpci0: "0000:01:00.0,pcie=1", hostpci1: "mapping=nvme" });
+    const { data } = await boot("100", "--json");
+    expect(data.order).toEqual(["usb0", "scsi0", "hostpci0"]);
+    expect(data.devices.slice(-4)).toEqual([
+      { id: "usb0", kind: "usb", label: "0951:1666" }, { id: "usb1", kind: "usb", label: "pendrive" },
+      { id: "hostpci0", kind: "pci", label: "0000:01:00.0" }, { id: "hostpci1", kind: "pci", label: "nvme" },
+    ]);
+  });
+
+  // SPECSFY: AC-004
+  test("AC-004 the detail of the guest has the same devices, and none on a container", async () => {
+    pve.configs[100]!.usb0 = "spice";
+    const { data } = await guest("show", "100", "--json");
+    expect(data.guest.bootDevices).toEqual((await boot("100", "--json")).data.devices);
+    expect(data.guest.bootDevices.at(-1)).toEqual({ id: "usb0", kind: "usb", label: "spice" });
+    expect((await guest("show", "200", "--json")).data.guest.bootDevices).toEqual([]);
+  });
+
   // SPECSFY: AC-005
   test("AC-005 the plan shows the present order and the new one, and writes nothing", async () => {
     const plan = await boot("100", "--order", "ide2,scsi0", "--dry-run");
@@ -326,6 +346,15 @@ describe("proxmox guest boot", () => {
     await refused(boot("100", "--order", "scsi0,scsi0", "--yes"), /"scsi0" is in --order twice/);
     await refused(boot("100", "--order", "unused0", "--yes"), /"unused0" is an unused disk.*ide2, scsi0, scsi1, net0/);
     for (const order of ["", ",", " "]) await refused(boot("100", "--order", order, "--yes"), /--order.*at least one device/);
+  });
+
+  // SPECSFY: AC-006
+  test("AC-006 takes the USB and PCI devices that the VM has, and refuses the ones it does not", async () => {
+    Object.assign(pve.configs[100]!, { boot: "order=scsi0;usb0;hostpci0", usb0: "host=0951:1666", hostpci0: "0000:01:00.0" });
+    await refused(boot("100", "--order", "usb1,scsi0", "--yes"), /no boot device "usb1".*net0, usb0, hostpci0/, ExitCode.NOT_FOUND);
+    await refused(boot("100", "--order", "hostpci3", "--yes"), /no boot device "hostpci3"/, ExitCode.NOT_FOUND);
+    await boot("100", "--order", "usb0,scsi0,hostpci0", "--yes");
+    expect(pve.sent()).toEqual([[`POST ${CONFIG}`, { boot: "order=usb0;scsi0;hostpci0" }]]);
   });
 
   // SPECSFY: AC-006

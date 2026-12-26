@@ -339,7 +339,7 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "proxmox_backup_uncovered",
     },
     {
-      "description": "Creates, changes, turns on or off or removes a backup job; dry run by default and needs confirm: true.",
+      "description": "Creates, changes, turns on or off, runs now or removes a backup job; dry run by default and needs confirm: true.",
       "name": "proxmox_backup_job_action",
     },
     {
@@ -371,8 +371,16 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "proxmox_image_manage",
     },
     {
-      "description": "Adds a disk to a VM or a mount point to a container, or removes one; dry run by default and needs confirm: true.",
+      "description": "Adds a disk to a VM or a mount point to a container, moves one to another storage or removes one; dry run by default and needs confirm: true.",
       "name": "proxmox_guest_disk",
+    },
+    {
+      "description": "Puts an ISO in the CD drive of a VM or ejects it; dry run by default and needs confirm: true.",
+      "name": "proxmox_guest_media",
+    },
+    {
+      "description": "Boot order of a VM and the devices that can be in it; with order, changes it: dry run by default and needs confirm: true.",
+      "name": "proxmox_guest_boot",
     },
     {
       "description": "Adds, changes or removes a network card of a VM or container; dry run by default and needs confirm: true.",

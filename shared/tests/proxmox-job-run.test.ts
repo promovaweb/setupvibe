@@ -15,7 +15,9 @@ import { ExitCode } from "../core/app/exit-codes";
 import { parse } from "../core/cli/parser";
 import type { Result } from "../core/cli/registry";
 import { HOME_VARIABLE, MASTER_KEY_VARIABLE } from "../core/config/paths";
+import { runJobRun } from "../proxmox/backup-jobs";
 import { addConnection } from "../proxmox/connections";
+import { localTransport } from "../proxmox/transport";
 import { openServiceDb } from "../service/db";
 
 const JOB = "backup-a1b2";
@@ -45,7 +47,7 @@ function cluster(tasks: Record<string, string> = {}, hangs: string[] = []) {
       { id: JOB, type: "vzdump", schedule: "sat 03:00", enabled: 1, vmid: "100,200,300", ...OPTIONS },
       { id: ALL, type: "vzdump", schedule: "daily", enabled: 1, all: 1, exclude: "110", storage: "backups", mode: "stop", compress: "0" },
     ] as Array<Record<string, any>>,
-    calls: [] as string[], clock: 0, refuse: undefined as string | undefined,
+    forms: [] as string[], calls: [] as string[], clock: 0, refuse: undefined as string | undefined,
     job: (id = JOB) => self.jobs.find((j) => j.id === id)!,
     writes: () => self.calls.filter((c) => !c.startsWith("GET")),
     /** Writes as path and form. */
@@ -99,6 +101,7 @@ async function runJob(...argv: string[]) {
     db,
     fetch: async (url, init) => {
       const { pathname, search } = new URL(url);
+      if (init.method === "POST") server.forms.push(String(init.body));
       return server.handle(init.method, decodeURIComponent(pathname.replace("/api2/json", "")), Object.fromEntries(new URLSearchParams(init.body ?? search)));
     },
     clock: () => server.clock,
@@ -135,11 +138,11 @@ describe("proxmox backup job run", () => {
   });
 
   // SPECSFY: AC-010
-  test("AC-010 a job of all the guests leaves out the exceptions and the templates", async () => {
+  test("AC-010 a job of all the guests leaves out the exceptions and copies the templates, as on its schedule", async () => {
     const plan = await runJob(ALL, "--dry-run");
-    expect(vmidsByNode(plan.data.plan)).toEqual({ pve1: [100, 200], pve2: [300] });
-    expect(plan.text).toMatch(/! .*templates?.*120/i);
-    expect(plan.text).not.toContain("110");
+    expect(vmidsByNode(plan.data.plan)).toEqual({ pve1: [100, 120, 200], pve2: [300] });
+    expect(plan.text).toContain("120 (base)");
+    expect(plan.text).not.toMatch(/template|110/i);
   });
 
   // SPECSFY: AC-010
@@ -157,12 +160,15 @@ describe("proxmox backup job run", () => {
   });
 
   // SPECSFY: AC-010
-  test("AC-010 warns about the retention, a guest that is gone and an option of the job that is not sent", async () => {
-    Object.assign(pve.job(), { vmid: "100,999", "prune-backups": "keep-last=3", protected: 1, fleecing: "0" });
-    const { warning } = (await runJob(JOB, "--dry-run")).data.plan;
+  test("AC-010 warns about the retention and a guest that is gone, and shows the other options of the job", async () => {
+    Object.assign(pve.job(), { vmid: "100,999", "prune-backups": "keep-last=3", protected: 1, "exclude-path": ["/tmp/?*", "/var/cache"] });
+    const { data, text } = await runJob(JOB, "--dry-run");
+    const { warning, options } = data.plan;
     expect(warning).toMatch(/retention are deleted/);
     expect(warning).toMatch(/999/);
-    expect(warning).toMatch(/not sent.*: protected\./);
+    expect(warning).not.toMatch(/not sent/);
+    expect(options).toEqual({ protected: 1, "exclude-path": ["/tmp/?*", "/var/cache"] });
+    expect(text).toContain("protected=1, exclude-path=/tmp/?* /var/cache");
   });
 
   // SPECSFY: AC-011
@@ -183,6 +189,50 @@ describe("proxmox backup job run", () => {
     Object.assign(pve.job(), { "notes-template": "{{guestname}}\\nweekly", "prune-backups": "keep-daily=7,keep-weekly=4", compress: "0" });
     await runJob(JOB, "--node", "pve2", "--yes");
     expect(pve.sent()).toEqual([[PVE2, { vmid: "300", storage: "backups", mode: "snapshot", compress: "0", "notes-template": "{{guestname}}\\nweekly", "prune-backups": "keep-daily=7,keep-weekly=4" }]]);
+  });
+
+  // SPECSFY: AC-011
+  test("AC-011 every option of the job that vzdump takes goes with the backup, and the ones of the schedule do not", async () => {
+    const extra = {
+      protected: 1, bwlimit: 10240, mailto: "ops@example.org", mailnotification: "failure", "notification-mode": "auto", zstd: 4, pigz: 0, ionice: 7,
+      lockwait: 60, stopwait: 5, tmpdir: "/var/tmp", stdexcludes: 0, "pbs-change-detection-mode": "metadata", script: "/usr/local/bin/hook", remove: 1,
+    };
+    Object.assign(pve.job(), { ...extra, node: "pve2", comment: "weekly", "next-run": 1800000000, "repeat-missed": 1 });
+    await runJob(JOB, "--yes");
+    expect(pve.sent()).toEqual([[PVE2, { vmid: "300", ...OPTIONS, ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, String(v)])) }]]);
+    pve = cluster();
+    await runJob(ALL, "--node", "pve1", "--yes");
+    expect(pve.sent()).toEqual([[PVE1, { vmid: "100,120,200", storage: "backups", mode: "stop", compress: "0" }]]);
+  });
+
+  // SPECSFY: AC-011
+  test("AC-011 the options that Proxmox answers as an object or a list go in the format that vzdump reads", async () => {
+    Object.assign(pve.job(), { fleecing: { enabled: true, storage: "ssd" }, performance: { "max-workers": 8 }, "prune-backups": { "keep-last": "3" }, "exclude-path": ["/tmp/?*", "/var/cache"], tmpdir: null, script: "" });
+    await runJob(JOB, "--node", "pve2", "--yes");
+    const form = new URLSearchParams(pve.forms[0]);
+    expect(form.get("fleecing")).toBe("enabled=1,storage=ssd");
+    expect(form.get("performance")).toBe("max-workers=8");
+    expect(form.get("prune-backups")).toBe("keep-last=3");
+    expect(form.getAll("exclude-path")).toEqual(["/tmp/?*", "/var/cache"]);
+    expect([form.has("tmpdir"), form.has("script")]).toEqual([false, false]);
+  });
+
+  // SPECSFY: AC-011
+  test("AC-011 through pvesh, a list of paths repeats its option", async () => {
+    pve.job()["exclude-path"] = ["/tmp/?*", "/var/cache"];
+    const sent: string[][] = [];
+    const local = localTransport({
+      isRoot: () => true,
+      run: async (argv) => {
+        const words = argv.slice(3, argv.indexOf("--output-format"));
+        if (argv[1] === "create") sent.push(words);
+        const params = Object.fromEntries(Array.from({ length: words.length / 2 }, (_, i) => [words[i * 2]!.slice(2), words[i * 2 + 1]!]));
+        const { data } = (await pve.handle(argv[1] === "create" ? "POST" : "GET", argv[2]!, params).json()) as { data: unknown };
+        return { code: 0, stdout: JSON.stringify(data), stderr: "" };
+      },
+    });
+    await runJobRun(local, { connection: "casa", id: JOB, node: "pve2" }, { sleep: async () => {} });
+    expect(sent[0]!.join(" ")).toEndWith("--exclude-path /tmp/?* --exclude-path /var/cache");
   });
 
   // SPECSFY: AC-011

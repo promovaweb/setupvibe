@@ -327,12 +327,14 @@ export async function planDiskMove(transport: ProxmoxTransport, request: DiskMov
   const { source: volume, storage: source, sizeBytes } = disk;
   if (source === null) throw error.usage(`"${id}" is a folder or device of the node (${volume}), not a volume of Proxmox: it cannot be moved.`, { option });
   if (source === target) throw error.usage(`"${id}" of ${label(guest)} is already on ${target}: choose another storage.`, { option: "--storage" });
+  // Proxmox never moves a volume of a container that is on.
+  if (!vm && isOn(guest)) throw error.usage(`${label(guest)} is ${guest.status}: Proxmox does not move a volume of a container that is on. Shut it down first.`, { argument: "vmid" });
   requireStorage(await listStorage(transport, { node: guest.node }), guest.node, target, vm ? "images" : "rootdir");
   return {
     ...planBase(connection, guest), disk: id, volume, sizeBytes, source, target, deleteSource, format,
     warning: [
       deleteSource ? `The old volume ${volume} is deleted after the copy.` : `The old volume ${volume} is kept as an unused disk and still takes space on ${source}.`,
-      ...(!isOn(guest) ? [] : [vm ? `${label(guest)} is ${guest.status}: the disk is copied while it is in use.` : `${label(guest)} is ${guest.status}: Proxmox may refuse to move a volume of a running container. Shut it down first.`]),
+      ...(isOn(guest) ? [`${label(guest)} is ${guest.status}: the disk is copied while it is in use.`] : []),
     ].join(" "),
     method: "POST", path: `${guestPath(guest)}/${vm ? "move_disk" : "move_volume"}`,
     params: { [vm ? "disk" : "volume"]: id, storage: target, ...(deleteSource ? { delete: 1 } : {}), ...(format === null ? {} : { format }) },

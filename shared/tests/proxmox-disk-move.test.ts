@@ -142,14 +142,12 @@ describe("proxmox guest disk move", () => {
   });
 
   // SPECSFY: AC-007
-  test("AC-007 a running VM is copied in use, and Proxmox refuses a running container", async () => {
+  test("AC-007 a running VM is copied in use, and a stopped container has no such warning", async () => {
     run(100);
     expect((await move(...SCSI1, "--dry-run")).text).toMatch(/! .*vm 100 is running: .*in use/);
     const stopped = await move("200", "--disk", "rootfs", "--storage", "ssd", "--dry-run");
     expect(stopped.data.plan).toMatchObject({ type: "lxc", disk: "rootfs" });
     expect(stopped.text).not.toContain("running");
-    run(200);
-    expect((await move("200", "--disk", "rootfs", "--storage", "ssd", "--dry-run")).text).toMatch(/! .*lxc 200 is running: Proxmox .*refuse/);
   });
 
   // SPECSFY: AC-008
@@ -222,6 +220,12 @@ describe("proxmox guest disk move", () => {
     await refused(move("100", "--disk", "scsi1", "--storage", "isos", "--yes"), /"isos" does not take VM disks.*local-lvm, ssd/);
     await refused(move("200", "--disk", "mp0", "--storage", "isos", "--yes"), /"isos" does not take container disks.*local-lvm, ssd/);
     await refused(move("100", "--disk", "scsi1", "--storage", "remote", "--yes"), /No storage "remote" on node pve1.*local-lvm, ssd/, ExitCode.NOT_FOUND);
+  });
+
+  // SPECSFY: AC-009
+  test("AC-009 refuses a container that is on, in the plan and in the run, asking to shut it down", async () => {
+    run(200);
+    for (const last of ["--dry-run", "--yes"]) await refused(move("200", "--disk", "mp0", "--storage", "ssd", last), /lxc 200 is running.*Shut it down/);
   });
 
   // SPECSFY: AC-009

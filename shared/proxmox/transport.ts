@@ -38,7 +38,7 @@ export class ProxmoxError extends Error {
 /** `DELETE` came with spec 0091 (`pvesh delete` on the node) and `PUT` with spec 0093 (`pvesh set`). */
 export type ProxmoxMethod = "GET" | "POST" | "PUT" | "DELETE";
 
-export type ProxmoxParams = Record<string, string | number | boolean>;
+export type ProxmoxParams = Record<string, string | number | boolean | string[]>;
 
 export interface ProxmoxTransport {
   /** Sends one request and returns the `data` field of the answer. */
@@ -76,6 +76,9 @@ function paramText(value: string | number | boolean): string {
   return typeof value === "boolean" ? (value ? "1" : "0") : String(value);
 }
 
+/** Name and text of each parameter; a list repeats its name, as both the API and `pvesh` read it. */
+const paramPairs = (params: ProxmoxParams) => Object.entries(params).flatMap(([name, value]) => (Array.isArray(value) ? value : [value]).map((v): [string, string] => [name, paramText(v)]));
+
 const seconds = (ms: number) => `${Math.round(ms / 100) / 10} s`;
 
 /** Error codes of Bun and OpenSSL for a certificate that failed the check. */
@@ -108,7 +111,7 @@ export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
     update: (path, params) => transport.request("PUT", path, params),
     async request<T>(method: ProxmoxMethod, path: string, params: ProxmoxParams = {}): Promise<T> {
       const hasForm = method === "POST" || method === "PUT";
-      const form = new URLSearchParams(Object.entries(params).map(([k, v]): [string, string] => [k, paramText(v)])).toString();
+      const form = new URLSearchParams(paramPairs(params)).toString();
       const target = `${url}/api2/json${path.split("/").map(encodeURIComponent).join("/")}${!hasForm && form ? `?${form}` : ""}`;
       let response: Response;
       let text: string;
@@ -214,7 +217,7 @@ export function localTransport(options: LocalTransportOptions = {}): ProxmoxTran
       const argv = [
         ...(isRoot() ? [] : ["sudo", "-n"]),
         "pvesh", PVESH_COMMAND[method], path,
-        ...Object.entries(params).flatMap(([k, v]) => [`--${k}`, paramText(v)]),
+        ...paramPairs(params).flatMap(([k, v]) => [`--${k}`, v]),
         "--output-format", "json",
       ];
       const result = await run(argv, { timeoutMs: limit });
