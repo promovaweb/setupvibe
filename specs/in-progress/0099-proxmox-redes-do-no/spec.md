@@ -5,16 +5,16 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0099 |
 | Slug | 0099-proxmox-redes-do-no |
-| Status | Planned |
+| Status | Implementing |
 | Effort | 8 |
 | Effort updated at | 2026-12-26 |
 | Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0098 com a rede do nó: um módulo de lógica novo com leitura, mudanças pendentes, aplicar e descartar, sete commands, duas rotas de leitura, duas tools no MCP, três componentes na web com mockup e Storybook, uma tela na TUI e manuais de quatro edições em dois idiomas. Uma mudança errada tira o nó da rede, e a interface de gerência é protegida. Sem tabela nova. |
-| ClickUp Task | 17tr6jhmpwu |
+| ClickUp Task | 17tr6jhmpud |
 | Milestones | |
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | Pending |
+| Delivery Gate | In Progress |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (seção Rede na página do Proxmox, na web, e a tela da rede na aba Proxmox da TUI) |
 | Atualizada em | 2026-12-26 |
