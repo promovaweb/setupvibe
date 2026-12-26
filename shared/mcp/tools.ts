@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | thirty-three tools over `proxmox` (specs 0090 to 0097), the same on stdio and HTTP |
+ * | proxmox_* | thirty-four tools over `proxmox` (specs 0090 to 0098), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -175,6 +175,8 @@ interface CommandTool {
   prepare?: (input: Record<string, unknown>) => { args: string[]; cleanup?: () => void };
   /** Answer before the CLI runs (a missing confirmation). */
   guard?: (input: Record<string, unknown>) => ReturnType<typeof json> | undefined;
+  /** Short text that goes in `note`, beside the data of a successful answer. */
+  note?: (data: unknown) => string;
 }
 
 /** A field counts as sent when it holds something other than a default false, an empty list or nothing. */
@@ -245,7 +247,10 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
             }
             return reply(await runCli([id, ...args, ...elevationArgs(tool.path, true, id)]));
           }
-          return reply(await runCli([id, ...args]));
+          const answer = reply(await runCli([id, ...args]));
+          if (!tool.note || answer.isError) return answer;
+          const { data } = answer.structuredContent as { data?: unknown };
+          return json({ ...answer.structuredContent, note: tool.note(data) });
         } finally {
           prepared.cleanup?.();
         }
@@ -849,7 +854,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
-  // Specs 0090 to 0097: the thirty-three Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  // Specs 0090 to 0098: the thirty-four Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
   const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
   const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
   const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
@@ -1519,6 +1524,27 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     guard: (input) => (input.order === undefined ? undefined : pveGuard("Changing the boot order")(input)),
     // The read goes as a dry run: over HTTP, a run of this command counts as a change and waits for the one running.
     args: ({ connection, vmid, order, dry_run }) => ["proxmox", "guest", "boot", String(vmid), ...pveOptions({ connection, order }), order === undefined || dry_run !== false ? "--dry-run" : "--yes"],
+  });
+  // Always with --link: a session, and its ticket, belong to a person in a terminal (spec 0098, DEC-003).
+  command({
+    name: "proxmox_console", path: ["proxmox", "guest", "console"], title: "Proxmox console", strict: true,
+    summary: "Address of the console of a VM or container, or of the shell of a node, and the command that a person runs in a terminal to open it.",
+    description: "Runs proxmox guest console <vmid> --link, or proxmox node console <node> --link. Send vmid or node, not both. The address is the one of the web interface of Proxmox, which asks for its login. text says whether a guest has a text console now, and reason why not. This tool never opens a session: a person does, in the CLI or in the TUI. Read-only.",
+    input: {
+      connection: pveConnection,
+      vmid: pveVmid.optional().describe("Numeric id of the VM or container, for its console."),
+      node: pveNode.describe("Name of the node, as listed by proxmox_nodes, for its shell."),
+    },
+    annotations: { readOnlyHint: true },
+    guard: ({ vmid, node }) => {
+      if (vmid !== undefined && node !== undefined) return pveRefuse("Send vmid or node, not both: the console of a guest or the shell of a node.");
+      return vmid === undefined && node === undefined ? pveRefuse("Send vmid, for the console of a guest, or node, for the shell of a node.") : undefined;
+    },
+    args: ({ connection, vmid, node }) => ["proxmox", ...(node === undefined ? ["guest", "console", String(vmid)] : ["node", "console", String(node)]), ...pveOptions({ connection }), "--link"],
+    note: (data) => {
+      const command = (data as { console?: { command?: string | null } } | undefined)?.console?.command;
+      return `A terminal session is opened by a person, in the CLI or in the TUI, never by this tool.${command ? ` Command: ${command}` : ""}`;
+    },
   });
   // Both are strict: a password is refused by its name, and never reaches the command or the record of the operations.
   command({

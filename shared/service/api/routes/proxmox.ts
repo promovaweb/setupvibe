@@ -234,14 +234,14 @@ async function createConnection({ ctx, runtime }: ApiInput): Promise<{ connectio
 const count = z.number().nullable();
 const word = z.string().nullable();
 const usage = { cpu: count.describe("Used fraction of the CPU, 0 to 1."), cores: count, memUsedBytes: count, memTotalBytes: count, diskUsedBytes: count, diskTotalBytes: count, uptimeSeconds: count };
-const consoleUrl = word.describe("Address in the web interface of Proxmox, which asks for its login; null when a local connection does not know the address of the node.");
+const consoleUrl = word.meta({ examples: ["https://pve.example.com:8006/?console=shell&xtermjs=1&node=pve1"] }).describe("Address in the web interface of Proxmox, which asks for its login; null when a local connection does not know the address of the node.");
 const nodeSchema = z.object({
   name: z.string(), status: z.enum(["online", "offline", "unknown"]), ...usage,
   console: z.object({
     url: consoleUrl,
-    command: z.string().describe("Command that opens the shell in a terminal."),
+    command: z.string().meta({ examples: ["setupvibe proxmox node console pve1"] }).describe("Command that a person runs in a terminal to open the shell."),
     online: z.boolean().describe("Whether the shell can be opened now."),
-  }).describe("Shell of the node."),
+  }).describe("Shell of the node: its address and its command. The API opens no session."),
 });
 const guestFields = { vmid: z.number(), name: z.string(), type: z.enum(GUEST_TYPES), node: z.string(), status: z.enum(GUEST_STATUSES), ...usage, tags: z.array(z.string()), template: z.boolean() };
 const storageSchema = z.object({ name: z.string(), node: z.string(), type: z.string(), content: z.array(z.string()), usedBytes: count, totalBytes: count, active: z.boolean(), shared: z.boolean() });
@@ -289,10 +289,10 @@ const detailSchema = z.object({
     console: z.object({
       kind: z.enum(CONSOLE_KINDS).describe("container, serial (a VM with a serial port, which also has the graphical console) or graphical."),
       text: z.boolean().describe("Whether a text session can be opened now, in a terminal."),
-      reason: z.enum(CONSOLE_REASONS).nullable().describe("Why it cannot; null when it can."),
+      reason: z.enum(CONSOLE_REASONS).nullable().describe("Why it cannot: stopped (it is not running), template, or no-serial (a VM without a serial port, which only has the graphical console); null when it can."),
       url: consoleUrl,
-      command: word.describe("Command that opens the text session in a terminal; null on a VM without a serial port."),
-    }).describe("Console of the guest."),
+      command: word.meta({ examples: ["setupvibe proxmox guest console 100"] }).describe("Command that a person runs in a terminal to open the text session; null on a running VM without a serial port."),
+    }).describe("Console of the guest: its address and its command. The API opens no session."),
   }),
 });
 const snapshotsSchema = z.object({

@@ -26,12 +26,12 @@ import { startMcpFixture } from "./fixtures/service-mcp";
 
 const TOOLS = [
   "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges",
-  "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections",
+  "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_console",
   "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests",
   "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_nodes",
   "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage",
 ];
-const READS = ["proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_connections", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage"];
+const READS = ["proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_connections", "proxmox_console", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const SECRET = "test-secret-0000";
@@ -209,6 +209,9 @@ describe("reads and connections", () => {
     await t.proxmox_guest_cloudinit_action!.call({ action: "set", vmid: 100, user: "admin" });
     await t.proxmox_guest_cloudinit_action!.call({ action: "drive", vmid: 100, storage: "local" });
     await t.proxmox_guest_cloudinit_action!.call({ action: "regenerate", vmid: 100 });
+    // Spec 0098: consoles.
+    await t.proxmox_console!.call({ vmid: 100 });
+    await t.proxmox_console!.call({ node: "pve1" });
     const leaves: string[] = [];
     const walk = (c: Command, path: string[]) => {
       if (c.run) leaves.push([...path, c.name].join(" "));

@@ -32,7 +32,7 @@ const TOOLS = ["proxmox_backup_job_action", ...NEW, "proxmox_guest_disk"].sort()
 /** Proxmox tools up to spec 0095. */
 const BEFORE = 29;
 /** Tools of spec 0097, which came after these. */
-const AFTER = ["proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action"];
+const AFTER = ["proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_console"];
 const COMMANDS = ["backup job run", "guest boot", "guest disk move", "guest media"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;

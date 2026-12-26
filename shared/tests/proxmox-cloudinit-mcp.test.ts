@@ -29,6 +29,8 @@ import { startMcpFixture } from "./fixtures/service-mcp";
 const READ = "proxmox_guest_cloudinit";
 const ACTION = "proxmox_guest_cloudinit_action";
 const TOOLS = [READ, ACTION];
+/** Tool of spec 0098, counted in proxmox-console-mcp.test.ts. */
+const AFTER = ["proxmox_console"];
 const WRITES = ["drive", "regenerate", "set"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
@@ -127,18 +129,18 @@ afterEach(async () => {
 
 describe("tools", () => {
   // SPECSFY: AC-019
-  test("AC-019 the four editions have the two tools, whatever the Docker access, and SetupVibe registers 82", () => {
+  test("AC-019 the four editions have the two tools, whatever the Docker access, and SetupVibe registers them", () => {
     for (const edition of WITH) {
       for (const dockerTools of ["all", "actions", "none"] as const) {
         const listed = buildServer({ defaultEdition: edition, dockerTools }).catalog.tools.map((t) => t.name).filter((n) => n.startsWith("proxmox_"));
         expect(listed, `${edition} ${dockerTools}`).toEqual(expect.arrayContaining(TOOLS));
-        expect(listed).toHaveLength(33);
+        expect(listed.filter((n) => !AFTER.includes(n))).toHaveLength(33);
       }
     }
     // Without the tools of the base of the server (skill, config), as in mcp-tools.test.ts.
     const catalog = { tools: [], resources: [] };
     registerSetupVibeTools({ server: { registerTool: () => {}, registerResource: () => {} }, catalog, defaultEdition: "server" } as never);
-    expect(catalog.tools).toHaveLength(82);
+    expect((catalog.tools as Array<{ name: string }>).filter((t) => !AFTER.includes(t.name))).toHaveLength(82);
   });
 
   // SPECSFY: AC-019

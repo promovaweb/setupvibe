@@ -12,7 +12,7 @@
  * when `commandShape()` finds the command there (400 `not_in_catalog`
  * otherwise), and whether its plan is a real `--dry-run` preview comes from
  * the same shape. Commands that need a terminal (`TERMINAL_ONLY`: the
- * graphical console of a VM) stay in the TUI.
+ * consoles) answer 400 `not_in_catalog` and say so.
  *
  * `validateOperation` turns a request into the argv of the command:
  * arguments and options are checked against the registered tree of the
@@ -106,12 +106,14 @@ export const MACHINE_COMMANDS: readonly CatalogEntry[] = Object.freeze([
 ]);
 
 /**
- * Commands of the TUI that need a terminal (the graphical console of a VM);
- * the API cannot drive them. The Tailscale login runs through the API only
+ * Commands that need a terminal: the graphical console of a QEMU VM and the
+ * console of a Proxmox guest or node, whose session carries a ticket (spec
+ * 0098, DEC-003). The API cannot drive them, not even with `--link`: the
+ * reads of Proxmox bring that address. The Tailscale login runs through the API only
  * as `tailscale login --url-only` (the parity table requires the option);
  * the interactive login with the QR code stays in the terminal.
  */
-export const TERMINAL_ONLY: readonly string[] = Object.freeze(["qemu vm console"]);
+export const TERMINAL_ONLY: readonly string[] = Object.freeze(["qemu vm console", "proxmox guest console", "proxmox node console"]);
 
 /**
  * Command roots the catalog never holds. `edition` left this list when
@@ -254,6 +256,9 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   const command = request.command;
   if (!Array.isArray(command) || !command.length || !command.every((c) => typeof c === "string")) throw apiError("usage", "command takes a list of words, such as [\"install\"].", { field: "command" });
   const path = command as string[];
+  if (TERMINAL_ONLY.includes(path.join(" ")) && commandShape(edition, path)) {
+    throw apiError("not_in_catalog", "This command needs a terminal: a person runs it in the CLI or in the TUI. The API does not open its session.", { field: "command" });
+  }
   if (FORBIDDEN_ROOTS.includes(path[0]!) || !webOperations(edition).some((a) => a.command!.join(" ") === path.join(" "))) {
     throw apiError("command_not_allowed", "This command is not one the web may run: it is outside the parity table of this edition.", { field: "command" });
   }

@@ -182,7 +182,7 @@ describe("tool handlers (task 16)", () => {
       "docker_stack_adopt", "docker_stack_candidates", "docker_stack_deploy", "docker_stack_graph", "docker_stack_release", "docker_stack_remove", "docker_stack_save", "docker_stack_show", "docker_stacks",
       "docker_volume_remove", "docker_volumes",
       "doctor", "health", "init", "install", "item", "language_set", "language_versions", "languages", "list", "logs", "machine", "migrate", "migration_status",
-      "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges", "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests", "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_nodes", "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage",
+      "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges", "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_console", "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests", "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_nodes", "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage",
       "remove", "report", "system", "tailscale", "tailscale_manage", "update", "upgrade",
     ]);
     // Spec 0049: tailscale_manage joins the four editions with the service.
@@ -199,7 +199,8 @@ describe("tool handlers (task 16)", () => {
     // Spec 0095: 4 more, for the template catalog, the images, the disks and the network cards.
     // Spec 0096: 2 more, for the media of the CD drive and the boot order.
     // Spec 0097: 2 more, for the read and the changes of the cloud-init.
-    expect(catalog.tools.length).toBe(82);
+    // Spec 0098: 1 more, for the address of the consoles.
+    expect(catalog.tools.length).toBe(83);
     expect(catalog.resources.map((r) => r.name)).toEqual(["inventory", "selection"]);
   });
 
