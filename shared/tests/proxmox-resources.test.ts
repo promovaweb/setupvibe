@@ -98,8 +98,8 @@ describe("proxmox reads", () => {
     const { code, data, text } = await run("nodes");
     expect(code).toBe(0);
     expect(data).toEqual({ connection: "casa", nodes: [
-      { name: "pve1", status: "online", cpu: 0.125, cores: 16, memUsedBytes: 8 * GIB, memTotalBytes: 64 * GIB, diskUsedBytes: 20 * GIB, diskTotalBytes: 100 * GIB, uptimeSeconds: 90_000 },
-      { name: "pve2", status: "offline", cpu: null, cores: null, memUsedBytes: null, memTotalBytes: null, diskUsedBytes: null, diskTotalBytes: null, uptimeSeconds: null },
+      { name: "pve1", status: "online", cpu: 0.125, cores: 16, memUsedBytes: 8 * GIB, memTotalBytes: 64 * GIB, diskUsedBytes: 20 * GIB, diskTotalBytes: 100 * GIB, uptimeSeconds: 90_000, console: { url: "https://casa.test:8006/?console=shell&xtermjs=1&node=pve1", command: "setupvibe proxmox node console pve1", online: true } },
+      { name: "pve2", status: "offline", cpu: null, cores: null, memUsedBytes: null, memTotalBytes: null, diskUsedBytes: null, diskTotalBytes: null, uptimeSeconds: null, console: { url: "https://casa.test:8006/?console=shell&xtermjs=1&node=pve2", command: "setupvibe proxmox node console pve2", online: false } },
     ] });
     expect(text).toContain("12.5%");
     expect(text).toContain("8.0 GB / 64 GB");

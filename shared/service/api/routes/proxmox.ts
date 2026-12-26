@@ -31,6 +31,7 @@ import { AppError } from "../../../core/app/errors.ts";
 import { ExitCode, exitCodeName } from "../../../core/app/exit-codes.ts";
 import { getBackupJob, KEEP_RULES, listBackupJobs, listUncoveredGuests, type KeepRule } from "../../../proxmox/backup-jobs.ts";
 import { CLOUDINIT_DUMP_TYPES, dumpCloudInit, type CloudInitDump, type CloudInitDumpType } from "../../../proxmox/cloudinit.ts";
+import { CONSOLE_KINDS, CONSOLE_REASONS } from "../../../proxmox/console.ts";
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
 import { BOOT_KINDS, getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
@@ -233,7 +234,15 @@ async function createConnection({ ctx, runtime }: ApiInput): Promise<{ connectio
 const count = z.number().nullable();
 const word = z.string().nullable();
 const usage = { cpu: count.describe("Used fraction of the CPU, 0 to 1."), cores: count, memUsedBytes: count, memTotalBytes: count, diskUsedBytes: count, diskTotalBytes: count, uptimeSeconds: count };
-const nodeSchema = z.object({ name: z.string(), status: z.enum(["online", "offline", "unknown"]), ...usage });
+const consoleUrl = word.describe("Address in the web interface of Proxmox, which asks for its login; null when a local connection does not know the address of the node.");
+const nodeSchema = z.object({
+  name: z.string(), status: z.enum(["online", "offline", "unknown"]), ...usage,
+  console: z.object({
+    url: consoleUrl,
+    command: z.string().describe("Command that opens the shell in a terminal."),
+    online: z.boolean().describe("Whether the shell can be opened now."),
+  }).describe("Shell of the node."),
+});
 const guestFields = { vmid: z.number(), name: z.string(), type: z.enum(GUEST_TYPES), node: z.string(), status: z.enum(GUEST_STATUSES), ...usage, tags: z.array(z.string()), template: z.boolean() };
 const storageSchema = z.object({ name: z.string(), node: z.string(), type: z.string(), content: z.array(z.string()), usedBytes: count, totalBytes: count, active: z.boolean(), shared: z.boolean() });
 const connectionFields = { name: z.string(), mode: z.enum(["api", "local"]), url: word, tokenId: word, tlsVerify: z.boolean(), testedAt: word, version: word };
@@ -277,6 +286,13 @@ const detailSchema = z.object({
       pending: z.array(z.string()).nullable().describe("Fields that changed after the last image; null when they could not be read."),
       warning: word.describe("Why `pending` is null."),
     }).nullable().describe("Cloud-init of a VM; null on a container."),
+    console: z.object({
+      kind: z.enum(CONSOLE_KINDS).describe("container, serial (a VM with a serial port, which also has the graphical console) or graphical."),
+      text: z.boolean().describe("Whether a text session can be opened now, in a terminal."),
+      reason: z.enum(CONSOLE_REASONS).nullable().describe("Why it cannot; null when it can."),
+      url: consoleUrl,
+      command: word.describe("Command that opens the text session in a terminal; null on a VM without a serial port."),
+    }).describe("Console of the guest."),
   }),
 });
 const snapshotsSchema = z.object({

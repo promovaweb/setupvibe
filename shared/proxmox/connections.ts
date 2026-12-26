@@ -16,10 +16,10 @@ import { error } from "../core/app/errors.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { getCredential, listCredentials, removeCredential, setCredential } from "../core/config/credentials.ts";
 import { openServiceDb, serviceDbPath } from "../service/db.ts";
-import { apiTransport, localTransport, ProxmoxError, type ProxmoxFetch, type ProxmoxTransport, type PveshRun } from "./transport.ts";
+import { apiTransport, localTransport, PROXMOX_PORT, ProxmoxError, type ApiTransportOptions, type ProxmoxFetch, type ProxmoxTransport, type PveshRun } from "./transport.ts";
 
 export const CONNECTION_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
-export const DEFAULT_PROXMOX_PORT = "8006";
+export const DEFAULT_PROXMOX_PORT = PROXMOX_PORT;
 /** Warning of a connection added with `--insecure`, shown wherever it is listed. */
 export const INSECURE_WARNING = "TLS not verified";
 
@@ -245,16 +245,17 @@ export function resolveConnection(name: string | undefined, deps: ProxmoxDeps = 
   return all[0]!;
 }
 
+/** Address, credential and certificate rule of an API connection. The secret comes out of the vault here. */
+export function apiAccess(connection: ProxmoxConnection): Pick<ApiTransportOptions, "url" | "tokenId" | "secret" | "tlsVerify"> {
+  return { url: connection.url!, tokenId: connection.tokenId!, secret: getCredential(credentialName(connection.name)), tlsVerify: connection.tlsVerify };
+}
+
 /** Transport of a connection. `writeTimeoutMs` is the limit of `pvesh create`, see `localTransport`. */
 export function openTransport(connection: ProxmoxConnection, deps: ProxmoxDeps = {}, options: { writeTimeoutMs?: number } = {}): ProxmoxTransport {
-  if (connection.mode === "local") return localTransport({ run: deps.run, isRoot: deps.isRoot, ...options });
-  return apiTransport({
-    url: connection.url!,
-    tokenId: connection.tokenId!,
-    secret: getCredential(credentialName(connection.name)),
-    tlsVerify: connection.tlsVerify,
-    fetch: deps.fetch,
-  });
+  const transport = connection.mode === "local"
+    ? localTransport({ run: deps.run, isRoot: deps.isRoot, ...options })
+    : apiTransport({ ...apiAccess(connection), fetch: deps.fetch });
+  return { ...transport, origin: { name: connection.name, url: connection.url, only: listConnections(deps).length < 2 } };
 }
 
 export interface ConnectionTest {

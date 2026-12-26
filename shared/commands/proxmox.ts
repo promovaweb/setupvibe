@@ -45,6 +45,10 @@
  * log gets the start and end of each change, as NDJSON on stdout with
  * `--json`, as in the `docker` actions.
  *
+ * `guest console` and `node console` (spec 0098) attach this terminal to a
+ * machine or to a node, so they need a person in it and have no `--json`;
+ * `--link` only reads the address of the console. They write no run log.
+ *
  * Exit codes: 2 invalid input or missing confirmation, 4 vault or secret
  * missing, 5 the server refused, failed or did not answer, 6 connection or
  * guest not found, 7 the token or this user lacks permission, 130 confirmation
@@ -59,6 +63,7 @@ import { ACTION_TIMEOUT_MS, planGuestAction, runGuestAction, type GuestAction, t
 import { getBackupJob, JOB_RUN_TIMEOUT_MS, KEEP_RULES, listBackupJobs, listUncoveredGuests, planJobCreation, planJobRemoval, planJobRun, planJobUpdate, retentionText, runJobCreation, runJobRemoval, runJobRun, runJobUpdate, selectionText, type BackupJob, type JobCreateRequest, type JobGuest, type JobNodeResult, type JobOptions, type JobRetention, type JobRunRequest, type JobUpdateRequest } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBackup, planBackupRemoval, planBackupUpdate, planRestore, runBackup, runBackupRemoval, runBackupUpdate, runRestore, type BackupCreateRequest, type BackupRestoreRequest, type BackupUpdateRequest, type FieldChange, type InstantRequest, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { CLOUDINIT_DUMP_TYPES, dumpCloudInit, planCloudInitDrive, planCloudInitRegenerate, planCloudInitSet, readCloudInit, runCloudInitDrive, runCloudInitRegenerate, runCloudInitSet, type CloudInitChange, type CloudInitDriveRequest, type CloudInitSetRequest, type CloudInitValue } from "../proxmox/cloudinit.ts";
+import { attachGuestConsole, attachNodeConsole, noTerminalError, requireNode, type ConsoleDeps, type ConsoleEnd, type ConsoleKind, type ConsoleReason, type GuestConsole } from "../proxmox/console.ts";
 import { addConnection, addHint, credentialName, listConnections, openTransport, planConnection, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { planGuestResize, planGuestSet, runGuestResize, runGuestSet, type GuestResizeRequest, type GuestSetRequest } from "../proxmox/guest-config.ts";
 import { DISK_BUSES, DISK_FORMATS, MOVE_TIMEOUT_MS, NIC_MODELS, planDiskAdd, planDiskMove, planDiskRemove, planNicAdd, planNicRemove, planNicSet, runDiskAdd, runDiskMove, runDiskRemove, runNicAdd, runNicRemove, runNicSet, type DiskAddRequest, type DiskMoveRequest, type DiskRemoveRequest, type NicAddRequest, type NicSetRequest } from "../proxmox/guest-hardware.ts";
@@ -318,6 +323,11 @@ function cloudInitLine(c: CloudInit | null): string | null {
   return c.drive || set ? `${c.drive?.id ?? "no drive"}, ${c.user === null ? "default user" : `user ${c.user}`}, ${keyCount(c.sshKeys.length)}` : null;
 }
 
+const CONSOLE_KIND_TEXT: Record<ConsoleKind, string> = { container: "container", serial: "serial port and graphical", graphical: "graphical" };
+const CONSOLE_REASON_TEXT: Record<ConsoleReason, string> = { stopped: "it is not running", template: "it is a template", "no-serial": "it has no serial port" };
+
+const consoleText = ({ kind, reason }: GuestConsole) => `${CONSOLE_KIND_TEXT[kind]}, ${reason === null ? "text console available" : `no text console: ${CONSOLE_REASON_TEXT[reason]}`}`;
+
 function guestText(g: ProxmoxGuestDetail): string {
   const indent = (block: string) => block.split("\n").map((l) => `  ${l}`).join("\n");
   const cloudInit = cloudInitLine(g.cloudInit);
@@ -332,6 +342,7 @@ function guestText(g: ProxmoxGuestDetail): string {
     `On boot  ${g.onBoot ? "yes" : "no"}`,
     ...(g.bootOrder ? [`Boot     ${bootText(g.bootOrder)}`] : []),
     ...(cloudInit === null ? [] : [`Cloud-init ${cloudInit}`]),
+    `Console  ${consoleText(g.console)}`,
     `Tags     ${g.tags.join(", ") || "-"}`,
     "Disks",
     indent(table(["ID", "SOURCE", "SIZE", "MOUNT"], [
@@ -412,6 +423,82 @@ function actionCommand(deps: ProxmoxDeps, action: GuestAction): Command {
     examples: [`${bin} --dry-run`, `${bin} ${action === "stop" ? "--confirm 100" : "--yes"} --json`],
     run: guarded((ctx) => runAction(ctx, deps, action)),
   };
+}
+
+/* ----------------------------------------------------------------- Console */
+
+const LINK_OPTION: OptionDefinition = { name: "--link", description: "Show the address in the web interface of Proxmox instead of opening a session; with --json, as data." };
+
+/** Lines of `--link`: the address, or why there is none, and the command of the text session. */
+const linkLines = (url: string | null, command: string | null) => [
+  `Address  ${url ?? "-"}`,
+  ...(command === null ? [] : [`Terminal ${command}`]),
+  url === null ? "! There is no address: this connection is local and Proxmox did not tell the one of the node." : "The web interface of Proxmox asks for its own login.",
+];
+
+function sessionResult(target: string, end: ConsoleEnd): Result {
+  // The machine may have left the cursor in the middle of a line.
+  if (end.ended === "error") return { code: (end.exitCode ?? ExitCode.NETWORK_OR_API) as ExitCode, data: end, text: `\n✗ The console of ${target} failed: ${end.message}.` };
+  if (end.ended === "not-needed") return { data: end, text: `• This terminal is already on ${target}: no session was opened.` };
+  return { data: end, text: `\n✓ ${end.ended === "escape" ? `Left the console of ${target}.` : `The console of ${target} was closed by the other side, or the connection dropped.`}` };
+}
+
+/**
+ * A console command: `--link` only reads, and without it the terminal is
+ * attached. The session writes no run log and is not an operation: what goes
+ * through it, and its ticket, belong to the person in the terminal.
+ */
+function consoleCommand(deps: ProxmoxDeps & ConsoleDeps, definition: Omit<Command, "run" | "exitCodes" | "interactive" | "options">, link: (transport: ProxmoxTransport, connection: string, ctx: Context) => Promise<Result>, session: (connection: ProxmoxConnection, ctx: Context) => Promise<Result>): Command {
+  return {
+    ...definition,
+    options: [CONNECTION_OPTION, LINK_OPTION],
+    interactive: true,
+    exitCodes: READ_CODES,
+    run: guarded(async (ctx) => {
+      const linked = ctx.options.link === true;
+      if (!linked && ctx.json) throw error.usage("A console session has no JSON output. Use --link --json to get its address as data.", { option: "--json" });
+      if (!linked && !ctx.interactive) throw noTerminalError();
+      const connection = resolveConnection(textOption(ctx, "connection"), deps);
+      return linked ? link(openTransport(connection, deps), connection.name, ctx) : session(connection, ctx);
+    }),
+  };
+}
+
+function guestConsoleCommand(deps: ProxmoxDeps & ConsoleDeps): Command {
+  const bin = `${manifest.bin} proxmox guest console`;
+  return consoleCommand(deps, {
+    name: "console",
+    description: "Open the text console of a container, or of a VM with a serial port, in this terminal, or show the address of its console.",
+    longDescription: "Through the API, Ctrl+] leaves the session. On the node itself, qm terminal and pct console run with their own keys, which are shown first. A VM without a serial port only has the graphical console: use --link.",
+    arguments: [VMID_ARGUMENT],
+    examples: [`${bin} 200`, `${bin} 100 --link`, `${bin} 100 --link --json`],
+  }, async (transport, connection, ctx) => {
+    const { vmid, name, type, node, console: access } = await getGuest(transport, connection, vmidOf(ctx));
+    return {
+      data: { connection, vmid, name, node, console: access },
+      text: [`${type === "vm" ? "VM" : "Container"} ${vmid} ${name}`, `Console  ${consoleText(access)}`, ...linkLines(access.url, access.command)].join("\n"),
+    };
+  }, async (connection, ctx) => {
+    const vmid = vmidOf(ctx);
+    return sessionResult(`guest ${vmid}`, await attachGuestConsole(connection, vmid, deps));
+  });
+}
+
+function nodeConsoleCommand(deps: ProxmoxDeps & ConsoleDeps): Command {
+  const bin = `${manifest.bin} proxmox node console`;
+  return consoleCommand(deps, {
+    name: "console",
+    description: "Open the shell of a node in this terminal, or show the address of its shell.",
+    longDescription: "The session goes through the API, and Ctrl+] leaves it. With an API token, the node asks for the login of one of its users. A local connection is already on its node.",
+    arguments: [{ name: "node", description: "Name of the node.", required: true }],
+    examples: [`${bin} pve1`, `${bin} pve1 --link`, `${bin} pve1 --link --json`],
+  }, async (transport, connection, ctx) => {
+    const node = await requireNode(transport, connection, ctx.args[0]!);
+    return { data: { connection, node: node.name, console: node.console }, text: [`Node     ${node.name}, ${node.status}`, ...linkLines(node.console.url, node.console.command)].join("\n") };
+  }, async (connection, ctx) => {
+    const name = ctx.args[0]!;
+    return sessionResult(`node ${name}`, await attachNodeConsole(connection, name, deps));
+  });
 }
 
 /* -------------------------- Snapshots, clone, removal, backups, migration */
@@ -1987,8 +2074,8 @@ function backupCommand(deps: ProxmoxDeps): Command {
   };
 }
 
-/** Builds the command tree; tests pass a fake server, clock and database. */
-export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
+/** Builds the command tree; tests pass a fake server, clock, database and terminal. */
+export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Command {
   const bin = `${manifest.bin} proxmox`;
   return {
     name: "proxmox",
@@ -2007,6 +2094,11 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
           text: table(["NODE", "STATUS", "CPU", "MEMORY", "DISK", "UPTIME"], nodes.map((n) => [n.name, n.status, cpuText(n.cpu, n.cores), usageText(n.memUsedBytes, n.memTotalBytes), usageText(n.diskUsedBytes, n.diskTotalBytes), uptimeText(n.uptimeSeconds)])),
         };
       }),
+      {
+        name: "node",
+        description: "Shell of a node, in this terminal or by its address.",
+        subcommands: [nodeConsoleCommand(deps)],
+      },
       readCommand(deps, {
         name: "guests",
         description: "VMs and containers with node, state, CPU, memory, disk and uptime.",
@@ -2030,7 +2122,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
       }),
       {
         name: "guest",
-        description: "Show, change, clone, migrate or remove a VM or container, its disks, media, boot order, network cards and cloud-init, or change its power state.",
+        description: "Show, open the console of, change, clone, migrate or remove a VM or container, its disks, media, boot order, network cards and cloud-init, or change its power state.",
         subcommands: [
           readCommand(deps, {
             name: "show",
@@ -2041,6 +2133,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
             const guest = await getGuest(transport, connection, vmidOf(ctx));
             return { data: { connection, guest }, text: guestText(guest) };
           }),
+          guestConsoleCommand(deps),
           ...(Object.keys(ACTION_TEXT) as GuestAction[]).map((action) => actionCommand(deps, action)),
           guestSetCommand(deps),
           guestResizeCommand(deps),

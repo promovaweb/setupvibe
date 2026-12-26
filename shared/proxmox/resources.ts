@@ -9,7 +9,8 @@
  */
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { ProxmoxError, type ProxmoxTransport } from "./transport.ts";
+import { consoleOf, nodeConsoleOf, type GuestConsole, type NodeConsole } from "./console.ts";
+import { PROXMOX_PORT, ProxmoxError, type ConnectionOrigin, type ProxmoxTransport } from "./transport.ts";
 
 export const GUEST_TYPES = ["vm", "lxc"] as const;
 export type GuestType = (typeof GUEST_TYPES)[number];
@@ -28,6 +29,8 @@ export interface ProxmoxNode {
   diskUsedBytes: number | null;
   diskTotalBytes: number | null;
   uptimeSeconds: number | null;
+  /** Shell of the node (spec 0098). */
+  console: NodeConsole;
 }
 
 export interface ProxmoxGuest {
@@ -160,6 +163,8 @@ export interface ProxmoxGuestDetail extends ProxmoxGuest {
   networks: GuestNetwork[];
   /** Null on a container. */
   cloudInit: CloudInit | null;
+  /** Way to its console (spec 0098). */
+  console: GuestConsole;
 }
 
 export interface ProxmoxStorage {
@@ -184,6 +189,7 @@ const usage = { cpu: num, maxcpu: num, mem: num, maxmem: num, disk: num, maxdisk
 const nodesSchema = z.array(z.object({ node: z.string(), status: text, ...usage }));
 const guestsSchema = z.array(z.object({ vmid: z.coerce.number().int(), type: z.enum(["qemu", "lxc"]), node: z.string(), name: text, status: text, lock: text, tags: text, template: flag, ...usage }));
 const storageSchema = z.array(z.object({ storage: text, node: z.string(), plugintype: text, content: text, disk: num, maxdisk: num, shared: flag, status: text }));
+const addressesSchema = z.array(z.object({ type: text, name: text, ip: text, local: flag }));
 const currentSchema = z.object({ status: text, qmpstatus: text, lock: text, cpus: num, ...usage });
 export const configSchema = z.record(z.string(), z.unknown());
 
@@ -390,10 +396,46 @@ export async function readCloudInitPending(transport: ProxmoxTransport, guest: P
 
 /* ------------------------------------------------------------------- Reads */
 
+export interface NodeAddress {
+  name: string;
+  ip: string | null;
+  /** Whether it is the node that answered. */
+  local: boolean;
+}
+
+/** Address of each node, as Proxmox resolves it. */
+export async function listNodeAddresses(transport: ProxmoxTransport): Promise<NodeAddress[]> {
+  const rows = await read(transport, addressesSchema, "/cluster/status");
+  return rows.filter((r) => r.type === "node").map(({ name, ip, local }) => ({ name: name ?? "", ip, local }));
+}
+
+/**
+ * Connection of the console of each node. An API connection has its address,
+ * which serves every node; a local one has none, and one more read brings the
+ * address of the nodes. Without the answer there is no address, never a failure.
+ */
+async function consoleOrigins(transport: ProxmoxTransport, connection = ""): Promise<(node: string) => ConnectionOrigin> {
+  const { origin } = transport;
+  if (!origin) return () => ({ name: connection, url: null, only: true });
+  if (origin.url !== null) return () => origin;
+  const addresses = await listNodeAddresses(transport).catch((): NodeAddress[] => []);
+  return (node) => {
+    const ip = addresses.find((a) => a.name === node)?.ip;
+    return { ...origin, url: ip ? `https://${ip.includes(":") ? `[${ip}]` : ip}:${PROXMOX_PORT}` : null };
+  };
+}
+
+type NodeReading = Omit<ProxmoxNode, "console">;
+
 /** Nodes by name. A node that is not online has no usage. */
 export async function listNodes(transport: ProxmoxTransport): Promise<ProxmoxNode[]> {
+  const [nodes, originOf] = await Promise.all([readNodes(transport), consoleOrigins(transport)]);
+  return nodes.map((n) => ({ ...n, console: nodeConsoleOf(originOf(n.name), n) }));
+}
+
+async function readNodes(transport: ProxmoxTransport): Promise<NodeReading[]> {
   const rows = await read(transport, nodesSchema, "/nodes");
-  return rows.map((n): ProxmoxNode => {
+  return rows.map((n): NodeReading => {
     const status = n.status === "online" || n.status === "offline" ? n.status : "unknown";
     const live = <T>(value: T) => (status === "online" ? value : null);
     return {
@@ -417,7 +459,7 @@ export async function listGuests(transport: ProxmoxTransport, filter: GuestFilte
   const [rows, nodes] = await Promise.all([
     read(transport, guestsSchema, "/cluster/resources", { type: "vm" }),
     // Only refines the state: without the node list, the state of each row stays.
-    listNodes(transport).catch((): ProxmoxNode[] => []),
+    readNodes(transport).catch((): NodeReading[] => []),
   ]);
   const offline = new Set(nodes.filter((n) => n.status === "offline").map((n) => n.name));
   return rows.map((g): ProxmoxGuest => {
@@ -458,9 +500,10 @@ export async function currentStatus(transport: ProxmoxTransport, guest: ProxmoxG
 export async function getGuest(transport: ProxmoxTransport, connection: string, vmid: number): Promise<ProxmoxGuestDetail> {
   const guest = await findGuest(transport, connection, vmid);
   requireReachable(guest);
-  const [current, config] = await Promise.all([
+  const [current, config, originOf] = await Promise.all([
     read(transport, currentSchema, `${guestPath(guest)}/status/current`),
     read(transport, configSchema, `${guestPath(guest)}/config`),
+    consoleOrigins(transport, connection),
   ]);
   const cloudInit = guest.type === "vm" ? cloudInitOf(config) : null;
   if (cloudInit?.drive) {
@@ -474,10 +517,12 @@ export async function getGuest(transport: ProxmoxTransport, connection: string, 
   const word = (key: string) => text.safeParse(config[key]).data ?? null;
   const number = (key: string) => num.safeParse(config[key]).data ?? null;
   const cores = number("cores");
+  const name = word(guest.type === "vm" ? "name" : "hostname") ?? guest.name;
+  const status = guestStatus(current);
   return {
     ...guest,
-    name: word(guest.type === "vm" ? "name" : "hostname") ?? guest.name,
-    status: guestStatus(current),
+    name,
+    status,
     cpu: current.cpu ?? guest.cpu,
     cores: current.cpus ?? (cores === null ? guest.cores : cores * (number("sockets") ?? 1)),
     memUsedBytes: current.mem ?? guest.memUsedBytes,
@@ -495,6 +540,8 @@ export async function getGuest(transport: ProxmoxTransport, connection: string, 
     unusedDisks: unusedDisksOf(config),
     networks: networksOf(config),
     cloudInit,
+    // Another kind of serial port is a device of the node, not a console.
+    console: consoleOf(originOf(guest.node), { ...guest, name, status, serial: config.serial0 === "socket" }),
   };
 }
 

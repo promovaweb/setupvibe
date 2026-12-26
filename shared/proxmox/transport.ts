@@ -13,6 +13,9 @@
  */
 import { isRoot as runningAsRoot, realRunner, type CmdResult } from "../exec/runner.ts";
 
+/** Port of the API and of the web interface. */
+export const PROXMOX_PORT = "8006";
+
 /** Time limit of one request, in milliseconds (NFR-002). */
 export const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -40,7 +43,18 @@ export type ProxmoxMethod = "GET" | "POST" | "PUT" | "DELETE";
 
 export type ProxmoxParams = Record<string, string | number | boolean | string[]>;
 
+/** The connection a transport belongs to, for the addresses of the console (spec 0098). */
+export interface ConnectionOrigin {
+  name: string;
+  /** `https://host:port`; null on a local connection, which has none. */
+  url: string | null;
+  /** Whether it is the only connection, so commands do not need to name it. */
+  only: boolean;
+}
+
 export interface ProxmoxTransport {
+  /** Set by `openTransport`. */
+  origin?: ConnectionOrigin;
   /** Sends one request and returns the `data` field of the answer. */
   request<T>(method: ProxmoxMethod, path: string, params?: ProxmoxParams): Promise<T>;
   /** Changes what already exists: `PUT`, answered at once and without a task. */
@@ -91,21 +105,28 @@ function reasonOf(body: unknown, response: Response): string {
   return [typeof message === "string" && message.trim() ? message.trim() : response.statusText.trim(), fields].filter(Boolean).join(" ");
 }
 
+/** Headers of the API token, for a request or a WebSocket. */
+export const apiHeaders = ({ tokenId, secret }: Pick<ApiTransportOptions, "tokenId" | "secret">) => ({ Authorization: `PVEAPIToken=${tokenId}=${secret}` });
+
+/** Certificate rule of the connection, as Bun takes it. */
+export const apiTls = (tlsVerify: boolean): { tls?: { rejectUnauthorized: boolean } } => (tlsVerify ? {} : { tls: { rejectUnauthorized: false } });
+
+/** Turns a failure of the network into its cause; `clean` takes the secrets out of what the runtime said. */
+export function networkFailure(e: unknown, url: string, timeoutMs: number, clean: (text: string) => string): ProxmoxError {
+  const { name = "", code = "", message = "" } = (e ?? {}) as { name?: string; code?: string | number; message?: string };
+  if (name === "TimeoutError" || name === "AbortError") return new ProxmoxError("timeout", `${url} did not answer in ${seconds(timeoutMs)}.`);
+  if (TLS_FAILURE.test(String(code)) || /certificate/i.test(message)) {
+    return new ProxmoxError("tls", `The certificate of ${url} is not trusted (${clean(String(code) || message)}). Proxmox uses a self-signed certificate by default: install a trusted one, or add the connection again with --insecure to skip the check.`);
+  }
+  return new ProxmoxError("unreachable", `Cannot reach ${url}: ${clean(message || String(code) || "connection failed")}`);
+}
+
 /** Transport over the REST API with an API token. */
 export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
   const { url, tokenId, secret, tlsVerify, timeoutMs = REQUEST_TIMEOUT_MS } = options;
   const send: ProxmoxFetch = options.fetch ?? ((target, init) => fetch(target, init));
   // A proxy or the runtime may quote what it received: the secret never goes on.
   const clean = (text: string) => text.replaceAll(secret, "***");
-
-  const networkFailure = (e: unknown): ProxmoxError => {
-    const { name = "", code = "", message = "" } = (e ?? {}) as { name?: string; code?: string | number; message?: string };
-    if (name === "TimeoutError" || name === "AbortError") return new ProxmoxError("timeout", `${url} did not answer in ${seconds(timeoutMs)}.`);
-    if (TLS_FAILURE.test(String(code)) || /certificate/i.test(message)) {
-      return new ProxmoxError("tls", `The certificate of ${url} is not trusted (${clean(String(code) || message)}). Proxmox uses a self-signed certificate by default: install a trusted one, or add the connection again with --insecure to skip the check.`);
-    }
-    return new ProxmoxError("unreachable", `Cannot reach ${url}: ${clean(message || String(code) || "connection failed")}`);
-  };
 
   const transport: ProxmoxTransport = {
     update: (path, params) => transport.request("PUT", path, params),
@@ -120,18 +141,18 @@ export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
           method,
           headers: {
             Accept: "application/json",
-            Authorization: `PVEAPIToken=${tokenId}=${secret}`,
+            ...apiHeaders({ tokenId, secret }),
             ...(hasForm ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
           },
           redirect: "manual",
           // The same signal covers the headers and the body.
           signal: AbortSignal.timeout(timeoutMs),
           ...(hasForm ? { body: form } : {}),
-          ...(tlsVerify ? {} : { tls: { rejectUnauthorized: false } }),
+          ...apiTls(tlsVerify),
         });
         text = await response.text();
       } catch (e) {
-        throw networkFailure(e);
+        throw networkFailure(e, url, timeoutMs, clean);
       }
       let body: unknown;
       try {
