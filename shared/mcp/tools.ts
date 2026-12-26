@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | nine tools over `proxmox` (spec 0090), the same on stdio and HTTP |
+ * | proxmox_* | thirteen tools over `proxmox` (specs 0090 and 0091), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -76,6 +76,7 @@ import { MAX_MCP_LOG_TAIL } from "../docker/logs.ts";
 import { GUEST_ACTIONS } from "../proxmox/actions.ts";
 import { CONNECTION_NAME_PATTERN } from "../proxmox/connections.ts";
 import { GUEST_STATUSES, GUEST_TYPES } from "../proxmox/resources.ts";
+import { SNAPSHOT_ACTIONS, SNAPSHOT_NAME_PATTERN } from "../proxmox/snapshots.ts";
 
 /** Result of a CLI run with `--json`. */
 export interface CliRun {
@@ -839,16 +840,22 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
-  // Spec 0090: the nine Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  // Specs 0090 and 0091: the thirteen Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
   const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
   const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
   const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
   const pveVmid = z.number().int().min(100).max(999_999_999).describe("Numeric id of the VM or container.");
+  const pveTimeout = (seconds: number) => z.number().int().min(1).max(99_999).optional().describe(`Seconds to wait for the Proxmox task (${seconds} by default).`);
   const pveDryRun = z.boolean().default(true).describe("Preview the plan without changing anything.");
   const pveConfirm = z.boolean().default(false).describe("The user reviewed the plan and confirmed execution.");
   const pveGuard = (action: string) => ({ dry_run, confirm }: Record<string, unknown>) =>
     dry_run === false && !confirm
       ? json({ exitCode: 2, ok: false, error: `${action} needs confirm: true. Show the dry-run plan to the user and ask first.` }, true)
+      : undefined;
+  /** Refuses a real run, or a wrong confirm_name, of what deletes data. */
+  const pveTyped = (input: Record<string, unknown>, expected: string, what: string) =>
+    (input.dry_run === false || input.confirm_name !== undefined) && input.confirm_name !== expected
+      ? json({ exitCode: 2, ok: false, error: `${what}: it needs confirm_name equal to ${expected}. Show the dry-run plan to the user and ask first.` }, true)
       : undefined;
   /** `--name value` of each field that was sent. */
   const pveOptions = (values: Record<string, unknown>) => Object.entries(values).flatMap(([name, value]) => (value === undefined ? [] : [`--${name}`, String(value)]));
@@ -939,7 +946,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       connection: pveConnection,
       vmid: pveVmid,
       action: z.enum(GUEST_ACTIONS).describe("Power action."),
-      timeout: z.number().int().min(1).max(99_999).optional().describe("Seconds to wait for the Proxmox task (120 by default)."),
+      timeout: pveTimeout(120),
       dry_run: pveDryRun,
       confirm: pveConfirm,
       confirm_name: z.string().optional().describe("Only for stop: the vmid again, typed by the user."),
@@ -955,6 +962,89 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     args: ({ connection, vmid, action, timeout, dry_run }) => [
       "proxmox", "guest", String(action), String(vmid), ...pveOptions({ connection, timeout }),
       ...(dry_run !== false ? ["--dry-run"] : action === "stop" ? ["--confirm", String(vmid)] : ["--yes"]),
+    ],
+  });
+  command({
+    name: "proxmox_snapshots", path: ["proxmox", "snapshot", "list"], title: "Proxmox snapshots",
+    summary: "Snapshots of a VM or container with description, date, parent and whether they keep the memory, newest first.",
+    description: "Runs proxmox snapshot list <vmid>. Read-only.",
+    input: { connection: pveConnection, vmid: pveVmid }, annotations: { readOnlyHint: true },
+    args: ({ connection, vmid }) => ["proxmox", "snapshot", "list", String(vmid), ...pveOptions({ connection })],
+  });
+  command({
+    name: "proxmox_snapshot_action", path: ["proxmox", "snapshot"], title: "Proxmox snapshot action",
+    summary: "Creates a snapshot, takes a VM or container back to one or removes one; dry run by default and needs confirm: true.",
+    description: "Runs proxmox snapshot <action> <vmid> <name>, follows the Proxmox task and returns its UPID. rollback loses everything that changed after the snapshot and remove cannot be undone: both also need confirm_name with the snapshot name. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      vmid: pveVmid,
+      action: z.enum(SNAPSHOT_ACTIONS).describe("Snapshot action."),
+      name: z.string().regex(SNAPSHOT_NAME_PATTERN).describe("Snapshot name: starts with a letter; letters, digits, hyphens and underscores, 2 to 40."),
+      description: z.string().optional().describe("Only for create: text kept with the snapshot."),
+      vmstate: z.boolean().optional().describe("Only for create: also keep the memory of a running VM."),
+      timeout: pveTimeout(120),
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+      confirm_name: z.string().optional().describe("Only for rollback and remove: the snapshot name again, typed by the user."),
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const { action, name, description, vmstate } = input;
+      if (action !== "create") {
+        if (description !== undefined || vmstate === true) return json({ exitCode: 2, ok: false, error: `description and vmstate are only for create, not for ${action}.` }, true);
+        const refused = pveTyped(input, String(name), action === "rollback" ? "rollback loses everything that changed after the snapshot" : "A removed snapshot cannot be recovered");
+        if (refused) return refused;
+      }
+      return pveGuard("A snapshot action")(input);
+    },
+    args: ({ connection, vmid, action, name, description, vmstate, timeout, dry_run }) => [
+      "proxmox", "snapshot", String(action), String(vmid), String(name), ...pveOptions({ connection, timeout }),
+      // Free text may start with a hyphen, which only the --name=value form takes.
+      ...(description === undefined ? [] : [`--description=${String(description)}`]),
+      ...(vmstate === true ? ["--vmstate"] : []),
+      ...(dry_run !== false ? ["--dry-run"] : action === "create" ? ["--yes"] : ["--confirm", String(name)]),
+    ],
+  });
+  command({
+    name: "proxmox_guest_clone", path: ["proxmox", "guest", "clone"], title: "Clone a Proxmox guest",
+    summary: "Copies a VM, container or template to a new one; dry run by default and needs confirm: true.",
+    description: "Runs proxmox guest clone <vmid> --name <name>, follows the Proxmox task and returns its UPID and the new guest. A linked clone shares the disks of its template and is the default for one; any other guest gets a full copy, which may take minutes. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      vmid: pveVmid,
+      name: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).describe("Name of the new guest: letters, digits, hyphens and dots."),
+      newid: z.number().int().min(100).max(999_999_999).optional().describe("Id of the new guest; the next free one by default."),
+      mode: z.enum(["full", "linked"]).optional().describe("full copies the disks; linked shares the disks of a template."),
+      target: pveNode.describe("Node of the new guest; the node of the source by default."),
+      storage: z.string().regex(/^[A-Za-z][A-Za-z0-9._-]*$/).optional().describe("Storage of the copied disks, only with a full clone."),
+      timeout: pveTimeout(600),
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    guard: pveGuard("Cloning a guest"),
+    args: ({ connection, vmid, name, newid, mode, target, storage, timeout, dry_run }) => [
+      "proxmox", "guest", "clone", String(vmid), ...pveOptions({ connection, name, newid, target, storage, timeout }),
+      ...(mode === undefined ? [] : [`--${String(mode)}`]), dry_run !== false ? "--dry-run" : "--yes",
+    ],
+  });
+  command({
+    name: "proxmox_guest_remove", path: ["proxmox", "guest", "remove"], title: "Remove a Proxmox guest",
+    summary: "Deletes a stopped VM or container with its disks; dry run by default and needs confirm: true and confirm_name.",
+    description: "Runs proxmox guest remove <vmid> --confirm <vmid>, follows the Proxmox task and returns its UPID. It cannot be undone and refuses a guest that is not stopped; the plan lists the disks that will be deleted. Returns the plan when dry_run is true (default); requires confirm: true and confirm_name with the vmid when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      vmid: pveVmid,
+      purge: z.boolean().default(false).describe("Also clean backup jobs, replication and disks without a reference."),
+      timeout: pveTimeout(120),
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+      confirm_name: z.string().optional().describe("The vmid again, typed by the user."),
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => pveTyped(input, String(input.vmid), "Removing a guest deletes its disks") ?? pveGuard("Removing a guest")(input),
+    args: ({ connection, vmid, purge, timeout, dry_run }) => [
+      "proxmox", "guest", "remove", String(vmid), ...pveOptions({ connection, timeout }), ...(purge === true ? ["--purge"] : []),
+      ...(dry_run !== false ? ["--dry-run"] : ["--confirm", String(vmid)]),
     ],
   });
 

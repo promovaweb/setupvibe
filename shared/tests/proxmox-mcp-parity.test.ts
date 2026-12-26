@@ -1,5 +1,5 @@
 /**
- * Proxmox tools of the MCP: the same nine over stdio and HTTP, the same data
+ * Proxmox tools of the MCP: the same ones over stdio and HTTP, the same data
  * as the commands, the plan and the confirmation of the changes and no way in
  * for the token secret (spec 0090, AC-018, AC-024 and AC-025).
  */
@@ -26,9 +26,10 @@ import { startMcpFixture } from "./fixtures/service-mcp";
 
 const TOOLS = [
   "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections",
-  "proxmox_guest", "proxmox_guest_action", "proxmox_guests", "proxmox_nodes", "proxmox_storage",
+  "proxmox_guest", "proxmox_guest_action", "proxmox_guest_clone", "proxmox_guest_remove", "proxmox_guests", "proxmox_nodes",
+  "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage",
 ];
-const READS = ["proxmox_connections", "proxmox_guest", "proxmox_guests", "proxmox_nodes", "proxmox_storage"];
+const READS = ["proxmox_connections", "proxmox_guest", "proxmox_guests", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const SECRET = "test-secret-0000";
@@ -126,7 +127,7 @@ afterEach(() => {
 
 describe("reads and connections", () => {
   // SPECSFY: AC-018
-  test("AC-018 the nine tools exist, the reads are marked as such and each one returns the data of its command", async () => {
+  test("AC-018 the tools exist, the reads are marked as such and each one returns the data of its command", async () => {
     const t = tools();
     expect(proxmoxNames(Object.keys(t))).toEqual(TOOLS);
     for (const name of TOOLS) expect(t[name]!.annotations?.readOnlyHint === true, name).toBe(READS.includes(name));
@@ -157,6 +158,11 @@ describe("reads and connections", () => {
     await t.proxmox_connection_test!.call({ name: "casa" });
     await t.proxmox_connection_remove!.call({ name: "casa" });
     for (const action of ["start", "shutdown", "stop", "reboot", "suspend", "resume"]) await t.proxmox_guest_action!.call({ vmid: 100, action });
+    // Spec 0091: snapshots, clone and removal.
+    await t.proxmox_snapshots!.call({ vmid: 100 });
+    for (const action of ["create", "rollback", "remove"]) await t.proxmox_snapshot_action!.call({ vmid: 100, action, name: "limpo" });
+    await t.proxmox_guest_clone!.call({ vmid: 100, name: "copia" });
+    await t.proxmox_guest_remove!.call({ vmid: 100 });
     const leaves: string[] = [];
     const walk = (c: Command, path: string[]) => {
       if (c.run) leaves.push([...path, c.name].join(" "));
@@ -240,7 +246,7 @@ describe("proxmox_guest_action", () => {
 
 describe("reach of the tools", () => {
   // SPECSFY: AC-025
-  test("AC-025 the four editions register the nine tools over stdio and HTTP, whatever the Docker access", () => {
+  test("AC-025 the four editions register the tools over stdio and HTTP, whatever the Docker access", () => {
     for (const edition of WITH) {
       for (const dockerTools of ["all", "actions", "none"] as const) {
         expect(proxmoxNames(buildServer({ defaultEdition: edition, dockerTools }).catalog.tools.map((t) => t.name)), `${edition} ${dockerTools}`).toEqual(TOOLS);

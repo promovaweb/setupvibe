@@ -67,7 +67,7 @@ const STATUS_TEXT: Record<number, string> = {
   422: "Unprocessable entity (invalid stack YAML or field)",
   423: "Entry locked after too many wrong PINs (login_locked)",
   429: "Too many failed attempts",
-  502: "Bad gateway (Docker Engine error)",
+  502: "Bad gateway (Docker Engine or Proxmox server error)",
   503: "Unavailable",
 };
 
@@ -82,7 +82,7 @@ export const TAGS: ReadonlyArray<{ name: string; description: string }> = [
   { name: "modules", description: "Read data of the modules of the TUI: Inventory, Users, Doctor, Logs, Tailscale, Machine, QEMU, the migration from SetupVibe 1 and the summary of the Home." },
   { name: "stats", description: "Live reading and the 7-day history of CPU, memory, disks, network and directories, collected every minute." },
   { name: "docker", description: "Docker Engine through its socket: containers, Swarm services, networks, volumes and images. Needs the Docker access on (403 docker_disabled otherwise)." },
-  { name: "proxmox", description: "Proxmox VE servers registered as connections: nodes, VMs, containers and storage. The token secret goes in once, to the encrypted vault, and never comes out." },
+  { name: "proxmox", description: "Proxmox VE servers registered as connections: nodes, VMs, containers, snapshots and storage. The token secret goes in once, to the encrypted vault, and never comes out." },
   { name: "operations", description: "The only way the API changes the machine: a SetupVibe command of the closed catalog, first planned (dry run), then run with the confirmation of the plan. Sudo, user passwords and locks stay with the service." },
   { name: "live", description: "Live topics (stats, docker, operations, overview) as server-sent events. The WebSocket /api/v1/live carries the same topics: send {\"type\":\"subscribe\",\"topics\":[\"stats\"]}." },
   { name: "auth", description: "First run, sign-in with the 6-digit PIN, sign-out and the state of the session. Only the browser session uses them." },
@@ -131,6 +131,7 @@ const SUMMARIES: Record<string, string> = {
   "GET /api/v1/docker/logs/stream": "Stream container or Swarm service logs as server-sent events",
   "GET /api/v1/proxmox": "Read every Proxmox connection with its resources",
   "GET /api/v1/proxmox/{connection}/guests/{vmid}": "Read one Proxmox VM or container",
+  "GET /api/v1/proxmox/{connection}/guests/{vmid}/snapshots": "List the snapshots of a Proxmox VM or container",
   "POST /api/v1/proxmox/connections": "Add a Proxmox connection",
   "POST /api/v1/operations": "Plan or run an operation of the catalog",
   "GET /api/v1/operations": "List the newest operations",
@@ -144,9 +145,10 @@ const MORE: Record<string, string> = {
   "GET /api/v1/bundles/{id}":
     "Returns the bundle with its bilingual `details` object (`purpose`, `whatItDoes`, `audience`, `included`, `configures`, `firstSteps`) and its ordered `items`.",
   "POST /api/v1/operations":
-    "Two steps, always. 1) Plan: send `command`, `args` and `options` with `dry_run: true` (or without `confirm`); the answer is 201 with the plan id, valid for 10 minutes, and `plan.sudo` says whether sudo asks for a password. 2) Run: send the same command with `confirm: true` and the `plan_id`; the answer is 202 and the progress comes in the `operations` topic. `stdin_secret` (password of `user create`) and `sudo_secret` (sudo password) go only on the confirmed run and only with a browser session; they are never stored, logged or returned. The command must be in the catalog (403 `command_not_allowed`) and only one run holds the machine at a time (409 `locked`).",
+    "Two steps, always. 1) Plan: send `command`, `args` and `options` with `dry_run: true` (or without `confirm`); the answer is 201 with the plan id, valid for 10 minutes, and `plan.sudo` says whether sudo asks for a password. 2) Run: send the same command with `confirm: true` and the `plan_id`; the answer is 202 and the progress comes in the `operations` topic. `stdin_secret` (password of `user create`) and `sudo_secret` (sudo password) go only on the confirmed run and only with a browser session; they are never stored, logged or returned. What deletes data or cuts the power in Proxmox (`proxmox guest stop`, `guest remove`, `snapshot rollback` and `snapshot remove`) also needs the option `confirm` with the vmid or the snapshot name, in the plan and in the run (400 `invalid_argument` on the run without it). The command must be in the catalog (403 `command_not_allowed`) and only one run holds the machine at a time (409 `locked`).",
   "GET /api/v1/proxmox": "The connections are read in parallel, each request with a 10-second limit. A connection that fails keeps its place with `error: { kind, message }` and empty lists, and the answer is still 200.",
   "GET /api/v1/proxmox/{connection}/guests/{vmid}": "Returns the data of `proxmox guest show <vmid> --json`. Answers 404 for an unknown connection or vmid, 403 when the token lacks permission and 503, with `details.kind`, when the server fails.",
+  "GET /api/v1/proxmox/{connection}/guests/{vmid}/snapshots": "Returns the data of `proxmox snapshot list <vmid> --json`. Answers 404 `connection_not_found` or `guest_not_found`, 403 when the token lacks permission and 502, with the kind of the failure as the code (`unreachable`, `timeout`, `tls`...), when the server does not answer. Creating, going back to and removing a snapshot are the operations `proxmox snapshot create`, `rollback` and `remove`.",
   "POST /api/v1/proxmox/connections": "Checks the fields as `proxmox connection add` does: 409 `conflict` for a repeated name and 422 `invalid_field` with `details.field` for an invalid one. `tokenSecret` goes only to the encrypted vault; it is never logged or returned. The Proxmox server is not called: test the connection with the operation `proxmox connection test`.",
   "DELETE /api/v1/operations/{id}": "Sends SIGINT to the command of the running operation and waits up to 5 seconds for it to end.",
   "GET /api/v1/events": "The stream sends `event: <topic>` lines with JSON data; pick the topics with `?topics=stats,docker`.",

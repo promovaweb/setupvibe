@@ -298,6 +298,22 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Starts, shuts down, stops, reboots, suspends or resumes a VM or container; dry run by default and needs confirm: true.",
       "name": "proxmox_guest_action",
     },
+    {
+      "description": "Snapshots of a VM or container with description, date, parent and whether they keep the memory, newest first.",
+      "name": "proxmox_snapshots",
+    },
+    {
+      "description": "Creates a snapshot, takes a VM or container back to one or removes one; dry run by default and needs confirm: true.",
+      "name": "proxmox_snapshot_action",
+    },
+    {
+      "description": "Copies a VM, container or template to a new one; dry run by default and needs confirm: true.",
+      "name": "proxmox_guest_clone",
+    },
+    {
+      "description": "Deletes a stopped VM or container with its disks; dry run by default and needs confirm: true and confirm_name.",
+      "name": "proxmox_guest_remove",
+    },
   ],
 }
 `;

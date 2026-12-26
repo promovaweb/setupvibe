@@ -226,17 +226,18 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   },
   {
     tui: "proxmox", kind: "module", web: "/proxmox", editions: ALL,
-    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, disks and networks", "storage with type, content, use and state"],
+    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, disks and networks", "snapshots with name, description, date, parent and memory", "storage with type, content, use and state"],
     actions: [
       read("proxmox connection list", "c", "GET /api/v1/proxmox"),
       read("proxmox nodes", "u", "GET /api/v1/proxmox"),
       read("proxmox guests", "g", "GET /api/v1/proxmox"),
       read("proxmox guest show", undefined, "GET /api/v1/proxmox/:connection/guests/:vmid"),
+      read("proxmox snapshot list", undefined, "GET /api/v1/proxmox/:connection/guests/:vmid/snapshots"),
       read("proxmox storage", "u", "GET /api/v1/proxmox"),
       // Not an operation: the operations are stored and this one carries the token secret.
       { label: "add connection", key: "a", command: ["proxmox", "connection", "add"], route: "POST /api/v1/proxmox/connections", changes: true },
       op("test connection", "t", ["proxmox", "connection", "test"], { changes: false }),
-      // `--confirm <name>` here and `--confirm <vmid>` in stop come from the request, in the plan and in the run.
+      // `--confirm` here, in stop, in the rollback and in the removals comes from the request, in the plan and in the run.
       op("remove connection", "x", ["proxmox", "connection", "remove"]),
       op("start", "S", ["proxmox", "guest", "start"], { required: ["--yes"] }),
       op("shutdown", "s", ["proxmox", "guest", "shutdown"], { required: ["--yes"] }),
@@ -244,6 +245,11 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("reboot", "R", ["proxmox", "guest", "reboot"], { required: ["--yes"] }),
       op("suspend", "z", ["proxmox", "guest", "suspend"], { required: ["--yes"] }),
       op("resume", "v", ["proxmox", "guest", "resume"], { required: ["--yes"] }),
+      op("create snapshot", undefined, ["proxmox", "snapshot", "create"], { required: ["--yes"] }),
+      op("roll back to snapshot", undefined, ["proxmox", "snapshot", "rollback"]),
+      op("remove snapshot", undefined, ["proxmox", "snapshot", "remove"]),
+      op("clone guest", undefined, ["proxmox", "guest", "clone"], { required: ["--yes"] }),
+      op("remove guest", undefined, ["proxmox", "guest", "remove"]),
     ],
   },
   {

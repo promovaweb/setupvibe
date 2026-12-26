@@ -19,6 +19,8 @@
  * edition (`unknown_option`, `invalid_argument`), an argument never starts
  * with `-`, and options the API controls itself (`--dry-run`, `--json`) or
  * that read files or stdin are refused unless the action always takes them.
+ * A confirmed run of `TYPED_CONFIRMATION` is refused without its typed
+ * `--confirm` (spec 0091, NFR-001); the plan does not need it.
  *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
@@ -123,6 +125,18 @@ const VALUE = /^[^\r\n\0]{1,1024}$/;
 /** An OpenSSH public key line: type, base64 body and an optional comment. */
 const SSH_PUBLIC_KEY = /^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp(256|384|521)|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com) [A-Za-z0-9+/]{40,}={0,3}( [^\r\n\0]{0,200})?$/;
 
+/**
+ * Commands whose real run needs `--confirm` equal to one of the arguments,
+ * by its position: the vmid of the forced stop and of the guest removal, the
+ * snapshot name of the rollback and of the snapshot removal.
+ */
+export const TYPED_CONFIRMATION: Readonly<Record<string, number>> = Object.freeze({
+  "proxmox guest stop": 0,
+  "proxmox guest remove": 0,
+  "proxmox snapshot rollback": 1,
+  "proxmox snapshot remove": 1,
+});
+
 /** Option that hands a secret through stdin; the API adds it when the action requires it. */
 export const STDIN_SECRET_OPTION = "--password-stdin";
 
@@ -163,6 +177,8 @@ export interface OperationRequest {
   command: unknown;
   args?: unknown;
   options?: unknown;
+  /** True on the real run of a plan; only `TYPED_CONFIRMATION` reads it. */
+  confirm?: unknown;
 }
 
 /** A request checked against the catalog, ready to run. */
@@ -219,7 +235,12 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   }
   const sorted = Object.fromEntries(Object.entries(options).sort(([a], [b]) => a.localeCompare(b)));
   const args = rawArgs as string[];
-  const optionArgs = Object.entries(sorted).flatMap(([name, value]) => (value === true ? [name] : [name, value]));
+  const typed = TYPED_CONFIRMATION[path.join(" ")];
+  if (request.confirm === true && typed !== undefined && (args[typed] === undefined || sorted["--confirm"] !== args[typed])) {
+    throw apiError("invalid_argument", `This command deletes data or cuts the power: send the option confirm equal to its ${entry.arguments[typed]}, in the plan and in the run.`, { field: "options", option: "--confirm" });
+  }
+  // A value that starts with - (a description, for example) only reaches the command as --name=value.
+  const optionArgs = Object.entries(sorted).flatMap(([name, value]) => (value === true ? [name] : value.startsWith("-") ? [`${name}=${value}`] : [name, value]));
   if (!webCommandAllowed(edition, [...path, ...args, ...optionArgs, ...(entry.fixed ?? [])])) {
     throw apiError("command_not_allowed", "This command is not one the web may run: it is outside the parity table of this edition.", { field: "command" });
   }

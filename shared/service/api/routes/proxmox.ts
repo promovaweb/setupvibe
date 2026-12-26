@@ -4,22 +4,24 @@
  *
  * `GET /api/v1/proxmox` reads every connection in parallel: one that fails
  * brings its `error` and empty lists, and the others keep their data. The
- * guest detail answers the same data as `proxmox guest show --json`.
+ * guest detail answers the same data as `proxmox guest show --json`, and its
+ * snapshots (spec 0091, FR-007) the same as `proxmox snapshot list --json`.
  *
  * `POST /api/v1/proxmox/connections` is not an operation because it takes the
  * token secret in the body, and the operations are stored. It runs the same
  * validation and writes the same run log as `proxmox connection add`; the
  * secret goes only to the vault and no answer, message or log carries it. The
- * test, the removal and the power actions go through `POST
- * /api/v1/operations` (shared/parity.ts).
+ * test, the removal, the power actions, the snapshot actions, the clone and
+ * the guest removal go through `POST /api/v1/operations` (shared/parity.ts).
  */
 import { z } from "zod";
 import { asAppError, logged, parseVmid } from "../../../commands/proxmox.ts";
 import { EDITION_CAPABILITIES, type EditionId } from "../../../core/app/edition.ts";
 import { AppError } from "../../../core/app/errors.ts";
 import { ExitCode, exitCodeName } from "../../../core/app/exit-codes.ts";
-import { addConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
+import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
 import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
+import { listSnapshots, type ProxmoxSnapshot } from "../../../proxmox/snapshots.ts";
 import { ProxmoxError } from "../../../proxmox/transport.ts";
 import { readJson } from "../../router.ts";
 import { ApiError, apiError } from "../errors.ts";
@@ -66,6 +68,31 @@ export async function proxmoxOverview(deps: ProxmoxDeps): Promise<{ connections:
 
 /** A server that is down takes up to 10 s per request, the idle limit of the HTTP server: the route waits for it. */
 const waitForServer = ({ ctx }: ApiInput) => ctx.server?.timeout(ctx.request, 0);
+
+/* -------------------------------------------------------------- Snapshots */
+
+/** The failures of the snapshot route: 404 with what is missing and 502 with the `kind` when the server fails. */
+function snapshotError(e: unknown): unknown {
+  if (!(e instanceof ProxmoxError)) return e;
+  const details = { kind: e.kind, ...e.details };
+  if (e.kind === "not-found" && "vmid" in e.details) return new ApiError("guest_not_found", e.message, details, {}, 404);
+  if (e.kind === "not-found" || e.kind === "forbidden" || e.kind === "permission") return asAppError(e);
+  return new ApiError(e.kind, e.message, details, {}, 502);
+}
+
+async function readSnapshots(input: ApiInput): Promise<{ connection: string; vmid: number; snapshots: ProxmoxSnapshot[] }> {
+  waitForServer(input);
+  const vmid = parseVmid(input.params.vmid ?? "");
+  const name = input.params.connection ?? "";
+  const deps = depsOf(input.runtime);
+  const connection = getConnection(name, deps);
+  if (!connection) throw new ApiError("connection_not_found", `No Proxmox connection "${name}".`, { connection: name }, {}, 404);
+  try {
+    return { connection: connection.name, vmid, snapshots: await listSnapshots(openTransport(connection, deps), connection.name, vmid) };
+  } catch (e) {
+    throw snapshotError(e);
+  }
+}
 
 /* --------------------------------------------------------------- Addition */
 
@@ -145,6 +172,17 @@ const detailSchema = z.object({
     networks: z.array(z.object({ id: z.string(), name: word, model: word, mac: word, bridge: word, vlan: count, ip: word, ip6: word })),
   }),
 });
+const snapshotsSchema = z.object({
+  connection: z.string(),
+  vmid: z.number(),
+  snapshots: z.array(z.object({
+    name: z.string(),
+    description: word,
+    createdAt: word.describe("ISO 8601 date."),
+    parent: word.describe("Snapshot this one was taken from."),
+    vmstate: z.boolean().describe("Whether it keeps the memory of the VM."),
+  })).describe("Newest first, without the `current` entry of Proxmox."),
+});
 const createdSchema = z.object({ connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }) });
 
 const available = (edition: EditionId) => EDITION_CAPABILITIES[edition].includes("proxmox");
@@ -181,6 +219,16 @@ export const proxmoxRoutes: ApiRoute[] = [
         throw asAppError(e);
       }
     },
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/guests/:vmid/snapshots",
+    summary: "Snapshots of one VM or container, newest first.",
+    tag: "proxmox",
+    available,
+    data: snapshotsSchema,
+    errors: [400, 404, 502],
+    handler: readSnapshots,
   },
   {
     method: "POST",
