@@ -12,6 +12,63 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.105",
+      "status": "released",
+      "date": "2026-12-25",
+      "target": null,
+      "summary": "Proxmox: snapshots, clone e remoção de VMs e contêineres na CLI, API, MCP, web e TUI.",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0000-906",
+          "type": "added",
+          "text": "Proxmox: snapshots de VMs e contêineres com `proxmox snapshot list|create|rollback|remove`, na CLI, na API, no MCP, na web e na TUI (spec 0091).",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T03:39:59Z"
+        },
+        {
+          "id": "i-0000-907",
+          "type": "added",
+          "text": "Proxmox: clone com `proxmox guest clone` (próximo ID livre, completo ou ligado, nó e armazenamento de destino) e remoção com `proxmox guest remove`, só com a máquina desligada.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T03:39:59Z"
+        },
+        {
+          "id": "i-0000-908",
+          "type": "added",
+          "text": "API: rota `GET /api/v1/proxmox/:connection/guests/:vmid/snapshots` e cinco operações novas; MCP com quatro tools novas do Proxmox.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T03:39:59Z"
+        },
+        {
+          "id": "i-0000-909",
+          "type": "changed",
+          "text": "Voltar a um snapshot, apagar snapshot, remover máquina e parar à força pedem a confirmação digitada (nome ou ID); pela API a execução sem ela é recusada com 400 antes de consumir o plano.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T03:39:59Z"
+        },
+        {
+          "id": "i-0000-910",
+          "type": "changed",
+          "text": "TUI do Proxmox: PgUp e PgDn rolam o plano enquanto a confirmação é digitada, e a dica de permissão cita o papel PVESDNUser para clonar no Proxmox VE 8 ou mais novo.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-26T03:39:59Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-26T03:40:00Z"
+    },
+    {
       "version": "2.0.0-dev.104",
       "status": "released",
       "date": "2026-12-25",

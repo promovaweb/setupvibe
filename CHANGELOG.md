@@ -4,6 +4,21 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.105] - 2026-12-25
+
+Proxmox: snapshots, clone e remoção de VMs e contêineres na CLI, API, MCP, web e TUI.
+
+### Adicionado
+
+- Proxmox: snapshots de VMs e contêineres com `proxmox snapshot list|create|rollback|remove`, na CLI, na API, no MCP, na web e na TUI (spec 0091).
+- Proxmox: clone com `proxmox guest clone` (próximo ID livre, completo ou ligado, nó e armazenamento de destino) e remoção com `proxmox guest remove`, só com a máquina desligada.
+- API: rota `GET /api/v1/proxmox/:connection/guests/:vmid/snapshots` e cinco operações novas; MCP com quatro tools novas do Proxmox.
+
+### Alterado
+
+- Voltar a um snapshot, apagar snapshot, remover máquina e parar à força pedem a confirmação digitada (nome ou ID); pela API a execução sem ela é recusada com 400 antes de consumir o plano.
+- TUI do Proxmox: PgUp e PgDn rolam o plano enquanto a confirmação é digitada, e a dica de permissão cita o papel PVESDNUser para clonar no Proxmox VE 8 ou mais novo.
+
 ## [2.0.0-dev.104] - 2026-12-25
 
 Proxmox VE na CLI, API, MCP, web e TUI
