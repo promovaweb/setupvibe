@@ -102,7 +102,7 @@ const storageSchema = z.array(z.object({ storage: text, node: z.string(), plugin
 const currentSchema = z.object({ status: text, qmpstatus: text, lock: text, cpus: num, ...usage });
 const configSchema = z.record(z.string(), z.unknown());
 
-async function read<S extends z.ZodType>(transport: ProxmoxTransport, schema: S, path: string, params?: Record<string, string>): Promise<z.output<S>> {
+export async function read<S extends z.ZodType>(transport: ProxmoxTransport, schema: S, path: string, params?: Record<string, string>): Promise<z.output<S>> {
   const parsed = schema.safeParse(await transport.request("GET", path, params));
   if (parsed.success) return parsed.data;
   const issue = parsed.error.issues[0];

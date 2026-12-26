@@ -13,6 +13,10 @@
  * (spec 0091) follow the same steps. The ones that delete data (rollback and
  * both removals) always need `--confirm` with the snapshot name or the vmid.
  *
+ * `backup list|create|remove|restore` and `guest migrate` (spec 0092) too:
+ * `backup remove` needs `--confirm <volume>`, and `backup restore --force`,
+ * which replaces a guest, `--confirm <vmid>`.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -29,8 +33,10 @@ import { manifest } from "../core/app/manifest.ts";
 import { confirm, readStdin } from "../core/cli/input.ts";
 import type { Command, Context, OptionDefinition, Result } from "../core/cli/registry.ts";
 import { ACTION_TIMEOUT_MS, planGuestAction, runGuestAction, type GuestAction, type GuestActionOptions, type GuestActionPlan } from "../proxmox/actions.ts";
+import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBackup, planBackupRemoval, planRestore, runBackup, runBackupRemoval, runRestore, type BackupCreateRequest, type BackupRestoreRequest, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { addConnection, addHint, credentialName, listConnections, openTransport, planConnection, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { CLONE_TIMEOUT_MS, planClone, planGuestRemoval, runClone, runGuestRemoval, type CloneRequest } from "../proxmox/lifecycle.ts";
+import { planMigration, requireLocalDisksOption, runMigration, type MigrationRequest } from "../proxmox/migrate.ts";
 import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type GuestFilter, type ProxmoxGuestDetail } from "../proxmox/resources.ts";
 import { listSnapshots, planSnapshotAction, runSnapshotAction, type SnapshotAction, type SnapshotActionRequest, type TaskRequest } from "../proxmox/snapshots.ts";
 import { ProxmoxError, type ProxmoxTransport } from "../proxmox/transport.ts";
@@ -93,6 +99,14 @@ export function parseVmid(raw: string): number {
 }
 
 const vmidOf = (ctx: Context) => parseVmid(ctx.args[0] ?? "");
+
+/** Id of a guest to create, given in an option. */
+function newIdOf(ctx: Context, name: string): number | undefined {
+  const raw = textOption(ctx, name);
+  if (raw === undefined) return undefined;
+  if (!/^[1-9]\d{2,8}$/.test(raw)) throw error.usage(`Invalid --${name} "${raw}". Use a number from 100 to 999999999.`, { option: `--${name}` });
+  return Number(raw);
+}
 
 function timeoutOf(ctx: Context, fallback = ACTION_TIMEOUT_MS): number {
   const raw = textOption(ctx, "timeout");
@@ -352,14 +366,19 @@ function actionCommand(deps: ProxmoxDeps, action: GuestAction): Command {
   };
 }
 
-/* ------------------------------------------------- Snapshots, clone, removal */
+/* -------------------------- Snapshots, clone, removal, backups, migration */
 
-/** One write of spec 0091: how it is planned, shown, confirmed, run and reported. */
-interface Change<P extends TaskRequest & { connection: string; vmid: number; warning?: string | null }, R extends { upid: string; exitStatus: string }> {
+/** What every plan of these writes has; `vmid` is null on a backup of an unknown guest. */
+type ChangePlan = TaskRequest & { connection: string; vmid: number | null; warning?: string | null };
+
+/** One write of specs 0091 and 0092: how it is planned, shown, confirmed, run and reported. */
+interface Change<P extends ChangePlan, R extends { upid: string; exitStatus: string }> {
   /** Command path after `proxmox`, such as `snapshot create`. */
   action: string;
   timeoutMs: number;
   plan(transport: ProxmoxTransport, connection: string): Promise<P>;
+  /** Refuses a plan that can be shown but not run. */
+  check?(plan: P): void;
   /** One line with the whole action. */
   describe(plan: P): string;
   /** Lines of the plan, label and value. */
@@ -371,7 +390,7 @@ interface Change<P extends TaskRequest & { connection: string; vmid: number; war
   done(result: R): string;
 }
 
-async function runChange<P extends TaskRequest & { connection: string; vmid: number; warning?: string | null }, R extends { upid: string; exitStatus: string }>(ctx: Context, deps: ProxmoxDeps, change: Change<P, R>): Promise<Result> {
+async function runChange<P extends ChangePlan, R extends { upid: string; exitStatus: string }>(ctx: Context, deps: ProxmoxDeps, change: Change<P, R>): Promise<Result> {
   const { action, timeoutMs, typed } = change;
   const connection = resolveConnection(textOption(ctx, "connection"), deps);
   const transport = openTransport(connection, deps, { writeTimeoutMs: timeoutMs });
@@ -384,6 +403,7 @@ async function runChange<P extends TaskRequest & { connection: string; vmid: num
     return { data: { dryRun: true, plan, steps: [{ id: `proxmox-${action.replaceAll(" ", "-")}`, description }] }, text: lines.join("\n") };
   }
 
+  change.check?.(plan);
   let shown: P | undefined;
   if (typed !== undefined) {
     if (textOption(ctx, "confirm") !== typed) throw error.usage(`${description}. ${plan.warning ?? ""} To go on, pass --confirm ${typed}.`, { option: "--confirm" });
@@ -393,7 +413,7 @@ async function runChange<P extends TaskRequest & { connection: string; vmid: num
     shown = plan;
   }
 
-  const { value: result, log } = await logged(ctx, action, `${plan.connection}/${plan.vmid}`, (info) => change.run(transport, connection.name, {
+  const { value: result, log } = await logged(ctx, action, `${plan.connection}/${plan.vmid ?? "backup"}`, (info) => change.run(transport, connection.name, {
     timeoutMs, now: deps.clock, sleep: deps.sleep,
     onTask: (upid) => {
       info(`Task ${upid}`);
@@ -505,12 +525,10 @@ function cloneCommand(deps: ProxmoxDeps): Command {
       const vmid = vmidOf(ctx);
       const name = textOption(ctx, "name");
       if (name === undefined) throw error.usage("Give the name of the new guest with --name.", { option: "--name" });
-      const newid = textOption(ctx, "newid");
-      if (newid !== undefined && !/^[1-9]\d{2,8}$/.test(newid)) throw error.usage(`Invalid --newid "${newid}". Use a number from 100 to 999999999.`, { option: "--newid" });
+      const newid = newIdOf(ctx, "newid");
       if (ctx.options.full && ctx.options.linked) throw error.usage("Use --full or --linked, not both.", { option: "--linked" });
       const request = (connection: string): CloneRequest => ({
-        connection, vmid, name,
-        newid: newid === undefined ? undefined : Number(newid),
+        connection, vmid, name, newid,
         mode: ctx.options.full ? "full" : ctx.options.linked ? "linked" : undefined,
         target: textOption(ctx, "target"), storage: textOption(ctx, "storage"),
       });
@@ -565,12 +583,209 @@ function guestRemoveCommand(deps: ProxmoxDeps): Command {
   };
 }
 
+function migrateCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox guest migrate 100`;
+  return {
+    name: "migrate",
+    description: "Move a VM or container to another node of the cluster.",
+    longDescription: "A running VM moves online. A running container is stopped, moved and started again.",
+    arguments: [VMID_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--target", description: "Node that receives the guest.", argument: { name: "node" }, required: true },
+      { name: "--with-local-disks", description: "Copy the disks that only exist on the present node; only for VMs." },
+      { name: "--target-storage", description: "Storage of the disks on the target; the same as now by default.", argument: { name: "storage" } },
+      timeoutOption(COPY_TIMEOUT_MS),
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --target pve2 --dry-run`, `${bin} --target pve2 --with-local-disks --target-storage local-lvm --yes --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const target = textOption(ctx, "target");
+      if (!target) throw error.usage("Give the node that receives the guest with --target.", { option: "--target" });
+      const request = (connection: string): MigrationRequest => ({ connection, vmid, target, withLocalDisks: ctx.options["with-local-disks"] === true, targetStorage: textOption(ctx, "target-storage") });
+      return runChange(ctx, deps, {
+        action: "guest migrate",
+        timeoutMs: timeoutOf(ctx, COPY_TIMEOUT_MS),
+        plan: (transport, connection) => planMigration(transport, request(connection)),
+        check: requireLocalDisksOption,
+        describe: (p) => `Migrate ${guestLabel(p.type, p.vmid, p.name)} from ${p.node} to ${p.target}, ${p.mode}`,
+        details: (p) => [
+          ["Status", p.status], ["Target", p.target], ["Mode", p.mode], ["Storage", p.targetStorage ?? "same as the source"],
+          ...(p.localDisks === null ? [] : p.localDisks.length ? p.localDisks.map((d): [string, string] => ["Local disk", `${d.volid}${d.sizeBytes === null ? "" : ` (${bytes(d.sizeBytes)})`}, copied to ${p.target}`]) : [["Local disks", "none"] as [string, string]]),
+        ],
+        run: (transport, connection, options) => runMigration(transport, request(connection), options),
+        done: ({ plan, node }) => node === plan.target
+          ? `Migrated ${guestLabel(plan.type, plan.vmid, plan.name)} from ${plan.node} to ${node}.`
+          : `Asked Proxmox to migrate ${guestLabel(plan.type, plan.vmid, plan.name)} to ${plan.target}; it is still on node ${node}, as happens under high availability.`,
+      });
+    }),
+  };
+}
+
+/* ----------------------------------------------------------------- Backups */
+
+const VOLUME_ARGUMENT = { name: "volume", description: "Volume of the backup, as shown by `backup list`.", required: true } as const;
+const backupGuest = (b: ProxmoxBackup) => (b.vmid === null ? "unknown guest" : `${b.type === "qemu" ? "vm" : (b.type ?? "guest")} ${b.vmid}`);
+const backupDetails = (b: ProxmoxBackup): Array<[string, string]> => [
+  ["Backup", b.volid], ["Guest", backupGuest(b)], ["Created", b.createdAt ?? "-"], ["Size", bytes(b.size)],
+  ...(b.notes ? [["Notes", b.notes] as [string, string]] : []),
+];
+
+function backupListCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox backup list`;
+  return readCommand(deps, {
+    name: "list",
+    description: "Backups with guest, date, size, storage, protection and notes, newest first.",
+    options: [
+      { name: "--vmid", description: "Show only the backups of this VM or container.", argument: { name: "vmid" } },
+      { name: "--storage", description: "Read only this storage.", argument: { name: "storage" } },
+    ],
+    examples: [bin, `${bin} --vmid 100`, `${bin} --storage local --json`],
+  }, async (transport, connection, ctx) => {
+    const vmid = textOption(ctx, "vmid");
+    const backups = await listBackups(transport, { vmid: vmid === undefined ? undefined : parseVmid(vmid), storage: textOption(ctx, "storage") });
+    return {
+      data: { connection, backups },
+      text: backups.length
+        ? table(["VOLUME", "GUEST", "CREATED", "SIZE", "STORAGE", "NODE", "PROTECTED", "NOTES"], backups.map((b) => [b.volid, backupGuest(b), b.createdAt ?? "-", bytes(b.size), b.storage, b.node, b.protected ? "yes" : "no", b.notes?.replace(/\s+/g, " ") ?? "-"]))
+        : "No backup yet.",
+    };
+  });
+}
+
+function backupCreateCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox backup create 100`;
+  return {
+    name: "create",
+    description: "Back up a VM or container.",
+    longDescription: "Older backups are kept, whatever the retention of the storage says; when that limit is reached, Proxmox refuses the new one.",
+    arguments: [VMID_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--storage", description: "Storage of the backup; optional when the node has only one for backups.", argument: { name: "storage" } },
+      { name: "--mode", description: "How the guest is copied (default snapshot): stop keeps it off meanwhile.", argument: { name: "mode", values: BACKUP_MODES } },
+      { name: "--compress", description: "Compression (default zstd); not used by a Proxmox Backup Server.", argument: { name: "type", values: BACKUP_COMPRESSIONS } },
+      { name: "--notes", description: "Text kept with the backup; Proxmox fills in {{guestname}}, {{node}} and {{vmid}}.", argument: { name: "text" } },
+      { name: "--protected", description: "Protect the backup against removal." },
+      timeoutOption(COPY_TIMEOUT_MS),
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --storage local --notes 'before the upgrade' --protected --yes --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const mode = choice(ctx, "mode", BACKUP_MODES);
+      const compress = choice(ctx, "compress", BACKUP_COMPRESSIONS);
+      const request = (connection: string): BackupCreateRequest => ({ connection, vmid, storage: textOption(ctx, "storage"), mode, compress, notes: textOption(ctx, "notes"), protected: ctx.options.protected === true });
+      return runChange(ctx, deps, {
+        action: "backup create",
+        timeoutMs: timeoutOf(ctx, COPY_TIMEOUT_MS),
+        plan: (transport, connection) => planBackup(transport, request(connection)),
+        describe: (p) => `Back up ${guestLabel(p.type, p.vmid, p.name)} to ${p.storage}, mode ${p.mode}`,
+        details: (p) => [
+          ["Status", p.status], ["Storage", p.storage], ["Mode", p.mode], ["Compression", p.compress ?? p.compressNote ?? "-"],
+          ["Notes", p.notes ?? "-"], ["Protected", p.protected ? "yes" : "no"], ["Retention", "older backups are kept"],
+        ],
+        run: (transport, connection, options) => runBackup(transport, request(connection), options),
+        done: ({ plan, backup }) => `Backed up ${guestLabel(plan.type, plan.vmid, plan.name)} to ${backup ? `${backup.volid} (${bytes(backup.size)})` : plan.storage}.`,
+      });
+    }),
+  };
+}
+
+function backupRemoveCommand(deps: ProxmoxDeps): Command {
+  const volume = "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst";
+  const bin = `${manifest.bin} proxmox backup remove ${volume}`;
+  return {
+    name: "remove",
+    description: "Delete a backup; it cannot be undone.",
+    arguments: [VOLUME_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      timeoutOption(ACTION_TIMEOUT_MS),
+      { name: "--confirm", description: "The volume again, to confirm; --yes does not replace it.", argument: { name: "volume" } },
+      IGNORED_YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --confirm ${volume}`],
+    run: guarded(async (ctx) => {
+      const request = (connection: string) => ({ connection, volume: ctx.args[0] ?? "" });
+      return runChange(ctx, deps, {
+        action: "backup remove",
+        timeoutMs: timeoutOf(ctx),
+        plan: (transport, connection) => planBackupRemoval(transport, request(connection)),
+        describe: (p) => `Remove the backup ${p.volume} of ${backupGuest(p.backup)}`,
+        details: (p) => backupDetails(p.backup),
+        typed: ctx.args[0] ?? "",
+        run: (transport, connection, options) => runBackupRemoval(transport, request(connection), options),
+        done: ({ plan }) => `Removed the backup ${plan.volume} of ${backupGuest(plan.backup)}.`,
+      });
+    }),
+  };
+}
+
+function backupRestoreCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst`;
+  return {
+    name: "restore",
+    description: "Restore a backup to a new VM or container, or over a stopped one.",
+    longDescription: "Without --vmid the backup goes to the next free id. Over an existing guest it needs --force and --confirm with its id, and the present disks are lost.",
+    arguments: [VOLUME_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--vmid", description: "Id of the restored guest, 100 to 999999999; the next free one by default.", argument: { name: "vmid" } },
+      { name: "--storage", description: "Storage of the disks; by default the one in the backup for a VM, and the one Proxmox chooses for a container.", argument: { name: "storage" } },
+      { name: "--force", description: "Replace the stopped guest that has the id; its present disks are lost." },
+      timeoutOption(COPY_TIMEOUT_MS),
+      { name: "--confirm", description: "The vmid again, to confirm --force; --yes does not replace it.", argument: { name: "vmid" } },
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --storage local-lvm --yes`, `${bin} --vmid 100 --force --confirm 100 --json`],
+    run: guarded(async (ctx) => {
+      const vmid = newIdOf(ctx, "vmid");
+      const force = ctx.options.force === true;
+      const request = (connection: string): BackupRestoreRequest => ({ connection, volume: ctx.args[0] ?? "", vmid, force, storage: textOption(ctx, "storage") });
+      return runChange(ctx, deps, {
+        action: "backup restore",
+        timeoutMs: timeoutOf(ctx, COPY_TIMEOUT_MS),
+        plan: (transport, connection) => planRestore(transport, request(connection)),
+        describe: (p) => `Restore ${p.volume} to ${p.replaces ? guestLabel(p.type, p.vmid, p.replaces.name) : `the new ${p.type} ${p.vmid}`}`,
+        details: (p) => [
+          ...backupDetails(p.backup),
+          ["Target id", String(p.vmid)],
+          ["Replaces", p.replaces ? `${guestLabel(p.type, p.vmid, p.replaces.name)}, ${p.replaces.status}` : "nothing"],
+          ["Storage", p.storage ?? (p.type === "vm" ? "the one in the backup" : "chosen by Proxmox")],
+        ],
+        typed: force ? String(vmid) : undefined,
+        // The id accepted at the prompt is the one used, even if a lower one became free.
+        run: (transport, connection, options, shown) => runRestore(transport, { ...request(connection), ...(shown ? { vmid: shown.vmid } : {}) }, options),
+        done: ({ plan, guest }) => `Restored ${plan.volume} to ${guestLabel(guest.type, guest.vmid, guest.name)} on node ${guest.node}, now ${guest.status}.`,
+      });
+    }),
+  };
+}
+
+function backupCommand(deps: ProxmoxDeps): Command {
+  return {
+    name: "backup",
+    description: "List, create, remove or restore backups of VMs and containers.",
+    subcommands: [backupListCommand(deps), backupCreateCommand(deps), backupRemoveCommand(deps), backupRestoreCommand(deps)],
+  };
+}
+
 /** Builds the command tree; tests pass a fake server, clock and database. */
 export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
   const bin = `${manifest.bin} proxmox`;
   return {
     name: "proxmox",
-    description: "Nodes, VMs, containers, snapshots and storage of Proxmox VE servers, with power actions, clone and removal.",
+    description: "Nodes, VMs, containers, snapshots, backups and storage of Proxmox VE servers, with power actions, clone, migration and removal.",
     longDescription: "Each server is a connection: through its API with a token, or through pvesh when SetupVibe runs on the node. With more than one connection, choose it with --connection.",
     subcommands: [
       connectionCommand(deps),
@@ -608,7 +823,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
       }),
       {
         name: "guest",
-        description: "Show, clone or remove a VM or container, or change its power state.",
+        description: "Show, clone, migrate or remove a VM or container, or change its power state.",
         subcommands: [
           readCommand(deps, {
             name: "show",
@@ -621,10 +836,12 @@ export function createProxmoxCommand(deps: ProxmoxDeps = {}): Command {
           }),
           ...(Object.keys(ACTION_TEXT) as GuestAction[]).map((action) => actionCommand(deps, action)),
           cloneCommand(deps),
+          migrateCommand(deps),
           guestRemoveCommand(deps),
         ],
       },
       snapshotCommand(deps),
+      backupCommand(deps),
       readCommand(deps, {
         name: "storage",
         description: "Storage of each node with type, content, usage and state.",

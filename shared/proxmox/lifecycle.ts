@@ -64,13 +64,13 @@ export interface CloneResult {
   guest: { vmid: number; name: string; type: GuestType; node: string; status: GuestStatus };
 }
 
-async function nextId(transport: ProxmoxTransport): Promise<number> {
+export async function nextId(transport: ProxmoxTransport): Promise<number> {
   const parsed = z.coerce.number().int().min(MIN_VMID).max(MAX_VMID).safeParse(await transport.request("GET", "/cluster/nextid"));
   if (!parsed.success) throw new ProxmoxError("unexpected-response", "Proxmox did not return the next free id. Choose one with --newid.", { path: "/cluster/nextid" });
   return parsed.data;
 }
 
-async function checkTarget(transport: ProxmoxTransport, target: string): Promise<void> {
+export async function checkTarget(transport: ProxmoxTransport, target: string): Promise<void> {
   const nodes = await listNodes(transport);
   const node = nodes.find((n) => n.name === target);
   if (!node) throw new ProxmoxError("not-found", `No node "${target}". Existing: ${nodes.map((n) => n.name).join(", ")}.`, { node: target });
