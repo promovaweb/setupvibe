@@ -1,4 +1,4 @@
-/** Storybook stories for GuestDiskDialog (spec 0095). The component lives in web/src/modules/proxmox/. */
+/** Storybook stories for GuestDiskDialog (specs 0095 and 0096). The component lives in web/src/modules/proxmox/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
 import { proxmox, proxmoxCluster, proxmoxGuest } from "../../../tests/modules/fixtures.ts";
@@ -16,6 +16,12 @@ type Story = StoryObj<typeof GuestDiskDialog>;
 
 const container = { ...proxmoxGuest().guest, vmid: 101, name: "banco", type: "lxc" as const, disks: [] };
 const data = { id: "scsi1", source: "local-lvm:vm-100-disk-1", storage: "local-lvm" };
+/** The cluster with a second storage for disks on pve1. */
+const movable = async () => {
+  const base = proxmoxCluster();
+  const lvm = base.storage.find((entry) => entry.name === "local-lvm")!;
+  return proxmox({ ...base, storage: [...base.storage, { ...lvm, name: "ssd" }, { ...lvm, name: "vms", content: ["images"] }] });
+};
 const removing = (description: string) => withMockService({ edition: "server", operationSteps: [{ id: "proxmox-guest-disk-remove", description }] });
 
 /** A new disk of a VM. */
@@ -42,3 +48,13 @@ export const RemoveUnused: Story = { decorators: [removing("Delete unused0 of vm
 
 /** A folder of the node, in a container. */
 export const RemoveFolder: Story = { decorators: [removing("Take mp0 out of ct 101 (banco)")], args: { guest: container, remove: { id: "mp0", source: "/srv/fotos", storage: null } } };
+
+const moving = withMockService({ edition: "server", operationSteps: [{ id: "proxmox-guest-disk-move", description: "Move scsi1 of vm 100 (web) to ssd" }] });
+
+export const Move: Story = { decorators: [moving], args: { move: data, load: movable } };
+
+/** Without a format, and with the only other storage already chosen. */
+export const MoveContainer: Story = { decorators: [moving], args: { guest: { ...container, status: "stopped" }, move: { id: "rootfs", source: "local-lvm:vm-101-disk-0", storage: "local-lvm" }, load: movable } };
+
+/** The node has no other storage for the disk. */
+export const MoveNowhere: Story = { args: { move: data } };

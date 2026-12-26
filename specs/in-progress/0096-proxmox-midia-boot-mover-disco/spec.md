@@ -1213,37 +1213,37 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T019 [TEST] [TDD] [US-004] Escrever o teste RED de AC-019 (mídia e ordem de boot na web) em `web/tests/modules/proxmox-media.test.tsx`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-004, FR-007 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-media.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T019 [TEST] [TDD] [US-004] Escrever o teste RED de AC-019 (mídia e ordem de boot na web) em `web/tests/modules/proxmox-media.test.tsx`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-004, FR-007 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-media.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T020 [TEST] [TDD] [US-004] Escrever o teste RED de AC-020 (mover disco na web) em `web/tests/modules/proxmox-media.test.tsx`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-004, FR-007, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-media.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T020 [TEST] [TDD] [US-004] Escrever o teste RED de AC-020 (mover disco na web) em `web/tests/modules/proxmox-media.test.tsx`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-004, FR-007, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-media.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T021 [TEST] [TDD] [US-004] Escrever o teste RED de AC-021 (rodar agendamento na web) em `web/tests/modules/proxmox-media.test.tsx`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-004, FR-007 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-media.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T021 [TEST] [TDD] [US-004] Escrever o teste RED de AC-021 (rodar agendamento na web) em `web/tests/modules/proxmox-media.test.tsx`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-004, FR-007 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-media.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T022 [TEST] [TDD] [US-004] Escrever o teste RED de AC-022 (web: validação e estados) em `web/tests/modules/proxmox-media.test.tsx`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-004, FR-007, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-media.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T022 [TEST] [TDD] [US-004] Escrever o teste RED de AC-022 (web: validação e estados) em `web/tests/modules/proxmox-media.test.tsx`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-004, FR-007, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-media.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T023 [TEST] [TDD] [US-004] Escrever o teste RED de AC-023 (mídia e ordem de boot na tui) em `shared/tests/tui-proxmox-media.test.ts`, com o marcador `SPECSFY: AC-023` — Refs: AC-023, US-004, FR-008, NFR-003 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1319,29 +1319,29 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T032 [CODE] [US-004] Implementar a ação de edição da mídia, que abre com a mídia atual, em `web/src/modules/proxmox/GuestMediaDialog.tsx` e a ação de edição da ordem de boot em `web/src/modules/proxmox/GuestBootDialog.tsx`, com stories e os dados em `mockup/data/proxmox.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-019, AC-020, AC-021, AC-022, US-004, FR-007, FR-001, FR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-media.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T032 [CODE] [US-004] Implementar a ação de edição da mídia, que abre com a mídia atual, em `web/src/modules/proxmox/GuestMediaDialog.tsx` e a ação de edição da ordem de boot em `web/src/modules/proxmox/GuestBootDialog.tsx`, com stories e os dados em `mockup/data/proxmox.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-019, AC-020, AC-021, AC-022, US-004, FR-007, FR-001, FR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-media.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T033 [CODE] [US-004] Implementar o modo Mover em `web/src/modules/proxmox/GuestDiskDialog.tsx` e Rodar agora em `web/src/modules/proxmox/JobRunDialog.tsx`, com stories — Refs: AC-007, AC-008, AC-009, AC-010, AC-011, AC-012, AC-019, AC-020, AC-021, AC-022, US-004, FR-007, FR-003, FR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-media.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T033 [CODE] [US-004] Implementar o modo Mover em `web/src/modules/proxmox/GuestDiskDialog.tsx` e Rodar agora em `web/src/modules/proxmox/JobRunDialog.tsx`, com stories — Refs: AC-007, AC-008, AC-009, AC-010, AC-011, AC-012, AC-019, AC-020, AC-021, AC-022, US-004, FR-007, FR-003, FR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-media.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T034 [CODE] [US-004] Ligar Trocar mídia, Ordem de boot e Mover em `web/src/modules/proxmox/GuestDetailPage.tsx`, Rodar agora em `web/src/modules/proxmox/JobList.tsx`, os tipos em `web/src/lib/types.ts` e os textos em `web/src/i18n/web-messages.ts` — Refs: AC-002, AC-005, AC-008, AC-011, AC-014, AC-019, AC-020, AC-021, AC-022, US-004, FR-007, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-media.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T034 [CODE] [US-004] Ligar Trocar mídia, Ordem de boot e Mover em `web/src/modules/proxmox/GuestDetailPage.tsx`, Rodar agora em `web/src/modules/proxmox/JobList.tsx`, os tipos em `web/src/lib/types.ts` e os textos em `web/src/i18n/web-messages.ts` — Refs: AC-002, AC-005, AC-008, AC-011, AC-014, AC-019, AC-020, AC-021, AC-022, US-004, FR-007, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-media.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T035 [CODE] [US-004] Implementar as telas de mídia, ordem de boot, mover disco e rodar agendamento em `shared/tui/proxmox-media.ts`, a ligação em `shared/tui/proxmox.ts`, os textos em `shared/tui/i18n.ts` e os quadros de referência — Refs: AC-003, AC-006, AC-009, AC-012, AC-015, AC-016, AC-018, AC-022, AC-023, AC-024, AC-025, US-004, FR-008, NFR-001, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.

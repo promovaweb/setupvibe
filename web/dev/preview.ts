@@ -323,7 +323,7 @@ async function api(request: Request, url: URL): Promise<Response> {
     }
     case "POST /operations": {
       const what = `${body.command.join(" ")} ${(body.args ?? []).join(" ")}`.trim();
-      if (body.dry_run) return json({ id: "op-preview", status: "planned", plan: { preview: true, data: { dryRun: true, steps: [{ id: "check", description: `Check the machine for: ${what}` }, { id: "apply", description: `Apply: ${what}` }], ...(body.command.join(" ") === "proxmox guest set" ? { plan: { config: { cores: 2, memoryMiB: 2048, swapMiB: null, name: "web-01", description: null, onBoot: false } } } : {}) }, ...(process.argv.includes("--sudo") ? { sudo: { required: true, passwordless: false } } : {}) }, expires_at: new Date(Date.now() + 300_000).toISOString() }, 201);
+      if (body.dry_run) return json({ id: "op-preview", status: "planned", plan: { preview: true, data: { dryRun: true, steps: [{ id: "check", description: `Check the machine for: ${what}` }, { id: "apply", description: `Apply: ${what}` }], ...(body.command.join(" ") === "proxmox guest set" ? { plan: { config: { cores: 2, memoryMiB: 2048, swapMiB: null, name: "web-01", description: null, onBoot: false } } } : body.command.join(" ") === "proxmox backup job run" ? { plan: sample.proxmoxJobRun() } : {}) }, ...(process.argv.includes("--sudo") ? { sudo: { required: true, passwordless: false } } : {}) }, expires_at: new Date(Date.now() + 300_000).toISOString() }, 201);
       // `--sudo`: the plan asks the sudo password; "sudo-preview" is accepted, and the fifth wrong one answers 429.
       if (process.argv.includes("--sudo") && body.sudo_secret !== "sudo-preview") {
         sudoErrors += 1;

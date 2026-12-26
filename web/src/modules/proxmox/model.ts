@@ -1,15 +1,15 @@
 /**
- * Rules of the Proxmox module that need no screen (specs 0090 to 0095): what
+ * Rules of the Proxmox module that need no screen (specs 0090 to 0096): what
  * the forms accept, which power actions a guest takes in its state, how a
  * state reads and the requests of the snapshots, the clone, the removals, the
  * backups, the migration, the backup jobs, the creation, the resources, the disks, the
- * images and the network cards. The
+ * images, the network cards, the CD media and the boot order. The
  * rules mirror the ones of the command (`shared/proxmox/`), which has the last word: here they only spare a trip to
  * the service.
  */
 import type { Tone } from "../../components/state/StatusBadge.tsx";
 import { ApiError } from "../../lib/api.ts";
-import type { OperationRequest, OperationView, ProxmoxBackup, ProxmoxBackupJob, ProxmoxConnection, ProxmoxGuest, ProxmoxGuestDetail, ProxmoxGuestSettings, ProxmoxImage, ProxmoxNewConnection, ProxmoxRetention, ProxmoxStorage } from "../../lib/types.ts";
+import type { OperationRequest, OperationView, ProxmoxBackup, ProxmoxBackupJob, ProxmoxBootDevice, ProxmoxConnection, ProxmoxGuest, ProxmoxGuestDetail, ProxmoxGuestSettings, ProxmoxImage, ProxmoxJobNodeResult, ProxmoxJobRunPlan, ProxmoxNewConnection, ProxmoxRetention, ProxmoxStorage } from "../../lib/types.ts";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
@@ -132,7 +132,7 @@ export interface TaskData {
   /** The new guest of a creation or a clone, or the restored one; only the creation tells its state. */
   guest?: { vmid: number; name: string; status?: string };
   /** A disk after it was made larger, when it could be read back. */
-  disk?: { id?: string; sizeBytes: number | null } | null;
+  disk?: { id?: string; sizeBytes: number | null; /** Volume, after a move. */ source?: string } | null;
   /** Volume of an image that was downloaded. */
   volume?: string;
   /** Unused disk that keeps the volume of one that was taken out. */
@@ -1009,3 +1009,97 @@ export function nicSetRequest(connection: string, guest: Pick<ProxmoxGuestDetail
 }
 
 export const nicRemoveRequest = (connection: string, vmid: number, nic: string): OperationRequest => ({ command: ["proxmox", "guest", "nic", "remove"], args: [String(vmid)], options: { connection, nic }, fixed: ["--yes"] });
+
+/* --------------------------- CD media, boot order, move of a disk and run of a job (spec 0096) */
+
+/** Proxmox writes the cloud-init drive as a CD: its media is not one to change. */
+export const isCloudInit = (disk: Pick<GuestDisk, "source">) => /[:/]vm-\d+-cloudinit\b/.test(disk.source);
+
+/** Media of a CD drive; null on an empty one. */
+export const mediaOf = (disk: Pick<GuestDisk, "source">): string | null => (disk.source === "none" ? null : disk.source);
+
+type MediaGuest = Pick<ProxmoxGuestDetail, "type" | "status" | "disks">;
+
+/** A CD drive whose media can be changed. */
+export const canChangeMedia = (guest: MediaGuest, disk: GuestDisk) => guest.type === "vm" && guest.status !== "unknown" && disk.cdrom && !isCloudInit(disk);
+
+/** Where a CD drive is made on a VM that has none: `ide2`, as Proxmox does, or the first free position. */
+export function newDrive(disks: readonly Pick<GuestDisk, "id">[]): string | undefined {
+  const positions = ["ide2", ...[0, 1, 3].map((n) => `ide${n}`), ...[0, 1, 2, 3, 4, 5].map((n) => `sata${n}`)];
+  return positions.find((position) => !disks.some((disk) => disk.id === position));
+}
+
+/** Puts an ISO in a CD drive or, without one, empties it. */
+export const mediaRequest = (connection: string, vmid: number, drive: string, iso: string | null): OperationRequest => ({
+  command: ["proxmox", "guest", "media"],
+  args: [String(vmid)],
+  options: { connection, drive, ...(iso === null ? { eject: true as const } : { iso }) },
+  fixed: ["--yes"],
+});
+
+/** What a boot device is, in words: the service writes the lack of a media, of a bridge and of a name in English. */
+export function bootLabel(device: ProxmoxBootDevice, t: Translate): string {
+  if (device.kind === "cdrom" && device.label === "empty") return t("pve.md.none");
+  if (device.kind === "net" && device.label === "no bridge") return t("pve.bo.noBridge");
+  return device.label === "unknown" ? t("pve.bo.unknown") : device.label;
+}
+
+export const bootRequest = (connection: string, vmid: number, order: readonly string[]): OperationRequest => ({ command: ["proxmox", "guest", "boot"], args: [String(vmid)], options: { connection, order: order.join(",") }, fixed: ["--yes"] });
+
+/** A disk that can go to another storage: a volume, and not a CD drive nor a folder of the node. */
+export const canMoveDisk = (guest: Pick<ProxmoxGuestDetail, "template" | "status">, disk: GuestDisk) => !guest.template && guest.status !== "unknown" && !disk.cdrom && disk.storage !== null;
+
+/** Proxmox never moves a volume of a container that is on. */
+export const moveWaits = (guest: Pick<ProxmoxGuestDetail, "type" | "status">) => guest.type === "lxc" && guest.status !== "stopped";
+
+export const DISK_FORMATS = ["raw", "qcow2", "vmdk"] as const;
+
+export interface MoveValues {
+  storage: string;
+  deleteSource: boolean;
+  /** Empty leaves it to Proxmox; only in a VM. */
+  format: "" | (typeof DISK_FORMATS)[number];
+}
+
+export const diskMoveRequest = (connection: string, guest: Pick<ProxmoxGuestDetail, "vmid" | "type">, disk: string, values: MoveValues): OperationRequest => ({
+  command: ["proxmox", "guest", "disk", "move"],
+  args: [String(guest.vmid)],
+  options: { connection, disk, storage: values.storage, ...(values.deleteSource ? { "delete-source": true as const } : {}), ...(guest.type === "vm" && values.format ? { format: values.format } : {}) },
+  fixed: ["--yes"],
+});
+
+export const jobRunRequest = (connection: string, id: string): OperationRequest => ({ command: ["proxmox", "backup", "job", "run"], args: [id], options: { connection }, fixed: ["--yes"] });
+
+/** The plan of the run of a job; undefined until it is read, or when the command refused it. */
+export function jobRunPlan(view: OperationView | undefined): ProxmoxJobRunPlan | undefined {
+  const plan = (view?.plan?.data as { plan?: ProxmoxJobRunPlan } | null | undefined)?.plan;
+  return Array.isArray(plan?.runs) ? plan : undefined;
+}
+
+/** How each node ended, which comes on a failure too. */
+export function jobRunResults(view: OperationView | undefined): ProxmoxJobNodeResult[] {
+  const runs = (view?.result?.data as { runs?: ProxmoxJobNodeResult[] } | null | undefined)?.runs;
+  return Array.isArray(runs) ? runs : [];
+}
+
+/**
+ * What the plan of a run warns about. The command writes in English: the
+ * sentences it is known to write have their translation, and any other is
+ * shown as it came.
+ */
+export function jobRunWarnings(plan: ProxmoxJobRunPlan, guests: readonly NamedGuest[], t: Translate): string[] {
+  const named = (ids: string) => guestNames(ids.split(",").map((id) => guests.find((guest) => guest.vmid === Number(id)) ?? { vmid: Number(id), name: null }), t);
+  const found: string[] = plan.job.enabled ? [] : [t("pve.jr.off")];
+  const rest = (plan.warning ?? "")
+    .replace("The job is off; running it now does not turn it on.", "")
+    .replace(/Node (\S+) is offline: ([\d, ]+) stay out\./g, (_, node: string, ids: string) => (found.push(t("pve.jr.offline", { node, names: named(ids) })), ""))
+    .replace(/No longer exist: ([\d, ]+)\./, (_, ids: string) => (found.push(t("pve.jr.gone", { ids })), ""))
+    .replace("Each guest stays off while its backup is copied.", () => (found.push(t("pve.jb.stopWarn")), ""))
+    .replace("The backups beyond the retention are deleted, except the protected ones.", () => (found.push(t("pve.jr.prune")), ""))
+    .replace(/\s+/g, " ")
+    .trim();
+  return rest ? [...found, rest] : found;
+}
+
+/** Nodes whose backup already started, in order, by the tasks the run reported. */
+export const startedNodes = (events: readonly { message?: string }[], nodes: readonly string[]): string[] => nodes.filter((node) => events.some((event) => event.message?.includes(`UPID:${node}:`)));

@@ -22,7 +22,7 @@ import {
   themeFromTui,
 } from "../../../web/src/lib/theme.ts";
 import type { ItemInfo, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxImagesData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
-import { proxmoxJob, proxmoxSettings } from "../../../web/tests/modules/fixtures.ts";
+import { proxmoxJob, proxmoxJobRun, proxmoxSettings } from "../../../web/tests/modules/fixtures.ts";
 import type { MockupWorldData } from "../../../mockup/lib/world.ts";
 
 interface Originals {
@@ -64,6 +64,7 @@ const PROXMOX_PLANS: Record<string, Record<string, unknown>> = {
   "proxmox image remove": { usedBy: [100], unchecked: [] },
   "proxmox backup restore": { vmid: 104, unique: true, warning: null },
   "proxmox guest migrate": { node: "pve1", target: "pve3", mode: "online", needsLocalDisks: true, localDisks: [{ volid: "local-lvm:vm-100-disk-0", sizeBytes: 34359738368 }], warning: null },
+  "proxmox backup job run": { ...proxmoxJobRun() },
 };
 let activeOverrides: { theme?: "night" | "day" | "terminal"; lang?: Language } = {};
 
@@ -216,7 +217,7 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       const command = Array.isArray(body.command) ? body.command.join(" ") : "action";
       const args = Array.isArray(body.args) ? body.args.join(" ") : "";
       const summary = `${command} ${args}`.trim();
-      // Specs 0091, 0092, 0094 and 0095: the forms of Proxmox read what they offer from the plan.
+      // Specs 0091, 0092 and 0094 to 0096: the forms of Proxmox read what they offer from the plan.
       const plan = PROXMOX_PLANS[command];
       if (body.dry_run) {
         return ok(

@@ -755,6 +755,15 @@ export interface ProxmoxData {
   connections: ProxmoxConnection[];
 }
 
+/** A device that can be in the boot order of a VM (spec 0096). */
+export interface ProxmoxBootDevice {
+  /** Position, such as `scsi0`, `net0`, `usb0` or `hostpci0`. */
+  id: string;
+  kind: "disk" | "cdrom" | "net" | "usb" | "pci";
+  /** Volume of a disk, media of a CD drive (`empty` without one), bridge of a card, or the device of the node on USB and PCI. */
+  label: string;
+}
+
 export interface ProxmoxGuestDetail extends ProxmoxGuest {
   os: string | null;
   onBoot: boolean;
@@ -765,6 +774,10 @@ export interface ProxmoxGuestDetail extends ProxmoxGuest {
   unusedDisks: Array<{ id: string; volume: string }>;
   /** The disk a VM starts from, by its boot order; null in a container. Absent in a service older than spec 0095. */
   bootDisk?: string | null;
+  /** Boot order of a VM, empty when Proxmox uses its default; null in a container. Absent, with the devices, in a service older than spec 0096. */
+  bootOrder?: string[] | null;
+  /** What can be in the boot order; empty in a container. */
+  bootDevices?: ProxmoxBootDevice[];
 }
 
 export interface ProxmoxGuestData {
@@ -866,6 +879,32 @@ export interface ProxmoxJobGuest {
 export interface ProxmoxBackupJobData {
   connection: string;
   job: ProxmoxBackupJob & { guests: ProxmoxJobGuest[] };
+}
+
+/** What `proxmox backup job run` would do (spec 0096), in the fields the web reads: one backup per node, in the order they run. */
+export interface ProxmoxJobRunPlan {
+  id: string;
+  job: Pick<ProxmoxBackupJob, "enabled">;
+  storage: string | null;
+  mode: string;
+  compress: string | null;
+  retention: ProxmoxRetention | null;
+  notesTemplate: string | null;
+  /** The other options of the job, as Proxmox names them, such as `protected`. */
+  options: Record<string, string | number | string[]>;
+  runs: Array<{ node: string; vmids: number[]; guests: ProxmoxJobGuest[] }>;
+  warning: string | null;
+}
+
+/** How the backup of one node ended. */
+export interface ProxmoxJobNodeResult {
+  node: string;
+  vmids: number[];
+  /** Null when Proxmox did not accept the backup. */
+  upid: string | null;
+  ok: boolean;
+  /** End of the task, or why it failed. */
+  message: string;
 }
 
 /** Guests that are in no backup job (spec 0093). */

@@ -7,7 +7,7 @@
  * columns.
  */
 import { useMemo } from "react";
-import { CalendarClock, CalendarPlus, Pencil, Trash2 } from "lucide-react";
+import { CalendarClock, CalendarPlus, Pencil, Play, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
@@ -27,6 +27,7 @@ import { Meta } from "./Meta.tsx";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES, guestHref, jobId, retentionText, scheduleText, selectionText } from "./model.ts";
 
 interface JobActions {
+  onRun(job: ProxmoxBackupJob): void;
   onEdit(job: ProxmoxBackupJob): void;
   onRemove(job: ProxmoxBackupJob): void;
 }
@@ -48,7 +49,7 @@ interface JobListProps extends JobActions {
   onCreate(): void;
 }
 
-export function JobList({ connection, jobs, guests, href, activeId, switching, onSwitch, onEdit, onRemove, onCreate }: JobListProps) {
+export function JobList({ connection, jobs, guests, href, activeId, switching, onSwitch, onRun, onEdit, onRemove, onCreate }: JobListProps) {
   const { t, language } = useI18n();
   const phone = usePhone();
   const roomy = useRoomy();
@@ -66,7 +67,10 @@ export function JobList({ connection, jobs, guests, href, activeId, switching, o
     );
   };
   const actions = (job: ProxmoxBackupJob) => (
-    <span className="flex justify-end gap-1">
+    <span className="flex justify-end">
+      <Button variant="ghost" size="icon" className="pointer-coarse:size-11" title={t("pve.jr.action")} aria-label={t("pve.jr.runId", { id: job.id })} onClick={() => onRun(job)}>
+        <Play size={16} aria-hidden="true" />
+      </Button>
       <Button variant="ghost" size="icon" className="pointer-coarse:size-11" title={t("pve.edit")} aria-label={t("pve.jb.editId", { id: job.id })} onClick={() => onEdit(job)}>
         <Pencil size={16} aria-hidden="true" />
       </Button>
@@ -79,7 +83,7 @@ export function JobList({ connection, jobs, guests, href, activeId, switching, o
   // With the detail open the list is narrow and the panel already tells the rest.
   const compact = activeId !== undefined;
   const columns = useMemo<GridColumn<ProxmoxBackupJob>[]>(() => {
-    const id: GridColumn<ProxmoxBackupJob> = { id: "id", header: "ID", accessorKey: "id", cell: (cell) => <span className="inline-block min-w-33 wrap-anywhere">{cell.row.original.id}</span> };
+    const id: GridColumn<ProxmoxBackupJob> = { id: "id", header: "ID", accessorKey: "id", cell: (cell) => <span className="inline-block min-w-31 wrap-anywhere">{cell.row.original.id}</span> };
     const schedule: GridColumn<ProxmoxBackupJob> = { id: "schedule", header: t("pve.jb.schedule"), accessorFn: (job) => scheduleText(job.schedule, t) };
     const run: GridColumn<ProxmoxBackupJob> = { id: "nextRun", header: t("pve.jb.nextRun"), accessorFn: (job) => (job.enabled ? (job.nextRun ?? "") : ""), cell: (cell) => <span className={cell.row.original.enabled ? undefined : "text-ink-2"}>{next(cell.row.original)}</span> };
     const state: GridColumn<ProxmoxBackupJob> = { id: "enabled", header: t("pve.jb.enabled"), accessorKey: "enabled", nowrap: true, cell: (cell) => toggle(cell.row.original) };
@@ -111,7 +115,7 @@ export function JobList({ connection, jobs, guests, href, activeId, switching, o
     }
     return [
       id,
-      { ...schedule, cell: (cell) => <span className="inline-block min-w-28">{scheduleText(cell.row.original.schedule, t)}</span> },
+      { ...schedule, cell: (cell) => <span className="inline-block min-w-22">{scheduleText(cell.row.original.schedule, t)}</span> },
       { id: "guests", header: t("pve.jb.machines"), accessorFn: covers, grow: true },
       { id: "storage", header: t("pve.storage"), accessorFn: (job) => job.storage ?? "—", enableSorting: false },
       { id: "retention", header: t("pve.jb.retention"), enableSorting: false, accessorFn: (job) => retentionText(job.retention, t), cell: (cell) => <span className="inline-block min-w-24">{retentionText(cell.row.original.retention, t)}</span> },
@@ -174,7 +178,7 @@ interface JobDetailProps extends JobActions {
 }
 
 /** Everything about one job, beside the list, with the machines it covers today, which are read apart. */
-export function JobDetail({ connection, job, guests, closeHref, onEdit, onRemove, load = api.proxmoxBackupJob }: JobDetailProps) {
+export function JobDetail({ connection, job, guests, closeHref, onRun, onEdit, onRemove, load = api.proxmoxBackupJob }: JobDetailProps) {
   const { t, language } = useI18n();
   // The page reads the jobs again after an action: the machines of this one follow.
   const detail = useResource(() => load(connection, job.id), [connection, job]);
@@ -188,6 +192,10 @@ export function JobDetail({ connection, job, guests, closeHref, onEdit, onRemove
       closeLabel={t("detail.close")}
       footer={
         <>
+          <Button onClick={() => onRun(job)}>
+            <Play size={16} aria-hidden="true" />
+            {t("pve.jr.action")}
+          </Button>
           <Button onClick={() => onEdit(job)}>
             <Pencil size={16} aria-hidden="true" />
             {t("pve.edit")}

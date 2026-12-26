@@ -182,3 +182,16 @@ Ao terminar ou travar, avise o orquestrador com:
 ```bash
 hc send t5zj 'Lote 4 da 0096 (Proxmox mídia, boot, mover disco e rodar agendamento na TUI): <resumo em uma linha>. Relatório em setupvibe/specs/in-progress/0096-proxmox-midia-boot-mover-disco/relatorio-lote-4.md'
 ```
+
+## Pedido extra do orquestrador
+
+A web traduz os avisos do plano de `backup job run` comparando as frases em
+inglês de `warning`, o que quebra se o texto mudar. Acrescente ao plano, em
+`shared/proxmox/backup-jobs.ts` (única exceção ao limite de "pequenos
+ajustes" em `shared/proxmox/`), campos estruturados sem tirar `warning`:
+`disabled` (booleano: o agendamento está desligado), `offlineNodes` (os nós
+que ficaram de fora por estarem offline) e `prunes` (booleano: a retenção
+do próprio agendamento apaga backups antigos nesta execução). Cubra com
+casos em `shared/tests/proxmox-job-run.test.ts`, marcados com
+`// SPECSFY: AC-010`, e use esses campos na TUI. A web passa a lê-los
+depois, pelo orquestrador. Liste a mudança no relatório.

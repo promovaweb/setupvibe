@@ -7,7 +7,9 @@
  * disabled on a server without another online node, and the backups of the
  * guest. Spec 0094 adds the edition of its resources and, on each disk that can
  * grow, the action that makes it larger. Spec 0095 adds, takes out and deletes
- * disks and adds, changes and takes out network cards. A guest that is gone, a token without permission and a server that
+ * disks and adds, changes and takes out network cards. Spec 0096 changes the
+ * media of a CD drive and the boot order of a VM and moves a disk to another
+ * storage. A guest that is gone, a token without permission and a server that
  * does not answer each say so.
  */
 import { useEffect, useState, type ReactNode } from "react";
@@ -32,13 +34,15 @@ import { ACTION_ICONS, GuestActionDialog } from "./GuestActionDialog.tsx";
 import { BackupSection, type LoadBackups } from "./BackupSection.tsx";
 import { CloneDialog } from "./CloneDialog.tsx";
 import { DiskResizeDialog } from "./DiskResizeDialog.tsx";
+import { GuestBootDialog } from "./GuestBootDialog.tsx";
 import { GuestConfigDialog } from "./GuestConfigDialog.tsx";
 import { GuestDiskDialog } from "./GuestDiskDialog.tsx";
+import { GuestMediaDialog } from "./GuestMediaDialog.tsx";
 import { GuestNicDialog } from "./GuestNicDialog.tsx";
 import { GuestRemoveDialog } from "./GuestRemoveDialog.tsx";
 import { Meta } from "./Meta.tsx";
 import { MigrateDialog } from "./MigrateDialog.tsx";
-import { actionsFor, canRemoveDisk, canResize, failureKey, failureKind, guestHref, guestStateKey, guestTone, migrationTargets, osLabel, share, type GuestAction, type GuestNic } from "./model.ts";
+import { actionsFor, canChangeMedia, canMoveDisk, canRemoveDisk, canResize, failureKey, failureKind, guestHref, guestStateKey, guestTone, isCloudInit, mediaOf, migrationTargets, moveWaits, osLabel, share, type GuestAction, type GuestDisk, type GuestNic } from "./model.ts";
 import { SnapshotSection } from "./SnapshotSection.tsx";
 
 function DetailSkeleton() {
@@ -94,6 +98,9 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
   const [action, setAction] = useState<GuestAction | "edit" | "clone" | "migrate" | "remove">();
   const [growing, setGrowing] = useState<{ id: string; source: string; sizeBytes: number }>();
   const [disk, setDisk] = useState<"add" | { id: string; source: string; storage: string | null; unused?: boolean }>();
+  const [moving, setMoving] = useState<{ id: string; source: string; storage: string }>();
+  const [media, setMedia] = useState<{ drive?: GuestDisk }>();
+  const [booting, setBooting] = useState(false);
   const [card, setCard] = useState<{ mode: "add" } | { mode: "edit" | "remove"; nic: GuestNic }>();
   const [cloned, setCloned] = useState<{ vmid: number; name: string }>();
   const [turn, setTurn] = useState(0);
@@ -137,6 +144,10 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
   const diskUse = guest ? share(guest.diskUsedBytes, guest.diskTotalBytes) : undefined;
   const of = (used: number | null, total: number | null) => t("pve.of", { used: bytes(used ?? 0, language), total: bytes(total ?? 0, language) });
   const size = (value: number | null) => (value === null ? undefined : bytes(value, language));
+
+  const changeable = guest !== undefined && guest.type === "vm" && guest.status !== "unknown";
+  // One line under the title of the disks says why no disk of a container that is on can move.
+  const waits = guest !== undefined && moveWaits(guest) && guest.disks.some((entry) => canMoveDisk(guest, entry));
 
   const back = (
     <Button asChild>
@@ -271,6 +282,7 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
                     [t("mc.uptime"), guest.uptimeSeconds ? <span className="num">{uptime(guest.uptimeSeconds)}</span> : undefined],
                     [t("pve.os"), osLabel(guest.os)],
                     [t("pve.onBoot"), t(guest.onBoot ? "vm.d.yes" : "vm.d.no")],
+                    [t("pve.bo.action"), guest.bootOrder ? guest.bootOrder.join(", ") || t("pve.bo.default") : undefined],
                     [t("pve.tags"), guest.tags.join(", ")],
                   ]}
                 />
@@ -285,13 +297,33 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
             <div className="grid gap-gutter lg:grid-cols-2">
               <Panel aria-labelledby="sv-pve-disks">
                 <PanelHeader id="sv-pve-disks" title={t("pve.disks")} icon={conceptIcon("disk")}>
-                  {guest.template || guest.status === "unknown" ? null : (
-                    <Button onClick={() => setDisk("add")}>
-                      <Plus size={16} aria-hidden="true" />
-                      {t("pve.dk.add")}
-                    </Button>
+                  {guest.status === "unknown" ? null : (
+                    <div className="flex flex-wrap gap-2">
+                      {changeable && !guest.disks.some((entry) => entry.cdrom && !isCloudInit(entry)) ? (
+                        <Button onClick={() => setMedia({})}>
+                          {t("pve.md.insert")}
+                        </Button>
+                      ) : null}
+                      {/* A service older than spec 0096 does not tell the devices. */}
+                      {changeable && guest.bootDevices ? (
+                        <Button onClick={() => setBooting(true)}>
+                          {t("pve.bo.action")}
+                        </Button>
+                      ) : null}
+                      {guest.template ? null : (
+                        <Button onClick={() => setDisk("add")}>
+                          <Plus size={16} aria-hidden="true" />
+                          {t("pve.dk.add")}
+                        </Button>
+                      )}
+                    </div>
                   )}
                 </PanelHeader>
+                {waits ? (
+                  <p id="sv-pve-move-waits" className="px-4 pt-3 text-sm text-ink-2">
+                    {t("pve.mv.turnOff")}
+                  </p>
+                ) : null}
                 {guest.disks.length || guest.unusedDisks.length ? (
                   <ul className="mt-3 border-t border-rule">
                     {guest.disks.map((entry) => (
@@ -299,14 +331,24 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
                         key={entry.id}
                         id={entry.id}
                         titleId={`sv-pve-disk-${entry.id}`}
-                        title={entry.cdrom ? t("pve.cdrom") : entry.mountPoint}
+                        title={entry.cdrom ? t("pve.cdrom") : entry.id === guest.bootDisk ? t("pve.bootDisk") : entry.mountPoint}
                         aside={size(entry.sizeBytes)}
                         action={
-                          canResize(guest, entry) || canRemoveDisk(guest, entry) ? (
+                          canResize(guest, entry) || canRemoveDisk(guest, entry) || canMoveDisk(guest, entry) || canChangeMedia(guest, entry) ? (
                             <>
                               {canResize(guest, entry) ? (
                                 <Button aria-describedby={`sv-pve-disk-${entry.id}`} onClick={() => setGrowing({ id: entry.id, source: entry.source, sizeBytes: entry.sizeBytes! })}>
                                   {t("pve.rs.action")}
+                                </Button>
+                              ) : null}
+                              {canChangeMedia(guest, entry) ? (
+                                <Button aria-describedby={`sv-pve-disk-${entry.id}`} onClick={() => setMedia({ drive: entry })}>
+                                  {t("pve.md.change")}
+                                </Button>
+                              ) : null}
+                              {canMoveDisk(guest, entry) ? (
+                                <Button disabled={moveWaits(guest)} aria-describedby={moveWaits(guest) ? `sv-pve-disk-${entry.id} sv-pve-move-waits` : `sv-pve-disk-${entry.id}`} onClick={() => setMoving({ id: entry.id, source: entry.source, storage: entry.storage! })}>
+                                  {t("pve.mv.action")}
                                 </Button>
                               ) : null}
                               {canRemoveDisk(guest, entry) ? (
@@ -318,7 +360,7 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
                           ) : undefined
                         }
                       >
-                        {entry.source}
+                        {entry.cdrom ? (mediaOf(entry) ?? <span className="font-body">{t("pve.md.none")}</span>) : entry.source}
                       </Piece>
                     ))}
                     {guest.unusedDisks.map((entry) => (
@@ -432,6 +474,39 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
           load={loadPlaces}
           onClose={(changed) => {
             setDisk(undefined);
+            if (changed) reload();
+          }}
+        />
+      ) : null}
+      {guest && moving ? (
+        <GuestDiskDialog
+          connection={connection}
+          guest={guest}
+          move={moving}
+          load={loadPlaces}
+          onClose={(changed) => {
+            setMoving(undefined);
+            if (changed) reload();
+          }}
+        />
+      ) : null}
+      {guest && media ? (
+        <GuestMediaDialog
+          connection={connection}
+          guest={guest}
+          drive={media.drive}
+          onClose={(changed) => {
+            setMedia(undefined);
+            if (changed) reload();
+          }}
+        />
+      ) : null}
+      {guest && booting ? (
+        <GuestBootDialog
+          connection={connection}
+          guest={guest}
+          onClose={(changed) => {
+            setBooting(false);
             if (changed) reload();
           }}
         />

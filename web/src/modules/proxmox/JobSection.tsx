@@ -2,7 +2,8 @@
  * The backup jobs of a server on /proxmox (spec 0093, T040), under its
  * backups: its own reads, so a failure here leaves the rest of the page, the
  * notice of the machines in no job, the list with the open job beside it
- * (`?job=`) and the dialogs to create, change, turn on and off and delete.
+ * (`?job=`) and the dialogs to create, change, turn on and off, run now (spec 0096)
+ * and delete.
  */
 import { useMemo, useState } from "react";
 import { CalendarClock, CalendarPlus, TriangleAlert } from "lucide-react";
@@ -20,6 +21,7 @@ import { useUrlState } from "../../lib/url.ts";
 import { JobForm } from "./JobForm.tsx";
 import { JobDetail, JobList, type LoadJob } from "./JobList.tsx";
 import { JobRemoveDialog } from "./JobRemoveDialog.tsx";
+import { JobRunDialog } from "./JobRunDialog.tsx";
 import { failureKey, failureKind, guestNames, jobId, jobSwitchRequest, taskLines, type Places } from "./model.ts";
 
 /** The three reads of the section; the stories give their own. */
@@ -46,7 +48,7 @@ interface JobSectionProps {
   load?: LoadJobs;
 }
 
-type Asked = { action: "create"; vmids?: number[] } | { action: "edit" | "remove"; job: ProxmoxBackupJob } | { action: "switch"; job: ProxmoxBackupJob; on: boolean };
+type Asked = { action: "create"; vmids?: number[] } | { action: "edit" | "remove" | "run"; job: ProxmoxBackupJob } | { action: "switch"; job: ProxmoxBackupJob; on: boolean };
 
 interface JobSwitchDialogProps {
   connection: string;
@@ -93,7 +95,7 @@ export function JobSection({ connection, places, several, turn = 0, order = 7, o
   const jobs = resource.data?.jobs ?? [];
   const uncovered = outside.data?.guests ?? [];
   const open = jobs.find((job) => jobId(connection, job) === url.get("job"));
-  const actions = { onEdit: (job: ProxmoxBackupJob) => setAsked({ action: "edit", job }), onRemove: (job: ProxmoxBackupJob) => setAsked({ action: "remove", job }) };
+  const actions = { onRun: (job: ProxmoxBackupJob) => setAsked({ action: "run", job }), onEdit: (job: ProxmoxBackupJob) => setAsked({ action: "edit", job }), onRemove: (job: ProxmoxBackupJob) => setAsked({ action: "remove", job }) };
   const close = (changed: boolean) => {
     setAsked(undefined);
     if (changed) onChanged();
@@ -170,6 +172,7 @@ export function JobSection({ connection, places, several, turn = 0, order = 7, o
       {asked?.action === "create" ? <JobForm connection={connection} places={places} initial={asked.vmids ? { vmids: asked.vmids } : undefined} onClose={close} /> : null}
       {asked?.action === "edit" ? <JobForm connection={connection} places={places} job={asked.job} onClose={close} /> : null}
       {asked?.action === "remove" ? <JobRemoveDialog connection={connection} job={asked.job} load={load.job} onClose={close} /> : null}
+      {asked?.action === "run" ? <JobRunDialog connection={connection} job={asked.job} guests={places.guests} onClose={close} /> : null}
       {asked?.action === "switch" ? <JobSwitchDialog connection={connection} job={asked.job} on={asked.on} onClose={switched(asked.job, asked.on)} /> : null}
     </div>
   );

@@ -1,32 +1,44 @@
 /**
- * Disks of a VM or container (spec 0095, T039). Adding asks the storage and
+ * Disks of a VM or container (specs 0095, T039, and 0096, T033). Adding asks the storage and
  * the size and, by type, the bus of a VM or the mount path of a container.
  * Removing keeps the volume as an unused disk, unless the toggle asks to
  * delete it, which needs the id of the guest typed. An unused disk can only be
- * deleted, and a folder of the node only taken out.
+ * deleted, and a folder of the node only taken out. Moving takes a disk to
+ * another storage of the node and keeps the old volume, unless asked not to.
  */
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
-import { ListChecks, TriangleAlert } from "lucide-react";
+import { HardDrive, ListChecks, TriangleAlert } from "lucide-react";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { Alert, AlertDescription } from "../../components/ui/alert.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { Dialog } from "../../components/ui/dialog.tsx";
 import { Field, Input, Select } from "../../components/ui/field.tsx";
-import { ErrorNote } from "../../components/ui/misc.tsx";
+import { EmptyNote } from "../../components/state/RegionState.tsx";
+import { ErrorNote, Skeleton } from "../../components/ui/misc.tsx";
 import { SwitchRow } from "../../components/ui/switch.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { ProxmoxData, ProxmoxGuestDetail } from "../../lib/types.ts";
-import { cloneStorages, DISK_BUSES, DISK_FIELDS, diskAddRequest, diskRemoveRequest, focusField, taskData, taskLines, validateDisk, type DiskErrors, type DiskValues } from "./model.ts";
+import { cloneStorages, DISK_BUSES, DISK_FIELDS, DISK_FORMATS, diskAddRequest, diskMoveRequest, diskRemoveRequest, focusField, taskData, taskLines, validateDisk, type DiskErrors, type DiskValues, type MoveValues } from "./model.ts";
+import { usePlannedForm } from "./usePlannedForm.ts";
 
 type DiskGuest = Pick<ProxmoxGuestDetail, "vmid" | "name" | "type" | "node" | "status" | "disks">;
+
+interface MovedDisk {
+  id: string;
+  /** Volume of the disk. */
+  source: string;
+  storage: string;
+}
 
 interface GuestDiskDialogProps {
   connection: string;
   guest: DiskGuest;
   /** The disk to take out; without it, the form of a new one. */
   remove?: { id: string; /** Volume, or path on the node. */ source: string; /** Null on a folder of the node. */ storage: string | null; /** Already out of the guest. */ unused?: boolean };
+  /** The disk to take to another storage. */
+  move?: MovedDisk;
   onClose(changed: boolean): void;
   /** The read of the storages; the mockup and the stories give their own. */
   load?(): Promise<ProxmoxData>;
@@ -34,8 +46,18 @@ interface GuestDiskDialogProps {
   initial?: Partial<DiskValues>;
 }
 
-export function GuestDiskDialog({ remove, load, initial, ...common }: GuestDiskDialogProps) {
+export function GuestDiskDialog({ remove, move, load, initial, ...common }: GuestDiskDialogProps) {
+  if (move) return <DiskMove {...common} disk={move} load={load} />;
   return remove ? <DiskRemove {...common} disk={remove} /> : <DiskAdd {...common} load={load} initial={initial} />;
+}
+
+/** The server of the guest, with its storages. */
+function usePlaces(connection: string, load: () => Promise<ProxmoxData>) {
+  return useResource(async () => {
+    const found = (await load()).connections.find((entry) => entry.name === connection);
+    if (!found || found.error) throw new Error("The server could not be read.");
+    return found;
+  }, [connection]);
 }
 
 function DiskRemove({ connection, guest, disk, onClose }: Pick<GuestDiskDialogProps, "connection" | "guest" | "onClose"> & { disk: NonNullable<GuestDiskDialogProps["remove"]> }) {
@@ -67,18 +89,14 @@ function DiskRemove({ connection, guest, disk, onClose }: Pick<GuestDiskDialogPr
   );
 }
 
-function DiskAdd({ connection, guest, onClose, load = api.proxmox, initial }: Omit<GuestDiskDialogProps, "remove">) {
+function DiskAdd({ connection, guest, onClose, load = api.proxmox, initial }: Omit<GuestDiskDialogProps, "remove" | "move">) {
   const { t } = useI18n();
   const formId = useId();
   const vm = guest.type === "vm";
   const [typed, setTyped] = useState<DiskValues>(() => ({ storage: "", size: "", bus: "scsi", ssd: false, discard: false, path: "", backup: true, ...initial }));
   const [errors, setErrors] = useState<DiskErrors>({});
   const [planned, setPlanned] = useState<DiskValues>();
-  const places = useResource(async () => {
-    const found = (await load()).connections.find((entry) => entry.name === connection);
-    if (!found || found.error) throw new Error("The server could not be read.");
-    return found;
-  }, [connection]);
+  const places = usePlaces(connection, load);
   const storages = cloneStorages(places.data?.storage ?? [], guest.node, guest.type);
   const storage = storages.find((name) => name === typed.storage) ?? (storages.length === 1 ? storages[0]! : "");
   const values = { ...typed, storage };
@@ -191,6 +209,132 @@ function DiskAdd({ connection, guest, onClose, load = api.proxmox, initial }: Om
             <TriangleAlert aria-hidden="true" />
             <AlertDescription>{t("pve.dk.pending")}</AlertDescription>
           </Alert>
+        )}
+      </form>
+    </Dialog>
+  );
+}
+
+function DiskMove({ connection, guest, disk, onClose, load = api.proxmox }: Pick<GuestDiskDialogProps, "connection" | "guest" | "onClose" | "load"> & { disk: MovedDisk }) {
+  const { t } = useI18n();
+  const formId = useId();
+  const vm = guest.type === "vm";
+  const { id, source, storage: from } = disk;
+  const [typed, setTyped] = useState<MoveValues>({ storage: "", deleteSource: false, format: "" });
+  const [missing, setMissing] = useState(false);
+  const { planned, setPlanned, leave, settle } = usePlannedForm<MoveValues>(onClose);
+  const places = usePlaces(connection, load);
+  const storages = cloneStorages(places.data?.storage ?? [], guest.node, guest.type).filter((name) => name !== from);
+  const storage = storages.find((name) => name === typed.storage) ?? (storages.length === 1 ? storages[0]! : "");
+  const values = { ...typed, storage };
+  const title = t("pve.mv.of", { disk: id, name: guest.name });
+  const live = guest.status !== "stopped";
+
+  const ask = useMemo<OperationAsk | undefined>(
+    () =>
+      planned && {
+        title,
+        request: diskMoveRequest(connection, guest, id, planned),
+        warning: [t(planned.deleteSource ? "pve.mv.lost" : "pve.mv.kept", { volume: source, storage: from }), ...(live ? [t("pve.mv.live")] : [])].join(" "),
+        done: t("pve.mv.done", { disk: id, storage: planned.storage }),
+        summary: (view) => {
+          const data = taskData(view);
+          return [
+            ...(data?.disk?.source ? [t("pve.mv.volume", { volume: data.disk.source })] : []),
+            ...(data?.unused ? [t(planned.deleteSource ? "pve.mv.notDeleted" : "pve.dk.keptAs", { id: data.unused })] : []),
+            ...taskLines(view, t),
+          ];
+        },
+      },
+    [planned, title, connection, guest, id, source, from, live, t],
+  );
+  // The field shows up when the storages are read.
+  const ready = !ask && storages.length > 0;
+  useEffect(() => {
+    if (ready) focusField(document.getElementById(formId), "storage");
+  }, [ready, formId]);
+
+  if (ask) {
+    return (
+      <div className="contents wrap-anywhere">
+        <OperationDialog ask={ask} onClose={settle} />
+      </div>
+    );
+  }
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!places.data) return;
+    if (!storage) {
+      setMissing(true);
+      return focusField(event.currentTarget as HTMLFormElement, "storage");
+    }
+    setPlanned(values);
+  };
+  const nowhere = places.data !== undefined && !storages.length;
+  return (
+    <Dialog
+      title={title}
+      onClose={leave}
+      footer={
+        <>
+          <Button onClick={leave}>{t("op.cancel")}</Button>
+          <Button type="submit" form={formId} variant="primary" disabled={!places.data || nowhere}>
+            <ListChecks size={16} aria-hidden="true" />
+            {t("pve.f.plan")}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} noValidate onSubmit={submit} className="flex flex-col gap-3">
+        {places.data ? (
+          nowhere ? (
+            <EmptyNote icon={HardDrive} title={t("pve.mv.none")} body={t("pve.mv.noneBody", { node: guest.node })} />
+          ) : (
+            <>
+              <Field label={t("pve.mv.target")} help={t("pve.mv.targetHelp", { storage: from, node: guest.node })} error={missing && !storage ? t("pve.e.moveStorage") : undefined}>
+                {(tie) => (
+                  <Select {...tie} name="storage" value={storage} onChange={(event) => setTyped({ ...typed, storage: event.target.value })}>
+                    {storage ? null : <option value="">{t("pve.choose")}</option>}
+                    {storages.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              {vm ? (
+                <Field label={t("pve.mv.format")} help={t("pve.mv.formatHelp")}>
+                  {(tie) => (
+                    <Select {...tie} value={values.format} onChange={(event) => setTyped({ ...typed, format: event.target.value as MoveValues["format"] })}>
+                      <option value="">{t("pve.mv.keep")}</option>
+                      {DISK_FORMATS.map((format) => (
+                        <option key={format} value={format}>
+                          {format}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+              ) : null}
+              <SwitchRow label={t("pve.mv.delete")} help={t("pve.mv.deleteHelp")} checked={values.deleteSource} onCheckedChange={(deleteSource) => setTyped({ ...typed, deleteSource })} />
+              <p className="text-sm wrap-anywhere text-ink-2">{t(values.deleteSource ? "pve.mv.lost" : "pve.mv.kept", { volume: source, storage: from })}</p>
+              {live ? (
+                <Alert variant="warning" role="note">
+                  <TriangleAlert aria-hidden="true" />
+                  <AlertDescription>{t("pve.mv.live")}</AlertDescription>
+                </Alert>
+              ) : null}
+            </>
+          )
+        ) : places.failed ? (
+          <ErrorNote message={t("pve.dk.placesError")} hint={t("pve.errorHint")} retryLabel={t("app.retry")} onRetry={places.reload} className="py-2" />
+        ) : (
+          <div role="status" aria-label={t("pve.cr.reading")} aria-busy="true" className="flex flex-col gap-3">
+            <Skeleton className="h-14 w-full" />
+            <Skeleton className="h-14 w-full" />
+          </div>
         )}
       </form>
     </Dialog>

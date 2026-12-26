@@ -10,7 +10,7 @@ const meta: Meta<typeof JobDetail> = {
   title: "Proxmox/JobDetail",
   component: JobDetail,
   decorators: [withMockService({ edition: "server" })],
-  args: { connection: "casa", job: on!, guests: proxmoxConnection().guests, closeHref: "?", onEdit: () => undefined, onRemove: () => undefined, load: async () => proxmoxJob() },
+  args: { connection: "casa", job: on!, guests: proxmoxConnection().guests, closeHref: "?", onRun: () => undefined, onEdit: () => undefined, onRemove: () => undefined, load: async () => proxmoxJob() },
 };
 
 export default meta;

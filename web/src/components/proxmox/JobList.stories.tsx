@@ -18,7 +18,7 @@ const meta: Meta<typeof JobList> = {
     ),
     withMockService({ edition: "server" }),
   ],
-  args: { connection: "casa", jobs: [on, off], guests: proxmoxConnection().guests, href: (job) => `?job=${job.id}`, onSwitch: () => undefined, onEdit: () => undefined, onRemove: () => undefined, onCreate: () => undefined },
+  args: { connection: "casa", jobs: [on, off], guests: proxmoxConnection().guests, href: (job) => `?job=${job.id}`, onSwitch: () => undefined, onRun: () => undefined, onEdit: () => undefined, onRemove: () => undefined, onCreate: () => undefined },
 };
 
 export default meta;

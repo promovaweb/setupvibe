@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxJobNodeResult, ProxmoxJobRunPlan, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -348,20 +348,48 @@ export function proxmox(...connections: ProxmoxConnection[]): ProxmoxData {
 
 /** GET /api/v1/proxmox/:connection/guests/:vmid of the VM 100. */
 export function proxmoxGuest(extra: Partial<ProxmoxGuestData["guest"]> = {}): ProxmoxGuestData {
-  return {
-    connection: "casa",
-    guest: {
-      ...pveGuest(100, "web", { tags: ["producao"] }), os: "l26", onBoot: true, description: "Site e proxy reverso",
-      disks: [
-        { id: "scsi0", source: "local-lvm:vm-100-disk-0", storage: "local-lvm", sizeBytes: 64 * GIB, cdrom: false, mountPoint: null },
-        { id: "ide2", source: "local:iso/debian-13.iso", storage: "local", sizeBytes: null, cdrom: true, mountPoint: null },
-      ],
-      networks: [{ id: "net0", name: null, model: "virtio", mac: "BC:24:11:0A:1B:2C", bridge: "vmbr0", vlan: 20, firewall: true, ip: null, gateway: null, ip6: null }],
-      unusedDisks: [],
-      bootDisk: "scsi0",
-      ...extra,
-    },
+  const guest: ProxmoxGuestData["guest"] = {
+    ...pveGuest(100, "web", { tags: ["producao"] }), os: "l26", onBoot: true, description: "Site e proxy reverso",
+    disks: [
+      { id: "scsi0", source: "local-lvm:vm-100-disk-0", storage: "local-lvm", sizeBytes: 64 * GIB, cdrom: false, mountPoint: null },
+      { id: "ide2", source: "local:iso/debian-13.iso", storage: "local", sizeBytes: null, cdrom: true, mountPoint: null },
+    ],
+    networks: [{ id: "net0", name: null, model: "virtio", mac: "BC:24:11:0A:1B:2C", bridge: "vmbr0", vlan: 20, firewall: true, ip: null, gateway: null, ip6: null }],
+    unusedDisks: [],
+    bootDisk: "scsi0",
+    ...extra,
   };
+  // As the service: a container has no boot order, and the devices of a VM are its disks and its cards (spec 0096).
+  const vm = guest.type === "vm";
+  const bootDevices = vm
+    ? [
+        ...guest.disks.map((disk) => ({ id: disk.id, kind: disk.cdrom ? ("cdrom" as const) : ("disk" as const), label: disk.source === "none" ? "empty" : disk.source })),
+        ...guest.networks.map((card) => ({ id: card.id, kind: "net" as const, label: card.bridge ?? "no bridge" })),
+      ]
+    : [];
+  return { connection: "casa", guest: { ...guest, bootDisk: vm ? guest.bootDisk : null, bootOrder: vm ? ["scsi0", "ide2", "net0"].filter((id) => bootDevices.some((device) => device.id === id)) : null, bootDevices, ...extra } };
+}
+
+/** The plan of `proxmox backup job run` (spec 0096) of a job with guests on two nodes. */
+export function proxmoxJobRun(extra: Partial<ProxmoxJobRunPlan> = {}): ProxmoxJobRunPlan {
+  return {
+    id: "backup-1a2b3c4d-5e6f", job: { enabled: true }, storage: "local", mode: "snapshot", compress: "zstd",
+    retention: { keepAll: false, keepLast: null, keepHourly: null, keepDaily: 7, keepWeekly: 4, keepMonthly: null, keepYearly: null }, notesTemplate: "{{guestname}}", options: { protected: 1, "exclude-path": ["/tmp", "/var/cache"] },
+    runs: [
+      { node: "pve1", vmids: [100, 101], guests: [{ vmid: 100, name: "web", type: "vm", node: "pve1" }, { vmid: 101, name: "banco", type: "lxc", node: "pve1" }] },
+      { node: "pve3", vmids: [300], guests: [{ vmid: 300, name: "loja", type: "vm", node: "pve3" }] },
+    ],
+    warning: null,
+    ...extra,
+  };
+}
+
+/** The outcome of that run, by node: pve1 worked and pve3 failed. */
+export function proxmoxJobRuns(): ProxmoxJobNodeResult[] {
+  return [
+    { node: "pve1", vmids: [100, 101], upid: "UPID:pve1:0009:vzdump::root@pam:", ok: true, message: "OK" },
+    { node: "pve3", vmids: [300], upid: "UPID:pve3:000A:vzdump::root@pam:", ok: false, message: "Proxmox task failed: job errors" },
+  ];
 }
 
 /** GET /api/v1/proxmox/:connection/guests/:vmid/snapshots of the VM 100 (spec 0091): one with the memory, taken from the other. */
