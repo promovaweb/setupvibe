@@ -10,8 +10,8 @@
  │                                             │ │   100 GB de 400 GB · zfspool · im…  │ │                                      │
  ╰─────────────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰──────────────────────────────────────╯
  ╭─   g · Máquinas · 5/5 ────────────────────╮ ╭─   Detalhes · web-01 ────────────────────────────────────────────────────────╮
- │ pve1 · 2/4                                 │ │ [s] Desligar  [R] Reiniciar  [z] Suspender  [x] Parar à força  [l] Clonar     │
- │ ▌ web-01                         ● ligado  │ │ [d] Remover                                                                   │
+ │ pve1 · 2/4                                 │ │ [s] Desligar  [R] Reiniciar  [z] Suspender  [x] Parar à força  [o] Backups 0  │
+ │ ▌ web-01                         ● ligado  │ │ [l] Clonar  [m] Migrar  [d] Remover                                           │
  │ ▌ VM 100 · CPU 5% · 2.0 GB                 │ │ Estado         ● ligado                                                       │
  │   banco                       ○ desligado  │ │ CPU            ━━━━━━━━━━━━━━━━━━━━━━━━ 5% de 2 núcleo(s)                     │
  │   VM 101 · 4.0 GB                          │ │ Memória        ━━━━━━━━━━━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB                      │

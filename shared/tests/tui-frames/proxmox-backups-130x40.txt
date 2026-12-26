@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   Armazenamento ──────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
+ │ VMs ━━━━━━━━ 1/2  Contêineres ━━━━━━━━ 2/2  │ │ cofre           ━━━━━━━━━━━━━  10%  │ │ ▌ casa                  ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │   100 GB de 1000 GB · pbs · compa…  │ │ ▌ pve.casa:8006                      │
+ │ pve2  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │ local-lvm pve1  ━━━━━━━━━━━━━  80%  │ │                                      │
+ │                                             │ │   320 GB de 400 GB · lvmthin · im…  │ │                                      │
+ │                                             │ │ nfs             ━━━━━━━━━━━━━  20%  │ │                                      │
+ │                                             │ │   200 GB de 1000 GB · nfs · compa…  │ │                                      │
+ │                                             │ │ local-lvm pve2  ━━━━━━━━━━━━━  80%  │ │                                      │
+ │                                             │ │   320 GB de 400 GB · lvmthin · im…  │ │                                      │
+ ╰─────────────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰──────────────────────────────────────╯
+ ╭─   g · Máquinas · 4/4 ────────────────────╮ ╭─   Detalhes · web-01 ────────────────────────────────────────────────────────╮
+ │ pve1 · 2/3                                 │ │ [s] Desligar  [R] Reiniciar  [z] Suspender  [x] Parar à força                 │
+ │ ▌ web-01                         ● ligado  │ │ [p] Snapshots 0  [l] Clonar  [m] Migrar  [d] Remover                          │
+ │ ▌ VM 100 · CPU 5% · 2.0 GB                 │ │ Estado         ● ligado                                                       │
+ │   banco                       ○ desligado  │ │ CPU            ━━━━━━━━━━━━━━━━━━━━━━━━ 5% de 2 núcleo(s)                     │
+ │   VM 101 · 4.0 GB                          │ │ Memória        ━━━━━━━━━━━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB                      │
+ │   proxy                          ● ligado  │ │ Discos         scsi0  local-lvm:vm-100-disk-0  32 GB                          │
+ │   Contêiner 102 · CPU 5% · 2.0 GB          │ │ Redes          net0  vmbr0  BC:24:11:00:00:01                                 │
+ │ pve2 · 1/1                                 │ │ Tipo           VM 100                                                         │
+ │   cache                          ● ligado  │ │ Nó             pve1                                                           │
+ │   Contêiner 200 · CPU 5% · 2.0 GB          │ │ Sistema        Linux                                                          │
+ │                                            │ │ Ligado há      1 h 0 min                                                      │
+ │                                            │ │ Liga com o nó  não                                                            │
+ │                                            │ │                                                                               │
+ │                                            │ │                                                                               │
+ │                                            │ ╰───────────────────────────────────────────────────────────────────────────────╯
+ │                                            │ ╭─   o · Backups · 2 · web-01 ─────────────────────────────────────────────────╮
+ │                                            │ │ [n] Fazer backup  [r] Restaurar  [d] Apagar                                   │
+ │                                            │ │ ▌ 2026-12-20 03:00 UTC                                        ○ sem proteção  │
+ │                                            │ │ ▌ 5.0 GB · nfs · rotina da madrugada com o PostgreSQL parado e a fila de      │
+ │                                            │ │ ▌ envios vazia                                                                │
+ │                                            │ │ ▌ nfs:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst                      │
+ │                                            │ │   2026-12-01 03:00 UTC                                           ✓ protegido  │
+ │                                            │ │   4.0 GB · nfs · antes da virada do ano                                       │
+ ╰────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────╯

@@ -1175,29 +1175,29 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T024 [TEST] [TDD] [US-004] Escrever o teste RED de AC-024 (backups na aba proxmox da tui) em `shared/tests/tui-proxmox-backups.test.ts`, com o marcador `SPECSFY: AC-024` — Refs: AC-024, US-004, FR-001, FR-002, FR-009 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox-backups.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T024 [TEST] [TDD] [US-004] Escrever o teste RED de AC-024 (backups na aba proxmox da tui) em `shared/tests/tui-proxmox-backups.test.ts`, com o marcador `SPECSFY: AC-024` — Refs: AC-024, US-004, FR-001, FR-002, FR-009 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox-backups.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T025 [TEST] [TDD] [US-004] Escrever o teste RED de AC-025 (restaurar e apagar backup pela tui) em `shared/tests/tui-proxmox-backups.test.ts`, com o marcador `SPECSFY: AC-025` — Refs: AC-025, US-004, FR-003, FR-004, FR-009, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox-backups.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T025 [TEST] [TDD] [US-004] Escrever o teste RED de AC-025 (restaurar e apagar backup pela tui) em `shared/tests/tui-proxmox-backups.test.ts`, com o marcador `SPECSFY: AC-025` — Refs: AC-025, US-004, FR-003, FR-004, FR-009, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox-backups.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T026 [TEST] [TDD] [US-004] Escrever o teste RED de AC-026 (migração e estados na tui) em `shared/tests/tui-proxmox-backups.test.ts`, com o marcador `SPECSFY: AC-026` — Refs: AC-026, US-004, FR-005, FR-009 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox-backups.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T026 [TEST] [TDD] [US-004] Escrever o teste RED de AC-026 (migração e estados na tui) em `shared/tests/tui-proxmox-backups.test.ts`, com o marcador `SPECSFY: AC-026` — Refs: AC-026, US-004, FR-005, FR-009 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox-backups.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [x] T027 [TEST] [TDD] [US-004] Escrever o teste RED de AC-027 (paridade dos commands de backup e migração) em `shared/tests/proxmox-backups-mcp.test.ts`, com o marcador `SPECSFY: AC-027` — Refs: AC-027, US-004, FR-007, NFR-003 — Depends: none
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1297,13 +1297,13 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T039 [CODE] [US-004] Implementar o painel de backups e as ações criar, restaurar, apagar e migrar na aba Proxmox em `shared/tui/proxmox.ts`, com os textos em `shared/tui/i18n.ts` e os quadros de referência — Refs: AC-006, AC-007, AC-009, AC-010, AC-017, AC-019, AC-022, AC-024, AC-025, AC-026, US-004, FR-009, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox-backups.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T039 [CODE] [US-004] Implementar o painel de backups e as ações criar, restaurar, apagar e migrar na aba Proxmox em `shared/tui/proxmox.ts`, com os textos em `shared/tui/i18n.ts` e os quadros de referência — Refs: AC-006, AC-007, AC-009, AC-010, AC-017, AC-019, AC-022, AC-024, AC-025, AC-026, US-004, FR-009, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-proxmox-backups.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase 3 — Documentação e regressão
 

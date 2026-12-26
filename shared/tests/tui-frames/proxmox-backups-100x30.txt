@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━ 2/2  │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │ ▌ pve.casa:8006                  │
+ │ pve2  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │                                  │
+ │ cofre           ━━━━━━━━━━━━━━━━━━━━━━━━  10%             │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  80%             │ │                                  │
+ │ nfs             ━━━━━━━━━━━━━━━━━━━━━━━━  20%             │ │                                  │
+ │ local-lvm pve2  ━━━━━━━━━━━━━━━━━━━━━━━━  80%             │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   g · Máquinas · 4/4 ─────────╮ ╭─   o · Backups · 2 · web-01 ──────────────────────────────╮
+ │ pve1 · 2/3                      │ │ [n] Fazer backup  [r] Restaurar  [d] Apagar                │
+ │ ▌ web-01              ● ligado  │ │ ▌ 2026-12-20 03:00 UTC                     ○ sem proteção  │
+ │ ▌ VM 100 · CPU 5% · 2.0 GB      │ │ ▌ 5.0 GB · nfs · rotina da madrugada com o PostgreSQL      │
+ │   banco            ○ desligado  │ │ ▌ parado e a fila de envios vazia                          │
+ │   VM 101 · 4.0 GB               │ │ ▌ nfs:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst   │
+ │   proxy               ● ligado  │ │   2026-12-01 03:00 UTC                        ✓ protegido  │
+ │   Contêiner 102 · CPU 5%        │ │   4.0 GB · nfs · antes da virada do ano                    │
+ │ pve2 · 1/1                      │ │                                                            │
+ │   cache               ● ligado  │ │                                                            │
+ │   Contêiner 200 · CPU 5%        │ │                                                            │
+ │                                 │ │                                                            │
+ │                                 │ │                                                            │
+ │                                 │ │                                                            │
+ │                                 │ │                                                            │
+ ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

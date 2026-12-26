@@ -1,6 +1,6 @@
 /**
  * Data of the Proxmox screen and of its Home card (specs 0090, FR-015,
- * and 0091, FR-010).
+ * 0091, FR-010, and 0092, FR-009).
  *
  * Reads go straight to `shared/proxmox/`, the functions the commands use.
  * Every connection is read on its own, so a server that is down does not hold
@@ -17,6 +17,7 @@ import { exitCodeName } from "../core/app/exit-codes.ts";
 import { manifest } from "../core/app/manifest.ts";
 import type { Command, Options, Result } from "../core/cli/registry.ts";
 import type { GuestAction } from "../proxmox/actions.ts";
+import { listBackups, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { getConnection, listConnections, openTransport, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../proxmox/snapshots.ts";
@@ -32,6 +33,8 @@ export interface Failure {
   kind: string;
   message: string;
   field?: string;
+  /** State of the guest, when it is what refused the action. */
+  status?: string;
 }
 
 /** A connection with what the last read brought. */
@@ -58,7 +61,7 @@ export function failureOf(e: unknown): Failure {
     const details = (e.details ?? {}) as { kind?: unknown; field?: unknown; reason?: unknown; status?: unknown; upid?: unknown };
     const field = typeof details.field === "string" ? details.field : undefined;
     const kind = typeof details.kind === "string" ? kindOf(details.kind, details) : typeof details.reason === "string" ? details.reason : exitCodeName(e.code).toLowerCase();
-    return { kind, message, ...(field ? { field } : {}) };
+    return { kind, message, ...(field ? { field } : {}), ...(typeof details.status === "string" ? { status: details.status } : {}) };
   }
   return { kind: "other", message };
 }
@@ -96,6 +99,11 @@ export async function readGuest(connection: string, vmid: number): Promise<Proxm
 /** Snapshots of a guest, newest first. */
 export async function readSnapshots(connection: string, vmid: number): Promise<ProxmoxSnapshot[]> {
   return listSnapshots(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), connection, vmid);
+}
+
+/** Backups of a guest in every storage that takes them, newest first. */
+export async function readBackups(connection: string, vmid: number): Promise<ProxmoxBackup[]> {
+  return listBackups(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), { vmid });
 }
 
 export const connectionExists = (name: string): boolean => getConnection(name, proxmoxTuiDeps) !== undefined;

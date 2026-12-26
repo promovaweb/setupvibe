@@ -234,7 +234,7 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       read("proxmox guest show", undefined, "GET /api/v1/proxmox/:connection/guests/:vmid"),
       read("proxmox snapshot list", "p", "GET /api/v1/proxmox/:connection/guests/:vmid/snapshots"),
       // Spec 0092: the keys of the backups and of the migration come with the panel of the TUI.
-      read("proxmox backup list", undefined, "GET /api/v1/proxmox/:connection/backups"),
+      read("proxmox backup list", "o", "GET /api/v1/proxmox/:connection/backups"),
       read("proxmox storage", "u", "GET /api/v1/proxmox"),
       // Not an operation: the operations are stored and this one carries the token secret.
       { label: "add connection", key: "a", command: ["proxmox", "connection", "add"], route: "POST /api/v1/proxmox/connections", changes: true },
@@ -252,11 +252,11 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("remove snapshot", "d", ["proxmox", "snapshot", "remove"]),
       op("clone guest", "l", ["proxmox", "guest", "clone"], { required: ["--yes"] }),
       op("remove guest", "d", ["proxmox", "guest", "remove"]),
-      op("create backup", undefined, ["proxmox", "backup", "create"], { required: ["--yes"] }),
-      op("remove backup", undefined, ["proxmox", "backup", "remove"]),
+      op("create backup", "n", ["proxmox", "backup", "create"], { required: ["--yes"] }),
+      op("remove backup", "d", ["proxmox", "backup", "remove"]),
       // With `--force` the command asks for `--confirm` and `--yes` does not replace it.
-      op("restore backup", undefined, ["proxmox", "backup", "restore"], { required: ["--yes"] }),
-      op("migrate guest", undefined, ["proxmox", "guest", "migrate"], { required: ["--yes"] }),
+      op("restore backup", "r", ["proxmox", "backup", "restore"], { required: ["--yes"] }),
+      op("migrate guest", "m", ["proxmox", "guest", "migrate"], { required: ["--yes"] }),
     ],
   },
   {

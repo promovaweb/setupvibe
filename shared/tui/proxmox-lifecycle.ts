@@ -75,14 +75,14 @@ export function lifecycleFailure(job: LifecycleJob, failure: Failure): Failure {
 
 /* ----------------------------------------------------------------- Forms */
 
-const YES_NO = () => [{ value: "", label: tr("px.f.no") }, { value: "yes", label: tr("px.f.yes") }];
+export const yesNo = () => [{ value: "", label: tr("px.f.no") }, { value: "yes", label: tr("px.f.yes") }];
 
 export function snapshotFields(row: GuestRow): FormField[] {
   return [
     { id: "name", label: "px.f.name", help: () => tr("px.sn.nameHelp"), maxLength: 40 },
     { id: "description", label: "px.d.description", help: () => tr("px.sn.descriptionHelp"), maxLength: 256 },
     // Only a running VM has a memory to keep.
-    ...(row.type === "vm" && row.status === "running" ? [{ id: "vmstate", label: "px.sn.keep", help: () => tr("px.sn.keepHelp"), options: YES_NO } satisfies FormField] : []),
+    ...(row.type === "vm" && row.status === "running" ? [{ id: "vmstate", label: "px.sn.keep", help: () => tr("px.sn.keepHelp"), options: yesNo } satisfies FormField] : []),
   ];
 }
 
@@ -92,7 +92,7 @@ export function checkSnapshot({ name = "" }: FormValues, existing: readonly stri
 }
 
 /** Names of the storages of a node that take the disks of a guest of this type. */
-function cloneStorages(view: ConnectionView | undefined, node: string, type: GuestRow["type"]): string[] {
+export function guestStorages(view: ConnectionView | undefined, node: string, type: GuestRow["type"]): string[] {
   const content = type === "vm" ? "images" : "rootdir";
   return [...new Set((view?.storage ?? []).filter((s) => s.active && s.node === node && s.content.includes(content)).map((s) => s.name))];
 }
@@ -111,7 +111,7 @@ export function cloneFields(row: GuestRow, view: ConnectionView | undefined, idH
     },
     {
       id: "storage", label: "px.cl.storage", help: ({ mode }) => tr(mode === "linked" ? "px.cl.storageLinked" : "px.cl.storageHelp"),
-      options: ({ mode, target }) => [{ value: "", label: tr("px.cl.sameStorage") }, ...(mode === "linked" ? [] : cloneStorages(view, target || row.node, row.type)).map((name) => ({ value: name, label: clean(name) }))],
+      options: ({ mode, target }) => [{ value: "", label: tr("px.cl.sameStorage") }, ...(mode === "linked" ? [] : guestStorages(view, target || row.node, row.type)).map((name) => ({ value: name, label: clean(name) }))],
     },
   ];
 }
@@ -121,6 +121,11 @@ const GUEST_NAME = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(
 /** `used` are the ids of the server. */
 export function checkClone({ name = "", newid = "" }: FormValues, used: readonly number[]): FormProblem | undefined {
   if (!GUEST_NAME.test(name)) return { field: "name", message: tr("px.e.cloneName") };
+  return checkNewId(newid, used);
+}
+
+/** Id of a guest that is about to be created; empty lets the plan pick it. */
+export function checkNewId(newid: string, used: readonly number[]): FormProblem | undefined {
   if (newid && !/^[1-9]\d{2,8}$/.test(newid)) return { field: "newid", message: tr("px.e.cloneId") };
   if (newid && used.includes(Number(newid))) return { field: "newid", message: tr("px.e.cloneIdTaken", { id: newid }) };
   return undefined;

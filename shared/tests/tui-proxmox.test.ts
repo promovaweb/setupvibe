@@ -70,6 +70,8 @@ function cluster() {
       if (path === "/cluster/resources") return Object.entries(guests).map(([vmid, g]) => ({ vmid: Number(vmid), ...g, cpu: 0.05, maxcpu: 2, mem: 2 * GB, maxmem: 4 * GB, maxdisk: 32 * GB, uptime: 3600 }));
       // The panel of spec 0091 reads them with the detail; its own cases are in tui-proxmox-lifecycle.test.ts.
       if (/\/(?:qemu|lxc)\/\d+\/snapshot$/.test(path)) return [{ name: "current" }];
+      // And the one of spec 0092 reads the backups; its own cases are in tui-proxmox-backups.test.ts.
+      if (/\/storage\/nfs\/content$/.test(path)) return [];
       const m = path.match(/^\/nodes\/[^/]+\/(?:qemu|lxc)\/(\d+)\/(status\/\w+|config)$/);
       if (m) {
         const guest = guests[Number(m[1])]!;

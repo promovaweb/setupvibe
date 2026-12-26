@@ -1,11 +1,12 @@
 /**
- * Form dialog of the Proxmox screen (spec 0091, FR-010): the fields of a new
- * snapshot and of a clone, in the look of the add server dialog, with the
+ * Form dialog of the Proxmox screen (specs 0091, FR-010, and 0092, FR-009): the
+ * fields of a snapshot, a clone, a backup, a restore and a migration, in the look of the add server dialog, with the
  * label on the left, the value on the right and a help line under it.
  *
  * A field with `options` is a choice: the options sit side by side when they
  * fit, and become `‹ value ›  2/5` when they do not. The options may depend
- * on the other values, as the storages of the chosen node do. Tab and
+ * on the other values, as the storages of the chosen node do, and so may the
+ * field itself, with `when`. Tab and
  * Shift+Tab move, space and the arrows change a choice, Enter goes on from
  * any field and Esc cancels; every field and button also takes a click.
  * `submit` returns the refused field to keep the form open, or nothing.
@@ -22,6 +23,8 @@ export interface FormField {
   help: (values: FormValues) => string;
   options?: (values: FormValues) => Array<{ value: string; label: string }>;
   maxLength?: number;
+  /** Shows the field only with these values; it is always there when omitted. */
+  when?: (values: FormValues) => boolean;
 }
 
 const LABEL_WIDTH = 23;
@@ -33,13 +36,15 @@ export function proxmoxForm(
   { title, fields, initial = {} }: { title: string; fields: FormField[]; initial?: FormValues },
   submit: (values: FormValues) => FormProblem | undefined, closed: () => void,
 ) {
-  const order = [...fields.map((field) => field.id), "ok", "cancel"];
-  let current = order[0]!;
+  /** Fields on the screen, then the buttons. */
+  const order = () => [...fields.filter((field) => !field.when || field.when(values())).map((field) => field.id), "ok", "cancel"];
+  let current = fields[0]!.id;
   let open = true;
   const chosen: FormValues = {};
   const inputs: Record<string, InputRenderable> = {};
   const labels: Record<string, TextRenderable> = {};
   const helps: Record<string, TextRenderable> = {};
+  const boxes: Record<string, BoxRenderable> = {};
   const choices: Record<string, BoxRenderable> = {};
 
   const overlay = new BoxRenderable(renderer, { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", zIndex: 20, alignItems: "center", justifyContent: "center" });
@@ -77,6 +82,7 @@ export function proxmoxForm(
     under.add(helps[id]);
     box.add(under);
     modal.add(box);
+    boxes[id] = box;
   }
   const error = new TextRenderable(renderer, { content: " ", fg: theme.error, wrapMode: "word", minHeight: 1, flexShrink: 0, selectable: false });
   modal.add(error);
@@ -105,6 +111,7 @@ export function proxmoxForm(
   function paint() {
     for (const field of fields) {
       const { id } = field;
+      boxes[id]!.visible = !field.when || field.when(values());
       const active = id === current;
       labels[id]!.fg = active ? theme.accent : theme.textStrong;
       const box = choices[id];
@@ -164,7 +171,10 @@ export function proxmoxForm(
     key.preventDefault();
     key.stopPropagation();
     if (leave) return close();
-    if (key.name === "tab") return focus(order[(order.indexOf(current) + (key.shift ? -1 : 1) + order.length) % order.length]!);
+    if (key.name === "tab") {
+      const ids = order();
+      return focus(ids[(ids.indexOf(current) + (key.shift ? -1 : 1) + ids.length) % ids.length]!);
+    }
     if (enter) return current === "cancel" ? close() : send();
     const field = fields.find((f) => f.id === current);
     if (!field?.options) return;
