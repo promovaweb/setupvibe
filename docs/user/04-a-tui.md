@@ -293,8 +293,8 @@ dados dela, e a tela avisa para exportar antes.
 
 Nas edições Remote, Omarchy, Linux e Server, o módulo **Proxmox** mostra os seus
 servidores Proxmox VE, controla a energia das VMs e dos contêineres LXC, cria
-snapshots, faz e restaura backups, clona, migra e remove máquinas. A página de conceito
-[Proxmox](../conceitos/proxmox.md) explica como criar o token com a permissão
+snapshots, faz, agenda e restaura backups, clona, migra e remove máquinas. A
+página de conceito [Proxmox](../conceitos/proxmox.md) explica como criar o token com a permissão
 mínima e a diferença entre conectar pela rede e usar o próprio nó.
 
 Sem nenhum servidor, a tela convida a cadastrar o primeiro. `a` abre o
@@ -302,9 +302,10 @@ formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
 endereço, identificador do token, segredo e certificado. O segredo aparece como
 máscara e vai cifrado para o cofre.
 
-Com um servidor conectado, a tela tem sete partes: **Resumo**, com as máquinas
+Com um servidor conectado, a tela tem oito partes: **Resumo**, com as máquinas
 ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
-**Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots** e **Backups**. Num
+**Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots**, **Backups** e
+**Agendamentos**, que ocupa o lugar das máquinas quando você aperta `h`. Num
 terminal com menos de 130 colunas, o armazenamento aparece dentro do Resumo. Num
 terminal baixo, os snapshots ou os backups ocupam o lugar dos detalhes quando
 você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
@@ -312,8 +313,9 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | Tecla | Ação |
 | --- | --- |
 | `c`, `g`, `p` e `o` | levam o foco aos servidores, às máquinas, aos snapshots e aos backups |
-| `Tab` | alterna o foco entre os quatro painéis |
-| `↑` `↓` | escolhe o servidor, a máquina, o snapshot ou o backup |
+| `h` | leva o foco aos agendamentos de backup do servidor |
+| `Tab` | alterna o foco entre os cinco painéis |
+| `↑` `↓` | escolhe o servidor, a máquina, o snapshot, o backup ou o agendamento |
 | `/` | filtra as máquinas por texto |
 | `f` e `e` | alternam o filtro de tipo e o de estado |
 | `S` | liga a máquina |
@@ -321,14 +323,16 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `R` | reinicia |
 | `z` e `v` | suspendem e retomam uma VM |
 | `x` | nas máquinas, para à força; nos servidores, remove a conexão |
-| `n` | cria um snapshot da máquina; nos backups, faz um backup |
+| `n` | cria um snapshot da máquina; nos backups, faz um backup; nos agendamentos, cria um agendamento |
+| `i` | nos backups, muda as anotações e a proteção; nos agendamentos, altera o agendamento |
+| `w` | nos agendamentos, liga ou desliga o agendamento |
 | `r` | nos backups, restaura o backup |
 | `b` | nos snapshots, volta a máquina ao snapshot |
-| `d` | nos snapshots, apaga o snapshot; nos backups, apaga o backup; nas máquinas, remove a máquina desligada |
+| `d` | nos snapshots, apaga o snapshot; nos backups, apaga o backup; nos agendamentos, apaga o agendamento; nas máquinas, remove a máquina desligada |
 | `l` | clona a máquina ou o modelo |
 | `m` | migra a máquina para outro nó |
 | `a` e `t` | adicionam e testam um servidor |
-| `PgUp` `PgDn` | rolam os detalhes, os snapshots, os backups ou o plano |
+| `PgUp` `PgDn` | rolam os detalhes, os snapshots, os backups, os agendamentos ou o plano |
 | `u` | relê os servidores |
 
 As ações mostram o plano primeiro. A mesma tecla confirma e qualquer
@@ -345,7 +349,21 @@ Um snapshot fica no mesmo disco da máquina. Para ter uma cópia que sobrevive a
 ela, aperte `o` e depois `n`. O formulário pede o armazenamento, a compressão, as
 notas e como copiar: **Sem parar** serve para quase todo caso, **Pausar** congela
 a máquina por um tempo e **Desligar** a deixa fora do ar durante a cópia. Com
-**Proteger**, ninguém apaga o backup até a proteção ser tirada no Proxmox.
+**Proteger**, ninguém apaga o backup até a proteção ser tirada. Para mudar a
+proteção ou as anotações depois, escolha o backup e aperte `i`. Tirar a proteção
+pede o volume digitado.
+
+Para não depender da memória, aperte `h` e depois `n` e agende os backups. O
+formulário pede o horário, o armazenamento e as máquinas. As que estão sem backup
+agendado já vêm marcadas. Em **Retenção**, **Quantidade** diz quantos backups
+guardar por dia, semana ou mês; o que passa disso é apagado a cada execução,
+menos os backups protegidos. O horário segue o relógio do servidor, e as setas
+trazem exemplos.
+
+O painel mostra a próxima execução de cada agendamento e avisa, em
+`! Sem backup agendado`, quais máquinas ficaram de fora. Use `w` para desligar um
+agendamento por um tempo e ligar de novo. Apagar, com `d`, pede o ID digitado e
+mantém os backups já feitos.
 
 Para recuperar, escolha o backup e aperte `r`. O padrão cria uma máquina nova e
 não mexe na original. **Substituir** restaura por cima da máquina atual: ela

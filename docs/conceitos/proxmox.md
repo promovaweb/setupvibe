@@ -1,6 +1,6 @@
 # Proxmox
 
-O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, controla a energia de cada máquina, cria snapshots, faz e restaura backups, clona, migra e remove, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
+O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra e remove, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
 
 O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As edições `macos`, `windows` e `wsl` não registram o grupo `proxmox`.
 
@@ -14,14 +14,16 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | Armazenamento | uso e estado em cada nó | `proxmox storage` |
 | Energia | liga, desliga, reinicia, suspende, retoma e para à força | `proxmox guest start`, `shutdown`, `reboot`, `suspend`, `resume` e `stop` |
 | Snapshots | lista, cria, volta a um snapshot e apaga | `proxmox snapshot list`, `create`, `rollback` e `remove` |
-| Backups | lista, faz, restaura e apaga | `proxmox backup list`, `create`, `restore` e `remove` |
+| Backups | lista, faz, muda notas e proteção, restaura e apaga | `proxmox backup list`, `create`, `update`, `restore` e `remove` |
+| Agendamentos de backup | lista, cria, altera, liga, desliga e apaga | `proxmox backup job list`, `show`, `create`, `update` e `remove` |
+| Máquinas sem backup | mostra as que estão fora de todo agendamento | `proxmox backup uncovered` |
 | Clone | copia uma máquina ou um modelo para uma máquina nova | `proxmox guest clone` |
 | Migração | leva uma máquina para outro nó do cluster | `proxmox guest migrate` |
 | Remoção | apaga uma máquina desligada, com os discos | `proxmox guest remove` |
 
 Suspender e retomar valem só para VMs. Um modelo de VM ou de contêiner aparece na lista e não tem ação de energia, mas pode ser clonado e removido.
 
-Toda ação mostra um plano com `--dry-run`, pede confirmação e acompanha a tarefa no Proxmox até o fim. O resultado traz o UPID, o identificador da tarefa. Parar à força corta a energia na hora e, por isso, exige o número da máquina em `--confirm`. As ações que apagam dados seguem a mesma regra: voltar a um snapshot e apagar um snapshot exigem o nome dele, apagar um backup exige o volume, e remover uma máquina ou restaurar por cima dela exige o número. `--yes` não substitui essa confirmação.
+Toda ação mostra um plano com `--dry-run`, pede confirmação e acompanha a tarefa no Proxmox até o fim. O resultado traz o UPID, o identificador da tarefa. Mudar um agendamento ou as notas e a proteção de um backup termina na hora, sem tarefa. Parar à força corta a energia na hora e, por isso, exige o número da máquina em `--confirm`. As ações que apagam dados seguem a mesma regra: voltar a um snapshot e apagar um snapshot exigem o nome dele, apagar um backup ou tirar a proteção dele exige o volume, apagar um agendamento exige o ID, e remover uma máquina ou restaurar por cima dela exige o número. `--yes` não substitui essa confirmação.
 
 ## Snapshots
 
@@ -55,7 +57,7 @@ setupvibe linux proxmox backup list --vmid 100
 | `suspend` | a máquina congela por um tempo | os dados não podem mudar no meio da cópia |
 | `stop` | a máquina fica desligada durante a cópia | você quer a cópia mais segura e aceita ficar fora do ar |
 
-Um backup novo não apaga os antigos. Se o armazenamento tiver um limite de backups e ele já foi atingido, o Proxmox recusa o novo: apague um antigo ou aumente o limite. Com `--protected`, ninguém apaga o backup até a proteção ser tirada no Proxmox.
+Um backup novo não apaga os antigos. Se o armazenamento tiver um limite de backups e ele já foi atingido, o Proxmox recusa o novo: apague um antigo ou aumente o limite. Com `--protected`, ninguém apaga o backup até a [proteção ser tirada](#notas-e-proteção).
 
 Cada backup tem um volume, como `local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst`. É ele que identifica o backup ao restaurar e ao apagar:
 
@@ -63,6 +65,79 @@ Cada backup tem um volume, como `local:backup/vzdump-qemu-100-2026_12_20-03_00_0
 setupvibe linux proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --dry-run
 setupvibe linux proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --confirm local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst
 ```
+
+## Agendamentos de backup
+
+Um agendamento faz os backups sozinho, no horário que você escolher. Ele fica no Proxmox e roda mesmo com o SetupVibe fechado.
+
+```bash
+setupvibe linux proxmox backup job create --schedule 'mon..fri 02:00' --storage pbs --vmid 100,200 --keep-daily 7 --keep-weekly 4 --dry-run
+setupvibe linux proxmox backup job create --schedule 'mon..fri 02:00' --storage pbs --vmid 100,200 --keep-daily 7 --keep-weekly 4 --yes
+setupvibe linux proxmox backup job list
+setupvibe linux proxmox backup job show backup-1a2b3c4d-5e6f
+```
+
+O horário segue o relógio do servidor e usa o formato de calendário do Proxmox, com os dias em inglês:
+
+| Horário | Quando roda |
+| --- | --- |
+| `daily` | todo dia à meia-noite |
+| `02:00` | todo dia às 2h |
+| `mon..fri 02:00` | de segunda a sexta, às 2h |
+| `sat 03:00` | todo sábado às 3h |
+
+Escolha as máquinas de uma destas formas:
+
+| Option | O que entra no backup |
+| --- | --- |
+| `--vmid 100,200` | só as máquinas citadas |
+| `--all` | todas, inclusive as criadas depois; `--exclude` deixa algumas de fora |
+| `--pool producao` | as que estiverem no pool do Proxmox |
+
+Com `--node`, o agendamento roda só naquele nó, e as máquinas dos outros ficam sem esse backup.
+
+Para mudar o horário, desligar por um tempo ou apagar:
+
+```bash
+setupvibe linux proxmox backup job update backup-1a2b3c4d-5e6f --schedule 'sat 03:00' --yes
+setupvibe linux proxmox backup job update backup-1a2b3c4d-5e6f --disable --yes
+setupvibe linux proxmox backup job remove backup-1a2b3c4d-5e6f --confirm backup-1a2b3c4d-5e6f
+```
+
+Desligado, o agendamento fica guardado e não roda. Apagar um agendamento mantém os backups já feitos.
+
+### Retenção
+
+A retenção diz quantos backups de cada máquina guardar. A cada execução, o Proxmox apaga os que passam dela, menos os protegidos.
+
+| Option | O que fica |
+| --- | --- |
+| nenhuma `--keep-*` | o que a retenção do armazenamento mandar |
+| `--keep-last 3` | os 3 backups mais novos |
+| `--keep-daily 7` | o mais novo de cada um dos 7 dias mais recentes com backup |
+| `--keep-weekly 4` | o mais novo de cada uma das 4 semanas mais recentes com backup |
+| `--keep-all` | todos; o espaço usado só cresce |
+
+Há também `--keep-hourly`, `--keep-monthly` e `--keep-yearly`, e as regras podem ser somadas. Ao alterar um agendamento, cada `--keep-*` muda só aquela regra. `--clear retention` tira todas e volta à retenção do armazenamento.
+
+### Notas e proteção
+
+Proteja o backup que a retenção não pode apagar, como o de antes de uma troca de disco:
+
+```bash
+setupvibe linux proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --notes 'antes da troca de disco' --protected true --yes
+setupvibe linux proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --protected false --confirm local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst
+```
+
+Tirar a proteção pede o volume de novo, porque a próxima execução de um agendamento já pode apagar o backup.
+
+### Máquinas sem backup agendado
+
+```bash
+setupvibe linux proxmox backup uncovered
+```
+
+A lista traz as máquinas que não estão em nenhum agendamento. O Proxmox conta também os agendamentos desligados: a máquina que só está num deles não aparece aqui e segue sem backup. Confira o estado com `proxmox backup job list`.
 
 ## Restauração
 
@@ -155,14 +230,17 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 | `VM.Snapshot` | criar e apagar snapshots e voltar a eles |
 | `VM.Snapshot.Rollback` | voltar a um snapshot, para um token sem `VM.Snapshot` |
 | `VM.Clone` | clonar uma máquina ou um modelo |
-| `VM.Backup` | fazer, listar, restaurar e apagar backups |
+| `VM.Backup` | fazer, listar, restaurar e apagar backups, e mudar notas e proteção |
 | `VM.Migrate` | migrar uma máquina para outro nó |
 | `VM.Allocate` | criar a máquina nova do clone ou da restauração e remover máquinas |
 | `VM.Config.Disk` | migrar uma VM com `--target-storage` |
-| `Datastore.AllocateSpace` | gravar discos e backups no armazenamento, e também listar e apagar backups |
+| `Datastore.AllocateSpace` | gravar discos e backups no armazenamento, e também listar e apagar backups e mudar notas e proteção |
+| `Sys.Modify` | criar, alterar e apagar agendamentos de backup |
+| `Datastore.Allocate` | criar e alterar agendamentos no armazenamento deles |
+| `Pool.Audit` | ver as máquinas de um agendamento por pool |
 | `SDN.Use` | clonar ou restaurar uma máquina com placa de rede, a partir do Proxmox VE 8 |
 
-No terminal do Proxmox, crie um papel com esses privilégios, crie o token e dê o papel a ele:
+No terminal do Proxmox, crie um papel com os privilégios das ações do dia a dia, crie o token e dê o papel a ele:
 
 ```bash
 pveum role add SetupVibe --privs "VM.Audit VM.PowerMgmt VM.Snapshot VM.Snapshot.Rollback VM.Clone VM.Allocate VM.Backup VM.Migrate VM.Config.Disk Datastore.Audit Datastore.AllocateSpace Sys.Audit SDN.Use"
@@ -172,9 +250,17 @@ pveum acl modify / --tokens 'root@pam!setupvibe' --roles SetupVibe
 
 O segundo comando mostra o segredo uma única vez. Copie na hora. Para só consultar, deixe apenas `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Para consultar e controlar a energia, acrescente `VM.PowerMgmt`. No Proxmox VE 7, tire `SDN.Use` do comando, porque o privilégio não existe lá.
 
+Para ler os agendamentos, `Sys.Audit` basta. Para criar, alterar e apagar, acrescente os privilégios que faltam ao papel:
+
+```bash
+pveum role modify SetupVibe --append 1 --privs "Sys.Modify Datastore.Allocate Pool.Audit"
+```
+
+Dê esses privilégios só se for usar os agendamentos. Dados em `/`, `Sys.Modify` permite mudar a configuração dos nós, e `Datastore.Allocate`, a dos armazenamentos.
+
 Um token sem `VM.Backup` ou sem `Datastore.AllocateSpace` recebe a lista de backups vazia, porque o Proxmox esconde o que ele não pode ver e não devolve erro. Se os backups existem e não aparecem, confira esses dois privilégios.
 
-Pela interface do Proxmox, o caminho é **Datacenter**, **Permissions**, **API Tokens**, **Add**. Os papéis prontos `PVEAuditor` e `PVEVMUser`, sugeridos nas telas do SetupVibe, também funcionam, mas `PVEVMUser` libera mais do que a energia e não cobre snapshots, clone, restauração, migração nem remoção. Para essas ações, use `PVEVMAdmin`. Backups, clone e migração com `--target-storage` pedem também `PVEDatastoreUser`. Clonar e restaurar pedem ainda `PVESDNUser`, a partir do Proxmox VE 8.
+Pela interface do Proxmox, o caminho é **Datacenter**, **Permissions**, **API Tokens**, **Add**. Os papéis prontos `PVEAuditor` e `PVEVMUser`, sugeridos nas telas do SetupVibe, também funcionam, mas `PVEVMUser` libera mais do que a energia e não cobre snapshots, clone, restauração, migração nem remoção. Para essas ações, use `PVEVMAdmin`. Backups, clone e migração com `--target-storage` pedem também `PVEDatastoreUser`. Clonar e restaurar pedem ainda `PVESDNUser`, a partir do Proxmox VE 8. Para ler os agendamentos, `PVEAuditor` serve. Para mudá-los, o único papel pronto com `Sys.Modify` é `Administrator`, que libera tudo: prefira o papel próprio.
 
 ## Cadastrar o servidor
 
@@ -229,7 +315,7 @@ Na TUI, abra o módulo com `tui --tab proxmox`. Na web, o endereço é `/proxmox
 
 ## O que fica para depois
 
-Criar máquinas do zero, editar a configuração, agendar backups, criar armazenamentos, montar clusters, console e redes ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
+Criar máquinas do zero, editar a configuração, criar armazenamentos, montar clusters, console e redes ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
 
 ## Para onde ir agora
 

@@ -1,6 +1,6 @@
 # Proxmox
 
-The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, controls the power of each machine, takes snapshots, makes and restores backups, clones, migrates and removes, from the CLI, the TUI, the web interface, the API and MCP.
+The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates and removes, from the CLI, the TUI, the web interface, the API and MCP.
 
 The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The `macos`, `windows` and `wsl` editions do not register the `proxmox` group.
 
@@ -14,14 +14,16 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 | Storage | use and state on each node | `proxmox storage` |
 | Power | start, shut down, reboot, suspend, resume and force stop | `proxmox guest start`, `shutdown`, `reboot`, `suspend`, `resume` and `stop` |
 | Snapshots | list, create, go back to a snapshot and delete | `proxmox snapshot list`, `create`, `rollback` and `remove` |
-| Backups | list, make, restore and delete | `proxmox backup list`, `create`, `restore` and `remove` |
+| Backups | list, make, change notes and protection, restore and delete | `proxmox backup list`, `create`, `update`, `restore` and `remove` |
+| Backup jobs | list, create, change, turn on, turn off and delete | `proxmox backup job list`, `show`, `create`, `update` and `remove` |
+| Machines without backup | show the ones outside every job | `proxmox backup uncovered` |
 | Clone | copy a machine or a template to a new machine | `proxmox guest clone` |
 | Migration | move a machine to another node of the cluster | `proxmox guest migrate` |
 | Removal | delete a stopped machine, with its disks | `proxmox guest remove` |
 
 Suspend and resume apply only to VMs. A VM or container template appears in the list and has no power action, but it can be cloned and removed.
 
-Every action shows a plan with `--dry-run`, asks for confirmation and follows the task in Proxmox to its end. The result carries the UPID, the identifier of the task. A force stop cuts the power at once, so it requires the number of the machine in `--confirm`. The actions that delete data follow the same rule: going back to a snapshot and deleting a snapshot require its name, deleting a backup requires its volume, and removing a machine or restoring over it requires its number. `--yes` does not replace this confirmation.
+Every action shows a plan with `--dry-run`, asks for confirmation and follows the task in Proxmox to its end. The result carries the UPID, the identifier of the task. Changing a job or the notes and the protection of a backup ends at once, without a task. A force stop cuts the power at once, so it requires the number of the machine in `--confirm`. The actions that delete data follow the same rule: going back to a snapshot and deleting a snapshot require its name, deleting a backup or taking its protection off requires its volume, deleting a job requires its ID, and removing a machine or restoring over it requires its number. `--yes` does not replace this confirmation.
 
 ## Snapshots
 
@@ -55,7 +57,7 @@ setupvibe linux proxmox backup list --vmid 100
 | `suspend` | the machine freezes for a while | the data cannot change midway through the copy |
 | `stop` | the machine stays off during the copy | you want the safest copy and accept being offline |
 
-A new backup does not delete the older ones. If the storage has a backup limit that was already reached, Proxmox refuses the new one: delete an old one or raise the limit. With `--protected`, nobody deletes the backup until the protection is taken off in Proxmox.
+A new backup does not delete the older ones. If the storage has a backup limit that was already reached, Proxmox refuses the new one: delete an old one or raise the limit. With `--protected`, nobody deletes the backup until the [protection is taken off](#notes-and-protection).
 
 Each backup has a volume, such as `local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst`. It identifies the backup when you restore and delete:
 
@@ -63,6 +65,79 @@ Each backup has a volume, such as `local:backup/vzdump-qemu-100-2026_12_20-03_00
 setupvibe linux proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --dry-run
 setupvibe linux proxmox backup remove local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --confirm local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst
 ```
+
+## Backup jobs
+
+A job makes the backups by itself, at the time you choose. It stays in Proxmox and runs even with SetupVibe closed.
+
+```bash
+setupvibe linux proxmox backup job create --schedule 'mon..fri 02:00' --storage pbs --vmid 100,200 --keep-daily 7 --keep-weekly 4 --dry-run
+setupvibe linux proxmox backup job create --schedule 'mon..fri 02:00' --storage pbs --vmid 100,200 --keep-daily 7 --keep-weekly 4 --yes
+setupvibe linux proxmox backup job list
+setupvibe linux proxmox backup job show backup-1a2b3c4d-5e6f
+```
+
+The schedule follows the clock of the server and uses the calendar format of Proxmox, with the days in English:
+
+| Schedule | When it runs |
+| --- | --- |
+| `daily` | every day at midnight |
+| `02:00` | every day at 2 am |
+| `mon..fri 02:00` | Monday to Friday, at 2 am |
+| `sat 03:00` | every Saturday at 3 am |
+
+Choose the machines in one of these ways:
+
+| Option | What is backed up |
+| --- | --- |
+| `--vmid 100,200` | only the named machines |
+| `--all` | all of them, also the ones created later; `--exclude` leaves some out |
+| `--pool producao` | the ones that are in the Proxmox pool |
+
+With `--node`, the job runs only on that node, and the machines of the others get no backup from it.
+
+To change the schedule, turn the job off for a while or delete it:
+
+```bash
+setupvibe linux proxmox backup job update backup-1a2b3c4d-5e6f --schedule 'sat 03:00' --yes
+setupvibe linux proxmox backup job update backup-1a2b3c4d-5e6f --disable --yes
+setupvibe linux proxmox backup job remove backup-1a2b3c4d-5e6f --confirm backup-1a2b3c4d-5e6f
+```
+
+While off, the job is kept and does not run. Deleting a job keeps the backups already made.
+
+### Retention
+
+The retention says how many backups of each machine to keep. At each run, Proxmox deletes the ones beyond it, except the protected ones.
+
+| Option | What stays |
+| --- | --- |
+| no `--keep-*` | what the retention of the storage says |
+| `--keep-last 3` | the 3 newest backups |
+| `--keep-daily 7` | the newest of each of the 7 most recent days that have one |
+| `--keep-weekly 4` | the newest of each of the 4 most recent weeks that have one |
+| `--keep-all` | all of them; the space in use only grows |
+
+There are also `--keep-hourly`, `--keep-monthly` and `--keep-yearly`, and the rules can be added together. When you change a job, each `--keep-*` changes only that rule. `--clear retention` takes all of them out and goes back to the retention of the storage.
+
+### Notes and protection
+
+Protect the backup that the retention must not delete, such as the one from before a disk swap:
+
+```bash
+setupvibe linux proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --notes 'antes da troca de disco' --protected true --yes
+setupvibe linux proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --protected false --confirm local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst
+```
+
+Taking the protection off asks for the volume again, because the next run of a job may already delete the backup.
+
+### Machines without a scheduled backup
+
+```bash
+setupvibe linux proxmox backup uncovered
+```
+
+The list brings the machines that are in no job. Proxmox also counts the jobs that are off: a machine that is only in one of them does not show here and still gets no backup. Check the state with `proxmox backup job list`.
 
 ## Restore
 
@@ -155,14 +230,17 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 | `VM.Snapshot` | create and delete snapshots and go back to them |
 | `VM.Snapshot.Rollback` | go back to a snapshot, for a token without `VM.Snapshot` |
 | `VM.Clone` | clone a machine or a template |
-| `VM.Backup` | make, list, restore and delete backups |
+| `VM.Backup` | make, list, restore and delete backups, and change notes and protection |
 | `VM.Migrate` | migrate a machine to another node |
 | `VM.Allocate` | create the new machine of the clone or of the restore and remove machines |
 | `VM.Config.Disk` | migrate a VM with `--target-storage` |
-| `Datastore.AllocateSpace` | write disks and backups to the storage, and also list and delete backups |
+| `Datastore.AllocateSpace` | write disks and backups to the storage, and also list and delete backups and change notes and protection |
+| `Sys.Modify` | create, change and delete backup jobs |
+| `Datastore.Allocate` | create and change jobs on their storage |
+| `Pool.Audit` | see the machines of a job by pool |
 | `SDN.Use` | clone or restore a machine with a network card, from Proxmox VE 8 on |
 
-In the Proxmox shell, create a role with these privileges, create the token and give it the role:
+In the Proxmox shell, create a role with the privileges of the daily actions, create the token and give it the role:
 
 ```bash
 pveum role add SetupVibe --privs "VM.Audit VM.PowerMgmt VM.Snapshot VM.Snapshot.Rollback VM.Clone VM.Allocate VM.Backup VM.Migrate VM.Config.Disk Datastore.Audit Datastore.AllocateSpace Sys.Audit SDN.Use"
@@ -172,9 +250,17 @@ pveum acl modify / --tokens 'root@pam!setupvibe' --roles SetupVibe
 
 The second command shows the secret only once. Copy it right away. To only read, keep just `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. To read and control the power, add `VM.PowerMgmt`. On Proxmox VE 7, take `SDN.Use` out of the command, because the privilege does not exist there.
 
+To read the jobs, `Sys.Audit` is enough. To create, change and delete them, add the missing privileges to the role:
+
+```bash
+pveum role modify SetupVibe --append 1 --privs "Sys.Modify Datastore.Allocate Pool.Audit"
+```
+
+Grant these privileges only if you will use the jobs. Given on `/`, `Sys.Modify` allows changing the configuration of the nodes, and `Datastore.Allocate`, the one of the storage.
+
 A token without `VM.Backup` or without `Datastore.AllocateSpace` gets an empty list of backups, because Proxmox hides what the token cannot see and returns no error. If the backups exist and do not show, check these two privileges.
 
-In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Backups, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Clone and restore need `PVESDNUser` as well, from Proxmox VE 8 on.
+In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Backups, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Clone and restore need `PVESDNUser` as well, from Proxmox VE 8 on. To read the jobs, `PVEAuditor` is enough. To change them, the only built-in role with `Sys.Modify` is `Administrator`, which allows everything: prefer your own role.
 
 ## Add the server
 
@@ -229,7 +315,7 @@ In the TUI, open the module with `tui --tab proxmox`. On the web, the address is
 
 ## What comes later
 
-Creating machines from scratch, editing the configuration, scheduling backups, creating storage, building clusters, the console and networks are left for future versions. Until then, use the Proxmox interface for these tasks.
+Creating machines from scratch, editing the configuration, creating storage, building clusters, the console and networks are left for future versions. Until then, use the Proxmox interface for these tasks.
 
 ## Where to go next
 

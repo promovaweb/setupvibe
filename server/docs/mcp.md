@@ -17,7 +17,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-O servidor expõe 72 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
+O servidor expõe 76 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
 
 ## Como o servidor responde
 
@@ -60,7 +60,7 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 Com o serviço rodando (`{{bin}} service run` ou a unit de `{{bin}} service install`), o mesmo servidor MCP também responde por HTTP em `POST /mcp/<hash>`, na porta do serviço. `{{bin}} service mcp-url --rotate` gera a URL e a mostra uma vez; `{{bin}} service mcp-url` mostra o estado sem o hash e `--revoke` desliga o acesso. O hash tem 32 bytes aleatórios e é a única credencial: o serviço guarda só o SHA-256 dele.
 
-A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 26 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As dezessete tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
+A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 26 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As vinte e uma tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -112,6 +112,10 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_backups` | backups das máquinas, do mais novo para o mais antigo | não |
 | `proxmox_backup_action` | faz o backup de uma máquina ou apaga um backup | só com `dry_run: false` e `confirm: true` |
 | `proxmox_backup_restore` | restaura um backup numa máquina nova ou por cima de uma desligada | só com `dry_run: false` e `confirm: true` |
+| `proxmox_backup_jobs` | agendamentos de backup do cluster, ou um deles com as máquinas | não |
+| `proxmox_backup_uncovered` | máquinas que não estão em nenhum agendamento de backup | não |
+| `proxmox_backup_job_action` | cria, altera, liga, desliga ou apaga um agendamento de backup | só com `dry_run: false` e `confirm: true` |
+| `proxmox_backup_update` | muda as notas ou a proteção de um backup | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_migrate` | leva uma máquina para outro nó do cluster | só com `dry_run: false` e `confirm: true` |
 
 ### Tool `about`
@@ -1965,6 +1969,134 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Restaurar um contêiner com ID escolhido:** `proxmox_backup_restore { "connection": "casa", "volume": "local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst", "vmid": 210, "storage": "local-lvm", "timeout": 3600, "dry_run": false, "confirm": true }` cria o contêiner 210 e espera até uma hora.
 - **Substituir uma VM desligada:** `proxmox_backup_restore { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "vmid": 100, "force": true, "dry_run": false, "confirm": true, "confirm_name": "100" }` volta a VM 100 ao que estava no backup, com o número repetido pela pessoa.
 - **Testar a guarda de confirmação:** `proxmox_backup_restore { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "vmid": 100, "force": true, "dry_run": false, "confirm": true }` recusa com código 2, porque falta `confirm_name`.
+
+### Tool `proxmox_backup_jobs`
+
+**Finalidade.** Lista os agendamentos de backup do cluster. Com `id`, devolve um agendamento e as máquinas que ele cobre hoje.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `id`: string; obrigatório: não; padrão: nenhum. ID de um agendamento, como `backup-1a2b3c4d-5e6f`; sem ele, vêm todos.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection` e `data.jobs`. Cada agendamento tem `id`, `schedule`, `enabled`, `storage`, `selection`, `node`, `mode`, `compress`, `retention`, `notesTemplate`, `comment` e `nextRun` em UTC. Com `id`, `data.job` traz esses campos e `guests`, com `vmid`, `name`, `type` e `node`. `retention` é `null` quando vale a do armazenamento.
+
+**Efeitos e permissões.** Só lê o servidor. O token precisa de `Sys.Audit` em `/`. Com `id`, precisa também de `VM.Audit` e, num agendamento por pool, de `Pool.Audit`.
+
+**Recusas e limites.** ID num formato impossível devolve `2`, e agendamento inexistente, `6`. Um agendamento desligado vem com `enabled: false` e `nextRun: null`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Listar os agendamentos:** `proxmox_backup_jobs {}` devolve todos, com a próxima execução.
+- **Escolher o servidor:** `proxmox_backup_jobs { "connection": "casa" }` lê a conexão `casa`.
+- **Ver um agendamento:** `proxmox_backup_jobs { "id": "backup-1a2b3c4d-5e6f" }` devolve os campos e as máquinas cobertas.
+- **Ver as máquinas numa conexão escolhida:** `proxmox_backup_jobs { "connection": "casa", "id": "backup-1a2b3c4d-5e6f" }` junta os dois filtros.
+- **Conferir um ID errado:** `proxmox_backup_jobs { "id": "backup-00000000-0000" }` devolve o código 6, porque o agendamento não existe.
+
+### Tool `proxmox_backup_uncovered`
+
+**Finalidade.** Lista as VMs e os contêineres que não estão em nenhum agendamento de backup.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection` e `data.guests`, cada um com `vmid`, `name` e `type` (`vm` ou `lxc`). A lista vem vazia quando toda máquina está num agendamento.
+
+**Efeitos e permissões.** Só lê o servidor. O token precisa de `Sys.Audit` em `/` e de `VM.Audit` nas máquinas. Sem `VM.Audit` numa máquina, o Proxmox a deixa fora da lista e não devolve erro.
+
+**Recusas e limites.** O Proxmox conta também os agendamentos desligados: a máquina que só está num deles não aparece aqui. Confira `enabled` em `proxmox_backup_jobs`. Os backups feitos à mão não contam. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Achar as máquinas esquecidas:** `proxmox_backup_uncovered {}` devolve as que estão fora de todo agendamento.
+- **Escolher o servidor:** `proxmox_backup_uncovered { "connection": "casa" }` lê a conexão `casa`.
+- **Pedir pela edição Linux:** `proxmox_backup_uncovered { "edition": "linux" }` usa a edição informada em vez da edição da conexão.
+- **Pedir pela edição Server:** `proxmox_backup_uncovered { "connection": "casa", "edition": "server" }` lê a conexão `casa` pela edição `server`.
+- **Conferir uma conexão errada:** `proxmox_backup_uncovered { "connection": "outra" }` devolve o código 6, porque a conexão não existe.
+
+### Tool `proxmox_backup_job_action`
+
+**Finalidade.** Cria, altera ou apaga um agendamento de backup. Para ligar ou desligar, use `update` com `enabled`. Apagar mantém os backups já feitos.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `action`: `create`, `update` ou `remove`; obrigatório: sim; padrão: nenhum. Criar, alterar ou apagar.
+- `id`: string; obrigatório: não; padrão: nenhum. Só para `update` e `remove`, que exigem o campo: ID do agendamento.
+- `schedule`: string; obrigatório: não; padrão: nenhum. Quando roda, no formato de calendário do Proxmox, como `mon..fri 02:00`; obrigatório em `create`.
+- `storage`: string; obrigatório: não; padrão: nenhum. Armazenamento dos backups; obrigatório em `create`.
+- `vmid`: array de integer; obrigatório: não; padrão: nenhum. Números das máquinas. `create` exige um entre `vmid`, `all` e `pool`.
+- `all`: boolean; obrigatório: não; padrão: nenhum. `true` copia todas as máquinas, inclusive as criadas depois.
+- `exclude`: array de integer; obrigatório: não; padrão: nenhum. Exceções de `all`.
+- `pool`: string; obrigatório: não; padrão: nenhum. Copia as máquinas deste pool do Proxmox.
+- `node`: string; obrigatório: não; padrão: nenhum. Roda só neste nó; as máquinas dos outros ficam de fora.
+- `mode`: `snapshot`, `suspend` ou `stop`; obrigatório: não; padrão: nenhum. Como copiar; em `create`, sem ele, vale `snapshot`.
+- `compress`: `zstd`, `gzip`, `lzo` ou `none`; obrigatório: não; padrão: nenhum. Compressão; em `create`, sem ele, vale `zstd`. Um Proxmox Backup Server não a usa.
+- `keep_last`: integer; obrigatório: não; padrão: nenhum. Retenção, de 0 a 999999999: quantos dos backups mais novos de cada máquina guardar.
+- `keep_hourly`: integer; obrigatório: não; padrão: nenhum. Retenção, de 0 a 999999999: de quantas horas guardar o backup mais novo.
+- `keep_daily`: integer; obrigatório: não; padrão: nenhum. Retenção, de 0 a 999999999: de quantos dias guardar o backup mais novo.
+- `keep_weekly`: integer; obrigatório: não; padrão: nenhum. Retenção, de 0 a 999999999: de quantas semanas guardar o backup mais novo.
+- `keep_monthly`: integer; obrigatório: não; padrão: nenhum. Retenção, de 0 a 999999999: de quantos meses guardar o backup mais novo.
+- `keep_yearly`: integer; obrigatório: não; padrão: nenhum. Retenção, de 0 a 999999999: de quantos anos guardar o backup mais novo.
+- `keep_all`: boolean; obrigatório: não; padrão: nenhum. `true` guarda todos os backups; não combina com os outros `keep_*`.
+- `notes_template`: string; obrigatório: não; padrão: nenhum. Notas de cada backup; o Proxmox preenche `{{guestname}}`, `{{node}}` e `{{vmid}}`.
+- `comment`: string; obrigatório: não; padrão: nenhum. Texto guardado com o agendamento.
+- `enabled`: boolean; obrigatório: não; padrão: nenhum. `true` liga e `false` desliga; `create` sem ele cria ligado.
+- `clear`: array de `retention`, `comment`, `notes-template` ou `node`; obrigatório: não; padrão: nenhum. Só para `update`: opções a tirar do agendamento.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+- `confirm_name`: string; obrigatório: não; padrão: nenhum. Só para `remove`: o ID outra vez, digitado pela pessoa.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano, ou `data.plan`, `data.changed`, `data.id` e `data.log` na execução. `create` e `update` trazem também `data.job`, com o agendamento lido de volta, e `remove` traz `data.removed` e `data.confirmed`. Em `update`, `data.plan.changes` lista cada campo com o valor atual e o novo.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, envia o pedido ao Proxmox e grava o registro em `~/.setupvibe/logs/`. Nenhum backup é feito na hora. A cada execução do agendamento, o Proxmox apaga os backups além da retenção, menos os protegidos. O token precisa de `Sys.Modify` em `/` e, em `create` e `update`, de `Datastore.Allocate` no armazenamento, além de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Com pool, precisa também de `Pool.Audit` e, em `create` e `update`, de `VM.Backup` no pool.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `remove` também recusa sem `confirm_name` igual ao ID. Campo de outra ação, falta de um campo obrigatório, mais de uma forma de escolher as máquinas, `keep_all` com outra retenção, armazenamento que não aceita backups e `update` sem nada a mudar devolvem `2`. Agendamento, máquina, armazenamento ou nó inexistente devolve `6`. O horário que o Proxmox não aceita devolve `5` na execução, com a mensagem dele; o plano não confere o horário. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_backup_job_action { "action": "create", "schedule": "mon..fri 02:00", "storage": "pbs", "vmid": [100, 200] }` mostra as máquinas cobertas e o pedido, sem criar nada.
+- **Criar com retenção:** `proxmox_backup_job_action { "action": "create", "schedule": "daily", "storage": "local", "all": true, "exclude": [200], "keep_daily": 7, "keep_weekly": 4, "dry_run": false, "confirm": true }` agenda todas as máquinas, menos a 200, e guarda 7 dias e 4 semanas.
+- **Desligar um agendamento:** `proxmox_backup_job_action { "action": "update", "id": "backup-1a2b3c4d-5e6f", "enabled": false, "dry_run": false, "confirm": true }` mantém o agendamento guardado, sem rodar.
+- **Voltar à retenção do armazenamento:** `proxmox_backup_job_action { "connection": "casa", "action": "update", "id": "backup-1a2b3c4d-5e6f", "schedule": "sat 03:00", "clear": ["retention"], "dry_run": false, "confirm": true }` muda o horário e tira a retenção própria.
+- **Apagar um agendamento:** `proxmox_backup_job_action { "action": "remove", "id": "backup-1a2b3c4d-5e6f", "dry_run": false, "confirm": true, "confirm_name": "backup-1a2b3c4d-5e6f" }` apaga o agendamento, com o ID repetido pela pessoa, e mantém os backups.
+
+### Tool `proxmox_backup_update`
+
+**Finalidade.** Muda as notas ou a proteção de um backup que já existe. A cópia continua igual.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `volume`: string; obrigatório: sim; padrão: nenhum. Volume do backup, como em `proxmox_backups`.
+- `notes`: string; obrigatório: não; padrão: nenhum. Notas novas, no lugar das atuais; um texto vazio apaga as notas.
+- `protected`: boolean; obrigatório: não; padrão: nenhum. `true` protege o backup contra remoção; `false` tira a proteção.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+- `confirm_name`: string; obrigatório: não; padrão: nenhum. Só com `protected: false`: o volume outra vez, digitado pela pessoa.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano, ou `data.plan`, `data.changed`, `data.backup` e `data.log` na execução. `data.plan.changes` lista cada campo com o valor atual e o novo. `data.changed` é `false` quando o backup já está como pedido.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, envia o pedido ao Proxmox e grava o registro em `~/.setupvibe/logs/`. Sem a proteção, o backup pode ser apagado, inclusive pela retenção de um agendamento. O token precisa de `Datastore.Allocate` no armazenamento, ou de `VM.Backup` com `Datastore.AllocateSpace`, além de `Datastore.Audit` e `Sys.Audit`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Tirar a proteção também recusa sem `confirm_name` igual ao volume, e `confirm_name` nos outros casos é recusado. Pedido sem `notes` e sem `protected`, volume inválido e volume repetido em mais de um nó devolvem `2`. Backup ou armazenamento inexistente devolve `6`; armazenamento inativo, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano:** `proxmox_backup_update { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "notes": "antes da troca de disco" }` mostra a nota atual e a nova.
+- **Proteger um backup:** `proxmox_backup_update { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "protected": true, "dry_run": false, "confirm": true }` impede a remoção, também pela retenção.
+- **Mudar nota e proteção de um contêiner:** `proxmox_backup_update { "connection": "casa", "volume": "local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst", "notes": "fechamento do mês", "protected": true, "dry_run": false, "confirm": true }` grava os dois de uma vez.
+- **Tirar a proteção:** `proxmox_backup_update { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "protected": false, "dry_run": false, "confirm": true, "confirm_name": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst" }` tira a proteção, com o volume repetido pela pessoa.
+- **Testar a guarda de confirmação:** `proxmox_backup_update { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "protected": false, "dry_run": false, "confirm": true }` recusa com código 2, porque falta `confirm_name`.
 
 ### Tool `proxmox_guest_migrate`
 

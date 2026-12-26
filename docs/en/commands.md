@@ -238,8 +238,16 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox backup`](#proxmox-backup) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox backup list`](#proxmox-backup-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox backup create`](#proxmox-backup-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox backup update`](#proxmox-backup-update) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox backup remove`](#proxmox-backup-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox backup restore`](#proxmox-backup-restore) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox backup job`](#proxmox-backup-job) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox backup job list`](#proxmox-backup-job-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox backup job show`](#proxmox-backup-job-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox backup job create`](#proxmox-backup-job-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox backup job update`](#proxmox-backup-job-update) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox backup job remove`](#proxmox-backup-job-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox backup uncovered`](#proxmox-backup-uncovered) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox storage`](#proxmox-storage) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
@@ -4347,7 +4355,7 @@ setupvibe server proxmox snapshot remove 100 antes-upgrade --dry-run
 
 ### `proxmox backup`
 
-Make, restore and delete backups of machines.
+Make, restore, schedule and delete backups of machines.
 
 ```bash
 setupvibe server proxmox backup <subcommand> [options]
@@ -4417,6 +4425,33 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 setupvibe server proxmox backup create 100 --dry-run
 ```
 
+### `proxmox backup update`
+
+Change the notes or the protection of a backup.
+
+```bash
+setupvibe server proxmox backup update <volume> [--connection <name>] [--notes <text>] [--protected true|false] [--confirm <volume>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--notes` `<text>` | – | text | – | one of `--notes` and `--protected` | R, O, L, S | New notes, in place of the present ones. An empty text erases them. |
+| `--protected` `<state>` | – | `true`, `false` | – | one of `--notes` and `--protected` | R, O, L, S | `true` protects the backup against removal and `false` takes the protection off. |
+| `--confirm` `<volume>` | – | text | – | to take the protection off, except with `--dry-run` | R, O, L, S | The volume of the backup again. `--yes` does not replace it. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the change of the notes and the protection without asking. Required for them outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with the request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --protected true --dry-run
+```
+
 ### `proxmox backup remove`
 
 Delete a backup you no longer need.
@@ -4469,6 +4504,202 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --dry-run
+```
+
+### `proxmox backup job`
+
+Schedule automatic backups and keep the jobs.
+
+```bash
+setupvibe server proxmox backup job <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox backup job list
+```
+
+### `proxmox backup job list`
+
+See the backup jobs of a server.
+
+```bash
+setupvibe server proxmox backup job list [--connection <name>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox backup job list
+```
+
+### `proxmox backup job show`
+
+See a job and the machines it backs up.
+
+```bash
+setupvibe server proxmox backup job show <id> [--connection <name>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox backup job show backup-1a2b3c4d-5e6f
+```
+
+### `proxmox backup job create`
+
+Schedule automatic backups of machines.
+
+```bash
+setupvibe server proxmox backup job create --schedule <event> --storage <storage> (--vmid <vmids> | --all [--exclude <vmids>] | --pool <pool>) [--connection <name>] [--node <node>] [--mode snapshot|suspend|stop] [--compress zstd|gzip|lzo|none] [--keep-all | --keep-last <n> --keep-hourly <n> --keep-daily <n> --keep-weekly <n> --keep-monthly <n> --keep-yearly <n>] [--notes-template <text>] [--comment <text>] [--disabled] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--schedule` `<event>` | – | text | – | yes | R, O, L, S | When it runs, in the calendar format of Proxmox and on the clock of the server: `'mon..fri 02:00'`, `'sat 03:00'`, `daily`. |
+| `--storage` `<storage>` | – | text | – | yes | R, O, L, S | Storage of the backups. It must take backups. |
+| `--vmid` `<vmids>` | – | IDs separated by commas | – | one of `--vmid`, `--all` and `--pool` | R, O, L, S | Backs up only these machines. |
+| `--all` | – | boolean | off | one of `--vmid`, `--all` and `--pool` | R, O, L, S | Backs up every machine, also the ones created later. |
+| `--exclude` `<vmids>` | – | IDs separated by commas | – | no | R, O, L, S | Exceptions to `--all`. |
+| `--pool` `<pool>` | – | text | – | one of `--vmid`, `--all` and `--pool` | R, O, L, S | Backs up the machines that are in this Proxmox pool. |
+| `--node` `<node>` | – | text | any node | no | R, O, L, S | Runs only on this node. The machines of the other nodes are left out. |
+| `--mode` `<mode>` | – | `snapshot`, `suspend`, `stop` | `snapshot` | no | R, O, L, S | `snapshot` copies without stopping the machine, `suspend` freezes it for a while and `stop` keeps it off during the copy. |
+| `--compress` `<type>` | – | `zstd`, `gzip`, `lzo`, `none` | `zstd` | no | R, O, L, S | Compression. Not used by a Proxmox Backup Server, which compresses by itself. |
+| `--keep-last` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the `n` newest backups of each machine. |
+| `--keep-hourly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent hours that have one. |
+| `--keep-daily` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent days that have one. |
+| `--keep-weekly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent weeks that have one. |
+| `--keep-monthly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent months that have one. |
+| `--keep-yearly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent years that have one. |
+| `--keep-all` | – | boolean | off | no | R, O, L, S | Keeps every backup. It does not go with the other `--keep-*` rules. |
+| `--notes-template` `<text>` | – | text | – | no | R, O, L, S | Notes of each backup. Proxmox fills in `{{guestname}}`, `{{node}}` and `{{vmid}}`. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Text kept with the job. |
+| `--disabled` | – | boolean | off | no | R, O, L, S | Creates the job off. It is kept and does not run. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with the request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox backup job create --schedule 'mon..fri 02:00' --storage pbs --vmid 100,200 --dry-run
+```
+
+### `proxmox backup job update`
+
+Change a job, or turn it on or off.
+
+```bash
+setupvibe server proxmox backup job update <id> [--connection <name>] [--schedule <event>] [--storage <storage>] [--vmid <vmids> | --all [--exclude <vmids>] | --pool <pool>] [--node <node>] [--mode snapshot|suspend|stop] [--compress zstd|gzip|lzo|none] [--keep-all | --keep-last <n> --keep-hourly <n> --keep-daily <n> --keep-weekly <n> --keep-monthly <n> --keep-yearly <n>] [--notes-template <text>] [--comment <text>] [--enable | --disable] [--clear <options>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--schedule` `<event>` | – | text | – | no | R, O, L, S | When it runs, in the calendar format of Proxmox and on the clock of the server: `'mon..fri 02:00'`, `'sat 03:00'`, `daily`. |
+| `--storage` `<storage>` | – | text | – | no | R, O, L, S | Storage of the backups. It must take backups. |
+| `--vmid` `<vmids>` | – | IDs separated by commas | – | no | R, O, L, S | Backs up only these machines from now on, in place of the present selection. |
+| `--all` | – | boolean | off | no | R, O, L, S | Backs up every machine from now on, also the ones created later. |
+| `--exclude` `<vmids>` | – | IDs separated by commas | – | no | R, O, L, S | Exceptions to `--all`. It works alone when the job already takes every machine. |
+| `--pool` `<pool>` | – | text | – | no | R, O, L, S | Backs up the machines of this Proxmox pool from now on. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Runs only on this node. The machines of the other nodes are left out. |
+| `--mode` `<mode>` | – | `snapshot`, `suspend`, `stop` | – | no | R, O, L, S | `snapshot` copies without stopping the machine, `suspend` freezes it for a while and `stop` keeps it off during the copy. |
+| `--compress` `<type>` | – | `zstd`, `gzip`, `lzo`, `none` | – | no | R, O, L, S | Compression. Not used by a Proxmox Backup Server, which compresses by itself. |
+| `--keep-last` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the `n` newest backups of each machine. |
+| `--keep-hourly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent hours that have one. |
+| `--keep-daily` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent days that have one. |
+| `--keep-weekly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent weeks that have one. |
+| `--keep-monthly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent months that have one. |
+| `--keep-yearly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent years that have one. |
+| `--keep-all` | – | boolean | off | no | R, O, L, S | Keeps every backup. It does not go with the other `--keep-*` rules. |
+| `--notes-template` `<text>` | – | text | – | no | R, O, L, S | Notes of each backup. Proxmox fills in `{{guestname}}`, `{{node}}` and `{{vmid}}`. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Text kept with the job. |
+| `--enable` | – | boolean | off | no | R, O, L, S | Turns the job on. |
+| `--disable` | – | boolean | off | no | R, O, L, S | Turns the job off. Its machines get no automatic backup from it. |
+| `--clear` `<options>` | – | `retention`, `comment`, `notes-template`, `node`, separated by commas | – | no | R, O, L, S | Takes these options out of the job. When `retention` is taken out, the one of the storage applies again. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with the request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox backup job update backup-1a2b3c4d-5e6f --schedule daily --dry-run
+```
+
+### `proxmox backup job remove`
+
+Delete a job and keep the backups already made.
+
+```bash
+setupvibe server proxmox backup job remove <id> --confirm <id> [--connection <name>] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--confirm` `<id>` | – | text | – | yes, except with `--dry-run` | R, O, L, S | The ID of the job again. `--yes` does not replace it. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with the request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox backup job remove backup-1a2b3c4d-5e6f --dry-run
+```
+
+### `proxmox backup uncovered`
+
+Find the machines without a scheduled backup.
+
+```bash
+setupvibe server proxmox backup uncovered [--connection <name>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox backup uncovered
 ```
 
 ### `proxmox storage`

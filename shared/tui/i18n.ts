@@ -1511,7 +1511,7 @@ const pt = {
   "px.e.jobPool": "Informe o nome do pool.",
   "px.e.jobKeep": "Preencha ao menos uma quantidade.",
   "px.err.forbidden-jobs": "O token não tem permissão para isto.",
-  "px.err.forbidden-jobs.fix": "No Proxmox, dê ao token um papel com Sys.Audit, para ler os agendamentos, e Sys.Modify, para criar, alterar e apagar.",
+  "px.err.forbidden-jobs.fix": "No Proxmox, dê ao token um papel com Sys.Audit, para ler os agendamentos, Sys.Modify, para criar, alterar e apagar, e Datastore.Allocate no armazenamento, para criar e alterar.",
   "px.err.forbidden-edit": "O token não tem permissão para isto.",
   "px.err.forbidden-edit.fix": "No Proxmox, dê ao token um papel com Datastore.Allocate neste armazenamento.",
 } as const;
@@ -3017,7 +3017,7 @@ const en: Record<TextKey, string> = {
   "px.e.jobPool": "Give the name of the pool.",
   "px.e.jobKeep": "Fill in at least one quantity.",
   "px.err.forbidden-jobs": "The token has no permission for this.",
-  "px.err.forbidden-jobs.fix": "In Proxmox, give the token a role with Sys.Audit, to read the jobs, and Sys.Modify, to create, change and delete them.",
+  "px.err.forbidden-jobs.fix": "In Proxmox, give the token a role with Sys.Audit, to read the jobs, Sys.Modify, to create, change and delete them, and Datastore.Allocate on the storage, to create and change them.",
   "px.err.forbidden-edit": "The token has no permission for this.",
   "px.err.forbidden-edit.fix": "In Proxmox, give the token a role with Datastore.Allocate on this storage.",
 };

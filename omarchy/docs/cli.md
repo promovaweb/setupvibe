@@ -8952,7 +8952,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Não cria máquinas do zero, só por clone ou de um backup. Também não edita configuração, não agenda backups, não abre console e não trata redes.
+Não cria máquinas do zero, só por clone ou de um backup. Também não edita configuração, não abre console e não trata redes.
 
 #### Exemplos
 
@@ -10672,7 +10672,7 @@ Cada chamada apaga um snapshot. Num disco grande, a tarefa pode passar dos 120 s
 
 ### `{{bin}} proxmox backup`
 
-Reúne os backups de VMs e contêineres: `list`, `create`, `remove` e `restore`. Um backup é uma cópia completa, num armazenamento que você escolhe, e recupera a máquina mesmo depois de apagada.
+Reúne os backups de VMs e contêineres: `list`, `create`, `update`, `remove`, `restore`, os agendamentos em `job` e as máquinas sem backup agendado em `uncovered`. Um backup é uma cópia completa, num armazenamento que você escolhe, e recupera a máquina mesmo depois de apagada.
 
 #### Sintaxe
 
@@ -10710,7 +10710,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Não agenda backups, não aplica retenção e não muda a proteção nem as notas de um backup que já existe. Para isso, use o Proxmox.
+Não cria armazenamento e não muda a retenção padrão dele. Para isso, use o Proxmox. A retenção de cada agendamento fica em `proxmox backup job`.
 
 #### Exemplos
 
@@ -10888,6 +10888,83 @@ O comando não abre espaço: apague antes os backups que não servem mais. O bac
 {{bin}} proxmox backup create 100 --storage local --timeout 7200 --yes --json   # espera até duas horas e devolve JSON
 ```
 
+### `{{bin}} proxmox backup update`
+
+Muda as notas ou a proteção de um backup que já existe. A cópia continua igual. Proteja o backup que a retenção de um agendamento não pode apagar.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox backup update <volume> [--connection <name>] [--notes <text>] [--protected true|false] [--confirm <volume>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `volume` | – | texto | – | sim | R, O, L, S | Volume do backup, no formato `storage:caminho`, como aparece em `proxmox backup list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--notes` `<text>` | – | texto | – | uma entre `--notes` e `--protected` | R, O, L, S | Notas novas, no lugar das atuais. Um texto vazio apaga as notas. |
+| `--protected` `<state>` | – | `true`, `false` | – | uma entre `--notes` e `--protected` | R, O, L, S | `true` protege o backup contra remoção e `false` tira a proteção. |
+| `--confirm` `<volume>` | – | texto | – | ao tirar a proteção, salvo com `--dry-run` | R, O, L, S | O volume do backup outra vez. `--yes` não substitui. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma sem perguntar a mudança de notas e a proteção. Obrigatória nelas fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com o pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, o volume, a máquina do backup, a proteção e as notas depois da mudança. `data` traz `plan`, `changed`, `backup` (os campos de `backup list`) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `volume`, `vmid`, `node`, `backup`, `changes`, `unprotects`, `warning`, `method`, `path` e `params`) e `steps`. Cada item de `changes` tem `field`, `current` e `next`. Se o backup já está como pedido, a saída avisa com `•`, `changed` é `false` e nada é enviado.
+
+#### Efeitos persistentes
+
+Grava as notas ou a proteção no Proxmox e o registro da execução em `~/.setupvibe/logs/`. O pedido termina na hora, sem tarefa nem UPID. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Datastore.Allocate` no armazenamento. Também serve o par `VM.Backup` na máquina do backup e `Datastore.AllocateSpace` no armazenamento, que já é preciso para o backup aparecer na lista. A leitura pede `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--notes` e sem `--protected`, ou `--protected` diferente de `true` e `false`: `USAGE` (2). Tirar a proteção sem `--confirm` com o mesmo volume: `USAGE` (2), também com `--yes` e num terminal interativo. Volume fora do formato `storage:caminho` ou o mesmo volume em mais de um nó: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Backup ou armazenamento inexistente: `NOT_FOUND` (6). Armazenamento inativo: `NETWORK_OR_API` (5).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Muda um backup por vez. Sem a proteção, o backup pode ser apagado, inclusive pela retenção de um agendamento na próxima execução. Para as notas dos próximos backups de um agendamento, use `--notes-template` em `proxmox backup job update`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --notes 'antes da troca de disco' --dry-run   # nota atual e nota nova
+```
+
+```bash
+{{bin}} proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --notes 'antes da troca de disco' --yes   # grava a nota
+```
+
+```bash
+{{bin}} proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --protected true --yes   # protege contra a remoção e a retenção
+```
+
+```bash
+{{bin}} proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --protected false --confirm local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst   # tira a proteção com o volume repetido
+```
+
+```bash
+{{bin}} proxmox backup update local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst --connection casa --notes 'fechamento do mês' --protected true --yes --json   # nota e proteção, em JSON
+```
+
 ### `{{bin}} proxmox backup remove`
 
 Apaga um backup do armazenamento. Não há como desfazer. A máquina continua como está.
@@ -10941,7 +11018,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Apaga um backup por vez. Para apagar um protegido, tire antes a proteção no Proxmox. Quando dois nós têm um backup com o mesmo volume, escolha pelo Proxmox qual apagar.
+Apaga um backup por vez. Para apagar um protegido, tire antes a proteção com `proxmox backup update <volume> --protected false --confirm <volume>`. Quando dois nós têm um backup com o mesmo volume, escolha pelo Proxmox qual apagar.
 
 #### Exemplos
 
@@ -11044,6 +11121,542 @@ A máquina nova fica no nó em que o backup foi lido e traz a configuração gua
 
 ```bash
 {{bin}} proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --vmid 100 --force --confirm 100 --json   # substitui a VM desligada e devolve JSON
+```
+
+### `{{bin}} proxmox backup job`
+
+Reúne os agendamentos de backup do cluster: `list`, `show`, `create`, `update` e `remove`. O agendamento fica no Proxmox, que faz os backups no horário marcado mesmo com o SetupVibe fechado.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox backup job <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token e do `pvesh` estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não roda um agendamento fora do horário, não muda a retenção padrão do armazenamento e não configura os avisos por e-mail. Para isso, use o Proxmox.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox backup job list   # todos os agendamentos
+```
+
+```bash
+{{bin}} proxmox backup job show backup-1a2b3c4d-5e6f   # um agendamento e as máquinas dele
+```
+
+```bash
+{{bin}} proxmox backup job create --schedule daily --storage pbs --all --dry-run   # plano para criar
+```
+
+```bash
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --disable --dry-run   # plano para desligar
+```
+
+```bash
+{{bin}} proxmox backup job remove backup-1a2b3c4d-5e6f --dry-run   # plano para apagar
+```
+
+### `{{bin}} proxmox backup job list`
+
+Lista os agendamentos de backup do cluster, com o horário, as máquinas, a retenção e a próxima execução.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox backup job list [--connection <name>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Tabela com `ID`, `SCHEDULE`, `STATE` (`on` ou `off`), `STORAGE`, `GUESTS`, `NODE`, `MODE`, `COMPRESSION`, `RETENTION`, `NEXT RUN` e `COMMENT`, ou o aviso de que ainda não há agendamento. `data` traz `connection` e `jobs`, cada um com `id`, `schedule`, `enabled`, `storage`, `selection`, `node`, `mode`, `compress`, `retention`, `notesTemplate`, `comment` e `nextRun` em UTC. `selection` tem `kind` (`vmid`, `all` ou `pool`) e, conforme o tipo, `vmids`, `exclude` ou `pool`. `retention` tem `keepAll`, `keepLast`, `keepHourly`, `keepDaily`, `keepWeekly`, `keepMonthly` e `keepYearly`, ou é `null` quando vale a do armazenamento.
+
+#### Efeitos persistentes
+
+Nenhum. O comando só lê o servidor.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `Sys.Audit` em `/`, o caminho raiz das permissões. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um agendamento desligado aparece com `off` e sem próxima execução. O horário segue o relógio do servidor, e `NEXT RUN` sai em UTC.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox backup job list   # todos os agendamentos
+```
+
+```bash
+{{bin}} proxmox backup job list --connection casa   # escolhe o servidor
+```
+
+```bash
+{{bin}} proxmox backup job list --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox backup job list --json | jq -r '.data.jobs[] | select(.enabled | not) | .id'   # só os desligados
+```
+
+```bash
+{{bin}} proxmox backup job list --json | jq -r '.data.jobs[] | [.id, .nextRun] | @tsv'   # próxima execução de cada um
+```
+
+### `{{bin}} proxmox backup job show`
+
+Mostra um agendamento de backup e as VMs e os contêineres que ele cobre hoje.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox backup job show <id> [--connection <name>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | R, O, L, S | ID do agendamento, como aparece em `proxmox backup job list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Uma linha por campo: estado, horário, armazenamento, seleção, máquinas com número e nome, nó, modo, compressão, retenção, notas, comentário e próxima execução. `data` traz `connection` e `job`, com os campos de `backup job list` e `guests`. Cada máquina tem `vmid`, `name`, `type` (`vm` ou `lxc`) e `node`. Uma máquina da lista que já foi apagada vem com `name`, `type` e `node` em `null`.
+
+#### Efeitos persistentes
+
+Nenhum. O comando só lê o servidor.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `Sys.Audit` em `/`, o caminho raiz das permissões, e de `VM.Audit` nas máquinas. Num agendamento por pool, precisa também de `Pool.Audit` no pool. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+ID num formato impossível: `USAGE` (2). Agendamento inexistente: `NOT_FOUND` (6).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Num agendamento preso a um nó, as máquinas dos outros nós não aparecem, porque ficam fora do backup. Um pool vazio ou apagado aparece sem máquinas.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox backup job show backup-1a2b3c4d-5e6f   # campos e máquinas
+```
+
+```bash
+{{bin}} proxmox backup job show backup-1a2b3c4d-5e6f --connection casa   # escolhe o servidor
+```
+
+```bash
+{{bin}} proxmox backup job show backup-1a2b3c4d-5e6f --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox backup job show backup-1a2b3c4d-5e6f --json | jq -r '.data.job.guests[].vmid'   # números das máquinas cobertas
+```
+
+```bash
+{{bin}} proxmox backup job show backup-9f8e7d6c-5b4a --json | jq '.data.job.retention'   # retenção de outro agendamento
+```
+
+### `{{bin}} proxmox backup job create`
+
+Cria um agendamento de backup. O Proxmox passa a copiar as máquinas escolhidas no horário marcado e apaga os backups que passam da retenção, menos os protegidos.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox backup job create --schedule <event> --storage <storage> (--vmid <vmids> | --all [--exclude <vmids>] | --pool <pool>) [--connection <name>] [--node <node>] [--mode snapshot|suspend|stop] [--compress zstd|gzip|lzo|none] [--keep-all | --keep-last <n> --keep-hourly <n> --keep-daily <n> --keep-weekly <n> --keep-monthly <n> --keep-yearly <n>] [--notes-template <text>] [--comment <text>] [--disabled] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--schedule` `<event>` | – | texto | – | sim | R, O, L, S | Quando roda, no formato de calendário do Proxmox e no relógio do servidor: `'mon..fri 02:00'`, `'sat 03:00'`, `daily`. |
+| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento dos backups. Precisa aceitar backups. |
+| `--vmid` `<vmids>` | – | IDs separados por vírgula | – | uma entre `--vmid`, `--all` e `--pool` | R, O, L, S | Copia só estas máquinas. |
+| `--all` | – | flag | `false` | uma entre `--vmid`, `--all` e `--pool` | R, O, L, S | Copia todas as máquinas, inclusive as criadas depois. |
+| `--exclude` `<vmids>` | – | IDs separados por vírgula | – | não | R, O, L, S | Exceções de `--all`. |
+| `--pool` `<pool>` | – | texto | – | uma entre `--vmid`, `--all` e `--pool` | R, O, L, S | Copia as máquinas que estiverem neste pool do Proxmox. |
+| `--node` `<node>` | – | texto | qualquer nó | não | R, O, L, S | Roda só neste nó. As máquinas dos outros nós ficam de fora. |
+| `--mode` `<mode>` | – | `snapshot`, `suspend`, `stop` | `snapshot` | não | R, O, L, S | `snapshot` copia sem parar a máquina, `suspend` a congela por um tempo e `stop` a deixa desligada durante a cópia. |
+| `--compress` `<type>` | – | `zstd`, `gzip`, `lzo`, `none` | `zstd` | não | R, O, L, S | Compressão. Não vale num Proxmox Backup Server, que comprime por conta própria. |
+| `--keep-last` `<n>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Guarda os `n` backups mais novos de cada máquina. |
+| `--keep-hourly` `<n>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Guarda o backup mais novo de cada uma das `n` horas mais recentes com backup. |
+| `--keep-daily` `<n>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Guarda o backup mais novo de cada um dos `n` dias mais recentes com backup. |
+| `--keep-weekly` `<n>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Guarda o backup mais novo de cada uma das `n` semanas mais recentes com backup. |
+| `--keep-monthly` `<n>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Guarda o backup mais novo de cada um dos `n` meses mais recentes com backup. |
+| `--keep-yearly` `<n>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Guarda o backup mais novo de cada um dos `n` anos mais recentes com backup. |
+| `--keep-all` | – | flag | `false` | não | R, O, L, S | Guarda todos os backups. Não combina com as outras regras `--keep-*`. |
+| `--notes-template` `<text>` | – | texto | – | não | R, O, L, S | Notas de cada backup. O Proxmox preenche `{{guestname}}`, `{{node}}` e `{{vmid}}`. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Texto guardado com o agendamento. |
+| `--disabled` | – | flag | `false` | não | R, O, L, S | Cria o agendamento desligado. Ele fica guardado e não roda. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com o pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, o ID do agendamento, o horário e a próxima execução. `data` traz `plan`, `changed`, `id`, `job` (os campos de `backup job list`, ou `null` se não deu para lê-lo de volta) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `schedule`, `enabled`, `storage`, `selection`, `guests`, `node`, `mode`, `compress`, `compressNote`, `retention`, `notesTemplate`, `comment`, `warning`, `method`, `path` e `params`) e `steps`. `guests` traz as máquinas cobertas hoje. O ID só existe depois da criação.
+
+#### Efeitos persistentes
+
+Cria o agendamento no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Nenhum backup é feito na hora. A cada execução, o Proxmox apaga os backups além da retenção, menos os protegidos. Sem nenhuma opção `--keep-*`, vale a retenção do armazenamento. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` em `/`, o caminho raiz das permissões, e de `Datastore.Allocate` no armazenamento dos backups. Para ler as máquinas, os nós, o armazenamento e o agendamento criado, precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Com `--pool`, precisa também de `Pool.Audit` e `VM.Backup` no pool. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Falta de `--schedule`, de `--storage` ou da escolha das máquinas: `USAGE` (2). Mais de uma forma de escolher, `--exclude` sem `--all`, ID inválido, modo ou compressão fora da lista, retenção que não é um inteiro a partir de 0, `--keep-all` com outra regra ou armazenamento que não aceita backups: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina, armazenamento ou nó inexistente: `NOT_FOUND` (6).
+
+Horário que o Proxmox não aceita: `NETWORK_OR_API` (5), com a mensagem dele. O plano não confere o horário.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Todas as regras em `0` guardam todos os backups. Um pool vazio ou inexistente passa no plano com o aviso de que hoje nenhuma máquina é coberta. O armazenamento e o nó não são conferidos de novo a cada execução: a falha de um backup agendado aparece nas tarefas do Proxmox.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox backup job create --schedule 'mon..fri 02:00' --storage pbs --vmid 100,200 --dry-run   # plano para duas máquinas
+```
+
+```bash
+{{bin}} proxmox backup job create --schedule daily --storage local --all --exclude 200 --keep-daily 7 --keep-weekly 4 --yes   # todas, menos uma, com retenção
+```
+
+```bash
+{{bin}} proxmox backup job create --schedule 'sat 03:00' --storage pbs --pool producao --keep-all --yes   # as máquinas de um pool, sem apagar nada
+```
+
+```bash
+{{bin}} proxmox backup job create --schedule 'sun 01:00' --storage local --vmid 200 --node pve2 --mode stop --compress gzip --keep-last 3 --yes   # contêiner desligado durante a cópia
+```
+
+```bash
+{{bin}} proxmox backup job create --connection casa --schedule 'mon..fri 02:00' --storage pbs --vmid 100 --notes-template '{{guestname}}' --comment noturno --disabled --yes --json   # criado desligado, em JSON
+```
+
+### `{{bin}} proxmox backup job update`
+
+Altera um agendamento de backup, ou o liga e desliga. Só o que mudou é enviado, e o plano mostra o valor atual e o novo.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox backup job update <id> [--connection <name>] [--schedule <event>] [--storage <storage>] [--vmid <vmids> | --all [--exclude <vmids>] | --pool <pool>] [--node <node>] [--mode snapshot|suspend|stop] [--compress zstd|gzip|lzo|none] [--keep-all | --keep-last <n> --keep-hourly <n> --keep-daily <n> --keep-weekly <n> --keep-monthly <n> --keep-yearly <n>] [--notes-template <text>] [--comment <text>] [--enable | --disable] [--clear <options>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | R, O, L, S | ID do agendamento, como aparece em `proxmox backup job list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--schedule` `<event>` | – | texto | – | não | R, O, L, S | Quando roda, no formato de calendário do Proxmox e no relógio do servidor: `'mon..fri 02:00'`, `'sat 03:00'`, `daily`. |
+| `--storage` `<storage>` | – | texto | – | não | R, O, L, S | Armazenamento dos backups. Precisa aceitar backups. |
+| `--vmid` `<vmids>` | – | IDs separados por vírgula | – | não | R, O, L, S | Passa a copiar só estas máquinas, no lugar da seleção atual. |
+| `--all` | – | flag | `false` | não | R, O, L, S | Passa a copiar todas as máquinas, inclusive as criadas depois. |
+| `--exclude` `<vmids>` | – | IDs separados por vírgula | – | não | R, O, L, S | Exceções de `--all`. Vale sozinha quando o agendamento já copia todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Passa a copiar as máquinas deste pool do Proxmox. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Roda só neste nó. As máquinas dos outros nós ficam de fora. |
+| `--mode` `<mode>` | – | `snapshot`, `suspend`, `stop` | – | não | R, O, L, S | `snapshot` copia sem parar a máquina, `suspend` a congela por um tempo e `stop` a deixa desligada durante a cópia. |
+| `--compress` `<type>` | – | `zstd`, `gzip`, `lzo`, `none` | – | não | R, O, L, S | Compressão. Não vale num Proxmox Backup Server, que comprime por conta própria. |
+| `--keep-last` `<n>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Guarda os `n` backups mais novos de cada máquina. |
+| `--keep-hourly` `<n>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Guarda o backup mais novo de cada uma das `n` horas mais recentes com backup. |
+| `--keep-daily` `<n>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Guarda o backup mais novo de cada um dos `n` dias mais recentes com backup. |
+| `--keep-weekly` `<n>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Guarda o backup mais novo de cada uma das `n` semanas mais recentes com backup. |
+| `--keep-monthly` `<n>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Guarda o backup mais novo de cada um dos `n` meses mais recentes com backup. |
+| `--keep-yearly` `<n>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Guarda o backup mais novo de cada um dos `n` anos mais recentes com backup. |
+| `--keep-all` | – | flag | `false` | não | R, O, L, S | Guarda todos os backups. Não combina com as outras regras `--keep-*`. |
+| `--notes-template` `<text>` | – | texto | – | não | R, O, L, S | Notas de cada backup. O Proxmox preenche `{{guestname}}`, `{{node}}` e `{{vmid}}`. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Texto guardado com o agendamento. |
+| `--enable` | – | flag | `false` | não | R, O, L, S | Liga o agendamento. |
+| `--disable` | – | flag | `false` | não | R, O, L, S | Desliga o agendamento. As máquinas dele ficam sem este backup automático. |
+| `--clear` `<options>` | – | `retention`, `comment`, `notes-template`, `node`, separados por vírgula | – | não | R, O, L, S | Tira estas opções do agendamento. Ao tirar `retention`, volta a valer a retenção do armazenamento. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com o pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, o ID e cada campo mudado, com o valor anterior e o novo. `data` traz `plan`, `changed`, `id`, `job` (o agendamento depois da mudança, ou `null` se não deu para lê-lo de volta) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `id`, `job`, `changes`, `guests`, `compressNote`, `warning`, `method`, `path` e `params`) e `steps`. Cada item de `changes` tem `field`, `current` e `next`. Se o agendamento já está como pedido, a saída avisa com `•`, `changed` é `false` e nada é enviado.
+
+#### Efeitos persistentes
+
+Altera o agendamento no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Os backups já feitos ficam, mas uma retenção menor apaga os que passam dela na próxima execução, menos os protegidos. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` em `/`, o caminho raiz das permissões, e de `Datastore.Allocate` no armazenamento do agendamento, tanto no atual quanto no novo. Para ler o agendamento, as máquinas, os nós e o armazenamento, precisa de `Sys.Audit`, `VM.Audit` e `Datastore.Audit`. Com `--pool`, precisa também de `Pool.Audit` e `VM.Backup` no pool. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma opção de mudança, `--enable` com `--disable`, nome desconhecido em `--clear`, ou `--clear` com a opção que define o mesmo campo: `USAGE` (2). Valem também as recusas de `proxmox backup job create` para máquinas, modo, compressão, retenção e armazenamento: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Agendamento, máquina, armazenamento ou nó inexistente: `NOT_FOUND` (6).
+
+Horário que o Proxmox não aceita: `NETWORK_OR_API` (5), com a mensagem dele. O agendamento continua como estava.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Uma opção `--keep-*` muda só aquela regra e mantém as outras. Para tirar uma regra, passe `0`; para tirar todas, use `--clear retention`. Outra forma de escolher as máquinas substitui a atual. O ID não muda.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --schedule daily --dry-run   # horário atual e horário novo
+```
+
+```bash
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --disable --yes   # desliga sem apagar
+```
+
+```bash
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --enable --yes   # liga de novo
+```
+
+```bash
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --keep-daily 14 --keep-weekly 0 --yes   # muda uma regra e tira outra
+```
+
+```bash
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --connection casa --all --exclude 200 --clear comment,node --yes --json   # troca a seleção e limpa dois campos
+```
+
+### `{{bin}} proxmox backup job remove`
+
+Apaga um agendamento de backup. Os backups já feitos ficam. Para só interromper, desligue com `proxmox backup job update <id> --disable`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox backup job remove <id> --confirm <id> [--connection <name>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | R, O, L, S | ID do agendamento, como aparece em `proxmox backup job list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--confirm` `<id>` | – | texto | – | sim, salvo com `--dry-run` | R, O, L, S | O ID do agendamento outra vez. `--yes` não substitui. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com o pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, o ID e o aviso de que os backups já feitos são mantidos. `data` traz `plan`, `changed`, `removed: true`, `id`, `confirmed` e `log`. `confirmed` diz se a lista foi lida de novo sem o agendamento. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `id`, `job`, `warning`, `method`, `path` e `params`) e `steps`. O texto do plano mostra o horário e as máquinas que ficam sem este backup automático.
+
+#### Efeitos persistentes
+
+Apaga o agendamento no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. As máquinas e os backups já feitos não mudam. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` em `/`, o caminho raiz das permissões, e de `Sys.Audit` e `VM.Audit` para ler o agendamento e as máquinas. Num agendamento por pool, precisa também de `Pool.Audit` no pool. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--confirm` com o mesmo ID: `USAGE` (2), também com `--yes` e num terminal interativo. ID num formato impossível: `USAGE` (2). Ctrl+C: `INTERRUPTED` (130). Agendamento inexistente: `NOT_FOUND` (6). Agendamento que continua na lista depois do pedido: `NETWORK_OR_API` (5).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Apaga um agendamento por vez, sem como desfazer. Sem ele, a retenção também deixa de rodar, e os backups antigos ocupam espaço até alguém apagá-los.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox backup job remove backup-1a2b3c4d-5e6f --dry-run   # máquinas que ficam sem backup automático
+```
+
+```bash
+{{bin}} proxmox backup job remove backup-1a2b3c4d-5e6f --confirm backup-1a2b3c4d-5e6f   # apaga com o ID repetido
+```
+
+```bash
+{{bin}} proxmox backup job remove backup-9f8e7d6c-5b4a --connection casa --confirm backup-9f8e7d6c-5b4a   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox backup job remove backup-9f8e7d6c-5b4a --dry-run --json   # plano em JSON
+```
+
+```bash
+{{bin}} proxmox backup job remove backup-1a2b3c4d-5e6f --confirm backup-1a2b3c4d-5e6f --json   # apaga e devolve JSON
+```
+
+### `{{bin}} proxmox backup uncovered`
+
+Lista as VMs e os contêineres que não estão em nenhum agendamento de backup. Use para achar a máquina esquecida antes de precisar do backup dela.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox backup uncovered [--connection <name>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Tabela com `VMID`, `NAME` e `TYPE`, ou o aviso de que toda máquina está num agendamento. `data` traz `connection` e `guests`, cada um com `vmid`, `name` e `type` (`vm` ou `lxc`).
+
+#### Efeitos persistentes
+
+Nenhum. O comando só lê o servidor.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `Sys.Audit` em `/`, o caminho raiz das permissões, e de `VM.Audit` nas máquinas. Sem `VM.Audit` numa máquina, o Proxmox a deixa fora da lista e não devolve erro. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O Proxmox conta também os agendamentos desligados: a máquina que só está num deles não aparece aqui, mesmo sem receber backup. Confira o estado em `proxmox backup job list`. A lista não considera os backups feitos à mão nem diz se o último backup deu certo.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox backup uncovered   # máquinas fora de todo agendamento
+```
+
+```bash
+{{bin}} proxmox backup uncovered --connection casa   # escolhe o servidor
+```
+
+```bash
+{{bin}} proxmox backup uncovered --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox backup uncovered --json | jq -r '.data.guests | length'   # quantas são
+```
+
+```bash
+{{bin}} proxmox backup uncovered --json | jq -r '[.data.guests[].vmid] | join(",")'   # números no formato de --vmid
 ```
 
 ### `{{bin}} proxmox storage`

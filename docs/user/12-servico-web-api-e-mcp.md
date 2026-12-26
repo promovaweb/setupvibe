@@ -431,7 +431,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), controla a energia dela, cria snapshots, faz e restaura backups, clona, migra e remove |
+| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), controla a energia dela, cria snapshots, faz, agenda e restaura backups, clona, migra e remove |
 | Docker | `/docker` | `9` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
@@ -556,7 +556,21 @@ Abra um backup para ver os dados dele e usar **Restaurar** ou **Apagar**.
 Restaurar cria uma máquina com o próximo ID livre. **Substituir o guest
 existente** usa uma máquina desligada, apaga os discos atuais dela e pede o ID.
 Apagar pede o ID do backup, que é o volume, e fica desabilitado num backup
-protegido.
+protegido. **Editar** muda as anotações e a chave **Protegido**. Tirar a proteção
+pede o volume digitado, porque a retenção de um agendamento pode apagar o backup.
+
+A seção **Agendamentos** mostra os backups automáticos do servidor, com horário,
+máquinas, armazenamento, retenção e próxima execução. A chave **Ligado** liga e
+desliga cada um, depois do plano. Um aviso cita as máquinas sem backup agendado,
+e **Agendar estas máquinas** abre o formulário com elas já escolhidas.
+
+**Novo agendamento** pede o horário, com exemplos prontos como **Dias úteis às
+2h**, o armazenamento e as máquinas: **Escolher**, **Todas** ou **Pool**. A
+retenção pode ser **A do armazenamento**, **Guardar todos** ou **Por
+quantidade**. A cada execução, os backups que passam dela são apagados, menos os
+protegidos. Abra um agendamento para ver as **Máquinas cobertas** e usar **Editar
+agendamento** ou **Apagar agendamento**. Apagar pede o ID digitado e mantém os
+backups já feitos.
 
 **Migrar** leva a máquina para outro nó do cluster. A janela mostra se ela
 continua ligada, reinicia ou muda desligada e, quando há discos locais, oferece
@@ -737,6 +751,9 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/proxmox/:connection/guests/:vmid` | sessão ou chave | uma VM ou um contêiner com recursos, discos e redes; conexão ou número desconhecido devolve 404 |
 | `GET /api/v1/proxmox/:connection/guests/:vmid/snapshots` | sessão ou chave | snapshots da máquina, do mais novo para o mais antigo, com nome, descrição, data, snapshot anterior e memória; conexão ou número desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/backups` | sessão ou chave | backups do servidor, do mais novo para o mais antigo, com volume, máquina, data, tamanho, armazenamento, nó, proteção e notas; aceita `vmid` e `storage`; conexão ou armazenamento desconhecido devolve 404, `vmid` inválido ou armazenamento que não aceita backups, 400, falta de permissão, 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox/:connection/backup-jobs` | sessão ou chave | agendamentos de backup do servidor, com horário, estado, armazenamento, máquinas, retenção e próxima execução; conexão desconhecida devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox/:connection/backup-jobs/uncovered` | sessão ou chave | máquinas que não estão em nenhum agendamento, com número, nome e tipo; mesmos erros da lista |
+| `GET /api/v1/proxmox/:connection/backup-jobs/:id` | sessão ou chave | um agendamento com as máquinas que ele cobre hoje; ID impossível devolve 400 e agendamento desconhecido, 404 |
 | `POST /api/v1/proxmox/connections` | sessão ou chave; com `tokenSecret`, só sessão | cadastra um servidor com `name`, `mode` (`api` ou `local`), `url`, `tokenId`, `tokenSecret` e `insecure` (201); a chave da API com `tokenSecret` recebe `403 session_required` |
 | `GET /api/v1/stats/live` | sessão ou chave | última leitura: CPU, núcleos, memória, swap, carga, rede, discos, temperaturas e processos |
 | `GET /api/v1/stats/history` | sessão ou chave | histórico de uma métrica com `metric`, `period` (`24h`, `48h`, `72h` ou `7d`), `from`, `to` e `step`, em pontos com média, mínimo e máximo |
@@ -790,6 +807,9 @@ curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/guests/100"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/guests/100/snapshots"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/backups?vmid=100"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/backup-jobs"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/backup-jobs/uncovered"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/backup-jobs/backup-1a2b3c4d-5e6f"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/stats/live"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/disks"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/directories"
@@ -870,21 +890,28 @@ voltou com a recusa do próprio command:
 ```
 
 Testar e remover um servidor Proxmox, controlar a energia de uma máquina, criar
-snapshots, fazer, restaurar e apagar backups, clonar, migrar e remover também
-passam por aqui. O plano de desligar a VM `100` do servidor `casa`:
+snapshots, fazer, agendar, restaurar e apagar backups, clonar, migrar e remover
+também passam por aqui. O plano de desligar a VM `100` do servidor `casa`:
 
 ```bash
 curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","shutdown"],"args":["100"],"options":{"connection":"casa"}}' "$SV/api/v1/operations"
 ```
 
-As operações `proxmox guest stop`, `proxmox guest remove`,
-`proxmox snapshot rollback`, `proxmox snapshot remove` e `proxmox backup remove`
-exigem a option `confirm`, no plano e na execução: o número da máquina nas duas
-primeiras, o nome do snapshot nas duas seguintes e o volume na última.
-`proxmox backup restore` exige `confirm` com o número da máquina só quando leva
-`force`. Sem ela, a API responde `400 invalid_argument`. A descrição de um
-snapshot e as notas de um backup criados pela API ocupam uma linha só. O plano de voltar a
-VM `100` ao snapshot `antes-upgrade`:
+Estas operações exigem a option `confirm`, no plano e na execução:
+
+| Operação | O que vai em `confirm` |
+| --- | --- |
+| `proxmox guest stop` e `proxmox guest remove` | número da máquina |
+| `proxmox backup restore` com `force` | número da máquina |
+| `proxmox snapshot rollback` e `proxmox snapshot remove` | nome do snapshot |
+| `proxmox backup remove` | volume do backup |
+| `proxmox backup update` com `protected` em `false` | volume do backup |
+| `proxmox backup job remove` | ID do agendamento |
+
+Sem ela, a API responde `400 invalid_argument`. A descrição de um snapshot, as
+notas de um backup e os textos de um agendamento enviados pela API ocupam uma
+linha só. Em `proxmox backup update`, `notes` vazio apaga as notas. O plano de
+voltar a VM `100` ao snapshot `antes-upgrade`:
 
 ```bash
 curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","snapshot","rollback"],"args":["100","antes-upgrade"],"options":{"connection":"casa","confirm":"antes-upgrade"}}' "$SV/api/v1/operations"
@@ -894,6 +921,12 @@ O plano de um backup da mesma VM no armazenamento `local`:
 
 ```bash
 curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","backup","create"],"args":["100"],"options":{"connection":"casa","storage":"local"}}' "$SV/api/v1/operations"
+```
+
+O plano de um agendamento de segunda a sexta, às 2h, que guarda 7 dias:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","backup","job","create"],"options":{"connection":"casa","schedule":"mon..fri 02:00","storage":"local","vmid":"100,200","keep-daily":"7"}}' "$SV/api/v1/operations"
 ```
 
 A senha de `user create` vai em `stdin_secret`, só com sessão, direto para a
@@ -1081,16 +1114,17 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 52 tools com o acesso ao Docker desligado: 46 da
-edição, entre elas as dezessete do Proxmox, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 56 tools com o acesso ao Docker desligado: 50 da
+edição, entre elas as vinte e uma do Proxmox, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
 `proxmox_connection_add`, `proxmox_connection_test`,
 `proxmox_connection_remove`, `proxmox_guest_action`, `proxmox_snapshots`,
 `proxmox_snapshot_action`, `proxmox_guest_clone`, `proxmox_guest_remove`,
-`proxmox_backups`, `proxmox_backup_action`, `proxmox_backup_restore` e
-`proxmox_guest_migrate`. O segredo do token nunca passa por elas.
+`proxmox_backups`, `proxmox_backup_action`, `proxmox_backup_restore`,
+`proxmox_backup_jobs`, `proxmox_backup_uncovered`, `proxmox_backup_job_action`,
+`proxmox_backup_update` e `proxmox_guest_migrate`. O segredo do token nunca passa por elas.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
 `docker_volumes` e `docker_images`), `docker_logs` (até 1000 linhas, com `since`),
@@ -1181,6 +1215,9 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | um clone termina com aviso de tempo esgotado | a cópia passou de 600 segundos e continua no Proxmox | acompanhe a tarefa pelo UPID e não repita o clone |
 | um backup termina com `job errors` | falta espaço ou o armazenamento chegou ao limite de backups | veja o log da tarefa no Proxmox; apague um backup antigo ou escolha outro armazenamento |
 | a seção **Backups** aparece vazia, mas os backups existem | o token não tem `VM.Backup` ou `Datastore.AllocateSpace` | dê os dois privilégios ao token no Proxmox |
+| criar um agendamento falha com `invalid calendar event` | o Proxmox não aceitou o horário | use um dos exemplos do formulário ou o formato `mon..fri 02:00` |
+| criar ou alterar um agendamento falha por falta de permissão | o token não tem `Sys.Modify` em `/` ou `Datastore.Allocate` no armazenamento | dê os dois privilégios ao token no Proxmox |
+| uma máquina sem backup não aparece no aviso de **Agendamentos** | ela está num agendamento desligado, e o Proxmox conta esse agendamento | ligue o agendamento ou crie outro para ela |
 | a migração diz que o servidor tem um nó só | ele não faz parte de um cluster | faça o backup e restaure no outro servidor |
 | **Remover** aparece desabilitado numa máquina | a máquina não está desligada | desligue a máquina e abra a página de novo |
 | o cliente MCP recebe 404 | a URL foi girada ou revogada | gere outra com `service mcp-url --rotate` |

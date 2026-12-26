@@ -34,6 +34,10 @@ cause, the command and the exit code involved.
 | `The Proxmox task failed: job errors` in `proxmox backup create` | [Backup refused by the storage](#backup-refused-by-the-storage) |
 | `exists on more than one node` in `proxmox backup` | [Backup with the same volume on two nodes](#backup-with-the-same-volume-on-two-nodes) |
 | `The backup did not finish` or `The restore did not finish` in `proxmox` | [Backup or restore that exceeds the time](#backup-or-restore-that-exceeds-the-time) |
+| `invalid calendar event` in `proxmox backup job` | [Job schedule refused](#job-schedule-refused) |
+| a `proxmox` backup job does not make the backup | [Backup job that does not run](#backup-job-that-does-not-run) |
+| a `proxmox` backup is gone, or the old ones pile up | [Backup deleted or kept by the retention](#backup-deleted-or-kept-by-the-retention) |
+| `proxmox backup uncovered` does not show a machine without backup | [Machine without backup outside the list](#machine-without-backup-outside-the-list) |
 | `has local disks`, `has the local CD` or `has one node only` in `proxmox guest migrate` | [Migration refused](#migration-refused) |
 
 ## Sudo without a password
@@ -534,7 +538,7 @@ fails.
 
 **Cause.** In that order: the token was deleted or its secret changed; the token lacks a privilege; the server uses the certificate Proxmox creates by itself; or, in local mode, the user is not root and has no sudo rule for `pvesh`.
 
-**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
+**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -644,6 +648,76 @@ You can also choose another storage with `--storage` or raise the limit in Proxm
 For the next copy of a large disk, wait longer, as in `--timeout 7200`.
 
 **Exit code.** `5`.
+
+## Job schedule refused
+
+**Symptom.** `proxmox backup job create` or `update` ends with a message from Proxmox about the schedule, such as `invalid calendar event`.
+
+**Cause.** The schedule goes to Proxmox as you wrote it, and the plan does not check it. Use its calendar format, with the days in English: `mon..fri 02:00`, `sat 03:00` or `daily`.
+
+**Command.** Try again with quotes around the schedule:
+
+```bash
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --schedule 'mon..fri 02:00' --dry-run
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --schedule 'mon..fri 02:00' --yes
+```
+
+Nothing was written in the refused attempt.
+
+**Exit code.** `5`.
+
+## Backup job that does not run
+
+**Symptom.** The time has passed and no new backup showed up.
+
+**Cause.** The job is off, it is tied to a node that does not have the machines, or the task ran and failed.
+
+**Command.** See the state, the node and the covered machines. Turn the job on or take the node out:
+
+```bash
+{{bin}} proxmox backup job show backup-1a2b3c4d-5e6f
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --enable --yes
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --clear node --yes
+```
+
+If the state and the machines are right, open in Proxmox the task of that time: the log tells why it failed. The schedule follows the clock of the server, and the next run shows in UTC.
+
+**Exit code.** none; the commands exit with `0`.
+
+## Backup deleted or kept by the retention
+
+**Symptom.** An old backup is gone after a run, or the old ones are still there even with a short retention.
+
+**Cause.** At each run, Proxmox deletes the backups of the machine beyond the retention of the job or, without one, of the storage. It never deletes the protected backups.
+
+**Command.** See the retention, protect the backup that has to stay or raise the quantity. To release a protected one, take the protection off:
+
+```bash
+{{bin}} proxmox backup job show backup-1a2b3c4d-5e6f
+{{bin}} proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --protected true --yes
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --keep-daily 14 --dry-run
+{{bin}} proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --protected false --confirm local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst
+```
+
+A backup already deleted does not come back.
+
+**Exit code.** none; the commands exit with `0`.
+
+## Machine without backup outside the list
+
+**Symptom.** A machine gets no automatic backup and does not show in `proxmox backup uncovered`.
+
+**Cause.** Proxmox also counts the jobs that are off. A machine that is only in one of them stays out of the list. A machine the token cannot read with `VM.Audit` is left out too.
+
+**Command.** Look for the jobs that are off and turn on the one that covers the machine:
+
+```bash
+{{bin}} proxmox backup uncovered
+{{bin}} proxmox backup job list
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --enable --yes
+```
+
+**Exit code.** none; the commands exit with `0`.
 
 ## Migration refused
 

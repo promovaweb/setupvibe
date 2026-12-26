@@ -280,6 +280,7 @@ describe("Backup jobs in the Proxmox module of the TUI", () => {
     await h.see("O token não tem permissão para isto");
     expect(h.frame()).toContain("Sys.Audit");
     expect(h.frame()).toContain("Sys.Modify");
+    expect(h.frame().replace(/\s+/g, " ")).toContain("Datastore.Allocate");
   });
 
   // SPECSFY: AC-027

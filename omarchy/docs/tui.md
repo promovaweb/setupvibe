@@ -153,9 +153,9 @@ A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
 | QEMU | `PgUp` `PgDn` | rola o painel de detalhes |
 | Proxmox | `c` | leva o foco aos servidores |
 | Proxmox | `g` | leva o foco às máquinas (VMs e contêineres LXC) |
-| Proxmox | `Tab` | alterna o foco entre servidores, máquinas, snapshots e backups |
-| Proxmox | `↑` `↓`, `j` `k` | escolhe o servidor, a máquina, o snapshot ou o backup no painel com foco |
-| Proxmox | `PgUp` `PgDn` | rola o painel de detalhes, os snapshots, os backups ou o plano |
+| Proxmox | `Tab` | alterna o foco entre servidores, máquinas, snapshots, backups e agendamentos |
+| Proxmox | `↑` `↓`, `j` `k` | escolhe o servidor, a máquina, o snapshot, o backup ou o agendamento no painel com foco |
+| Proxmox | `PgUp` `PgDn` | rola o painel de detalhes, os snapshots, os backups, os agendamentos ou o plano |
 | Proxmox | `/` | filtra as máquinas por texto; `Enter` aplica e `Esc` limpa |
 | Proxmox | `f` | alterna o filtro de tipo: todos, VMs e contêineres |
 | Proxmox | `e` | alterna o filtro de estado |
@@ -169,10 +169,13 @@ A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
 | Proxmox | `x` | nas máquinas, para à força e exige digitar o ID; nos servidores, remove a conexão e exige digitar o nome |
 | Proxmox | `p` | leva o foco aos snapshots da máquina selecionada |
 | Proxmox | `o` | leva o foco aos backups da máquina selecionada |
-| Proxmox | `n` | cria um snapshot da máquina ou, nos backups, faz um backup, com formulário, plano e confirmação |
+| Proxmox | `h` | leva o foco aos agendamentos de backup do servidor |
+| Proxmox | `i` | nos backups, altera as anotações e a proteção; nos agendamentos, altera o agendamento, com formulário, plano e confirmação |
+| Proxmox | `w` | nos agendamentos, liga ou desliga o agendamento, com plano e confirmação |
+| Proxmox | `n` | cria um snapshot da máquina ou, nos backups, faz um backup ou, nos agendamentos, cria um agendamento, com formulário, plano e confirmação |
 | Proxmox | `r` | nos backups, restaura o backup selecionado, com formulário, plano e confirmação |
 | Proxmox | `b` | nos snapshots, volta a máquina ao snapshot e exige digitar o nome dele |
-| Proxmox | `d` | nas máquinas, remove a máquina desligada e exige digitar o ID; nos snapshots, apaga o snapshot e exige digitar o nome; nos backups, apaga o backup e exige digitar o volume |
+| Proxmox | `d` | nas máquinas, remove a máquina desligada e exige digitar o ID; nos snapshots, apaga o snapshot e exige digitar o nome; nos backups, apaga o backup e exige digitar o volume; nos agendamentos, apaga o agendamento e exige digitar o ID |
 | Proxmox | `l` | clona a máquina ou o modelo, com formulário, plano e confirmação |
 | Proxmox | `m` | migra a máquina para outro nó, com formulário, plano e confirmação |
 | Proxmox | `Tab` no plano de migração | aceita ou recusa a cópia dos discos locais e refaz o plano |
@@ -335,7 +338,7 @@ da TUI.
 
 ### Proxmox
 
-Abra o cartão Proxmox ou execute `{{bin}} tui --tab proxmox`. O módulo mostra os servidores Proxmox VE cadastrados com `{{bin}} proxmox connection add <name>` ou com a tecla `a`, com sete painéis: **Resumo** (VMs e contêineres ligados, CPU e RAM de cada nó), **Armazenamento** (uso por nó, num painel próprio a partir de 130 colunas e dentro do Resumo abaixo disso), **Servidores**, **Máquinas** (agrupadas por nó), **Detalhes**, **Snapshots** e **Backups**. O estado de cada máquina aparece com símbolo e palavra: `●` ligado, `○` desligado, `◐` pausado, `◌` suspenso, `?` sem leitura e `◇` modelo.
+Abra o cartão Proxmox ou execute `{{bin}} tui --tab proxmox`. O módulo mostra os servidores Proxmox VE cadastrados com `{{bin}} proxmox connection add <name>` ou com a tecla `a`, com oito painéis: **Resumo** (VMs e contêineres ligados, CPU e RAM de cada nó), **Armazenamento** (uso por nó, num painel próprio a partir de 130 colunas e dentro do Resumo abaixo disso), **Servidores**, **Máquinas** (agrupadas por nó), **Detalhes**, **Snapshots**, **Backups** e **Agendamentos**. O estado de cada máquina aparece com símbolo e palavra: `●` ligado, `○` desligado, `◐` pausado, `◌` suspenso, `?` sem leitura e `◇` modelo.
 
 `a` abre o formulário **Adicionar servidor**: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome, endereço, identificador do token, segredo do token e certificado (**Verificar** ou **Aceitar sem verificar**). O segredo aparece como máscara e vai cifrado para o cofre. Com o certificado sem verificação, o servidor mostra o aviso `! TLS sem verificação`.
 
@@ -343,7 +346,11 @@ Abra o cartão Proxmox ou execute `{{bin}} tui --tab proxmox`. O módulo mostra 
 
 `l` abre o formulário de clone: nome, ID (já com o próximo livre), tipo (**Completo** ou **Ligado ao modelo**), nó e armazenamento. No fim, a máquina nova fica selecionada. `d` sobre uma máquina desligada mostra os discos que serão apagados e pede o ID. No plano, `Tab` liga a limpeza dos backups agendados, das réplicas e dos discos soltos.
 
-`o` abre o painel **Backups** da máquina, com a data em UTC, o tamanho, o armazenamento, as notas, o volume e a marca `✓ protegido` ou `○ sem proteção`. Num terminal baixo, ele também ocupa o lugar dos detalhes. Com o foco nele, `n` abre o formulário do backup: armazenamento, como copiar (**Sem parar**, **Pausar** ou **Desligar**), compressão, notas e **Proteger**. `r` restaura numa máquina nova ou, em **Substituir**, por cima da atual, que precisa estar desligada, perde os discos e tem o ID pedido. `d` apaga o backup e pede o volume digitado. A lista é relida a cada 60 segundos, no máximo, com `u` e depois de cada ação.
+`o` abre o painel **Backups** da máquina, com a data em UTC, o tamanho, o armazenamento, as notas, o volume e a marca `✓ protegido` ou `○ sem proteção`. Num terminal baixo, ele também ocupa o lugar dos detalhes. Com o foco nele, `n` abre o formulário do backup: armazenamento, como copiar (**Sem parar**, **Pausar** ou **Desligar**), compressão, notas e **Proteger**. `r` restaura numa máquina nova ou, em **Substituir**, por cima da atual, que precisa estar desligada, perde os discos e tem o ID pedido. `i` altera as anotações e a proteção; tirar a proteção pede o volume digitado. `d` apaga o backup e pede o volume digitado. A lista é relida a cada 60 segundos, no máximo, com `u` e depois de cada ação.
+
+`h` abre o painel **Agendamentos** do servidor, no lugar das máquinas. Cada agendamento mostra o ID, o horário em palavras, as máquinas, a retenção, a próxima execução em UTC e o estado, `●` ligado ou `○` desligado. A faixa `! Sem backup agendado` cita as máquinas fora de todo agendamento, e o detalhe traz **Cobre hoje**, com as máquinas do agendamento escolhido. A lista é relida com os servidores.
+
+No painel **Agendamentos**, `n` cria, `i` altera e `w` liga ou desliga. `d` apaga e pede o ID digitado; os backups já feitos ficam. O formulário pede o horário, no relógio do servidor (as setas trazem exemplos), o armazenamento e as máquinas: **Escolher**, **Todas** ou **Pool**. Ao criar, as que estão sem backup agendado já vêm marcadas. `Espaço` marca, `a` marca todas e `n` limpa. A retenção pode ser **Do armazenamento**, **Todos** ou **Quantidade**, com números para Últimos, Horas, Dias, Semanas, Meses e Anos. O que passa dela é apagado a cada execução, menos os backups protegidos. Há ainda o nó, como copiar, a compressão, o modelo de anotações, o comentário e **Ligado**. Um texto com várias linhas passa a ter uma só quando você o muda aqui.
 
 `m` nas máquinas abre a migração: nó de destino e armazenamento. Uma VM ligada muda sem desligar, e um contêiner ligado reinicia. Quando a VM tem discos locais, o plano os mostra, e `Tab` aceita a cópia deles.
 

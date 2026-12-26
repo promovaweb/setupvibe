@@ -34,6 +34,10 @@ code envolvido.
 | `The Proxmox task failed: job errors` no `proxmox backup create` | [Backup recusado pelo armazenamento](#backup-recusado-pelo-armazenamento) |
 | `exists on more than one node` no `proxmox backup` | [Backup com o mesmo volume em dois nós](#backup-com-o-mesmo-volume-em-dois-nós) |
 | `The backup did not finish` ou `The restore did not finish` no `proxmox` | [Backup ou restauração que passa do tempo](#backup-ou-restauração-que-passa-do-tempo) |
+| `invalid calendar event` no `proxmox backup job` | [Horário de agendamento recusado](#horário-de-agendamento-recusado) |
+| um agendamento de backup do `proxmox` não faz o backup | [Agendamento de backup que não roda](#agendamento-de-backup-que-não-roda) |
+| um backup do `proxmox` sumiu, ou os antigos se acumulam | [Backup apagado ou mantido pela retenção](#backup-apagado-ou-mantido-pela-retenção) |
+| `proxmox backup uncovered` não mostra uma máquina sem backup | [Máquina sem backup fora da lista](#máquina-sem-backup-fora-da-lista) |
 | `has local disks`, `has the local CD` ou `has one node only` no `proxmox guest migrate` | [Migração recusada](#migração-recusada) |
 
 ## Sudo sem senha
@@ -530,7 +534,7 @@ algum passo falha.
 
 **Causa.** Nessa ordem: o token foi apagado ou o segredo mudou; falta um privilégio ao token; o servidor usa o certificado que o Proxmox cria sozinho; ou, no modo local, o usuário não é root e não tem regra de sudo para o `pvesh`.
 
-**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
+**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -640,6 +644,76 @@ Você também pode escolher outro armazenamento com `--storage` ou aumentar o li
 Na próxima cópia de um disco grande, aumente a espera, como em `--timeout 7200`.
 
 **Exit code.** `5`.
+
+## Horário de agendamento recusado
+
+**Sintoma.** `proxmox backup job create` ou `update` termina com uma mensagem do Proxmox sobre o horário, como `invalid calendar event`.
+
+**Causa.** O horário vai para o Proxmox como você escreveu, e o plano não o confere. Use o formato de calendário dele, com os dias em inglês: `mon..fri 02:00`, `sat 03:00` ou `daily`.
+
+**Comando.** Repita com aspas em volta do horário:
+
+```bash
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --schedule 'mon..fri 02:00' --dry-run
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --schedule 'mon..fri 02:00' --yes
+```
+
+Nada foi gravado na tentativa recusada.
+
+**Exit code.** `5`.
+
+## Agendamento de backup que não roda
+
+**Sintoma.** Passou do horário e não apareceu backup novo.
+
+**Causa.** O agendamento está desligado, está preso a um nó que não tem as máquinas, ou a tarefa rodou e falhou.
+
+**Comando.** Veja o estado, o nó e as máquinas cobertas. Ligue o agendamento ou tire o nó:
+
+```bash
+{{bin}} proxmox backup job show backup-1a2b3c4d-5e6f
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --enable --yes
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --clear node --yes
+```
+
+Se o estado e as máquinas estão certos, abra no Proxmox a tarefa daquele horário: o log diz o motivo da falha. O horário segue o relógio do servidor, e a próxima execução aparece em UTC.
+
+**Exit code.** nenhum; os commands saem com `0`.
+
+## Backup apagado ou mantido pela retenção
+
+**Sintoma.** Um backup antigo sumiu depois de uma execução, ou os antigos continuam lá mesmo com uma retenção curta.
+
+**Causa.** A cada execução, o Proxmox apaga os backups da máquina que passam da retenção do agendamento ou, sem ela, da retenção do armazenamento. Os backups protegidos nunca são apagados por ela.
+
+**Comando.** Veja a retenção, proteja o backup que precisa ficar ou aumente a quantidade. Para liberar um protegido, tire a proteção:
+
+```bash
+{{bin}} proxmox backup job show backup-1a2b3c4d-5e6f
+{{bin}} proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --protected true --yes
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --keep-daily 14 --dry-run
+{{bin}} proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --protected false --confirm local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst
+```
+
+Um backup já apagado não volta.
+
+**Exit code.** nenhum; os commands saem com `0`.
+
+## Máquina sem backup fora da lista
+
+**Sintoma.** Uma máquina não recebe backup automático e não aparece em `proxmox backup uncovered`.
+
+**Causa.** O Proxmox conta também os agendamentos desligados. A máquina que só está num deles não entra na lista. Uma máquina que o token não pode ler com `VM.Audit` também fica de fora.
+
+**Comando.** Procure os agendamentos desligados e ligue o que cobre a máquina:
+
+```bash
+{{bin}} proxmox backup uncovered
+{{bin}} proxmox backup job list
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --enable --yes
+```
+
+**Exit code.** nenhum; os commands saem com `0`.
 
 ## Migração recusada
 

@@ -46,6 +46,12 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `The clone did not finish in 600 s` no `proxmox` | a cópia dos discos passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir o clone |
 | `shut it down before removing it` no `proxmox` | a máquina não está desligada | `setupvibe linux proxmox guest shutdown <vmid>` e remover de novo |
 | `The Proxmox task failed: job errors` ao fazer um backup | falta de espaço ou o limite de backups do armazenamento; o log da tarefa, no Proxmox, diz qual | apagar um backup antigo, aumentar o limite no Proxmox ou usar outro `--storage` |
+| `invalid calendar event` no `proxmox backup job` | o Proxmox não aceitou o horário | usar o formato dele, com os dias em inglês, como `--schedule 'mon..fri 02:00'` |
+| um agendamento de backup do Proxmox não roda | está desligado, preso a um nó sem as máquinas, ou a tarefa falhou | `setupvibe linux proxmox backup job show <id>`; ligar com `--enable` ou tirar o nó com `--clear node` em `backup job update` |
+| um backup antigo do Proxmox sumiu | a retenção do agendamento ou do armazenamento o apagou | aumentar a retenção e proteger o que precisa ficar com `proxmox backup update <volume> --protected true` |
+| um backup antigo do Proxmox não sai com a retenção | ele está protegido | `proxmox backup update <volume> --protected false --confirm <volume>` |
+| uma máquina sem backup não aparece em `proxmox backup uncovered` | ela está num agendamento desligado, e o Proxmox conta esse agendamento | conferir o estado em `setupvibe linux proxmox backup job list` |
+| criar um agendamento de backup sai com 7 | o token não tem `Sys.Modify` em `/` ou `Datastore.Allocate` no armazenamento | dar os dois privilégios ao token no Proxmox |
 | `exists on more than one node` no `proxmox backup` | dois nós têm um backup com o mesmo volume | restaurar ou apagar pelo Proxmox, no nó certo |
 | `The restore did not finish in 1800 s` no `proxmox` | a restauração passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir a restauração |
 | `has local disks` no `proxmox guest migrate` | a VM tem discos que só existem no nó atual | repetir com `--with-local-disks` |
@@ -149,6 +155,9 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | snapshot | estado de uma VM ou de um contêiner guardado num momento, para voltar a ele; não substitui um backup |
 | modelo | VM ou contêiner do Proxmox que não liga e serve de origem para clones |
 | backup do Proxmox | cópia completa de uma VM ou de um contêiner, que recupera a máquina mesmo depois de apagada |
+| agendamento de backup | regra guardada no Proxmox que copia as máquinas escolhidas num horário, sem ninguém pedir |
+| retenção | quantos backups de cada máquina ficam guardados; o Proxmox apaga os que passam dela a cada execução |
+| backup protegido | backup que ninguém apaga, nem a retenção, até a proteção ser tirada |
 | volume | endereço de um backup no Proxmox, no formato `storage:caminho` |
 | cluster do Proxmox | grupo de nós que trabalham juntos; uma máquina pode ir de um nó para outro |
 | migração do Proxmox | mudança de uma máquina para outro nó do mesmo cluster, com `proxmox guest migrate` |

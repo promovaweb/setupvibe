@@ -7519,7 +7519,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-It does not create machines from scratch, only by cloning or from a backup. It also does not edit configuration, schedule backups, open a console or handle networks.
+It does not create machines from scratch, only by cloning or from a backup. It also does not edit configuration, open a console or handle networks.
 
 #### Examples
 
@@ -9239,7 +9239,7 @@ Each call deletes one snapshot. On a large disk, the task may take more than 120
 
 ### `{{bin}} proxmox backup`
 
-Groups the backups of VMs and containers: `list`, `create`, `remove` and `restore`. A backup is a complete copy, on a storage you choose, and brings the machine back even after it is deleted.
+Groups the backups of VMs and containers: `list`, `create`, `update`, `remove`, `restore`, the backup jobs in `job` and the machines without a scheduled backup in `uncovered`. A backup is a complete copy, on a storage you choose, and brings the machine back even after it is deleted.
 
 #### Syntax
 
@@ -9277,7 +9277,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-Does not schedule backups, apply retention or change the protection or the notes of an existing backup. Use Proxmox for that.
+Does not create storage or change its default retention. Use Proxmox for that. The retention of each job is in `proxmox backup job`.
 
 #### Examples
 
@@ -9455,6 +9455,83 @@ The command does not free space: delete the backups you no longer need first. Th
 {{bin}} proxmox backup create 100 --storage local --timeout 7200 --yes --json   # waits up to two hours and returns JSON
 ```
 
+### `{{bin}} proxmox backup update`
+
+Changes the notes or the protection of an existing backup. The copy stays the same. Protect the backup that the retention of a job must not delete.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox backup update <volume> [--connection <name>] [--notes <text>] [--protected true|false] [--confirm <volume>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `volume` | – | text | – | yes | R, O, L, S | Volume of the backup, in the form `storage:path`, as shown by `proxmox backup list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--notes` `<text>` | – | text | – | one of `--notes` and `--protected` | R, O, L, S | New notes, in place of the present ones. An empty text erases them. |
+| `--protected` `<state>` | – | `true`, `false` | – | one of `--notes` and `--protected` | R, O, L, S | `true` protects the backup against removal and `false` takes the protection off. |
+| `--confirm` `<volume>` | – | text | – | to take the protection off, except with `--dry-run` | R, O, L, S | The volume of the backup again. `--yes` does not replace it. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the change of the notes and the protection without asking. Required for them outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with the request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the volume, the machine of the backup, the protection and the notes after the change. `data` carries `plan`, `changed`, `backup` (the fields of `backup list`) and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `volume`, `vmid`, `node`, `backup`, `changes`, `unprotects`, `warning`, `method`, `path` and `params`) and `steps`. Each item of `changes` has `field`, `current` and `next`. If the backup already is as asked, the output says so with `•`, `changed` is `false` and nothing is sent.
+
+#### Persistent effects
+
+Writes the notes or the protection in Proxmox and the run log in `~/.setupvibe/logs/`. The request ends at once, without a task or a UPID. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Datastore.Allocate` on the storage. The pair `VM.Backup` on the machine of the backup and `Datastore.AllocateSpace` on the storage also works, and it is already needed for the backup to show in the list. Reading needs `Datastore.Audit` and `Sys.Audit`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--notes` and without `--protected`, or `--protected` other than `true` and `false`: `USAGE` (2). Taking the protection off without `--confirm` carrying the same volume: `USAGE` (2), with `--yes` and in an interactive terminal as well. A volume outside the form `storage:path` or the same volume on more than one node: `USAGE` (2). Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown backup or storage: `NOT_FOUND` (6). Inactive storage: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Changes one backup at a time. Without the protection, the backup can be deleted, also by the retention of a job at its next run. For the notes of the next backups of a job, use `--notes-template` in `proxmox backup job update`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --notes 'antes da troca de disco' --dry-run   # present note and new note
+```
+
+```bash
+{{bin}} proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --notes 'antes da troca de disco' --yes   # writes the note
+```
+
+```bash
+{{bin}} proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --protected true --yes   # protects against removal and retention
+```
+
+```bash
+{{bin}} proxmox backup update local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --protected false --confirm local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst   # takes the protection off with the volume repeated
+```
+
+```bash
+{{bin}} proxmox backup update local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst --connection casa --notes 'fechamento do mês' --protected true --yes --json   # note and protection, in JSON
+```
+
 ### `{{bin}} proxmox backup remove`
 
 Deletes a backup from the storage. It cannot be undone. The machine stays as it is.
@@ -9508,7 +9585,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-Deletes one backup at a time. To delete a protected one, take the protection off in Proxmox first. When two nodes have a backup with the same volume, choose in Proxmox which one to delete.
+Deletes one backup at a time. To delete a protected one, first take the protection off with `proxmox backup update <volume> --protected false --confirm <volume>`. When two nodes have a backup with the same volume, choose in Proxmox which one to delete.
 
 #### Examples
 
@@ -9611,6 +9688,542 @@ The new machine stays on the node the backup was read from and carries the kept 
 
 ```bash
 {{bin}} proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --vmid 100 --force --confirm 100 --json   # replaces the stopped VM and returns JSON
+```
+
+### `{{bin}} proxmox backup job`
+
+Groups the backup jobs of the cluster: `list`, `show`, `create`, `update` and `remove`. The job stays in Proxmox, which makes the backups at the set time even with SetupVibe closed.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox backup job <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None. Each subcommand describes what it writes.
+
+#### Permissions
+
+None to see the help. The permissions of the token and of `pvesh` are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Does not run a job outside its schedule, change the default retention of the storage or set up the e-mail notices. Use Proxmox for that.
+
+#### Examples
+
+```bash
+{{bin}} proxmox backup job list   # all jobs
+```
+
+```bash
+{{bin}} proxmox backup job show backup-1a2b3c4d-5e6f   # one job and its machines
+```
+
+```bash
+{{bin}} proxmox backup job create --schedule daily --storage pbs --all --dry-run   # plan to create
+```
+
+```bash
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --disable --dry-run   # plan to turn off
+```
+
+```bash
+{{bin}} proxmox backup job remove backup-1a2b3c4d-5e6f --dry-run   # plan to delete
+```
+
+### `{{bin}} proxmox backup job list`
+
+Lists the backup jobs of the cluster, with the schedule, the machines, the retention and the next run.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox backup job list [--connection <name>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+Table with `ID`, `SCHEDULE`, `STATE` (`on` or `off`), `STORAGE`, `GUESTS`, `NODE`, `MODE`, `COMPRESSION`, `RETENTION`, `NEXT RUN` and `COMMENT`, or the notice that there is no job yet. `data` carries `connection` and `jobs`, each with `id`, `schedule`, `enabled`, `storage`, `selection`, `node`, `mode`, `compress`, `retention`, `notesTemplate`, `comment` and `nextRun` in UTC. `selection` has `kind` (`vmid`, `all` or `pool`) and, by kind, `vmids`, `exclude` or `pool`. `retention` has `keepAll`, `keepLast`, `keepHourly`, `keepDaily`, `keepWeekly`, `keepMonthly` and `keepYearly`, or is `null` when the one of the storage applies.
+
+#### Persistent effects
+
+None. The command only reads the server.
+
+#### Permissions
+
+On an API connection, the token needs `Sys.Audit` on `/`, the root path of the permissions. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+A job that is off shows `off` and no next run. The schedule follows the clock of the server, and `NEXT RUN` comes in UTC.
+
+#### Examples
+
+```bash
+{{bin}} proxmox backup job list   # all jobs
+```
+
+```bash
+{{bin}} proxmox backup job list --connection casa   # chooses the server
+```
+
+```bash
+{{bin}} proxmox backup job list --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox backup job list --json | jq -r '.data.jobs[] | select(.enabled | not) | .id'   # only the ones that are off
+```
+
+```bash
+{{bin}} proxmox backup job list --json | jq -r '.data.jobs[] | [.id, .nextRun] | @tsv'   # next run of each one
+```
+
+### `{{bin}} proxmox backup job show`
+
+Shows a backup job and the VMs and containers it covers today.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox backup job show <id> [--connection <name>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | text | – | yes | R, O, L, S | ID of the job, as shown by `proxmox backup job list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+One line per field: state, schedule, storage, selection, machines with number and name, node, mode, compression, retention, notes, comment and next run. `data` carries `connection` and `job`, with the fields of `backup job list` and `guests`. Each machine has `vmid`, `name`, `type` (`vm` or `lxc`) and `node`. A machine of the list that was already deleted comes with `name`, `type` and `node` as `null`.
+
+#### Persistent effects
+
+None. The command only reads the server.
+
+#### Permissions
+
+On an API connection, the token needs `Sys.Audit` on `/`, the root path of the permissions, and `VM.Audit` on the machines. For a job by pool, it also needs `Pool.Audit` on the pool. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+An ID in an impossible form: `USAGE` (2). Unknown job: `NOT_FOUND` (6).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+For a job tied to one node, the machines of the other nodes do not show, because they are left out of the backup. An empty or deleted pool shows no machines.
+
+#### Examples
+
+```bash
+{{bin}} proxmox backup job show backup-1a2b3c4d-5e6f   # fields and machines
+```
+
+```bash
+{{bin}} proxmox backup job show backup-1a2b3c4d-5e6f --connection casa   # chooses the server
+```
+
+```bash
+{{bin}} proxmox backup job show backup-1a2b3c4d-5e6f --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox backup job show backup-1a2b3c4d-5e6f --json | jq -r '.data.job.guests[].vmid'   # numbers of the covered machines
+```
+
+```bash
+{{bin}} proxmox backup job show backup-9f8e7d6c-5b4a --json | jq '.data.job.retention'   # retention of another job
+```
+
+### `{{bin}} proxmox backup job create`
+
+Creates a backup job. Proxmox then copies the chosen machines at the set time and deletes the backups beyond the retention, except the protected ones.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox backup job create --schedule <event> --storage <storage> (--vmid <vmids> | --all [--exclude <vmids>] | --pool <pool>) [--connection <name>] [--node <node>] [--mode snapshot|suspend|stop] [--compress zstd|gzip|lzo|none] [--keep-all | --keep-last <n> --keep-hourly <n> --keep-daily <n> --keep-weekly <n> --keep-monthly <n> --keep-yearly <n>] [--notes-template <text>] [--comment <text>] [--disabled] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--schedule` `<event>` | – | text | – | yes | R, O, L, S | When it runs, in the calendar format of Proxmox and on the clock of the server: `'mon..fri 02:00'`, `'sat 03:00'`, `daily`. |
+| `--storage` `<storage>` | – | text | – | yes | R, O, L, S | Storage of the backups. It must take backups. |
+| `--vmid` `<vmids>` | – | IDs separated by commas | – | one of `--vmid`, `--all` and `--pool` | R, O, L, S | Backs up only these machines. |
+| `--all` | – | flag | `false` | one of `--vmid`, `--all` and `--pool` | R, O, L, S | Backs up every machine, also the ones created later. |
+| `--exclude` `<vmids>` | – | IDs separated by commas | – | no | R, O, L, S | Exceptions to `--all`. |
+| `--pool` `<pool>` | – | text | – | one of `--vmid`, `--all` and `--pool` | R, O, L, S | Backs up the machines that are in this Proxmox pool. |
+| `--node` `<node>` | – | text | any node | no | R, O, L, S | Runs only on this node. The machines of the other nodes are left out. |
+| `--mode` `<mode>` | – | `snapshot`, `suspend`, `stop` | `snapshot` | no | R, O, L, S | `snapshot` copies without stopping the machine, `suspend` freezes it for a while and `stop` keeps it off during the copy. |
+| `--compress` `<type>` | – | `zstd`, `gzip`, `lzo`, `none` | `zstd` | no | R, O, L, S | Compression. Not used by a Proxmox Backup Server, which compresses by itself. |
+| `--keep-last` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the `n` newest backups of each machine. |
+| `--keep-hourly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent hours that have one. |
+| `--keep-daily` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent days that have one. |
+| `--keep-weekly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent weeks that have one. |
+| `--keep-monthly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent months that have one. |
+| `--keep-yearly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent years that have one. |
+| `--keep-all` | – | flag | `false` | no | R, O, L, S | Keeps every backup. It does not go with the other `--keep-*` rules. |
+| `--notes-template` `<text>` | – | text | – | no | R, O, L, S | Notes of each backup. Proxmox fills in `{{guestname}}`, `{{node}}` and `{{vmid}}`. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Text kept with the job. |
+| `--disabled` | – | flag | `false` | no | R, O, L, S | Creates the job off. It is kept and does not run. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with the request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the ID of the job, the schedule and the next run. `data` carries `plan`, `changed`, `id`, `job` (the fields of `backup job list`, or `null` if it could not be read back) and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `schedule`, `enabled`, `storage`, `selection`, `guests`, `node`, `mode`, `compress`, `compressNote`, `retention`, `notesTemplate`, `comment`, `warning`, `method`, `path` and `params`) and `steps`. `guests` carries the machines covered today. The ID only exists after the creation.
+
+#### Persistent effects
+
+Creates the job in Proxmox and writes the run log in `~/.setupvibe/logs/`. No backup is made at once. At each run, Proxmox deletes the backups beyond the retention, except the protected ones. Without any `--keep-*` option, the retention of the storage applies. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/`, the root path of the permissions, and `Datastore.Allocate` on the storage of the backups. To read the machines, the nodes, the storage and the created job, it needs `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. With `--pool`, it also needs `Pool.Audit` and `VM.Backup` on the pool. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Missing `--schedule`, `--storage` or the choice of the machines: `USAGE` (2). More than one way of choosing, `--exclude` without `--all`, an invalid ID, a mode or compression outside the list, a retention that is not a whole number of 0 or higher, `--keep-all` with another rule or a storage that does not take backups: `USAGE` (2). Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown machine, storage or node: `NOT_FOUND` (6).
+
+A schedule Proxmox does not take: `NETWORK_OR_API` (5), with its message. The plan does not check the schedule.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+All rules at `0` keep every backup. An empty or unknown pool passes the plan with the warning that no machine is covered today. The storage and the node are not checked again at each run: the failure of a scheduled backup shows in the tasks of Proxmox.
+
+#### Examples
+
+```bash
+{{bin}} proxmox backup job create --schedule 'mon..fri 02:00' --storage pbs --vmid 100,200 --dry-run   # plan for two machines
+```
+
+```bash
+{{bin}} proxmox backup job create --schedule daily --storage local --all --exclude 200 --keep-daily 7 --keep-weekly 4 --yes   # all but one, with retention
+```
+
+```bash
+{{bin}} proxmox backup job create --schedule 'sat 03:00' --storage pbs --pool producao --keep-all --yes   # the machines of a pool, deleting nothing
+```
+
+```bash
+{{bin}} proxmox backup job create --schedule 'sun 01:00' --storage local --vmid 200 --node pve2 --mode stop --compress gzip --keep-last 3 --yes   # container off during the copy
+```
+
+```bash
+{{bin}} proxmox backup job create --connection casa --schedule 'mon..fri 02:00' --storage pbs --vmid 100 --notes-template '{{guestname}}' --comment noturno --disabled --yes --json   # created off, in JSON
+```
+
+### `{{bin}} proxmox backup job update`
+
+Changes a backup job, or turns it on and off. Only what changed is sent, and the plan shows the present value and the new one.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox backup job update <id> [--connection <name>] [--schedule <event>] [--storage <storage>] [--vmid <vmids> | --all [--exclude <vmids>] | --pool <pool>] [--node <node>] [--mode snapshot|suspend|stop] [--compress zstd|gzip|lzo|none] [--keep-all | --keep-last <n> --keep-hourly <n> --keep-daily <n> --keep-weekly <n> --keep-monthly <n> --keep-yearly <n>] [--notes-template <text>] [--comment <text>] [--enable | --disable] [--clear <options>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | text | – | yes | R, O, L, S | ID of the job, as shown by `proxmox backup job list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--schedule` `<event>` | – | text | – | no | R, O, L, S | When it runs, in the calendar format of Proxmox and on the clock of the server: `'mon..fri 02:00'`, `'sat 03:00'`, `daily`. |
+| `--storage` `<storage>` | – | text | – | no | R, O, L, S | Storage of the backups. It must take backups. |
+| `--vmid` `<vmids>` | – | IDs separated by commas | – | no | R, O, L, S | Backs up only these machines from now on, in place of the present selection. |
+| `--all` | – | flag | `false` | no | R, O, L, S | Backs up every machine from now on, also the ones created later. |
+| `--exclude` `<vmids>` | – | IDs separated by commas | – | no | R, O, L, S | Exceptions to `--all`. It works alone when the job already takes every machine. |
+| `--pool` `<pool>` | – | text | – | no | R, O, L, S | Backs up the machines of this Proxmox pool from now on. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Runs only on this node. The machines of the other nodes are left out. |
+| `--mode` `<mode>` | – | `snapshot`, `suspend`, `stop` | – | no | R, O, L, S | `snapshot` copies without stopping the machine, `suspend` freezes it for a while and `stop` keeps it off during the copy. |
+| `--compress` `<type>` | – | `zstd`, `gzip`, `lzo`, `none` | – | no | R, O, L, S | Compression. Not used by a Proxmox Backup Server, which compresses by itself. |
+| `--keep-last` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the `n` newest backups of each machine. |
+| `--keep-hourly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent hours that have one. |
+| `--keep-daily` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent days that have one. |
+| `--keep-weekly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent weeks that have one. |
+| `--keep-monthly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent months that have one. |
+| `--keep-yearly` `<n>` | – | integer, 0 or higher | – | no | R, O, L, S | Keeps the newest backup of each of the `n` most recent years that have one. |
+| `--keep-all` | – | flag | `false` | no | R, O, L, S | Keeps every backup. It does not go with the other `--keep-*` rules. |
+| `--notes-template` `<text>` | – | text | – | no | R, O, L, S | Notes of each backup. Proxmox fills in `{{guestname}}`, `{{node}}` and `{{vmid}}`. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Text kept with the job. |
+| `--enable` | – | flag | `false` | no | R, O, L, S | Turns the job on. |
+| `--disable` | – | flag | `false` | no | R, O, L, S | Turns the job off. Its machines get no automatic backup from it. |
+| `--clear` `<options>` | – | `retention`, `comment`, `notes-template`, `node`, separated by commas | – | no | R, O, L, S | Takes these options out of the job. When `retention` is taken out, the one of the storage applies again. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with the request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the ID and each changed field, with the previous value and the new one. `data` carries `plan`, `changed`, `id`, `job` (the job after the change, or `null` if it could not be read back) and `log`. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `id`, `job`, `changes`, `guests`, `compressNote`, `warning`, `method`, `path` and `params`) and `steps`. Each item of `changes` has `field`, `current` and `next`. If the job already is as asked, the output says so with `•`, `changed` is `false` and nothing is sent.
+
+#### Persistent effects
+
+Changes the job in Proxmox and writes the run log in `~/.setupvibe/logs/`. The backups already made stay, but a smaller retention deletes the ones beyond it at the next run, except the protected ones. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/`, the root path of the permissions, and `Datastore.Allocate` on the storage of the job, both the present one and the new one. To read the job, the machines, the nodes and the storage, it needs `Sys.Audit`, `VM.Audit` and `Datastore.Audit`. With `--pool`, it also needs `Pool.Audit` and `VM.Backup` on the pool. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+No option to change, `--enable` with `--disable`, an unknown name in `--clear`, or `--clear` with the option that sets the same field: `USAGE` (2). The refusals of `proxmox backup job create` for machines, mode, compression, retention and storage also apply: `USAGE` (2). Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown job, machine, storage or node: `NOT_FOUND` (6).
+
+A schedule Proxmox does not take: `NETWORK_OR_API` (5), with its message. The job stays as it was.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+A `--keep-*` option changes only that rule and leaves the others. To take one rule out, pass `0`; to take all of them out, use `--clear retention`. Another way of choosing the machines replaces the present one. The ID does not change.
+
+#### Examples
+
+```bash
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --schedule daily --dry-run   # present schedule and new schedule
+```
+
+```bash
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --disable --yes   # turns it off without deleting
+```
+
+```bash
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --enable --yes   # turns it on again
+```
+
+```bash
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --keep-daily 14 --keep-weekly 0 --yes   # changes one rule and takes another out
+```
+
+```bash
+{{bin}} proxmox backup job update backup-1a2b3c4d-5e6f --connection casa --all --exclude 200 --clear comment,node --yes --json   # changes the selection and clears two fields
+```
+
+### `{{bin}} proxmox backup job remove`
+
+Deletes a backup job. The backups already made are kept. To only pause it, turn it off with `proxmox backup job update <id> --disable`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox backup job remove <id> --confirm <id> [--connection <name>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | text | – | yes | R, O, L, S | ID of the job, as shown by `proxmox backup job list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--confirm` `<id>` | – | text | – | yes, except with `--dry-run` | R, O, L, S | The ID of the job again. `--yes` does not replace it. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan, with the request, without sending anything. |
+
+#### Output
+
+Text with `✓`, the ID and the notice that the backups already made are kept. `data` carries `plan`, `changed`, `removed: true`, `id`, `confirmed` and `log`. `confirmed` says whether the list was read again without the job. With `--dry-run`, `data` carries `dryRun: true`, `plan` (`connection`, `id`, `job`, `warning`, `method`, `path` and `params`) and `steps`. The text of the plan shows the schedule and the machines left without this automatic backup.
+
+#### Persistent effects
+
+Deletes the job in Proxmox and writes the run log in `~/.setupvibe/logs/`. The machines and the backups already made do not change. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/`, the root path of the permissions, and `Sys.Audit` and `VM.Audit` to read the job and the machines. For a job by pool, it also needs `Pool.Audit` on the pool. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--confirm` carrying the same ID: `USAGE` (2), with `--yes` and in an interactive terminal as well. An ID in an impossible form: `USAGE` (2). Ctrl+C: `INTERRUPTED` (130). Unknown job: `NOT_FOUND` (6). A job that stays in the list after the request: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Deletes one job at a time, and it cannot be undone. Without the job, its retention stops running too, and the old backups take up space until someone deletes them.
+
+#### Examples
+
+```bash
+{{bin}} proxmox backup job remove backup-1a2b3c4d-5e6f --dry-run   # machines left without an automatic backup
+```
+
+```bash
+{{bin}} proxmox backup job remove backup-1a2b3c4d-5e6f --confirm backup-1a2b3c4d-5e6f   # deletes with the ID repeated
+```
+
+```bash
+{{bin}} proxmox backup job remove backup-9f8e7d6c-5b4a --connection casa --confirm backup-9f8e7d6c-5b4a   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox backup job remove backup-9f8e7d6c-5b4a --dry-run --json   # plan in JSON
+```
+
+```bash
+{{bin}} proxmox backup job remove backup-1a2b3c4d-5e6f --confirm backup-1a2b3c4d-5e6f --json   # deletes and returns JSON
+```
+
+### `{{bin}} proxmox backup uncovered`
+
+Lists the VMs and containers that are in no backup job. Use it to find the forgotten machine before you need its backup.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox backup uncovered [--connection <name>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+Table with `VMID`, `NAME` and `TYPE`, or the notice that every machine is in a job. `data` carries `connection` and `guests`, each with `vmid`, `name` and `type` (`vm` or `lxc`).
+
+#### Persistent effects
+
+None. The command only reads the server.
+
+#### Permissions
+
+On an API connection, the token needs `Sys.Audit` on `/`, the root path of the permissions, and `VM.Audit` on the machines. Without `VM.Audit` on a machine, Proxmox leaves it out of the list and returns no error. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Proxmox also counts the jobs that are off: a machine that is only in one of them does not show here, even though it gets no backup. Check the state in `proxmox backup job list`. The list does not consider backups made by hand or tell whether the last backup worked.
+
+#### Examples
+
+```bash
+{{bin}} proxmox backup uncovered   # machines outside every job
+```
+
+```bash
+{{bin}} proxmox backup uncovered --connection casa   # chooses the server
+```
+
+```bash
+{{bin}} proxmox backup uncovered --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox backup uncovered --json | jq -r '.data.guests | length'   # how many there are
+```
+
+```bash
+{{bin}} proxmox backup uncovered --json | jq -r '[.data.guests[].vmid] | join(",")'   # numbers in the form --vmid takes
 ```
 
 ### `{{bin}} proxmox storage`
