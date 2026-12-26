@@ -1,7 +1,98 @@
 {
   "schema": "specsfy.spec/1",
   "spec": "0091",
-  "tasks": {},
+  "tasks": {
+    "T001": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:14Z"
+    },
+    "T002": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:14Z"
+    },
+    "T003": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:14Z"
+    },
+    "T004": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:14Z"
+    },
+    "T005": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:14Z"
+    },
+    "T006": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:15Z"
+    },
+    "T007": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:15Z"
+    },
+    "T008": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:15Z"
+    },
+    "T009": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:15Z"
+    },
+    "T010": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:15Z"
+    },
+    "T011": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:15Z"
+    },
+    "T012": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:16Z"
+    },
+    "T013": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:16Z"
+    },
+    "T014": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:16Z"
+    },
+    "T028": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:16Z"
+    },
+    "T029": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:16Z"
+    },
+    "T030": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:16Z"
+    },
+    "T031": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T02:40:16Z"
+    }
+  },
   "stages": {},
   "reviews": [],
   "history": [
