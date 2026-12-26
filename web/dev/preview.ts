@@ -173,6 +173,9 @@ async function api(request: Request, url: URL): Promise<Response> {
     }
     case "GET /qemu":
       return json(sample.qemu());
+    case "GET /proxmox":
+      // Spec 0090: one server read whole and one that failed, as the tests draw them.
+      return json(sample.proxmox(sample.proxmoxConnection(), sample.proxmoxFailing()));
     case "GET /docker/containers":
     case "GET /docker/services":
     case "GET /docker/networks":

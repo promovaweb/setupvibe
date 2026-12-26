@@ -33,6 +33,7 @@ import { ConnectionForm } from "./ConnectionForm.tsx";
 import { GuestActionDialog, type GuestAsk } from "./GuestActionDialog.tsx";
 import { GuestList } from "./GuestList.tsx";
 import { guestRows, guestStateKey, share } from "./model.ts";
+import { Meta } from "./Meta.tsx";
 
 const STATES = ["running", "stopped", "paused", "suspended", "unknown"] as const;
 const CARDS = "grid gap-gutter sm:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]";
@@ -72,9 +73,7 @@ function NodeItem({ node, server }: { node: ProxmoxNode; server?: string }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium break-words">{node.name}</p>
-          <p className="num text-sm text-ink-2">
-            {[...(server ? [server] : []), ...(node.cores === null ? [] : [t("pve.cores", { n: node.cores })]), ...(node.uptimeSeconds === null ? [] : [t("pve.upFor", { time: uptime(node.uptimeSeconds) })])].join(" · ")}
-          </p>
+          <Meta className="num text-sm text-ink-2" items={[server, node.cores === null ? null : t("pve.cores", { n: node.cores }), node.uptimeSeconds === null ? null : t("pve.upFor", { time: uptime(node.uptimeSeconds) })]} />
         </div>
         <StatusBadge tone={online ? "ok" : node.status === "offline" ? "error" : "off"}>{t(online ? "pve.n.online" : node.status === "offline" ? "pve.n.offline" : "pve.state.unknown")}</StatusBadge>
       </div>
@@ -90,7 +89,7 @@ function NodeItem({ node, server }: { node: ProxmoxNode; server?: string }) {
 function StorageItem({ storage, server }: { storage: ProxmoxStorage; server?: string }) {
   const { t, language } = useI18n();
   const used = share(storage.usedBytes, storage.totalBytes);
-  const about = [...(server ? [server] : []), storage.shared ? t("pve.s.shared") : storage.node, storage.type, storage.content.join(", ")].filter(Boolean).join(" · ");
+  const about = [server, storage.shared ? t("pve.s.shared") : storage.node, storage.type, storage.content.join(", ")];
   return (
     <li className="flex min-w-0 flex-col gap-1.5">
       {used !== undefined && storage.active ? (
@@ -101,7 +100,7 @@ function StorageItem({ storage, server }: { storage: ProxmoxStorage; server?: st
           <StatusBadge tone="off">{t(storage.active ? "pve.s.unmeasured" : "pve.s.inactive")}</StatusBadge>
         </div>
       )}
-      <p className="text-sm break-words text-ink-2">{about}</p>
+      <Meta className="text-sm text-ink-2" items={about} />
     </li>
   );
 }

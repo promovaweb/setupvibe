@@ -409,7 +409,7 @@ export function StackMapPage({
           {selectedNode ? (
             <div className="flex flex-col gap-3 text-sm">
               <div className="flex flex-col gap-1">
-                <span className="text-xs uppercase tracking-wide text-ink-2">
+                <span className="text-xs text-ink-2">
                   {t(`dk.map.kind.${selectedNode.kind}`)}
                 </span>
                 <span className="break-all font-mono text-base font-semibold text-ink">

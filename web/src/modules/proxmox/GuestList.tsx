@@ -15,6 +15,7 @@ import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import { ACTION_ICONS, type GuestAsk } from "./GuestActionDialog.tsx";
 import { actionsFor, guestHref, guestStateKey, guestTone, type GuestRow } from "./model.ts";
+import { Meta } from "./Meta.tsx";
 
 const PHONE = "(max-width: 40rem)";
 
@@ -97,12 +98,10 @@ export function GuestList({ rows, servers, onAction }: GuestListProps) {
               <Link href={guestHref(guest.connection, guest.vmid)} className="font-medium break-words text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus">
                 {guest.name} <span className="num text-sm font-normal text-ink-2">{guest.vmid}</span>
               </Link>
-              <p className="text-sm text-ink-2">{[t(`pve.type.${guest.type}`), ...(servers ? [guest.connection] : []), guest.node].join(" · ")}</p>
+              <Meta className="text-sm text-ink-2" items={[t(`pve.type.${guest.type}`), servers ? guest.connection : null, guest.node]} />
               {state(guest)}
               {guest.cpu === null ? null : (
-                <p className="num text-sm text-ink-2">
-                  CPU {cpu(guest)} · {memory(guest)}
-                </p>
+                <Meta className="num text-sm text-ink-2" items={[`CPU ${cpu(guest)}`, memory(guest)]} />
               )}
             </div>
             <div className="relative z-10 shrink-0">{menu(guest)}</div>

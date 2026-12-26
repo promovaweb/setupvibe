@@ -320,7 +320,7 @@ export function LogStream({
           aria-label={t("dk.logs.area")}
           aria-live={paused ? "polite" : "off"}
           tabIndex={0}
-          className="min-h-[20rem] flex-1 overflow-y-auto bg-paper p-3 font-mono text-xs leading-5 text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+          className="min-h-[20rem] flex-1 overflow-y-auto bg-paper p-3 text-xs leading-5 text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
         >
           {status === "loading" && visibleLines.length === 0 ? (
             <div role="status" aria-busy="true" className="flex flex-col gap-2 py-2">
@@ -351,16 +351,16 @@ export function LogStream({
                   >
                     {time ? <span className="num shrink-0 text-muted select-none">{time}</span> : null}
                     {origin ? (
-                      <span className="shrink-0 rounded-xs bg-well px-1 text-[11px] font-medium text-accent">
+                      <span className="shrink-0 rounded-xs bg-well px-1 font-mono text-[11px] font-medium text-accent">
                         {origin}
                       </span>
                     ) : null}
                     {isStderr ? (
-                      <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-error select-none">
+                      <span className="shrink-0 text-xs font-semibold text-error select-none">
                         stderr
                       </span>
                     ) : null}
-                    <span className="min-w-0 flex-1">{entry.line}</span>
+                    <span className="min-w-0 flex-1 font-mono">{entry.line}</span>
                   </li>
                 );
               })}

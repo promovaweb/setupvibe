@@ -24,6 +24,7 @@ import type { ProxmoxGuestData } from "../../lib/types.ts";
 import { uptime } from "../machine/MachinePage.tsx";
 import { ACTION_ICONS, GuestActionDialog } from "./GuestActionDialog.tsx";
 import { actionsFor, failureKey, guestStateKey, guestTone, osLabel, share, type GuestAction } from "./model.ts";
+import { Meta } from "./Meta.tsx";
 
 function DetailSkeleton() {
   return (
@@ -110,7 +111,7 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
             <div className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
               <span className="num rounded-sm border border-rule bg-well px-2 py-0.5 text-xs">ID {guest.vmid}</span>
               <StatusBadge tone={guest.template ? "off" : guestTone(guest.status)}>{t(guest.template ? "pve.template" : guestStateKey(guest.status))}</StatusBadge>
-              <span>{[t(`pve.type.${guest.type}`), connection, guest.node].join(" · ")}</span>
+              <Meta items={[t(`pve.type.${guest.type}`), connection, guest.node]} />
             </div>
           ) : undefined
         }
@@ -202,7 +203,7 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
                   <ul className="mt-3 border-t border-rule">
                     {guest.networks.map((entry) => (
                       <Piece key={entry.id} id={entry.id} title={entry.bridge} aside={entry.vlan === null ? undefined : `VLAN ${entry.vlan}`}>
-                        {[entry.name, entry.model, entry.mac, entry.ip, entry.ip6].filter(Boolean).join(" · ")}
+                        <Meta items={[entry.name, entry.model, entry.mac, entry.ip, entry.ip6]} />
                       </Piece>
                     ))}
                   </ul>
