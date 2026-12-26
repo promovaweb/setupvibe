@@ -177,7 +177,8 @@ em andamento, tarefa com falha, falha parcial do agendamento e resultado.
 - `setupvibe/web/src/lib/api.ts`, `web/src/lib/types.ts` e
   `web/src/i18n/web-messages.ts`
 - `setupvibe/mockup/data/proxmox.ts`, `setupvibe/resources/js/pages/proxmox.tsx`
-  e `setupvibe/resources/js/lib/mockup-shell.tsx`
+  `setupvibe/resources/js/pages/proxmox-guest.tsx` e
+  `setupvibe/resources/js/lib/mockup-shell.tsx`
 - `setupvibe/web/dev/preview.ts` (só as respostas das rotas e dos planos
   novos)
 - `setupvibe/web/tests/modules/proxmox-media.test.tsx` (novo),
