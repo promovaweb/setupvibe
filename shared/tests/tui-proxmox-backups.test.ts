@@ -507,7 +507,7 @@ describe("Restoring and deleting a backup in the TUI", () => {
     await h.key("d");
     await h.see("O plano foi recusado");
     expect(h.flat()).toContain("Este backup está protegido.");
-    expect(h.flat()).toContain("Tire a proteção no Proxmox");
+    expect(h.flat()).toContain("Tire a proteção em Alterar");
     expect(h.frame()).not.toContain("Digite o volume");
     await h.key("d");
     expect(h.server.writes()).toEqual([]);

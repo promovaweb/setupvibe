@@ -186,6 +186,26 @@
       "status": "done",
       "agent": "claude-code",
       "updatedAt": "2026-12-26T10:32:54Z"
+    },
+    "T027": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T10:54:00Z"
+    },
+    "T028": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T10:54:00Z"
+    },
+    "T029": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T10:54:00Z"
+    },
+    "T041": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-26T10:54:00Z"
     }
   },
   "stages": {},

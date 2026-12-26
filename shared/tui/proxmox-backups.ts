@@ -1,5 +1,6 @@
 /**
- * Backups, restore and migration of the Proxmox screen (spec 0092, FR-009):
+ * Backups, restore and migration of the Proxmox screen (spec 0092, FR-009), and
+ * the notes and protection of a backup (spec 0093, FR-010):
  * the jobs, the command each one runs, the text of what it loses and the
  * fields of its form with the rules checked before the plan.
  *
@@ -44,12 +45,14 @@ export type BackupJob =
   | { kind: "backup"; row: GuestRow; values: BackupValues }
   | { kind: "restore"; row: GuestRow; backup: ProxmoxBackup; values: RestoreValues }
   | { kind: "unbackup"; row: GuestRow; backup: ProxmoxBackup }
+  /** Only what changes is here. */
+  | { kind: "editBackup"; row: GuestRow; backup: ProxmoxBackup; notes?: string; protect?: boolean }
   | { kind: "migrate"; row: GuestRow; values: MigrateValues };
 
-/** Keys of the module. The first four act with the focus on the backups; `panel` and `migrate`, on the guests. */
-export const BACKUP_KEYS = { panel: "o", create: "n", restore: "r", remove: "d", migrate: "m" } as const;
+/** Keys of the module. `panel` and `migrate` act with the focus on the guests; the others, on the backups. */
+export const BACKUP_KEYS = { panel: "o", create: "n", restore: "r", remove: "d", edit: "i", migrate: "m" } as const;
 
-const KEY_OF: Record<BackupJob["kind"], string> = { backup: BACKUP_KEYS.create, restore: BACKUP_KEYS.restore, unbackup: BACKUP_KEYS.remove, migrate: BACKUP_KEYS.migrate };
+const KEY_OF: Record<BackupJob["kind"], string> = { backup: BACKUP_KEYS.create, restore: BACKUP_KEYS.restore, unbackup: BACKUP_KEYS.remove, editBackup: BACKUP_KEYS.edit, migrate: BACKUP_KEYS.migrate };
 
 export const isBackupJob = (job: { kind: string }): job is BackupJob => job.kind in KEY_OF;
 export const backupKeyOf = (job: BackupJob): string => KEY_OF[job.kind];
@@ -58,8 +61,11 @@ export const backupTitle = (job: BackupJob): string => tr(`px.a.${job.kind}`);
 /** The same volume may exist on two nodes, in a storage that is not shared. */
 export const backupId = (backup: Pick<ProxmoxBackup, "node" | "volid">): string => `${backup.node} ${backup.volid}`;
 
-/** Text the person types to confirm what deletes data: the volume, or the id of the replaced guest. */
-export const backupTyped = (job: BackupJob): string | undefined => job.kind === "unbackup" ? job.backup.volid : job.kind === "restore" && job.values.replace ? String(job.row.vmid) : undefined;
+/** Takes the protection off, which lets the backup be deleted. */
+export const unprotects = (job: { kind: string; protect?: boolean }): boolean => job.kind === "editBackup" && job.protect === false;
+
+/** Text the person types to confirm what deletes data or lets it be deleted: the volume, or the id of the replaced guest. */
+export const backupTyped = (job: BackupJob): string | undefined => job.kind === "unbackup" || (job.kind === "editBackup" && unprotects(job)) ? job.backup.volid : job.kind === "restore" && job.values.replace ? String(job.row.vmid) : undefined;
 
 export function backupRequest(job: BackupJob): CommandRequest {
   const { connection, vmid } = job.row;
@@ -70,6 +76,10 @@ export function backupRequest(job: BackupJob): CommandRequest {
       return { path: ["backup", "create"], args: [id], options: { connection, storage, mode, ...(compress ? { compress } : {}), ...(notes ? { notes } : {}), ...(protect ? { protected: true } : {}), yes: true } };
     }
     case "unbackup": return { path: ["backup", "remove"], args: [job.backup.volid], options: { connection, confirm: job.backup.volid } };
+    case "editBackup": {
+      const { backup: { volid }, notes, protect } = job;
+      return { path: ["backup", "update"], args: [volid], options: { connection, ...(notes === undefined ? {} : { notes }), ...(protect === undefined ? {} : { protected: String(protect) }), ...(unprotects(job) ? { confirm: volid } : { yes: true }) } };
+    }
     case "restore": {
       const { replace, newid, storage } = job.values;
       return {
@@ -93,6 +103,7 @@ export function backupAbout(job: BackupJob, plan: AboutPlan | undefined): string
   switch (job.kind) {
     case "backup": return job.values.mode === "stop" ? `! ${tr("px.about.backup.stop")}` : tr("px.about.backup");
     case "unbackup": return `! ${tr("px.about.unbackup")}`;
+    case "editBackup": return unprotects(job) ? `! ${tr("px.about.unprotect")}` : tr("px.about.editBackup");
     case "restore": return job.values.replace ? `! ${tr("px.about.restore.replace", { name })}` : tr("px.about.restore");
     case "migrate": {
       const places = { node: clean(plan?.node ?? job.row.node), target: clean(job.values.target) };
@@ -105,7 +116,7 @@ export function backupAbout(job: BackupJob, plan: AboutPlan | undefined): string
 
 /** Failures that mean something more precise in these jobs. */
 export function backupFailure(job: BackupJob, failure: Failure): Failure {
-  if (failure.kind === "forbidden") return { ...failure, kind: "forbidden-backup" };
+  if (failure.kind === "forbidden") return { ...failure, kind: job.kind === "editBackup" ? "forbidden-edit" : "forbidden-backup" };
   if (failure.kind !== "usage") return failure;
   if (job.kind === "unbackup" && job.backup.protected) return { ...failure, kind: "backup-protected" };
   // Only the refusal of a guest that is on carries its state.
@@ -152,6 +163,23 @@ export const checkBackup = ({ storage }: FormValues): FormProblem | undefined =>
 export const backupValues = (values: FormValues): BackupValues => ({
   storage: values.storage ?? "", mode: (values.mode || "snapshot") as BackupMode, compress: (values.compress ?? "") as BackupValues["compress"], notes: values.notes ?? "", protect: values.protect === "yes",
 });
+
+const notesOf = (backup: ProxmoxBackup) => clean(backup.notes ?? "").replace(/\s*\r?\n\s*/g, " ").trim();
+
+export function editFields(backup: ProxmoxBackup): FormField[] {
+  return [
+    // The field has one line: a text of several ones only changes when the person changes it.
+    { id: "notes", label: "px.d.notes", help: () => tr(backup.notes?.trim().includes("\n") ? "px.jb.linesHelp" : "px.bk.notesHelp"), maxLength: Math.max(1024, backup.notes?.length ?? 0) },
+    { id: "protect", label: "px.bk.protect", help: () => tr("px.bk.protectHelp"), options: yesNo },
+  ];
+}
+
+export const editValues = (backup: ProxmoxBackup): FormValues => ({ notes: notesOf(backup), protect: backup.protected ? "yes" : "" });
+
+/** What the form changes in the backup; empty when nothing does. */
+export function editChanges(backup: ProxmoxBackup, { notes = "", protect = "" }: FormValues): { notes?: string; protect?: boolean } {
+  return { ...(notes === notesOf(backup) ? {} : { notes }), ...((protect === "yes") === backup.protected ? {} : { protect: protect === "yes" }) };
+}
 
 export function restoreFields(row: GuestRow, backup: ProxmoxBackup, view: ConnectionView | undefined, idHelp: () => string): FormField[] {
   const type = backup.type === "lxc" ? "lxc" : "vm";

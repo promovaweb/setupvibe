@@ -133,3 +133,14 @@ Ao terminar ou travar, avise o orquestrador com:
 ```bash
 hc send t5zj 'Lote 5 da 0093 (Proxmox manuais dos agendamentos de backup): <resumo em uma linha>. Relatório em setupvibe/specs/in-progress/0093-proxmox-agendamento-backups/relatorio-lote-5.md'
 ```
+
+## Avisos do lote 4 (TUI)
+
+- Teclas novas na aba Proxmox: `h` abre o painel de agendamentos; nele `n`
+  cria, `i` altera, `w` liga ou desliga e `d` apaga com o ID digitado. No
+  painel de backups, `i` altera anotações e proteção. O `tui.md` das quatro
+  edições e a ajuda precisam delas.
+- O painel de agendamentos não tem filtro.
+- Anotação com várias linhas vira uma linha só quando alterada pela TUI ou
+  pela web.
+- Leia `relatorio-lote-4.md` para os textos e estados exatos.

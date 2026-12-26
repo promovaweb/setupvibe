@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 2/2    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ pve.casa:8006                  │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
+ │ cofre           ━━━━━━━━━━━━━━━━━━━━━━━━  10%                                 │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  80%                                 │ │                                  │
+ │ nfs             ━━━━━━━━━━━━━━━━━━━━━━━━  20%                                 │ │                                  │
+ │ local-lvm pve2  ━━━━━━━━━━━━━━━━━━━━━━━━  80%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   h · Agendamentos · 2 · casa ────────────╮ ╭─   Detalhes · backup-1a2b3c4d-5e6f ───────────────────────────────╮
+ │ [n] Novo agendamento  [i] Alterar           │ │ Estado         ● ligado                                            │
+ │ [w] Desligar  [d] Apagar                    │ │ Horário        seg a sex às 02:00  mon..fri 02:00                  │
+ │ ! Sem backup agendado: proxy (102), fila    │ │ Próxima vez    2026-12-28 02:00 UTC                                │
+ │   (200)                                     │ │ Máquinas       web-01, banco                                       │
+ │ ▌ backup-1a2b3c4d-5e6f            ● ligado  │ │ Cobre hoje     web-01 (100), banco (101)                           │
+ │ ▌ seg a sex às 02:00 · web-01, banco        │ │ Retenção       7 dias, 4 semanas                                   │
+ │ ▌ guarda 7 dias, 4 semanas                  │ │ Armazenamento  nfs                                                 │
+ │ ▌ próxima 2026-12-28 02:00 UTC              │ │ Nó             Qualquer nó                                         │
+ │   backup-9f8e7d6c-5b4a         ○ desligado  │ │ Como copiar    Sem parar                                           │
+ │   sáb às 03:00 · Todas, menos proxy, fila   │ │ Compressão     Zstandard                                           │
+ │   retenção do armazenamento                 │ │ Anotações      {{guestname}}                                       │
+ │   sem próxima execução                      │ │ Comentário     noturno                                             │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

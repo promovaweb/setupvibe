@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━ 2/2  │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │ ▌ pve.casa:8006                  │
+ │ pve2  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │                                  │
+ │ cofre           ━━━━━━━━━━━━━━━━━━━━━━━━  10%             │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  80%             │ │                                  │
+ │ nfs             ━━━━━━━━━━━━━━━━━━━━━━━━  20%             │ │                                  │
+ │ local-lvm pve2  ━━━━━━━━━━━━━━━━━━━━━━━━  80%             │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   h · Agendamentos · 2 · casa ───────────────────────────────────────────────────────────────╮
+ │ [n] Novo agendamento  [i] Alterar  [w] Desligar  [d] Apagar                                    │
+ │ ! Sem backup agendado: proxy (102), fila (200)                                                 │
+ │ ▌ backup-1a2b3c4d-5e6f                                                               ● ligado  │
+ │ ▌ seg a sex às 02:00 · web-01, banco · guarda 7 dias, 4 semanas                                │
+ │ ▌ próxima 2026-12-28 02:00 UTC                                                                 │
+ │ ▌ Cobre hoje: web-01 (100), banco (101)                                                        │
+ │ ▌ nfs · Sem parar · Zstandard · Qualquer nó · Anotações: {{guestname}} · Comentário: noturno   │
+ │   backup-9f8e7d6c-5b4a                                                            ○ desligado  │
+ │   sáb às 03:00 · Todas, menos proxy, fila · retenção do armazenamento · sem próxima execução   │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

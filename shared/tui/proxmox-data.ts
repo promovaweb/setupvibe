@@ -1,6 +1,6 @@
 /**
  * Data of the Proxmox screen and of its Home card (specs 0090, FR-015,
- * 0091, FR-010, and 0092, FR-009).
+ * 0091, FR-010, 0092, FR-009, and 0093, FR-010).
  *
  * Reads go straight to `shared/proxmox/`, the functions the commands use.
  * Every connection is read on its own, so a server that is down does not hold
@@ -17,6 +17,7 @@ import { exitCodeName } from "../core/app/exit-codes.ts";
 import { manifest } from "../core/app/manifest.ts";
 import type { Command, Options, Result } from "../core/cli/registry.ts";
 import type { GuestAction } from "../proxmox/actions.ts";
+import { getBackupJob, listBackupJobs, listUncoveredGuests, type BackupJob, type JobGuest, type UncoveredGuest } from "../proxmox/backup-jobs.ts";
 import { listBackups, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { getConnection, listConnections, openTransport, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
@@ -104,6 +105,24 @@ export async function readSnapshots(connection: string, vmid: number): Promise<P
 /** Backups of a guest in every storage that takes them, newest first. */
 export async function readBackups(connection: string, vmid: number): Promise<ProxmoxBackup[]> {
   return listBackups(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), { vmid });
+}
+
+export interface JobsRead {
+  jobs: BackupJob[];
+  /** Guests in no job; null when Proxmox did not answer that part. */
+  uncovered: UncoveredGuest[] | null;
+}
+
+/** Backup jobs of the cluster of a connection, with the guests that are in none of them. */
+export async function readJobs(connection: string): Promise<JobsRead> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  const [jobs, uncovered] = await Promise.all([listBackupJobs(transport), listUncoveredGuests(transport).catch(() => null)]);
+  return { jobs, uncovered };
+}
+
+/** Guests a job covers now, those of a pool included. */
+export async function readJobGuests(connection: string, id: string): Promise<JobGuest[]> {
+  return (await getBackupJob(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), id)).guests;
 }
 
 export const connectionExists = (name: string): boolean => getConnection(name, proxmoxTuiDeps) !== undefined;

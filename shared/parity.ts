@@ -235,10 +235,10 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       read("proxmox snapshot list", "p", "GET /api/v1/proxmox/:connection/guests/:vmid/snapshots"),
       // Spec 0092: the keys of the backups and of the migration come with the panel of the TUI.
       read("proxmox backup list", "o", "GET /api/v1/proxmox/:connection/backups"),
-      // Spec 0093: the keys of the jobs come with the panel of the TUI.
-      read("proxmox backup job list", undefined, "GET /api/v1/proxmox/:connection/backup-jobs"),
-      read("proxmox backup job show", undefined, "GET /api/v1/proxmox/:connection/backup-jobs/:id"),
-      read("proxmox backup uncovered", undefined, "GET /api/v1/proxmox/:connection/backup-jobs/uncovered"),
+      // Spec 0093: one panel of the TUI has the jobs, the machines each one covers and the ones in none.
+      read("proxmox backup job list", "h", "GET /api/v1/proxmox/:connection/backup-jobs"),
+      read("proxmox backup job show", "h", "GET /api/v1/proxmox/:connection/backup-jobs/:id"),
+      read("proxmox backup uncovered", "h", "GET /api/v1/proxmox/:connection/backup-jobs/uncovered"),
       read("proxmox storage", "u", "GET /api/v1/proxmox"),
       // Not an operation: the operations are stored and this one carries the token secret.
       { label: "add connection", key: "a", command: ["proxmox", "connection", "add"], route: "POST /api/v1/proxmox/connections", changes: true },
@@ -261,10 +261,11 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       // With `--force` the command asks for `--confirm` and `--yes` does not replace it.
       op("restore backup", "r", ["proxmox", "backup", "restore"], { required: ["--yes"] }),
       // Taking the protection off asks for `--confirm` and `--yes` does not replace it.
-      op("update backup", undefined, ["proxmox", "backup", "update"], { required: ["--yes"] }),
-      op("create backup job", undefined, ["proxmox", "backup", "job", "create"], { required: ["--yes"] }),
-      op("update backup job", undefined, ["proxmox", "backup", "job", "update"], { required: ["--yes"] }),
-      op("remove backup job", undefined, ["proxmox", "backup", "job", "remove"]),
+      op("update backup", "i", ["proxmox", "backup", "update"], { required: ["--yes"] }),
+      op("create backup job", "n", ["proxmox", "backup", "job", "create"], { required: ["--yes"] }),
+      // The key `w` runs the same command with `--enable` or `--disable`.
+      op("update backup job", "i", ["proxmox", "backup", "job", "update"], { required: ["--yes"] }),
+      op("remove backup job", "d", ["proxmox", "backup", "job", "remove"]),
       op("migrate guest", "m", ["proxmox", "guest", "migrate"], { required: ["--yes"] }),
     ],
   },

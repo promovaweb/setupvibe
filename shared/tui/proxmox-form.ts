@@ -1,6 +1,6 @@
 /**
- * Form dialog of the Proxmox screen (specs 0091, FR-010, and 0092, FR-009): the
- * fields of a snapshot, a clone, a backup, a restore and a migration, in the look of the add server dialog, with the
+ * Form dialog of the Proxmox screen (specs 0091, FR-010, 0092, FR-009, and 0093,
+ * FR-010): the fields of a snapshot, a clone, a backup, a restore, a migration and a backup job, in the look of the add server dialog, with the
  * label on the left, the value on the right and a help line under it.
  *
  * A field with `options` is a choice: the options sit side by side when they
@@ -10,8 +10,14 @@
  * Shift+Tab move, space and the arrows change a choice, Enter goes on from
  * any field and Esc cancels; every field and button also takes a click.
  * `submit` returns the refused field to keep the form open, or nothing.
+ *
+ * Three more kinds of field: `multi` is a list of boxes in a window that
+ * scrolls, `counters` are small numbers side by side and `examples` are ready
+ * texts that the arrows bring to a text field. A form with more fields than the
+ * terminal has room for shows only the help of the current field, in a fixed
+ * place under the fields.
  */
-import { BoxRenderable, InputRenderable, TextRenderable, type CliRenderer, type KeyEvent } from "@opentui/core";
+import { BoxRenderable, InputRenderable, InputRenderableEvents, TextRenderable, type CliRenderer, type KeyEvent } from "@opentui/core";
 import type { Theme } from "../core/tui/theme.ts";
 import { tr, type TextKey } from "./i18n.ts";
 
@@ -23,6 +29,12 @@ export interface FormField {
   help: (values: FormValues) => string;
   options?: (values: FormValues) => Array<{ value: string; label: string }>;
   maxLength?: number;
+  /** List where any number of items can be marked; the value is the marked ones, separated by commas. */
+  multi?: (values: FormValues) => Array<{ value: string; label: string; note?: string }>;
+  /** Numbers of up to four digits, each one a value of its own. */
+  counters?: Array<{ id: string; label: TextKey }>;
+  /** Ready texts of a text field. */
+  examples?: readonly string[];
   /** Shows the field only with these values; it is always there when omitted. */
   when?: (values: FormValues) => boolean;
 }
@@ -30,6 +42,9 @@ export interface FormField {
 const LABEL_WIDTH = 23;
 /** Room of a choice at 80 columns, without the label. */
 const VALUE_WIDTH = 44;
+/** Counters in a row, and the width of the label of each one. */
+const COUNTERS = 3;
+const COUNTER_LABEL = 8;
 
 export function proxmoxForm(
   renderer: CliRenderer, theme: Theme,
@@ -46,6 +61,11 @@ export function proxmoxForm(
   const helps: Record<string, TextRenderable> = {};
   const boxes: Record<string, BoxRenderable> = {};
   const choices: Record<string, BoxRenderable> = {};
+  /** Item with the cursor of each list and counter with the focus of each group. */
+  const cursors: Record<string, number> = {};
+  const compact = renderer.height < 2 * fields.length + 14 + (fields.some((field) => field.multi) ? 10 : 0);
+  /** Items of a list on the screen at once: what the other fields of the longest form leave. */
+  const listRows = compact ? Math.max(3, Math.min(8, renderer.height - 21)) : 8;
 
   const overlay = new BoxRenderable(renderer, { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", zIndex: 20, alignItems: "center", justifyContent: "center" });
   overlay.onMouseDown = (event) => event.stopPropagation();
@@ -72,18 +92,29 @@ export function proxmoxForm(
       chosen[id] = initial[id] ?? "";
       choices[id] = new BoxRenderable(renderer, { flexDirection: "row", height: 1, flexGrow: 1 });
       line.add(choices[id]);
+    } else if (field.multi || field.counters) {
+      if (field.multi) chosen[id] = initial[id] ?? "";
+      for (const counter of field.counters ?? []) chosen[counter.id] = initial[counter.id] ?? "";
+      cursors[id] = 0;
+      choices[id] = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1 });
+      line.height = "auto";
+      line.add(choices[id]);
     } else {
       inputs[id] = new InputRenderable(renderer, { flexGrow: 1, maxLength: field.maxLength ?? 64, value: initial[id] ?? "", backgroundColor: theme.surfaceHigh, textColor: theme.textStrong, focusedBackgroundColor: theme.surfaceHigh, focusedTextColor: theme.textStrong });
+      inputs[id].on(InputRenderableEvents.INPUT, paint);
       line.add(inputs[id]);
+      if (field.examples) text(line, ` ${tr("px.f.examples")}`, theme.accent, {}, () => { focus(id); example(field, 1); });
     }
     box.add(line);
     const under = new BoxRenderable(renderer, { flexDirection: "row", paddingLeft: LABEL_WIDTH });
     helps[id] = new TextRenderable(renderer, { content: "", fg: theme.textDim, selectable: false, wrapMode: "word", flexShrink: 1 });
     under.add(helps[id]);
-    box.add(under);
+    if (!compact) box.add(under);
     modal.add(box);
     boxes[id] = box;
   }
+  const sharedHelp = compact ? new TextRenderable(renderer, { content: "", fg: theme.textDim, selectable: false, wrapMode: "word", height: 2, flexShrink: 0 }) : undefined;
+  if (sharedHelp) modal.add(sharedHelp);
   const error = new TextRenderable(renderer, { content: " ", fg: theme.error, wrapMode: "word", minHeight: 1, flexShrink: 0, selectable: false });
   modal.add(error);
   const buttons = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, height: 1, flexShrink: 0 });
@@ -108,6 +139,64 @@ export function proxmoxForm(
     choose(field.id, options[(at + step + options.length) % options.length]!.value);
   }
 
+  /** Puts the next ready text in the field. */
+  function example(field: FormField, step: number) {
+    const input = inputs[field.id]!;
+    const list = field.examples!;
+    const at = list.indexOf(input.value.trim());
+    input.value = list[at < 0 ? (step > 0 ? 0 : list.length - 1) : (at + step + list.length) % list.length]!;
+    input.cursorOffset = input.value.length;
+    paint();
+  }
+
+  const marked = (id: string) => chosen[id]!.split(",").filter(Boolean);
+
+  /** Marks or clears items of a list, keeping the order of the list. */
+  function mark(field: FormField, next: (value: string, on: boolean) => boolean) {
+    const now = marked(field.id);
+    chosen[field.id] = field.multi!(values()).map((item) => item.value).filter((value) => next(value, now.includes(value))).join(",");
+    focus(field.id);
+  }
+
+  function paintList(field: FormField, active: boolean) {
+    const box = choices[field.id]!;
+    const items = field.multi!(values());
+    const now = marked(field.id);
+    const at = cursors[field.id] = Math.max(0, Math.min(items.length - 1, cursors[field.id]!));
+    const rows = Math.min(listRows, items.length);
+    // The cursor stays near the middle of the window.
+    const from = Math.max(0, Math.min(items.length - rows, at - Math.floor(rows / 2)));
+    labels[field.id]!.content = `${tr(field.label)} · ${now.length}/${items.length}`;
+    if (!items.length) text(box, tr("px.f.noItems"), theme.textDim);
+    items.slice(from, from + rows).forEach((item, i) => {
+      const lit = active && from + i === at;
+      const on = now.includes(item.value);
+      const row = new BoxRenderable(renderer, { flexDirection: "row", height: 1, backgroundColor: lit ? theme.surfaceHigh : theme.surface });
+      row.onMouseDown = (event) => { event.stopPropagation(); cursors[field.id] = from + i; mark(field, (value, was) => (value === item.value ? !was : was)); };
+      text(row, lit ? "▌" : " ", theme.accent);
+      row.add(new TextRenderable(renderer, { content: `${on ? "■" : "□"} ${item.label}`, fg: on ? theme.accent : theme.text, selectable: false, wrapMode: "none", flexShrink: 1, minWidth: 0 }));
+      if (item.note) text(row, `  ${item.note}`, theme.textDim);
+      const more = i === 0 && from > 0 ? "  ↑" : i === rows - 1 && from + rows < items.length ? "  ↓" : "";
+      if (more) text(row, more, theme.accent);
+      box.add(row);
+    });
+  }
+
+  function paintCounters(field: FormField, active: boolean) {
+    const box = choices[field.id]!;
+    for (let i = 0; i < field.counters!.length; i += COUNTERS) {
+      const row = new BoxRenderable(renderer, { flexDirection: "row", height: 1 });
+      field.counters!.slice(i, i + COUNTERS).forEach((counter, j) => {
+        const lit = active && cursors[field.id] === i + j;
+        const click = () => { cursors[field.id] = i + j; focus(field.id); };
+        text(row, tr(counter.label).padEnd(COUNTER_LABEL), lit ? theme.accent : theme.text, {}, click);
+        text(row, `${chosen[counter.id]}${lit ? "▏" : ""}`.padStart(5), theme.textStrong, { bg: theme.surfaceHigh }, click);
+        text(row, "  ");
+      });
+      box.add(row);
+    }
+  }
+
   function paint() {
     for (const field of fields) {
       const { id } = field;
@@ -115,7 +204,10 @@ export function proxmoxForm(
       const active = id === current;
       labels[id]!.fg = active ? theme.accent : theme.textStrong;
       const box = choices[id];
-      if (box) {
+      if (box && !field.options) {
+        for (const child of box.getChildren()) child.destroyRecursively();
+        if (field.multi) paintList(field, active); else paintCounters(field, active);
+      } else if (box) {
         const options = field.options!(values());
         // A choice that another field took away goes back to the first one.
         if (!options.some((option) => option.value === chosen[id])) chosen[id] = options[0]!.value;
@@ -135,7 +227,9 @@ export function proxmoxForm(
         }
       }
       helps[id]!.content = field.help(values());
+      if (sharedHelp && active) sharedHelp.content = helps[id]!.content;
     }
+    if (sharedHelp && !(current in boxes)) sharedHelp.content = "";
     ok.bg = current === "ok" ? theme.accent : theme.keyBackground;
     ok.fg = current === "ok" ? theme.background : theme.keyText;
     cancel.bg = current === "cancel" ? theme.accent : theme.surfaceHigh;
@@ -167,7 +261,9 @@ export function proxmoxForm(
   function onKey(key: KeyEvent) {
     const enter = key.name === "return" || key.name === "enter";
     const leave = key.name === "escape" || (key.ctrl && key.name === "c");
-    if (current in inputs && !enter && !leave && key.name !== "tab") return;
+    const field = fields.find((f) => f.id === current);
+    const ready = field?.examples && (key.name === "up" || key.name === "down");
+    if (current in inputs && !enter && !leave && !ready && key.name !== "tab") return;
     key.preventDefault();
     key.stopPropagation();
     if (leave) return close();
@@ -176,7 +272,24 @@ export function proxmoxForm(
       return focus(ids[(ids.indexOf(current) + (key.shift ? -1 : 1) + ids.length) % ids.length]!);
     }
     if (enter) return current === "cancel" ? close() : send();
-    const field = fields.find((f) => f.id === current);
+    if (field?.examples) return example(field, key.name === "up" ? -1 : 1);
+    const step = ["right", "down"].includes(key.name) ? 1 : ["left", "up"].includes(key.name) ? -1 : 0;
+    if (field?.multi) {
+      if (key.name === "space") {
+        const at = field.multi(values())[cursors[current]!]?.value;
+        return mark(field, (value, was) => (value === at ? !was : was));
+      }
+      if (key.name === "a" || key.name === "n") return mark(field, () => key.name === "a");
+      cursors[current]! += key.name === "pageup" ? -listRows : key.name === "pagedown" ? listRows : step;
+      return paint();
+    }
+    if (field?.counters) {
+      const counter = field.counters[cursors[current]!]!.id;
+      if (/^\d$/.test(key.sequence)) chosen[counter] = `${chosen[counter]}${key.sequence}`.slice(0, 4);
+      else if (key.name === "backspace") chosen[counter] = chosen[counter]!.slice(0, -1);
+      else cursors[current] = Math.max(0, Math.min(field.counters.length - 1, cursors[current]! + step));
+      return paint();
+    }
     if (!field?.options) return;
     if (["space", "right", "down"].includes(key.name)) cycle(field, 1);
     else if (["left", "up"].includes(key.name)) cycle(field, -1);
