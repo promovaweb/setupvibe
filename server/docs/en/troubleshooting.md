@@ -69,6 +69,13 @@ cause, the command and the exit code involved.
 | `the size of the network goes from 8 to 32` in `proxmox guest cloudinit set` | [Cloud-init address refused](#cloud-init-address-refused) |
 | the drive of `proxmox guest cloudinit drive` does not show in the VM or does not leave it | [Cloud-init drive that does not show or does not leave](#cloud-init-drive-that-does-not-show-or-does-not-leave) |
 | the text of `proxmox guest cloudinit dump` does not match what the VM received | [Generated configuration different from the VM](#generated-configuration-different-from-the-vm) |
+| `Older versions of Proxmox VE refuse a console opened with an API token` in `proxmox` | [Console session refused](#console-session-refused) |
+| `has no text console` in `proxmox guest console` | [VM without a text console](#vm-without-a-text-console) |
+| the console of `proxmox` opens black or without a prompt | [Black console or no prompt](#black-console-or-no-prompt) |
+| the console of `proxmox` asks for a login you do not have | [Console that asks for a login](#console-that-asks-for-a-login) |
+| `The console needs an interactive terminal` in `proxmox` | [Console without a terminal](#console-without-a-terminal) |
+| `only opens the consoles of` or `needs a connection through the API` in `proxmox` | [Console on another node](#console-on-another-node) |
+| `There is no address` with `--link` in `proxmox` | [Console without an address](#console-without-an-address) |
 
 ## Sudo without a password
 
@@ -502,7 +509,7 @@ counts in the limit of 5 attempts per address in 15 minutes.
 
 **Cause.** In that order: the token was deleted or its secret changed; the token lacks a privilege; the server uses the certificate Proxmox creates by itself; or, in local mode, the user is not root and has no sudo rule for `pvesh`.
 
-**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images needs `Datastore.Allocate`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
+**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images needs `Datastore.Allocate`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -790,7 +797,7 @@ On a slow storage, wait longer, as in `--timeout 1800`.
 
 **Cause.** SetupVibe sets no password. Without `--ssh-public-key`, the only way in is the console of the node, and the plan says so.
 
-**Command.** In the terminal of the Proxmox node, enter the container as root. Inside it, create a password with `passwd` or write your public key to `/root/.ssh/authorized_keys`:
+**Command.** In the terminal of the Proxmox node, which `{{bin}} proxmox node console pve1` also opens, enter the container as root. Inside it, create a password with `passwd` or write your public key to `/root/.ssh/authorized_keys`:
 
 ```bash
 pct enter 200
@@ -1220,3 +1227,111 @@ Next time, use a longer limit, as in `{{bin}} proxmox backup job run backup-1a2b
 The `cicustom` files are changed in Proxmox itself. SetupVibe only shows which ones they are.
 
 **Exit code.** none; the reading exits with `0`.
+
+## Console session refused
+
+**Symptom.** `proxmox guest console` or `proxmox node console` ends with `Older versions of Proxmox VE refuse a console opened with an API token`.
+
+**Cause.** The Proxmox of the node is older than the versions that accept the session by token: `pve-manager` 9.0.13 and `libpve-access-control` 9.0.4.
+
+**Command.** Update the node. Until then, open the console in the browser by its address:
+
+```bash
+{{bin}} proxmox guest console 200 --link
+{{bin}} proxmox node console pve1 --link
+```
+
+If SetupVibe runs on the node itself, a local connection opens the console without a token. When the message is `lacks permission`, `VM.Console` is missing on the machine or `Sys.Console` on the node, and the command exits with `7`.
+
+**Exit code.** `5`; `7` for a missing permission.
+
+## VM without a text console
+
+**Symptom.** `proxmox guest console` ends with `has no text console, because it has no serial port`.
+
+**Cause.** The text console of a VM goes through a serial port, which Proxmox does not create by itself.
+
+**Command.** Use the graphical console, which does not need it, or create the port on the node, as root:
+
+```bash
+{{bin}} proxmox guest console 100 --link
+qm set 100 --serial0 socket
+```
+
+Then put `console=ttyS0` in the kernel parameters, inside the VM, stop it and start it again. A restart from inside is not enough.
+
+**Exit code.** `2`.
+
+## Black console or no prompt
+
+**Symptom.** The session opens, but the screen stays empty.
+
+**Cause.** The system had already written the prompt before you entered, or it has no terminal on the serial port.
+
+**Command.** Press `Enter`. If nothing shows, leave with `Ctrl+]` and open the graphical console:
+
+```bash
+{{bin}} proxmox guest console 100 --link
+```
+
+Inside the VM, `console=ttyS0` in the kernel parameters turns on the serial terminal on systems with systemd. On others, enable a login on `ttyS0`.
+
+**Exit code.** none; the session exits with `0`.
+
+## Console that asks for a login
+
+**Symptom.** The console of a container or the shell of a node shows `login:` and accepts no account.
+
+**Cause.** The console enters through the login of the machine, and SetupVibe sets no password for a container. In the shell of the node, a token leads to the login of the node: only the user `root@pam` enters directly.
+
+**Command.** In the shell of the node, use a user and password of the node. For the container, create the password from the node, with `pct enter 200` and `passwd`:
+
+```bash
+{{bin}} proxmox node console pve1
+{{bin}} proxmox guest console 200
+```
+
+**Exit code.** none; the session exits with `0`.
+
+## Console without a terminal
+
+**Symptom.** `proxmox guest console` or `proxmox node console` ends with `The console needs an interactive terminal`.
+
+**Cause.** The input or the output is not a terminal, as in a script, a pipe or an SSH that runs a single command.
+
+**Command.** Run it straight in a terminal. Over SSH, use `ssh -t`. In a script, ask only for the address:
+
+```bash
+{{bin}} proxmox guest console 200 --link --json
+```
+
+**Exit code.** `2`.
+
+## Console on another node
+
+**Symptom.** On a local connection, the command ends with `only opens the consoles of` or `needs a connection through the API`.
+
+**Cause.** `qm` and `pct` only reach the machines of the node they run on.
+
+**Command.** See the node of the machine and run SetupVibe on it, or add a connection by token:
+
+```bash
+{{bin}} proxmox guest show 200
+{{bin}} proxmox connection add casa --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-env PVE_TOKEN
+```
+
+**Exit code.** `2`.
+
+## Console without an address
+
+**Symptom.** `--link` shows `Address -` and `There is no address`.
+
+**Cause.** The connection is local, and Proxmox did not report the IP of the node.
+
+**Command.** Open the Proxmox interface at the address you already use, on port 8006. The text console is still available:
+
+```bash
+{{bin}} proxmox guest console 200
+```
+
+**Exit code.** none; the read exits with `0`.

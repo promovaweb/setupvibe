@@ -92,6 +92,15 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | o disco da VM foi aumentado, mas o espaço não | a partição de dentro da VM não cresce sozinha | aumentar a partição e o sistema de arquivos dentro da VM |
 | `has local disks` no `proxmox guest migrate` | a VM tem discos que só existem no nó atual | repetir com `--with-local-disks` |
 | `has one node only` no `proxmox guest migrate` | o servidor não faz parte de um cluster com outro nó | fazer o backup e restaurar no outro servidor |
+| `refuse a console opened with an API token` no `proxmox` | o Proxmox é anterior à versão que aceita a sessão por token | atualizar o nó, usar `--link` ou uma conexão local; as versões estão na página de conceito [Proxmox](../conceitos/proxmox.md#qual-versão-do-proxmox) |
+| abrir o console sai com 7 | o token não tem `VM.Console` na máquina ou `Sys.Console` no nó | dar o papel `PVEVMUser` para as máquinas ou `PVESysAdmin` para o nó, ou só o privilégio |
+| `has no text console` no `proxmox guest console` | a VM não tem porta serial | `setupvibe linux proxmox guest console <vmid> --link`, ou criar a porta no nó com `qm set <vmid> --serial0 socket` |
+| o console do Proxmox abre preto ou sem prompt | o prompt já tinha passado, ou o sistema não escreve na porta serial | apertar `Enter`; se nada aparece, usar `--link` |
+| o console de um contêiner novo não aceita o login | o root não tem senha | `setupvibe linux proxmox node console <nó>` e, nele, `pct enter <vmid>` e `passwd` |
+| o shell do nó do Proxmox pede login | a conexão usa um token, e só o usuário `root@pam` entra direto | entrar com um usuário e uma senha do nó |
+| `The console needs an interactive terminal` no `proxmox` | a entrada ou a saída não é um terminal | rodar num terminal, usar `ssh -t` ou pedir `--link` |
+| `only opens the consoles of` no `proxmox guest console` | a máquina está em outro nó, e a conexão é local | rodar no nó da máquina ou cadastrar uma conexão por token |
+| `There is no address` no `proxmox` com `--link` | a conexão local não soube o IP do nó | abrir a interface do Proxmox pelo endereço que você já usa |
 | a lista de backups vem vazia, mas eles existem | o token não tem `VM.Backup` ou `Datastore.AllocateSpace` | dar os dois privilégios ao token no Proxmox |
 | código 30 numa ação de WSL ou QEMU | outra operação de virtualização segura a trava | espere a outra terminar |
 
@@ -207,6 +216,8 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | catálogo do Proxmox | lista de templates de contêiner que um nó pode baixar, atualizada nele com `pveam update` |
 | cluster do Proxmox | grupo de nós que trabalham juntos; uma máquina pode ir de um nó para outro |
 | migração do Proxmox | mudança de uma máquina para outro nó do mesmo cluster, com `proxmox guest migrate` |
+| console do Proxmox | acesso direto a uma máquina ou a um nó, sem depender da rede dela; o de texto abre no terminal e o gráfico, no navegador |
+| porta serial | ligação de texto de uma VM com o nó, que o console de texto usa; é criada com `qm set <vmid> --serial0 socket` |
 | clone ligado | máquina que usa os discos de um modelo e guarda só as diferenças; depende dele |
 | pack | conjunto de componentes visuais do Omarchy, instalado e removido com `setupvibe omarchy pack` |
 | variante | classificação da máquina: local, remota sem interface ou remota exposta |

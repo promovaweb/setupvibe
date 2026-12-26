@@ -163,6 +163,7 @@ A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
 | Proxmox | `t` | nos servidores, testa o selecionado na hora e anota a versão e a data; nas máquinas, troca a mídia do leitor de CD de uma VM, com formulário, plano e confirmação |
 | Proxmox | `U` | muda a ordem de boot da VM, com formulário, plano e confirmação |
 | Proxmox | `,` | abre o cloud-init da VM: editar, adicionar ou remover a unidade, regenerar a imagem e ver a configuração, com plano e confirmação |
+| Proxmox | `.` | nas máquinas, abre o console da selecionada; nos servidores, abre o shell de um nó; `Enter` entrega o terminal à sessão |
 | Proxmox | `S` | liga a máquina selecionada, com plano e confirmação |
 | Proxmox | `s` | desliga a máquina pelo sistema, com plano e confirmação |
 | Proxmox | `R` | reinicia a máquina, com plano e confirmação |
@@ -364,6 +365,8 @@ Se o nó não tem template de contêiner, a tela manda baixar um em **Imagens**,
 
 `,` numa VM, ou o botão **[,] Cloud-init** dos detalhes, abre o cloud-init. O painel mostra a unidade, o usuário, se há senha, as chaves, a rede de cada placa, o DNS, o domínio e o que falta na imagem. As ações são **Editar**, **Regenerar imagem**, **Ver configuração** e **Remover unidade**; numa VM sem unidade, **Editar** e **Adicionar unidade**. No formulário, `Espaço` marca uma chave, `a` marca todas, `n` nenhuma, e **Chave nova** recebe o texto de um arquivo `.pub`. Cada placa tem o IPv4 e o IPv6, com endereço e gateway quando são fixos. Não há campo para criar senha, só **Tirar a senha**, que aparece quando há uma gravada. A imagem é refeita depois de gravar, e a VM a lê no próximo início. **Ver configuração** mostra o usuário, a rede e os metadados gerados, com a senha oculta.
 
+`.` numa máquina, ou o botão **[.] Console** dos detalhes, abre o console dela. Nos servidores, `.` ou **[.] Shell do nó** abre o shell de um nó e, quando há mais de um, pergunta qual. A tela mostra antes a tecla de saída, o estado, o command e o endereço para o navegador. `Enter` entrega o terminal inteiro à sessão, e no fim a TUI volta com a mesma seleção e o resultado. A tecla de saída é `Ctrl+]` pela API; na conexão local, `Ctrl+O` numa VM e `Ctrl+A` e depois `q` num contêiner. Quando não há console de texto, como numa máquina desligada, num modelo ou numa VM sem porta serial, a tela diz o motivo e o que fazer. A linha **Console** dos detalhes diz o que a máquina oferece.
+
 `w` numa máquina abre as placas de rede, com **Adicionar**, **Alterar** e **Remover**. O formulário traz a bridge, a VLAN e o firewall. A VM tem ainda o modelo, e o contêiner, o endereço e o gateway. Ao alterar, só vai o que mudou, e o MAC fica. Numa máquina que não está desligada, a mudança pode cortar o acesso a ela, e o plano avisa.
 
 `y` abre o painel **Imagens** do servidor, no lugar das máquinas, com as ISOs e os templates. `Tab` volta aos servidores. `n` baixa uma imagem: em **Origem**, escolha **URL** ou **Catálogo**, e o nó baixa o arquivo pela rede dele. Um template que o nó já tem não aparece no catálogo. Se o catálogo está vazio, a tela manda rodar `pveam update` no nó. `d` apaga a imagem e pede o volume digitado; o plano cita as VMs que a têm no CD. A soma de conferência do arquivo só existe na web, no CLI e no MCP.
@@ -378,9 +381,9 @@ No painel **Agendamentos**, `n` cria, `i` altera, `w` liga ou desliga e `r` roda
 
 `m` nas máquinas abre a migração: nó de destino e armazenamento. Uma VM ligada muda sem desligar, e um contêiner ligado reinicia. Quando a VM tem discos locais, o plano os mostra, e `Tab` aceita a cópia deles.
 
-Todas as ações rodam o command `proxmox` com `--dry-run` e mostram o plano: a mesma tecla confirma e qualquer outra cancela. Parar à força pede o ID da máquina, e remover um servidor pede o nome dele, porque a primeira corta a energia e a segunda apaga o token guardado. Só aparecem as ações que o estado permite: um modelo não tem ação de energia nem snapshot novo, mas pode ser clonado, alterado e removido, só não muda discos, placas, mídia nem ordem de boot, e contêiner não tem `z`, `v`, mídia, ordem de boot nem cloud-init. A ação continua se você sair da tela, e o resultado traz o identificador da tarefa no Proxmox.
+Todas as ações, menos o console, rodam o command `proxmox` com `--dry-run` e mostram o plano: a mesma tecla confirma e qualquer outra cancela. Parar à força pede o ID da máquina, e remover um servidor pede o nome dele, porque a primeira corta a energia e a segunda apaga o token guardado. Só aparecem as ações que o estado permite: um modelo não tem ação de energia nem snapshot novo, mas pode ser clonado, alterado e removido, só não muda discos, placas, mídia nem ordem de boot, e contêiner não tem `z`, `v`, mídia, ordem de boot nem cloud-init. A ação continua se você sair da tela, e o resultado traz o identificador da tarefa no Proxmox.
 
-Um servidor com falha mostra a causa e o que fazer, e os outros seguem visíveis. A web tem o mesmo módulo em `/proxmox`, com os mesmos dados e ações.
+Um servidor com falha mostra a causa e o que fazer, e os outros seguem visíveis. A web tem o mesmo módulo em `/proxmox`, com os mesmos dados e ações; o console de texto só abre no terminal, e a web dá o endereço e o command.
 
 ### Docker
 

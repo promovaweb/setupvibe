@@ -69,6 +69,13 @@ code envolvido.
 | `the size of the network goes from 8 to 32` no `proxmox guest cloudinit set` | [Endereço de cloud-init recusado](#endereço-de-cloud-init-recusado) |
 | a unidade de `proxmox guest cloudinit drive` não aparece na VM ou não sai dela | [Unidade de cloud-init que não aparece ou não sai](#unidade-de-cloud-init-que-não-aparece-ou-não-sai) |
 | o texto de `proxmox guest cloudinit dump` não bate com o que a VM recebeu | [Configuração gerada diferente da VM](#configuração-gerada-diferente-da-vm) |
+| `Older versions of Proxmox VE refuse a console opened with an API token` no `proxmox` | [Sessão de console recusada](#sessão-de-console-recusada) |
+| `has no text console` no `proxmox guest console` | [VM sem console de texto](#vm-sem-console-de-texto) |
+| o console do `proxmox` abre preto ou sem prompt | [Console preto ou sem prompt](#console-preto-ou-sem-prompt) |
+| o console do `proxmox` pede um login que você não tem | [Console que pede login](#console-que-pede-login) |
+| `The console needs an interactive terminal` no `proxmox` | [Console sem terminal](#console-sem-terminal) |
+| `only opens the consoles of` ou `needs a connection through the API` no `proxmox` | [Console em outro nó](#console-em-outro-nó) |
+| `There is no address` com `--link` no `proxmox` | [Console sem endereço](#console-sem-endereço) |
 
 ## Sudo sem senha
 
@@ -497,7 +504,7 @@ conta no limite de 5 tentativas por endereço em 15 minutos.
 
 **Causa.** Nessa ordem: o token foi apagado ou o segredo mudou; falta um privilégio ao token; o servidor usa o certificado que o Proxmox cria sozinho; ou, no modo local, o usuário não é root e não tem regra de sudo para o `pvesh`.
 
-**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Trocar a mídia de CD pede `VM.Config.CDROM`. Mudar o cloud-init e refazer a imagem pedem `VM.Config.Cloudinit`, e adicionar ou remover a unidade pede também `VM.Config.CDROM`. Mudar a ordem de boot e mover discos pedem `VM.Config.Disk`, e mover pede também `Datastore.AllocateSpace` no destino. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens pede `Datastore.Allocate`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Rodar um agendamento pede `VM.Backup` e `Datastore.AllocateSpace` e, quando ele tem retenção própria, também `Datastore.Allocate`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
+**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Abrir o console de uma máquina pede `VM.Console` nela, e abrir o shell de um nó, `Sys.Console` no nó. Trocar a mídia de CD pede `VM.Config.CDROM`. Mudar o cloud-init e refazer a imagem pedem `VM.Config.Cloudinit`, e adicionar ou remover a unidade pede também `VM.Config.CDROM`. Mudar a ordem de boot e mover discos pedem `VM.Config.Disk`, e mover pede também `Datastore.AllocateSpace` no destino. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens pede `Datastore.Allocate`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Rodar um agendamento pede `VM.Backup` e `Datastore.AllocateSpace` e, quando ele tem retenção própria, também `Datastore.Allocate`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -785,7 +792,7 @@ Num armazenamento lento, aumente a espera, como em `--timeout 1800`.
 
 **Causa.** O SetupVibe não define senha. Sem `--ssh-public-key`, a entrada é só pelo console do nó, e o plano avisa.
 
-**Comando.** No terminal do nó do Proxmox, entre no contêiner como root. Lá dentro, crie uma senha com `passwd` ou grave a sua chave pública em `/root/.ssh/authorized_keys`:
+**Comando.** No terminal do nó do Proxmox, que `{{bin}} proxmox node console pve1` também abre, entre no contêiner como root. Lá dentro, crie uma senha com `passwd` ou grave a sua chave pública em `/root/.ssh/authorized_keys`:
 
 ```bash
 pct enter 200
@@ -1213,5 +1220,113 @@ Na próxima vez, use um prazo maior, como `{{bin}} proxmox backup job run backup
 ```
 
 Os arquivos de `cicustom` são mudados no próprio Proxmox. O SetupVibe só mostra quais são.
+
+**Exit code.** nenhum; a leitura sai com `0`.
+
+## Sessão de console recusada
+
+**Sintoma.** `proxmox guest console` ou `proxmox node console` termina com `Older versions of Proxmox VE refuse a console opened with an API token`.
+
+**Causa.** O Proxmox do nó é anterior às versões que aceitam a sessão por token: `pve-manager` 9.0.13 e `libpve-access-control` 9.0.4.
+
+**Comando.** Atualize o nó. Até lá, abra o console no navegador pelo endereço:
+
+```bash
+{{bin}} proxmox guest console 200 --link
+{{bin}} proxmox node console pve1 --link
+```
+
+Se o SetupVibe roda no próprio nó, uma conexão local abre o console sem token. Quando a mensagem é `lacks permission`, falta `VM.Console` na máquina ou `Sys.Console` no nó, e o command sai com `7`.
+
+**Exit code.** `5`; `7` por falta de permissão.
+
+## VM sem console de texto
+
+**Sintoma.** `proxmox guest console` termina com `has no text console, because it has no serial port`.
+
+**Causa.** O console de texto de uma VM passa por uma porta serial, que o Proxmox não cria sozinho.
+
+**Comando.** Use o console gráfico, que não precisa dela, ou crie a porta no nó, como root:
+
+```bash
+{{bin}} proxmox guest console 100 --link
+qm set 100 --serial0 socket
+```
+
+Depois, ponha `console=ttyS0` nos parâmetros do kernel, dentro da VM, desligue e ligue de novo. Reiniciar por dentro não basta.
+
+**Exit code.** `2`.
+
+## Console preto ou sem prompt
+
+**Sintoma.** A sessão abre, mas a tela fica vazia.
+
+**Causa.** O sistema já tinha escrito o prompt antes de você entrar, ou não tem um terminal na porta serial.
+
+**Comando.** Aperte `Enter`. Se nada aparece, saia com `Ctrl+]` e abra o console gráfico:
+
+```bash
+{{bin}} proxmox guest console 100 --link
+```
+
+Dentro da VM, `console=ttyS0` nos parâmetros do kernel liga o terminal serial nos sistemas com systemd. Em outros, ative um login em `ttyS0`.
+
+**Exit code.** nenhum; a sessão sai com `0`.
+
+## Console que pede login
+
+**Sintoma.** O console de um contêiner ou o shell de um nó mostra `login:` e não aceita nenhuma conta.
+
+**Causa.** O console entra pelo login da máquina, e o SetupVibe não define senha para um contêiner. No shell do nó, um token leva ao login do nó: só o usuário `root@pam` entra direto.
+
+**Comando.** No shell do nó, use um usuário e uma senha do nó. Para o contêiner, crie a senha a partir do nó, com `pct enter 200` e `passwd`:
+
+```bash
+{{bin}} proxmox node console pve1
+{{bin}} proxmox guest console 200
+```
+
+**Exit code.** nenhum; a sessão sai com `0`.
+
+## Console sem terminal
+
+**Sintoma.** `proxmox guest console` ou `proxmox node console` termina com `The console needs an interactive terminal`.
+
+**Causa.** A entrada ou a saída não é um terminal, como num script, num pipe ou num SSH que roda um comando só.
+
+**Comando.** Rode direto num terminal. Por SSH, use `ssh -t`. Num script, peça só o endereço:
+
+```bash
+{{bin}} proxmox guest console 200 --link --json
+```
+
+**Exit code.** `2`.
+
+## Console em outro nó
+
+**Sintoma.** Numa conexão local, o command termina com `only opens the consoles of` ou `needs a connection through the API`.
+
+**Causa.** `qm` e `pct` só alcançam as máquinas do nó em que rodam.
+
+**Comando.** Veja o nó da máquina e rode o SetupVibe nele, ou cadastre uma conexão por token:
+
+```bash
+{{bin}} proxmox guest show 200
+{{bin}} proxmox connection add casa --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-env PVE_TOKEN
+```
+
+**Exit code.** `2`.
+
+## Console sem endereço
+
+**Sintoma.** `--link` mostra `Address -` e `There is no address`.
+
+**Causa.** A conexão é local, e o Proxmox não informou o IP do nó.
+
+**Comando.** Abra a interface do Proxmox pelo endereço que você já usa, na porta 8006. O console de texto continua disponível:
+
+```bash
+{{bin}} proxmox guest console 200
+```
 
 **Exit code.** nenhum; a leitura sai com `0`.

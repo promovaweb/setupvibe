@@ -98,6 +98,7 @@ edição da conexão é a Remote. Uma chamada explícita mantém o alvo visível
 | `proxmox_guest_disk` | adiciona, move, tira ou apaga um disco de uma máquina | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_media` | põe uma ISO no leitor de CD de uma VM ou deixa o leitor vazio | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_boot` | mostra a ordem de boot de uma VM ou muda essa ordem | só com `order`, `dry_run: false` e `confirm: true` |
+| `proxmox_console` | endereço do console de uma máquina ou do shell de um nó, e o command que uma pessoa roda | não |
 | `proxmox_guest_cloudinit` | mostra o cloud-init de uma VM ou a configuração gerada por ele | não |
 | `proxmox_guest_cloudinit_action` | muda o cloud-init de uma VM, cuida da unidade ou refaz a imagem | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
@@ -1624,7 +1625,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com `data.connection` e `data.nodes`: `name`, `status`, `cpu` de 0 a 1, `cores`, `memUsedBytes`, `memTotalBytes`, `diskUsedBytes`, `diskTotalBytes` e `uptimeSeconds`.
+**Saída.** Envelope com `data.connection` e `data.nodes`: `name`, `status`, `cpu` de 0 a 1, `cores`, `memUsedBytes`, `memTotalBytes`, `diskUsedBytes`, `diskTotalBytes`, `uptimeSeconds` e `console`, com `url`, `command` e `online`.
 
 **Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
 
@@ -1676,7 +1677,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com `data.connection` e `data.guest`: os campos de `proxmox_guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso), `bootDisk`, `bootOrder` (a ordem de boot: `null` num contêiner e lista vazia quando vale a padrão do Proxmox), `bootDevices` (os dispositivos que podem entrar nela) e `cloudInit` (os campos de `proxmox_guest_cloudinit`, ou `null` num contêiner). Cada rede traz também `firewall` e `gateway`.
+**Saída.** Envelope com `data.connection` e `data.guest`: os campos de `proxmox_guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso), `bootDisk`, `bootOrder` (a ordem de boot: `null` num contêiner e lista vazia quando vale a padrão do Proxmox), `bootDevices` (os dispositivos que podem entrar nela), `cloudInit` (os campos de `proxmox_guest_cloudinit`, ou `null` num contêiner) e `console` (o de `proxmox_console`). Cada rede traz também `firewall` e `gateway`.
 
 **Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
 
@@ -2505,6 +2506,32 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Iniciar pelo CD:** `proxmox_guest_boot { "vmid": 100, "order": ["ide2", "scsi0"], "dry_run": false, "confirm": true }` tenta o CD antes do disco, para instalar um sistema.
 - **Deixar só o disco:** `proxmox_guest_boot { "vmid": 100, "order": ["scsi0"], "dry_run": false, "confirm": true }` tira o CD e a rede da ordem.
 - **Escolher a conexão:** `proxmox_guest_boot { "connection": "casa", "vmid": 100 }` lê a VM do servidor `casa`.
+
+### Tool `proxmox_console`
+
+**Finalidade.** Mostra o endereço do console de uma VM ou de um contêiner, ou do shell de um nó, e o command que uma pessoa roda no terminal para abrir a sessão. A tool não abre a sessão nem envia teclas.
+
+**Entrada.** Envie `vmid` ou `node`, um dos dois.
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `vmid`: integer; obrigatório: não; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999, para o console dele.
+- `node`: string; obrigatório: não; padrão: nenhum. Nome do nó, como em `proxmox_nodes`, para o shell dele.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Com `vmid`, envelope com `data.connection`, `data.vmid`, `data.name`, `data.node` e `data.console`: `kind` (`container`, `serial` ou `graphical`), `text` (se há console de texto agora), `reason` (`stopped`, `template`, `no-serial` ou `null`), `url` e `command`. Com `node`, `data.connection`, `data.node` e `data.console`, com `url`, `command` e `online`. `note` lembra que a sessão é aberta por uma pessoa. `command` vem `null` numa VM ligada sem porta serial, e `url`, numa conexão local que não informa o endereço do nó.
+
+**Efeitos e permissões.** Só lê o servidor, com `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. A sessão que a pessoa abre no terminal pede `VM.Console` na máquina ou `Sys.Console` no nó. O endereço abre a interface do Proxmox, que pede o login dela.
+
+**Recusas e limites.** `vmid` junto de `node`, ou nenhum dos dois, devolve `2`. Um campo que a tool não conhece é recusado com o nome dele. Uma sessão pertence a uma pessoa num terminal, e a credencial dela não passa pela conversa com o agente: por isso não há campo para texto nem para teclas. Máquina ou nó inexistente devolve `6`; máquina num nó offline, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Achar o console de um contêiner:** `proxmox_console { "vmid": 200 }` traz o endereço e o command para a pessoa rodar.
+- **Abrir o console gráfico de uma VM:** `proxmox_console { "vmid": 100 }` traz em `url` o endereço para o navegador.
+- **Saber por que não há texto:** `proxmox_console { "vmid": 110 }` traz `reason` em `no-serial` numa VM sem porta serial.
+- **Achar o shell de um nó:** `proxmox_console { "node": "pve1" }` traz o endereço, o command e se o nó está online.
+- **Escolher a conexão:** `proxmox_console { "connection": "casa", "vmid": 200 }` lê o contêiner do servidor `casa`.
 
 ### Tool `proxmox_guest_cloudinit`
 

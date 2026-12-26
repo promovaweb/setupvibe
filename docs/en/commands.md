@@ -218,9 +218,12 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox connection test`](#proxmox-connection-test) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox connection remove`](#proxmox-connection-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox nodes`](#proxmox-nodes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node`](#proxmox-node) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node console`](#proxmox-node-console) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guests`](#proxmox-guests) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest`](#proxmox-guest) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest show`](#proxmox-guest-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox guest console`](#proxmox-guest-console) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest start`](#proxmox-guest-start) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest shutdown`](#proxmox-guest-shutdown) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest stop`](#proxmox-guest-stop) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -3964,6 +3967,47 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 setupvibe server proxmox nodes --connection casa
 ```
 
+### `proxmox node`
+
+Enter the shell of a node.
+
+```bash
+setupvibe server proxmox node <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node console pve1
+```
+
+### `proxmox node console`
+
+Open the shell of a node in this terminal or see its address.
+
+```bash
+setupvibe server proxmox node console <node> [--connection <name>] [--link] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--link` | – | flag | off | no | R, O, L, S | Shows the address in the Proxmox interface instead of opening the session. With `--json`, as data. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node console pve1 --link
+```
+
 ### `proxmox guests`
 
 List VMs and LXC containers.
@@ -3991,7 +4035,7 @@ setupvibe server proxmox guests --type lxc --status stopped
 
 ### `proxmox guest`
 
-Read, edit, clone or remove a machine, or change its disks, media, boot order, cloud-init, network cards or power state.
+Read, edit, clone or remove a machine, open its console, or change its disks, media, boot order, cloud-init, network cards or power state.
 
 ```bash
 setupvibe server proxmox guest <subcommand> [options]
@@ -4027,6 +4071,29 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
 ```bash
 setupvibe server proxmox guest show 100
+```
+
+### `proxmox guest console`
+
+Open the text console of a container, or of a VM with a serial port, or see the address of the console.
+
+```bash
+setupvibe server proxmox guest console <vmid> [--connection <name>] [--link] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--link` | – | flag | off | no | R, O, L, S | Shows the address in the Proxmox interface instead of opening the session. With `--json`, as data. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox guest console 200
 ```
 
 ### `proxmox guest start`

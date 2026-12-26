@@ -1,6 +1,6 @@
 # Proxmox
 
-The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads ISOs and templates, creates VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates and removes, from the CLI, the TUI, the web interface, the API and MCP.
+The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads ISOs and templates, creates VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
 
 The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The `macos`, `windows` and `wsl` editions do not register the `proxmox` group.
 
@@ -21,6 +21,7 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 | Cloud-init | change the user, the keys, the addresses and the DNS of a VM, take care of the drive and show the generated configuration | `proxmox guest cloudinit`, `set`, `drive`, `regenerate` and `dump` |
 | Network cards | add, change and remove | `proxmox guest nic add`, `set` and `remove` |
 | Power | start, shut down, reboot, suspend, resume and force stop | `proxmox guest start`, `shutdown`, `reboot`, `suspend`, `resume` and `stop` |
+| Console | enter the text console of a machine or the shell of a node, or show their address | `proxmox guest console` and `proxmox node console` |
 | Snapshots | list, create, go back to a snapshot and delete | `proxmox snapshot list`, `create`, `rollback` and `remove` |
 | Backups | list, make, change notes and protection, restore and delete | `proxmox backup list`, `create`, `update`, `restore` and `remove` |
 | Backup jobs | list, create, change, turn on, turn off, run now and delete | `proxmox backup job list`, `show`, `create`, `update`, `run` and `remove` |
@@ -31,7 +32,7 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 
 Suspending, resuming, changing the media, changing the boot order and using cloud-init apply only to VMs. A VM or container template appears in the list and has no power action and its disks do not change, but it can be cloned, edited and removed.
 
-Every action shows a plan with `--dry-run`, asks for confirmation and follows the task in Proxmox to its end. The result carries the UPID, the identifier of the task. Changing a job, the notes and the protection of a backup, the resources or the network cards of a machine ends at once, without a task. A force stop cuts the power at once, so it requires the number of the machine in `--confirm`. The actions that delete data follow the same rule: going back to a snapshot and deleting a snapshot require its name, deleting a backup or taking its protection off requires its volume, deleting a job requires its ID, deleting an image requires its volume, and removing a machine or restoring over it requires its number. `--yes` does not replace this confirmation.
+The console changes no configuration, so it has no plan. Every action shows a plan with `--dry-run`, asks for confirmation and follows the task in Proxmox to its end. The result carries the UPID, the identifier of the task. Changing a job, the notes and the protection of a backup, the resources or the network cards of a machine ends at once, without a task. A force stop cuts the power at once, so it requires the number of the machine in `--confirm`. The actions that delete data follow the same rule: going back to a snapshot and deleting a snapshot require its name, deleting a backup or taking its protection off requires its volume, deleting a job requires its ID, deleting an image requires its volume, and removing a machine or restoring over it requires its number. `--yes` does not replace this confirmation.
 
 ## Images
 
@@ -84,7 +85,7 @@ setupvibe linux proxmox vm create --node pve1 --name web --storage local-lvm --d
 setupvibe linux proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --iso local:iso/debian-13.iso --yes
 ```
 
-Without other options, the VM has 2 cores, 2048 MiB of memory, the `vmbr0` bridge, the next free ID and is left stopped. Start it with `proxmox guest start` and install the system in the Proxmox console. For Windows 11, use `--ostype win11 --bios ovmf`.
+Without other options, the VM has 2 cores, 2048 MiB of memory, the `vmbr0` bridge, the next free ID and is left stopped. Start it with `proxmox guest start` and install the system in the [graphical console](#open-the-graphical-console-of-a-vm). For Windows 11, use `--ostype win11 --bios ovmf`.
 
 Without `--iso`, the VM is created without installation media, and the plan says so. If no ISO shows, download one with `proxmox image download`.
 
@@ -100,7 +101,7 @@ setupvibe linux proxmox ct create --node pve1 --hostname db --template local:vzt
 
 Without other options, the container has 1 core, 512 MiB of memory, 512 MiB of swap and an address from DHCP. For a fixed address, use `--ip 192.168.1.50/24 --gateway 192.168.1.1`. If no template shows, download one from the [catalog](#images).
 
-SetupVibe sets no password in any screen or command. The way in is the public key of root or the console of the node, with `pct enter <vmid>`. Use only the public key, the one in the `.pub` file.
+SetupVibe sets no password in any screen or command. The way in is the public key of root or the console of the node, with `pct enter <vmid>`, as in [Enter a container without an SSH key](#enter-a-container-without-an-ssh-key). Use only the public key, the one in the `.pub` file.
 
 The container is unprivileged: its root has no power over the node. `--privileged` changes that and is only for programs that require it. To run Docker inside the container, use `--nesting`.
 
@@ -263,6 +264,118 @@ setupvibe linux proxmox guest nic remove 100 --nic net1 --yes
 `guest nic set` changes only what you mention and keeps the MAC address. `--vlan none` takes the VLAN out. In a container, `--ip` and `--gateway` change the address, and `--ip dhcp` also takes the gateway out. In a VM, the IP address is set inside its own system.
 
 On a running machine, the change may cut the access through the network. SetupVibe talks to Proxmox, not to the machine, so you can go back to the old values with another `guest nic set`. A card removed and created again gets another MAC.
+
+## Console
+
+The console takes you to a machine that does not answer over the network. There are two kinds:
+
+- **Text:** opens in your terminal, from the CLI or the TUI.
+- **Graphical:** opens in the browser, in the Proxmox interface, which asks for its own login. SetupVibe shows the address.
+
+| Where | Text console | Address in the browser |
+| --- | --- | --- |
+| Container | yes | text console |
+| VM with a serial port | yes | graphical console |
+| VM without a serial port | no | graphical console |
+| Node | shell of the node | shell of the node |
+
+The machine must be running, and a template does not start. The node must be online.
+
+```bash
+setupvibe linux proxmox guest console 200
+setupvibe linux proxmox node console pve1
+setupvibe linux proxmox guest console 100 --link
+```
+
+The session takes the whole terminal. The key that leaves shows before it opens, and at the end the terminal goes back to normal:
+
+| Connection | Key that leaves |
+| --- | --- |
+| API | `Ctrl+]` |
+| Local, on a VM | `Ctrl+O` |
+| Local, on a container | `Ctrl+A` and then `q` |
+
+Leaving the console does not log out the account you entered on the machine. Use `exit` first. When the machine closes the session or the network drops, the message is the same, because Proxmox does not say which of the two happened.
+
+### Which version of Proxmox
+
+| What you use | What it needs |
+| --- | --- |
+| Address, with `--link` | Proxmox VE 8 or newer |
+| Session on a local connection | Proxmox VE 8 or newer |
+| Session on a connection by token | An updated Proxmox VE 9, with `pve-manager` 9.0.13 and `libpve-access-control` 9.0.4 or newer |
+
+Earlier versions refuse the session by token. On them, use `--link` or run SetupVibe on the node itself, with a local connection.
+
+### Enter a container without an SSH key
+
+The console of a container asks for a login, and SetupVibe sets no password. On a container you just created, make the password first, from the node:
+
+1. Open the shell of the node. With a token, it asks for a user and password of the node: use root.
+
+   ```bash
+   setupvibe linux proxmox node console pve1
+   ```
+
+2. On the node, enter the container and create the password of root. The first `exit` leaves the container, and the second, the node:
+
+   ```bash
+   pct enter 200
+   passwd
+   exit
+   exit
+   ```
+
+3. If the session is still open, press `Ctrl+]`. Then open the console of the container and enter as root. If the screen is empty, press `Enter`:
+
+   ```bash
+   setupvibe linux proxmox guest console 200
+   ```
+
+Inside it, write your public key to `/root/.ssh/authorized_keys` to use SSH next time.
+
+### Open the graphical console of a VM
+
+Use this path to install a system or when the VM has no serial port:
+
+1. Start the VM and ask for the address:
+
+   ```bash
+   setupvibe linux proxmox guest start 100 --yes
+   setupvibe linux proxmox guest console 100 --link
+   ```
+
+2. Open in the browser the address on the `Address` line.
+3. Enter with a Proxmox user. The token of SetupVibe does not work here.
+
+On a local connection, the address uses the IP the cluster reports. If it reports none, open the Proxmox interface at the address you already use.
+
+### Give a VM a text console
+
+The text console goes through a serial port. In the terminal of the node, as root, create the port:
+
+```bash
+qm set 100 --serial0 socket
+```
+
+Inside the VM, add `console=ttyS0` to the kernel parameters. Then stop the VM and start it again: the port only shows after a full start.
+
+### Why only in the terminal
+
+A session belongs to a person in a terminal. The API, MCP and the web neither open a session nor send keys: they give the address and the command for you to run. Proxmox creates a ticket for each session, and whoever has it enters the machine. SetupVibe keeps it only in memory while the session lasts, and it does not show on the screen, in the logs or in the conversation with an agent.
+
+### When the console does not open
+
+| What happens | Cause | What to do |
+| --- | --- | --- |
+| Proxmox refuses the session by token | the version of the node is older than the one that accepts tokens | update the node, use `--link` or a local connection |
+| the session exits with `lacks permission` | `VM.Console` is missing on the machine or `Sys.Console` on the node | give the privilege to the [token](#create-the-token-with-the-minimum-permission) |
+| the VM has no text console | the serial port is missing | [create the port](#give-a-vm-a-text-console) or use `--link` |
+| the screen is black or has no prompt | the prompt had already gone by, or the system does not write to the serial port | press `Enter`; if nothing shows, use `--link` |
+| the shell of the node or the container asks for a login | the console enters through the login of the machine | use one of its accounts; on a new container, [create the password](#enter-a-container-without-an-ssh-key) |
+| `The console needs an interactive terminal` | the input or the output is not a terminal, as in a script | run it in a terminal, use `ssh -t` or ask for `--link` |
+| the machine is on another node | a local connection only reaches its own node | run it on the node of the machine or connect by token |
+| `There is no address` | the local connection did not learn the IP of the node | open the Proxmox interface at the address you already use |
 
 ## Snapshots
 
@@ -468,6 +581,8 @@ In API mode, the default port is 8006. In local mode, a regular user needs this 
 <user> ALL=(root) NOPASSWD: /usr/bin/pvesh
 ```
 
+The console is the exception: it runs `qm` or `pct`, and `sudo` asks for the password in the terminal.
+
 The web service uses the account that runs it. For local mode to work on the web and in MCP over HTTP, that account must be root or have the rule.
 
 ## Create the token with the minimum permission
@@ -484,6 +599,8 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 | `VM.Snapshot.Rollback` | go back to a snapshot, for a token without `VM.Snapshot` |
 | `VM.Clone` | clone a machine or a template |
 | `VM.Backup` | make, list, restore and delete backups, change notes and protection and run a job |
+| `VM.Console` | open the console of a machine in the terminal, on `/vms/<vmid>` |
+| `Sys.Console` | open the shell of a node in the terminal, on `/nodes/<node>` |
 | `VM.Migrate` | migrate a machine to another node |
 | `VM.Allocate` | create the new machine of the clone or of the restore and remove machines |
 | `VM.Config.Disk` | create machines, add, grow, move and remove disks, change the boot order and migrate a VM with `--target-storage` |
@@ -520,6 +637,19 @@ pveum role modify SetupVibe --append 1 --privs "Datastore.Allocate Sys.AccessNet
 
 Instead of `Sys.AccessNetwork`, Proxmox accepts `Sys.Audit` and `Sys.Modify` on `/`. `Datastore.Allocate` on `/` also allows changing the configuration of the storage: if you prefer, give this privilege only on `/storage/<name>`, with a separate role.
 
+To open the console of the machines in the terminal, add `VM.Console`. The address of `--link` does not need it:
+
+```bash
+pveum role modify SetupVibe --append 1 --privs "VM.Console"
+```
+
+The shell of the node needs `Sys.Console`. Give this privilege only on the node you will open, with a separate role. The role given on a path replaces, for that path, the one that comes from `/`, so repeat the `Sys.*` privileges of the main role, such as `Sys.Audit`:
+
+```bash
+pveum role add SetupVibeShell --privs "Sys.Audit Sys.Console"
+pveum acl modify /nodes/pve1 --tokens 'root@pam!setupvibe' --roles SetupVibeShell
+```
+
 A privileged container also needs `Sys.Modify` on `/`. With `--privileged` and `--nesting` together, Proxmox refuses any token: only `root@pam` itself can, as in local mode.
 
 To read the jobs, `Sys.Audit` is enough. To run one without its own retention, the role above is enough. To create, change and delete them, and to run the ones with a retention, add the missing privileges:
@@ -532,7 +662,7 @@ Grant these privileges only if you will use the jobs. Given on `/`, `Sys.Modify`
 
 A token without `VM.Backup` or without `Datastore.AllocateSpace` gets an empty list of backups, because Proxmox hides what the token cannot see and returns no error. If the backups exist and do not show, check these two privileges.
 
-In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover creation, resources, disks, boot order, snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Creation, adding, growing, moving and deleting disks, backups, running a job, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Creation, clone, restore and changing network cards need `PVESDNUser` as well, from Proxmox VE 8 on. Downloading a template from the catalog, deleting images and running a job with its own retention need `PVEDatastoreAdmin`. Changing the CD media fits in `PVEVMUser`, with `PVEAuditor` to read the ISOs. The cloud-init, with its drive, fits in the same two roles. To download by address, only `Administrator` has `Sys.AccessNetwork`: use your own role. To read the jobs, `PVEAuditor` is enough. To change them, the only built-in role with `Sys.Modify` is `Administrator`, which allows everything: prefer your own role.
+In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover creation, resources, disks, boot order, snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Creation, adding, growing, moving and deleting disks, backups, running a job, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Creation, clone, restore and changing network cards need `PVESDNUser` as well, from Proxmox VE 8 on. Downloading a template from the catalog, deleting images and running a job with its own retention need `PVEDatastoreAdmin`. The console of a machine fits in `PVEVMUser` or `PVEVMAdmin`, and the shell of a node, in `PVESysAdmin`. Changing the CD media fits in `PVEVMUser`, with `PVEAuditor` to read the ISOs. The cloud-init, with its drive, fits in the same two roles. To download by address, only `Administrator` has `Sys.AccessNetwork`: use your own role. To read the jobs, `PVEAuditor` is enough. To change them, the only built-in role with `Sys.Modify` is `Administrator`, which allows everything: prefer your own role.
 
 ## Add the server
 
@@ -587,7 +717,7 @@ In the TUI, open the module with `tui --tab proxmox`. On the web, the address is
 
 ## What comes later
 
-Uploading an ISO from your computer, making a template from a cloud image, changing the own cloud-init files, creating bridges and storage, building clusters and opening the console are left for future versions. Until then, use the Proxmox interface for these tasks.
+Uploading an ISO from your computer, making a template from a cloud image, changing the own cloud-init files, creating bridges and storage, building clusters and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
 
 ## Where to go next
 

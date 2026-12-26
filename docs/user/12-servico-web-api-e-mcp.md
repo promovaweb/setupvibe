@@ -431,7 +431,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra e remove |
+| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva ao console |
 | Docker | `/docker` | `9` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
@@ -604,6 +604,16 @@ por ela. **Remover unidade** apaga o volume e mantém os campos. A VM lê a imag
 próximo início. Contêineres não têm essa seção. Se a VM só tem chaves que o SetupVibe
 não consegue ler, a web não as tira: rode `setupvibe linux proxmox guest cloudinit set
 <vmid> --no-ssh-keys` no terminal.
+
+**Abrir console**, no topo da página de uma máquina, abre o console dela em outra aba,
+na interface do Proxmox, que pede o login dela. O bloco **Console** diz o que a
+máquina oferece: console de texto num contêiner, console gráfico numa VM e os dois
+numa VM com porta serial. Ele traz também o comando que abre o console de texto,
+para copiar e rodar no terminal. Sem porta serial, o bloco mostra o comando que a
+cria. Com a máquina desligada, o link fica desabilitado, com o motivo ao lado. Em
+`/proxmox`, cada nó online tem **Abrir shell**, e **Pelo terminal** mostra o comando.
+A web não abre a sessão dentro da página: ela é de uma pessoa num terminal, e a
+credencial dela não passa pelo serviço.
 
 Em cada placa de rede há **Editar** e **Remover**, e **Adicionar placa** cria
 outra. O formulário traz a bridge, a VLAN e o firewall. Uma VM tem ainda o
@@ -821,8 +831,8 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/users/:name` | sessão ou chave | ficha de uma conta: grupos, pasta, shell, regras de sudo e datas da senha |
 | `GET /api/v1/logs` | sessão ou chave | execuções, da mais nova para a mais antiga, e os eventos de uma delas |
 | `GET /api/v1/qemu` | sessão ou chave | VMs do QEMU, mídias e conferência do host; só na Omarchy |
-| `GET /api/v1/proxmox` | sessão ou chave | conexões do Proxmox, cada uma com nós, VMs, contêineres e armazenamento; a conexão com falha traz `error` com `kind` e `message` e não derruba as outras |
-| `GET /api/v1/proxmox/:connection/guests/:vmid` | sessão ou chave | uma VM ou um contêiner com recursos, discos, discos sem uso e redes; `bootOrder` traz a ordem de boot de uma VM (`null` num contêiner, lista vazia quando vale a padrão do Proxmox), `bootDevices`, os dispositivos que podem entrar nela, e `cloudInit`, a unidade e os campos do cloud-init (`null` num contêiner); conexão ou número desconhecido devolve 404 |
+| `GET /api/v1/proxmox` | sessão ou chave | conexões do Proxmox, cada uma com nós, VMs, contêineres e armazenamento; `console` de cada nó traz o endereço (`url`) e o command (`command`) do shell e `online`; a conexão com falha traz `error` com `kind` e `message` e não derruba as outras |
+| `GET /api/v1/proxmox/:connection/guests/:vmid` | sessão ou chave | uma VM ou um contêiner com recursos, discos, discos sem uso e redes; `bootOrder` traz a ordem de boot de uma VM (`null` num contêiner, lista vazia quando vale a padrão do Proxmox), `bootDevices`, os dispositivos que podem entrar nela, `cloudInit`, a unidade e os campos do cloud-init (`null` num contêiner), e `console`, com o tipo (`kind`), se há texto agora (`text`), o motivo quando não há (`reason`), o endereço (`url`) e o command (`command`); conexão ou número desconhecido devolve 404 |
 | `GET /api/v1/proxmox/:connection/guests/:vmid/cloudinit-dump` | sessão ou chave | configuração que o cloud-init entrega a uma VM, em `text`, com a senha oculta; aceita `type` (`user`, `network` ou `meta`; sem ele, `user`); `type` inválido ou contêiner devolve 400, conexão ou número desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/guests/:vmid/snapshots` | sessão ou chave | snapshots da máquina, do mais novo para o mais antigo, com nome, descrição, data, snapshot anterior e memória; conexão ou número desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/backups` | sessão ou chave | backups do servidor, do mais novo para o mais antigo, com volume, máquina, data, tamanho, armazenamento, nó, proteção e notas; aceita `vmid` e `storage`; conexão ou armazenamento desconhecido devolve 404, `vmid` inválido ou armazenamento que não aceita backups, 400, falta de permissão, 403, e servidor sem resposta, 502 |
@@ -949,7 +959,9 @@ curl -s -H "Content-Type: application/json" -d '{"setupCode":"<código>","pin":"
 
 Mudanças na máquina só passam por `POST /api/v1/operations`, e só os commands
 que a web também executa, os da tabela de paridade entre a TUI e a web. Um
-command fora dela recebe `403 command_not_allowed`. A operação tem dois passos:
+command fora dela recebe `403 command_not_allowed`. Os que precisam de um terminal,
+`proxmox guest console`, `proxmox node console` e, na Omarchy, `qemu vm console`,
+recebem `400 not_in_catalog`. A operação tem dois passos:
 
 1. Sem `confirm`, o serviço monta o plano com `--dry-run --json` e devolve o
    `id` do plano, válido por 10 minutos.
@@ -1092,6 +1104,13 @@ boot` sem `order` recebem `400 invalid_argument`: a ordem atual está em
 `GET /api/v1/proxmox/:connection/guests/:vmid`. As outras recusas do command chegam
 no plano, com `status` em `failed` e `plan` em `null`. Se um agendamento falha num
 nó, a operação termina com falha, e o resultado diz o que aconteceu em cada um.
+
+A API não abre o console nem envia teclas. O endereço e o command da sessão vêm na
+leitura da máquina, e o do shell, em cada nó de `GET /api/v1/proxmox`:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/guests/200" | jq '.data.guest.console'
+```
 
 O plano de pôr a placa `net0` na VLAN 20 da bridge `vmbr1`:
 
@@ -1302,8 +1321,8 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 68 tools com o acesso ao Docker desligado: 62 da
-edição, entre elas as trinta e três do Proxmox, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 69 tools com o acesso ao Docker desligado: 63 da
+edição, entre elas as trinta e quatro do Proxmox, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
@@ -1316,8 +1335,9 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_bridges`, `proxmox_guest_create`, `proxmox_guest_config`,
 `proxmox_image_catalog`, `proxmox_image_manage`, `proxmox_guest_disk`,
 `proxmox_guest_media`, `proxmox_guest_boot`, `proxmox_guest_cloudinit`,
-`proxmox_guest_cloudinit_action` e `proxmox_guest_nic`. O segredo do
-token nunca passa por elas.
+`proxmox_guest_cloudinit_action`, `proxmox_guest_nic` e `proxmox_console`. O
+segredo do token nunca passa por elas, e `proxmox_console` só entrega o endereço e o
+command: a sessão é aberta por uma pessoa.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
 `docker_volumes` e `docker_images`), `docker_logs` (até 1000 linhas, com `since`),
@@ -1418,6 +1438,11 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | a unidade de cloud-init não aparece ou não sai da VM | a VM estava ligada, e a mudança ficou pendente | desligue, ligue e abra a página de novo |
 | mudar o cloud-init falha por falta de permissão | o token não tem `VM.Config.Cloudinit` ou, para a unidade, `VM.Config.CDROM` | dê ao token os papéis `PVEVMUser` e `PVEAuditor` |
 | **Mover** aparece desabilitado num contêiner | ele está ligado | desligue o contêiner e abra a página de novo |
+| **Abrir console** aparece desabilitado | a máquina está desligada ou é um modelo | ligue a máquina; de um modelo, crie um clone |
+| **Abrir console** não aparece numa conexão local | o Proxmox não informou o IP do nó | abra a interface do Proxmox pelo endereço que você já usa |
+| uma VM não tem console de texto | falta a porta serial | rode no nó o comando que o bloco **Console** mostra, ponha `console=ttyS0` nos parâmetros do kernel, desligue e ligue a VM |
+| o command do console é recusado com um token | o Proxmox é anterior à versão que aceita a sessão por token, ou falta `VM.Console` ou `Sys.Console` | atualize o nó ou use **Abrir console**; se for permissão, dê o privilégio ao token |
+| `POST /api/v1/operations` responde `400 not_in_catalog` a um console | o command precisa de um terminal | leia `console` na máquina ou no nó e rode o command num terminal |
 | **Rodar agora** termina com falha em um dos nós | o backup falhou só nele, e os outros terminaram | leia a mensagem no **Resultado por nó**, corrija a causa e rode de novo só nele, pelo terminal, com `proxmox backup job run <id> --node <nó>` |
 | uma criação termina com aviso de tempo esgotado | ela passou de 600 segundos e continua no Proxmox | acompanhe a tarefa pelo UPID e não repita a criação |
 | um backup termina com `job errors` | falta espaço ou o armazenamento chegou ao limite de backups | veja o log da tarefa no Proxmox; apague um backup antigo ou escolha outro armazenamento |

@@ -1,6 +1,6 @@
 # Proxmox
 
-O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa ISOs e templates, cria VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra e remove, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
+O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa ISOs e templates, cria VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
 
 O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As edições `macos`, `windows` e `wsl` não registram o grupo `proxmox`.
 
@@ -21,6 +21,7 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | Cloud-init | muda o usuário, as chaves, os endereços e o DNS de uma VM, cuida da unidade e mostra a configuração gerada | `proxmox guest cloudinit`, `set`, `drive`, `regenerate` e `dump` |
 | Placas de rede | adiciona, altera e remove | `proxmox guest nic add`, `set` e `remove` |
 | Energia | liga, desliga, reinicia, suspende, retoma e para à força | `proxmox guest start`, `shutdown`, `reboot`, `suspend`, `resume` e `stop` |
+| Console | entra no console de texto de uma máquina ou no shell de um nó, ou mostra o endereço deles | `proxmox guest console` e `proxmox node console` |
 | Snapshots | lista, cria, volta a um snapshot e apaga | `proxmox snapshot list`, `create`, `rollback` e `remove` |
 | Backups | lista, faz, muda notas e proteção, restaura e apaga | `proxmox backup list`, `create`, `update`, `restore` e `remove` |
 | Agendamentos de backup | lista, cria, altera, liga, desliga, roda agora e apaga | `proxmox backup job list`, `show`, `create`, `update`, `run` e `remove` |
@@ -31,7 +32,7 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 
 Suspender, retomar, trocar a mídia, mudar a ordem de boot e usar o cloud-init valem só para VMs. Um modelo de VM ou de contêiner aparece na lista e não tem ação de energia nem mudança de discos, mas pode ser clonado, alterado e removido.
 
-Toda ação mostra um plano com `--dry-run`, pede confirmação e acompanha a tarefa no Proxmox até o fim. O resultado traz o UPID, o identificador da tarefa. Mudar um agendamento, as notas e a proteção de um backup, os recursos ou as placas de rede de uma máquina termina na hora, sem tarefa. Parar à força corta a energia na hora e, por isso, exige o número da máquina em `--confirm`. As ações que apagam dados seguem a mesma regra: voltar a um snapshot e apagar um snapshot exigem o nome dele, apagar um backup ou tirar a proteção dele exige o volume, apagar um agendamento exige o ID, apagar uma imagem exige o volume dela, e remover uma máquina ou restaurar por cima dela exige o número. `--yes` não substitui essa confirmação.
+O console não muda a configuração de nada e, por isso, não tem plano. Toda ação mostra um plano com `--dry-run`, pede confirmação e acompanha a tarefa no Proxmox até o fim. O resultado traz o UPID, o identificador da tarefa. Mudar um agendamento, as notas e a proteção de um backup, os recursos ou as placas de rede de uma máquina termina na hora, sem tarefa. Parar à força corta a energia na hora e, por isso, exige o número da máquina em `--confirm`. As ações que apagam dados seguem a mesma regra: voltar a um snapshot e apagar um snapshot exigem o nome dele, apagar um backup ou tirar a proteção dele exige o volume, apagar um agendamento exige o ID, apagar uma imagem exige o volume dela, e remover uma máquina ou restaurar por cima dela exige o número. `--yes` não substitui essa confirmação.
 
 ## Imagens
 
@@ -84,7 +85,7 @@ setupvibe linux proxmox vm create --node pve1 --name web --storage local-lvm --d
 setupvibe linux proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --iso local:iso/debian-13.iso --yes
 ```
 
-Sem outras opções, a VM tem 2 núcleos, 2048 MiB de memória, a bridge `vmbr0`, o próximo ID livre e fica desligada. Ligue com `proxmox guest start` e instale o sistema pelo console do Proxmox. Para o Windows 11, use `--ostype win11 --bios ovmf`.
+Sem outras opções, a VM tem 2 núcleos, 2048 MiB de memória, a bridge `vmbr0`, o próximo ID livre e fica desligada. Ligue com `proxmox guest start` e instale o sistema pelo [console gráfico](#abrir-o-console-gráfico-de-uma-vm). Para o Windows 11, use `--ostype win11 --bios ovmf`.
 
 Sem `--iso`, a VM nasce sem mídia de instalação, e o plano avisa. Se nenhuma ISO aparece, baixe uma com `proxmox image download`.
 
@@ -100,7 +101,7 @@ setupvibe linux proxmox ct create --node pve1 --hostname db --template local:vzt
 
 Sem outras opções, o contêiner tem 1 núcleo, 512 MiB de memória, 512 MiB de swap e endereço por DHCP. Para um endereço fixo, use `--ip 192.168.1.50/24 --gateway 192.168.1.1`. Se nenhum template aparece, baixe um do [catálogo](#imagens).
 
-O SetupVibe não define senha em nenhuma tela ou command. O acesso é pela chave pública do root ou pelo console do nó, com `pct enter <vmid>`. Use só a chave pública, a do arquivo `.pub`.
+O SetupVibe não define senha em nenhuma tela ou command. O acesso é pela chave pública do root ou pelo console do nó, com `pct enter <vmid>`, como em [Entrar num contêiner sem chave de SSH](#entrar-num-contêiner-sem-chave-de-ssh). Use só a chave pública, a do arquivo `.pub`.
 
 O contêiner nasce não privilegiado: o root dele não tem poder sobre o nó. `--privileged` muda isso e só serve quando o programa exige. Para rodar Docker dentro do contêiner, use `--nesting`.
 
@@ -263,6 +264,118 @@ setupvibe linux proxmox guest nic remove 100 --nic net1 --yes
 `guest nic set` muda só o que você citar e mantém o endereço MAC. `--vlan none` tira a VLAN. Num contêiner, `--ip` e `--gateway` mudam o endereço, e `--ip dhcp` tira também o gateway. Numa VM, o endereço IP é configurado dentro do sistema dela.
 
 Numa máquina ligada, a mudança pode derrubar o acesso pela rede. O SetupVibe fala com o Proxmox, não com a máquina, então dá para voltar aos valores antigos com outro `guest nic set`. Uma placa removida e criada de novo recebe outro MAC.
+
+## Console
+
+O console leva você a uma máquina que não responde pela rede. Há dois tipos:
+
+- **De texto:** abre no seu terminal, pela CLI ou pela TUI.
+- **Gráfico:** abre no navegador, na interface do Proxmox, que pede o login dela. O SetupVibe mostra o endereço.
+
+| Onde | Console de texto | Endereço no navegador |
+| --- | --- | --- |
+| Contêiner | sim | console de texto |
+| VM com porta serial | sim | console gráfico |
+| VM sem porta serial | não | console gráfico |
+| Nó | shell do nó | shell do nó |
+
+A máquina precisa estar ligada, e um modelo não liga. O nó precisa estar online.
+
+```bash
+setupvibe linux proxmox guest console 200
+setupvibe linux proxmox node console pve1
+setupvibe linux proxmox guest console 100 --link
+```
+
+A sessão ocupa o terminal inteiro. A tecla de saída aparece antes de ela abrir, e no fim o terminal volta ao normal:
+
+| Conexão | Tecla de saída |
+| --- | --- |
+| API | `Ctrl+]` |
+| Local, numa VM | `Ctrl+O` |
+| Local, num contêiner | `Ctrl+A` e depois `q` |
+
+Sair do console não encerra a conta em que você entrou na máquina. Use `exit` antes. Quando a máquina fecha a sessão ou a rede cai, a mensagem é a mesma, porque o Proxmox não diz qual dos dois aconteceu.
+
+### Qual versão do Proxmox
+
+| O que você usa | O que precisa |
+| --- | --- |
+| Endereço, com `--link` | Proxmox VE 8 ou mais novo |
+| Sessão numa conexão local | Proxmox VE 8 ou mais novo |
+| Sessão numa conexão por token | Proxmox VE 9 atualizado, com `pve-manager` 9.0.13 e `libpve-access-control` 9.0.4 ou mais novos |
+
+As versões anteriores recusam a sessão por token. Nelas, use `--link` ou rode o SetupVibe no próprio nó, com uma conexão local.
+
+### Entrar num contêiner sem chave de SSH
+
+O console de um contêiner pede login, e o SetupVibe não define senha. Num contêiner recém-criado, crie a senha antes, a partir do nó:
+
+1. Abra o shell do nó. Com um token, ele pede um usuário e uma senha do nó: use o root.
+
+   ```bash
+   setupvibe linux proxmox node console pve1
+   ```
+
+2. No nó, entre no contêiner e crie a senha do root. O primeiro `exit` sai do contêiner, e o segundo, do nó:
+
+   ```bash
+   pct enter 200
+   passwd
+   exit
+   exit
+   ```
+
+3. Se a sessão ainda estiver aberta, aperte `Ctrl+]`. Depois, abra o console do contêiner e entre como root. Se a tela vier vazia, aperte `Enter`:
+
+   ```bash
+   setupvibe linux proxmox guest console 200
+   ```
+
+Dentro dele, grave a sua chave pública em `/root/.ssh/authorized_keys` para usar SSH da próxima vez.
+
+### Abrir o console gráfico de uma VM
+
+Use este caminho para instalar um sistema ou quando a VM não tem porta serial:
+
+1. Ligue a VM e peça o endereço:
+
+   ```bash
+   setupvibe linux proxmox guest start 100 --yes
+   setupvibe linux proxmox guest console 100 --link
+   ```
+
+2. Abra no navegador o endereço da linha `Address`.
+3. Entre com um usuário do Proxmox. O token do SetupVibe não serve aqui.
+
+Numa conexão local, o endereço usa o IP que o cluster informa. Se ele não informa nenhum, abra a interface do Proxmox pelo endereço que você já usa.
+
+### Dar um console de texto a uma VM
+
+O console de texto passa por uma porta serial. No terminal do nó, como root, crie a porta:
+
+```bash
+qm set 100 --serial0 socket
+```
+
+Dentro da VM, acrescente `console=ttyS0` aos parâmetros do kernel. Depois, desligue a VM e ligue de novo: a porta só aparece num início completo.
+
+### Por que só no terminal
+
+Uma sessão pertence a uma pessoa num terminal. A API, o MCP e a web não abrem sessão nem enviam teclas: entregam o endereço e o command para você rodar. O Proxmox cria um tíquete para cada sessão, e quem o tem entra na máquina. O SetupVibe o guarda só na memória enquanto a sessão dura, e ele não aparece na tela, nos registros nem na conversa com um agente.
+
+### Quando o console não abre
+
+| O que acontece | Causa | O que fazer |
+| --- | --- | --- |
+| o Proxmox recusa a sessão por token | a versão do nó é anterior à que aceita token | atualize o nó, use `--link` ou uma conexão local |
+| a sessão sai com `lacks permission` | falta `VM.Console` na máquina ou `Sys.Console` no nó | dê o privilégio ao [token](#criar-o-token-com-a-permissão-mínima) |
+| a VM não tem console de texto | falta a porta serial | [crie a porta](#dar-um-console-de-texto-a-uma-vm) ou use `--link` |
+| a tela fica preta ou sem prompt | o prompt já tinha passado, ou o sistema não escreve na porta serial | aperte `Enter`; se nada aparece, use `--link` |
+| o shell do nó ou o contêiner pede login | o console entra pelo login da máquina | use uma conta dela; num contêiner novo, [crie a senha](#entrar-num-contêiner-sem-chave-de-ssh) |
+| `The console needs an interactive terminal` | a entrada ou a saída não é um terminal, como num script | rode num terminal, use `ssh -t` ou peça `--link` |
+| a máquina está em outro nó | uma conexão local só alcança o próprio nó | rode no nó da máquina ou conecte por token |
+| `There is no address` | a conexão local não soube o IP do nó | abra a interface do Proxmox pelo endereço que você já usa |
 
 ## Snapshots
 
@@ -468,6 +581,8 @@ No modo API, a porta padrão é 8006. No modo local, um usuário comum precisa d
 <user> ALL=(root) NOPASSWD: /usr/bin/pvesh
 ```
 
+O console é a exceção: ele roda `qm` ou `pct`, e o `sudo` pede a senha no terminal.
+
 O serviço web usa a conta que o executa. Para o modo local funcionar na web e no MCP por HTTP, é essa conta que precisa ser root ou ter a regra.
 
 ## Criar o token com a permissão mínima
@@ -484,6 +599,8 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 | `VM.Snapshot.Rollback` | voltar a um snapshot, para um token sem `VM.Snapshot` |
 | `VM.Clone` | clonar uma máquina ou um modelo |
 | `VM.Backup` | fazer, listar, restaurar e apagar backups, mudar notas e proteção e rodar um agendamento |
+| `VM.Console` | abrir o console de uma máquina no terminal, em `/vms/<vmid>` |
+| `Sys.Console` | abrir o shell de um nó no terminal, em `/nodes/<nó>` |
 | `VM.Migrate` | migrar uma máquina para outro nó |
 | `VM.Allocate` | criar a máquina nova do clone ou da restauração e remover máquinas |
 | `VM.Config.Disk` | criar máquinas, adicionar, aumentar, mover e remover discos, mudar a ordem de boot e migrar uma VM com `--target-storage` |
@@ -520,6 +637,19 @@ pveum role modify SetupVibe --append 1 --privs "Datastore.Allocate Sys.AccessNet
 
 No lugar de `Sys.AccessNetwork`, o Proxmox aceita `Sys.Audit` e `Sys.Modify` em `/`. `Datastore.Allocate` em `/` permite também mudar a configuração dos armazenamentos: se preferir, dê esse privilégio só em `/storage/<nome>`, com um papel à parte.
 
+Para abrir o console das máquinas no terminal, acrescente `VM.Console`. O endereço de `--link` não precisa dele:
+
+```bash
+pveum role modify SetupVibe --append 1 --privs "VM.Console"
+```
+
+O shell do nó pede `Sys.Console`. Dê esse privilégio só no nó que você vai abrir, com um papel à parte. O papel dado num caminho substitui, para ele, o que vem de `/`, então repita os privilégios `Sys.*` do papel principal, como `Sys.Audit`:
+
+```bash
+pveum role add SetupVibeShell --privs "Sys.Audit Sys.Console"
+pveum acl modify /nodes/pve1 --tokens 'root@pam!setupvibe' --roles SetupVibeShell
+```
+
 Um contêiner privilegiado pede também `Sys.Modify` em `/`. Com `--privileged` e `--nesting` juntos, o Proxmox recusa qualquer token: só o próprio `root@pam` pode, como no modo local.
 
 Para ler os agendamentos, `Sys.Audit` basta. Para rodar um sem retenção própria, o papel acima já serve. Para criar, alterar, apagar e rodar os que têm retenção, acrescente os privilégios que faltam:
@@ -532,7 +662,7 @@ Dê esses privilégios só se for usar os agendamentos. Dados em `/`, `Sys.Modif
 
 Um token sem `VM.Backup` ou sem `Datastore.AllocateSpace` recebe a lista de backups vazia, porque o Proxmox esconde o que ele não pode ver e não devolve erro. Se os backups existem e não aparecem, confira esses dois privilégios.
 
-Pela interface do Proxmox, o caminho é **Datacenter**, **Permissions**, **API Tokens**, **Add**. Os papéis prontos `PVEAuditor` e `PVEVMUser`, sugeridos nas telas do SetupVibe, também funcionam, mas `PVEVMUser` libera mais do que a energia e não cobre criação, recursos, discos, ordem de boot, snapshots, clone, restauração, migração nem remoção. Para essas ações, use `PVEVMAdmin`. Criação, adição, aumento, mudança de armazenamento e exclusão de discos, backups, rodar um agendamento, clone e migração com `--target-storage` pedem também `PVEDatastoreUser`. Criar, clonar, restaurar e mudar placas de rede pedem ainda `PVESDNUser`, a partir do Proxmox VE 8. Baixar um template do catálogo, apagar imagens e rodar um agendamento com retenção própria pedem `PVEDatastoreAdmin`. Trocar a mídia de CD cabe em `PVEVMUser`, com `PVEAuditor` para ler as ISOs. O cloud-init, com a unidade, cabe nos mesmos dois papéis. Para baixar por endereço, só `Administrator` tem `Sys.AccessNetwork`: use o papel próprio. Para ler os agendamentos, `PVEAuditor` serve. Para mudá-los, o único papel pronto com `Sys.Modify` é `Administrator`, que libera tudo: prefira o papel próprio.
+Pela interface do Proxmox, o caminho é **Datacenter**, **Permissions**, **API Tokens**, **Add**. Os papéis prontos `PVEAuditor` e `PVEVMUser`, sugeridos nas telas do SetupVibe, também funcionam, mas `PVEVMUser` libera mais do que a energia e não cobre criação, recursos, discos, ordem de boot, snapshots, clone, restauração, migração nem remoção. Para essas ações, use `PVEVMAdmin`. Criação, adição, aumento, mudança de armazenamento e exclusão de discos, backups, rodar um agendamento, clone e migração com `--target-storage` pedem também `PVEDatastoreUser`. Criar, clonar, restaurar e mudar placas de rede pedem ainda `PVESDNUser`, a partir do Proxmox VE 8. Baixar um template do catálogo, apagar imagens e rodar um agendamento com retenção própria pedem `PVEDatastoreAdmin`. O console de uma máquina cabe em `PVEVMUser` ou `PVEVMAdmin`, e o shell de um nó, em `PVESysAdmin`. Trocar a mídia de CD cabe em `PVEVMUser`, com `PVEAuditor` para ler as ISOs. O cloud-init, com a unidade, cabe nos mesmos dois papéis. Para baixar por endereço, só `Administrator` tem `Sys.AccessNetwork`: use o papel próprio. Para ler os agendamentos, `PVEAuditor` serve. Para mudá-los, o único papel pronto com `Sys.Modify` é `Administrator`, que libera tudo: prefira o papel próprio.
 
 ## Cadastrar o servidor
 
@@ -587,7 +717,7 @@ Na TUI, abra o módulo com `tui --tab proxmox`. Na web, o endereço é `/proxmox
 
 ## O que fica para depois
 
-Enviar uma ISO do seu computador, criar um modelo a partir de uma imagem de nuvem, mudar os arquivos próprios de cloud-init, criar bridges e armazenamentos, montar clusters e abrir o console ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
+Enviar uma ISO do seu computador, criar um modelo a partir de uma imagem de nuvem, mudar os arquivos próprios de cloud-init, criar bridges e armazenamentos, montar clusters e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
 
 ## Para onde ir agora
 

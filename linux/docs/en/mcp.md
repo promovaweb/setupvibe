@@ -17,7 +17,7 @@ For a real Server `install` or `update` on a graphical Linux system, send
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-The server exposes 88 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
+The server exposes 89 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
 
 ## How the server answers
 
@@ -126,6 +126,7 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `proxmox_guest_disk` | adds, moves, takes out or deletes a disk of a machine | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_media` | puts an ISO in the CD drive of a VM or leaves the drive empty | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_boot` | shows the boot order of a VM or changes it | only with `order`, `dry_run: false` and `confirm: true` |
+| `proxmox_console` | address of the console of a machine or of the shell of a node, and the command a person runs | no |
 | `proxmox_guest_cloudinit` | shows the cloud-init of a VM or the configuration it generates | no |
 | `proxmox_guest_cloudinit_action` | changes the cloud-init of a VM, takes care of its drive or makes the image again | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_nic` | adds, changes or removes a network card of a machine | only with `dry_run: false` and `confirm: true` |
@@ -1565,7 +1566,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-**Output.** Envelope with `data.connection` and `data.nodes`: `name`, `status`, `cpu` from 0 to 1, `cores`, `memUsedBytes`, `memTotalBytes`, `diskUsedBytes`, `diskTotalBytes` and `uptimeSeconds`.
+**Output.** Envelope with `data.connection` and `data.nodes`: `name`, `status`, `cpu` from 0 to 1, `cores`, `memUsedBytes`, `memTotalBytes`, `diskUsedBytes`, `diskTotalBytes`, `uptimeSeconds` and `console`, with `url`, `command` and `online`.
 
 **Effects and permissions.** Read-only. On an API connection, the token needs `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
 
@@ -1617,7 +1618,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-**Output.** Envelope with `data.connection` and `data.guest`: the fields of `proxmox_guests` plus `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (the volumes kept without use), `bootDisk`, `bootOrder` (the boot order: `null` on a container and an empty list when the default of Proxmox applies), `bootDevices` (the devices that can be in it) and `cloudInit` (the fields of `proxmox_guest_cloudinit`, or `null` on a container). Each network also carries `firewall` and `gateway`.
+**Output.** Envelope with `data.connection` and `data.guest`: the fields of `proxmox_guests` plus `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (the volumes kept without use), `bootDisk`, `bootOrder` (the boot order: `null` on a container and an empty list when the default of Proxmox applies), `bootDevices` (the devices that can be in it), `cloudInit` (the fields of `proxmox_guest_cloudinit`, or `null` on a container) and `console` (the one of `proxmox_console`). Each network also carries `firewall` and `gateway`.
 
 **Effects and permissions.** Read-only. On an API connection, the token needs `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
 
@@ -2446,6 +2447,32 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Start from the CD:** `proxmox_guest_boot { "vmid": 100, "order": ["ide2", "scsi0"], "dry_run": false, "confirm": true }` tries the CD before the disk, to install a system.
 - **Leave only the disk:** `proxmox_guest_boot { "vmid": 100, "order": ["scsi0"], "dry_run": false, "confirm": true }` takes the CD and the network out of the order.
 - **Choose the connection:** `proxmox_guest_boot { "connection": "casa", "vmid": 100 }` reads the VM of the server `casa`.
+
+### Tool `proxmox_console`
+
+**Purpose.** Shows the address of the console of a VM or container, or of the shell of a node, and the command a person runs in a terminal to open the session. The tool neither opens the session nor sends keys.
+
+**Input.** Send `vmid` or `node`, one of the two.
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `vmid`: integer; required: no; default: none. Number of the VM or container, from 100 to 999999999, for its console.
+- `node`: string; required: no; default: none. Name of the node, as in `proxmox_nodes`, for its shell.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** With `vmid`, envelope with `data.connection`, `data.vmid`, `data.name`, `data.node` and `data.console`: `kind` (`container`, `serial` or `graphical`), `text` (whether there is a text console now), `reason` (`stopped`, `template`, `no-serial` or `null`), `url` and `command`. With `node`, `data.connection`, `data.node` and `data.console`, with `url`, `command` and `online`. `note` recalls that a person opens the session. `command` is `null` on a running VM without a serial port, and `url`, on a local connection that does not report the address of the node.
+
+**Effects and permissions.** Only reads the server, with `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. The session a person opens in the terminal needs `VM.Console` on the machine or `Sys.Console` on the node. The address opens the Proxmox interface, which asks for its own login.
+
+**Refusals and limits.** `vmid` together with `node`, or neither, returns `2`. A field the tool does not know is refused with its name. A session belongs to a person in a terminal, and its credential does not go through the conversation with the agent: that is why there is no field for text or keys. An unknown machine or node returns `6`; a machine on an offline node, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **Find the console of a container:** `proxmox_console { "vmid": 200 }` brings the address and the command for the person to run.
+- **Open the graphical console of a VM:** `proxmox_console { "vmid": 100 }` brings in `url` the address for the browser.
+- **Know why there is no text:** `proxmox_console { "vmid": 110 }` brings `reason` as `no-serial` on a VM without a serial port.
+- **Find the shell of a node:** `proxmox_console { "node": "pve1" }` brings the address, the command and whether the node is online.
+- **Choose the connection:** `proxmox_console { "connection": "casa", "vmid": 200 }` reads the container of the server `casa`.
 
 ### Tool `proxmox_guest_cloudinit`
 

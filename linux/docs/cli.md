@@ -4502,7 +4502,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-A API só executa os commands do catálogo fechado da edição, um por vez, sempre pelo próprio binário com `--json`; `tui`, `mcp`, `service`, `completion`, `credentials`, `config` e `edition` ficam fora, e `tailscale login` e `qemu vm console` ficam só no terminal. Atende até 32 clientes ao vivo; plano vale 10 minutos; histórico de 7 dias. Sem TLS próprio. O serviço nunca apaga o banco: para zerar o histórico, pare o serviço e remova `service.db` à mão.
+A API só executa os commands do catálogo fechado da edição, um por vez, sempre pelo próprio binário com `--json`; `tui`, `mcp`, `service`, `completion`, `credentials`, `config` e `edition` ficam fora, e `tailscale login`, `qemu vm console`, `proxmox guest console` e `proxmox node console` ficam só no terminal. Atende até 32 clientes ao vivo; plano vale 10 minutos; histórico de 7 dias. Sem TLS próprio. O serviço nunca apaga o banco: para zerar o histórico, pare o serviço e remova `service.db` à mão.
 
 #### Exemplos
 
@@ -7484,7 +7484,7 @@ Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reini
 
 ### `{{bin}} proxmox`
 
-Reúne a leitura e as ações em servidores Proxmox VE: conexões, nós, VMs, contêineres LXC, armazenamento, imagens, bridges, energia, criação, recursos, discos, placas de rede, snapshots, backups, clone, migração e remoção. Cada servidor é uma conexão, pela API com um token ou pelo `pvesh` quando o SetupVibe roda no próprio nó.
+Reúne a leitura e as ações em servidores Proxmox VE: conexões, nós, VMs, contêineres LXC, armazenamento, imagens, bridges, console, energia, criação, recursos, discos, placas de rede, snapshots, backups, clone, migração e remoção. Cada servidor é uma conexão, pela API com um token ou pelo `pvesh` quando o SetupVibe roda no próprio nó.
 
 #### Sintaxe
 
@@ -7522,7 +7522,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Na configuração de uma máquina, muda núcleos, memória, swap, nome, descrição, início automático, discos e placas de rede. Baixa ISOs e templates da internet para o nó, mas não envia arquivos deste computador. Não abre console nem altera bridges.
+Na configuração de uma máquina, muda núcleos, memória, swap, nome, descrição, início automático, discos e placas de rede. Baixa ISOs e templates da internet para o nó, mas não envia arquivos deste computador. Abre no terminal o console de texto de uma máquina e o shell de um nó; o console gráfico fica no navegador. Não altera bridges.
 
 #### Exemplos
 
@@ -7910,7 +7910,7 @@ Nenhum.
 
 #### Saída
 
-Tabela com `NODE`, `STATUS`, `CPU`, `MEMORY`, `DISK` e `UPTIME`. `data` traz `connection` e `nodes`, cada um com `name`, `status` (`online`, `offline` ou `unknown`), `cpu` de 0 a 1, `cores`, `memUsedBytes`, `memTotalBytes`, `diskUsedBytes`, `diskTotalBytes` e `uptimeSeconds`.
+Tabela com `NODE`, `STATUS`, `CPU`, `MEMORY`, `DISK` e `UPTIME`. `data` traz `connection` e `nodes`, cada um com `name`, `status` (`online`, `offline` ou `unknown`), `cpu` de 0 a 1, `cores`, `memUsedBytes`, `memTotalBytes`, `diskUsedBytes`, `diskTotalBytes`, `uptimeSeconds` e `console`, com o endereço (`url`) e o command (`command`) do shell do nó e `online`.
 
 #### Efeitos persistentes
 
@@ -7952,6 +7952,149 @@ Um nó offline aparece sem medidas. Cada chamada consulta uma conexão.
 
 ```bash
 {{bin}} proxmox nodes --no-color   # saída sem cor
+```
+
+### `{{bin}} proxmox node`
+
+Reúne o acesso ao shell de um nó: `console`. Para ver o estado dos nós, use `proxmox nodes`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox node <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão no subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só abre o shell ou mostra o endereço dele. Não altera a configuração do nó.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox node console pve1   # shell do nó neste terminal
+```
+
+```bash
+{{bin}} proxmox node console pve1 --link   # endereço do shell
+```
+
+```bash
+{{bin}} proxmox node console pve1 --link --json   # endereço em JSON
+```
+
+```bash
+{{bin}} proxmox node console pve2 --connection casa   # nó de outra conexão
+```
+
+```bash
+{{bin}} proxmox node --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox node console`
+
+Abre o shell de um nó neste terminal ou, com `--link`, mostra o endereço dele na interface do Proxmox.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox node console <node> [--connection <name>] [--link] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Nome do nó, como em `proxmox nodes`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--link` | – | flag | desligado | não | R, O, L, S | Mostra o endereço na interface do Proxmox em vez de abrir a sessão. Com `--json`, como dados. |
+
+#### Saída
+
+Sem `--link`, o terminal passa a ser o do nó. Antes, uma linha diz como sair: `Ctrl+]`, que fecha a sessão e não chega ao nó. No fim, o terminal volta ao modo normal, e a última linha diz se você saiu ou se a sessão foi fechada pelo outro lado ou pela queda da rede, que chegam iguais. Os dois casos saem com `0`.
+
+Com `--link`, as linhas `Node`, `Address` e `Terminal`, com o nó, o endereço e o command da sessão. `data` traz `connection`, `node` e `console`, com `url`, `command` e `online`. O endereço pede o login do próprio Proxmox e não leva credencial.
+
+#### Efeitos persistentes
+
+Nenhum no SetupVibe: a sessão não grava log nem entra nas operações. O que você faz dentro dela vale no nó.
+
+#### Permissões
+
+Para a sessão, o token precisa de `Sys.Console` em `/nodes/<nó>`, que está nos papéis `PVESysAdmin`, `PVEAdmin` e `Administrator`, e de `Sys.Audit` para ler os nós. `--link` só lê. Com um token, o nó pede usuário e senha de uma conta dele: a entrada direta como root é só do usuário `root@pam`.
+
+A sessão por token pede o Proxmox VE 9 atualizado, com `pve-manager` 9.0.13 e `libpve-access-control` 9.0.4 ou mais novos. As versões anteriores a recusam.
+
+#### Recusas e exit codes
+
+Nó inexistente: `NOT_FOUND` (6), com os nós que existem. Nó offline: `NETWORK_OR_API` (5). Entrada que não é um terminal, ou `--json` sem `--link`: `USAGE` (2). Sessão que não abre em 10 segundos, que o Proxmox não aceita ou que cai com erro: `NETWORK_OR_API` (5).
+
+Numa conexão local, o command avisa que o terminal já está no nó e sai com `0`. O shell de outro nó pede uma conexão pela API: `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só uma pessoa num terminal abre a sessão: a web, a API e o MCP mostram o endereço e o command. `--link` funciona em qualquer versão do Proxmox VE aceita pelo módulo. Numa conexão local, o endereço usa o IP que o cluster informa e falta quando ele não informa nenhum.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox node console pve1   # abre o shell; Ctrl+] sai
+```
+
+```bash
+{{bin}} proxmox node console pve2 --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox node console pve1 --link   # endereço para abrir no navegador
+```
+
+```bash
+{{bin}} proxmox node console pve1 --link --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox node console pve1 --link --json | jq -r '.data.console.url'   # só o endereço
 ```
 
 ### `{{bin}} proxmox guests`
@@ -8029,7 +8172,7 @@ O Proxmox não mede o uso interno do disco de uma VM, então a tabela mostra só
 
 ### `{{bin}} proxmox guest`
 
-Reúne a consulta de uma VM ou de um contêiner, as ações de energia, os recursos, os discos, a mídia, a ordem de boot, o cloud-init, as placas de rede, o clone, a migração e a remoção: `show`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `set`, `resize`, `disk`, `media`, `boot`, `cloudinit`, `nic`, `clone`, `migrate` e `remove`.
+Reúne a consulta de uma VM ou de um contêiner, o console, as ações de energia, os recursos, os discos, a mídia, a ordem de boot, o cloud-init, as placas de rede, o clone, a migração e a remoção: `show`, `console`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `set`, `resize`, `disk`, `media`, `boot`, `cloudinit`, `nic`, `clone`, `migrate` e `remove`.
 
 #### Sintaxe
 
@@ -8117,7 +8260,7 @@ Mostra uma VM ou um contêiner por completo: estado, nó, sistema, CPU, memória
 
 #### Saída
 
-Texto com os dados da máquina, a linha `Boot` com a ordem de boot de uma VM, a linha `Cloud-init` com a unidade, o usuário e o número de chaves, quando há, e as tabelas de discos (`ID`, `SOURCE`, `SIZE`, `MOUNT`) e redes (`ID`, `MODEL`, `MAC`, `BRIDGE`, `VLAN`, `IP`). `data` traz `connection` e `guest`, com os campos de `guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso, com `id` e `volume`), `bootDisk` (o disco de boot da VM), `bootOrder` (a ordem de boot: `null` num contêiner e lista vazia quando vale a padrão do Proxmox), `bootDevices` (os dispositivos que podem entrar nela, com `id`, `kind` e `label`) e `cloudInit` (os campos de `proxmox guest cloudinit`, ou `null` num contêiner). Cada rede traz também `firewall` e `gateway`.
+Texto com os dados da máquina, a linha `Boot` com a ordem de boot de uma VM, a linha `Cloud-init` com a unidade, o usuário e o número de chaves, quando há, a linha `Console` com o console que a máquina oferece, e as tabelas de discos (`ID`, `SOURCE`, `SIZE`, `MOUNT`) e redes (`ID`, `MODEL`, `MAC`, `BRIDGE`, `VLAN`, `IP`). `data` traz `connection` e `guest`, com os campos de `guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso, com `id` e `volume`), `bootDisk` (o disco de boot da VM), `bootOrder` (a ordem de boot: `null` num contêiner e lista vazia quando vale a padrão do Proxmox), `bootDevices` (os dispositivos que podem entrar nela, com `id`, `kind` e `label`), `cloudInit` (os campos de `proxmox guest cloudinit`, ou `null` num contêiner) e `console` (os campos de `proxmox guest console --link`). Cada rede traz também `firewall` e `gateway`.
 
 #### Efeitos persistentes
 
@@ -8161,6 +8304,102 @@ O IP vem da configuração do Proxmox. Uma VM que recebe endereço por DHCP não
 
 ```bash
 {{bin}} proxmox guest show 100 --json | jq '.data.guest.disks'   # só os discos
+```
+
+### `{{bin}} proxmox guest console`
+
+Abre neste terminal o console de texto de um contêiner, ou de uma VM com porta serial. Com `--link`, mostra o endereço do console na interface do Proxmox.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox guest console <vmid> [--connection <name>] [--link] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--link` | – | flag | desligado | não | R, O, L, S | Mostra o endereço na interface do Proxmox em vez de abrir a sessão. Com `--json`, como dados. |
+
+#### Saída
+
+O que cada máquina oferece:
+
+| Máquina | Console de texto | Endereço |
+| --- | --- | --- |
+| Contêiner ligado | sim | console de texto no navegador |
+| VM ligada com porta serial | sim | console gráfico no navegador |
+| VM ligada sem porta serial | não | console gráfico no navegador |
+| Máquina desligada ou pausada, ou modelo | não | aparece, mas só funciona com a máquina ligada |
+
+Sem `--link`, o terminal passa a ser o da máquina. Antes, uma linha diz como sair. No fim, o terminal volta ao modo normal, e a última linha diz se você saiu ou se a sessão foi fechada pelo outro lado ou pela queda da rede, que chegam iguais. Os dois casos saem com `0`.
+
+| Conexão | Como a sessão abre | Tecla de saída |
+| --- | --- | --- |
+| API | sessão de terminal do Proxmox | `Ctrl+]` |
+| Local, VM | `qm terminal` | `Ctrl+O` |
+| Local, contêiner | `pct console` | `Ctrl+A` e depois `q` |
+
+Com `--link`, o nome da máquina e as linhas `Console`, `Address` e `Terminal`, com o que ela oferece, o endereço e o command da sessão. `data` traz `connection`, `vmid`, `name`, `node` e `console`, com `kind` (`container`, `serial` ou `graphical`), `text` (se há console de texto agora), `reason` (`stopped`, `template`, `no-serial` ou `null`), `url` e `command`. O endereço pede o login do próprio Proxmox e não leva credencial.
+
+#### Efeitos persistentes
+
+Nenhum no SetupVibe: a sessão não grava log nem entra nas operações. O que você faz dentro dela vale na máquina.
+
+#### Permissões
+
+Para a sessão, o token precisa de `VM.Console` em `/vms/<vmid>`, que está nos papéis `PVEVMUser`, `PVEVMAdmin`, `PVEAdmin` e `Administrator`. Para ler a máquina, e para `--link`, bastam `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Na conexão local, `qm` e `pct` rodam como root: quem não é root digita a senha do `sudo`, porque a regra do `pvesh` não vale para eles.
+
+A sessão por token pede o Proxmox VE 9 atualizado, com `pve-manager` 9.0.13 e `libpve-access-control` 9.0.4 ou mais novos. As versões anteriores a recusam.
+
+#### Recusas e exit codes
+
+Máquina desligada ou pausada, modelo, VM sem porta serial, entrada que não é um terminal ou `--json` sem `--link`: `USAGE` (2). Numa conexão local, também a máquina que está em outro nó. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5).
+
+Sessão que não abre em 10 segundos, que o Proxmox não aceita ou que cai com erro: `NETWORK_OR_API` (5). Na conexão local, uma falha do `qm` ou do `pct` sai com o código do programa.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Uma VM só mostra texto quando tem a porta serial, criada no nó com `qm set <vmid> --serial0 socket`, e quando o sistema dela escreve nessa porta, com `console=ttyS0` nos parâmetros do kernel. Depois, desligue e ligue a VM. O console gráfico não abre no terminal.
+
+O console pede o login da máquina. O SetupVibe não define senha: num contêiner novo, crie uma antes, com `pct enter <vmid>` e `passwd` no nó. Só uma pessoa num terminal abre a sessão: a web, a API e o MCP mostram o endereço e o command. Numa conexão local, o endereço usa o IP que o cluster informa e falta quando ele não informa nenhum.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox guest console 200   # console do contêiner; Ctrl+] sai
+```
+
+```bash
+{{bin}} proxmox guest console 100 --connection casa   # VM com porta serial
+```
+
+```bash
+{{bin}} proxmox guest console 100 --link   # endereço do console gráfico
+```
+
+```bash
+{{bin}} proxmox guest console 100 --link --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox guest console 100 --link --json | jq -r '.data.console.url'   # só o endereço
 ```
 
 ### `{{bin}} proxmox guest start`

@@ -1200,13 +1200,13 @@ Pending.
 
 #### Fase 3 — Documentação e regressão
 
-- [ ] T030 [DOC] [US-003] Documentar os commands, a tool, as telas e os privilégios do token nos manuais das quatro edições em português e inglês, a partir de `linux/docs/cli.md`, com `docs/comandos.md` e a página `docs/conceitos/proxmox.md` — Refs: AC-010, AC-011, AC-012, AC-013, AC-014, AC-015, US-003, FR-004, FR-005 — Depends: T022, T023, T024, T025, T026, T027, T028, T029
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run docs:coverage`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T030 [DOC] [US-003] Documentar os commands, a tool, as telas e os privilégios do token nos manuais das quatro edições em português e inglês, a partir de `linux/docs/cli.md`, com `docs/comandos.md` e a página `docs/conceitos/proxmox.md` — Refs: AC-010, AC-011, AC-012, AC-013, AC-014, AC-015, US-003, FR-004, FR-005 — Depends: T022, T023, T024, T025, T026, T027, T028, T029
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run docs:coverage`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T031 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/proxmox-console-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-013, AC-015, AC-021, US-003, NFR-003 — Depends: T030
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.

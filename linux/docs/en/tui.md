@@ -152,6 +152,7 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Proxmox | `t` | on servers, tests the selected one at once and records the version and the date; on guests, changes the media in the CD drive of a VM, with form, plan and confirmation |
 | Proxmox | `U` | changes the boot order of the VM, with form, plan and confirmation |
 | Proxmox | `,` | opens the cloud-init of the VM: edit, add or remove the drive, regenerate the image and see the configuration, with plan and confirmation |
+| Proxmox | `.` | on guests, opens the console of the selected one; on servers, opens the shell of a node; `Enter` gives the terminal to the session |
 | Proxmox | `S` | starts the selected guest, with plan and confirmation |
 | Proxmox | `s` | shuts the guest down through its system, with plan and confirmation |
 | Proxmox | `R` | reboots the guest, with plan and confirmation |
@@ -357,6 +358,8 @@ If the node has no container template, the screen says to download one in **Imag
 
 `,` on a VM, or the **[,] Cloud-init** button of the details, opens the cloud-init. The panel shows the drive, the user, whether there is a password, the keys, the network of each card, the DNS, the domain and what is missing from the image. The actions are **Edit**, **Regenerate image**, **View configuration** and **Remove drive**; on a VM without a drive, **Edit** and **Add drive**. In the form, `Space` marks a key, `a` marks all, `n` none, and **New key** takes the text of a `.pub` file. Each card has its IPv4 and IPv6, with address and gateway when they are fixed. There is no field to create a password, only **Take password out**, which shows when one is stored. The image is made again after saving, and the VM reads it at the next start. **View configuration** shows the generated user, network and metadata, with the password hidden.
 
+`.` on a guest, or the **[.] Console** button of the details, opens its console. On the servers, `.` or **[.] Node shell** opens the shell of a node and, when there is more than one, asks which. The screen first shows the key that leaves, the state, the command and the address for the browser. `Enter` gives the whole terminal to the session, and at the end the TUI comes back with the same selection and the result. The key that leaves is `Ctrl+]` through the API; on a local connection, `Ctrl+O` on a VM and `Ctrl+A` and then `q` on a container. When there is no text console, as on a stopped guest, a template or a VM without a serial port, the screen gives the reason and what to do. The **Console** line of the details says what the guest offers.
+
 `w` on a guest opens the network cards, with **Add**, **Change** and **Remove**. The form has the bridge, the VLAN and the firewall. The VM also has the model, and the container, the address and the gateway. A change sends only what is different, and the MAC stays. On a guest that is not off, the change may cut the access to it, and the plan says so.
 
 `y` opens the **Images** panel of the server, in the place of the guests, with the ISOs and the templates. `Tab` goes back to the servers. `n` downloads an image: in **Source**, choose **URL** or **Catalog**, and the node downloads the file through its own network. A template the node already has does not show in the catalog. If the catalog is empty, the screen says to run `pveam update` on the node. `d` deletes the image and asks for the volume typed; the plan names the VMs that have it in the CD drive. The checksum of the file only exists on the web, in the CLI and in MCP.
@@ -371,9 +374,9 @@ In the **Backup jobs** panel, `n` creates, `i` edits, `w` turns on or off and `r
 
 `m` on the guests opens the migration: target node and storage. A running VM moves without stopping, and a running container restarts. When the VM has local disks, the plan shows them, and `Tab` accepts their copy.
 
-All actions run the `proxmox` command with `--dry-run` and show the plan: the same key confirms and any other key cancels. A force stop asks for the ID of the guest, and removing a server asks for its name, because the first cuts the power and the second deletes the kept token. Only the actions the state allows appear: a template has no power action and takes no new snapshot, but it can be cloned, edited and removed, only without changing disks, cards, media or boot order, and a container has no `z`, `v`, media, boot order or cloud-init. The action goes on if you leave the screen, and the result carries the identifier of the task in Proxmox.
+All actions except the console run the `proxmox` command with `--dry-run` and show the plan: the same key confirms and any other key cancels. A force stop asks for the ID of the guest, and removing a server asks for its name, because the first cuts the power and the second deletes the kept token. Only the actions the state allows appear: a template has no power action and takes no new snapshot, but it can be cloned, edited and removed, only without changing disks, cards, media or boot order, and a container has no `z`, `v`, media, boot order or cloud-init. The action goes on if you leave the screen, and the result carries the identifier of the task in Proxmox.
 
-A failing server shows the cause and what to do, and the others stay visible. The web has the same module at `/proxmox`, with the same data and actions.
+A failing server shows the cause and what to do, and the others stay visible. The web has the same module at `/proxmox`, with the same data and actions; the text console only opens in the terminal, and the web gives the address and the command.
 
 ### Docker
 
