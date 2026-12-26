@@ -366,7 +366,15 @@ async function api(request: Request, url: URL): Promise<Response> {
       // Spec 0090: the detail of any guest of the sample, so the screen opens in the preview.
       const guest = /^GET \/proxmox\/[^/]+\/guests\/(\d+)$/.exec(route);
       // Spec 0097: the VM 110 has no cloud-init drive and the 120 has changes that are not in its image.
-      if (guest) return json(sample.proxmoxGuest({ vmid: Number(guest[1]), cloudInit: guest[1] === "110" ? sample.proxmoxCloudInitNoDrive() : sample.proxmoxCloudInit(guest[1] === "120" ? { pending: ["user", "sshKeys", "network:net0"] } : {}) }));
+      if (guest) {
+        const vmid = Number(guest[1]);
+        const known = sample.proxmoxConnection().guests.find((entry) => entry.vmid === vmid) ?? { vmid };
+        const cloudInit = vmid === 110 ? sample.proxmoxCloudInitNoDrive() : sample.proxmoxCloudInit(vmid === 120 ? { pending: ["user", "sshKeys", "network:net0"] } : {});
+        const data = sample.proxmoxGuest({ ...known, cloudInit: "type" in known && known.type === "lxc" ? null : cloudInit });
+        // Spec 0098: the VM 110 has no serial port and the 120 is of a connection without an address.
+        if (vmid === 110 || vmid === 120) data.guest.console = sample.proxmoxConsole(data.guest, vmid === 110 ? { serial: false } : { address: false });
+        return json(data);
+      }
       const dump = /^GET \/proxmox\/[^/]+\/guests\/(\d+)\/cloudinit-dump$/.exec(route);
       if (dump) return json(sample.proxmoxCloudInitDump((url.searchParams.get("type") ?? "user") as "user" | "network" | "meta", Number(dump[1])));
       // Spec 0091: the snapshots of any guest of the sample.

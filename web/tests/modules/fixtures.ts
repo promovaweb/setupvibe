@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInit, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxJobNodeResult, ProxmoxJobRunPlan, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestData, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInit, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxJobNodeResult, ProxmoxJobRunPlan, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestConsole, ProxmoxGuestData, ProxmoxNodeConsole, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -308,13 +308,27 @@ const pveGuest = (vmid: number, name: string, extra: Partial<ProxmoxGuest> = {})
 });
 const pveOff = { cpu: null, memUsedBytes: null, uptimeSeconds: null };
 
+const PVE_URL = "https://pve.casa.lan:8006";
+
+/** `console` of a guest (spec 0098), as the service builds it; `address: false` is a local connection without the address of the node. */
+export function proxmoxConsole(guest: Pick<ProxmoxGuest, "vmid" | "name" | "type" | "node" | "status" | "template">, { serial = true, address = true } = {}): ProxmoxGuestConsole {
+  const { vmid, name, type, node } = guest;
+  const kind = type === "lxc" ? "container" : serial ? "serial" : "graphical";
+  const reason = guest.template ? "template" : guest.status !== "running" ? "stopped" : kind === "graphical" ? "no-serial" : null;
+  const query = type === "lxc" ? `console=lxc&xtermjs=1&vmid=${vmid}&vmname=${name}&node=${node}` : `console=kvm&novnc=1&vmid=${vmid}&vmname=${name}&node=${node}&resize=off`;
+  return { kind, text: reason === null, reason, url: address ? `${PVE_URL}/?${query}` : null, command: reason === "no-serial" ? null : `setupvibe proxmox guest console ${vmid}` };
+}
+
+/** `console` of a node (spec 0098). */
+export const proxmoxNodeConsole = (name: string, { online = true, address = true } = {}): ProxmoxNodeConsole => ({ url: address ? `${PVE_URL}/?console=shell&xtermjs=1&node=${name}` : null, command: `setupvibe proxmox node console ${name}`, online });
+
 /** A cluster of two nodes, one of them offline, with guests in every state (spec 0090). */
 export function proxmoxConnection(extra: Partial<ProxmoxConnection> = {}): ProxmoxConnection {
   return {
     name: "casa", mode: "api", url: "https://pve.casa.lan:8006", tokenId: "root@pam!setupvibe", tlsVerify: true, testedAt: "2026-12-24T12:00:00.000Z", version: "9.1.2",
     nodes: [
-      { name: "pve1", status: "online", cpu: 0.23, cores: 16, memUsedBytes: 40 * GIB, memTotalBytes: 64 * GIB, diskUsedBytes: 30 * GIB, diskTotalBytes: 100 * GIB, uptimeSeconds: 12 * 86_400 + 5 * 3600 },
-      { name: "pve2", status: "offline", cpu: null, cores: null, memUsedBytes: null, memTotalBytes: null, diskUsedBytes: null, diskTotalBytes: null, uptimeSeconds: null },
+      { name: "pve1", status: "online", cpu: 0.23, cores: 16, memUsedBytes: 40 * GIB, memTotalBytes: 64 * GIB, diskUsedBytes: 30 * GIB, diskTotalBytes: 100 * GIB, uptimeSeconds: 12 * 86_400 + 5 * 3600, console: proxmoxNodeConsole("pve1") },
+      { name: "pve2", status: "offline", cpu: null, cores: null, memUsedBytes: null, memTotalBytes: null, diskUsedBytes: null, diskTotalBytes: null, uptimeSeconds: null, console: proxmoxNodeConsole("pve2", { online: false }) },
     ],
     guests: [
       pveGuest(100, "web", { tags: ["producao"] }),
@@ -367,7 +381,7 @@ export function proxmoxGuest(extra: Partial<ProxmoxGuestData["guest"]> = {}): Pr
         ...guest.networks.map((card) => ({ id: card.id, kind: "net" as const, label: card.bridge ?? "no bridge" })),
       ]
     : [];
-  return { connection: "casa", guest: { ...guest, bootDisk: vm ? guest.bootDisk : null, bootOrder: vm ? ["scsi0", "ide2", "net0"].filter((id) => bootDevices.some((device) => device.id === id)) : null, bootDevices, ...extra } };
+  return { connection: "casa", guest: { ...guest, bootDisk: vm ? guest.bootDisk : null, bootOrder: vm ? ["scsi0", "ide2", "net0"].filter((id) => bootDevices.some((device) => device.id === id)) : null, bootDevices, console: proxmoxConsole(guest), ...extra } };
 }
 
 /** A made-up public key: the type and the shape are real, the body is one repeated letter. */
@@ -493,7 +507,7 @@ export function proxmoxCluster(): ProxmoxConnection {
   const base = proxmoxConnection();
   return {
     ...base,
-    nodes: [...base.nodes, { ...base.nodes[0]!, name: "pve3" }],
+    nodes: [...base.nodes, { ...base.nodes[0]!, name: "pve3", console: proxmoxNodeConsole("pve3") }],
     storage: [
       ...base.storage,
       { name: "cofre", node: "pve1", type: "pbs", content: ["backup"], usedBytes: 200 * GIB, totalBytes: 900 * GIB, active: true, shared: true },

@@ -9,7 +9,8 @@
  * grow, the action that makes it larger. Spec 0095 adds, takes out and deletes
  * disks and adds, changes and takes out network cards. Spec 0096 changes the
  * media of a CD drive and the boot order of a VM and moves a disk to another
- * storage. Spec 0097 adds the cloud-init of a VM. A guest that is gone, a token without permission and a server that
+ * storage. Spec 0097 adds the cloud-init of a VM and spec 0098 the way to the
+ * console. A guest that is gone, a token without permission and a server that
  * does not answer each say so.
  */
 import { useEffect, useState, type ReactNode } from "react";
@@ -33,6 +34,7 @@ import { uptime } from "../machine/MachinePage.tsx";
 import { ACTION_ICONS, GuestActionDialog } from "./GuestActionDialog.tsx";
 import { BackupSection, type LoadBackups } from "./BackupSection.tsx";
 import { CloneDialog } from "./CloneDialog.tsx";
+import { ConsoleAccess, ConsoleLink } from "./ConsoleAccess.tsx";
 import { DiskResizeDialog } from "./DiskResizeDialog.tsx";
 import { GuestBootDialog } from "./GuestBootDialog.tsx";
 import { GuestCloudInitSection } from "./GuestCloudInitSection.tsx";
@@ -176,6 +178,12 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
         actions={
           <>
             {back}
+            {/* A service older than spec 0098 does not tell the console. */}
+            {guest?.console ? (
+              <ConsoleLink access={guest.console}>
+                <ActionText>{t("pve.co.open")}</ActionText>
+              </ConsoleLink>
+            ) : null}
             <Button onClick={reload}>
               <RefreshCw size={16} aria-hidden="true" />
               <ActionText>{t("mod.reload")}</ActionText>
@@ -295,6 +303,7 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
                 ) : null}
               </div>
             </Panel>
+            {guest.console ? <ConsoleAccess guest={guest} access={guest.console} /> : null}
             <div className="grid gap-gutter lg:grid-cols-2">
               <Panel aria-labelledby="sv-pve-disks">
                 <PanelHeader id="sv-pve-disks" title={t("pve.disks")} icon={conceptIcon("disk")}>

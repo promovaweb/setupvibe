@@ -706,6 +706,30 @@ export interface ProxmoxNode {
   diskUsedBytes: number | null;
   diskTotalBytes: number | null;
   uptimeSeconds: number | null;
+  /** Absent in a service older than spec 0098. */
+  console?: ProxmoxNodeConsole;
+}
+
+/** Way to the shell of a node (spec 0098). */
+export interface ProxmoxNodeConsole {
+  /** Address in the web interface of Proxmox; null when the node has none. */
+  url: string | null;
+  command: string;
+  online: boolean;
+}
+
+/** Way to the console of a guest (spec 0098). */
+export interface ProxmoxGuestConsole {
+  /** `serial` is a VM with a serial port, which has the graphical console too. */
+  kind: "container" | "serial" | "graphical";
+  /** Whether a text session can be opened now. */
+  text: boolean;
+  /** Why it cannot; null when it can. */
+  reason: "stopped" | "template" | "no-serial" | null;
+  /** Address in the web interface of Proxmox, which asks for its login; null when the node has none. */
+  url: string | null;
+  /** Command that opens the text session; null on a running VM without a serial port. */
+  command: string | null;
 }
 
 export interface ProxmoxGuest {
@@ -812,6 +836,8 @@ export interface ProxmoxGuestDetail extends ProxmoxGuest {
   bootDevices?: ProxmoxBootDevice[];
   /** Null in a container. Absent in a service older than spec 0097. */
   cloudInit?: ProxmoxCloudInit | null;
+  /** Absent in a service older than spec 0098. */
+  console?: ProxmoxGuestConsole;
 }
 
 export interface ProxmoxGuestData {

@@ -3,7 +3,8 @@
  * nodes with their use, the VMs and containers with filters kept in the
  * address (`?conn=`, `?q=`, `?node=`, `?type=`, `?state=`), the storage and, for each server that answers, its
  * images (spec 0095), its backups (spec 0092) and its backup jobs (spec 0093). The header of the VMs
- * and containers creates a new one (spec 0094).
+ * and containers creates a new one (spec 0094). Each online node offers its
+ * shell (spec 0098).
  * With more than one server a selector at the top narrows everything under
  * the servers. Without any, the page is the form that adds the first one.
  *
@@ -33,6 +34,7 @@ import { uptime } from "../machine/MachinePage.tsx";
 import { BackupSection, type LoadBackups } from "./BackupSection.tsx";
 import { ConnectionCard, ConnectionRemoveDialog, ConnectionTestDialog } from "./ConnectionCard.tsx";
 import { ConnectionForm } from "./ConnectionForm.tsx";
+import { ConsoleAccess } from "./ConsoleAccess.tsx";
 import { GuestActionDialog, type GuestAsk } from "./GuestActionDialog.tsx";
 import { GuestCreateForm } from "./GuestCreateForm.tsx";
 import { GuestList } from "./GuestList.tsx";
@@ -88,6 +90,7 @@ function NodeItem({ node, server }: { node: ProxmoxNode; server?: string }) {
         <MeterRow icon={conceptIcon("memory")} label={t("vm.f.memory")} meterLabel={t("pve.m.memory", { name: node.name })} value={t("pve.of", { used: bytes(node.memUsedBytes!, language), total: bytes(node.memTotalBytes!, language) })} percent={memory} />
       ) : null}
       {online ? null : <p className="text-sm text-ink-2">{t("pve.n.noReading")}</p>}
+      {node.console ? <ConsoleAccess node={node} access={node.console} /> : null}
     </li>
   );
 }
