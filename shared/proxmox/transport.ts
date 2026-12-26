@@ -35,16 +35,19 @@ export class ProxmoxError extends Error {
   }
 }
 
+/** `DELETE` came with spec 0091: `pvesh delete` on the node. */
+export type ProxmoxMethod = "GET" | "POST" | "DELETE";
+
 export type ProxmoxParams = Record<string, string | number | boolean>;
 
 export interface ProxmoxTransport {
   /** Sends one request and returns the `data` field of the answer. */
-  request<T>(method: "GET" | "POST", path: string, params?: ProxmoxParams): Promise<T>;
+  request<T>(method: ProxmoxMethod, path: string, params?: ProxmoxParams): Promise<T>;
 }
 
 /** Options the API transport passes to `fetch`; `tls` is the Bun extension. */
 export interface ProxmoxRequestInit {
-  method: "GET" | "POST";
+  method: ProxmoxMethod;
   headers: Record<string, string>;
   redirect: "manual";
   signal: AbortSignal;
@@ -100,9 +103,9 @@ export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
   };
 
   return {
-    async request<T>(method: "GET" | "POST", path: string, params: ProxmoxParams = {}): Promise<T> {
+    async request<T>(method: ProxmoxMethod, path: string, params: ProxmoxParams = {}): Promise<T> {
       const form = new URLSearchParams(Object.entries(params).map(([k, v]): [string, string] => [k, paramText(v)])).toString();
-      const target = `${url}/api2/json${path.split("/").map(encodeURIComponent).join("/")}${method === "GET" && form ? `?${form}` : ""}`;
+      const target = `${url}/api2/json${path.split("/").map(encodeURIComponent).join("/")}${method !== "POST" && form ? `?${form}` : ""}`;
       let response: Response;
       let text: string;
       try {
@@ -163,13 +166,13 @@ export interface LocalTransportOptions {
   isRoot?: () => boolean;
   timeoutMs?: number;
   /**
-   * Time limit of `pvesh create`. Unlike the API, `pvesh` may only return
+   * Time limit of `pvesh create` and `pvesh delete`. Unlike the API, `pvesh` may only return
    * when the task it started ends, so a write needs the limit of the task.
    */
   writeTimeoutMs?: number;
 }
 
-/** `pvesh create` may print the log of the task before the JSON answer: the last JSON line counts. */
+/** A write of `pvesh` may print the log of the task before the JSON answer: the last JSON line counts. */
 function parsePvesh(stdout: string, write: boolean): unknown {
   try {
     return JSON.parse(stdout);
@@ -188,17 +191,19 @@ function parsePvesh(stdout: string, write: boolean): unknown {
   }
 }
 
+const PVESH_COMMAND: Record<ProxmoxMethod, string> = { GET: "get", POST: "create", DELETE: "delete" };
+
 /** Transport over `pvesh` on a Proxmox node. */
 export function localTransport(options: LocalTransportOptions = {}): ProxmoxTransport {
   const { run = spawnPvesh, isRoot = runningAsRoot, timeoutMs = REQUEST_TIMEOUT_MS } = options;
   const writeTimeoutMs = Math.max(timeoutMs, options.writeTimeoutMs ?? timeoutMs);
   return {
-    async request<T>(method: "GET" | "POST", path: string, params: ProxmoxParams = {}): Promise<T> {
-      const write = method === "POST";
+    async request<T>(method: ProxmoxMethod, path: string, params: ProxmoxParams = {}): Promise<T> {
+      const write = method !== "GET";
       const limit = write ? writeTimeoutMs : timeoutMs;
       const argv = [
         ...(isRoot() ? [] : ["sudo", "-n"]),
-        "pvesh", write ? "create" : "get", path,
+        "pvesh", PVESH_COMMAND[method], path,
         ...Object.entries(params).flatMap(([k, v]) => [`--${k}`, paramText(v)]),
         "--output-format", "json",
       ];

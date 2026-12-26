@@ -182,6 +182,25 @@ describe("proxmox transports", () => {
     expect(await kind({ code: 0, stdout: "not json" })).toBe("unexpected-response");
   });
 
+  // SPECSFY: AC-008
+  test("AC-008 (spec 0091) a DELETE takes its parameters in the query, without a body", async () => {
+    const calls: Array<{ url: string; init: any }> = [];
+    const api = apiTransport({ url: "https://pve.casa:8006", tokenId: TOKEN_ID, secret: SECRET, tlsVerify: true, fetch: async (url, init) => { calls.push({ url, init }); return answer("UPID:x"); } });
+    expect(await api.request<string>("DELETE", "/nodes/pve1/qemu/102", { purge: true, "destroy-unreferenced-disks": 1 })).toBe("UPID:x");
+    expect(calls[0]!.url).toBe("https://pve.casa:8006/api2/json/nodes/pve1/qemu/102?purge=1&destroy-unreferenced-disks=1");
+    expect(calls[0]!.init.method).toBe("DELETE");
+    expect(calls[0]!.init.body).toBeUndefined();
+    expect(calls[0]!.init.headers["Content-Type"]).toBeUndefined();
+  });
+
+  // SPECSFY: AC-008
+  test("AC-008 (spec 0091) pvesh delete takes each parameter as an option, with the limit of a write and the log before the answer", async () => {
+    const calls: Array<{ argv: string[]; timeoutMs: number }> = [];
+    const local = localTransport({ isRoot: () => true, writeTimeoutMs: 60_000, run: async (argv, { timeoutMs }) => { calls.push({ argv, timeoutMs }); return { code: 0, stdout: "removing disk\nUPID:pve1:1:2:3:qmdestroy:102:root@pam:\n", stderr: "" }; } });
+    expect(await local.request<string>("DELETE", "/nodes/pve1/qemu/102", { purge: 1 })).toBe("UPID:pve1:1:2:3:qmdestroy:102:root@pam:");
+    expect(calls).toEqual([{ argv: ["pvesh", "delete", "/nodes/pve1/qemu/102", "--purge", "1", "--output-format", "json"], timeoutMs: 60_000 }]);
+  });
+
   // SPECSFY: AC-021
   test("AC-021 each network and permission failure has a readable cause", async () => {
     addCasa();
