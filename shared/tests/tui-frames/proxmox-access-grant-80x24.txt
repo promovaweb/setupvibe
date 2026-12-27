@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭╭─ Dar permissão em casa ──────────────────────────────────────────────────╮╮
+ ││  Caminho                /storage/local-lvm                  ↑↓ exemplos  ││
+ ││  Papel · 4               ○ Livre  ↑                                      ││
+ ││                          ○ Operador                                      ││
+ ╰│                          ◉ PVEAuditor                                    │╯
+ ╭│  Quem recebe            ○ Usuário   ◉ Grupo   ○ Token                    │╮
+ ││  Grupo · 2               ○ Escolha                                       ││
+ ││                          ○ admins                                        ││
+ ││                          ◉ ops                                           ││
+ ││  Propagar               ○ Sim   ◉ Não                                    ││
+ ││  Vale também para o que está abaixo do caminho.                          ││
+ ││                                                                          ││
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
+ │╰──────────────────────────────────────────────────────────────────────────╯│
+ │   Operador · Grupo ops                                                    █│
+ │   /vms/100                                             ○ só neste caminho  │
+ ╰────────────────────────────────────────────────────────────────────────────╯

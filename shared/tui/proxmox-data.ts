@@ -17,6 +17,7 @@ import { AppError } from "../core/app/errors.ts";
 import { exitCodeName } from "../core/app/exit-codes.ts";
 import { manifest } from "../core/app/manifest.ts";
 import type { Command, Options, Result } from "../core/cli/registry.ts";
+import { effectivePermissions, getRole, getUser, listAcl, listGroups, listRealms, listRoles, listTokens, listUsers, type AccessRealm, type EffectivePermissions } from "../proxmox/access.ts";
 import type { GuestAction } from "../proxmox/actions.ts";
 import { getBackupJob, listBackupJobs, listUncoveredGuests, type BackupJob, type JobGuest, type UncoveredGuest } from "../proxmox/backup-jobs.ts";
 import { listBackups, type ProxmoxBackup } from "../proxmox/backups.ts";
@@ -30,6 +31,7 @@ import { getStorage, listStorages, type StorageDetail, type StorageList } from "
 import { listSnapshots, type ProxmoxSnapshot } from "../proxmox/snapshots.ts";
 import { ProxmoxError } from "../proxmox/transport.ts";
 import { hasText, tr } from "./i18n.ts";
+import type { AccessItem, AccessMore, AccessRead, AccessTab } from "./proxmox-access.ts";
 import { clean, type Tone } from "./virtual-details.ts";
 
 /** What a console opens on: a guest, or a node of a connection (spec 0098). */
@@ -43,6 +45,8 @@ export interface Failure {
   kind: string;
   message: string;
   field?: string;
+  /** What to do, when the message says more than its kind. */
+  fix?: string;
   /** State of the guest, when it is what refused the action. */
   status?: string;
 }
@@ -79,8 +83,9 @@ export function failureOf(e: unknown): Failure {
 /** What went wrong and what to do, in the language of the TUI. */
 export function failureText(failure: Failure): { cause: string; fix?: string } {
   const key = `px.err.${failure.kind}`;
-  const fix = `${key}.fix`;
-  return hasText(key) ? { cause: tr(key), ...(hasText(fix) ? { fix: tr(fix) } : {}) } : { cause: failure.message };
+  const known = `${key}.fix`;
+  const fix = failure.fix ?? (hasText(known) ? tr(known) : undefined);
+  return hasText(key) ? { cause: tr(key), ...(fix ? { fix } : {}) } : { cause: failure.message };
 }
 
 export const emptyView = (connection: ProxmoxConnection): ConnectionView => ({ connection, loading: true, nodes: [], guests: [], storage: [] });
@@ -212,6 +217,45 @@ export async function readStorages(connection: string): Promise<StorageList> {
 /** One storage with who uses it. */
 export async function readStorage(connection: string, name: string): Promise<StorageDetail> {
   return getStorage(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), name);
+}
+
+/** One of the lists of the access (spec 0101), and only that one. */
+export async function readAccess(connection: string, tab: AccessTab): Promise<AccessRead> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  const of = (items: AccessItem[], complete = true, privileges: string[] = []): AccessRead => ({ items, complete, privileges });
+  switch (tab) {
+    case "users": { const { users, complete } = await listUsers(transport); return of(users.map((entry) => ({ tab, entry })), complete); }
+    case "groups": { const { groups, complete } = await listGroups(transport); return of(groups.map((entry) => ({ tab, entry })), complete); }
+    case "roles": { const { roles, privileges } = await listRoles(transport); return of(roles.map((entry) => ({ tab, entry })), true, privileges); }
+    case "tokens": { const { tokens, complete } = await listTokens(transport); return of(tokens.map((entry) => ({ tab, entry })), complete); }
+    case "permissions": { const { acl, complete } = await listAcl(transport); return of(acl.map((entry) => ({ tab, entry })), complete); }
+  }
+}
+
+/** What the detail of a user or of a role needs and its list does not bring. */
+export async function readAccessMore(connection: string, tab: AccessMore["tab"], id: string): Promise<AccessMore> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  return tab === "users" ? { tab, detail: await getUser(transport, id) } : { tab, detail: await getRole(transport, id) };
+}
+
+/** What Proxmox works out that a user or a token can do, on every path with a permission or on one. */
+export const readEffective = async (connection: string, subject: string, path?: string): Promise<EffectivePermissions> =>
+  effectivePermissions(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), { subject, ...(path ? { path } : {}) });
+
+export interface AccessChoices { realms: AccessRealm[]; groups: string[]; users: string[]; roles: string[]; tokens: string[] }
+
+/** What the form of a list offers to choose from. The ones of a group and of a role need nothing more. */
+export async function readAccessChoices(connection: string, tab: AccessTab, exists: boolean): Promise<AccessChoices> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  const [realms, groups, users, roles, tokens] = await Promise.all([
+    tab === "users" && !exists ? listRealms(transport) : [],
+    tab === "users" || (tab === "permissions" && !exists) ? listGroups(transport).then((found) => found.groups.map((g) => g.groupid)) : [],
+    (tab === "tokens" || tab === "permissions") && !exists ? listUsers(transport).then((found) => found.users.map((u) => u.userid)) : [],
+    tab === "permissions" && !exists ? listRoles(transport).then((found) => found.roles.map((r) => r.roleid)) : [],
+    // A token with the privileges of its user is given nothing of its own.
+    tab === "permissions" && !exists ? listTokens(transport).then((found) => found.tokens.filter((t) => t.privsep).map((t) => t.tokenid)) : [],
+  ]);
+  return { realms, groups, users, roles, tokens };
 }
 
 export const connectionExists = (name: string): boolean => getConnection(name, proxmoxTuiDeps) !== undefined;

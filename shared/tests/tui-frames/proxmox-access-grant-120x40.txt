@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.168.1.10:8006              │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   - · Acesso · casa · Permissões · 3 ─────╮ ╭─   Detalhes · / ──────────────────────────────────────────────────╮
+ │ ○ Usuários  ○ G╭─ Dar permissão em casa ──────────────────────────────────────────────────────────╮                │
+ │ ◉ Permissões   │                                                                                  │                │
+ │ [n] Dar permiss│  Caminho                /storage/local-lvm                          ↑↓ exemplos  │                │
+ │ [d] Tirar permi│  Papel · 4               ○ Escolha                                               │                │
+ │ ▌ /            │                          ○ Administrator                                         │ho              │
+ │ ▌ Administrator│                          ○ Livre                                                 │                │
+ │ ▌ ◆ esta conexã│                          ○ Operador                                              │                │
+ │   /vms         │                          ◉ PVEAuditor                                            │                │
+ │   Operador · Gr│  Quem recebe            ○ Usuário   ◉ Grupo   ○ Token                            │                │
+ │   /vms/100     │  Grupo · 2               ○ Escolha                                               │                │
+ │   PVEAuditor · │                          ○ admins                                                │                │
+ │                │                          ◉ ops                                                   │                │
+ │                │  Propagar               ○ Sim   ◉ Não                                            │                │
+ │                │  Vale também para o que está abaixo do caminho.                                  │                │
+ │                │                                                                                  │                │
+ │                │                                                                                  │                │
+ │                │   Ver o plano    Cancelar                                                        │                │
+ │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
+ │                │                                                                                  │                │
+ │                ╰──────────────────────────────────────────────────────────────────────────────────╯                │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

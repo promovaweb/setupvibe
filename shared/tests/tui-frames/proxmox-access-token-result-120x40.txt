@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.168.1.10:8006              │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   - · Acesso · casa · Tokens · 4 ─────────╮ ╭─   Resultado · Criar token · ana@pve!deploy ──────────────────────╮
+ │ ○ Usuários  ○ Grupos  ○ Papéis  ◉ Tokens    │ │ ✓ Criar token · ana@pve!deploy · concluído                         │
+ │ ○ Permissões                                │ │ ! Copie agora: o segredo não será mostrado de novo.                │
+ │ [n] Novo token  [i] Alterar  [d] Remover    │ │ Segredo do token                                                   │
+ │ [p] Permissões efetivas                     │ │ aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee                               │
+ │   ana@pve!ci                      ● válido  │ │                                                                    │
+ │   Privilégios: separados                    │ │ O token ana@pve!deploy foi criado.                                 │
+ │   Validade: 2027-12-31 · Pipeline           │ │ Este token ainda não pode nada. Dê a ele um papel em um            │
+ │ ▌ ana@pve!deploy                  ● válido  │ │ caminho.                                                           │
+ │ ▌ Privilégios: separados                    │ │ [Enter] Voltar                                                     │
+ │   ana@pve!full                    ● válido  │ │                                                                    │
+ │   Privilégios: os do usuário                │ │                                                                    │
+ │   root@pam!setupvibe              ● válido  │ │                                                                    │
+ │   Privilégios: os do usuário                │ │                                                                    │
+ │   ◆ esta conexão                            │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

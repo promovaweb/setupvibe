@@ -1,6 +1,6 @@
 /**
  * Form dialog of the Proxmox screen (specs 0091, FR-010, 0092, FR-009, 0093,
- * FR-010, 0094, FR-010, 0095, FR-010, 0097, FR-008, and 0100, FR-006): the fields of a snapshot, a clone, a
+ * FR-010, 0094, FR-010, 0095, FR-010, 0097, FR-008, 0100, FR-006, and 0101, FR-008): the fields of a snapshot, a clone, a
  * backup, a restore, a migration, a backup job, a new guest, its resources, its
  * disks, its network cards, its cloud-init and an image, in the look of the add server dialog,
  * with the label on the left, the value on the right and a help line under it.
@@ -33,24 +33,27 @@ import { tr, type TextKey } from "./i18n.ts";
 
 export type FormValues = Record<string, string>;
 export interface FormProblem { field: string; message: string }
+export interface FormItem { value: string; label: string; note?: string; group?: string }
 export interface FormField {
   id: string;
   label: TextKey;
   help: (values: FormValues) => string;
   options?: (values: FormValues) => Array<{ value: string; label: string }>;
   maxLength?: number;
-  /** List where any number of items can be marked; the value is the marked ones, separated by commas. */
-  multi?: (values: FormValues) => Array<{ value: string; label: string; note?: string }>;
+  /** List where any number of items can be marked; the value is the marked ones, separated by commas. Items with a `group` have its name beside the first of them. */
+  multi?: (values: FormValues) => Array<FormItem>;
   /** Item of a `multi` that means nothing else: marking it clears the others, and marking another clears it. */
   alone?: string;
   /** What a list without items says; that there is no machine when omitted. */
   none?: TextKey;
   /** Long list where one item is chosen: the arrows and the page keys walk it, and the choice follows. */
-  list?: (values: FormValues) => Array<{ value: string; label: string; note?: string }>;
+  list?: (values: FormValues) => Array<FormItem>;
+  /** First item of a `list` that chooses nothing yet, so that no item is taken by being the first; it is not counted. */
+  ask?: TextKey;
   /** Item of a `list` to go back to when the chosen one leaves it; the first one when omitted. */
   fallback?: (values: FormValues) => string;
   /** List whose marked items have an order: the value is them, from the first to the last, separated by commas. The others come under them. */
-  order?: (values: FormValues) => Array<{ value: string; label: string; note?: string }>;
+  order?: (values: FormValues) => Array<FormItem>;
   /** Numbers of up to four digits, each one a value of its own. */
   counters?: Array<{ id: string; label: TextKey }>;
   /** Ready texts of a text field. */
@@ -115,7 +118,8 @@ export function proxmoxForm(
   const room = Math.max(3, renderer.height - COMPACT_LINES - (long && renderer.height >= 28 ? 2 : 0));
   const scrolls = compact && (long || (!windowed && fields.length >= room));
   /** Items of a list on the screen at once: what the other fields of the longest form leave. */
-  const listRows = compact ? Math.max(3, Math.min(8, lists ? Math.floor((room - fields.length) / lists) : renderer.height - 21)) : 8;
+  const spare = long && !lists && fields.length <= 3 ? room - fields.length : lists ? Math.floor((room - fields.length) / lists) : renderer.height - 21;
+  const listRows = compact ? Math.max(3, Math.min(8, spare)) : 8;
   /** Columns of a text under the fields: the dialog without borders and padding. */
   const columns = Math.min(84, Math.floor(renderer.width * 0.94)) - 6;
 
@@ -162,7 +166,7 @@ export function proxmoxForm(
       masks[id] = new TextRenderable(renderer, { content: "", fg: theme.textStrong, bg: theme.surfaceHigh, flexGrow: 1, height: 1, selectable: false, wrapMode: "none" });
       line.add(masks[id]);
     } else {
-      inputs[id] = new InputRenderable(renderer, { flexGrow: 1, maxLength: field.maxLength ?? 64, value: initial[id] ?? "", backgroundColor: theme.surfaceHigh, textColor: theme.textStrong, focusedBackgroundColor: theme.surfaceHigh, focusedTextColor: theme.textStrong });
+      inputs[id] = new InputRenderable(renderer, { flexGrow: 1, flexBasis: 0, minWidth: 0, maxLength: field.maxLength ?? 64, value: initial[id] ?? "", backgroundColor: theme.surfaceHigh, textColor: theme.textStrong, focusedBackgroundColor: theme.surfaceHigh, focusedTextColor: theme.textStrong });
       inputs[id].on(InputRenderableEvents.INPUT, () => { error.content = " "; tall = false; paint(); });
       line.add(inputs[id]);
       if (field.examples) text(line, ` ${tr("px.f.examples")}`, theme.accent, {}, () => { focus(id); example(field, 1); });
@@ -231,8 +235,9 @@ export function proxmoxForm(
   }
 
   /** Items of a list as they are on the screen: the ones in the order first. */
-  function itemsOf(field: FormField): Array<{ value: string; label: string; note?: string }> {
+  function itemsOf(field: FormField): FormItem[] {
     const items = (field.multi ?? field.list ?? field.order)!(values());
+    if (field.ask && items.length) return [{ value: "", label: tr(field.ask) }, ...items];
     if (!field.order) return items;
     const now = marked(field.id);
     return [...now.flatMap((value) => items.filter((item) => item.value === value)), ...items.filter((item) => !now.includes(item.value))];
@@ -275,9 +280,10 @@ export function proxmoxForm(
     const rows = Math.min(listRows, items.length);
     // The cursor stays near the middle of the window.
     const from = Math.max(0, Math.min(items.length - rows, at - Math.floor(rows / 2)));
-    labels[field.id]!.content = `${tr(field.label)} · ${field.list ? "" : `${now.length}/`}${items.length}`;
+    labels[field.id]!.content = `${tr(field.label)} · ${field.list ? "" : `${now.length}/`}${field.ask && items.length ? items.length - 1 : items.length}`;
     /** Room of a name of a `list`: the label, the cursor and the mark take the rest. */
-    const widest = columns - LABEL_WIDTH - 3 - (field.order ? 8 : 0);
+    const groups = Math.max(0, ...items.map((item) => (item.group ? item.group.length + 1 : 0)));
+    const widest = columns - LABEL_WIDTH - 3 - (field.order ? 8 : 0) - groups;
     /** In an order the arrows of the rows stand in one column. */
     const longest = field.order ? Math.min(widest, Math.max(0, ...items.map((item) => item.label.length))) : 0;
     if (!items.length) text(box, tr(field.none ?? "px.f.noItems"), theme.textDim);
@@ -287,6 +293,8 @@ export function proxmoxForm(
       const row = new BoxRenderable(renderer, { flexDirection: "row", height: 1, backgroundColor: lit ? theme.surfaceHigh : theme.surface });
       row.onMouseDown = (event) => { event.stopPropagation(); if (field.list) return choose(field.id, item.value); if (field.order) return toggleOrder(field, item.value); cursors[field.id] = from + i; mark(field, (value, was) => (value === item.value ? !was : was), item.value); };
       text(row, lit ? "▌" : " ", theme.accent);
+      // The first line of the window repeats the name of its group.
+      if (groups) text(row, (i === 0 || items[from + i - 1]!.group !== item.group ? item.group ?? "" : "").padEnd(groups), theme.textDim);
       if (field.order) text(row, on ? `${String(from + i + 1).padStart(2)} ` : "   ", theme.textDim);
       const most = widest - (item.note && !field.multi ? item.note.length + 2 : 0) - (!field.order && items.length > rows ? 3 : 0);
       // A note of a `multi` gives its room away; without one the name is cut with a sign.
@@ -316,7 +324,7 @@ export function proxmoxForm(
   }
 
   /** Lines the fields take in a form that scrolls: one each, and one for each item on the screen of a list. */
-  const linesOf = (ids: string[]) => ids.reduce((sum, id) => sum + Math.max(1, Math.min(listRows, [fields.find((field) => field.id === id)].map((field) => (field?.multi ?? field?.list)?.(values()).length ?? 1)[0]!)), 0);
+  const linesOf = (ids: string[]) => ids.reduce((sum, id) => sum + Math.max(1, Math.min(listRows, [fields.find((field) => field.id === id)].map((field) => (field?.multi || field?.list ? itemsOf(field).length : 1))[0]!)), 0);
 
   function paint() {
     // The field with the focus may have left the screen: a read that ended may take it away.
@@ -473,7 +481,7 @@ export function proxmoxForm(
       return paint();
     }
     if (field?.list) {
-      const items = field.list(values());
+      const items = itemsOf(field);
       const at = cursors[current]! + (key.name === "pageup" ? -listRows : key.name === "pagedown" ? listRows : step);
       return choose(current, items[Math.max(0, Math.min(items.length - 1, at))]?.value ?? "");
     }

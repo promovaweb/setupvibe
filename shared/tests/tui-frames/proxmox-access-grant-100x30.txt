@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━ 0/0  │ │ ▌ casa              ✓ conectado  │
+ │ pve1 ╭─ Dar permissão em casa ──────────────────────────────────────────────────────────╮      │
+ │ local│                                                                                  │      │
+ ╰──────│  Caminho                /storage/local-lvm                          ↑↓ exemplos  │──────╯
+ ╭─   -│  Papel · 4               ○ Livre  ↑                                              │──────╮
+ │ ○ Usu│                          ○ Operador                                              │      │
+ │ [n] D│                          ◉ PVEAuditor                                            │      │
+ │ ▌ /  │  Quem recebe            ○ Usuário   ◉ Grupo   ○ Token                            │paga  │
+ │ ▌ Adm│  Grupo · 2               ○ Escolha                                               │      │
+ │ ▌ ◆ e│                          ○ admins                                                │      │
+ │   Cam│                          ◉ ops                                                   │      │
+ │   Pap│  Propagar               ○ Sim   ◉ Não                                            │      │
+ │   Que│  Vale também para o que está abaixo do caminho.                                  │      │
+ │   Pro│                                                                                  │      │
+ │   /vm│                                                                                  │paga  │
+ │   Ope│   Ver o plano    Cancelar                                                        │      │
+ │   /vm│  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │inho  │
+ │   PVE│                                                                                  │      │
+ │      ╰──────────────────────────────────────────────────────────────────────────────────╯      │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━ 0/0  │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │ ▌ 192.168.1.10:8006              │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%             │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   - · Acesso · casa · Usuários · 4 ──────────────────────────────────────────────────────────╮
+ │ ◉ Usuários  ○ Grupos  ○ Papéis  ○ Tokens  ○ Permissões                                        █│
+ │ [n] Novo usuário  [i] Alterar  [d] Remover  [p] Permissões efetivas                           █│
+ │ ▌ ana@pve                                                                            ● ligado █│
+ │ ▌ Ana Lima · Grupos: ops · Tokens: 2                                                          █│
+ │   Nome           Ana Lima                                                                     █│
+ │   E-mail         ana@example.com                                                              █│
+ │   Realm          pve                                                                          █│
+ │   Grupos         ops                                                                          █│
+ │   Validade       2027-12-31                                                                   █│
+ │   Comentário     Plantão                                                                      █│
+ │   Tokens         ana@pve!ci · separados · 2027-12-31                                          █│
+ │                  ana@pve!full · os do usuário                                                 █│
+ │   Permissões     /vms Operador · pelo grupo ops                                               █│
+ │                  /vms/100 PVEAuditor · só neste caminho                                       █│
+ │   backup@pve                                                                      ○ desligado █│
+ │   sem grupo                                                                                    │
+ │   root@pam                                                                           ● ligado  │
+ │   Grupos: admins · Tokens: 1                                                                   │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

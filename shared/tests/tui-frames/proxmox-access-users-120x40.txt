@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.168.1.10:8006              │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   - · Acesso · casa · Usuários · 4 ───────╮ ╭─   Detalhes · ana@pve ────────────────────────────────────────────╮
+ │ ◉ Usuários  ○ Grupos  ○ Papéis  ○ Tokens    │ │ Estado         ● ligado                                            │
+ │ ○ Permissões                                │ │ Nome           Ana Lima                                            │
+ │ [n] Novo usuário  [i] Alterar  [d] Remover  │ │ E-mail         ana@example.com                                     │
+ │ [p] Permissões efetivas                     │ │ Realm          pve                                                 │
+ │ ▌ ana@pve                         ● ligado  │ │ Grupos         ops                                                 │
+ │ ▌ Ana Lima · Grupos: ops · Tokens: 2        │ │ Validade       2027-12-31                                          │
+ │   backup@pve                   ○ desligado  │ │ Comentário     Plantão                                             │
+ │   sem grupo                                 │ │ Tokens         ana@pve!ci · separados · 2027-12-31                 │
+ │   root@pam                        ● ligado  │ │                ana@pve!full · os do usuário                        │
+ │   Grupos: admins · Tokens: 1                │ │ Permissões     /vms Operador · pelo grupo ops                      │
+ │   ◆ esta conexão                            │ │                /vms/100 PVEAuditor · só neste caminho              │
+ │   velho@pve                      ! vencido  │ │                                                                    │
+ │   sem grupo                                 │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

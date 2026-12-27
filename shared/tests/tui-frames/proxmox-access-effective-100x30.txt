@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━ 0/0  │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │ ▌ 192.168.1.10:8006              │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%             │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   p · Permissões efetivas · ana@pve ─────────────────────────────────────────────────────────╮
+ │ [/] Caminho  [Esc] Voltar                                                                      │
+ │ O que vale de fato, com o que vem de grupos e de caminhos acima.                               │
+ │ /vms                                                                                           │
+ │   Datastore      Datastore.Audit                                                               │
+ │   VM             VM.Audit, VM.PowerMgmt                                                        │
+ │ /vms/100                                                                                       │
+ │   Datastore      Datastore.Audit                                                               │
+ │   Sys            Sys.Audit                                                                     │
+ │   VM             VM.Audit                                                                      │
+ │   Alcance        só neste caminho                                                              │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
