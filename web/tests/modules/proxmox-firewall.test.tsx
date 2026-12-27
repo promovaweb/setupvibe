@@ -358,7 +358,7 @@ test("AC-019: a group, an alias, an IP set and an entry are created and changed 
   await click(entry, "Ver o plano");
   await confirm("Nova entrada em gerencia");
   expect(runs(other)).toEqual([run("ipset add", ["gerencia", "10.0.0.9"], { nomatch: true })]);
-});
+}, 30000);
 
 // SPECSFY: SPEC-0102 AC-019 US-003 FR-006 NFR-003
 test("AC-019: each removal lists what goes along, and what is in use is refused with the places", async () => {

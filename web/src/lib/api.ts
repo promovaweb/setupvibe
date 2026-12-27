@@ -52,7 +52,7 @@ import type {
   ProxmoxImagesData, ProxmoxInterfaceData, ProxmoxNetworkData,
   ProxmoxNewStorage, ProxmoxStorageCreated, ProxmoxStorageData, ProxmoxStoragesData,
   ProxmoxAccessReads, ProxmoxAccessRoleData, ProxmoxAccessUserData, ProxmoxEffectiveData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxTokenCreated, ProxmoxUserCreated,
-  ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallQuery, ProxmoxFirewallReads,
+  ProxmoxClusterReads, ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallQuery, ProxmoxFirewallReads,
   ProxmoxNewConnection,
   ProxmoxSnapshotsData,
   ProxmoxUncoveredData,
@@ -259,6 +259,8 @@ export const api = {
   proxmoxFirewall: <K extends keyof ProxmoxFirewallReads>(connection: string, resource: K, level: ProxmoxFirewallQuery = {}) => request<ProxmoxFirewallReads[K]>("GET", `/proxmox/${encodeURIComponent(connection)}/firewall/${resource}?${query(level)}`),
   proxmoxFirewallGroup: (connection: string, group: string) => request<ProxmoxFirewallGroupData>("GET", `/proxmox/${encodeURIComponent(connection)}/firewall/groups/${encodeURIComponent(group)}`),
   proxmoxFirewallIpset: (connection: string, name: string, level: ProxmoxFirewallQuery = {}) => request<ProxmoxFirewallIpsetData>("GET", `/proxmox/${encodeURIComponent(connection)}/firewall/ipsets/${encodeURIComponent(name)}?${query(level)}`),
+  /** The cluster, the options of the datacenter and the high availability (spec 0103). */
+  proxmoxClusterRead: <K extends keyof ProxmoxClusterReads>(connection: string, resource: K) => request<ProxmoxClusterReads[K]>("GET", `/proxmox/${encodeURIComponent(connection)}/${resource}`),
   proxmoxUncovered: (connection: string) => request<ProxmoxUncoveredData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs/uncovered`),
   /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */
   addProxmoxConnection: (body: ProxmoxNewConnection) =>

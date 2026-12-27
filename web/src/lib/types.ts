@@ -1438,6 +1438,89 @@ export interface ProxmoxFirewallIpsetData {
 /** Level of a read, as its query; without any, the datacenter. */
 export type ProxmoxFirewallQuery = { node?: string; guest?: number; lines?: number };
 
+/** A node of the cluster (spec 0103); on a server alone, its only one. */
+export interface ProxmoxClusterNode {
+  name: string;
+  id: number | null;
+  address: string | null;
+  online: boolean;
+  /** Null on a server alone. */
+  votes: number | null;
+  /** The node that answers this connection. */
+  local: boolean;
+  links: Array<{ link: number; address: string }>;
+}
+export interface ProxmoxClusterStatus {
+  clustered: boolean;
+  name: string | null;
+  /** Null on a server alone, as the votes. */
+  quorate: boolean | null;
+  votes: { expected: number; total: number; needed: number } | null;
+  nodes: ProxmoxClusterNode[];
+  warning: string | null;
+}
+export type ProxmoxClusterOptionName = "keyboard" | "language" | "console" | "migrationType" | "migrationNetwork" | "bwlimit" | "macPrefix" | "emailFrom" | "httpProxy" | "haShutdownPolicy" | "description" | "maxWorkers";
+export interface ProxmoxClusterOption {
+  name: ProxmoxClusterOptionName;
+  /** As it is set; null when it is not. */
+  value: string | null;
+  /** What Proxmox does without it. */
+  default: string;
+  isDefault: boolean;
+}
+export interface ProxmoxJoinInfo {
+  cluster: string | null;
+  /** The node Proxmox suggests to join through. */
+  node: string;
+  address: string | null;
+  fingerprint: string | null;
+  nodes: Array<{ name: string; id: number | null; address: string | null; fingerprint: string | null; votes: number | null }>;
+}
+export interface ProxmoxHaStatus {
+  quorate: boolean;
+  /** Node whose manager decides; null when there is none yet. */
+  master: string | null;
+  masterState: string | null;
+  nodes: Array<{ node: string; state: string }>;
+  warning: string | null;
+}
+export interface ProxmoxHaResource {
+  sid: string;
+  vmid: number;
+  type: "vm" | "ct";
+  name: string;
+  /** What was asked for. */
+  state: string;
+  /** How it is now; null before the manager sees it. */
+  status: string | null;
+  node: string | null;
+  group: string | null;
+  maxRestart: number;
+  maxRelocate: number;
+  comment: string | null;
+}
+export interface ProxmoxHaGroup {
+  group: string;
+  /** The highest priority is preferred. */
+  nodes: Array<{ node: string; priority: number }>;
+  restricted: boolean;
+  nofailback: boolean;
+  comment: string | null;
+  /** `sid` of the resources in it. */
+  usedBy: string[];
+}
+/** GET /api/v1/proxmox/:connection/<key> (spec 0103). */
+export interface ProxmoxClusterReads {
+  "cluster/status": { connection: string; cluster: ProxmoxClusterStatus };
+  /** `other` are the ones SetupVibe only reads; `complete` is false when the token does not see them all. */
+  "cluster/options": { connection: string; options: ProxmoxClusterOption[]; other: Array<{ name: string; value: string }>; complete: boolean; warning: string | null };
+  "cluster/join-info": { connection: string; join: ProxmoxJoinInfo };
+  "ha/status": { connection: string; ha: ProxmoxHaStatus };
+  "ha/resources": { connection: string; resources: ProxmoxHaResource[]; warning: string | null };
+  /** `supported` is false on a server that changed the groups for rules. */
+  "ha/groups": { connection: string; supported: boolean; groups: ProxmoxHaGroup[] };
+}
+
 /** The configuration that `proxmox guest set` changes, as its plan brings it (spec 0094). */
 export interface ProxmoxGuestSettings {
   /** Per socket in a VM; null in a container without a limit. */

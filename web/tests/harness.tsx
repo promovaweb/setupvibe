@@ -7,7 +7,7 @@ import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
 import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "../src/lib/theme.ts";
-import { proxmoxFirewallEmpty, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxAccessEmpty, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
+import { proxmoxClusterAlone, proxmoxClusterRead, type ProxmoxClusterSample, proxmoxFirewallEmpty, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxAccessEmpty, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
 import type {
   ItemInfo,
   BundlesData,
@@ -168,6 +168,9 @@ export interface World {
   /** Firewall of each connection (spec 0102); without it, nothing is defined. A read in `proxmoxFirewallError` fails, all of them with `all`. */
   proxmoxFirewall?: Record<string, ProxmoxFirewallSample>;
   proxmoxFirewallError?: Partial<Record<string, { status: number; code: string; details?: Record<string, unknown> }>>;
+  /** Cluster of each connection (spec 0103); without it, the server is alone. A read in `proxmoxClusterError`, such as `ha/groups`, fails, all of them with `all`. */
+  proxmoxClusterState?: Record<string, ProxmoxClusterSample>;
+  proxmoxClusterError?: Partial<Record<string, { status: number; code: string; details?: Record<string, unknown> }>>;
   /** Refuses a new user or token, by what the call carries. */
   onAccessCreate?: (call: Call) => { status: number; code: string; message: string; details?: Record<string, unknown> } | undefined;
   /** Defined storages of a connection (spec 0100), by its name, or how the read fails; a connection without an entry has none. */
@@ -592,6 +595,14 @@ function answer(w: World, call: Call): Response {
     const failure = w.proxmoxFirewallError?.[resource] ?? w.proxmoxFirewallError?.all;
     if (failure) return fail(failure.status, failure.code, {}, failure.details);
     const found = proxmoxFirewallRead(w.proxmoxFirewall?.[connection] ?? proxmoxFirewallEmpty(), resource, name, call.query, connection);
+    return found ? ok(found) : fail(404, "not_found");
+  }
+  const clustered = call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/((?:cluster|ha)\/[a-z-]+)$/);
+  if (clustered && call.method === "GET") {
+    const connection = decodeURIComponent(clustered[1]!);
+    const failure = w.proxmoxClusterError?.[clustered[2]!] ?? w.proxmoxClusterError?.all;
+    if (failure) return fail(failure.status, failure.code, {}, failure.details);
+    const found = proxmoxClusterRead(w.proxmoxClusterState?.[connection] ?? proxmoxClusterAlone(), clustered[2]!, connection);
     return found ? ok(found) : fail(404, "not_found");
   }
   const storages = call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/storages(?:\/([^/]+?)(\/secret)?)?$/);

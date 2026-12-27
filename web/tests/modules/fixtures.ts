@@ -1,6 +1,7 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
 import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInit, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxInterface, ProxmoxInterfaceData, ProxmoxJobNodeResult, ProxmoxNetworkData, ProxmoxJobRunPlan, ProxmoxNewStorage, ProxmoxStorageCreated, ProxmoxStorageData, ProxmoxStorageDefinition, ProxmoxStoragesData, ProxmoxStorageUse, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestConsole, ProxmoxGuestData, ProxmoxNodeConsole, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import type { ProxmoxAccessGroup, ProxmoxAccessReads, ProxmoxAccessRole, ProxmoxAccessRoleData, ProxmoxAccessToken, ProxmoxAccessUser, ProxmoxAccessUserData, ProxmoxAclEntry, ProxmoxEffectiveData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxRealm, ProxmoxTokenCreated, ProxmoxUserCreated } from "../../src/lib/types.ts";
+import type { ProxmoxClusterNode, ProxmoxClusterOptionName, ProxmoxClusterReads, ProxmoxClusterStatus, ProxmoxHaGroup, ProxmoxHaResource, ProxmoxHaStatus } from "../../src/lib/types.ts";
 import type { ProxmoxFirewallAlias, ProxmoxFirewallFilter, ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallLevel, ProxmoxFirewallMacro, ProxmoxFirewallReads, ProxmoxFirewallRule, ProxmoxFirewallUse, ProxmoxIpsetEntry, ProxmoxPortExposure } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
@@ -1179,6 +1180,165 @@ export function proxmoxFirewallAnswer(sample: ProxmoxFirewallSample, command: re
   const changes = [...differs("direction", rule.direction, word("direction")), ...differs("action", rule.action, word("action")), ...differs("group", rule.group, word("use-group")), ...RULE_TEXTS.flatMap((key) => differs(key, rule[key], asked(key))), ...differs("enabled", onOff(rule.enabled), enabledNext === undefined ? undefined : onOff(enabledNext))];
   const changed = { ...rule, ...Object.fromEntries(changes.map(({ field, next }) => [field, field === "enabled" ? next === "on" : next])) };
   return { plan: { ...common, digest, ...outcome(rules.with(pos, changed)), pos, rule: changed, changes } };
+}
+
+/* ----------------------------------------------- Cluster, spec 0103 */
+
+/** The cluster of a server (spec 0103), from which its reads and its plans come. */
+export interface ProxmoxClusterSample {
+  cluster: ProxmoxClusterStatus;
+  options: ProxmoxClusterReads["cluster/options"];
+  ha: ProxmoxHaStatus;
+  resources: ProxmoxHaResource[];
+  /** Null on a server that changed the groups for rules. */
+  groups: Array<Omit<ProxmoxHaGroup, "usedBy">> | null;
+  /** Machines of the server. */
+  guests: ProxmoxGuest[];
+  /** A local connection, which runs as root; an API token does not create a cluster nor remove a node. */
+  local: boolean;
+}
+
+const OPTION_DEFAULTS: Record<ProxmoxClusterOptionName, string> = {
+  keyboard: "chosen by Proxmox", language: "the one of the browser", console: "chosen by Proxmox", migrationType: "secure", migrationNetwork: "the one of the cluster", bwlimit: "no limit", macPrefix: "BC:24:11", emailFrom: "root@<node>",
+  httpProxy: "none", haShutdownPolicy: "conditional", description: "none", maxWorkers: "4",
+};
+const EXACT_OPTIONS: readonly string[] = ["migrationType", "macPrefix", "haShutdownPolicy", "maxWorkers"];
+/** The options of the datacenter with these set, as the service reads them. */
+export const pveClusterOptions = (set: Partial<Record<ProxmoxClusterOptionName, string>> = {}, extra: Partial<ProxmoxClusterReads["cluster/options"]> = {}): ProxmoxClusterReads["cluster/options"] => ({
+  connection: "casa",
+  options: (Object.keys(OPTION_DEFAULTS) as ProxmoxClusterOptionName[]).map((name) => ({ name, value: set[name] ?? null, default: OPTION_DEFAULTS[name], isDefault: set[name] === undefined || (EXACT_OPTIONS.includes(name) && set[name] === OPTION_DEFAULTS[name]) })),
+  other: [], complete: true, warning: null, ...extra,
+});
+export const pveClusterNode = (id: number, extra: Partial<ProxmoxClusterNode> = {}): ProxmoxClusterNode => ({ name: `pve${id}`, id, address: `10.10.0.1${id}`, online: true, votes: 1, local: id === 1, links: [{ link: 0, address: `10.10.0.1${id}` }], ...extra });
+const pveVotes = (nodes: readonly ProxmoxClusterNode[]) => {
+  const sum = (list: readonly ProxmoxClusterNode[]) => list.reduce((total, node) => total + (node.votes ?? 0), 0);
+  return { expected: sum(nodes), total: sum(nodes.filter((node) => node.online)), needed: Math.floor(sum(nodes) / 2) + 1 };
+};
+/** The status of a cluster of these nodes. */
+export function pveCluster(nodes: ProxmoxClusterNode[], name = "lab"): ProxmoxClusterStatus {
+  const votes = pveVotes(nodes);
+  const quorate = votes.total >= votes.needed;
+  return { clustered: true, name, quorate, votes, nodes, warning: quorate ? null : "The cluster has no quorum." };
+}
+export const pveHaResource = (vmid: number, name: string, extra: Partial<ProxmoxHaResource> = {}): ProxmoxHaResource => ({ sid: `${extra.type ?? "vm"}:${vmid}`, vmid, type: "vm", name, state: "started", status: "started", node: "pve1", group: null, maxRestart: 1, maxRelocate: 1, comment: null, ...extra });
+
+/** The cluster `lab` with quorum: pve1, of the connection, pve2, online, and pve3, offline; three machines in the high availability, the group `principal` and a migration network. */
+export function proxmoxClusterSample(extra: Partial<ProxmoxClusterSample> = {}): ProxmoxClusterSample {
+  return {
+    cluster: pveCluster([pveClusterNode(1), pveClusterNode(2, { links: [{ link: 0, address: "10.10.0.12" }, { link: 1, address: "10.20.0.12" }] }), pveClusterNode(3, { online: false })]),
+    options: pveClusterOptions({ migrationType: "secure", migrationNetwork: "10.20.0.0/24", keyboard: "pt-br" }, { other: [{ name: "crs", value: "ha=static" }, { name: "next-id", value: "lower=100,upper=9999" }] }),
+    ha: { quorate: true, master: "pve1", masterState: "active", nodes: [{ node: "pve1", state: "active" }, { node: "pve2", state: "idle" }, { node: "pve3", state: "old timestamp - dead?" }], warning: null },
+    resources: [
+      pveHaResource(100, "web", { group: "principal", maxRestart: 2, comment: "Site da empresa" }),
+      pveHaResource(101, "banco", { type: "ct", status: "error" }),
+      pveHaResource(102, "laboratorio", { state: "stopped", status: "stopped" }),
+    ],
+    groups: [{ group: "principal", nodes: [{ node: "pve1", priority: 2 }, { node: "pve2", priority: 1 }], restricted: true, nofailback: false, comment: "Nós com disco rápido" }],
+    guests: proxmoxConnection().guests,
+    local: false,
+    ...extra,
+  };
+}
+/** A server in no cluster. */
+export const proxmoxClusterAlone = (extra: Partial<ProxmoxClusterSample> = {}) =>
+  proxmoxClusterSample({ cluster: { clustered: false, name: null, quorate: null, votes: null, nodes: [pveClusterNode(1, { votes: null, links: [] })], warning: null }, resources: [], groups: [], options: pveClusterOptions(), ...extra });
+
+const pveGroups = (sample: ProxmoxClusterSample): ProxmoxHaGroup[] => (sample.groups ?? []).map((row) => ({ ...row, usedBy: sample.resources.filter((resource) => resource.group === row.group).map((resource) => resource.sid) }));
+
+/** A read under `/proxmox/:connection/cluster` and `/ha`; undefined when there is none. */
+export function proxmoxClusterRead(sample: ProxmoxClusterSample, resource: string, connection = "casa"): ProxmoxClusterReads[keyof ProxmoxClusterReads] | undefined {
+  const { cluster } = sample;
+  switch (resource) {
+    case "cluster/status": return { connection, cluster };
+    case "cluster/options": return { ...sample.options, connection };
+    case "cluster/join-info": {
+      if (!cluster.clustered) return undefined;
+      const nodes = cluster.nodes.map(({ name, id, address, votes }) => ({ name, id, address, fingerprint: PVE_FINGERPRINT, votes }));
+      return { connection, join: { cluster: cluster.name, node: nodes[0]!.name, address: nodes[0]!.address, fingerprint: PVE_FINGERPRINT, nodes } };
+    }
+    case "ha/status": return { connection, ha: sample.ha };
+    case "ha/resources": return { connection, resources: sample.resources, warning: null };
+    case "ha/groups": return { connection, supported: sample.groups !== null, groups: pveGroups(sample) };
+    default: return undefined;
+  }
+}
+
+const PVE_IGNORED = "While it is ignored, the high availability neither watches it nor moves it.";
+const pveNodesText = (nodes: ProxmoxHaGroup["nodes"]) => nodes.map(({ node, priority }) => (priority ? `${node}:${priority}` : node)).join(",");
+const said = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(" ") || null;
+
+/** The plan of a `proxmox cluster` or `proxmox ha` command as the service answers it, from what was asked; a refusal comes in `refused`. */
+export function proxmoxClusterAnswer(sample: ProxmoxClusterSample, command: readonly string[], args: readonly string[] = [], options: Record<string, string | true> = {}): { plan?: Record<string, unknown>; refused?: string } {
+  const words = command.slice(1).join(" ");
+  const [name = ""] = args;
+  const word = (key: string) => (typeof options[key] === "string" ? (options[key] as string) : undefined);
+  const { cluster } = sample;
+  const common = { connection: "casa" };
+  type Change = { field: string; current: string | null; next: string | null };
+  const differs = (field: string, current: string | null, next: string | undefined): Change[] => (next === undefined || (next || null) === current ? [] : [{ field, current, next: next || null }]);
+  const links = [word("link0"), word("link1")].filter((link) => link !== undefined);
+  const linked = links.map((link, index) => ` --link${index} ${link}`).join("");
+  const root = (what: string, line: string) => ({ node: "pve1", command: line, refusal: sample.local ? null : `Proxmox lets only root@pam itself ${what}, and refuses every API token, also the ones of root@pam. Do it on the node, as root, with: ${line}` });
+
+  if (words === "cluster options set") {
+    const changes = sample.options.options.flatMap((option) => differs(option.name, option.value, word(option.name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`))));
+    return { plan: { ...common, changes, warning: changes.some((change) => change.next === "insecure") ? "With insecure, the memory of the machines is not encrypted on its way to the other node: use it only in a network of your own." : null } };
+  }
+  if (words === "cluster create") {
+    if (cluster.clustered) return { refused: `This server is already in the cluster ${cluster.name}: a node is in only one.` };
+    return { plan: { ...common, ...root("create a cluster", `pvecm create ${name}${linked}`), name, links, warning: "The name cannot be changed later. The services of the cluster are started on this node, and its configuration is kept." } };
+  }
+  if (words === "cluster join") {
+    if (cluster.clustered) return { refused: `This server is already in the cluster ${cluster.name}: a node is in only one.` };
+    const guests = sample.guests.map((guest) => ({ vmid: guest.vmid, name: guest.name }));
+    const plan = root("join a cluster", `pvecm add ${word("hostname")} --fingerprint ${word("fingerprint")}${linked}`);
+    return { plan: { ...common, ...plan, refusal: plan.refusal ?? "pvesh cannot do it.", hostname: word("hostname"), fingerprint: word("fingerprint"), links, guests, warning: "pve1 must have no machine." } };
+  }
+  if (words === "cluster node remove") {
+    const node = cluster.nodes.find((row) => row.name === name);
+    if (!node) return { refused: `No node "${name}".` };
+    if (node.local || node.online) return { refused: `${name} is online: turn it off first, and do not turn it on again in this network.` };
+    if (!cluster.quorate) return { refused: `The cluster has no quorum (${cluster.votes!.total} of ${cluster.votes!.expected} votes, and it needs ${cluster.votes!.needed}), and Proxmox removes no node without it. Bring nodes back first.` };
+    const guests = sample.guests.filter((guest) => guest.node === name).map((guest) => ({ vmid: guest.vmid, name: guest.name }));
+    return { plan: { ...common, ...root("remove a node", `pvecm delnode ${name}`), removed: name, guests, votes: pveVotes(cluster.nodes.filter((row) => row !== node)), warning: `${name} must never be turned on again in the same network with its present installation: it would still act as a node of the cluster.` } };
+  }
+
+  if (words.startsWith("ha group ")) {
+    if (!sample.groups) return { refused: "This server no longer has groups in the high availability." };
+    const found = pveGroups(sample).find((row) => row.group === name);
+    const nodes = (word("nodes") ?? "").split(",").filter(Boolean).map((part) => ({ node: part.split(":")[0]!, priority: Number(part.split(":")[1] ?? 0) }));
+    if (words === "ha group create") return found ? { refused: `The group ${name} already exists: change it with ha group set ${name}.` } : { plan: { ...common, group: name, nodes, restricted: options.restricted === true, nofailback: options.nofailback === true, comment: word("comment") || null } };
+    if (!found) return { refused: `No group "${name}" in the high availability.` };
+    if (words === "ha group remove") return found.usedBy.length ? { refused: `The group ${name} is used by ${found.usedBy.join(", ")}. Take them out of it first, with ha resource set <vmid> --group=.` } : { plan: { ...common, group: name, current: found } };
+    const flag = (field: "restricted" | "nofailback") => differs(field, found[field] ? "yes" : "no", options[field] ? "yes" : options[`no-${field}`] ? "no" : undefined);
+    const changes = [...differs("nodes", pveNodesText(found.nodes), word("nodes")), ...flag("restricted"), ...flag("nofailback"), ...differs("comment", found.comment, word("comment"))];
+    return { plan: { ...common, group: name, changes, warning: found.usedBy.length && changes.some((change) => change.field !== "comment") ? `The high availability may move what is in the group: ${found.usedBy.join(", ")}.` : null } };
+  }
+
+  const vmid = Number(name);
+  const state = word("state");
+  const off = state === "stopped" || state === "disabled";
+  const group = pveGroups(sample).find((row) => row.group === word("group"));
+  const leaves = (node: string | null) => group && node && !group.nodes.some((row) => row.node === node) && `The group ${group.group} does not have ${node}, where the machine is: the high availability moves it to ${group.nodes.map((row) => row.node).join(" or ")}.`;
+  if (words === "ha resource add") {
+    const guest = sample.guests.find((row) => row.vmid === vmid);
+    if (!guest) return { refused: `No machine ${name}.` };
+    if (sample.resources.some((row) => row.vmid === vmid)) return { refused: `${vmid} is already in the high availability. Change it with ha resource set ${vmid}.` };
+    return { plan: { ...common, sid: `${guest.type === "vm" ? "vm" : "ct"}:${vmid}`, vmid, name: guest.name, state: state ?? "started", group: group?.group ?? null, maxRestart: Number(word("max-restart") ?? 1), maxRelocate: Number(word("max-relocate") ?? 1), comment: word("comment") || null,
+      warning: said(off ? guest.status !== "stopped" && `The machine is ${guest.status}, and the high availability turns the machine off.` : state !== "ignored" && guest.status === "stopped" && "The machine is stopped, and the high availability starts it.", state === "ignored" && PVE_IGNORED, leaves(guest.node)) } };
+  }
+  const resource = sample.resources.find((row) => row.vmid === vmid);
+  if (!resource) return { refused: `Machine ${name} is not in the high availability.` };
+  const own = { ...common, sid: resource.sid, vmid, name: resource.name };
+  if (words === "ha resource remove") return { plan: { ...own, resource, warning: "The machine stays as it is, and is no longer watched: if its node fails, nothing starts it on another one." } };
+  if (words === "ha resource set") {
+    const changes = [...differs("state", resource.state, state), ...differs("group", resource.group, word("group")), ...differs("maxRestart", String(resource.maxRestart), word("max-restart")), ...differs("maxRelocate", String(resource.maxRelocate), word("max-relocate")), ...differs("comment", resource.comment, word("comment"))];
+    return { plan: { ...own, changes, warning: said(off && `The high availability turns the machine off${state === "disabled" ? ", and does not take it to another node when its node fails" : ""}.`, state === "started" && "The high availability turns the machine on, if it is off.", state === "ignored" && PVE_IGNORED, leaves(resource.node)) } };
+  }
+  const action = command.at(-1)!;
+  const target = word("target");
+  if (resource.node === target) return { refused: `${resource.sid} is already on ${target}.` };
+  return { plan: { ...own, action, from: resource.node, target, warning: action === "relocate" ? `The machine is turned off and started again on ${target}.` : resource.type === "ct" ? `A container does not move while it runs: it is turned off and started again on ${target}.` : null } };
 }
 
 /** The present configuration of a guest, as the plan of `proxmox guest set` brings it (spec 0094). */

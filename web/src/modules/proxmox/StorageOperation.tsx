@@ -36,7 +36,8 @@ export interface StorageCalls {
 }
 export const CALLS: StorageCalls = { create: api.createProxmoxStorage, secret: api.setProxmoxStorageSecret };
 
-export type StoragePhase = "planning" | "plan" | "nothing" | "refused" | "busy" | "error" | "working" | "done" | "partial" | "failed";
+/** `guide` is a plan the web does not send: what to do on the server takes the place of the confirmation (spec 0103). */
+export type StoragePhase = "planning" | "plan" | "guide" | "nothing" | "refused" | "busy" | "error" | "working" | "done" | "partial" | "failed";
 
 interface StorageOperationViewProps {
   title: string;
@@ -52,6 +53,8 @@ interface StorageOperationViewProps {
   destructive?: boolean;
   /** The change takes the disks of running machines: it waits for this confirmation. */
   force?: { on: boolean; onChange(on: boolean): void };
+  /** A field under the command that the person fills in before confirming, such as the name typed again (spec 0103). */
+  gate?: { ready: boolean; field: ReactNode };
   /** Texts of another resource (spec 0101): the confirmation asked and the plan without changes. */
   words?: { allow: string; allowHelp: string; nothing: string };
   /** Under the sentence of a run that worked: what it answered. */
@@ -70,7 +73,7 @@ interface StorageOperationViewProps {
 
 const WORDS = { allow: "pve.sg.allow", allowHelp: "pve.sg.allowHelp", nothing: "pve.sg.nothing" };
 
-export function StorageOperationView({ title, phase, children, command, message, done, more, destructive, force, words = WORDS, result, next, once, replanning, seconds, onConfirm, onRetry, onClose }: StorageOperationViewProps) {
+export function StorageOperationView({ title, phase, children, command, message, done, more, destructive, force, gate, words = WORDS, result, next, once, replanning, seconds, onConfirm, onRetry, onClose }: StorageOperationViewProps) {
   const { t } = useI18n();
   const { system } = useApp();
   const line = commandLine(system?.edition ?? "", command);
@@ -88,7 +91,7 @@ export function StorageOperationView({ title, phase, children, command, message,
   ) : phase === "plan" ? (
     <>
       <Button onClick={close}>{t("op.cancel")}</Button>
-      <Button variant={destructive ? "danger" : "primary"} disabled={replanning || (force !== undefined && !force.on)} onClick={onConfirm}>
+      <Button variant={destructive ? "danger" : "primary"} disabled={replanning || (force !== undefined && !force.on) || gate?.ready === false} onClick={onConfirm}>
         {destructive ? <TriangleAlert size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
         {t(destructive ? "op.confirmRemoval" : "op.confirm")}
       </Button>
@@ -125,8 +128,11 @@ export function StorageOperationView({ title, phase, children, command, message,
               <h3 className="text-sm font-medium text-ink-2">{t("op.command")}</h3>
               <CopyCommand command={line} label={t("op.command")} />
             </section>
+            {gate?.field}
           </>
         ) : null}
+
+        {phase === "guide" ? children : null}
 
         {phase === "nothing" ? <p>{t(words.nothing)}</p> : null}
 
