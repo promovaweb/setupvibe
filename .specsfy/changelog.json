@@ -12,6 +12,63 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.113",
+      "status": "released",
+      "date": "2026-12-26",
+      "target": null,
+      "summary": "Proxmox: redes do nó",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0099-01",
+          "type": "added",
+          "text": "Proxmox: ler as interfaces de rede de cada nó (física, bridge, bond e VLAN), as mudanças pendentes e quem usa cada bridge, com proxmox network list e show, na web (seção Rede) e na TUI (tecla ponto e vírgula).",
+          "spec": "0099",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T01:40:14Z"
+        },
+        {
+          "id": "i-0099-02",
+          "type": "added",
+          "text": "Proxmox: criar, alterar e remover bridge, VLAN e bond com proxmox network create, set e remove; a mudança fica pendente até aplicar.",
+          "spec": "0099",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T01:40:14Z"
+        },
+        {
+          "id": "i-0099-03",
+          "type": "added",
+          "text": "Proxmox: aplicar e descartar as mudanças pendentes com proxmox network apply e revert, com a diferença no plano e a conferência de que ela não mudou (--expect).",
+          "spec": "0099",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T01:40:14Z"
+        },
+        {
+          "id": "i-0099-04",
+          "type": "added",
+          "text": "Proxmox: a interface pela qual o nó é alcançado não é removida e só muda com --allow-management.",
+          "spec": "0099",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T01:40:14Z"
+        },
+        {
+          "id": "i-0099-05",
+          "type": "added",
+          "text": "MCP: tools proxmox_network e proxmox_network_action (85 tools).",
+          "spec": "0099",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T01:40:14Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-27T01:40:15Z"
+    },
+    {
       "version": "2.0.0-dev.112",
       "status": "released",
       "date": "2026-12-26",

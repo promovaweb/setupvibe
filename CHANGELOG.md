@@ -4,6 +4,18 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.113] - 2026-12-26
+
+Proxmox: redes do nó
+
+### Adicionado
+
+- Proxmox: ler as interfaces de rede de cada nó (física, bridge, bond e VLAN), as mudanças pendentes e quem usa cada bridge, com proxmox network list e show, na web (seção Rede) e na TUI (tecla ponto e vírgula).
+- Proxmox: criar, alterar e remover bridge, VLAN e bond com proxmox network create, set e remove; a mudança fica pendente até aplicar.
+- Proxmox: aplicar e descartar as mudanças pendentes com proxmox network apply e revert, com a diferença no plano e a conferência de que ela não mudou (--expect).
+- Proxmox: a interface pela qual o nó é alcançado não é removida e só muda com --allow-management.
+- MCP: tools proxmox_network e proxmox_network_action (85 tools).
+
 ## [2.0.0-dev.112] - 2026-12-26
 
 Proxmox: console das máquinas e dos nós
