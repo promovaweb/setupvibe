@@ -1,0 +1,56 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0         │ │ local pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                          │ │ ▌ casa                  ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  38%          │ │   200 GB de 400 GB · dir · iso                                     │ │ ▌ 192.0.2.10:8006                    │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  38%          │ │                                                                    │ │                                      │
+ │ pve3  ✗ offline                                                                    │ │                                                                    │ │                                      │
+ ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
+ ╭─   ` · pve1 · Resumo · casa ────────────────────────────────────────╮ ╭─   Detalhes · pve1 ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ ◉ Resumo  ○ Serviços  ○ Atualizações  ○ Rede e hora  ○ Certificados  │ │ Versão do Proxmox          8.3.2                                                                                          │
+ │ ○ Registros  ○ Tarefas                                               │ │ Kernel em uso              6.8.12-4-pve                                                                                   │
+ │ [b] Reiniciar nó  [d] Desligar nó  [o] Outro nó                      │ │ Kernel mais novo instalado 6.8.12-10-pve                                                                                  │
+ │ CPU               ━━━━━━━━━━━━━━━━━━━━━━  25%  16 threads            │ │ Ligado há                  1 d 1 h                                                                                        │
+ │ Memória           ━━━━━━━━━━━━━━━━━━━━━━  38%  24 GB de 64 GB        │ │ Processador                AMD EPYC 7302P 16-Core Processor                                                               │
+ │ Swap              ━━━━━━━━━━━━━━━━━━━━━━  13%  1.0 GB de 8.0 GB      │ │ Núcleos e threads          8 núcleos, 16 threads                                                                          │
+ │ Disco do sistema  ━━━━━━━━━━━━━━━━━━━━━━  87%  82 GB de 94 GB        │ │ Carga (1, 5 e 15 min)      0.50 0.40 0.30                                                                                 │
+ │                                                                      │ │ Memória                    24 GB de 64 GB                                                                                 │
+ │ Avisos                                                               │ │ Swap                       1.0 GB de 8.0 GB                                                                               │
+ │ ✗ O serviço postfix falhou →                                         │ │ Disco do sistema           82 GB de 94 GB                                                                                 │
+ │ ! O certificado pve-ssl.pem vence em 10 dias →                       │ │ Modo de início             EFI com Secure Boot                                                                            │
+ │ ✗ O certificado pveproxy-ssl.pem venceu →                            │ │ Assinatura                 sem assinatura                                                                                 │
+ │ ! O kernel 6.8.12-10-pve espera o nó reiniciar                       │ │                                                                                                                           │
+ │ ! 3 atualizações pendentes →                                         │ │ Repositórios de pacotes                                                                                                   │
+ │ ! Repositório enterprise ligado sem assinatura                       │ │ ! pve-enterprise · bookworm · ligado · pede assinatura                                                                    │
+ │                                                                      │ │   https://enterprise.proxmox.com/debian/pve                                                                               │
+ │                                                                      │ │ ✓ pve-no-subscription · bookworm · ligado                                                                                 │
+ │                                                                      │ │   http://download.proxmox.com/debian/pve                                                                                  │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │ ! Há um repositório enterprise ligado sem assinatura ativa, e a leitura da lista falha nele. No Proxmox, em Updates,      │
+ │                                                                      │ │   Repositories do nó, desligue-o e adicione o no-subscription.                                                            │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ ╰──────────────────────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

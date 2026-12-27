@@ -1,0 +1,36 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  38%     │ │ ▌ 192.0.2.10:8006                │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  38%     │ │                                  │
+ │ pve3  ✗ offline                                                               │ │                                  │
+ │ local pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                     │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ` · pve1 · Resumo · casa ───────────────╮ ╭─   Detalhes · pve1 ───────────────────────────────────────────────╮
+ │ ◉ Resumo  ○ Serviços  ○ Atualizações        │ │ Versão do Proxmox          8.3.2                                   │
+ │ ○ Rede e hora  ○ Certificados  ○ Registros  │ │ Kernel em uso              6.8.12-4-pve                            │
+ │ ○ Tarefas                                   │ │ Kernel mais novo instalado 6.8.12-10-pve                           │
+ │ [b] Reiniciar nó  [d] Desligar nó           │ │ Ligado há                  1 d 1 h                                 │
+ │ [o] Outro nó                                │ │ Processador                AMD EPYC 7302P 16-Core Processor        │
+ │ CPU               ━━━━━━━━━━━━━━━  25%      │ │ Núcleos e threads          8 núcleos, 16 threads                   │
+ │ Memória           ━━━━━━━━━━━━━━━  38%      │ │ Carga (1, 5 e 15 min)      0.50 0.40 0.30                          │
+ │ Swap              ━━━━━━━━━━━━━━━  13%      │ │ Memória                    24 GB de 64 GB                          │
+ │ Disco do sistema  ━━━━━━━━━━━━━━━  87%      │ │ Swap                       1.0 GB de 8.0 GB                        │
+ │                                             │ │ Disco do sistema           82 GB de 94 GB                          │
+ │ Avisos                                      │ │ Modo de início             EFI com Secure Boot                     │
+ │ ✗ O serviço postfix falhou →                │ │ Assinatura                 sem assinatura                          │
+ │ ! O certificado pve-ssl.pem vence em 10     │ │                                                                    │
+ │   dias →                                    │ │ Repositórios de pacotes                                            │
+ │ ✗ O certificado pveproxy-ssl.pem venceu     │ │ ! pve-enterprise · bookworm · ligado · pede assinatura             │
+ │   →                                         │ │   https://enterprise.proxmox.com/debian/pve                        │
+ │ ! O kernel 6.8.12-10-pve espera o nó        │ │ ✓ pve-no-subscription · bookworm · ligado                          │
+ │   reiniciar                                 │ │   http://download.proxmox.com/debian/pve                           │
+ │ ! 3 atualizações pendentes →                │ │                                                                    │
+ │ ! Repositório enterprise ligado sem         │ │ ! Há um repositório enterprise ligado sem assinatura ativa, e a    │
+ │   assinatura                                │ │   leitura da lista falha nele. No Proxmox, em Updates,             │
+ │                                             │ │   Repositories do nó, desligue-o e adicione o no-subscription.     │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

@@ -1,0 +1,26 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━ 0/0  │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  38%   │ │ ▌ 192.0.2.10:8006                │
+ │ pve2  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  38%   │ │                                  │
+ │ pve3  ✗ offline                                           │ │                                  │
+ │ local pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ` · pve1 · Tarefas · 3 · casa ─────────────────────────────────────────────────────────────╮
+ │ ▌ Backup 100                                                                         ✗ falhou  │
+ │ ▌ 2026-12-27 11:50 UTC · 1 min 0 s · root@pam                                                  │
+ │   Estado          ✗ falhou                                                                     │
+ │   Resultado       job errors                                                                  █│
+ │   Tipo no Proxmox vzdump                                                                      █│
+ │   Alvo            100                                                                         █│
+ │   Usuário         root@pam                                                                    █│
+ │   Início          2026-12-27 11:50 UTC                                                        █│
+ │   Fim             2026-12-27 11:51 UTC                                                        █│
+ │   Duração         1 min 0 s                                                                   █│
+ │   ID completo     UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:                   █│
+ │                                                                                               █│
+ │   Registro da tarefa                                                                          █│
+ │   INFO: starting new backup job                                                               █│
+ │   export PASSWORD=***                                                                         ▀│
+ │   TASK ERROR: job errors                                                                       │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

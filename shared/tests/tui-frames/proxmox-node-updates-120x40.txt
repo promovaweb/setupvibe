@@ -1,0 +1,36 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  38%     │ │ ▌ 192.0.2.10:8006                │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  38%     │ │                                  │
+ │ pve3  ✗ offline                                                               │ │                                  │
+ │ local pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                     │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ` · pve1 · Atualizações · 3 · casa ─────╮ ╭─   Detalhes · pve-manager ────────────────────────────────────────╮
+ │ ○ Resumo  ○ Serviços  ◉ Atualizações        │ │ Proxmox Virtual Environment Management Tools                       │
+ │ ○ Rede e hora  ○ Certificados  ○ Registros  │ │ Instalada      8.3.2                                               │
+ │ ○ Tarefas                                   │ │ Nova           8.3.3                                               │
+ │ [r] Atualizar lista  [i] Como instalar      │ │ Origem         Proxmox                                             │
+ │ [o] Outro nó                                │ │                                                                    │
+ │ Sem data da última leitura da lista         │ │ Novidades                                                          │
+ │   libnew                                    │ │ pve-manager (8.3.3) bookworm; urgency=medium                       │
+ │   pacote novo 1.0-1 · Debian                │ │                                                                    │
+ │   proxmox-kernel-6.8       ! pede reinício  │ │   * fix the console of the containers                              │
+ │   6.8.12-4 → 6.8.12-11 · Proxmox            │ │                                                                    │
+ │ ▌ pve-manager                               │ │                                                                    │
+ │ ▌ 8.3.2 → 8.3.3 · Proxmox                   │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

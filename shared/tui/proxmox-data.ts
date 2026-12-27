@@ -1,7 +1,7 @@
 /**
  * Data of the Proxmox screen and of its Home card (specs 0090, FR-015,
  * 0091, FR-010, 0092, FR-009, 0093, FR-010, 0094, FR-010, 0095, FR-010, and
- * 0100, FR-006, 0101, FR-008, 0102, FR-007, and 0103, FR-007).
+ * 0100, FR-006, 0101, FR-008, 0102, FR-007, 0103, FR-007, and 0106, FR-008).
  *
  * Reads go straight to `shared/proxmox/`, the functions the commands use.
  * Every connection is read on its own, so a server that is down does not hold
@@ -31,7 +31,9 @@ import { listSnippets, listUploadTargets, readSnippet, snippetsHint, type Snippe
 import type { UploadOptions } from "../proxmox/transport.ts";
 import type { DisksMore, DisksRead } from "./proxmox-disks.ts";
 import type { SnippetChoices } from "./proxmox-files.ts";
+import type { LogFilter, NodeMore, NodeNotices, NodePart, NodeReads } from "./proxmox-node.ts";
 import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
+import { listNodeCertificates, listNodeServices, listNodeTasks, listNodeUpdates, readNode, readNodeDns, readNodeLog, readNodeTask, readNodeTime, readPackageChangelog, readUpdateGuide } from "../proxmox/node.ts";
 import { getNetworkInterface, listNetwork, type NetworkList, type NetworkUse } from "../proxmox/network.ts";
 import { getStorage, listStorages, type StorageDetail, type StorageList } from "../proxmox/storage.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../proxmox/snapshots.ts";
@@ -401,6 +403,39 @@ export const readDiskMore = async (connection: string, { node, path }: Pick<Disk
 export const readPoolMore = async (connection: string, { node, name, kind, volumeGroup }: Pick<DiskPool, "node" | "name" | "kind" | "volumeGroup">): Promise<DisksMore> =>
   readDiskPool(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), { node, name, kind, ...(volumeGroup ? { volumeGroup } : {}) });
 
+/** One part of a node, read only when it is on the screen. `log` is what the person asked of the log, and `errors` leaves only the tasks that failed. */
+export async function readNodePart<P extends keyof NodeReads>(connection: string, node: string, part: P, { log, errors }: { log: LogFilter; errors: boolean }): Promise<NodeReads[P]> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  const now = proxmoxTuiDeps.now?.();
+  const reads: { [K in keyof NodeReads]: () => Promise<NodeReads[K]> } = {
+    summary: () => readNode(transport, node),
+    notices: async () => {
+      const [services, updates, certificates] = await Promise.allSettled([listNodeServices(transport, node), listNodeUpdates(transport, node), listNodeCertificates(transport, node, now)]);
+      const unread = ([["services", services], ["updates", updates], ["certificates", certificates]] as const).flatMap(([name, read]): NodePart[] => (read.status === "rejected" ? [name] : []));
+      const notices: NodeNotices = { services: services.status === "fulfilled" ? services.value : [], updates: updates.status === "fulfilled" ? updates.value.updates.length : 0, certificates: certificates.status === "fulfilled" ? certificates.value : [], unread };
+      return notices;
+    },
+    services: () => listNodeServices(transport, node),
+    updates: () => listNodeUpdates(transport, node),
+    guide: () => readUpdateGuide(transport, node),
+    network: async () => {
+      const [dns, time] = await Promise.allSettled([readNodeDns(transport, node), readNodeTime(transport, node)]);
+      if (dns.status === "rejected" && time.status === "rejected") throw dns.reason;
+      return { ...(dns.status === "fulfilled" ? { dns: dns.value } : { dnsFailure: failureOf(dns.reason) }), ...(time.status === "fulfilled" ? { time: time.value } : { timeFailure: failureOf(time.reason) }) };
+    },
+    certificates: () => listNodeCertificates(transport, node, now),
+    log: () => readNodeLog(transport, node, { lines: log.lines, since: log.since || undefined, service: log.service || undefined }, now),
+    tasks: () => listNodeTasks(transport, node, { errors }, now),
+  };
+  return reads[part]();
+}
+
+/** Notes of the new version of a package, or the log of a task. */
+export async function readNodeMore(connection: string, node: string, item: { package: string } | { upid: string }): Promise<NodeMore> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  return "upid" in item ? { task: await readNodeTask(transport, item.upid) } : { changelog: await readPackageChangelog(transport, { node, package: item.package }) };
+}
+
 export const connectionExists = (name: string): boolean => getConnection(name, proxmoxTuiDeps) !== undefined;
 
 /* --------------------------------------------------------------- Commands */
@@ -427,7 +462,7 @@ export async function runProxmox(request: CommandRequest, extra: { onProgress?: 
 const quoted = (value: string) => (/^[\w@%+:,./-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`);
 
 /** Options that a command takes many times: their values come together, one in each line. */
-const REPEATED = ["device", "expect-serial"];
+const REPEATED = ["device", "expect-serial", "server"];
 
 /** The CLI command of a request, shown in the plan. */
 export function commandText({ path, args, options }: CommandRequest): string {

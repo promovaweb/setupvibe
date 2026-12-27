@@ -1,0 +1,26 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━ 0/0  │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  38%   │ │ ▌ 192.0.2.10:8006                │
+ │ pve2  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  38%   │ │                                  │
+ │ pve3  ✗ offline                                           │ │                                  │
+ │ local pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ` · pve1 · Serviços · 8 · casa ────────────────────────────────────────────────────────────╮
+ │ ○ Resumo  ◉ Serviços  ○ Atualizações  ○ Rede e hora  ○ Certificados  ○ Registros  ○ Tarefas   █│
+ │ [r] Reiniciar  [e] Recarregar  [x] Parar  [o] Outro nó                                        █│
+ │ ▌ chrony                                                                              ✓ ativo █│
+ │ ▌ chrony, an NTP client/server                                                                █│
+ │   Estado          ✓ ativo                                                                     █│
+ │   Início com o nó sim                                                                         █│
+ │   corosync                                                               ◆ essencial  ✓ ativo █│
+ │   Corosync Cluster Engine                                                                     █│
+ │   cron                                                                               ○ parado █│
+ │   Regular background program processing daemon                                                █│
+ │   postfix                                                                            ✗ falhou █│
+ │   Postfix Mail Transport Agent                                                                █│
+ │   pve-cluster                                                            ◆ essencial  ✓ ativo ▀│
+ │   The Proxmox VE cluster filesystem                                                            │
+ │   pvedaemon                                                              ◆ essencial  ✓ ativo  │
+ │   PVE API Daemon                                                                               │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

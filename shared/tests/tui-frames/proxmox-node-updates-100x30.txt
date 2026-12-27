@@ -1,0 +1,26 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━ 0/0  │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  38%   │ │ ▌ 192.0.2.10:8006                │
+ │ pve2  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  38%   │ │                                  │
+ │ pve3  ✗ offline                                           │ │                                  │
+ │ local pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ` · pve1 · Atualizações · 3 · casa ────────────────────────────────────────────────────────╮
+ │ ○ Resumo  ○ Serviços  ◉ Atualizações  ○ Rede e hora  ○ Certificados  ○ Registros  ○ Tarefas   █│
+ │ [r] Atualizar lista  [i] Como instalar  [o] Outro nó                                          █│
+ │ Sem data da última leitura da lista                                                           █│
+ │   libnew                                                                                      █│
+ │   pacote novo 1.0-1 · Debian                                                                  █│
+ │   proxmox-kernel-6.8                                                          ! pede reinício █│
+ │   6.8.12-4 → 6.8.12-11 · Proxmox                                                              █│
+ │ ▌ pve-manager                                                                                 █│
+ │ ▌ 8.3.2 → 8.3.3 · Proxmox                                                                     █│
+ │   Proxmox Virtual Environment Management Tools                                                █│
+ │   Instalada      8.3.2                                                                        █│
+ │   Nova           8.3.3                                                                        █│
+ │   Origem         Proxmox                                                                      █│
+ │                                                                                               █│
+ │   Novidades                                                                                    │
+ │   pve-manager (8.3.3) bookworm; urgency=medium                                                 │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

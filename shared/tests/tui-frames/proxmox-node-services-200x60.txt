@@ -1,0 +1,56 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0         │ │ local pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                          │ │ ▌ casa                  ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  38%          │ │   200 GB de 400 GB · dir · iso                                     │ │ ▌ 192.0.2.10:8006                    │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  38%          │ │                                                                    │ │                                      │
+ │ pve3  ✗ offline                                                                    │ │                                                                    │ │                                      │
+ ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
+ ╭─   ` · pve1 · Serviços · 8 · casa ──────────────────────────────────╮ ╭─   Detalhes · chrony ────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ ○ Resumo  ◉ Serviços  ○ Atualizações  ○ Rede e hora  ○ Certificados  │ │ Descrição       chrony, an NTP client/server                                                                              │
+ │ ○ Registros  ○ Tarefas                                               │ │ Estado          ✓ ativo                                                                                                   │
+ │ [r] Reiniciar  [e] Recarregar  [x] Parar  [o] Outro nó               │ │ Início com o nó sim                                                                                                       │
+ │ ▌ chrony                                                    ✓ ativo  │ │                                                                                                                           │
+ │ ▌ chrony, an NTP client/server                                       │ │                                                                                                                           │
+ │   corosync                                     ◆ essencial  ✓ ativo  │ │                                                                                                                           │
+ │   Corosync Cluster Engine                                            │ │                                                                                                                           │
+ │   cron                                                     ○ parado  │ │                                                                                                                           │
+ │   Regular background program processing daemon                       │ │                                                                                                                           │
+ │   postfix                                                  ✗ falhou  │ │                                                                                                                           │
+ │   Postfix Mail Transport Agent                                       │ │                                                                                                                           │
+ │   pve-cluster                                  ◆ essencial  ✓ ativo  │ │                                                                                                                           │
+ │   The Proxmox VE cluster filesystem                                  │ │                                                                                                                           │
+ │   pvedaemon                                    ◆ essencial  ✓ ativo  │ │                                                                                                                           │
+ │   PVE API Daemon                                                     │ │                                                                                                                           │
+ │   pveproxy                                     ◆ essencial  ✓ ativo  │ │                                                                                                                           │
+ │   PVE API Proxy Server                                               │ │                                                                                                                           │
+ │   sshd                                         ◆ essencial  ✓ ativo  │ │                                                                                                                           │
+ │   OpenBSD Secure Shell server                                        │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ ╰──────────────────────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
