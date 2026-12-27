@@ -1,7 +1,7 @@
 /**
  * Proxmox of the web (spec 0090, T031): the servers that were added, the
  * nodes with their use, the VMs and containers with filters kept in the
- * address (`?conn=`, `?q=`, `?node=`, `?type=`, `?state=`) and, for each server that answers, its storages (spec 0100), its
+ * address (`?conn=`, `?q=`, `?node=`, `?type=`, `?state=`) and, for each server that answers, its storages (spec 0100), its disks and pools (spec 0105), its
  * access (spec 0101), its firewall (spec 0102), its cluster (spec 0103), its network (spec 0099), its images (spec 0095), its files of cloud-init (spec 0104), its backups (spec 0092) and its backup jobs (spec 0093). The header of the VMs
  * and containers creates a new one (spec 0094). Each online node offers its
  * shell (spec 0098).
@@ -38,6 +38,8 @@ import { ConnectionForm } from "./ConnectionForm.tsx";
 import { ConsoleAccess } from "./ConsoleAccess.tsx";
 import { ClusterSection } from "./ClusterSection.tsx";
 import type { ReadCluster } from "./cluster.ts";
+import type { ReadDisks } from "./disks.ts";
+import { DiskSection } from "./DiskSection.tsx";
 import { FirewallSection, type LoadFirewall } from "./FirewallSection.tsx";
 import { GuestActionDialog, type GuestAsk } from "./GuestActionDialog.tsx";
 import { GuestCreateForm } from "./GuestCreateForm.tsx";
@@ -132,13 +134,14 @@ interface ProxmoxPageProps {
   /** The reads of the firewall (spec 0102). */
   loadFirewall?: LoadFirewall;
   loadCluster?: ReadCluster;
+  loadDisks?: ReadDisks;
   loadBackups?: LoadBackups;
   loadImages?(connection: string): Promise<ProxmoxImagesData>;
   loadSnippets?: LoadSnippets;
   loadJobs?: LoadJobs;
 }
 
-export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadStorages, loadAccess, loadFirewall, loadCluster, loadBackups, loadImages, loadSnippets, loadJobs }: ProxmoxPageProps) {
+export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadStorages, loadAccess, loadFirewall, loadCluster, loadDisks, loadBackups, loadImages, loadSnippets, loadJobs }: ProxmoxPageProps) {
   const { t } = useI18n();
   const url = useUrlState();
   const data = useResource(load, []);
@@ -337,14 +340,15 @@ export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadStorages, loa
                   </ul>
                 ) : null}
               </StorageSection>
-              <AccessSection connection={connection.name} places={connection} several={several} turn={turn} order={6} onChanged={reload} load={loadAccess} />
-              <FirewallSection connection={connection.name} places={connection} several={several} turn={turn} order={7} onChanged={reload} load={loadFirewall} />
-              <ClusterSection connection={connection.name} places={connection} several={several} turn={turn} order={8} onChanged={reload} load={loadCluster} />
-              <NetworkSection connection={connection.name} several={several} turn={turn} order={9} onChanged={reload} load={loadNetwork} />
-              <ImageSection connection={connection.name} places={connection} several={several} turn={turn} order={10} onChanged={reload} load={loadImages} />
-              <SnippetSection connection={connection.name} mode={connection.mode} places={connection} several={several} turn={turn} order={11} onChanged={reload} load={loadSnippets} />
-              <BackupSection connection={connection.name} places={connection} several={several} turn={turn} order={12} onChanged={reload} load={loadBackups} />
-              <JobSection connection={connection.name} places={connection} several={several} turn={turn} order={13} onChanged={reload} load={loadJobs} />
+              <DiskSection connection={connection.name} places={connection} several={several} turn={turn} order={6} onChanged={reload} load={loadDisks} />
+              <AccessSection connection={connection.name} places={connection} several={several} turn={turn} order={7} onChanged={reload} load={loadAccess} />
+              <FirewallSection connection={connection.name} places={connection} several={several} turn={turn} order={8} onChanged={reload} load={loadFirewall} />
+              <ClusterSection connection={connection.name} places={connection} several={several} turn={turn} order={9} onChanged={reload} load={loadCluster} />
+              <NetworkSection connection={connection.name} several={several} turn={turn} order={10} onChanged={reload} load={loadNetwork} />
+              <ImageSection connection={connection.name} places={connection} several={several} turn={turn} order={11} onChanged={reload} load={loadImages} />
+              <SnippetSection connection={connection.name} mode={connection.mode} places={connection} several={several} turn={turn} order={12} onChanged={reload} load={loadSnippets} />
+              <BackupSection connection={connection.name} places={connection} several={several} turn={turn} order={13} onChanged={reload} load={loadBackups} />
+              <JobSection connection={connection.name} places={connection} several={several} turn={turn} order={14} onChanged={reload} load={loadJobs} />
             </Fragment>
           ),
         )}

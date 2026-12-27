@@ -1637,6 +1637,124 @@ export interface ProxmoxClusterReads {
   "ha/groups": { connection: string; supported: boolean; groups: ProxmoxHaGroup[] };
 }
 
+/** Disks of the nodes and the pools over them (spec 0105). The path of a disk may change after a restart; the serial number does not. */
+export type ProxmoxDiskPoolKind = "lvm" | "lvmthin" | "zfs" | "directory";
+export interface ProxmoxDiskIdentity {
+  path: string;
+  model: string | null;
+  serial: string | null;
+  wwn: string | null;
+  sizeBytes: number | null;
+}
+export interface ProxmoxDisk extends ProxmoxDiskIdentity {
+  node: string;
+  vendor: string | null;
+  type: "hdd" | "ssd" | "nvme" | "usb" | "unknown";
+  /** Path by which the disk is the same after a restart. */
+  byId: string | null;
+  /** What Proxmox says of it and of its partitions; null without any use. */
+  used: string | null;
+  /** Without use, partitions, mount or owner: what a new pool takes. */
+  unused: boolean;
+  /** Of the system of the node: nothing writes to it. */
+  system: boolean;
+  gpt: boolean;
+  mounted: boolean;
+  pool: { kind: ProxmoxDiskPoolKind; name: string } | null;
+  partitions: Array<{ path: string; sizeBytes: number | null; used: string | null; mounted: boolean }>;
+  health: string | null;
+  /** Null when the disk does not report it. */
+  healthy: boolean | null;
+  /** Percent of its life already used, from 0 on a new one. */
+  wearoutUsedPercent: number | null;
+  attention: Array<"health" | "wearout">;
+}
+export interface ProxmoxSmartAttribute {
+  id: number | null;
+  name: string;
+  value: number | null;
+  worst: number | null;
+  threshold: number | null;
+  /** When it failed, as SMART tells it. */
+  failed: string | null;
+  raw: string | null;
+  flags: string | null;
+}
+export interface ProxmoxDiskDetail extends ProxmoxDisk {
+  smart: {
+    /** False on a disk that reports nothing. */
+    available: boolean;
+    health: string | null;
+    healthy: boolean | null;
+    type: string | null;
+    /** Of ATA; NVMe and SAS bring `text`. */
+    attributes: ProxmoxSmartAttribute[];
+    text: string | null;
+    /** Why it could not be read. */
+    reason: string | null;
+  };
+}
+export interface ProxmoxZfsDevice {
+  name: string;
+  state: string | null;
+  read: number | null;
+  write: number | null;
+  checksum: number | null;
+  message: string | null;
+  children: ProxmoxZfsDevice[];
+}
+export interface ProxmoxDiskPool {
+  node: string;
+  kind: ProxmoxDiskPoolKind;
+  name: string;
+  /** Group of an LVM-thin pool. */
+  volumeGroup: string | null;
+  sizeBytes: number | null;
+  freeBytes: number | null;
+  disks: ProxmoxDiskIdentity[];
+  /** Proxmox does not tell the disk of a directory: this one is the only that can be. */
+  disksInferred: boolean;
+  /** Only ZFS has it. */
+  health: string | null;
+  healthy: boolean | null;
+  mountPoint: string | null;
+  filesystem: string | null;
+  logicalVolumes: number | null;
+  system: boolean;
+  /** Null when they could not be read. */
+  storages: Array<{ name: string; type: string; enabled: boolean }> | null;
+}
+export interface ProxmoxDiskPoolDetail extends ProxmoxDiskPool {
+  zfs: { state: string | null; status: string | null; action: string | null; scan: string | null; errors: string | null; devices: ProxmoxZfsDevice[] } | null;
+}
+/** GET /api/v1/proxmox/:connection/disks */
+export interface ProxmoxDisksData {
+  connection: string;
+  disks: ProxmoxDisk[];
+  offlineNodes: string[];
+  /** Nodes that are online and did not answer. */
+  nodesNotRead: string[];
+  /** Nodes where SMART took too long: their disks come without health and wear. */
+  healthNotRead: string[];
+}
+/** GET /api/v1/proxmox/:connection/disk-pools */
+export interface ProxmoxDiskPoolsData {
+  connection: string;
+  pools: ProxmoxDiskPool[];
+  offlineNodes: string[];
+  nodesNotRead: string[];
+  notes: string[];
+}
+export interface ProxmoxDiskData {
+  connection: string;
+  disk: ProxmoxDiskDetail;
+}
+export interface ProxmoxDiskPoolData {
+  connection: string;
+  pool: ProxmoxDiskPoolDetail;
+  notes: string[];
+}
+
 /** The configuration that `proxmox guest set` changes, as its plan brings it (spec 0094). */
 export interface ProxmoxGuestSettings {
   /** Per socket in a VM; null in a container without a limit. */

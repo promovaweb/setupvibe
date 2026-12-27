@@ -51,6 +51,8 @@ interface StorageOperationViewProps {
   done?: string;
   more?: string;
   destructive?: boolean;
+  /** Text of the button that confirms, when neither Confirm nor Confirm removal says what it does (spec 0105). */
+  action?: string;
   /** The change takes the disks of running machines: it waits for this confirmation. */
   force?: { on: boolean; onChange(on: boolean): void };
   /** A field under the command that the person fills in before confirming, such as the name typed again (spec 0103). */
@@ -79,7 +81,7 @@ interface StorageOperationViewProps {
 
 const WORDS = { allow: "pve.sg.allow", allowHelp: "pve.sg.allowHelp", nothing: "pve.sg.nothing" };
 
-export function StorageOperationView({ title, phase, children, command, message, done, more, destructive, force, gate, words = WORDS, result, next, once, progress, failure, failureTitle, replanning, seconds, onConfirm, onRetry, onClose }: StorageOperationViewProps) {
+export function StorageOperationView({ title, phase, children, command, message, done, more, destructive, action, force, gate, words = WORDS, result, next, once, progress, failure, failureTitle, replanning, seconds, onConfirm, onRetry, onClose }: StorageOperationViewProps) {
   const { t } = useI18n();
   const { system } = useApp();
   const line = commandLine(system?.edition ?? "", command);
@@ -101,7 +103,7 @@ export function StorageOperationView({ title, phase, children, command, message,
       <Button onClick={close}>{t("op.cancel")}</Button>
       <Button variant={destructive ? "danger" : "primary"} disabled={replanning || (force !== undefined && !force.on) || gate?.ready === false} onClick={onConfirm}>
         {destructive ? <TriangleAlert size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
-        {t(destructive ? "op.confirmRemoval" : "op.confirm")}
+        {action ?? t(destructive ? "op.confirmRemoval" : "op.confirm")}
       </Button>
     </>
   ) : (

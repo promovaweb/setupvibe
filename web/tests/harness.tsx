@@ -7,7 +7,7 @@ import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
 import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "../src/lib/theme.ts";
-import { proxmoxFiles, type ProxmoxFilesSample, proxmoxFilesRoute, PVE_FILES_ROUTE, proxmoxClusterAlone, proxmoxClusterRead, type ProxmoxClusterSample, proxmoxFirewallEmpty, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxAccessEmpty, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
+import { proxmoxDisksEmpty, proxmoxDisksRead, type ProxmoxDisksSample, PVE_DISKS_ROUTE, proxmoxFiles, type ProxmoxFilesSample, proxmoxFilesRoute, PVE_FILES_ROUTE, proxmoxClusterAlone, proxmoxClusterRead, type ProxmoxClusterSample, proxmoxFirewallEmpty, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxAccessEmpty, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
 import type {
   ItemInfo,
   BundlesData,
@@ -176,6 +176,9 @@ export interface World {
   /** Cluster of each connection (spec 0103); without it, the server is alone. A read in `proxmoxClusterError`, such as `ha/groups`, fails, all of them with `all`. */
   proxmoxClusterState?: Record<string, ProxmoxClusterSample>;
   proxmoxClusterError?: Partial<Record<string, { status: number; code: string; details?: Record<string, unknown> }>>;
+  /** Disks and pools of each connection (spec 0105); without it, there are none. A read in `proxmoxDisksError`, such as `disk-pools`, fails, all of them with `all`. */
+  proxmoxDisksState?: Record<string, ProxmoxDisksSample>;
+  proxmoxDisksError?: Partial<Record<string, { status: number; code: string; details?: Record<string, unknown> }>>;
   /** Refuses a new user or token, by what the call carries. */
   onAccessCreate?: (call: Call) => { status: number; code: string; message: string; details?: Record<string, unknown> } | undefined;
   /** Defined storages of a connection (spec 0100), by its name, or how the read fails; a connection without an entry has none. */
@@ -621,6 +624,14 @@ function answer(w: World, call: Call): Response {
     const failure = w.proxmoxClusterError?.[clustered[2]!] ?? w.proxmoxClusterError?.all;
     if (failure) return fail(failure.status, failure.code, {}, failure.details);
     const found = proxmoxClusterRead(w.proxmoxClusterState?.[connection] ?? proxmoxClusterAlone(), clustered[2]!, connection);
+    return found ? ok(found) : fail(404, "not_found");
+  }
+  const disks = call.method === "GET" ? call.path.match(PVE_DISKS_ROUTE) : null;
+  if (disks) {
+    const connection = decodeURIComponent(disks[1]!);
+    const failure = w.proxmoxDisksError?.[disks[2]!] ?? w.proxmoxDisksError?.all;
+    if (failure) return fail(failure.status, failure.code, {}, failure.details);
+    const found = proxmoxDisksRead(w.proxmoxDisksState?.[connection] ?? proxmoxDisksEmpty(), disks[2]!, call.query, connection);
     return found ? ok(found) : fail(404, "not_found");
   }
   const storages = call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/storages(?:\/([^/]+?)(\/secret)?)?$/);

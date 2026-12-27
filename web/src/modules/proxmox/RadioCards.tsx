@@ -10,7 +10,10 @@ import { cn } from "../../lib/cn.ts";
 interface RadioCardsProps<T extends string> {
   label: string;
   value: T;
-  options: ReadonlyArray<{ value: T; label: string; help: ReactNode; disabled?: boolean }>;
+  options: ReadonlyArray<{ value: T; label: ReactNode; help: ReactNode; disabled?: boolean }>;
+  /** Under the cards, tied to the group; the error takes the place of the help. */
+  help?: string;
+  error?: string;
   onChange(value: T): void;
   /** Name of the radios, for the focus of a refused form. */
   name?: string;
@@ -20,11 +23,12 @@ interface RadioCardsProps<T extends string> {
   pairs?: boolean;
 }
 
-export function RadioCards<T extends string>({ label, value, options, onChange, name: given, scroll, pairs }: RadioCardsProps<T>) {
+export function RadioCards<T extends string>({ label, value, options, help, error, onChange, name: given, scroll, pairs }: RadioCardsProps<T>) {
   const id = useId();
   const name = given ?? id;
+  const said = error ?? help;
   return (
-    <fieldset role="radiogroup" aria-label={label} className="flex flex-col gap-2 pb-2">
+    <fieldset role="radiogroup" aria-label={label} aria-describedby={said ? `${id}-said` : undefined} aria-invalid={error ? true : undefined} className="flex flex-col gap-2 pb-2">
       <legend className="mb-1 text-sm font-medium">{label}</legend>
       <div className={cn(pairs ? "grid gap-2 sm:grid-cols-2" : "flex flex-col gap-2", scroll && "-m-1 max-h-80 overflow-y-auto p-1")}>
         {options.map((option) => (
@@ -40,6 +44,11 @@ export function RadioCards<T extends string>({ label, value, options, onChange, 
           </label>
         ))}
       </div>
+      {said ? (
+        <p id={`${id}-said`} className={cn("text-sm", error ? "text-error" : "text-ink-2")}>
+          {said}
+        </p>
+      ) : null}
     </fieldset>
   );
 }

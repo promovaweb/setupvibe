@@ -51,6 +51,8 @@ const port = Number(flag("port") ?? 7391);
 const empty = process.argv.includes("--empty");
 /** The cluster of the preview (spec 0103); empty, a server alone. */
 const clusterSample = () => (empty ? sample.proxmoxClusterAlone() : sample.proxmoxClusterSample());
+/** The disks of the preview (spec 0105); empty, none. `--local` wipes them. */
+const disksSample = () => (empty ? sample.proxmoxDisksEmpty() : sample.proxmoxDisksSample({ local: process.argv.includes("--local") }));
 const SETUP_CODE = "K7Q2M9XH4P";
 const PREVIEW_PIN = "482915";
 const hold = flag("hold");
@@ -362,9 +364,11 @@ async function api(request: Request, url: URL): Promise<Response> {
       const cluster = body.dry_run && /^(cluster|ha)$/.test(body.command[1]) ? sample.proxmoxClusterAnswer(clusterSample(), body.command, body.args, body.options) : undefined;
       // Spec 0104: and the ones of the files.
       const filed = body.dry_run && /^proxmox (image template|image remove|snippet remove)$/.test(body.command.join(" ")) ? sample.proxmoxFilesAnswer(files, body.command, body.args, body.options) : undefined;
-      const refused = storage?.refused ?? access?.refused ?? firewall?.refused ?? cluster?.refused;
+      // Spec 0105: and the ones of the disks.
+      const disks = body.dry_run && body.command[1] === "disk" ? sample.proxmoxDisksAnswer(disksSample(), body.command, body.args, body.options) : undefined;
+      const refused = disks?.refused ?? storage?.refused ?? access?.refused ?? firewall?.refused ?? cluster?.refused;
       if (refused) return json({ id: "op-preview", status: "failed", plan: null, result: { ok: false, error: { code: 2, message: refused } }, expires_at: null }, 201);
-      if (body.dry_run) return json({ id: "op-preview", status: "planned", plan: { preview: true, data: { dryRun: true, steps: [{ id: "check", description: `Check the machine for: ${what}` }, { id: "apply", description: `Apply: ${what}` }], ...(body.command.join(" ") === "proxmox guest set" ? { plan: { config: { cores: 2, memoryMiB: 2048, swapMiB: null, name: "web-01", description: null, onBoot: false } } } : body.command.join(" ") === "proxmox backup job run" ? { plan: sample.proxmoxJobRun() } : CLOUDINIT_PLANS[body.command.join(" ")] ? { plan: CLOUDINIT_PLANS[body.command.join(" ")] } : NETWORK_PLANS[body.command.join(" ")] ? { plan: NETWORK_PLANS[body.command.join(" ")] } : storage ? { plan: storage.plan } : access ? { plan: access.plan } : firewall ? { plan: firewall.plan } : cluster ? { plan: cluster.plan } : filed ? { plan: filed } : {}) }, ...(process.argv.includes("--sudo") ? { sudo: { required: true, passwordless: false } } : {}) }, expires_at: new Date(Date.now() + 300_000).toISOString() }, 201);
+      if (body.dry_run) return json({ id: "op-preview", status: "planned", plan: { preview: true, data: { dryRun: true, steps: [{ id: "check", description: `Check the machine for: ${what}` }, { id: "apply", description: `Apply: ${what}` }], ...(body.command.join(" ") === "proxmox guest set" ? { plan: { config: { cores: 2, memoryMiB: 2048, swapMiB: null, name: "web-01", description: null, onBoot: false } } } : body.command.join(" ") === "proxmox backup job run" ? { plan: sample.proxmoxJobRun() } : CLOUDINIT_PLANS[body.command.join(" ")] ? { plan: CLOUDINIT_PLANS[body.command.join(" ")] } : NETWORK_PLANS[body.command.join(" ")] ? { plan: NETWORK_PLANS[body.command.join(" ")] } : disks ? { plan: disks.plan } : storage ? { plan: storage.plan } : access ? { plan: access.plan } : firewall ? { plan: firewall.plan } : cluster ? { plan: cluster.plan } : filed ? { plan: filed } : {}) }, ...(process.argv.includes("--sudo") ? { sudo: { required: true, passwordless: false } } : {}) }, expires_at: new Date(Date.now() + 300_000).toISOString() }, 201);
       // `--sudo`: the plan asks the sudo password; "sudo-preview" is accepted, and the fifth wrong one answers 429.
       if (process.argv.includes("--sudo") && body.sudo_secret !== "sudo-preview") {
         sudoErrors += 1;
@@ -426,6 +430,12 @@ async function api(request: Request, url: URL): Promise<Response> {
       }
       // Spec 0095: the catalog of templates of a node; empty, it was never read.
       if (/^GET \/proxmox\/[^/]+\/image-catalog$/.test(route)) return json(sample.proxmoxCatalog({ node: url.searchParams.get("node") ?? "pve1", ...(empty ? { total: 0, templates: [] } : {}) }));
+      // Spec 0105: the disks and the pools of the server.
+      const disks = sample.PVE_DISKS_ROUTE.exec(route.replace(/^GET /, ""));
+      if (disks && route.startsWith("GET ")) {
+        const found = sample.proxmoxDisksRead(disksSample(), disks[2]!, url.searchParams, decodeURIComponent(disks[1]!));
+        return found ? json(found) : fail(404, "not_found");
+      }
       // Spec 0094: the images and the bridges of a node.
       const creation = /^GET \/proxmox\/[^/]+\/(images|bridges)$/.exec(route);
       if (creation) {

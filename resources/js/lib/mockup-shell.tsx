@@ -22,7 +22,7 @@ import {
   themeFromTui,
 } from "../../../web/src/lib/theme.ts";
 import type { ItemInfo, ProxmoxNewStorage, ProxmoxNewToken, ProxmoxNewUser, ProxmoxStoragesData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxImagesData, ProxmoxNetworkData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
-import { proxmoxAccessAnswer, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxClusterAnswer, proxmoxClusterRead, type ProxmoxClusterSample, proxmoxFilesAnswer, proxmoxFilesRoute, type ProxmoxFilesSample, proxmoxTemplateMade, PVE_FILES_ROUTE, proxmoxFirewallAnswer, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxInterface, proxmoxJob, proxmoxJobRun, proxmoxNetworkPlans, proxmoxSettings, proxmoxStorage, proxmoxStorageAnswer, proxmoxStorageCreated } from "../../../web/tests/modules/fixtures.ts";
+import { proxmoxAccessAnswer, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxClusterAnswer, proxmoxClusterRead, type ProxmoxClusterSample, proxmoxDisksAnswer, proxmoxDisksRead, type ProxmoxDisksSample, PVE_DISKS_ROUTE, proxmoxFilesAnswer, proxmoxFilesRoute, type ProxmoxFilesSample, proxmoxTemplateMade, PVE_FILES_ROUTE, proxmoxFirewallAnswer, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxInterface, proxmoxJob, proxmoxJobRun, proxmoxNetworkPlans, proxmoxSettings, proxmoxStorage, proxmoxStorageAnswer, proxmoxStorageCreated } from "../../../web/tests/modules/fixtures.ts";
 import type { MockupWorldData } from "../../../mockup/lib/world.ts";
 
 interface Originals {
@@ -68,6 +68,8 @@ let activeFirewall: ProxmoxFirewallSample | null = null;
 let activeCluster: ProxmoxClusterSample | null = null;
 /** Files of the server (spec 0104), from the page props. */
 let activeFiles: ProxmoxFilesSample | null = null;
+/** Disks and pools of the server (spec 0105), from the page props. */
+let activeDisks: ProxmoxDisksSample | null = null;
 /** `?mode=local`: the first server is a local connection, which reads and writes the content of cloud-init. */
 export const isLocalMode = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mode") === "local";
 /** The last command that ran, whose result the next read brings. */
@@ -251,8 +253,10 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       const cluster = /^proxmox (cluster|ha) /.test(command) && activeCluster ? proxmoxClusterAnswer(activeCluster, command.split(" "), body.args as string[], body.options as Record<string, string | true>) : undefined;
       // Spec 0104: and the ones of the files.
       const files = /^proxmox (image template|image remove|snippet remove)$/.test(command) && activeFiles ? proxmoxFilesAnswer(activeFiles, command.split(" "), body.args as string[], body.options as Record<string, unknown>) : undefined;
-      const plan = files ?? storage?.plan ?? access?.plan ?? firewall?.plan ?? cluster?.plan ?? PROXMOX_PLANS[command];
-      const refused = storage?.refused ?? access?.refused ?? firewall?.refused ?? cluster?.refused;
+      // Spec 0105: and the ones of the disks.
+      const disks = command.startsWith("proxmox disk ") && activeDisks ? proxmoxDisksAnswer({ ...activeDisks, local: isLocalMode() }, command.split(" "), body.args as string[], body.options as Record<string, string | true>) : undefined;
+      const plan = files ?? disks?.plan ?? storage?.plan ?? access?.plan ?? firewall?.plan ?? cluster?.plan ?? PROXMOX_PLANS[command];
+      const refused = disks?.refused ?? storage?.refused ?? access?.refused ?? firewall?.refused ?? cluster?.refused;
       if (body.dry_run && refused) return ok({ id: "op-mockup-1", status: "failed", plan: null, result: { ok: false, error: { code: 2, message: refused } }, expires_at: null }, 201);
       if (body.dry_run) {
         return ok(
@@ -294,6 +298,12 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
     if (creation[1] === "bridges") return activeBridges ? ok({ ...activeBridges, bridges: activeBridges.bridges.filter(here) }) : fail(404, "connection_not_found");
     if (!activeImages) return fail(404, "connection_not_found");
     return ok({ ...activeImages, images: activeImages.images.filter((image) => here(image) && (kind === null || image.kind === kind)) });
+  }
+  const disks = method === "GET" ? PVE_DISKS_ROUTE.exec(pathname) : null;
+  if (disks) {
+    if (!activeDisks) return fail(404, "connection_not_found");
+    const found = proxmoxDisksRead(activeDisks, disks[2]!, query, decodeURIComponent(disks[1]!));
+    return found ? ok(found) : fail(404, "not_found");
   }
   const files = PVE_FILES_ROUTE.exec(pathname);
   if (files) {
@@ -559,7 +569,7 @@ export function MockupScreen({
   chrome?: "shell" | "auth";
   children: ReactNode;
 }) {
-  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; network?: ProxmoxNetworkData | null; storages?: ProxmoxStoragesData | null; access?: ProxmoxAccessSample | null; firewall?: ProxmoxFirewallSample | null; cluster?: ProxmoxClusterSample | null; files?: ProxmoxFilesSample | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
+  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; network?: ProxmoxNetworkData | null; storages?: ProxmoxStoragesData | null; access?: ProxmoxAccessSample | null; firewall?: ProxmoxFirewallSample | null; cluster?: ProxmoxClusterSample | null; files?: ProxmoxFilesSample | null; disks?: ProxmoxDisksSample | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
   const world = page.props.world;
 
   if (!world) {
@@ -582,6 +592,7 @@ export function MockupScreen({
   activeFirewall = page.props.firewall ?? null;
   activeCluster = page.props.cluster ?? null;
   activeFiles = page.props.files ?? null;
+  activeDisks = page.props.disks ?? null;
   activeCatalog = page.props.catalog ?? null;
   activeDumps = page.props.dumps ?? null;
   if (typeof window !== "undefined" && overrides.theme) {

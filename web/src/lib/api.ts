@@ -52,7 +52,7 @@ import type {
   ProxmoxImagesData, ProxmoxImageTargetsData, ProxmoxNewSnippet, ProxmoxSnippetContentData, ProxmoxSnippetSaved, ProxmoxSnippetsData, ProxmoxUpload, ProxmoxUploadPlan, ProxmoxInterfaceData, ProxmoxNetworkData,
   ProxmoxNewStorage, ProxmoxStorageCreated, ProxmoxStorageData, ProxmoxStoragesData,
   ProxmoxAccessReads, ProxmoxAccessRoleData, ProxmoxAccessUserData, ProxmoxEffectiveData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxTokenCreated, ProxmoxUserCreated,
-  ProxmoxClusterReads, ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallQuery, ProxmoxFirewallReads,
+  ProxmoxClusterReads, ProxmoxDiskData, ProxmoxDiskPool, ProxmoxDiskPoolData, ProxmoxDiskPoolsData, ProxmoxDisksData, ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallQuery, ProxmoxFirewallReads,
   ProxmoxNewConnection,
   ProxmoxSnapshotsData,
   ProxmoxUncoveredData,
@@ -323,6 +323,13 @@ export const api = {
   proxmoxFirewallIpset: (connection: string, name: string, level: ProxmoxFirewallQuery = {}) => request<ProxmoxFirewallIpsetData>("GET", `/proxmox/${encodeURIComponent(connection)}/firewall/ipsets/${encodeURIComponent(name)}?${query(level)}`),
   /** The cluster, the options of the datacenter and the high availability (spec 0103). */
   proxmoxClusterRead: <K extends keyof ProxmoxClusterReads>(connection: string, resource: K) => request<ProxmoxClusterReads[K]>("GET", `/proxmox/${encodeURIComponent(connection)}/${resource}`),
+  /** Disks of the nodes, with their health, and the pools over them (spec 0105). */
+  proxmoxDisks: (connection: string) => request<ProxmoxDisksData>("GET", `/proxmox/${encodeURIComponent(connection)}/disks`),
+  proxmoxDisk: (connection: string, node: string, disk: string) => request<ProxmoxDiskData>("GET", `/proxmox/${encodeURIComponent(connection)}/disks/detail?${query({ node, disk })}`),
+  proxmoxDiskPools: (connection: string) => request<ProxmoxDiskPoolsData>("GET", `/proxmox/${encodeURIComponent(connection)}/disk-pools`),
+  /** `volumeGroup` tells apart the LVM-thin pools of the same name. */
+  proxmoxDiskPool: (connection: string, { node, kind, name, volumeGroup }: Pick<ProxmoxDiskPool, "node" | "kind" | "name" | "volumeGroup">) =>
+    request<ProxmoxDiskPoolData>("GET", `/proxmox/${encodeURIComponent(connection)}/disk-pools/detail?${query({ node, kind, name, ...(volumeGroup ? { volume_group: volumeGroup } : {}) })}`),
   proxmoxUncovered: (connection: string) => request<ProxmoxUncoveredData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs/uncovered`),
   /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */
   addProxmoxConnection: (body: ProxmoxNewConnection) =>

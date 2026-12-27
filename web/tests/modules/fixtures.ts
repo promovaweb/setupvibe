@@ -3,6 +3,7 @@ import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, 
 import type { ProxmoxAccessGroup, ProxmoxAccessReads, ProxmoxAccessRole, ProxmoxAccessRoleData, ProxmoxAccessToken, ProxmoxAccessUser, ProxmoxAccessUserData, ProxmoxAclEntry, ProxmoxEffectiveData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxRealm, ProxmoxTokenCreated, ProxmoxUserCreated } from "../../src/lib/types.ts";
 import type { ProxmoxClusterNode, ProxmoxClusterOptionName, ProxmoxClusterReads, ProxmoxClusterStatus, ProxmoxHaGroup, ProxmoxHaResource, ProxmoxHaStatus } from "../../src/lib/types.ts";
 import type { ProxmoxFirewallAlias, ProxmoxFirewallFilter, ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallLevel, ProxmoxFirewallMacro, ProxmoxFirewallReads, ProxmoxFirewallRule, ProxmoxFirewallUse, ProxmoxIpsetEntry, ProxmoxPortExposure } from "../../src/lib/types.ts";
+import type { ProxmoxDisk, ProxmoxDiskData, ProxmoxDiskDetail, ProxmoxDiskIdentity, ProxmoxDiskPoolData, ProxmoxDiskPoolDetail, ProxmoxDiskPoolKind, ProxmoxDiskPoolsData, ProxmoxDisksData, ProxmoxSmartAttribute } from "../../src/lib/types.ts";
 import type { ProxmoxImage, ProxmoxImageTarget, ProxmoxImageTargetsData, ProxmoxNewSnippet, ProxmoxSnippet, ProxmoxSnippetContentData, ProxmoxSnippetsData, ProxmoxSnippetSaved, ProxmoxUploadPlan } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
@@ -1911,5 +1912,156 @@ export function proxmoxTemplateStopped(vmid = 9001) {
     changed: true, vmid, template: false,
     steps: [pveStep("create", `Create VM ${vmid}`, "done"), pveStep("resize", "Grow the disk scsi0 to 20 GiB", "failed"), pveStep("template", `Convert VM ${vmid} into a template`, "not-run")],
     failure: { step: "resize", message: failed, finish: [`setupvibe linux proxmox guest resize ${vmid} --disk scsi0 --size 20G --yes --connection casa`, `qm template ${vmid}`], finishNode: "pve1", remove: `setupvibe linux proxmox guest remove ${vmid} --confirm ${vmid} --connection casa` },
+  };
+}
+
+/* ------------------------------------------------- Disks and pools, spec 0105 */
+
+/** The disks of a server and the pools over them, from which the reads and the plans come. */
+export interface ProxmoxDisksSample {
+  disks: ProxmoxDiskDetail[];
+  pools: ProxmoxDiskPoolDetail[];
+  /** Machines with disks in a pool, by its name, as the refusal writes them. */
+  machines: Record<string, string>;
+  offlineNodes: string[];
+  nodesNotRead: string[];
+  healthNotRead: string[];
+  notes: string[];
+  /** A local connection, which runs as root; an API token does not wipe. */
+  local: boolean;
+}
+
+const TB = 1_000_204_886_016;
+const FOUR_TB = 4_000_787_030_016;
+type SmartRow = [id: number, name: string, value: number, worst: number, threshold: number, raw: string, failed?: string];
+const smartRows = (rows: SmartRow[]): ProxmoxSmartAttribute[] => rows.map(([id, name, value, worst, threshold, raw, failed = null]) => ({ id, name, value, worst, threshold, raw, failed, flags: "PO--CK" }));
+const ataSmart = (healthy: boolean, attributes: ProxmoxSmartAttribute[]): ProxmoxDiskDetail["smart"] => ({ available: true, health: healthy ? "PASSED" : "FAILED!", healthy, type: "ata", attributes, text: null, reason: null });
+export const PVE_NVME_TEXT = "SMART/Health Information (NVMe Log 0x02)\nCritical Warning:                   0x00\nTemperature:                        38 Celsius\nAvailable Spare:                    100%\nPercentage Used:                    12%\nData Units Written:                 41,220,118 [21.1 TB]\nPower On Hours:                     9,204";
+
+/** One disk without use, in good health; `extra` is what makes it another. */
+export function pvePhysicalDisk(path: string, extra: Partial<ProxmoxDiskDetail> = {}): ProxmoxDiskDetail {
+  const healthy = extra.healthy === undefined ? true : extra.healthy;
+  return {
+    path, node: "pve1", model: "Crucial MX500", vendor: "ATA", serial: `SN-${path.split("/").pop()!.toUpperCase()}`, wwn: null, sizeBytes: TB, type: "ssd", byId: null, used: null, unused: true, system: false, gpt: false, mounted: false,
+    pool: null, partitions: [], health: healthy === null ? null : healthy ? "PASSED" : "FAILED!", healthy, wearoutUsedPercent: null, attention: [],
+    smart: healthy === null
+      ? { available: false, health: null, healthy: null, type: null, attributes: [], text: null, reason: null }
+      : ataSmart(healthy, smartRows([[5, "Reallocated_Sector_Ct", 100, 100, 10, "0"], [9, "Power_On_Hours", 98, 98, 0, "9204"], [194, "Temperature_Celsius", 66, 48, 0, "34"]])),
+    ...extra,
+  };
+}
+const identity = ({ path, model, serial, wwn, sizeBytes }: ProxmoxDiskIdentity): ProxmoxDiskIdentity => ({ path, model, serial, wwn, sizeBytes });
+export const pvePool = (kind: ProxmoxDiskPoolKind, name: string, extra: Partial<ProxmoxDiskPoolDetail> = {}): ProxmoxDiskPoolDetail => ({
+  node: "pve1", kind, name, volumeGroup: null, sizeBytes: TB, freeBytes: TB / 2, disks: [], disksInferred: false, health: null, healthy: null, mountPoint: null, filesystem: null, logicalVolumes: null, system: false, storages: [], zfs: null, ...extra,
+});
+
+/** pve1 with a disk of the system, a mirror of ZFS, a group of LVM, two disks without use (one worn, one failing) and a USB one without serial nor SMART; pve3 with a directory; pve2 offline. */
+export function proxmoxDisksSample(extra: Partial<ProxmoxDisksSample> = {}): ProxmoxDisksSample {
+  const system = pvePhysicalDisk("/dev/nvme0n1", {
+    model: "Samsung SSD 980 1TB", serial: "S649NX0T123456", vendor: null, wwn: "eui.002538d911b0c1a2", type: "nvme", byId: "/dev/disk/by-id/nvme-Samsung_SSD_980_1TB_S649NX0T123456", used: "LVM", unused: false, system: true, gpt: true, mounted: true, pool: { kind: "lvm", name: "pve" }, wearoutUsedPercent: 12,
+    partitions: [{ path: "/dev/nvme0n1p1", sizeBytes: 1_031_168, used: "BIOS boot", mounted: false }, { path: "/dev/nvme0n1p2", sizeBytes: GIB, used: "EFI", mounted: true }, { path: "/dev/nvme0n1p3", sizeBytes: TB - 2 * GIB, used: "LVM", mounted: false }],
+    smart: { available: true, health: "PASSED", healthy: true, type: "text", attributes: [], text: PVE_NVME_TEXT, reason: null },
+  });
+  const member = (path: string, serial: string) => pvePhysicalDisk(path, { model: "WDC WD40EFRX-68N32N0", serial, type: "hdd", sizeBytes: FOUR_TB, used: "ZFS", unused: false, gpt: true, pool: { kind: "zfs", name: "tank" }, partitions: [{ path: `${path}1`, sizeBytes: FOUR_TB, used: "ZFS", mounted: false }] });
+  const [first, second] = [member("/dev/sda", "WD-WCC7K0000001"), member("/dev/sdb", "WD-WCC7K0000002")];
+  const group = pvePhysicalDisk("/dev/sdc", { serial: "1903E1E0AAAA", used: "LVM", unused: false, pool: { kind: "lvm", name: "dados" }, wearoutUsedPercent: 34 });
+  const worn = pvePhysicalDisk("/dev/sdd", { model: "Samsung SSD 870 EVO 1TB", serial: "S6PTNM0R700001", wearoutUsedPercent: 81 });
+  const failing = pvePhysicalDisk("/dev/sde", {
+    model: "ST4000VN008-2DR166", serial: "ZGY0AAAA", type: "hdd", sizeBytes: FOUR_TB, healthy: false, attention: ["health"],
+    smart: ataSmart(false, smartRows([[5, "Reallocated_Sector_Ct", 1, 1, 10, "3904", "FAILING_NOW"], [9, "Power_On_Hours", 41, 41, 0, "52016"], [197, "Current_Pending_Sector", 88, 76, 0, "212"]])),
+  });
+  const usb = pvePhysicalDisk("/dev/sdf", { model: "SanDisk Ultra", serial: null, vendor: "USB", type: "usb", sizeBytes: 62_008_590_336, healthy: null, used: "vfat", unused: false, partitions: [{ path: "/dev/sdf1", sizeBytes: 62_007_541_760, used: "vfat", mounted: false }] });
+  const copies = pvePhysicalDisk("/dev/sdb", { node: "pve3", model: "TOSHIBA HDWG440", serial: "Y0Q0A0XXFAUH", type: "hdd", sizeBytes: FOUR_TB, used: "ext4", unused: false, gpt: true, mounted: true, partitions: [{ path: "/dev/sdb1", sizeBytes: FOUR_TB, used: "ext4", mounted: true }] });
+  const leaf = (disk: ProxmoxDiskDetail, checksum = 0) => ({ name: disk.path, state: "ONLINE", read: 0, write: 0, checksum, message: null, children: [] });
+  return {
+    disks: [system, first, second, group, worn, failing, usb, copies],
+    pools: [
+      pvePool("lvm", "dados", { disks: [identity(group)], logicalVolumes: 2, storages: [{ name: "dados", type: "lvm", enabled: true }] }),
+      pvePool("lvm", "pve", { disks: [identity(system)], logicalVolumes: 3, freeBytes: 16 * GIB, system: true, storages: [{ name: "local-lvm", type: "lvmthin", enabled: true }] }),
+      pvePool("zfs", "tank", {
+        disks: [identity(first), identity(second)], sizeBytes: 3_985_729_650_688, freeBytes: 1_195_718_895_206, health: "ONLINE", healthy: true, storages: [{ name: "tank", type: "zfspool", enabled: true }],
+        zfs: { state: "ONLINE", status: null, action: null, scan: "scrub repaired 0B in 05:12:44 with 0 errors on Sun Dec 14 05:36:45 2026", errors: "No known data errors", devices: [{ name: "tank", state: "ONLINE", read: 0, write: 0, checksum: 0, message: null, children: [{ name: "mirror-0", state: "ONLINE", read: 0, write: 0, checksum: 0, message: null, children: [leaf(first), leaf(second, 3)] }] }] },
+      }),
+      pvePool("directory", "copias", { node: "pve3", disks: [identity(copies)], disksInferred: true, sizeBytes: FOUR_TB, freeBytes: FOUR_TB / 4, mountPoint: "/mnt/pve/copias", filesystem: "ext4", storages: [{ name: "copias", type: "dir", enabled: true }] }),
+    ],
+    machines: { tank: "vm 100 (web), ct 101 (banco)" },
+    offlineNodes: ["pve2"], nodesNotRead: [], healthNotRead: [], notes: [], local: false,
+    ...extra,
+  };
+}
+/** A server without disks to show, as one whose nodes are all offline. */
+export const proxmoxDisksEmpty = (extra: Partial<ProxmoxDisksSample> = {}) => proxmoxDisksSample({ disks: [], pools: [], machines: {}, offlineNodes: [], ...extra });
+
+export const PVE_DISKS_ROUTE = /^(?:\/api\/v1)?\/proxmox\/([^/]+)\/(disks|disks\/detail|disk-pools|disk-pools\/detail)$/;
+/** A read of the disks or of the pools; undefined when there is none. */
+export function proxmoxDisksRead(sample: ProxmoxDisksSample, resource: string, query: URLSearchParams, connection = "casa"): ProxmoxDisksData | ProxmoxDiskData | ProxmoxDiskPoolsData | ProxmoxDiskPoolData | undefined {
+  const { offlineNodes, nodesNotRead, healthNotRead, notes } = sample;
+  if (resource === "disks") return { connection, disks: sample.disks.map(({ smart: _smart, ...disk }): ProxmoxDisk => disk), offlineNodes, nodesNotRead, healthNotRead };
+  if (resource === "disk-pools") return { connection, pools: sample.pools.map(({ zfs: _zfs, ...pool }) => pool), offlineNodes, nodesNotRead, notes };
+  const node = query.get("node");
+  if (resource === "disks/detail") {
+    const disk = sample.disks.find((entry) => entry.node === node && entry.path === query.get("disk"));
+    return disk && { connection, disk };
+  }
+  const pool = sample.pools.find((entry) => entry.node === node && entry.kind === query.get("kind") && entry.name === query.get("name") && (entry.volumeGroup ?? null) === query.get("volume_group"));
+  return pool && { connection, pool, notes };
+}
+
+const POOL_LABELS: Record<ProxmoxDiskPoolKind, string> = { lvm: "volume group", lvmthin: "LVM-thin pool", zfs: "ZFS pool", directory: "directory" };
+const diskSaid = (disk: ProxmoxDiskIdentity) => `${disk.path} (${disk.model ?? "unknown model"}, serial ${disk.serial ?? "unknown"}, ${Math.round((disk.sizeBytes ?? 0) / GIB)} GiB)`;
+function zfsEstimate(raid: string, sizes: number[]): number {
+  const smallest = Math.min(...sizes);
+  if (raid === "mirror") return smallest;
+  if (raid === "raid10") return sizes.reduce((sum, size, index) => (index % 2 ? sum + Math.min(size, sizes[index - 1]!) : sum), 0);
+  return raid === "single" ? sizes[0]! : (sizes.length - Number(raid.slice(5) || 1)) * smallest;
+}
+
+/** The plan of a `proxmox disk` command as the service answers it, from what was asked; a refusal comes in `refused`. */
+export function proxmoxDisksAnswer(sample: ProxmoxDisksSample, command: readonly string[], args: readonly string[] = [], options: Record<string, string | true> = {}): { plan?: Record<string, unknown>; refused?: string } {
+  const words = command.slice(1).join(" ");
+  const [name = ""] = args;
+  const word = (key: string) => (typeof options[key] === "string" ? (options[key] as string) : undefined);
+  const node = word("node") ?? "pve1";
+  const paths = words === "disk pool create" ? (word("device")?.split("\n") ?? []) : [name];
+  const common = { connection: "casa", node };
+  if (words === "disk pool remove") {
+    const pool = sample.pools.find((entry) => entry.node === node && entry.name === name && entry.kind === word("kind"));
+    if (!pool) return { refused: `There is no pool ${name} on ${node}.` };
+    const label = `${POOL_LABELS[pool.kind]} ${name}`;
+    if (pool.system) return { refused: `The ${label} is of the system of ${node}, or shares a disk with it: SetupVibe never removes it, with any option.` };
+    if (sample.machines[name]) return { refused: `The ${label} is not removed: these machines have disks in it: ${sample.machines[name]}. Move or remove their disks first.` };
+    const [config, erase] = [options["cleanup-config"] === true, options["cleanup-disks"] === true];
+    const staying = config ? [] : (pool.storages ?? []).map((storage) => storage.name);
+    const warning = said(
+      pool.kind !== "directory" ? "All the data of the pool are lost." : erase ? "All the data of the directory are lost." : "The directory is unmounted and leaves Proxmox; its data stay on the disk.",
+      erase && `After it, ${pool.disks.map((disk) => disk.path).join(", ")} ${pool.disks.length > 1 ? "become" : "becomes"} empty.`,
+      pool.kind === "lvm" && !!pool.logicalVolumes && `It has ${pool.logicalVolumes} logical volume${pool.logicalVolumes === 1 ? "" : "s"}, which go with it.`,
+      staying.length > 0 && `These storages stay defined without their pool: ${staying.join(", ")}. Take them out with --cleanup-config.`,
+    );
+    return { plan: { ...common, kind: pool.kind, name, volumeGroup: pool.volumeGroup, disks: pool.disks, storages: pool.storages ?? [], guests: [], cleanupConfig: config, cleanupDisks: erase, warning } };
+  }
+  const disks = paths.map((path) => sample.disks.find((disk) => disk.node === node && disk.path === path));
+  if (disks.some((disk) => !disk)) return { refused: `There is no disk ${paths.join(", ")} on ${node}.` };
+  const found = (disks as ProxmoxDiskDetail[]).map(({ smart: _smart, ...disk }): ProxmoxDisk => disk);
+  const expected = word("expect-serial")?.split("\n");
+  const moved = expected && found.findIndex((disk, index) => disk.serial !== expected[index]);
+  if (expected && moved !== undefined && moved >= 0) return { refused: `${found[moved]!.path} is not the disk of the plan: expected the serial number ${expected[moved]}, and found ${found[moved]!.serial}. Nothing was sent: see the disks again.` };
+  const [disk] = found as [ProxmoxDisk];
+  if (words === "disk init") return disk.gpt ? { refused: `${diskSaid(disk)} is already initialized: it has a GPT and is ready for a pool.` } : { plan: { ...common, disk, expectSerial: disk.serial, warning: null } };
+  if (words === "disk wipe") {
+    return { plan: { ...common, disk, expectSerial: disk.serial, warning: "All the data of this disk and its partitions are lost.", refusal: sample.local ? null : "Proxmox lets only root@pam itself wipe a disk, and refuses every API token, also the ones of root@pam. Use SetupVibe on the node, with a connection added there with --local, or the web interface of Proxmox." } };
+  }
+  if (words !== "disk pool create") return {};
+  const kind = word("kind") as ProxmoxDiskPoolKind;
+  const zfs = kind === "zfs";
+  const raid = zfs ? (word("raid") ?? "single") : null;
+  const sizes = found.map((entry) => entry.sizeBytes ?? 0);
+  return {
+    plan: {
+      ...common, kind, name, disks: found, addStorage: options["no-storage"] !== true, raid, ashift: zfs ? Number(word("ashift") ?? 12) : null, compression: zfs ? (word("compression") ?? "on") : null,
+      expectSerial: found.every((entry) => entry.serial !== null) ? found.map((entry) => entry.serial) : null, estimatedBytes: raid ? zfsEstimate(raid, sizes) : null,
+      filesystem: kind === "directory" ? (word("filesystem") ?? "ext4") : null, mountPoint: kind === "directory" ? `/mnt/pve/${name}` : null,
+      warning: new Set(sizes).size > 1 ? "The disks have different sizes: the capacity follows the smallest one." : null,
+    },
   };
 }
