@@ -28,11 +28,12 @@ const TOOLS = [
   "proxmox_access", "proxmox_access_action",
   "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges",
   "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_console",
+  "proxmox_firewall", "proxmox_firewall_action",
   "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests",
   "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_network", "proxmox_network_action", "proxmox_nodes",
   "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_action", "proxmox_storage_config",
 ];
-const READS = ["proxmox_access", "proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_connections", "proxmox_console", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_network", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_config"];
+const READS = ["proxmox_access", "proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_connections", "proxmox_console", "proxmox_firewall", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_network", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_config"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const SECRET = "test-secret-0000";
@@ -234,6 +235,15 @@ describe("reads and connections", () => {
       { resource: "token", action: "set", user: "ana@pve", token: "ci", comment: "x" }, { resource: "token", action: "remove", user: "ana@pve", token: "ci" },
       { resource: "acl", action: "grant", path: "/", role: "Operador", user: "ana@pve" }, { resource: "acl", action: "revoke", path: "/", role: "Operador", user: "ana@pve" },
     ]) await t.proxmox_access_action!.call(input);
+    // Spec 0102: firewall.
+    for (const input of [{ resource: "summary" }, { resource: "rules" }, { resource: "groups" }, { resource: "groups", name: "web" }, { resource: "aliases" }, { resource: "ipsets" }, { resource: "ipsets", name: "office" }, { resource: "macros" }, { resource: "log", node: "pve1" }]) await t.proxmox_firewall!.call(input);
+    for (const input of [
+      { resource: "rule", action: "add", direction: "in", rule_action: "ACCEPT" }, { resource: "rule", action: "set", pos: 0, comment: "x" }, { resource: "rule", action: "move", pos: 0, to: 1 }, { resource: "rule", action: "remove", pos: 0 },
+      { resource: "group", action: "create", group: "web" }, { resource: "group", action: "set", group: "web", comment: "x" }, { resource: "group", action: "remove", group: "web" },
+      { resource: "alias", action: "create", name: "office", cidr: "10.0.0.1" }, { resource: "alias", action: "set", name: "office", comment: "x" }, { resource: "alias", action: "remove", name: "office" },
+      { resource: "ipset", action: "create", name: "office" }, { resource: "ipset", action: "remove", name: "office" }, { resource: "ipset_entry", action: "add", name: "office", cidr: "10.0.0.1" }, { resource: "ipset_entry", action: "delete", name: "office", cidr: "10.0.0.1" },
+      { resource: "options", action: "set", enabled: true },
+    ]) await t.proxmox_firewall_action!.call(input);
     const leaves: string[] = [];
     const walk = (c: Command, path: string[]) => {
       if (c.run) leaves.push([...path, c.name].join(" "));

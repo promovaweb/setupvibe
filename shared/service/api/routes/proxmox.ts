@@ -18,7 +18,8 @@
  * storages and one of them (spec 0100, FR-003) are the ones of `proxmox storage
  * list` and `storage show`, without any password. The access control (spec 0101,
  * FR-005) has the reads of `proxmox access`, and the realms, which no command
- * lists.
+ * lists. The firewall (spec 0102, FR-004) has the reads of `proxmox firewall`,
+ * with the level in `node`, `guest` or `group`.
  *
  * `POST /api/v1/proxmox/connections` is not an operation because it takes the
  * token secret in the body, and the operations are stored. It runs the same
@@ -34,7 +35,7 @@
  * creation, the resources, the disks, the network cards, the media, the boot order, the cloud-init,
  * the network of the node, with what applies and discards its changes,
  * the storages without a password, the changes of the access control without a
- * secret,
+ * secret, the changes of the firewall,
  * the download and removal of images, the clone, the migration and the guest removal go through
  * `POST /api/v1/operations` (shared/parity.ts).
  */
@@ -49,6 +50,7 @@ import { CLOUDINIT_DUMP_TYPES, dumpCloudInit, type CloudInitDump, type CloudInit
 import { CONSOLE_KINDS, CONSOLE_MODES, CONSOLE_REASONS } from "../../../proxmox/console.ts";
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
+import { getGroup, getIpset, getSummary, GUEST_FILTERS, listAliases, listGroups as listFirewallGroups, listIpsets, listMacros, listRules, readLog, type FirewallScope, type RuleScope } from "../../../proxmox/firewall.ts";
 import { BOOT_KINDS, getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
 import { getNetworkInterface, listNetwork, NETWORK_TYPES, type NetworkInterfaceDetail, type NetworkList, type NetworkType } from "../../../proxmox/network.ts";
 import { IMAGE_KINDS, listBridges, listImages } from "../../../proxmox/provision.ts";
@@ -172,11 +174,11 @@ const catalogQuery = z.object({
 });
 const bridgesQuery = z.object({ node: z.string().optional().describe("Only this node.") });
 
-function vmidFilter(raw: string): number {
+function vmidFilter(raw: string, field = "vmid"): number {
   try {
     return parseVmid(raw);
   } catch (e) {
-    throw e instanceof AppError ? apiError("invalid_argument", e.message, { field: "vmid" }) : e;
+    throw e instanceof AppError ? apiError("invalid_argument", e.message, { field }) : e;
   }
 }
 
@@ -476,6 +478,44 @@ async function createToken(input: ApiInput): Promise<Answer> {
     throw accessError(e);
   }
 }
+
+/* ---------------------------------------------------------------- Firewall */
+
+const levelNode = z.string().optional().describe("The firewall of this node, instead of the one of the datacenter.");
+const levelGuest = z.string().optional().describe("The firewall of the VM or container with this vmid, instead of the one of the datacenter.");
+/** Strict, as the others: a level that the read does not have is refused, not left out. The handler checks the values, to answer `invalid_argument`. */
+const hostQuery = z.strictObject({ node: levelNode, guest: levelGuest });
+const rulesQuery = z.strictObject({ node: levelNode, guest: levelGuest, group: z.string().optional().describe("The rules of this security group. Only one of node, guest and group.") });
+const guestQuery = z.strictObject({ guest: levelGuest });
+const logQuery = z.strictObject({ node: levelNode, guest: levelGuest, lines: z.string().optional().describe("How many of the last lines, a whole number from 1; 50 by default. The log needs node or guest.") });
+const noQuery = z.strictObject({});
+
+/** The one level of the address; the datacenter without any. */
+function scopeOf(query: Record<string, unknown>): RuleScope {
+  const { node, guest, group } = query as { node?: string; guest?: string; group?: string };
+  const sent = Object.entries({ node, guest, group }).filter(([, value]) => value !== undefined).map(([name]) => name);
+  if (sent.length > 1) throw apiError("invalid_argument", "Use only one of node, guest and group.", { field: sent[0] });
+  if (node !== undefined) return { kind: "node", node };
+  if (guest !== undefined) return { kind: "guest", vmid: vmidFilter(guest, "guest") };
+  return group === undefined ? { kind: "cluster" } : { kind: "group", group };
+}
+
+/** A read of the firewall in its level: a value that the command would refuse is `invalid_argument`, with its field. */
+const firewallRead = <T extends object, S extends RuleScope = FirewallScope>(read: (transport: ProxmoxTransport, connection: string, scope: S, input: ApiInput) => Promise<T>) => connectionRead(async (transport, input) => {
+  try {
+    // Only the query of the rules has `group`.
+    return await read(transport, input.params.connection!, scopeOf(input.query) as S, input);
+  } catch (e) {
+    if (!(e instanceof AppError) || e.code !== ExitCode.USAGE) throw e;
+    throw apiError("invalid_argument", e.message.replace(/--(?=[a-z])/g, ""), { field: String(e.details?.option ?? e.details?.argument ?? "query").replace(/^--/, "") });
+  }
+});
+
+const readFirewallLog = firewallRead((transport, connection, scope, { query }) => {
+  const { lines = "50" } = query as z.infer<typeof logQuery>;
+  if (!/^\d{1,6}$/.test(lines) || Number(lines) < 1) throw apiError("invalid_argument", `Invalid lines "${lines}". Use a whole number, 1 or higher.`, { field: "lines" });
+  return readLog(transport, connection, scope, { lines: Number(lines) });
+});
 
 /* ---------------------------------------------------------------- Schemas */
 
@@ -857,6 +897,82 @@ const tokenCreatedSchema = z.object({
   savedConnection: word.describe("Connection the secret was saved as, in the vault."),
   hint: word.describe("What is still missing for the token to be of use."),
 });
+const levelKind = <K extends string>(kind: K, what: string) => z.literal(kind).describe(what);
+const levelSchema = z.union([
+  z.object({ kind: levelKind("cluster", "The firewall of the datacenter.") }),
+  z.object({ kind: levelKind("node", "The firewall of a node."), node: z.string().describe("Name of the node.") }),
+  z.object({
+    kind: levelKind("guest", "The firewall of a VM or container."), vmid: z.number().describe("Id of the VM or container."), node: z.string().describe("Node it is on."), type: z.enum(GUEST_TYPES).describe("VM or container."), name: z.string().describe("Its name."),
+  }),
+  z.object({ kind: levelKind("group", "The rules of a security group."), group: z.string().describe("Name of the group.") }),
+]).describe("Whose firewall it is.");
+const firewallRuleSchema = z.object({
+  pos: z.number().describe("Position in the list, from 0: it identifies the rule in the operations, and the first one that matches decides."),
+  direction: z.string().describe("`in`, `out` or, in a rule that uses a security group, `group`; `forward` is only read."),
+  action: word.describe("ACCEPT, DROP or REJECT; null in a rule that uses a group."),
+  group: word.describe("Security group that the rule uses."),
+  macro: word.describe("Service that Proxmox knows, such as SSH."),
+  proto: word.describe("Protocol, such as tcp."),
+  source: word.describe("Where it comes from: address, network, range, list, +name of an IP set or name of an alias; null is anywhere."),
+  dest: word.describe("Where it goes to, with the same forms; null is anywhere."),
+  sport: word.describe("Source port, range or list."),
+  dport: word.describe("Destination port, range or list."),
+  iface: word.describe("Interface of the node, or card of the machine; null is any."),
+  log: word.describe("Log level."),
+  enabled: z.boolean().describe("Whether it is on."),
+  comment: word.describe("Comment."),
+  coversManagement: z.boolean().describe("Whether it accepts port 8006 from where SetupVibe connects."),
+});
+const usedBySchema = z.array(z.object({ place: z.string().describe("Such as `datacenter rule 3` or `guest 100 rule 1`.") })).describe("Rules that use it: with any, it is not removed.");
+const notReadSchema = z.array(z.string()).describe("What did not answer, such as `node pve2`, and may use a group too.");
+const ipsetEntrySchema = z.object({ cidr: z.string().describe("Address, network or name of an alias."), nomatch: z.boolean().describe("Whether it is left out of the set."), comment: word.describe("Comment.") });
+const portExposure = (port: number) => z.object({
+  covered: z.boolean().describe("Whether a rule surely accepts it from where SetupVibe connects."),
+  by: z.object({ place: z.string().describe("Such as `datacenter rule 0`."), source: word.describe("Where that rule accepts it from; null is anywhere.") }).nullable().describe("The rule that accepts it."),
+  reason: word.describe("Why it is not covered."),
+}).describe(`Whether the rules of the datacenter and of the node of the connection let SetupVibe reach port ${port}.`);
+const firewallSummarySchema = z.object({
+  connection: z.string(),
+  firewall: z.object({
+    level: levelSchema,
+    enabled: z.boolean().describe("Whether this firewall is on."),
+    effective: z.boolean().nullable().describe("Whether its rules are in effect: with the firewall of the datacenter off, no level has any. Null when the datacenter could not be read."),
+    policyIn: word.describe("What is done with what comes in and no rule decides; null on a node, which has no policies."),
+    policyOut: word.describe("What is done with what goes out and no rule decides; null on a node."),
+    filters: z.object({
+      dhcp: z.boolean().describe("The machine gets its address by DHCP."), ipfilter: z.boolean().describe("The machine only uses its own addresses."), macfilter: z.boolean().describe("The machine only uses its own MAC address."),
+      ndp: z.boolean().describe("The machine finds its neighbors by IPv6."), radv: z.boolean().describe("The machine announces itself as an IPv6 router."),
+    } satisfies Record<(typeof GUEST_FILTERS)[number], z.ZodType>).nullable().describe("Options of a VM or container; null on the other levels."),
+    other: z.record(z.string(), z.string()).describe("The other options that are set, as Proxmox has them."),
+    counts: z.object({ rules: z.number().describe("Rules."), groups: count.describe("Security groups; only of the datacenter."), aliases: count.describe("Aliases; null on a node."), ipsets: count.describe("IP sets; null on a node.") }).describe("How many of each it has."),
+    management: portExposure(8006),
+    ssh: portExposure(22),
+    builtin: z.object({ exists: z.boolean().describe("Whether it was created."), entries: z.array(ipsetEntrySchema).describe("What it has.") }).nullable().describe("The IP set `management` of the datacenter, which Proxmox accepts by itself; null when it could not be read."),
+    cardsWithout: z.array(z.string()).describe("Network cards of the machine without the option firewall, which the rules do not reach."),
+  }).describe("The firewall of the level."),
+});
+const firewallRulesSchema = z.object({
+  connection: z.string(),
+  level: levelSchema,
+  rules: z.array(firewallRuleSchema).describe("In the order they are checked."),
+  digest: word.describe("Digest of the list, to send in `expect` when a rule is changed, moved or removed; null on an empty list."),
+});
+const groupFields = { group: z.string().describe("Name of the group."), comment: word.describe("Comment.") };
+const firewallGroupsSchema = z.object({
+  connection: z.string(),
+  groups: z.array(z.object({ ...groupFields, rules: z.number().describe("How many rules it has."), usedBy: usedBySchema })).describe("By name."),
+  notRead: notReadSchema,
+});
+const firewallGroupSchema = z.object({
+  connection: z.string(),
+  group: z.object({ ...groupFields, rules: z.array(firewallRuleSchema).describe("In the order they are checked."), digest: firewallRulesSchema.shape.digest, usedBy: usedBySchema }).describe("The group."),
+  notRead: notReadSchema,
+});
+const firewallAliasesSchema = z.object({ connection: z.string(), aliases: z.array(z.object({ name: z.string().describe("Name of the alias."), cidr: z.string().describe("Address or network."), comment: word.describe("Comment.") })).describe("By name.") });
+const firewallIpsetsSchema = z.object({ connection: z.string(), ipsets: z.array(z.object({ name: z.string().describe("Name of the IP set."), comment: word.describe("Comment."), entries: z.number().describe("How many entries it has.") })).describe("By name.") });
+const firewallIpsetSchema = z.object({ connection: z.string(), ipset: z.object({ name: z.string().describe("Name of the IP set."), comment: word.describe("Comment."), entries: z.array(ipsetEntrySchema).describe("Its entries.") }).describe("The IP set.") });
+const firewallMacrosSchema = z.object({ connection: z.string(), macros: z.array(z.object({ macro: z.string().describe("Name, to use in a rule."), description: word.describe("What it is.") })).describe("Services that Proxmox knows.") });
+const firewallLogSchema = z.object({ connection: z.string(), level: levelSchema, lines: z.array(z.object({ n: z.number().describe("Number of the line."), text: z.string().describe("The line, as Proxmox wrote it.") })).describe("The last lines, in their order.") });
 const createdSchema = z.object({ connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }) });
 
 const available = (edition: EditionId) => EDITION_CAPABILITIES[edition].includes("proxmox");
@@ -1171,6 +1287,105 @@ export const proxmoxRoutes: ApiRoute[] = [
     data: accessRealmsSchema,
     errors: [403, 404, 502],
     handler: accessRead(async (transport) => ({ realms: await listRealms(transport) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/firewall/summary",
+    summary: "State, policies and options of a firewall of Proxmox, and whether ports 8006 and 22 are accepted.",
+    tag: "proxmox",
+    available,
+    query: hostQuery,
+    data: firewallSummarySchema,
+    errors: [400, 403, 404, 502],
+    handler: firewallRead(async (transport, connection, scope) => ({ firewall: await getSummary(transport, connection, scope) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/firewall/rules",
+    summary: "Rules of a firewall of Proxmox or of a security group, in their order, with the digest of the list.",
+    tag: "proxmox",
+    available,
+    query: rulesQuery,
+    data: firewallRulesSchema,
+    errors: [400, 403, 404, 502],
+    handler: firewallRead((transport, connection, scope: RuleScope) => listRules(transport, connection, scope)),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/firewall/groups",
+    summary: "Security groups of Proxmox, with how many rules each one has and where it is used.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: firewallGroupsSchema,
+    errors: [400, 403, 404, 502],
+    handler: firewallRead((transport) => listFirewallGroups(transport)),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/firewall/groups/:group",
+    summary: "A security group of Proxmox with its rules and where it is used.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: firewallGroupSchema,
+    errors: [400, 403, 404, 502],
+    handler: firewallRead((transport, _connection, _scope, { params }) => getGroup(transport, params.group ?? "")),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/firewall/aliases",
+    summary: "Aliases of the firewall of the datacenter or of a machine.",
+    tag: "proxmox",
+    available,
+    query: guestQuery,
+    data: firewallAliasesSchema,
+    errors: [400, 403, 404, 502],
+    handler: firewallRead(async (transport, connection, scope) => ({ aliases: await listAliases(transport, connection, scope) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/firewall/ipsets",
+    summary: "IP sets of the firewall of the datacenter or of a machine.",
+    tag: "proxmox",
+    available,
+    query: guestQuery,
+    data: firewallIpsetsSchema,
+    errors: [400, 403, 404, 502],
+    handler: firewallRead(async (transport, connection, scope) => ({ ipsets: await listIpsets(transport, connection, scope) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/firewall/ipsets/:name",
+    summary: "An IP set of the firewall with its entries.",
+    tag: "proxmox",
+    available,
+    query: guestQuery,
+    data: firewallIpsetSchema,
+    errors: [400, 403, 404, 502],
+    handler: firewallRead(async (transport, connection, scope, { params }) => ({ ipset: await getIpset(transport, connection, scope, params.name ?? "") })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/firewall/macros",
+    summary: "Services that the firewall of Proxmox knows, to use in a rule.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: firewallMacrosSchema,
+    errors: [400, 403, 404, 502],
+    handler: firewallRead(async (transport) => ({ macros: await listMacros(transport) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/firewall/log",
+    summary: "Last lines of the firewall log of a node or of a machine.",
+    tag: "proxmox",
+    available,
+    query: logQuery,
+    data: firewallLogSchema,
+    errors: [400, 403, 404, 502],
+    handler: readFirewallLog,
   },
   {
     method: "POST",

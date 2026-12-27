@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | forty tools over `proxmox` (specs 0090 to 0101), the same on stdio and HTTP |
+ * | proxmox_* | forty-two tools over `proxmox` (specs 0090 to 0102), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -80,6 +80,7 @@ import { CLEARABLE, KEEP_RULES } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES } from "../proxmox/backups.ts";
 import { CLOUDINIT_DUMP_TYPES } from "../proxmox/cloudinit.ts";
 import { CONNECTION_NAME_PATTERN, openTransport, resolveConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
+import { GUEST_FILTERS, RULE_ACTIONS, RULE_DIRECTIONS, RULE_LOG_LEVELS } from "../proxmox/firewall.ts";
 import { DISK_BUSES, DISK_FORMATS, NIC_MODELS } from "../proxmox/guest-hardware.ts";
 import { CHECKSUM_ALGORITHMS } from "../proxmox/images.ts";
 import { GUEST_NAME_PATTERN } from "../proxmox/lifecycle.ts";
@@ -881,7 +882,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
-  // Specs 0090 to 0101: the forty Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  // Specs 0090 to 0102: the forty-two Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
   const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
   const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
   const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
@@ -1959,6 +1960,146 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     },
     note: (data) => ((data as { plan?: { needsAllowSelf?: boolean } } | undefined)?.plan?.needsAllowSelf ? PVE_LOSES_ACCESS : undefined),
     failureNote: (failure) => ((failure as { details?: { option?: unknown } } | undefined)?.details?.option === "--allow-self" ? PVE_LOSES_ACCESS : undefined),
+  });
+
+  // The firewall. What may close port 8006 is never run here: an agent that locks SetupVibe out cannot open the way back.
+  const PVE_LOCKOUT = `This change may close the way of SetupVibe and of the web interface of Proxmox to the server, so this tool never runs it. ${PVE_ACCESS_PERSON}`;
+  const pveFirewallClosed = `Send only the fields of the schema. There is no field to go on when SetupVibe may lose its way to the server. ${PVE_ACCESS_PERSON}`;
+  const pveFirewallName = z.string().regex(/^[A-Za-z][\w-]*$/, "start with a letter and use letters, digits, hyphens and underscores").optional();
+  const pveLevelFields = {
+    node: pveNode.describe("The firewall of this node, instead of the one of the datacenter."),
+    guest: pveVmid.optional().describe("The firewall of the VM or container with this vmid, instead of the one of the datacenter."),
+  };
+  /** Refuses more than one level. */
+  const pveOneLevel = (input: Record<string, unknown>, levels: readonly string[]) => {
+    const sent = levels.filter((field) => input[field] !== undefined);
+    return sent.length > 1 ? pveRefuse(`Send only one of ${sent.slice(0, -1).join(", ")} and ${sent.at(-1)}.`) : undefined;
+  };
+  /** The command of each read, with the detail that `name` asks for, and the fields it takes. */
+  const pveFirewallReads: Record<string, { list: string[]; show?: string[]; fields: string[] }> = {
+    summary: { list: ["show"], fields: ["node", "guest"] }, rules: { list: ["rule", "list"], fields: ["node", "guest", "group"] }, groups: { list: ["group", "list"], show: ["group", "show"], fields: ["name"] },
+    aliases: { list: ["alias", "list"], fields: ["guest"] }, ipsets: { list: ["ipset", "list"], show: ["ipset", "show"], fields: ["guest", "name"] }, macros: { list: ["macros"], fields: [] }, log: { list: ["log"], fields: ["node", "guest", "lines"] },
+  };
+  command({
+    name: "proxmox_firewall", path: ["proxmox", "firewall"], title: "Proxmox firewall", strict: true,
+    summary: "Firewall of Proxmox, of the datacenter, of a node or of a VM or container: state and policies, rules, security groups, aliases, IP sets, macros or log.",
+    description: "Runs proxmox firewall show (summary), rule, group, alias or ipset list, group show or ipset show with name, macros or log. Without node, guest or group it is the firewall of the datacenter; a node has no aliases nor IP sets. summary tells whether a rule surely lets SetupVibe reach port 8006 (management), and effective false says that the rules are not in effect, as when the firewall of the datacenter is off. In rules, pos identifies the rule, the first one that matches decides, and digest is what proxmox_firewall_action takes in expect. Read-only.",
+    input: {
+      connection: pveConnection,
+      resource: z.enum(["summary", "rules", "groups", "aliases", "ipsets", "macros", "log"]).describe("What to read; macros are the services that a rule can name."),
+      name: pveFirewallName.describe("Only with groups and ipsets: read this security group, with its rules, or this IP set, with its entries."),
+      node: pveLevelFields.node.describe("Only with summary, rules and log: the firewall of this node."),
+      guest: pveLevelFields.guest.describe("Only with summary, rules, aliases, ipsets and log: the firewall of the VM or container with this vmid."),
+      group: pveFirewallName.describe("Only with rules: the rules of this security group."),
+      lines: z.number().int().min(1).max(999_999).optional().describe("Only with log: how many of the last lines (50 by default)."),
+    },
+    annotations: { readOnlyHint: true },
+    guard: (input) => {
+      const { fields } = pveFirewallReads[String(input.resource)]!;
+      const wrong = ["name", "node", "guest", "group", "lines"].filter((field) => input[field] !== undefined && !fields.includes(field));
+      if (wrong.length) return pveRefuse(`${String(input.resource)} does not take ${wrong.join(", ")}.`);
+      if (input.resource === "log" && input.node === undefined && input.guest === undefined) return pveRefuse("log needs node or guest: the datacenter has no log of its own.");
+      return pveOneLevel(input, ["node", "guest", "group"]);
+    },
+    args: ({ connection, resource, name, node, guest, group, lines }) => {
+      const { list, show } = pveFirewallReads[String(resource)]!;
+      return ["proxmox", "firewall", ...(name === undefined ? list : [...show!, String(name)]), ...pveOptions({ connection, node, guest, group, lines })];
+    },
+  });
+  const pvePos = z.number().int().min(0).max(999_999).optional();
+  const pvePolicy = z.enum(RULE_ACTIONS).optional();
+  const pveFilterText: Record<(typeof GUEST_FILTERS)[number], string> = { dhcp: "let it get its address by DHCP", ipfilter: "only let it use its own addresses", macfilter: "only let it use its own MAC address", ndp: "let it find its neighbors by IPv6", radv: "let it announce itself as an IPv6 router" };
+  const pveFirewallFields = {
+    ...pveLevelFields,
+    group: pveFirewallName.describe("In group, the security group; in rule, change the rules of this group instead of the ones of a level."),
+    pos: pvePos.describe("Only for rule: its position, as listed by proxmox_firewall with rules. In add, where the new one enters (0, the first, by default)."),
+    to: pvePos.describe("Only for move of rule: position it ends in; 0 is the first."),
+    expect: z.string().regex(/^\w+$/, "use the digest of the rules").optional().describe("Only for set, move and remove of rule: digest of the rules, from the plan or from proxmox_firewall. Always send it: the change is refused when the list is no longer the same."),
+    direction: z.enum(RULE_DIRECTIONS).optional().describe("Only for rule: traffic that comes in or goes out."),
+    rule_action: z.enum(RULE_ACTIONS).optional().describe("Only for rule: what is done with it."),
+    use_group: pveFirewallName.describe("Only for rule: use the rules of this security group, instead of direction and rule_action."),
+    macro: pveLine.describe("Only for rule: service that Proxmox knows, such as SSH, as listed by proxmox_firewall with macros. In set, an empty text takes it out, as in the next fields."),
+    proto: pveLine.describe("Only for rule: protocol, such as tcp or udp."),
+    source: pveLine.describe("Only for rule: where it comes from: address, network, range, list, +name of an IP set or name of an alias; anywhere without it."),
+    dest: pveLine.describe("Only for rule: where it goes to, with the same forms."),
+    sport: pveLine.describe("Only for rule: source port, range such as 8000:8100, or list."),
+    dport: pveLine.describe("Only for rule: destination port, range such as 8000:8100, or list."),
+    iface: pveLine.describe("Only for rule: interface of the node, or card of the machine, such as net0. Not in the rules of a group."),
+    log: z.enum(["", ...RULE_LOG_LEVELS]).optional().describe("Only for rule: log level."),
+    comment: pveLine.describe("For everything but options: comment; in set, empty takes it out."),
+    enabled: z.boolean().optional().describe("For rule and options: whether it is on (true in a new rule)."),
+    name: pveFirewallName.describe("For alias, ipset and ipset_entry: name of the alias or of the IP set."),
+    cidr: z.string().regex(/^[^\s-]\S*$/).optional().describe("In alias, its address or network; in ipset_entry, the address, network or name of an alias."),
+    rename: pveFirewallName.describe("Only for set of group: its new name; the rules that use it follow."),
+    nomatch: z.boolean().optional().describe("Only for add of ipset_entry: leave this address out of the set, inside a larger network that is in it."),
+    force: z.boolean().optional().describe("Only for remove of ipset: remove it with its entries."),
+    policy_in: pvePolicy.describe("Only for options, not of a node: what is done with what comes in and no rule decides."),
+    policy_out: pvePolicy.describe("Only for options, not of a node: what is done with what goes out and no rule decides."),
+    ...(Object.fromEntries(GUEST_FILTERS.map((filter) => [filter, z.boolean().optional().describe(`Only for options of a guest: ${pveFilterText[filter]}.`)])) as Record<(typeof GUEST_FILTERS)[number], z.ZodOptional<z.ZodBoolean>>),
+  };
+  const pveRuleTexts = ["macro", "proto", "source", "dest", "sport", "dport", "iface", "log", "comment"];
+  const pveRuleValues = ["direction", "rule_action", "use_group", ...pveRuleTexts, "enabled"];
+  const pveRuleLevels = ["node", "guest", "group"];
+  /** Per action of a resource: the command, its arguments, what else is needed, the levels, the values that make a change and the other fields. */
+  const pveFirewallTakes: Record<string, Record<string, { path: string[]; positional: string[]; needed?: string[]; levels?: string[]; values?: string[]; extra?: string[] }>> = {
+    rule: {
+      add: { path: ["rule", "add"], positional: [], levels: pveRuleLevels, values: pveRuleValues, extra: ["pos"] },
+      set: { path: ["rule", "set"], positional: ["pos"], levels: pveRuleLevels, values: pveRuleValues, extra: ["expect"] },
+      move: { path: ["rule", "move"], positional: ["pos"], needed: ["to"], levels: pveRuleLevels, extra: ["expect"] },
+      remove: { path: ["rule", "remove"], positional: ["pos"], levels: pveRuleLevels, extra: ["expect"] },
+    },
+    group: { create: { path: ["group", "create"], positional: ["group"], values: ["comment"] }, set: { path: ["group", "set"], positional: ["group"], values: ["comment", "rename"] }, remove: { path: ["group", "remove"], positional: ["group"] } },
+    alias: {
+      create: { path: ["alias", "create"], positional: ["name"], needed: ["cidr"], levels: ["guest"], values: ["comment"] }, set: { path: ["alias", "set"], positional: ["name"], levels: ["guest"], values: ["cidr", "comment"] },
+      remove: { path: ["alias", "remove"], positional: ["name"], levels: ["guest"] },
+    },
+    ipset: { create: { path: ["ipset", "create"], positional: ["name"], levels: ["guest"], values: ["comment"] }, remove: { path: ["ipset", "remove"], positional: ["name"], levels: ["guest"], extra: ["force"] } },
+    ipset_entry: { add: { path: ["ipset", "add"], positional: ["name", "cidr"], levels: ["guest"], extra: ["nomatch", "comment"] }, delete: { path: ["ipset", "delete"], positional: ["name", "cidr"], levels: ["guest"] } },
+    options: { set: { path: ["options", "set"], positional: [], levels: ["node", "guest"], values: ["enabled", "policy_in", "policy_out", ...GUEST_FILTERS] } },
+  };
+  command({
+    name: "proxmox_firewall_action", path: ["proxmox", "firewall"], title: "Change the Proxmox firewall", strict: pveFirewallClosed,
+    summary: "Adds, changes, moves or removes firewall rules, changes security groups, aliases and IP sets, and turns a firewall on or off; dry run by default and needs confirm: true.",
+    description: "Runs proxmox firewall rule, group, alias, ipset or options. rule takes add, set, move and remove; group and alias, create, set and remove; ipset, create and remove; ipset_entry, add and delete; options, set. Without node, guest or, in rule, group, it is the firewall of the datacenter. A rule is only its position: read the plan, and send its digest in expect in the real run, so that nothing is changed when somebody changed the list in between. A new rule enters first, unless pos tells otherwise. A group, an alias or an IP set in use is not removed. What may close port 8006, which SetupVibe and the web interface of Proxmox come in by (needsAllowLockout in the plan), is never run here: add a rule that accepts it first, or have a person do it in the CLI, in the TUI or in the web interface. A field of another action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      resource: z.enum(["rule", "group", "alias", "ipset", "ipset_entry", "options"]).describe("What to change; group is a security group, and ipset_entry an address in an IP set."),
+      action: z.enum(["add", "create", "set", "move", "remove", "delete"]).describe("What to do with it; what a rule does with the traffic is rule_action."),
+      ...pveFirewallFields,
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const [resource, action] = [String(input.resource), String(input.action)];
+      const takes = pveFirewallTakes[resource]![action];
+      if (!takes) return pveRefuse(`${resource} takes ${Object.keys(pveFirewallTakes[resource]!).join(", ")}, not ${action}.`);
+      const { positional, needed = [], levels = [], values = [], extra = [] } = takes;
+      const own = [...positional, ...needed, ...levels, ...values, ...extra];
+      const wrong = Object.keys(pveFirewallFields).filter((field) => input[field] !== undefined && !own.includes(field));
+      if (wrong.length) return pveRefuse(`${resource} ${action} does not take ${wrong.join(", ")}.`);
+      const missing = [...positional, ...needed].filter((field) => input[field] === undefined);
+      if (missing.length) return pveRefuse(`${resource} ${action} needs ${missing.join(" and ")}.`);
+      if (resource === "rule" && action === "add" && input.use_group === undefined && (input.direction === undefined || input.rule_action === undefined)) return pveRefuse("rule add needs direction and rule_action, or use_group.");
+      if (action === "set" && values.every((field) => input[field] === undefined)) return pveRefuse(`Nothing to change: send ${values.join(", ")}.`);
+      return pveOneLevel(input, levels) ?? pveGuard("Changing the firewall")(input);
+    },
+    args: (input) => {
+      const { path, positional } = pveFirewallTakes[String(input.resource)]![String(input.action)]!;
+      // A field that is an argument is not an option too.
+      const rest = Object.fromEntries(Object.entries(input).filter(([field]) => !positional.includes(field)));
+      const { connection, node, guest, group, pos, to, expect, direction, rule_action, use_group, cidr, rename, policy_in, policy_out, enabled, nomatch, force, dry_run } = rest;
+      return [
+        "proxmox", "firewall", ...path, ...positional.map((field) => String(input[field])),
+        ...pveOptions({ connection, node, guest, group, pos, to, expect, direction, action: rule_action, "use-group": use_group, cidr, rename, "policy-in": policy_in, "policy-out": policy_out }),
+        ...pveTexts(Object.fromEntries(pveRuleTexts.map((field) => [field, rest[field]]))),
+        ...Object.entries({ enable: enabled === true, disable: enabled === false, nomatch: nomatch === true, force: force === true }).flatMap(([flag, on]) => (on ? [`--${flag}`] : [])),
+        ...GUEST_FILTERS.flatMap((filter) => (rest[filter] === undefined ? [] : [`--${rest[filter] ? "" : "no-"}${filter}`])),
+        dry_run !== false ? "--dry-run" : "--yes",
+      ];
+    },
+    note: (data) => ((data as { plan?: { needsAllowLockout?: boolean } } | undefined)?.plan?.needsAllowLockout ? PVE_LOCKOUT : undefined),
+    failureNote: (failure) => ((failure as { details?: { option?: unknown } } | undefined)?.details?.option === "--allow-lockout" ? PVE_LOCKOUT : undefined),
   });
 
   catalog.resources.push({ uri: `${scheme}://inventory`, name: "inventory", description: "The edition inventory (items, versions, install methods) as JSON." });

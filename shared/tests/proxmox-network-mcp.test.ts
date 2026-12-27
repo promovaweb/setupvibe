@@ -31,7 +31,7 @@ const READ = "proxmox_network";
 const ACTION = "proxmox_network_action";
 const TOOLS = [READ, ACTION];
 /** Tools of the later specs. */
-const AFTER = ["proxmox_storage_config", "proxmox_storage_action", "proxmox_access", "proxmox_access_action"];
+const AFTER = ["proxmox_storage_config", "proxmox_storage_action", "proxmox_access", "proxmox_access_action", "proxmox_firewall", "proxmox_firewall_action"];
 const WRITES = ["create", "set", "remove", "apply", "revert"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;

@@ -29,7 +29,10 @@
  * The storage operations take no password in any form, nor create the types
  * that have one: the routes of `routes/proxmox.ts` do (spec 0100). Those of
  * the access control take no password and create no token, whose secret would
- * be in the stored result (spec 0101).
+ * be in the stored result (spec 0101). Those of the firewall take
+ * `--allow-lockout`, `--force` and `--expect` from the request, as the CLI
+ * (spec 0102): the command refuses what may close the management port without
+ * the first, and a list of rules that changed since the digest of the last.
  *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
@@ -179,8 +182,11 @@ const STORAGE_EMPTY = ["--nodes", "--mount-options", "--namespace", "--prune-bac
 /** Values of a user of Proxmox that may be taken out: no groups, and an expiration that is never (spec 0101). */
 const USER_EMPTY = ["--email", "--firstname", "--lastname", "--comment", "--groups", "--expire"] as const;
 
-/** Options whose empty text means something: it erases the notes of the backup or the description of the guest, or takes a value out of a network interface, a storage or the access control. */
-const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"], "proxmox guest cloudinit set": ["--user", "--nameserver", "--searchdomain"], "proxmox network create": NETWORK_EMPTY, "proxmox network set": NETWORK_EMPTY, "proxmox storage create": STORAGE_EMPTY, "proxmox storage set": STORAGE_EMPTY, "proxmox access user create": USER_EMPTY, "proxmox access user set": USER_EMPTY, "proxmox access group create": ["--comment"], "proxmox access group set": ["--comment"], "proxmox access role set": ["--add-privs", "--remove-privs"], "proxmox access token set": ["--comment", "--expire"] });
+/** Values of a rule of the firewall that may be taken out (spec 0102). */
+const RULE_EMPTY = ["--macro", "--proto", "--source", "--dest", "--sport", "--dport", "--iface", "--log", "--comment"] as const;
+
+/** Options whose empty text means something: it erases the notes of the backup or the description of the guest, or takes a value out of a network interface, a storage, the access control or the firewall. */
+const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"], "proxmox guest cloudinit set": ["--user", "--nameserver", "--searchdomain"], "proxmox network create": NETWORK_EMPTY, "proxmox network set": NETWORK_EMPTY, "proxmox storage create": STORAGE_EMPTY, "proxmox storage set": STORAGE_EMPTY, "proxmox access user create": USER_EMPTY, "proxmox access user set": USER_EMPTY, "proxmox access group create": ["--comment"], "proxmox access group set": ["--comment"], "proxmox access role set": ["--add-privs", "--remove-privs"], "proxmox access token set": ["--comment", "--expire"], "proxmox firewall rule add": RULE_EMPTY, "proxmox firewall rule set": RULE_EMPTY, "proxmox firewall group create": ["--comment"], "proxmox firewall group set": ["--comment"], "proxmox firewall alias create": ["--comment"], "proxmox firewall alias set": ["--comment"], "proxmox firewall ipset create": ["--comment"], "proxmox firewall ipset add": ["--comment"] });
 
 /** Options that take `on` or `off`: a boolean is that word, not a flag. */
 const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--upgrade"] });

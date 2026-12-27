@@ -30,7 +30,7 @@ const READ = "proxmox_guest_cloudinit";
 const ACTION = "proxmox_guest_cloudinit_action";
 const TOOLS = [READ, ACTION];
 /** Tools of specs 0098 and 0099, counted in their own tests. */
-const AFTER = ["proxmox_console", "proxmox_network", "proxmox_network_action", "proxmox_storage_config", "proxmox_storage_action", "proxmox_access", "proxmox_access_action"];
+const AFTER = ["proxmox_console", "proxmox_network", "proxmox_network_action", "proxmox_storage_config", "proxmox_storage_action", "proxmox_access", "proxmox_access_action", "proxmox_firewall", "proxmox_firewall_action"];
 const WRITES = ["drive", "regenerate", "set"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;

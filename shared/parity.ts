@@ -226,7 +226,7 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   },
   {
     tui: "proxmox", kind: "module", web: "/proxmox", editions: ALL,
-    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, boot order, disks, unused disks, networks and cloud-init", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "backup jobs with schedule, state, storage, guests, retention and next run", "guests in no backup job", "storage with type, content, use and state", "defined storages with type, content, nodes, state, fields, use per node and what uses each one", "ISOs and container templates with volume, storage, node and size", "catalog of container templates with version, section, system and volume", "bridges with node, state, address and comment", "network interfaces of each node with type, state, address, ports and start, the pending changes and the management interface", "users, groups, roles, API tokens and permissions of the access control, without any secret, and what is in effect for someone on a path"],
+    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, boot order, disks, unused disks, networks and cloud-init", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "backup jobs with schedule, state, storage, guests, retention and next run", "guests in no backup job", "storage with type, content, use and state", "defined storages with type, content, nodes, state, fields, use per node and what uses each one", "ISOs and container templates with volume, storage, node and size", "catalog of container templates with version, section, system and volume", "bridges with node, state, address and comment", "network interfaces of each node with type, state, address, ports and start, the pending changes and the management interface", "users, groups, roles, API tokens and permissions of the access control, without any secret, and what is in effect for someone on a path", "firewall of the datacenter, of each node and of each guest: state, policies, options, rules, security groups, aliases, IP sets, macros and log, and whether port 8006 is accepted"],
     actions: [
       read("proxmox connection list", "c", "GET /api/v1/proxmox"),
       read("proxmox nodes", "u", "GET /api/v1/proxmox"),
@@ -260,6 +260,16 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       read("proxmox access token list", "-", "GET /api/v1/proxmox/:connection/access/tokens"),
       read("proxmox access acl list", "-", "GET /api/v1/proxmox/:connection/access/acl"),
       read("proxmox access permissions", "p", "GET /api/v1/proxmox/:connection/access/permissions"),
+      // Spec 0102: the firewall of the datacenter, of a node, of a guest or of a security group.
+      read("proxmox firewall show", undefined, "GET /api/v1/proxmox/:connection/firewall/summary"),
+      read("proxmox firewall rule list", undefined, "GET /api/v1/proxmox/:connection/firewall/rules"),
+      read("proxmox firewall group list", undefined, "GET /api/v1/proxmox/:connection/firewall/groups"),
+      read("proxmox firewall group show", undefined, "GET /api/v1/proxmox/:connection/firewall/groups/:group"),
+      read("proxmox firewall alias list", undefined, "GET /api/v1/proxmox/:connection/firewall/aliases"),
+      read("proxmox firewall ipset list", undefined, "GET /api/v1/proxmox/:connection/firewall/ipsets"),
+      read("proxmox firewall ipset show", undefined, "GET /api/v1/proxmox/:connection/firewall/ipsets/:name"),
+      read("proxmox firewall macros", undefined, "GET /api/v1/proxmox/:connection/firewall/macros"),
+      read("proxmox firewall log", undefined, "GET /api/v1/proxmox/:connection/firewall/log"),
       // Spec 0095: the panel of images. The forms of the creation (0094) read them too.
       read("proxmox image list", "y", "GET /api/v1/proxmox/:connection/images"),
       read("proxmox bridges", "M", "GET /api/v1/proxmox/:connection/bridges"),
@@ -340,6 +350,22 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("remove token", "d", ["proxmox", "access", "token", "remove"], { required: ["--yes"] }),
       op("grant permission", "n", ["proxmox", "access", "acl", "grant"], { required: ["--yes"] }),
       op("revoke permission", "d", ["proxmox", "access", "acl", "revoke"], { required: ["--yes"] }),
+      // Spec 0102: what may close the management port also asks for `--allow-lockout`, which comes from the request.
+      op("add firewall rule", undefined, ["proxmox", "firewall", "rule", "add"], { required: ["--yes"] }),
+      op("update firewall rule", undefined, ["proxmox", "firewall", "rule", "set"], { required: ["--yes"] }),
+      op("move firewall rule", undefined, ["proxmox", "firewall", "rule", "move"], { required: ["--yes"] }),
+      op("remove firewall rule", undefined, ["proxmox", "firewall", "rule", "remove"], { required: ["--yes"] }),
+      op("create security group", undefined, ["proxmox", "firewall", "group", "create"], { required: ["--yes"] }),
+      op("update security group", undefined, ["proxmox", "firewall", "group", "set"], { required: ["--yes"] }),
+      op("remove security group", undefined, ["proxmox", "firewall", "group", "remove"], { required: ["--yes"] }),
+      op("create firewall alias", undefined, ["proxmox", "firewall", "alias", "create"], { required: ["--yes"] }),
+      op("update firewall alias", undefined, ["proxmox", "firewall", "alias", "set"], { required: ["--yes"] }),
+      op("remove firewall alias", undefined, ["proxmox", "firewall", "alias", "remove"], { required: ["--yes"] }),
+      op("create IP set", undefined, ["proxmox", "firewall", "ipset", "create"], { required: ["--yes"] }),
+      op("remove IP set", undefined, ["proxmox", "firewall", "ipset", "remove"], { required: ["--yes"] }),
+      op("add IP set entry", undefined, ["proxmox", "firewall", "ipset", "add"], { required: ["--yes"] }),
+      op("remove IP set entry", undefined, ["proxmox", "firewall", "ipset", "delete"], { required: ["--yes"] }),
+      op("update firewall options", undefined, ["proxmox", "firewall", "options", "set"], { required: ["--yes"] }),
     ],
   },
   {

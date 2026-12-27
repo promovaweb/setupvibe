@@ -422,6 +422,14 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Creates, changes or removes users, groups, roles and tokens, and gives or takes permissions; dry run by default and needs confirm: true. Takes no secret.",
       "name": "proxmox_access_action",
     },
+    {
+      "description": "Firewall of Proxmox, of the datacenter, of a node or of a VM or container: state and policies, rules, security groups, aliases, IP sets, macros or log.",
+      "name": "proxmox_firewall",
+    },
+    {
+      "description": "Adds, changes, moves or removes firewall rules, changes security groups, aliases and IP sets, and turns a firewall on or off; dry run by default and needs confirm: true.",
+      "name": "proxmox_firewall_action",
+    },
   ],
 }
 `;
