@@ -16,7 +16,7 @@ For a real Server `install` or `update` on a graphical Linux system, send
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-On Omarchy, the server exposes 108 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
+On Omarchy, the server exposes 109 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
 
 ## How the server answers
 
@@ -141,6 +141,7 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `proxmox_disks_action` | writes a GPT on an unused disk or creates a pool; wipes no disk and removes no pool | only with `dry_run: false` and `confirm: true` |
 | `proxmox_node` | one node: state, services, updates, DNS, time, certificates, system log and tasks | no |
 | `proxmox_node_action` | acts on a service that is not essential, reads the list of packages again and changes the DNS or the time zone; does not restart or shut down the node | only with `dry_run: false` and `confirm: true` |
+| `proxmox_metrics` | history of use of a node, a guest or a storage, the guests that used the most and the forecast of when each storage fills | no |
 | `proxmox_guest_cloudinit` | shows the cloud-init of a VM or the configuration it generates | no |
 | `proxmox_guest_cloudinit_action` | changes the cloud-init of a VM, takes care of its drive or makes the image again | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_nic` | adds, changes or removes a network card of a machine | only with `dry_run: false` and `confirm: true` |
@@ -3317,6 +3318,42 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Read the list of packages again:** `proxmox_node_action { "resource": "updates", "action": "refresh", "node": "pve1", "dry_run": false, "confirm": true }` returns how many packages wait.
 - **Plan the DNS:** `proxmox_node_action { "resource": "dns", "action": "set", "node": "pve1", "server": ["1.1.1.1", "9.9.9.9"], "search": "casa.lan" }` shows the present and the new.
 - **Plan the time zone:** `proxmox_node_action { "resource": "time", "action": "set", "node": "pve1", "timezone": "America/Sao_Paulo" }` warns about the scheduled jobs.
+
+### Tool `proxmox_metrics`
+
+**Purpose.** Reads the history of use that Proxmox keeps: the one of a node, a guest or a storage, the guests that used the most and the forecast of when each storage fills.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `resource`: `node`, `guest`, `storage`, `top` or `forecast`; required: yes; default: none. What to read: a node, a guest, a storage, the top consumers or the forecast.
+- `node`: string; required: no; default: none. Name of the node. Required in `node`; in `storage`, needed when each node has its own with this name; in `top` and `forecast`, only what is on this node.
+- `vmid`: integer; required: no; default: none. Only in `guest`, and required there: number of the VM or container.
+- `storage`: string; required: no; default: none. Only in `storage`, required there, and in `forecast`: name of the storage.
+- `timeframe`: `hour`, `day`, `week`, `month` or `year`; required: no; default: none. Period; without it, `day`, and `month` in `forecast`.
+- `cf`: `average` or `max`; required: no; default: none. Only in `node`, `guest` and `storage`: whether each point is the average or the highest value; without it, `average`.
+- `metrics`: array; required: no; default: none. Only in `node`, `guest` and `storage`: only these metrics. `node` has `cpu`, `iowait`, `load`, `memory`, `swap`, `rootfs`, `net-in` and `net-out`; `guest`, `cpu`, `memory`, `rootfs` (only a container), `net-in`, `net-out`, `disk-read` and `disk-write`; `storage`, `usage`.
+- `points`: integer; required: no; default: none. Only in `node`, `guest` and `storage`: also brings the series, with up to this many points, from 1 to 120. Without it, only the summary and the trend.
+- `metric`: `cpu`, `memory`, `network` or `disk-io`; required: no; default: none. Only in `top`: what to compare; without it, `cpu`.
+- `by`: `average` or `max`; required: no; default: none. Only in `top`: orders by the average or by the highest point; without it, `average`.
+- `limit`: integer; required: no; default: none. Only in `top`: how many guests, from 1 to 50; without it, 10.
+- `threshold`: integer; required: no; default: none. Only in `forecast`: percentage of the size that counts as full, from 1 to 100; without it, 100.
+
+Common field: `edition`, optional text with the edition of the request; without it, the edition of the connection applies.
+
+**Output.** Envelope with `data.connection` and what was read. `node`, `guest` and `storage` bring `data.metrics`, with `target` and, in `series`, `metric`, `unit`, `total`, `summary`, `reason` and `trend` of each metric. With `points`, `times`, `epochs`, `stepSeconds` and `values` come too, where `null` is a stretch without data, never zero. `top` brings `data.top`, with `consumers`, and `forecast`, `data.forecast`, with `storages`. `ratio` goes from 0 to 1 over all the cores of the target, and network and disk are bytes per second. `warnings` tells what was left out.
+
+**Effects and permissions.** Read-only. The token needs `Sys.Audit` on `/nodes/<node>` for a node, `VM.Audit` on `/vms/<vmid>` for the guests and `Datastore.Audit` on `/storage/<storage>` for the storages. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
+
+**Refusals and limits.** A field of another `resource` or a missing required field returns `2`. A metric the target does not have and a storage that each node has on its own, without `node`, also return `2`. An unknown target returns `6`; an offline node, `5`. `top` reads up to 200 guests and may take long on a large connection: choose a `node`. `forecast` is a straight line over the history, an estimate that may be wrong, and with less than a week of data it comes as `insufficient`, without a number. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server without an answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the day of a node:** `proxmox_metrics { "resource": "node", "node": "pve1" }` brings the summary and the trend of each metric.
+- **Find who used the most processor:** `proxmox_metrics { "resource": "top", "metric": "cpu", "timeframe": "week", "limit": 5 }` brings the first five of the week.
+- **See the week of a guest:** `proxmox_metrics { "resource": "guest", "vmid": 100, "timeframe": "week", "metrics": ["cpu", "memory"], "points": 56 }` also brings the series.
+- **See the used space in the month:** `proxmox_metrics { "resource": "storage", "storage": "backups", "timeframe": "month" }` brings the use with the total.
+- **Tell when it fills:** `proxmox_metrics { "resource": "forecast", "storage": "backups", "threshold": 90 }` brings the days to 90%, if it grows.
 
 ### Resource `setupvibe://inventory`
 

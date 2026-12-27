@@ -154,6 +154,11 @@ code envolvido.
 | `Only the last 5000 lines` ou `No line to show` no `proxmox node log` | [Registros do nó sem as linhas de um serviço](#registros-do-nó-sem-as-linhas-de-um-serviço) |
 | `This needs the privilege` no `proxmox node` | [Administração do nó sem permissão](#administração-do-nó-sem-permissão) |
 | `This tool does not restart or turn off a node` no `proxmox_node_action` | [Ação do nó recusada pelo MCP](#ação-do-nó-recusada-pelo-mcp) |
+| `There is no data in the period` no `proxmox metrics` | [Histórico de uso sem dado](#histórico-de-uso-sem-dado) |
+| `not enough history` no `proxmox metrics forecast` | [Previsão sem número](#previsão-sem-número) |
+| `left out` ou `Only the first 200` no `proxmox metrics top` | [Máquinas que faltam nos maiores consumidores](#máquinas-que-faltam-nos-maiores-consumidores) |
+| `Each node has its own` no `proxmox metrics storage` | [Armazenamento com o mesmo nome em mais de um nó](#armazenamento-com-o-mesmo-nome-em-mais-de-um-nó) |
+| `This needs the privilege` no `proxmox metrics` | [Histórico de uso sem permissão](#histórico-de-uso-sem-permissão) |
 
 ## Sudo sem senha
 
@@ -2730,3 +2735,80 @@ Tire do papel os privilégios que você não vai usar. `Sys.Console` serve para 
 Instalar atualizações também fica com você, pelo guia de `proxmox node update plan`.
 
 **Exit code.** `2`.
+
+## Histórico de uso sem dado
+
+**Sintoma.** `metrics` mostra `There is no data in the period` ou um espaço no meio do gráfico.
+
+**Causa.** O Proxmox não grava o uso de uma máquina desligada nem de um nó fora do ar. O que acabou de ser criado também ainda não tem histórico.
+
+**Comando.** Veja um período maior, que alcance quando ela esteve ligada:
+
+```bash
+{{bin}} proxmox metrics guest 100 --timeframe month
+```
+
+O trecho vazio não conta como zero no resumo.
+
+**Exit code.** `0`.
+
+## Previsão sem número
+
+**Sintoma.** `metrics forecast` mostra `not enough history`, sem data.
+
+**Causa.** A previsão pede uma semana de dados. Um armazenamento novo ainda não a tem, e `--timeframe hour` e `day` nunca a alcançam.
+
+**Comando.** Use o período padrão, de um mês, ou veja o uso até agora:
+
+```bash
+{{bin}} proxmox metrics forecast --storage backups --timeframe month
+{{bin}} proxmox metrics storage backups --timeframe month
+```
+
+Se o armazenamento é novo, repita depois de uma semana.
+
+**Exit code.** `0`.
+
+## Máquinas que faltam nos maiores consumidores
+
+**Sintoma.** Uma máquina não aparece em `metrics top`, e um aviso com `!` fala em `left out`, `Only the first 200` ou `did not answer`.
+
+**Causa.** Ficou de fora a máquina sem dado no período, a de um nó que não respondeu ou a que passou do teto de 200 leituras.
+
+**Comando.** Leia um nó por vez ou aumente a lista:
+
+```bash
+{{bin}} proxmox metrics top --node pve1 --limit 50
+```
+
+Uma máquina que não aparece nem em `proxmox guests` pede `VM.Audit` para o token.
+
+**Exit code.** `0`.
+
+## Armazenamento com o mesmo nome em mais de um nó
+
+**Sintoma.** `metrics storage` termina com `Each node has its own` e os nomes dos nós.
+
+**Causa.** `local` e `local-lvm` existem em cada nó, com espaços diferentes.
+
+**Comando.** Diga de qual nó ler:
+
+```bash
+{{bin}} proxmox metrics storage local-lvm --node pve1
+```
+
+**Exit code.** `2`.
+
+## Histórico de uso sem permissão
+
+**Sintoma.** `proxmox metrics` termina com `This needs the privilege`, o nome do privilégio e o caminho.
+
+**Causa.** O nó pede `Sys.Audit` em `/nodes/<nó>`, a máquina, `VM.Audit` em `/vms/<vmid>`, e o armazenamento, `Datastore.Audit` em `/storage/<armazenamento>`.
+
+**Comando.** No Proxmox, dê ao token os três privilégios de leitura:
+
+```bash
+pveum role modify SetupVibe --append 1 --privs "Sys.Audit VM.Audit Datastore.Audit"
+```
+
+**Exit code.** `7`.

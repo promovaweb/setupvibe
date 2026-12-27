@@ -1,6 +1,6 @@
 # Proxmox
 
-O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa e envia ISOs, templates e imagens de disco, cria modelos, VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, mostra os discos dos nós e cria pools sobre eles, cuida dos serviços, das atualizações e da energia de cada nó, cuida de usuários, papéis, tokens e permissões, cuida do firewall, monta clusters e cuida da alta disponibilidade, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
+O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa e envia ISOs, templates e imagens de disco, cria modelos, VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, mostra os discos dos nós e cria pools sobre eles, cuida dos serviços, das atualizações e da energia de cada nó, mostra o uso ao longo do tempo e prevê quando um armazenamento enche, cuida de usuários, papéis, tokens e permissões, cuida do firewall, monta clusters e cuida da alta disponibilidade, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
 
 O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As edições `macos`, `windows` e `wsl` não registram o grupo `proxmox`.
 
@@ -11,6 +11,7 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | Conexões | cadastra, lista, testa e remove servidores | `proxmox connection` |
 | Nós | estado, CPU, memória, disco e tempo ligado | `proxmox nodes` |
 | Administração do nó | mostra o estado, os certificados, os registros e as tarefas, controla os serviços, lê de novo a lista de pacotes, mostra como atualizar, muda o DNS e o fuso, reinicia e desliga | `proxmox node show`, `service`, `update`, `dns`, `time`, `certificate`, `log`, `task` e `power` |
+| Histórico de uso | mostra o uso de um nó, de uma máquina ou de um armazenamento por hora, dia, semana, mês ou ano, acha quem mais consome e prevê quando um armazenamento enche | `proxmox metrics node`, `guest`, `storage`, `top` e `forecast` |
 | VMs e contêineres | lista com filtros e os dados completos de uma máquina | `proxmox guests` e `proxmox guest show` |
 | Armazenamento | uso e estado em cada nó | `proxmox storage` |
 | Definição dos armazenamentos | lista, cria, altera, liga, desliga e remove | `proxmox storage list`, `show`, `create`, `set` e `remove` |
@@ -923,7 +924,7 @@ O papel dado num caminho substitui, para ele, o que vem de `/`, e por isso repet
 
 ### O nó pela TUI, pela web e por agentes
 
-Na TUI, a tecla `` ` `` abre o nó. Na web, clique no nome dele em `/proxmox`: a página fica em `/proxmox/:connection/node/:node`. As duas têm as mesmas sete partes: **Resumo**, **Serviços**, **Atualizações**, **Rede e hora**, **Certificados**, **Registros** e **Tarefas**. A energia pede o nome do nó digitado.
+Na TUI, a tecla `` ` `` abre o nó. Na web, clique no nome dele em `/proxmox`: a página fica em `/proxmox/:connection/node/:node`. A web tem também a aba **Histórico**, que na TUI fica na tecla `%`. As outras sete partes são as mesmas: **Resumo**, **Serviços**, **Atualizações**, **Rede e hora**, **Certificados**, **Registros** e **Tarefas**. A energia pede o nome do nó digitado.
 
 No MCP, `proxmox_node` lê tudo, e `proxmox_node_action` age sobre um serviço que não é essencial, lê de novo a lista de pacotes e muda o DNS e o fuso. Um agente não reinicia nem desliga um nó e não toca em serviço essencial: ele mostra o comando, e uma pessoa decide.
 
@@ -934,6 +935,166 @@ No MCP, `proxmox_node` lê tudo, e `proxmox_node_action` age sobre um serviço q
 - Editar o arquivo de hosts, gerar o relatório do sistema, ligar o nó pela rede e acertar a hora à mão ficam de fora.
 - Parar ou ligar todas as máquinas do nó de uma vez também fica de fora.
 - As notas de um pacote vêm pela rede do nó, em até 10 segundos. Num repositório lento, a leitura pode falhar.
+
+## Histórico de uso
+
+O Proxmox guarda o uso de cada nó, máquina e armazenamento por até cerca de um ano. `proxmox metrics` lê esse histórico: mostra se um uso alto é de sempre ou só de agora, quem mais consome e quando um armazenamento enche. O módulo só foi testado contra um servidor simulado, não contra um Proxmox real.
+
+```bash
+setupvibe linux proxmox metrics node pve1
+setupvibe linux proxmox metrics guest 100 --timeframe week
+setupvibe linux proxmox metrics storage backups --timeframe month
+setupvibe linux proxmox metrics top
+setupvibe linux proxmox metrics forecast
+```
+
+Tudo aqui só lê: não há plano, confirmação nem tarefa no Proxmox.
+
+### Os períodos e o intervalo dos pontos
+
+Escolha o período com `--timeframe`. O padrão é `day`, e em `forecast`, `month`. Quanto maior o período, mais espaçados são os pontos:
+
+| Período | No Proxmox 8 | No Proxmox 9 |
+| --- | --- | --- |
+| `hour` | um ponto por minuto, 70 pontos | um ponto por minuto, 60 pontos |
+| `day` | a cada 30 minutos, 70 pontos | um ponto por minuto, 1440 pontos |
+| `week` | a cada 3 horas, 70 pontos | a cada 30 minutos, 336 pontos |
+| `month` | a cada 12 horas, 70 pontos | a cada 30 minutos, 1440 pontos |
+| `year` | a cada 7 dias, 70 pontos | a cada 6 horas, 1440 pontos |
+
+Depois da atualização para a versão 9, a mesma resposta pode misturar pontos antigos, mais espaçados, com os novos. Por isso as médias têm peso por tempo: um ponto de 12 horas conta mais que um de 30 minutos.
+
+Cada ponto resume o intervalo dele. Com `--cf average`, o padrão, ele é a média. Com `--cf max`, é o maior valor. Num período longo, a média esconde um pico curto, e o máximo o mostra.
+
+### O que cada métrica mede
+
+| Métrica | O que é | Unidade | Onde existe |
+| --- | --- | --- | --- |
+| `cpu` | uso do processador | fração de todos os núcleos do alvo; no texto, em % | nó e máquina |
+| `iowait` | tempo parado à espera do disco | fração; no texto, em % | nó |
+| `load` | carga média: quantos processos querem rodar | número | nó |
+| `memory` | memória em uso | bytes, com o total | nó e máquina |
+| `swap` | memória que foi para o disco | bytes, com o total | nó |
+| `rootfs` | disco do sistema | bytes, com o total | nó e contêiner |
+| `net-in` e `net-out` | rede que entra e que sai | bytes por segundo | nó e máquina |
+| `disk-read` e `disk-write` | leitura e escrita de disco | bytes por segundo | máquina |
+| `usage` | espaço usado | bytes, com o total | armazenamento |
+
+O Proxmox não mede a leitura e a escrita de disco de um nó nem o uso por dentro do disco de uma VM. As métricas de pressão, novas na versão 9, ficam fora.
+
+### Como ler a saída
+
+- **Gráfico:** cada bloco é um ponto, e o bloco cheio é o maior valor do período, não 100%.
+- **Lacuna:** um espaço no gráfico é um trecho sem dado. O nó estava fora do ar, a máquina estava desligada ou o histórico ainda não existia. Ela não conta como zero.
+- **Resumo:** `min`, `average`, `max` com a hora e `last`. Rede e disco trazem também quanto passou no período.
+- **Cobertura:** `data in 91.7% of the period` diz que falta dado no resto. Com pouca cobertura, desconfie da média.
+- **Tendência:** `rising`, `falling` ou `stable`, com a mudança por dia. Até 5% da média no período é `stable`. Com menos de quatro pontos, ela não é calculada.
+
+O texto usa a largura do terminal. Para receber mais pontos, use `--json` com `--points`, de até 500. O resumo e a tendência não mudam com isso.
+
+### Os maiores consumidores
+
+`metrics top` compara as máquinas por `cpu`, `memory`, `network` (entrada mais saída) ou `disk-io` (leitura mais escrita). A ordem é a da média do período. Com `--by max`, é a do maior ponto, para achar quem deu um pico. `--node` fica num nó, e `--limit` muda o tamanho da lista, de 1 a 50.
+
+O processador é a fração dos núcleos de cada máquina: 50% em 8 núcleos pesa mais no nó que 80% em 2. A coluna `CORES` ajuda a comparar.
+
+Cada máquina é uma leitura no servidor. O SetupVibe faz quatro por vez e lê até 200, com as ligadas na frente. O que passa disso, os nós sem resposta e as máquinas sem dado aparecem em avisos com `!`.
+
+### A previsão dos armazenamentos
+
+`metrics forecast` traça uma linha reta sobre o histórico, com peso por tempo, e a segue a partir do uso de agora até o limite. O limite é 100% do tamanho, e `--threshold 90` o muda para 90%. **É uma estimativa e pode errar:** ela não sabe de uma limpeza marcada nem de uma máquina nova.
+
+| Estado | Quando aparece | Traz data? |
+| --- | --- | --- |
+| `filling` | cresceu pelo menos 0,5% do tamanho no período, ou enche em até 90 dias | sim, menos quando faltam mais de dez anos |
+| `stable` | quase não mudou | não |
+| `shrinking` | diminuiu | não |
+| `insufficient` | há menos de uma semana de dados | não |
+
+Um armazenamento que já passou do limite aparece como `already at`. Os períodos `hour` e `day` nunca chegam a uma semana de dados. Um armazenamento compartilhado aparece uma vez, e o inativo fica de fora, com aviso.
+
+### Do uso do nó à previsão
+
+Do começo ao fim, este exemplo vai do uso de um nó à data em que o armazenamento dos backups enche. Primeiro, veja o dia do nó:
+
+```bash
+setupvibe linux proxmox metrics node pve1 --metric cpu --metric memory
+```
+
+```text
+Node pve1: last day, averages of 30 min, from 2026-12-26 12:00:00 to 2026-12-27 11:30:00 UTC
+cpu  ↑ rising, +12.0% a day
+  |▂▂▂▂▂▂▂▃▃    ▄▅▅▆▆▆▇▇▇████████████▇▇▇▆▆▅▅▅▄▄▄▃▃▃|
+  min 8.0%, average 23.8%, max 38.0% at 2026-12-27 01:30:00, last 10.3%, data in 91.7% of the period
+memory  ↑ rising, +983 MB a day
+  |█████████    ███████████████████████████████████|
+  min 9.0 GB (56.3%), average 9.5 GB (59.3%), max 9.9 GB (62.1%) at 2026-12-27 11:30:00, last 9.9 GB (62.1%), total 16 GB, data in 91.7% of the period
+```
+
+O espaço no gráfico é um trecho sem dado: o nó ficou desligado por duas horas. O processador chegou a 38% de madrugada. Ache a máquina que mais o usou na semana:
+
+```bash
+setupvibe linux proxmox metrics top --timeframe week
+```
+
+```text
+cpu, last week, by the average
+VMID  NAME  TYPE  NODE  CORES  AVERAGE  MAX    USE
+100   web   vm    pve1  4      51.1%    78.1%  ████████████████████
+200   db    lxc   pve2  2      8.5%     11.0%  ███
+! 1 guest left out: no data in the period.
+```
+
+A primeira é a VM `100`, `web`. Abra o histórico dela, para saber se o uso é constante ou vem em picos:
+
+```bash
+setupvibe linux proxmox metrics guest 100 --timeframe week --metric cpu
+```
+
+```text
+VM 100 web on pve1, running: last week, averages of 3 h 0 min, from 2026-12-20 12:00:00 to 2026-12-27 09:00:00 UTC
+cpu  → stable
+  |    ██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅|
+  min 21.9%, average 51.1%, max 78.1% at 2026-12-21 03:00:00, last 39.5%, data in 92.9% of the period
+```
+
+O uso sobe e desce todo dia, sem crescer de um dia para o outro. Por fim, veja quando o armazenamento dos backups enche:
+
+```bash
+setupvibe linux proxmox metrics forecast --storage backups
+```
+
+```text
+STORAGE  NODE  USE                     GROWTH        FORECAST
+backups  pve2  900 GB / 1000 GB (90%)  +10 GB a day  ! 10 days to 100%, about 2027-01-06
+This is an estimate from a straight line over the history, and it may be wrong.
+```
+
+Faltam cerca de dez dias, se o ritmo continuar. Apague backups antigos com `proxmox backup remove` ou guarde menos cópias, com a retenção de `proxmox backup job update`.
+
+### Privilégios para o histórico
+
+| O que ler | Privilégio | Caminho |
+| --- | --- | --- |
+| um nó | `Sys.Audit` | `/nodes/<nó>` |
+| uma máquina e os maiores consumidores | `VM.Audit` | `/vms/<vmid>` |
+| um armazenamento e a previsão | `Datastore.Audit` ou `Datastore.AllocateSpace` | `/storage/<armazenamento>` |
+
+O papel `SetupVibe`, de [Criar o token com a permissão mínima](#criar-o-token-com-a-permissão-mínima), já tem os três. Para só consultar, bastam `Sys.Audit`, `VM.Audit` e `Datastore.Audit` em `/`.
+
+### O histórico pela TUI, pela web, pela API e por agentes
+
+Na TUI, a tecla `%` abre o histórico do que está selecionado, com as partes **Uso**, **Maiores consumidores** e **Previsão**. Na web, ele está em três lugares: na aba **Histórico** da página do nó, em **Uso ao longo do tempo** na página da máquina e na seção de armazenamentos de `/proxmox`, com a previsão. A API tem cinco leituras em `/api/v1/proxmox/:connection/metrics/`.
+
+No MCP, `proxmox_metrics` traz só o resumo e a tendência, para não encher a conversa. O agente pede os pontos com `points`, até 120.
+
+### Limites do histórico
+
+- O histórico é só o do Proxmox. O SetupVibe não guarda um próprio, e o que o servidor já apagou não volta.
+- Enviar as métricas para um servidor externo, como InfluxDB ou Graphite, fica na interface do Proxmox.
+- Não há alertas nem notificações: consulte a previsão quando quiser saber.
+- Exportar o histórico para um arquivo e comparar dois períodos ficam de fora. `--json` traz os pontos para outra ferramenta.
+- Um nó offline não é lido, nem as máquinas dele.
 
 ## Acesso
 
@@ -1674,10 +1835,10 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 
 | Privilégio | Para que serve |
 | --- | --- |
-| `VM.Audit` | ler as VMs, os contêineres, a configuração e o firewall deles |
+| `VM.Audit` | ler as VMs, os contêineres, a configuração, o histórico de uso e o firewall deles |
 | `VM.PowerMgmt` | ligar, desligar, reiniciar, suspender, retomar e parar |
-| `Datastore.Audit` | ler os armazenamentos, a definição deles e o uso, em `/storage` |
-| `Sys.Audit` | ler o estado e os recursos dos nós, os serviços, as atualizações, os certificados e as tarefas deles, o firewall do datacenter e dos nós e, em `/`, o cluster, as opções do datacenter e a alta disponibilidade |
+| `Datastore.Audit` | ler os armazenamentos, a definição deles, o uso e o histórico, em `/storage` |
+| `Sys.Audit` | ler o estado, os recursos e o histórico de uso dos nós, os serviços, as atualizações, os certificados e as tarefas deles, o firewall do datacenter e dos nós e, em `/`, o cluster, as opções do datacenter e a alta disponibilidade |
 | `VM.Snapshot` | criar e apagar snapshots e voltar a eles |
 | `VM.Snapshot.Rollback` | voltar a um snapshot, para um token sem `VM.Snapshot` |
 | `VM.Clone` | clonar uma máquina ou um modelo |
@@ -1823,7 +1984,7 @@ Na TUI, abra o módulo com `tui --tab proxmox`. Na web, o endereço é `/proxmox
 
 ## O que fica para depois
 
-Importar arquivos OVA e OVF, instalar as atualizações de um nó, mudar os repositórios dele, registrar a assinatura, enviar certificados e usar o ACME, editar o arquivo de hosts, ligar um nó pela rede, trocar um disco de um pool, ampliar um pool, usar dRAID, cache e log do ZFS, iniciar um scrub e testes de SMART, criar armazenamentos Ceph e iSCSI, mudar redes de Open vSwitch e SDN e o firewall delas, usar o firewall por `nftables`, mudar os ajustes finos do firewall de um nó, acompanhar o log dele ao vivo, trocar senhas de usuários, cadastrar realms, mudar as regras de afinidade da alta disponibilidade, acrescentar um QDevice, replicar discos entre nós, montar o Ceph, fazer um nó voltar a ser um servidor sozinho sem reinstalar e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
+Importar arquivos OVA e OVF, instalar as atualizações de um nó, mudar os repositórios dele, registrar a assinatura, enviar certificados e usar o ACME, editar o arquivo de hosts, ligar um nó pela rede, configurar servidores de métricas externos, receber alertas de uso, exportar e comparar períodos do histórico, trocar um disco de um pool, ampliar um pool, usar dRAID, cache e log do ZFS, iniciar um scrub e testes de SMART, criar armazenamentos Ceph e iSCSI, mudar redes de Open vSwitch e SDN e o firewall delas, usar o firewall por `nftables`, mudar os ajustes finos do firewall de um nó, acompanhar o log dele ao vivo, trocar senhas de usuários, cadastrar realms, mudar as regras de afinidade da alta disponibilidade, acrescentar um QDevice, replicar discos entre nós, montar o Ceph, fazer um nó voltar a ser um servidor sozinho sem reinstalar e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
 
 ## Para onde ir agora
 

@@ -83,8 +83,8 @@ Seis tools existem só nas edições que têm o recurso. Nenhuma é registrada c
 | `edition_skills` | `remote`, `macos`, `windows`, `omarchy` | skills do catálogo por `agent` e `scope` |
 | `edition_ecosystem` | `remote`, `macos`, `windows`, `omarchy` | o catálogo de CLIs da Promovaweb e a instalação de um deles |
 
-`setupvibe <edição> mcp --list` mostra quais a edição registra: 108 tools na
-Remote e na Omarchy, 105 na Linux e na Server, 30 na macOS, 26 na Windows e 19 na
+`setupvibe <edição> mcp --list` mostra quais a edição registra: 109 tools na
+Remote e na Omarchy, 106 na Linux e na Server, 30 na macOS, 26 na Windows e 19 na
 WSL.
 
 Essas tools recebem `edition` e um objeto `operation` com o campo `action`
@@ -218,7 +218,7 @@ O servidor deste capítulo roda por stdio, na máquina do agente ou por SSH. Nas
 edições Remote, Linux, Omarchy e Server, o serviço do SetupVibe também responde
 MCP por HTTP, numa URL com hash gerada por `setupvibe <edição> service mcp-url
 --rotate`, com as tools de estatística e de Docker além das desta lista. Nessas
-quatro edições, as cinquenta tools `proxmox_*` leem os servidores
+quatro edições, as cinquenta e uma tools `proxmox_*` leem os servidores
 [Proxmox](../conceitos/proxmox.md), baixam e apagam imagens, criam VMs e
 contêineres, mudam recursos, discos, mídia de CD, ordem de boot, cloud-init e placas
 de rede, controlam a energia das máquinas, criam snapshots, fazem, agendam e restauram backups, clonam, migram e
@@ -258,6 +258,10 @@ disco e remover um pool ficam com você, porque os dados não voltam.
 muda o DNS e o fuso. Os registros chegam ao agente em poucas linhas e com os segredos ocultos.
 Reiniciar ou desligar o nó, mexer num serviço essencial e instalar as atualizações ficam com
 você, porque as máquinas e a própria conexão podem cair.
+`proxmox_metrics` lê o histórico de uso de um nó, de uma máquina ou de um armazenamento, as
+máquinas que mais usaram e a previsão de quando cada armazenamento enche. Só o resumo e a
+tendência chegam à conversa, e o agente pede os pontos quando precisa deles, até 120 por
+métrica. A previsão é uma estimativa: peça ao agente que diga isso ao citar uma data.
 Voltar a um snapshot, apagar um snapshot, um
 backup, um agendamento, uma imagem ou o volume de um disco, tirar a proteção de
 um backup, restaurar por cima de uma máquina e remover uma máquina exigem também

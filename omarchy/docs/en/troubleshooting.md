@@ -154,6 +154,11 @@ cause, the command and the exit code involved.
 | `Only the last 5000 lines` or `No line to show` in `proxmox node log` | [Logs of the node without the lines of a service](#logs-of-the-node-without-the-lines-of-a-service) |
 | `This needs the privilege` in `proxmox node` | [Administration of the node without permission](#administration-of-the-node-without-permission) |
 | `This tool does not restart or turn off a node` in `proxmox_node_action` | [Node action refused by the MCP](#node-action-refused-by-the-mcp) |
+| `There is no data in the period` in `proxmox metrics` | [History of use without data](#history-of-use-without-data) |
+| `not enough history` in `proxmox metrics forecast` | [Forecast without a number](#forecast-without-a-number) |
+| `left out` or `Only the first 200` in `proxmox metrics top` | [Guests missing from the top consumers](#guests-missing-from-the-top-consumers) |
+| `Each node has its own` in `proxmox metrics storage` | [Storage with the same name on more than one node](#storage-with-the-same-name-on-more-than-one-node) |
+| `This needs the privilege` in `proxmox metrics` | [History of use without permission](#history-of-use-without-permission) |
 
 ## Sudo without a password
 
@@ -2738,3 +2743,80 @@ Take out of the role the privileges you will not use. `Sys.Console` is for openi
 Installing updates stays with you too, with the guide of `proxmox node update plan`.
 
 **Exit code.** `2`.
+
+## History of use without data
+
+**Symptom.** `metrics` shows `There is no data in the period` or a space in the middle of the chart.
+
+**Cause.** Proxmox does not record the use of a guest that is off or of a node that is down. What was just created has no history yet either.
+
+**Command.** See a longer period, which reaches when it was on:
+
+```bash
+{{bin}} proxmox metrics guest 100 --timeframe month
+```
+
+The empty stretch does not count as zero in the summary.
+
+**Exit code.** `0`.
+
+## Forecast without a number
+
+**Symptom.** `metrics forecast` shows `not enough history`, without a date.
+
+**Cause.** The forecast needs a week of data. A new storage does not have it yet, and `--timeframe hour` and `day` never reach it.
+
+**Command.** Use the default period, of a month, or see the use so far:
+
+```bash
+{{bin}} proxmox metrics forecast --storage backups --timeframe month
+{{bin}} proxmox metrics storage backups --timeframe month
+```
+
+If the storage is new, repeat it after a week.
+
+**Exit code.** `0`.
+
+## Guests missing from the top consumers
+
+**Symptom.** A guest does not show in `metrics top`, and a notice with `!` says `left out`, `Only the first 200` or `did not answer`.
+
+**Cause.** What was left out is a guest without data in the period, one of a node that did not answer or one above the ceiling of 200 reads.
+
+**Command.** Read one node at a time or make the list longer:
+
+```bash
+{{bin}} proxmox metrics top --node pve1 --limit 50
+```
+
+A guest that does not show in `proxmox guests` either needs `VM.Audit` for the token.
+
+**Exit code.** `0`.
+
+## Storage with the same name on more than one node
+
+**Symptom.** `metrics storage` ends with `Each node has its own` and the names of the nodes.
+
+**Cause.** `local` and `local-lvm` exist on each node, with different spaces.
+
+**Command.** Say which node to read from:
+
+```bash
+{{bin}} proxmox metrics storage local-lvm --node pve1
+```
+
+**Exit code.** `2`.
+
+## History of use without permission
+
+**Symptom.** `proxmox metrics` ends with `This needs the privilege`, the name of the privilege and the path.
+
+**Cause.** The node needs `Sys.Audit` on `/nodes/<node>`, the guest, `VM.Audit` on `/vms/<vmid>`, and the storage, `Datastore.Audit` on `/storage/<storage>`.
+
+**Command.** In Proxmox, give the token the three read privileges:
+
+```bash
+pveum role modify SetupVibe --append 1 --privs "Sys.Audit VM.Audit Datastore.Audit"
+```
+
+**Exit code.** `7`.

@@ -7453,7 +7453,7 @@ Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reini
 
 ### `proxmox`
 
-Reúne a leitura e as ações em servidores Proxmox VE: conexões, nós, VMs, contêineres LXC, armazenamento, imagens, bridges, rede dos nós, acesso, firewall, cluster, alta disponibilidade, console, energia, criação, recursos, discos, placas de rede, snapshots, backups, clone, migração e remoção. Cada servidor é uma conexão, pela API com um token ou pelo `pvesh` quando o SetupVibe roda no próprio nó.
+Reúne a leitura e as ações em servidores Proxmox VE: conexões, nós, VMs, contêineres LXC, armazenamento, histórico de uso, imagens, bridges, rede dos nós, acesso, firewall, cluster, alta disponibilidade, console, energia, criação, recursos, discos, placas de rede, snapshots, backups, clone, migração e remoção. Cada servidor é uma conexão, pela API com um token ou pelo `pvesh` quando o SetupVibe roda no próprio nó.
 
 #### Sintaxe
 
@@ -23723,6 +23723,529 @@ Não há como desfazer. Backups e imagens guardados no pool vão junto, e o plan
 
 ```bash
 {{bin}} proxmox disk pool remove tank --kind zfs --node pve1 --dry-run --json | jq -r '.data.plan.warning'   # só o aviso do plano
+```
+
+### `proxmox metrics`
+
+Reúne o histórico de uso que o Proxmox guarda: `node`, `guest` e `storage` mostram um alvo, `top`, as máquinas que mais usaram, e `forecast`, quando cada armazenamento enche.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox metrics <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só leitura, e nada disso entra no catálogo de operações. O histórico é o do próprio Proxmox, de até cerca de um ano, e fica menos detalhado nos períodos longos. O SetupVibe não guarda um histórico próprio, não envia alertas, não lê servidores de métricas externos, não exporta e não compara períodos. O módulo só foi testado contra um servidor simulado, não contra um Proxmox real.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox metrics node pve1   # uso do nó no último dia
+```
+
+```bash
+{{bin}} proxmox metrics guest 100 --timeframe week   # uso de uma máquina na última semana
+```
+
+```bash
+{{bin}} proxmox metrics storage backups --timeframe month   # espaço usado no último mês
+```
+
+```bash
+{{bin}} proxmox metrics top   # máquinas que mais usaram processador
+```
+
+```bash
+{{bin}} proxmox metrics forecast   # quando cada armazenamento enche
+```
+
+Do começo ao fim, este exemplo vai do uso de um nó à data em que o armazenamento dos backups enche. Primeiro, veja o dia do nó:
+
+```bash
+{{bin}} proxmox metrics node pve1 --metric cpu --metric memory
+```
+
+```text
+Node pve1: last day, averages of 30 min, from 2026-12-26 12:00:00 to 2026-12-27 11:30:00 UTC
+cpu  ↑ rising, +12.0% a day
+  |▂▂▂▂▂▂▂▃▃    ▄▅▅▆▆▆▇▇▇████████████▇▇▇▆▆▅▅▅▄▄▄▃▃▃|
+  min 8.0%, average 23.8%, max 38.0% at 2026-12-27 01:30:00, last 10.3%, data in 91.7% of the period
+memory  ↑ rising, +983 MB a day
+  |█████████    ███████████████████████████████████|
+  min 9.0 GB (56.3%), average 9.5 GB (59.3%), max 9.9 GB (62.1%) at 2026-12-27 11:30:00, last 9.9 GB (62.1%), total 16 GB, data in 91.7% of the period
+```
+
+O espaço no gráfico é um trecho sem dado: o nó ficou desligado por duas horas. O processador chegou a 38% de madrugada. Ache a máquina que mais o usou na semana:
+
+```bash
+{{bin}} proxmox metrics top --timeframe week
+```
+
+```text
+cpu, last week, by the average
+VMID  NAME  TYPE  NODE  CORES  AVERAGE  MAX    USE
+100   web   vm    pve1  4      51.1%    78.1%  ████████████████████
+200   db    lxc   pve2  2      8.5%     11.0%  ███
+! 1 guest left out: no data in the period.
+```
+
+A primeira é a VM `100`, `web`. Abra o histórico dela, para saber se o uso é constante ou vem em picos:
+
+```bash
+{{bin}} proxmox metrics guest 100 --timeframe week --metric cpu
+```
+
+```text
+VM 100 web on pve1, running: last week, averages of 3 h 0 min, from 2026-12-20 12:00:00 to 2026-12-27 09:00:00 UTC
+cpu  → stable
+  |    ██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅|
+  min 21.9%, average 51.1%, max 78.1% at 2026-12-21 03:00:00, last 39.5%, data in 92.9% of the period
+```
+
+O uso sobe e desce todo dia, sem crescer de um dia para o outro. Por fim, veja quando o armazenamento dos backups enche:
+
+```bash
+{{bin}} proxmox metrics forecast --storage backups
+```
+
+```text
+STORAGE  NODE  USE                     GROWTH        FORECAST
+backups  pve2  900 GB / 1000 GB (90%)  +10 GB a day  ! 10 days to 100%, about 2027-01-06
+This is an estimate from a straight line over the history, and it may be wrong.
+```
+
+Faltam cerca de dez dias, se o ritmo continuar. Apague backups antigos com `proxmox backup remove` ou guarde menos cópias, com a retenção de `proxmox backup job update`.
+
+### `proxmox metrics node`
+
+Mostra o uso de um nó ao longo do período: processador, espera de disco, carga, memória, swap, disco do sistema e rede.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox metrics node <node> [--connection <name>] [--timeframe <period>] [--cf <kind>] [--metric <metric>] [--points <count>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Nome do nó, como em `proxmox nodes`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeframe` `<period>` | – | `hour`, `day`, `week`, `month`, `year` | `day` | não | R, O, L, S | Período do histórico. |
+| `--cf` `<kind>` | – | `average`, `max` | `average` | não | R, O, L, S | O que cada ponto traz: `average`, a média do intervalo dele, ou `max`, o maior valor. |
+| `--metric` `<metric>` | – | `cpu`, `iowait`, `load`, `memory`, `swap`, `rootfs`, `net-in`, `net-out` | todas | não | R, O, L, S | Mostra só esta métrica. Repita para mais de uma. |
+| `--points` `<count>` | – | inteiro de 1 a 500 | `70`; no texto, a largura do terminal | não | R, O, L, S | Limite de pontos de cada métrica. Quando há mais, os vizinhos são reunidos, pela média ou pelo máximo. |
+
+#### Saída
+
+A primeira linha traz o alvo, o período, o intervalo entre os pontos e o começo e o fim, em UTC. Depois vem cada métrica: o nome com a tendência, o gráfico e o resumo.
+
+No gráfico, cada bloco é um ponto, e o bloco cheio é o maior valor do período. Um espaço é um trecho sem dado, que não conta como zero. O resumo traz `min`, `average`, `max` com a hora, `last` e, quando há, o total e quanto passou no período. `data in N% of the period` só aparece quando falta dado.
+
+`cpu` é a fração de todos os núcleos do nó, e `iowait`, a fração do tempo parada à espera do disco. `load` é a carga média. `memory`, `swap` e `rootfs` vêm em bytes, com o total. `net-in` e `net-out` são bytes por segundo.
+
+`data` traz `connection` e `metrics`, com `target`, `timeframe`, `cf`, `stepSeconds`, `times`, `epochs`, `series` e `warnings`. Cada item de `series` tem `metric`, `unit`, `total`, `totals`, `values`, com `null` nas lacunas, `summary`, `reason`, que diz por que não há resumo, e `trend`, com `direction` e `perDay`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura: o command não tem `--yes` nem `--dry-run`.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/nodes/<nó>`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nó inexistente: `NOT_FOUND` (6), com os que existem. Nó offline: `NETWORK_OR_API` (5). Período, `--cf`, métrica ou `--points` fora dos valores aceitos: `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O Proxmox não mede a leitura e a escrita de disco de um nó: veja a de cada máquina. As métricas de pressão do Proxmox 9 ficam fora. Uma métrica que a versão do servidor não envia some da saída, com um aviso. O resumo e a tendência usam todos os pontos do período, mesmo quando `--points` reduz a série. A tendência é `stable` quando a mudança no período é de até 5% da média e `unknown` com menos de quatro pontos com dado. Com `--cf max`, `average` é a média dos picos, e o total que passou pela rede e pelo disco não aparece. No texto, `--points` nunca passa da largura do terminal: use `--json` para receber mais.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox metrics node pve1   # todas as métricas do último dia
+```
+
+```bash
+{{bin}} proxmox metrics node pve1 --timeframe week --metric cpu --metric memory   # processador e memória da semana
+```
+
+```bash
+{{bin}} proxmox metrics node pve1 --timeframe hour --cf max --metric cpu   # picos da última hora
+```
+
+```bash
+{{bin}} proxmox metrics node pve1 --timeframe day --points 30 --json   # 30 pontos por métrica, em JSON
+```
+
+```bash
+{{bin}} proxmox metrics node pve1 --metric cpu --json | jq '.data.metrics.series[0].summary.average'   # média do processador, de 0 a 1
+```
+
+### `proxmox metrics guest`
+
+Mostra o uso de uma VM ou de um contêiner ao longo do período: processador, memória, rede e disco.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox metrics guest <vmid> [--connection <name>] [--timeframe <period>] [--cf <kind>] [--metric <metric>] [--points <count>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | texto | – | sim | R, O, L, S | Número da VM ou do contêiner. O tipo e o nó são achados sozinhos. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeframe` `<period>` | – | `hour`, `day`, `week`, `month`, `year` | `day` | não | R, O, L, S | Período do histórico. |
+| `--cf` `<kind>` | – | `average`, `max` | `average` | não | R, O, L, S | O que cada ponto traz: `average`, a média do intervalo dele, ou `max`, o maior valor. |
+| `--metric` `<metric>` | – | `cpu`, `memory`, `rootfs`, `net-in`, `net-out`, `disk-read`, `disk-write` | todas | não | R, O, L, S | Mostra só esta métrica. Repita para mais de uma. |
+| `--points` `<count>` | – | inteiro de 1 a 500 | `70`; no texto, a largura do terminal | não | R, O, L, S | Limite de pontos de cada métrica. Quando há mais, os vizinhos são reunidos, pela média ou pelo máximo. |
+
+#### Saída
+
+A primeira linha traz o alvo, o período, o intervalo entre os pontos e o começo e o fim, em UTC. Depois vem cada métrica: o nome com a tendência, o gráfico e o resumo.
+
+No gráfico, cada bloco é um ponto, e o bloco cheio é o maior valor do período. Um espaço é um trecho sem dado, que não conta como zero. O resumo traz `min`, `average`, `max` com a hora, `last` e, quando há, o total e quanto passou no período. `data in N% of the period` só aparece quando falta dado.
+
+`cpu` é a fração dos núcleos da máquina. `memory` e `rootfs` vêm em bytes, com o total. `net-in`, `net-out`, `disk-read` e `disk-write` são bytes por segundo. Uma máquina desligada no período inteiro traz `There is no data in the period` em cada métrica, e o command sai com 0.
+
+`data` traz `connection` e `metrics`, com `target`, `timeframe`, `cf`, `stepSeconds`, `times`, `epochs`, `series` e `warnings`. Cada item de `series` tem `metric`, `unit`, `total`, `totals`, `values`, com `null` nas lacunas, `summary`, `reason`, que diz por que não há resumo, e `trend`, com `direction` e `perDay`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura: o command não tem `--yes` nem `--dry-run`.
+
+#### Permissões
+
+O token precisa de `VM.Audit` em `/vms/<vmid>`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline ou sem leitura: `NETWORK_OR_API` (5). `--metric rootfs` numa VM: `USAGE` (2), porque o Proxmox só mede o uso por dentro do disco nos contêineres. Período, `--cf`, métrica ou `--points` fora dos valores aceitos: `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Enquanto a máquina está desligada, o Proxmox não grava o uso: esse trecho é uma lacuna, não zero. O resumo e a tendência usam todos os pontos do período, mesmo quando `--points` reduz a série. A tendência é `stable` quando a mudança no período é de até 5% da média e `unknown` com menos de quatro pontos com dado. Com `--cf max`, `average` é a média dos picos, e o total que passou pela rede e pelo disco não aparece. No texto, `--points` nunca passa da largura do terminal: use `--json` para receber mais.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox metrics guest 100 --timeframe hour   # última hora de uma VM
+```
+
+```bash
+{{bin}} proxmox metrics guest 100 --timeframe week --metric cpu   # processador da semana
+```
+
+```bash
+{{bin}} proxmox metrics guest 200 --metric rootfs --timeframe month   # disco do sistema de um contêiner
+```
+
+```bash
+{{bin}} proxmox metrics guest 100 --cf max --metric net-out --metric disk-write   # picos de rede e de escrita
+```
+
+```bash
+{{bin}} proxmox metrics guest 100 --timeframe week --json   # resumo e pontos em JSON
+```
+
+### `proxmox metrics storage`
+
+Mostra o espaço usado e o tamanho de um armazenamento ao longo do período.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox metrics storage <storage> [--connection <name>] [--node <node>] [--timeframe <period>] [--cf <kind>] [--metric <metric>] [--points <count>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `storage` | – | texto | – | sim | R, O, L, S | Nome do armazenamento, como em `proxmox storage`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó de onde ler. Necessário quando cada nó tem o seu armazenamento com este nome. |
+| `--timeframe` `<period>` | – | `hour`, `day`, `week`, `month`, `year` | `day` | não | R, O, L, S | Período do histórico. |
+| `--cf` `<kind>` | – | `average`, `max` | `average` | não | R, O, L, S | O que cada ponto traz: `average`, a média do intervalo dele, ou `max`, o maior valor. |
+| `--metric` `<metric>` | – | `usage` | todas | não | R, O, L, S | Mostra só esta métrica. Repita para mais de uma. |
+| `--points` `<count>` | – | inteiro de 1 a 500 | `70`; no texto, a largura do terminal | não | R, O, L, S | Limite de pontos de cada métrica. Quando há mais, os vizinhos são reunidos, pela média ou pelo máximo. |
+
+#### Saída
+
+A primeira linha traz o alvo, o período, o intervalo entre os pontos e o começo e o fim, em UTC. Depois vem cada métrica: o nome com a tendência, o gráfico e o resumo.
+
+No gráfico, cada bloco é um ponto, e o bloco cheio é o maior valor do período. Um espaço é um trecho sem dado, que não conta como zero. O resumo traz `min`, `average`, `max` com a hora, `last` e, quando há, o total e quanto passou no período. `data in N% of the period` só aparece quando falta dado.
+
+A única métrica é `usage`, em bytes. Se o tamanho mudou no período, `totals` traz o de cada ponto.
+
+`data` traz `connection` e `metrics`, com `target`, `timeframe`, `cf`, `stepSeconds`, `times`, `epochs`, `series` e `warnings`. Cada item de `series` tem `metric`, `unit`, `total`, `totals`, `values`, com `null` nas lacunas, `summary`, `reason`, que diz por que não há resumo, e `trend`, com `direction` e `perDay`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura: o command não tem `--yes` nem `--dry-run`.
+
+#### Permissões
+
+O token precisa de `Datastore.Audit` ou de `Datastore.AllocateSpace` em `/storage/<armazenamento>`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Armazenamento ou nó inexistente, ou armazenamento que não está no nó: `NOT_FOUND` (6). Falta de `--node` quando cada nó tem o seu: `USAGE` (2), com os nós. Nó offline: `NETWORK_OR_API` (5). Período, `--cf`, métrica ou `--points` fora dos valores aceitos: `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um armazenamento compartilhado é lido de um nó que o alcança, de preferência um em que está ativo. Para saber quando ele enche, use `proxmox metrics forecast`. O resumo e a tendência usam todos os pontos do período, mesmo quando `--points` reduz a série. A tendência é `stable` quando a mudança no período é de até 5% da média e `unknown` com menos de quatro pontos com dado. Com `--cf max`, `average` é a média dos picos, e o total que passou pela rede e pelo disco não aparece. No texto, `--points` nunca passa da largura do terminal: use `--json` para receber mais.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox metrics storage backups --timeframe month   # um compartilhado, no último mês
+```
+
+```bash
+{{bin}} proxmox metrics storage local-lvm --node pve1 --timeframe week   # o de um nó, na semana
+```
+
+```bash
+{{bin}} proxmox metrics storage backups --timeframe year --cf max   # maior uso de cada ponto do ano
+```
+
+```bash
+{{bin}} proxmox metrics storage backups --connection casa --points 12   # em poucos pontos
+```
+
+```bash
+{{bin}} proxmox metrics storage backups --timeframe month --json | jq '.data.metrics.series[0].trend'   # só a tendência
+```
+
+### `proxmox metrics top`
+
+Lista as VMs e os contêineres que mais usaram processador, memória, rede ou disco no período.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox metrics top [--connection <name>] [--metric <metric>] [--by <order>] [--node <node>] [--limit <count>] [--timeframe <period>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--metric` `<metric>` | – | `cpu`, `memory`, `network`, `disk-io` | `cpu` | não | R, O, L, S | O que comparar. `network` soma entrada e saída, e `disk-io`, leitura e escrita. |
+| `--by` `<order>` | – | `average`, `max` | `average` | não | R, O, L, S | Ordena pela média do período ou pelo maior ponto dele. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Mostra só as máquinas deste nó. |
+| `--limit` `<count>` | – | inteiro de 1 a 50 | `10` | não | R, O, L, S | Quantas máquinas mostrar. |
+| `--timeframe` `<period>` | – | `hour`, `day`, `week`, `month`, `year` | `day` | não | R, O, L, S | Período do histórico. |
+
+#### Saída
+
+Uma tabela com `VMID`, `NAME`, `TYPE`, `NODE`, `CORES`, `AVERAGE`, `MAX` e `USE`, uma barra em relação à primeira da lista. As linhas com `!` dizem o que ficou de fora.
+
+`data` traz `connection` e `top`, com `metric`, `unit`, `by`, `timeframe`, `node`, `limit`, `consumers`, `guestsRead`, `guestsWithoutData` e `warnings`. Cada máquina traz também `status`, `maxAt`, `total`, `percent` e `coveragePercent`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura: o command não tem `--yes` nem `--dry-run`.
+
+#### Permissões
+
+O token precisa de `VM.Audit` em `/vms/<vmid>` de cada máquina, ou em `/vms`. Com `--node`, a lista de nós também é lida. O Proxmox esconde as máquinas que o token não pode ver. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Opção fora dos valores aceitos: `USAGE` (2). Nó inexistente: `NOT_FOUND` (6). Nó offline em `--node`: `NETWORK_OR_API` (5). Se uma parte das leituras falha, a lista sai com um aviso e o código 0; se todas falham, vale o código da primeira falha.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Cada máquina é uma leitura, com quatro ao mesmo tempo e no máximo 200, com as ligadas na frente. Acima disso, um aviso pede um nó em `--node`. `cpu` é a fração dos núcleos de cada máquina: 50% em 2 núcleos é menos trabalho que 50% em 8, e `CORES` ajuda a comparar. `max` é o maior ponto da série de médias, não o pico de um instante. Modelos e máquinas sem dado no período não entram.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox metrics top   # as dez que mais usaram processador no dia
+```
+
+```bash
+{{bin}} proxmox metrics top --timeframe week   # na semana
+```
+
+```bash
+{{bin}} proxmox metrics top --metric network --by max --timeframe week   # pelo maior ponto de rede
+```
+
+```bash
+{{bin}} proxmox metrics top --metric disk-io --node pve1   # disco, só num nó
+```
+
+```bash
+{{bin}} proxmox metrics top --metric memory --node pve1 --limit 5 --json   # as cinco maiores em memória, em JSON
+```
+
+### `proxmox metrics forecast`
+
+Estima em quantos dias cada armazenamento enche, com o primeiro a encher no topo.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox metrics forecast [--connection <name>] [--storage <storage>] [--node <node>] [--threshold <percent>] [--timeframe <period>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--storage` `<storage>` | – | texto | – | não | R, O, L, S | Mostra só este armazenamento. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Mostra só os armazenamentos deste nó. |
+| `--threshold` `<percent>` | – | inteiro de 1 a 100 | `100` | não | R, O, L, S | Porcentagem do tamanho que conta como cheio. |
+| `--timeframe` `<period>` | – | `hour`, `day`, `week`, `month`, `year` | `month` | não | R, O, L, S | Período do histórico. |
+
+#### Saída
+
+Uma tabela com `STORAGE`, `NODE`, `USE`, `GROWTH`, o ritmo por dia, e `FORECAST`. Quando faltam 30 dias ou menos, a previsão vem com `!`. A última linha lembra que é uma estimativa.
+
+`data` traz `connection` e `forecast`, com `timeframe`, `threshold`, `estimate`, `note`, `storages` e `warnings`. Cada armazenamento traz `state`, `perDayBytes`, `daysLeft`, `reachesAt`, `overTenYears`, `reached`, `historyDays`, `usedBytes`, `totalBytes` e `usedPercent`.
+
+`state` é `filling` (enchendo), `stable` (estável), `shrinking` (encolhendo) ou `insufficient` (histórico insuficiente). Só `filling` traz `daysLeft` e `reachesAt`, e eles vêm nulos quando faltam mais de dez anos.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura: o command não tem `--yes` nem `--dry-run`.
+
+#### Permissões
+
+O token precisa de `Datastore.Audit` ou de `Datastore.AllocateSpace` em `/storage/<armazenamento>`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Opção fora dos valores aceitos: `USAGE` (2). Armazenamento ou nó inexistente: `NOT_FOUND` (6). Nó offline em `--node`: `NETWORK_OR_API` (5). Se uma parte das leituras falha, a lista sai com um aviso e o código 0; se todas falham, vale o código da primeira falha.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+É uma estimativa e pode errar: uma linha reta sobre o histórico, com peso por tempo, a partir do uso de agora. Ela não sabe de uma limpeza marcada nem de uma máquina nova. Com menos de uma semana de dados, o estado é `insufficient`, e por isso `hour` e `day` nunca trazem número. Um armazenamento conta como enchendo quando cresceu pelo menos 0,5% do tamanho no período ou quando faltam 90 dias ou menos. Um compartilhado aparece uma vez. O que está inativo ou não informa o uso fica de fora, com aviso.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox metrics forecast   # todos, pelo último mês
+```
+
+```bash
+{{bin}} proxmox metrics forecast --storage backups   # só o dos backups
+```
+
+```bash
+{{bin}} proxmox metrics forecast --threshold 90 --node pve1   # quando chegam a 90% num nó
+```
+
+```bash
+{{bin}} proxmox metrics forecast --storage backups --timeframe year --json   # pelo ritmo do ano, em JSON
+```
+
+```bash
+{{bin}} proxmox metrics forecast --json | jq '.data.forecast.storages[] | select(.state == "filling") | {storage, daysLeft}'   # só os que estão enchendo
 ```
 
 ### `about`

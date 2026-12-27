@@ -80,6 +80,10 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `To go on, pass --confirm-name` no `proxmox node power` | a energia do nó pede o nome digitado, e `--yes` não o substitui | ler o plano e repetir com `--confirm-name <nó>` |
 | o reinício pendente não some no `proxmox node show` | o nó iniciou com um kernel mais antigo, talvez fixado | no nó, `proxmox-boot-tool kernel list`; se foi de propósito, ignorar |
 | `This needs the privilege` no `proxmox node` | o token não tem o privilégio no nó | dar os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md#privilégios-para-o-nó) |
+| `There is no data in the period` no `proxmox metrics` | a máquina ficou desligada, ou o nó, fora do ar, em todo o período | escolher um período maior com `--timeframe` |
+| `not enough history` no `proxmox metrics forecast` | o armazenamento tem menos de uma semana de dados, ou o período é `hour` ou `day` | usar o período padrão, de um mês, e repetir depois de uma semana |
+| uma máquina falta no `proxmox metrics top` | ela não tem dado no período, o nó dela não respondeu ou passou do teto de 200 leituras | ler os avisos com `!` e repetir com `--node` |
+| `This needs the privilege` no `proxmox metrics` | o token não tem o privilégio de leitura do alvo | dar os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md#privilégios-para-o-histórico) |
 | a VM ignora o usuário e as chaves do `proxmox guest cloudinit set` | um arquivo próprio na parte `user` os troca | pôr a chave no arquivo ou tirar com `--custom-user=` |
 | uma VM não liga depois que uma ISO foi apagada | a ISO ainda está no CD da VM | `setupvibe linux proxmox guest media <vmid> --eject` |
 | baixar ou apagar uma imagem sai com 7 | o token não tem os privilégios do armazenamento ou, por endereço, `Sys.AccessNetwork` no nó | dar os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md) |
@@ -317,6 +321,11 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | repositório no-subscription | fonte de pacotes do Proxmox aberta a todos, com pacotes menos testados |
 | reinício pendente | situação do nó que tem um kernel mais novo instalado, mas ainda roda o antigo |
 | registro do sistema | linhas que os serviços de um nó escrevem sobre o que fazem; `proxmox node log` traz as últimas |
+| histórico de uso | medidas que o Proxmox guarda de cada nó, máquina e armazenamento por até cerca de um ano; `proxmox metrics` as lê |
+| lacuna | trecho do histórico sem dado, como o de uma máquina desligada; não conta como zero |
+| cobertura | parte do período que tem dado, em porcentagem |
+| tendência | direção do uso no período: subindo, caindo ou estável |
+| previsão de armazenamento | estimativa do dia em que ele enche, por uma linha reta sobre o histórico |
 | usuário do Proxmox | pessoa ou programa com conta no servidor, escrito com o realm, como `ana@pve` |
 | realm | origem da conta de um usuário do Proxmox: `pve`, `pam` ou um servidor externo |
 | privilégio | uma ação que o Proxmox permite, como `VM.PowerMgmt` |

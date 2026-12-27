@@ -431,7 +431,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`) e a de cada nó (`/proxmox/:connection/node/:node`), baixa, envia e apaga ISOs, templates e imagens de disco, cria modelos, VMs e contêineres, cuida dos arquivos de cloud-init, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console, cuida da rede dos nós, define os armazenamentos, mostra os discos físicos e cria pools sobre eles e cuida de usuários, papéis, tokens, permissões e do firewall |
+| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, mostra o uso ao longo do tempo e a previsão de quando um armazenamento enche, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`) e a de cada nó (`/proxmox/:connection/node/:node`), baixa, envia e apaga ISOs, templates e imagens de disco, cria modelos, VMs e contêineres, cuida dos arquivos de cloud-init, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console, cuida da rede dos nós, define os armazenamentos, mostra os discos físicos e cria pools sobre eles e cuida de usuários, papéis, tokens, permissões e do firewall |
 | Docker | `/docker` | `9` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
@@ -695,7 +695,7 @@ pool com disco de alguma máquina não é removido. O passo a passo está em
 
 O nome de um nó, em `/proxmox`, abre a página dele, em `/proxmox/:connection/node/:node`. O
 **Resumo** traz os medidores de uso, a versão, o kernel, a assinatura, os repositórios e os
-**Avisos**, que levam à aba do problema. As outras abas são **Serviços**, **Atualizações**,
+**Avisos**, que levam à aba do problema. As outras abas são **Histórico**, **Serviços**, **Atualizações**,
 **Rede e hora**, **Certificados**, **Registros** e **Tarefas**.
 
 Em **Serviços**, cada linha tem **Iniciar**, **Parar**, **Reiniciar** e **Recarregar**, conforme o
@@ -715,6 +715,21 @@ e o quórum, e pedem o nome do nó digitado. Se o cluster ficaria sem quórum, �
 **Continuar sem quórum**. O Proxmox não cria tarefa para a energia: a página diz que o pedido
 foi enviado. Quando a conexão passa por esse nó, ela mostra **Conexão perdida** até ele voltar.
 O passo a passo está em [Proxmox](../conceitos/proxmox.md#administração-do-nó).
+
+O uso ao longo do tempo aparece em três lugares. Na página do nó, a aba **Histórico** traz
+processador, memória, rede, carga, disco do sistema e os **Maiores consumidores**, em que cada
+linha abre a máquina. Na página de uma VM ou de um contêiner, **Uso ao longo do tempo** traz
+processador, memória, rede e disco. Na seção de armazenamentos, cada um mostra o uso do último
+mês e em quantos dias enche.
+
+Escolha **Hora**, **Dia**, **Semana**, **Mês** ou **Ano**, e **Média** ou **Máximo**. A escolha
+fica no endereço, em `period` e `value`, e o link abre a mesma visão. Passe o mouse no gráfico,
+ou use as setas do teclado, para ler um ponto. **Valores em tabela** traz os mesmos números em
+linhas. Um espaço na linha é um trecho sem dado, como o de uma máquina desligada.
+
+A previsão é uma estimativa, pelo ritmo do último mês. Ela aparece como aviso abaixo de 30 dias
+e como erro abaixo de 7. Com menos de uma semana de leituras, a página diz **histórico
+insuficiente**. O passo a passo está em [Proxmox](../conceitos/proxmox.md#histórico-de-uso).
 
 A seção **Acesso** diz quem entra no servidor e o que pode, em cinco abas:
 **Usuários**, **Grupos**, **Papéis**, **Tokens** e **Permissões**. Abra um item para ver
@@ -1010,6 +1025,11 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/proxmox/:connection/nodes/:node/log` | sessão ou chave | últimas linhas do registro do sistema, com os segredos ocultos; aceita `lines` (1 a 5000, padrão 100), `since` (`15m`, `2h`, `1d`) e `service`; `truncated` diz se ficaram linhas de fora |
 | `GET /api/v1/proxmox/:connection/nodes/:node/tasks` | sessão ou chave | tarefas, das mais novas para as mais antigas; aceita `errors` (`true` ou `false`), `type`, `user`, `since`, `limit` (1 a 500, padrão 50) e `vmid` |
 | `GET /api/v1/proxmox/:connection/nodes/:node/tasks/detail` | sessão ou chave | uma tarefa com as últimas linhas do registro; pede `upid` e aceita `lines`; o UPID de outro nó devolve 400 |
+| `GET /api/v1/proxmox/:connection/metrics/node` | sessão ou chave | histórico de uso de um nó; pede `node` e aceita `timeframe` (`hour`, `day`, `week`, `month` ou `year`, padrão `day`), `cf` (`average` ou `max`), `metric`, repetido ou com vírgulas, e `points` (1 a 500, padrão 70); em `values`, `null` é um trecho sem dado; nestas cinco rotas, valor ausente ou inválido devolve 400, com o campo, alvo ou conexão desconhecida, 404, falta de permissão, 403, com o privilégio, e servidor sem resposta ou nó offline, 502 |
+| `GET /api/v1/proxmox/:connection/metrics/guest` | sessão ou chave | histórico de uma VM ou de um contêiner; pede `vmid` e aceita `timeframe`, `cf`, `metric` e `points`; a métrica `rootfs` só existe em contêiner |
+| `GET /api/v1/proxmox/:connection/metrics/storage` | sessão ou chave | histórico do espaço de um armazenamento; pede `storage` e aceita `node`, necessário quando cada nó tem o seu com o mesmo nome, `timeframe`, `cf`, `metric` e `points` |
+| `GET /api/v1/proxmox/:connection/metrics/top` | sessão ou chave | máquinas que mais usaram; aceita `metric` (`cpu`, `memory`, `network` ou `disk-io`), `by` (`average` ou `max`), `node`, `limit` (1 a 50, padrão 10) e `timeframe`; lê até 200 máquinas, e `warnings` diz o que ficou de fora |
+| `GET /api/v1/proxmox/:connection/metrics/forecast` | sessão ou chave | estimativa de quando cada armazenamento enche; aceita `storage`, `node`, `threshold` (1 a 100, padrão 100) e `timeframe` (padrão `month`); com menos de uma semana de dados, `state` vem `insufficient`, sem número |
 | `POST /api/v1/proxmox/:connection/storages` | sessão ou chave; com `password`, só sessão | cria um armazenamento na hora, com `name`, `type`, os campos do tipo, `content`, `nodes`, `enabled` e `password` (201); com `dry_run`, devolve só o plano (200); nome repetido devolve `409 conflict`, campo inválido, `422 invalid_field`, com o nome em `details.field`, e a chave da API com `password`, `403 session_required` |
 | `PUT /api/v1/proxmox/:connection/storages/:storage/secret` | só sessão | troca a senha, em `password`, de um Proxmox Backup Server ou de um CIFS com usuário; não a devolve; a chave da API recebe `403 session_required` |
 | `GET /api/v1/proxmox/:connection/access/users` | sessão ou chave | usuários, com grupos, estado, validade e quantidade de tokens; `self` marca o da conexão, e `complete: false`, uma lista que pode estar incompleta; falta de permissão devolve 403, e servidor sem resposta, 502 |
@@ -1120,6 +1140,11 @@ curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/nodes/pve1/c
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/nodes/pve1/log?lines=50&since=1h&service=postfix"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/nodes/pve1/tasks?errors=true&limit=20"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/nodes/pve1/tasks/detail?upid=UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:&lines=50"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/metrics/node?node=pve1&metric=cpu,memory"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/metrics/guest?vmid=100&timeframe=week&points=60"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/metrics/storage?storage=backups&timeframe=month"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/metrics/top?metric=cpu&timeframe=week&limit=5"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/metrics/forecast?threshold=90"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/users"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/users/ana@pve"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/groups"
@@ -1730,8 +1755,8 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 85 tools com o acesso ao Docker desligado: 79 da
-edição, entre elas as cinquenta do Proxmox, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 86 tools com o acesso ao Docker desligado: 80 da
+edição, entre elas as cinquenta e uma do Proxmox, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
@@ -1749,8 +1774,8 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_storage_action`, `proxmox_access`, `proxmox_access_action`,
 `proxmox_firewall`, `proxmox_firewall_action`, `proxmox_cluster`,
 `proxmox_cluster_action`, `proxmox_files`, `proxmox_files_action`,
-`proxmox_disks`, `proxmox_disks_action`, `proxmox_node` e
-`proxmox_node_action`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
+`proxmox_disks`, `proxmox_disks_action`, `proxmox_node`,
+`proxmox_node_action` e `proxmox_metrics`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
 command: a sessão é aberta por uma pessoa.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
@@ -1860,6 +1885,9 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | **Reiniciar nó** pede **Continuar sem quórum** | outro nó está fora, e faltariam votos | ligue antes os nós que estão fora |
 | a página do nó mostra **Conexão perdida** | o nó reiniciou ou desligou, e a conexão passa por ele | espere alguns minutos; se ele foi desligado, ligue-o no local |
 | uma aba do nó diz que o token não tem permissão | falta um privilégio em `/nodes/<nó>`, como `Sys.Syslog` para os registros | dê os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md#privilégios-para-o-nó) |
+| um gráfico diz **Sem dado neste período** | a máquina ficou desligada, ou o nó, fora do ar, em todo o período | escolha um período maior |
+| um armazenamento diz **histórico insuficiente** | há menos de uma semana de leituras dele | espere completar uma semana |
+| um gráfico diz que o token não tem permissão | falta `Sys.Audit`, `VM.Audit` ou `Datastore.Audit` no caminho que a tela mostra | dê o privilégio da página de conceito [Proxmox](../conceitos/proxmox.md#privilégios-para-o-histórico) |
 | um arquivo de cloud-init não mostra o conteúdo | a conexão usa um token, e a API do Proxmox não o entrega | leia o arquivo no nó ou use uma conexão local |
 | **Trocar mídia** não mostra uma ISO que existe | ela está em outro nó, e a VM usa só as do nó dela | baixe a imagem no nó da VM, na seção **Imagens** |
 | uma VM volta ao instalador a cada início | a ISO continua no CD, que vem antes do disco | use **Trocar mídia** com **Sem mídia** ou ponha o disco em primeiro em **Ordem de boot** |

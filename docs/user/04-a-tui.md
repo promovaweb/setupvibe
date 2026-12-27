@@ -304,12 +304,12 @@ formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
 endereço, identificador do token, segredo e certificado. O segredo aparece como
 máscara e vai cifrado para o cofre.
 
-Com um servidor conectado, a tela tem dezessete partes: **Resumo**, com as máquinas
+Com um servidor conectado, a tela tem dezoito partes: **Resumo**, com as máquinas
 ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
 **Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots**, **Backups**,
 **Agendamentos**, **Imagens**, **Rede**, **Armazenamentos**, **Acesso**, **Firewall**,
-**Cluster**, **Arquivos de cloud-init**, **Discos** e **Nó**. Os dez últimos ocupam o lugar das máquinas
-quando você aperta `h`, `y`, `;`, `=`, `-`, `[`, `]`, `\`, `'` ou `` ` ``. Num
+**Cluster**, **Arquivos de cloud-init**, **Discos**, **Nó** e **Histórico**. Os onze últimos ocupam o lugar das máquinas
+quando você aperta `h`, `y`, `;`, `=`, `-`, `[`, `]`, `\`, `'`, `` ` `` ou `%`. Num
 terminal com menos de 130 colunas, o uso do armazenamento aparece dentro do Resumo. Num
 terminal baixo, os snapshots ou os backups ocupam o lugar dos detalhes quando
 você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
@@ -322,6 +322,7 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `\` | abre os arquivos de cloud-init do servidor |
 | `'` | abre os discos físicos e os pools dos nós |
 | `` ` `` | abre o nó da máquina selecionada: estado, serviços, atualizações, registros, tarefas e energia |
+| `%` | abre o histórico de uso do que está selecionado, com os maiores consumidores e a previsão dos armazenamentos |
 | `;` | abre a rede de um nó: bridges, VLANs, bonds e o que falta aplicar |
 | `=` | abre os armazenamentos do servidor: tipo, conteúdo, nós, uso e quem usa |
 | `-` | abre o acesso do servidor: usuários, grupos, papéis, tokens e permissões |
@@ -409,6 +410,16 @@ como instalar. A instalação é sua, no shell do nó, que a tecla `.` abre. No 
 reinicia e `d` desliga o nó. As máquinas caem com ele, então o plano mostra quais estão
 ligadas e a tela pede o nome do nó. O passo a passo está em
 [Proxmox](../conceitos/proxmox.md#do-resumo-ao-reinício-do-nó).
+
+A tecla `%` abre o **Histórico** da máquina, do armazenamento ou do nó selecionado. `←` e `→`
+trocam entre **Uso**, **Maiores consumidores** e **Previsão**. Em **Uso**, `p` muda o período,
+de uma hora a um ano, e `v` troca a média pelo máximo, que mostra os picos. Um `·` na base do
+gráfico é um trecho sem dado: a máquina estava desligada, e isso não conta como zero.
+
+Quando o nó estiver lento, abra **Maiores consumidores**, escolha a medida com `m` e aperte
+`Enter` para ir à máquina. A **Previsão** diz em quantos dias cada armazenamento enche, pelo
+ritmo do último mês. É uma estimativa: a data muda quando o uso muda. O passo a passo está em
+[Proxmox](../conceitos/proxmox.md#do-uso-do-nó-à-previsão).
 
 O SetupVibe não define senha para o contêiner. Cole em **Chave pública** a linha
 do seu arquivo `.pub` para entrar por SSH. Sem ela, a entrada é pelo console do

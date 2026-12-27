@@ -422,6 +422,12 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox disk pool show`](#proxmox-disk-pool-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox disk pool create`](#proxmox-disk-pool-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox disk pool remove`](#proxmox-disk-pool-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox metrics`](#proxmox-metrics) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox metrics node`](#proxmox-metrics-node) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox metrics guest`](#proxmox-metrics-guest) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox metrics storage`](#proxmox-metrics-storage) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox metrics top`](#proxmox-metrics-top) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox metrics forecast`](#proxmox-metrics-forecast) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
 | [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
@@ -9206,6 +9212,156 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server proxmox disk pool remove dados --kind lvmthin --node pve1 --dry-run
+```
+
+### `proxmox metrics`
+
+See the history of use of nodes, guests and storages.
+
+```bash
+setupvibe server proxmox metrics <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox metrics node pve1
+```
+
+### `proxmox metrics node`
+
+Read the history of use of a node.
+
+```bash
+setupvibe server proxmox metrics node <node> [--connection <name>] [--timeframe <period>] [--cf <kind>] [--metric <metric>] [--points <count>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeframe` `<period>` | – | `hour`, `day`, `week`, `month`, `year` | `day` | no | R, O, L, S | Period of the history. |
+| `--cf` `<kind>` | – | `average`, `max` | `average` | no | R, O, L, S | What each point brings: `average`, the average of its time, or `max`, the highest value. |
+| `--metric` `<metric>` | – | `cpu`, `iowait`, `load`, `memory`, `swap`, `rootfs`, `net-in`, `net-out` | all | no | R, O, L, S | Shows only this metric. Repeat it for more than one. |
+| `--points` `<count>` | – | integer from 1 to 500 | `70`; in the text, the width of the terminal | no | R, O, L, S | Limit of points of each metric. When there are more, neighbors are joined, by the average or by the maximum. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox metrics node pve1
+```
+
+### `proxmox metrics guest`
+
+Read the history of use of a VM or container.
+
+```bash
+setupvibe server proxmox metrics guest <vmid> [--connection <name>] [--timeframe <period>] [--cf <kind>] [--metric <metric>] [--points <count>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeframe` `<period>` | – | `hour`, `day`, `week`, `month`, `year` | `day` | no | R, O, L, S | Period of the history. |
+| `--cf` `<kind>` | – | `average`, `max` | `average` | no | R, O, L, S | What each point brings: `average`, the average of its time, or `max`, the highest value. |
+| `--metric` `<metric>` | – | `cpu`, `memory`, `rootfs`, `net-in`, `net-out`, `disk-read`, `disk-write` | all | no | R, O, L, S | Shows only this metric. Repeat it for more than one. |
+| `--points` `<count>` | – | integer from 1 to 500 | `70`; in the text, the width of the terminal | no | R, O, L, S | Limit of points of each metric. When there are more, neighbors are joined, by the average or by the maximum. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox metrics guest 100 --timeframe hour
+```
+
+### `proxmox metrics storage`
+
+Read the history of space of a storage.
+
+```bash
+setupvibe server proxmox metrics storage <storage> [--connection <name>] [--node <node>] [--timeframe <period>] [--cf <kind>] [--metric <metric>] [--points <count>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node to read it from. Needed when each node has its own storage with this name. |
+| `--timeframe` `<period>` | – | `hour`, `day`, `week`, `month`, `year` | `day` | no | R, O, L, S | Period of the history. |
+| `--cf` `<kind>` | – | `average`, `max` | `average` | no | R, O, L, S | What each point brings: `average`, the average of its time, or `max`, the highest value. |
+| `--metric` `<metric>` | – | `usage` | all | no | R, O, L, S | Shows only this metric. Repeat it for more than one. |
+| `--points` `<count>` | – | integer from 1 to 500 | `70`; in the text, the width of the terminal | no | R, O, L, S | Limit of points of each metric. When there are more, neighbors are joined, by the average or by the maximum. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox metrics storage backups --timeframe month
+```
+
+### `proxmox metrics top`
+
+Find the guests that used the most processor, memory, network or disk.
+
+```bash
+setupvibe server proxmox metrics top [--connection <name>] [--metric <metric>] [--by <order>] [--node <node>] [--limit <count>] [--timeframe <period>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--metric` `<metric>` | – | `cpu`, `memory`, `network`, `disk-io` | `cpu` | no | R, O, L, S | What to compare. `network` adds what came in and went out, and `disk-io`, what was read and written. |
+| `--by` `<order>` | – | `average`, `max` | `average` | no | R, O, L, S | Orders by the average of the period or by its highest point. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Shows only the guests of this node. |
+| `--limit` `<count>` | – | integer from 1 to 50 | `10` | no | R, O, L, S | How many guests to show. |
+| `--timeframe` `<period>` | – | `hour`, `day`, `week`, `month`, `year` | `day` | no | R, O, L, S | Period of the history. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox metrics top
+```
+
+### `proxmox metrics forecast`
+
+Estimate when each storage fills.
+
+```bash
+setupvibe server proxmox metrics forecast [--connection <name>] [--storage <storage>] [--node <node>] [--threshold <percent>] [--timeframe <period>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--storage` `<storage>` | – | text | – | no | R, O, L, S | Shows only this storage. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Shows only the storages of this node. |
+| `--threshold` `<percent>` | – | integer from 1 to 100 | `100` | no | R, O, L, S | Percentage of the size that counts as full. |
+| `--timeframe` `<period>` | – | `hour`, `day`, `week`, `month`, `year` | `month` | no | R, O, L, S | Period of the history. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox metrics forecast
 ```
 
 ### `swarm`

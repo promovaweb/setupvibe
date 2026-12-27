@@ -115,6 +115,7 @@ edição da conexão é a Remote. Uma chamada explícita mantém o alvo visível
 | `proxmox_disks_action` | grava uma GPT num disco sem uso ou cria um pool; não limpa disco nem remove pool | só com `dry_run: false` e `confirm: true` |
 | `proxmox_node` | um nó: estado, serviços, atualizações, DNS, hora, certificados, registros do sistema e tarefas | não |
 | `proxmox_node_action` | age sobre um serviço não essencial, lê de novo a lista de pacotes e muda o DNS ou o fuso; não reinicia nem desliga o nó | só com `dry_run: false` e `confirm: true` |
+| `proxmox_metrics` | histórico de uso de um nó, de uma máquina ou de um armazenamento, as máquinas que mais usaram e a previsão de quando cada armazenamento enche | não |
 | `proxmox_guest_cloudinit` | mostra o cloud-init de uma VM ou a configuração gerada por ele | não |
 | `proxmox_guest_cloudinit_action` | muda o cloud-init de uma VM, cuida da unidade ou refaz a imagem | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
@@ -3260,6 +3261,42 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Ler de novo a lista de pacotes:** `proxmox_node_action { "resource": "updates", "action": "refresh", "node": "pve1", "dry_run": false, "confirm": true }` devolve quantos pacotes esperam.
 - **Planejar o DNS:** `proxmox_node_action { "resource": "dns", "action": "set", "node": "pve1", "server": ["1.1.1.1", "9.9.9.9"], "search": "casa.lan" }` mostra o atual e o novo.
 - **Planejar o fuso:** `proxmox_node_action { "resource": "time", "action": "set", "node": "pve1", "timezone": "America/Sao_Paulo" }` avisa dos trabalhos agendados.
+
+### Tool `proxmox_metrics`
+
+**Finalidade.** Lê o histórico de uso que o Proxmox guarda: o de um nó, de uma máquina ou de um armazenamento, as máquinas que mais usaram e a previsão de quando cada armazenamento enche.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `resource`: `node`, `guest`, `storage`, `top` ou `forecast`; obrigatório: sim; padrão: nenhum. O que ler: um nó, uma máquina, um armazenamento, os maiores consumidores ou a previsão.
+- `node`: string; obrigatório: não; padrão: nenhum. Nome do nó. Obrigatório em `node`; em `storage`, necessário quando cada nó tem o seu com este nome; em `top` e `forecast`, só o que está neste nó.
+- `vmid`: integer; obrigatório: não; padrão: nenhum. Só em `guest`, e obrigatório nele: número da VM ou do contêiner.
+- `storage`: string; obrigatório: não; padrão: nenhum. Só em `storage`, obrigatório nele, e em `forecast`: nome do armazenamento.
+- `timeframe`: `hour`, `day`, `week`, `month` ou `year`; obrigatório: não; padrão: nenhum. Período; sem ele, `day`, e `month` em `forecast`.
+- `cf`: `average` ou `max`; obrigatório: não; padrão: nenhum. Só em `node`, `guest` e `storage`: se cada ponto é a média ou o maior valor; sem ele, `average`.
+- `metrics`: array; obrigatório: não; padrão: nenhum. Só em `node`, `guest` e `storage`: só estas métricas. `node` tem `cpu`, `iowait`, `load`, `memory`, `swap`, `rootfs`, `net-in` e `net-out`; `guest`, `cpu`, `memory`, `rootfs` (só contêiner), `net-in`, `net-out`, `disk-read` e `disk-write`; `storage`, `usage`.
+- `points`: integer; obrigatório: não; padrão: nenhum. Só em `node`, `guest` e `storage`: traz também a série, com até este número de pontos, de 1 a 120. Sem ele, só o resumo e a tendência.
+- `metric`: `cpu`, `memory`, `network` ou `disk-io`; obrigatório: não; padrão: nenhum. Só em `top`: o que comparar; sem ele, `cpu`.
+- `by`: `average` ou `max`; obrigatório: não; padrão: nenhum. Só em `top`: ordena pela média ou pelo maior ponto; sem ele, `average`.
+- `limit`: integer; obrigatório: não; padrão: nenhum. Só em `top`: quantas máquinas, de 1 a 50; sem ele, 10.
+- `threshold`: integer; obrigatório: não; padrão: nenhum. Só em `forecast`: porcentagem do tamanho que conta como cheio, de 1 a 100; sem ele, 100.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection` e o que foi lido. `node`, `guest` e `storage` trazem `data.metrics`, com `target` e, em `series`, `metric`, `unit`, `total`, `summary`, `reason` e `trend` de cada métrica. Com `points`, vêm também `times`, `epochs`, `stepSeconds` e `values`, em que `null` é um trecho sem dado, nunca zero. `top` traz `data.top`, com `consumers`, e `forecast`, `data.forecast`, com `storages`. `ratio` vai de 0 a 1 sobre todos os núcleos do alvo, e rede e disco são bytes por segundo. `warnings` diz o que ficou de fora.
+
+**Efeitos e permissões.** Só leitura. O token precisa de `Sys.Audit` em `/nodes/<nó>` para um nó, de `VM.Audit` em `/vms/<vmid>` para as máquinas e de `Datastore.Audit` em `/storage/<armazenamento>` para os armazenamentos. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Campo de outro `resource` ou campo obrigatório que falta devolve `2`. Também devolvem `2` uma métrica que o alvo não tem e um armazenamento que cada nó tem por conta própria, sem `node`. Alvo inexistente devolve `6`; nó offline, `5`. `top` lê até 200 máquinas e pode demorar numa conexão grande: escolha um `node`. `forecast` é uma linha reta sobre o histórico, uma estimativa que pode errar, e com menos de uma semana de dados vem `insufficient`, sem número. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o dia de um nó:** `proxmox_metrics { "resource": "node", "node": "pve1" }` traz o resumo e a tendência de cada métrica.
+- **Achar quem mais usou processador:** `proxmox_metrics { "resource": "top", "metric": "cpu", "timeframe": "week", "limit": 5 }` traz as cinco primeiras da semana.
+- **Ver a semana de uma máquina:** `proxmox_metrics { "resource": "guest", "vmid": 100, "timeframe": "week", "metrics": ["cpu", "memory"], "points": 56 }` traz também a série.
+- **Ver o espaço usado no mês:** `proxmox_metrics { "resource": "storage", "storage": "backups", "timeframe": "month" }` traz o uso com o total.
+- **Prever quando enche:** `proxmox_metrics { "resource": "forecast", "storage": "backups", "threshold": 90 }` traz os dias até 90%, se ele cresce.
 
 ### Resource `setupvibe://inventory`
 

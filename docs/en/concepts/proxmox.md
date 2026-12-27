@@ -1,6 +1,6 @@
 # Proxmox
 
-The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads and sends ISOs, templates and disk images, creates templates, VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, defines storages, shows the disks of the nodes and creates pools over them, takes care of the services, the updates and the power of each node, takes care of users, roles, tokens and permissions, takes care of the firewall, builds clusters and takes care of the high availability, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
+The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads and sends ISOs, templates and disk images, creates templates, VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, defines storages, shows the disks of the nodes and creates pools over them, takes care of the services, the updates and the power of each node, shows the use over time and tells when a storage fills, takes care of users, roles, tokens and permissions, takes care of the firewall, builds clusters and takes care of the high availability, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
 
 The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The `macos`, `windows` and `wsl` editions do not register the `proxmox` group.
 
@@ -11,6 +11,7 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 | Connections | add, list, test and remove servers | `proxmox connection` |
 | Nodes | state, CPU, memory, disk and uptime | `proxmox nodes` |
 | Administration of the node | show the state, the certificates, the logs and the tasks, control the services, read the list of packages again, show how to update, change the DNS and the time zone, restart and shut down | `proxmox node show`, `service`, `update`, `dns`, `time`, `certificate`, `log`, `task` and `power` |
+| History of use | show the use of a node, a guest or a storage by hour, day, week, month or year, find who uses the most and tell when a storage fills | `proxmox metrics node`, `guest`, `storage`, `top` and `forecast` |
 | VMs and containers | list with filters and the full data of one machine | `proxmox guests` and `proxmox guest show` |
 | Storage | use and state on each node | `proxmox storage` |
 | Definition of the storages | list, create, change, turn on, turn off and remove | `proxmox storage list`, `show`, `create`, `set` and `remove` |
@@ -923,7 +924,7 @@ The role given on a path replaces, for it, what comes from `/`, and this is why 
 
 ### The node in the TUI, on the web and for agents
 
-In the TUI, the `` ` `` key opens the node. On the web, click its name in `/proxmox`: the page is at `/proxmox/:connection/node/:node`. Both have the same seven parts: **Summary**, **Services**, **Updates**, **Network and time**, **Certificates**, **Logs** and **Tasks**. The power asks for the name of the node typed.
+In the TUI, the `` ` `` key opens the node. On the web, click its name in `/proxmox`: the page is at `/proxmox/:connection/node/:node`. The web also has the **History** tab, which in the TUI is on the `%` key. The other seven parts are the same: **Summary**, **Services**, **Updates**, **Network and time**, **Certificates**, **Logs** and **Tasks**. The power asks for the name of the node typed.
 
 In MCP, `proxmox_node` reads everything, and `proxmox_node_action` acts on a service that is not essential, reads the list of packages again and changes the DNS and the time zone. An agent does not restart or shut down a node and does not touch an essential service: it shows the command, and a person decides.
 
@@ -934,6 +935,166 @@ In MCP, `proxmox_node` reads everything, and `proxmox_node_action` acts on a ser
 - Editing the hosts file, making the system report, turning the node on over the network and setting the time by hand are left out.
 - Stopping or starting every machine of the node at once is left out too.
 - The notes of a package come over the network of the node, within 10 seconds. With a slow repository, the read may fail.
+
+## History of use
+
+Proxmox keeps the use of each node, guest and storage for up to about a year. `proxmox metrics` reads this history: it shows whether a high use is constant or only of now, who uses the most and when a storage fills. The module was only tested against a simulated server, not against a real Proxmox.
+
+```bash
+setupvibe linux proxmox metrics node pve1
+setupvibe linux proxmox metrics guest 100 --timeframe week
+setupvibe linux proxmox metrics storage backups --timeframe month
+setupvibe linux proxmox metrics top
+setupvibe linux proxmox metrics forecast
+```
+
+Everything here only reads: there is no plan, no confirmation and no task in Proxmox.
+
+### The periods and the time between the points
+
+Choose the period with `--timeframe`. The default is `day`, and in `forecast`, `month`. The longer the period, the farther apart the points are:
+
+| Period | In Proxmox 8 | In Proxmox 9 |
+| --- | --- | --- |
+| `hour` | a point per minute, 70 points | a point per minute, 60 points |
+| `day` | every 30 minutes, 70 points | a point per minute, 1440 points |
+| `week` | every 3 hours, 70 points | every 30 minutes, 336 points |
+| `month` | every 12 hours, 70 points | every 30 minutes, 1440 points |
+| `year` | every 7 days, 70 points | every 6 hours, 1440 points |
+
+After the update to version 9, the same answer can mix old points, farther apart, with the new ones. This is why the averages are weighted by time: a point of 12 hours counts more than one of 30 minutes.
+
+Each point sums up its own time. With `--cf average`, the default, it is the average. With `--cf max`, it is the highest value. In a long period, the average hides a short peak, and the maximum shows it.
+
+### What each metric measures
+
+| Metric | What it is | Unit | Where it exists |
+| --- | --- | --- | --- |
+| `cpu` | use of the processor | fraction of all the cores of the target; in the text, in % | node and guest |
+| `iowait` | time stopped waiting for the disk | fraction; in the text, in % | node |
+| `load` | average load: how many processes want to run | number | node |
+| `memory` | memory in use | bytes, with the total | node and guest |
+| `swap` | memory that went to the disk | bytes, with the total | node |
+| `rootfs` | system disk | bytes, with the total | node and container |
+| `net-in` and `net-out` | network that comes in and goes out | bytes per second | node and guest |
+| `disk-read` and `disk-write` | disk reads and writes | bytes per second | guest |
+| `usage` | used space | bytes, with the total | storage |
+
+Proxmox does not measure the disk reads and writes of a node or the use inside the disk of a VM. The pressure metrics, new in version 9, are left out.
+
+### How to read the output
+
+- **Chart:** each block is a point, and the full block is the highest value of the period, not 100%.
+- **Gap:** a space in the chart is a stretch without data. The node was down, the guest was off or the history did not exist yet. It does not count as zero.
+- **Summary:** `min`, `average`, `max` with its time and `last`. Network and disk also tell how much went through in the period.
+- **Coverage:** `data in 91.7% of the period` says that the rest has no data. With little coverage, do not trust the average.
+- **Trend:** `rising`, `falling` or `stable`, with the change per day. Up to 5% of the average in the period is `stable`. With fewer than four points, it is not calculated.
+
+The text uses the width of the terminal. To get more points, use `--json` with `--points`, up to 500. The summary and the trend do not change with it.
+
+### The top consumers
+
+`metrics top` compares the guests by `cpu`, `memory`, `network` (in plus out) or `disk-io` (reads plus writes). The order is the one of the average of the period. With `--by max`, it is the one of the highest point, to find who had a peak. `--node` stays on one node, and `--limit` changes the size of the list, from 1 to 50.
+
+The processor is the fraction of the cores of each guest: 50% of 8 cores weighs more on the node than 80% of 2. The `CORES` column helps to compare.
+
+Each guest is one read on the server. SetupVibe makes four at a time and reads up to 200, the ones that are on first. What goes beyond that, the nodes without an answer and the guests without data show in notices with `!`.
+
+### The forecast of the storages
+
+`metrics forecast` draws a straight line over the history, weighted by time, and follows it from the use of now to the limit. The limit is 100% of the size, and `--threshold 90` changes it to 90%. **It is an estimate and may be wrong:** it does not know about a planned cleanup or a new guest.
+
+| State | When it shows | Has a date? |
+| --- | --- | --- |
+| `filling` | it grew at least 0.5% of its size in the period, or fills in up to 90 days | yes, except when more than ten years are left |
+| `stable` | it hardly changed | no |
+| `shrinking` | it went down | no |
+| `insufficient` | there is less than a week of data | no |
+
+A storage that is already past the limit shows as `already at`. The periods `hour` and `day` never reach a week of data. A shared storage shows once, and an inactive one is left out, with a notice.
+
+### From the use of the node to the forecast
+
+From start to end, this example goes from the use of a node to the date when the storage of the backups fills. First, see the day of the node:
+
+```bash
+setupvibe linux proxmox metrics node pve1 --metric cpu --metric memory
+```
+
+```text
+Node pve1: last day, averages of 30 min, from 2026-12-26 12:00:00 to 2026-12-27 11:30:00 UTC
+cpu  ↑ rising, +12.0% a day
+  |▂▂▂▂▂▂▂▃▃    ▄▅▅▆▆▆▇▇▇████████████▇▇▇▆▆▅▅▅▄▄▄▃▃▃|
+  min 8.0%, average 23.8%, max 38.0% at 2026-12-27 01:30:00, last 10.3%, data in 91.7% of the period
+memory  ↑ rising, +983 MB a day
+  |█████████    ███████████████████████████████████|
+  min 9.0 GB (56.3%), average 9.5 GB (59.3%), max 9.9 GB (62.1%) at 2026-12-27 11:30:00, last 9.9 GB (62.1%), total 16 GB, data in 91.7% of the period
+```
+
+The space in the chart is a stretch without data: the node was off for two hours. The processor reached 38% in the night. Find the guest that used it the most in the week:
+
+```bash
+setupvibe linux proxmox metrics top --timeframe week
+```
+
+```text
+cpu, last week, by the average
+VMID  NAME  TYPE  NODE  CORES  AVERAGE  MAX    USE
+100   web   vm    pve1  4      51.1%    78.1%  ████████████████████
+200   db    lxc   pve2  2      8.5%     11.0%  ███
+! 1 guest left out: no data in the period.
+```
+
+The first one is VM `100`, `web`. Open its history, to know whether the use is constant or comes in peaks:
+
+```bash
+setupvibe linux proxmox metrics guest 100 --timeframe week --metric cpu
+```
+
+```text
+VM 100 web on pve1, running: last week, averages of 3 h 0 min, from 2026-12-20 12:00:00 to 2026-12-27 09:00:00 UTC
+cpu  → stable
+  |    ██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅▃▃▄▇██▇▅|
+  min 21.9%, average 51.1%, max 78.1% at 2026-12-21 03:00:00, last 39.5%, data in 92.9% of the period
+```
+
+The use goes up and down every day, without growing from one day to the next. Last, see when the storage of the backups fills:
+
+```bash
+setupvibe linux proxmox metrics forecast --storage backups
+```
+
+```text
+STORAGE  NODE  USE                     GROWTH        FORECAST
+backups  pve2  900 GB / 1000 GB (90%)  +10 GB a day  ! 10 days to 100%, about 2027-01-06
+This is an estimate from a straight line over the history, and it may be wrong.
+```
+
+About ten days are left, if the pace goes on. Delete old backups with `proxmox backup remove` or keep fewer copies, with the retention of `proxmox backup job update`.
+
+### Privileges for the history
+
+| What to read | Privilege | Path |
+| --- | --- | --- |
+| a node | `Sys.Audit` | `/nodes/<node>` |
+| a guest and the top consumers | `VM.Audit` | `/vms/<vmid>` |
+| a storage and the forecast | `Datastore.Audit` or `Datastore.AllocateSpace` | `/storage/<storage>` |
+
+The `SetupVibe` role, of [Create the token with the minimum permission](#create-the-token-with-the-minimum-permission), already has the three. To only read, `Sys.Audit`, `VM.Audit` and `Datastore.Audit` on `/` are enough.
+
+### The history in the TUI, on the web, in the API and for agents
+
+In the TUI, the `%` key opens the history of what is selected, with the parts **Use**, **Top consumers** and **Forecast**. On the web, it is in three places: in the **History** tab of the page of the node, in **Use over time** on the page of the guest and in the section of storages of `/proxmox`, with the forecast. The API has five reads under `/api/v1/proxmox/:connection/metrics/`.
+
+In MCP, `proxmox_metrics` only brings the summary and the trend, to keep the conversation short. The agent asks for the points with `points`, up to 120.
+
+### Limits of the history
+
+- The history is only the one of Proxmox. SetupVibe keeps none of its own, and what the server already deleted does not come back.
+- Sending the metrics to an external server, such as InfluxDB or Graphite, is done in the interface of Proxmox.
+- There are no alerts and no notifications: read the forecast when you want to know.
+- Exporting the history to a file and comparing two periods are left out. `--json` brings the points for another tool.
+- An offline node is not read, and neither are its guests.
 
 ## Access
 
@@ -1674,10 +1835,10 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 
 | Privilege | What it is for |
 | --- | --- |
-| `VM.Audit` | read the VMs, the containers and their configuration, and their firewall |
+| `VM.Audit` | read the VMs, the containers and their configuration, history of use and firewall |
 | `VM.PowerMgmt` | start, shut down, reboot, suspend, resume and stop |
-| `Datastore.Audit` | read the storages, their definition and their use, on `/storage` |
-| `Sys.Audit` | read the state and the resources of the nodes, their services, updates, certificates and tasks, the firewall of the datacenter and of the nodes and, on `/`, the cluster, the options of the datacenter and the high availability |
+| `Datastore.Audit` | read the storages, their definition, their use and its history, on `/storage` |
+| `Sys.Audit` | read the state, the resources and the history of use of the nodes, their services, updates, certificates and tasks, the firewall of the datacenter and of the nodes and, on `/`, the cluster, the options of the datacenter and the high availability |
 | `VM.Snapshot` | create and delete snapshots and go back to them |
 | `VM.Snapshot.Rollback` | go back to a snapshot, for a token without `VM.Snapshot` |
 | `VM.Clone` | clone a machine or a template |
@@ -1823,7 +1984,7 @@ In the TUI, open the module with `tui --tab proxmox`. On the web, the address is
 
 ## What comes later
 
-Importing OVA and OVF files, installing the updates of a node, changing its repositories, registering the subscription, sending certificates and using ACME, editing the hosts file, turning a node on over the network, replacing a disk of a pool, growing a pool, using dRAID, cache and log of ZFS, starting a scrub and SMART tests, creating Ceph and iSCSI storages, changing Open vSwitch and SDN networks and their firewall, using the `nftables` firewall, changing the fine settings of the firewall of a node, following its log live, changing passwords of users, registering realms, changing the affinity rules of the high availability, adding a QDevice, replicating disks between nodes, building Ceph, turning a node back into a server on its own without reinstalling and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
+Importing OVA and OVF files, installing the updates of a node, changing its repositories, registering the subscription, sending certificates and using ACME, editing the hosts file, turning a node on over the network, setting external metric servers, getting alerts of use, exporting and comparing periods of the history, replacing a disk of a pool, growing a pool, using dRAID, cache and log of ZFS, starting a scrub and SMART tests, creating Ceph and iSCSI storages, changing Open vSwitch and SDN networks and their firewall, using the `nftables` firewall, changing the fine settings of the firewall of a node, following its log live, changing passwords of users, registering realms, changing the affinity rules of the high availability, adding a QDevice, replicating disks between nodes, building Ceph, turning a node back into a server on its own without reinstalling and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
 
 ## Where to go next
 
