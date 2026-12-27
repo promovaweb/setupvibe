@@ -74,6 +74,12 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `these machines have disks in it` no `proxmox disk pool remove` | uma máquina tem disco no pool, mesmo desligada ou num snapshot | mover os discos com `setupvibe linux proxmox guest disk move` e repetir |
 | `SMART took too long` no `proxmox disk list` | um disco demora a responder | ler um por vez com `setupvibe linux proxmox disk show <disco> --node <nó>` |
 | criar um pool ou inicializar um disco sai com 7 | o token não tem `Sys.Modify` em `/` ou, para o armazenamento, `Datastore.Allocate` em `/storage` | dar os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md#privilégios-para-os-discos) |
+| `SetupVibe never stops` ou `pass --allow-essential` no `proxmox node service` | a conexão ou o cluster depende do serviço | para reiniciar, repetir com `--allow-essential`; para parar, usar o shell do nó |
+| `An enterprise repository is on` no `proxmox node update refresh` | o repositório enterprise está ligado sem assinatura | no Proxmox, em **Updates**, **Repositories** do nó, desativar o enterprise e adicionar o **No-Subscription** |
+| `the cluster would be without quorum` no `proxmox node power` | outro nó está fora, e faltariam votos | ligar antes os nós que estão fora; veja com `setupvibe linux proxmox cluster status` |
+| `To go on, pass --confirm-name` no `proxmox node power` | a energia do nó pede o nome digitado, e `--yes` não o substitui | ler o plano e repetir com `--confirm-name <nó>` |
+| o reinício pendente não some no `proxmox node show` | o nó iniciou com um kernel mais antigo, talvez fixado | no nó, `proxmox-boot-tool kernel list`; se foi de propósito, ignorar |
+| `This needs the privilege` no `proxmox node` | o token não tem o privilégio no nó | dar os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md#privilégios-para-o-nó) |
 | a VM ignora o usuário e as chaves do `proxmox guest cloudinit set` | um arquivo próprio na parte `user` os troca | pôr a chave no arquivo ou tirar com `--custom-user=` |
 | uma VM não liga depois que uma ISO foi apagada | a ISO ainda está no CD da VM | `setupvibe linux proxmox guest media <vmid> --eject` |
 | baixar ou apagar uma imagem sai com 7 | o token não tem os privilégios do armazenamento ou, por endereço, `Sys.AccessNetwork` no nó | dar os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md) |
@@ -306,6 +312,11 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | espelho | nível do ZFS em que todos os discos guardam a mesma cópia; em `--raid`, é `mirror` |
 | RAID-Z | nível do ZFS que aguenta a falha de um disco; o RAID-Z2 aguenta dois, e o RAID-Z3, três |
 | `ashift` | tamanho do setor que o ZFS usa, em potência de 2; `12` são 4 KiB |
+| serviço essencial | serviço do nó de que a conexão ou o cluster depende, como o `pveproxy`; o SetupVibe nunca o para |
+| repositório enterprise | fonte de pacotes do Proxmox para quem tem assinatura; sem ela, recusa o nó |
+| repositório no-subscription | fonte de pacotes do Proxmox aberta a todos, com pacotes menos testados |
+| reinício pendente | situação do nó que tem um kernel mais novo instalado, mas ainda roda o antigo |
+| registro do sistema | linhas que os serviços de um nó escrevem sobre o que fazem; `proxmox node log` traz as últimas |
 | usuário do Proxmox | pessoa ou programa com conta no servidor, escrito com o realm, como `ana@pve` |
 | realm | origem da conta de um usuário do Proxmox: `pve`, `pam` ou um servidor externo |
 | privilégio | uma ação que o Proxmox permite, como `VM.PowerMgmt` |

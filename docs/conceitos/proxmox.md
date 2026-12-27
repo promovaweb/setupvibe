@@ -1,6 +1,6 @@
 # Proxmox
 
-O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa e envia ISOs, templates e imagens de disco, cria modelos, VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, mostra os discos dos nós e cria pools sobre eles, cuida de usuários, papéis, tokens e permissões, cuida do firewall, monta clusters e cuida da alta disponibilidade, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
+O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa e envia ISOs, templates e imagens de disco, cria modelos, VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, mostra os discos dos nós e cria pools sobre eles, cuida dos serviços, das atualizações e da energia de cada nó, cuida de usuários, papéis, tokens e permissões, cuida do firewall, monta clusters e cuida da alta disponibilidade, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
 
 O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As edições `macos`, `windows` e `wsl` não registram o grupo `proxmox`.
 
@@ -10,6 +10,7 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | --- | --- | --- |
 | Conexões | cadastra, lista, testa e remove servidores | `proxmox connection` |
 | Nós | estado, CPU, memória, disco e tempo ligado | `proxmox nodes` |
+| Administração do nó | mostra o estado, os certificados, os registros e as tarefas, controla os serviços, lê de novo a lista de pacotes, mostra como atualizar, muda o DNS e o fuso, reinicia e desliga | `proxmox node show`, `service`, `update`, `dns`, `time`, `certificate`, `log`, `task` e `power` |
 | VMs e contêineres | lista com filtros e os dados completos de uma máquina | `proxmox guests` e `proxmox guest show` |
 | Armazenamento | uso e estado em cada nó | `proxmox storage` |
 | Definição dos armazenamentos | lista, cria, altera, liga, desliga e remove | `proxmox storage list`, `show`, `create`, `set` e `remove` |
@@ -42,7 +43,7 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 
 Suspender, retomar, trocar a mídia, mudar a ordem de boot e usar o cloud-init valem só para VMs. Um modelo de VM ou de contêiner aparece na lista e não tem ação de energia nem mudança de discos, mas pode ser clonado, alterado e removido.
 
-O console não muda a configuração de nada e, por isso, não tem plano. Toda ação mostra um plano com `--dry-run`, pede confirmação e acompanha a tarefa no Proxmox até o fim. O resultado traz o UPID, o identificador da tarefa. Mudar um agendamento, a definição de um armazenamento, as notas e a proteção de um backup, os recursos ou as placas de rede de uma máquina termina na hora, sem tarefa. A mudança da rede de um nó também, mas fica pendente até ser aplicada. Parar à força corta a energia na hora e, por isso, exige o número da máquina em `--confirm`. As ações que apagam dados seguem a mesma regra: voltar a um snapshot e apagar um snapshot exigem o nome dele, apagar um backup ou tirar a proteção dele exige o volume, apagar um agendamento exige o ID, apagar uma imagem exige o volume dela, e remover uma máquina ou restaurar por cima dela exige o número. `--yes` não substitui essa confirmação.
+O console não muda a configuração de nada e, por isso, não tem plano. Toda ação mostra um plano com `--dry-run`, pede confirmação e acompanha a tarefa no Proxmox até o fim. O resultado traz o UPID, o identificador da tarefa. Mudar um agendamento, a definição de um armazenamento, as notas e a proteção de um backup, os recursos ou as placas de rede de uma máquina termina na hora, sem tarefa. A mudança da rede de um nó também, mas fica pendente até ser aplicada. A energia de um nó também não tem tarefa: o resultado só diz que o pedido foi enviado. Parar à força corta a energia na hora e, por isso, exige o número da máquina em `--confirm`. As ações que apagam dados seguem a mesma regra: voltar a um snapshot e apagar um snapshot exigem o nome dele, apagar um backup ou tirar a proteção dele exige o volume, apagar um agendamento exige o ID, apagar uma imagem exige o volume dela, e remover uma máquina ou restaurar por cima dela exige o número. `--yes` não substitui essa confirmação.
 
 ## Imagens
 
@@ -695,6 +696,244 @@ No MCP, `proxmox_disks` lê, e `proxmox_disks_action` inicializa um disco vazio 
 - Discos do Ceph e armazenamentos iSCSI não são preparados aqui.
 - O Proxmox não informa em que disco está um diretório. O SetupVibe só o mostra quando um único disco serve.
 - `--cleanup-config` só tira o armazenamento do pool inteiro. Um sobre uma parte dele, como `tank/vm`, sai com `proxmox storage remove`.
+
+## Administração do nó
+
+`proxmox node` cuida do próprio servidor: diz o que precisa de atenção, controla os serviços, mantém a lista de pacotes em dia, muda o DNS e o fuso, lê registros e tarefas e reinicia ou desliga o nó. O módulo só foi testado contra um servidor simulado, não contra um Proxmox real: na primeira vez, comece pelas leituras e pelos planos.
+
+```bash
+setupvibe linux proxmox node show pve1
+setupvibe linux proxmox node service list pve1
+setupvibe linux proxmox node update list pve1
+setupvibe linux proxmox node certificate list pve1
+setupvibe linux proxmox node log pve1 --since 1h
+setupvibe linux proxmox node task list pve1 --errors
+```
+
+### O que é cada parte do nó
+
+| Termo | O que é |
+| --- | --- |
+| Serviço | um programa que o nó mantém rodando |
+| Serviço essencial | um serviço de que a conexão ou o cluster depende |
+| Assinatura | o contrato de suporte com a Proxmox; o nó funciona sem ela |
+| Repositório enterprise | a fonte de pacotes de quem tem assinatura; sem ela, recusa o nó |
+| Repositório no-subscription | a fonte aberta a todos, com pacotes menos testados |
+| Reinício pendente | há um kernel mais novo instalado, mas o nó ainda roda o antigo |
+| Certificado do nó | o arquivo que prova, na porta 8006, que você fala com o nó certo |
+| Registro do sistema | as linhas que os serviços do nó escrevem sobre o que fazem |
+| Tarefa | um trabalho que o Proxmox faz em segundo plano, como um backup |
+| UPID | o identificador de uma tarefa; traz o nó, o tipo, o alvo e quem pediu |
+| Quórum | a maioria dos votos de que o cluster precisa para aceitar mudanças |
+
+Estes são os serviços essenciais:
+
+| Serviço | Para que serve |
+| --- | --- |
+| `pveproxy` | atende a API e a interface web, na porta 8006 |
+| `pvedaemon` | executa os pedidos que chegam pela API |
+| `pve-cluster` | guarda a configuração do Proxmox e a copia entre os nós |
+| `corosync` | liga os nós do cluster e conta os votos |
+| `sshd` | é a entrada por SSH, para consertar o resto |
+
+A lista traz outros, como `chrony`, que acerta o relógio, `cron`, que roda trabalhos agendados, e `postfix`, que envia os emails do nó.
+
+### O que o SetupVibe protege no nó
+
+| Proteção | Motivo |
+| --- | --- |
+| Parar um serviço essencial é sempre recusado. | O SetupVibe perderia o nó e não teria como desfazer. |
+| Reiniciar ou recarregar um essencial pede `--allow-essential`. | A conexão pode cair por alguns segundos. |
+| A energia pede `--confirm-name` com o nome do nó. `--yes` não o substitui. | Todas as máquinas do nó caem com ele. |
+| O plano da energia mostra as máquinas ligadas, o que acontece com elas e se a conexão passa pelo nó. | Você sabe o que cai antes de confirmar. |
+| Perder o quórum pede `--allow-quorum-loss`. | A configuração do cluster trava, e nós com alta disponibilidade podem reiniciar sozinhos. |
+| Se o quórum não puder ser lido, a energia é recusada. | Não daria para saber o efeito no cluster. |
+| O guia de atualização nunca instala. | A instalação faz perguntas e pede uma pessoa no shell do nó. |
+| Os registros saem com os segredos ocultos e com limite de linhas. | Um serviço pode escrever uma senha no registro. |
+
+A máscara reconhece senhas, tokens e chaves privadas pelo formato ou pelo nome ao lado. Um segredo solto, sem nome, pode passar: leia antes de compartilhar um registro.
+
+### Serviços, DNS e fuso
+
+```bash
+setupvibe linux proxmox node service restart postfix --node pve1 --dry-run
+setupvibe linux proxmox node service restart postfix --node pve1 --yes
+setupvibe linux proxmox node service restart pveproxy --node pve1 --allow-essential --dry-run
+setupvibe linux proxmox node dns set pve1 --server 1.1.1.1 --server 9.9.9.9 --dry-run
+setupvibe linux proxmox node time set pve1 --timezone America/Sao_Paulo --dry-run
+```
+
+O próprio Proxmox impõe algumas regras:
+
+- **Recarregar:** um serviço que não sabe recarregar é reiniciado. Num serviço parado, o Proxmox não faz nada, então o SetupVibe recusa e manda usar `start`.
+- **DNS:** o Proxmox grava a lista inteira de servidores. Para acrescentar um, repita os que ficam. O domínio de busca que você não passa continua como está.
+- **Fuso:** só o fuso muda. O relógio é acertado pelo `chrony`, pela rede. Os trabalhos agendados passam a seguir a hora local nova.
+
+### Instalar as atualizações
+
+O SetupVibe prepara, e você instala:
+
+```bash
+setupvibe linux proxmox node update refresh pve1 --yes
+setupvibe linux proxmox node update list pve1
+setupvibe linux proxmox node update changelog pve-manager --node pve1
+setupvibe linux proxmox node update plan pve1
+setupvibe linux proxmox node console pve1
+```
+
+No shell do nó, rode o comando do guia:
+
+```bash
+apt update && apt dist-upgrade
+```
+
+Não use `apt upgrade`, que pode deixar o nó atualizado pela metade. Num cluster, atualize um nó por vez.
+
+Se `update refresh` falha com `An enterprise repository is on without an active subscription`, o repositório enterprise está ligado sem assinatura. Na interface do Proxmox, abra o nó, depois **Updates** e **Repositories**. Selecione o repositório enterprise, clique em **Disable**, depois em **Add** e escolha **No-Subscription**. Repita a leitura da lista. O SetupVibe avisa desse caso, mas não muda os repositórios.
+
+Um kernel novo só vale depois do reinício. Se você fixou um kernel antigo de propósito, o aviso de reinício pendente continua, porque a API não informa que ele está fixado.
+
+### Registros e tarefas
+
+`node log` traz as últimas linhas, 100 por padrão e 5000 no máximo. Não há acompanhamento ao vivo. O filtro por serviço é feito no SetupVibe: sem `--since`, ele procura só nas últimas 5000 linhas e avisa quando isso pode não bastar.
+
+`node task list --errors` traz as tarefas com erro e as de fim desconhecido, como as cortadas por uma queda de energia. As que terminaram com avisos ficam de fora. O UPID vai entre aspas simples, porque o de uma tarefa pedida por token tem um `!`, que o bash interpreta.
+
+### Reiniciar e desligar
+
+```bash
+setupvibe linux proxmox node power reboot pve1 --dry-run
+setupvibe linux proxmox node power reboot pve1 --confirm-name pve1
+setupvibe linux proxmox node power shutdown pve2 --dry-run
+```
+
+O Proxmox pede a cada máquina que desligue e corta a energia da que passa do tempo dela, 180 segundos quando não há outro configurado. No reinício, só voltam sozinhas as que iniciam com o nó. As que estão em [alta disponibilidade](#cluster-e-alta-disponibilidade) seguem a política do datacenter: mudam de nó, ligam em outro ou esperam este voltar.
+
+O Proxmox não cria uma tarefa para a energia do nó. O comando diz só que o pedido foi enviado, em qualquer nó. Veja quando ele volta com `proxmox nodes`. Um nó desligado só liga de novo no local ou pelo gerenciamento remoto da máquina.
+
+### Do resumo ao reinício do nó
+
+Este exemplo parte do resumo do nó `pve1`, acha um backup que falhou, conserta um serviço e termina com o nó atualizado e reiniciado.
+
+**Etapa 1.** Veja o resumo. Os avisos ficam no fim, com `!`:
+
+```bash
+setupvibe linux proxmox node show pve1
+```
+
+**Etapa 2.** Ache a tarefa que falhou e leia o registro dela. O UPID está na coluna `TASK` e vai entre aspas simples:
+
+```bash
+setupvibe linux proxmox node task list pve1 --errors --limit 20
+setupvibe linux proxmox node task show 'UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:'
+```
+
+```text
+Task        UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:
+Node        pve1
+Type        vzdump
+Target      100
+User        root@pam
+Start       2026-12-27 11:50:00 UTC
+State       failed: job errors
+Log
+  INFO: starting new backup job: vzdump 100 --storage backups
+  ERROR: Backup of VM 100 failed - no space left on device
+  TASK ERROR: job errors
+```
+
+Aqui, o armazenamento do backup ficou sem espaço. Libere espaço e repita o backup antes de atualizar o nó.
+
+**Etapa 3.** Procure um serviço com falha, veja o motivo no registro do sistema e reinicie-o:
+
+```bash
+setupvibe linux proxmox node service list pve1
+setupvibe linux proxmox node log pve1 --service postfix --since 1h
+setupvibe linux proxmox node service restart postfix --node pve1 --dry-run
+setupvibe linux proxmox node service restart postfix --node pve1 --yes
+```
+
+**Etapa 4.** Leia de novo a lista de pacotes e veja o que mudou:
+
+```bash
+setupvibe linux proxmox node update refresh pve1 --yes
+setupvibe linux proxmox node update list pve1
+```
+
+**Etapa 5.** Leia o guia. Ele não instala nada:
+
+```bash
+setupvibe linux proxmox node update plan pve1
+```
+
+```text
+2 updates wait on pve1. List refreshed at 2026-12-27 11:01:40 UTC.
+  PACKAGE             INSTALLED  NEW        ORIGIN   RESTART
+  proxmox-kernel-6.8  6.8.12-4   6.8.12-11  Proxmox  yes
+  pve-manager         8.3.2      8.3.3      Proxmox  no
+Kernel      6.8.12-11
+Restart     needed after the update
+Machines on vm 100 (web), lxc 200 (db)
+```
+
+**Etapa 6.** Confira que os backups são recentes, abra o shell do nó e rode o comando do guia. `Ctrl+]` sai do shell:
+
+```bash
+setupvibe linux proxmox node console pve1
+```
+
+```bash
+apt update && apt dist-upgrade
+```
+
+**Etapa 7.** Veja o plano do reinício. Ele mostra as máquinas ligadas, o que acontece com elas e o quórum. Se está tudo certo, repita com o nome do nó:
+
+```bash
+setupvibe linux proxmox node power reboot pve1 --dry-run
+setupvibe linux proxmox node power reboot pve1 --confirm-name pve1
+```
+
+**Etapa 8.** Espere alguns minutos e confira se o nó voltou e se `Restart` diz `no`:
+
+```bash
+setupvibe linux proxmox nodes
+setupvibe linux proxmox node show pve1
+```
+
+### Privilégios para o nó
+
+| O que fazer | Privilégio | Caminho |
+| --- | --- | --- |
+| ler o estado, os serviços, as atualizações, o DNS, a hora, os certificados e as tarefas | `Sys.Audit` | `/nodes/<nó>` |
+| ler os registros do sistema | `Sys.Syslog` | `/nodes/<nó>` |
+| agir sobre um serviço, ler de novo a lista de pacotes, ler as notas de um pacote e mudar o DNS e o fuso | `Sys.Modify` | `/nodes/<nó>` |
+| reiniciar e desligar o nó | `Sys.PowerMgmt` | `/nodes/<nó>` |
+| conferir o quórum antes da energia | `Sys.Audit` | `/` |
+| ver as máquinas ligadas, no guia e na energia | `VM.Audit` | `/vms` |
+| abrir o shell para instalar | `Sys.Console` | `/nodes/<nó>` |
+
+As notas de um pacote pedem `Sys.Modify`, embora sejam só leitura: é o que o Proxmox confere. O `Sys.Audit` em `/` e o `VM.Audit` já estão no papel `SetupVibe`. Dê o resto só no nó, com um papel à parte:
+
+```bash
+pveum role add SetupVibeNo --privs "Sys.Audit Sys.Syslog Sys.Modify Sys.PowerMgmt Sys.Console"
+pveum acl modify /nodes/pve1 --tokens 'root@pam!setupvibe' --roles SetupVibeNo
+```
+
+O papel dado num caminho substitui, para ele, o que vem de `/`, e por isso repete o `Sys.Audit`. Tire `Sys.PowerMgmt` e `Sys.Console` se não for usar a energia nem o shell.
+
+### O nó pela TUI, pela web e por agentes
+
+Na TUI, a tecla `` ` `` abre o nó. Na web, clique no nome dele em `/proxmox`: a página fica em `/proxmox/:connection/node/:node`. As duas têm as mesmas sete partes: **Resumo**, **Serviços**, **Atualizações**, **Rede e hora**, **Certificados**, **Registros** e **Tarefas**. A energia pede o nome do nó digitado.
+
+No MCP, `proxmox_node` lê tudo, e `proxmox_node_action` age sobre um serviço que não é essencial, lê de novo a lista de pacotes e muda o DNS e o fuso. Um agente não reinicia nem desliga um nó e não toca em serviço essencial: ele mostra o comando, e uma pessoa decide.
+
+### Limites da administração do nó
+
+- O SetupVibe não instala atualizações, não muda repositórios e não registra a assinatura.
+- Certificados são só leitura: enviar um próprio, usar o ACME e renovar ficam na interface do Proxmox.
+- Editar o arquivo de hosts, gerar o relatório do sistema, ligar o nó pela rede e acertar a hora à mão ficam de fora.
+- Parar ou ligar todas as máquinas do nó de uma vez também fica de fora.
+- As notas de um pacote vêm pela rede do nó, em até 10 segundos. Num repositório lento, a leitura pode falhar.
 
 ## Acesso
 
@@ -1438,7 +1677,7 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 | `VM.Audit` | ler as VMs, os contêineres, a configuração e o firewall deles |
 | `VM.PowerMgmt` | ligar, desligar, reiniciar, suspender, retomar e parar |
 | `Datastore.Audit` | ler os armazenamentos, a definição deles e o uso, em `/storage` |
-| `Sys.Audit` | ler o estado e os recursos dos nós, o firewall do datacenter e dos nós e, em `/`, o cluster, as opções do datacenter e a alta disponibilidade |
+| `Sys.Audit` | ler o estado e os recursos dos nós, os serviços, as atualizações, os certificados e as tarefas deles, o firewall do datacenter e dos nós e, em `/`, o cluster, as opções do datacenter e a alta disponibilidade |
 | `VM.Snapshot` | criar e apagar snapshots e voltar a eles |
 | `VM.Snapshot.Rollback` | voltar a um snapshot, para um token sem `VM.Snapshot` |
 | `VM.Clone` | clonar uma máquina ou um modelo |
@@ -1456,8 +1695,9 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 | `VM.Config.HWType` | criar VMs |
 | `VM.Config.Options` | criar máquinas e mudar a descrição, o início automático e o nome de uma VM |
 | `Datastore.AllocateSpace` | gravar, mover e apagar discos e gravar backups no armazenamento, e também listar e apagar backups e mudar notas e proteção, importar uma imagem de disco e usar um arquivo próprio de cloud-init numa VM |
-| `Sys.Modify` | mudar, aplicar e descartar a rede de um nó, criar, alterar e apagar agendamentos de backup, e rodar um que tenha limite de banda, prioridade de disco ou ajuste de desempenho, e mudar o firewall, em `/` ou em `/nodes/<nó>`, e, em `/`, as opções do datacenter, inicializar discos e criar e remover pools |
-| `Sys.Syslog` | ler o log do firewall de um nó, em `/nodes/<nó>` |
+| `Sys.Modify` | mudar, aplicar e descartar a rede de um nó, agir sobre os serviços dele, ler de novo a lista e as notas de pacotes, mudar o DNS e o fuso, criar, alterar e apagar agendamentos de backup, e rodar um que tenha limite de banda, prioridade de disco ou ajuste de desempenho, e mudar o firewall, em `/` ou em `/nodes/<nó>`, e, em `/`, as opções do datacenter, inicializar discos e criar e remover pools |
+| `Sys.Syslog` | ler os registros do sistema e o log do firewall de um nó, em `/nodes/<nó>` |
+| `Sys.PowerMgmt` | reiniciar e desligar um nó, em `/nodes/<nó>` |
 | `Datastore.AllocateTemplate` | baixar e enviar ISOs, templates e imagens de disco |
 | `Datastore.Allocate` | criar, alterar e remover armazenamentos, também os dos pools, em `/storage`, apagar imagens, ver e apagar os arquivos de cloud-init, criar e alterar agendamentos no armazenamento deles e rodar um que tenha retenção própria |
 | `Sys.AccessNetwork` | baixar uma imagem por endereço, no nó que baixa |
@@ -1510,7 +1750,7 @@ pveum role add SetupVibeRede --privs "Sys.Audit Sys.Modify"
 pveum acl modify /nodes/pve1 --tokens 'root@pam!setupvibe' --roles SetupVibeRede
 ```
 
-Para usar também o shell do mesmo nó, acrescente `Sys.Console` a esse papel no lugar de criar outro.
+Para usar também o shell do mesmo nó, acrescente `Sys.Console` a esse papel no lugar de criar outro. Para cuidar do nó inteiro, veja o papel de [Privilégios para o nó](#privilégios-para-o-nó).
 
 Um contêiner privilegiado pede também `Sys.Modify` em `/`. Com `--privileged` e `--nesting` juntos, o Proxmox recusa qualquer token: só o próprio `root@pam` pode, como no modo local.
 
@@ -1583,7 +1823,7 @@ Na TUI, abra o módulo com `tui --tab proxmox`. Na web, o endereço é `/proxmox
 
 ## O que fica para depois
 
-Importar arquivos OVA e OVF, trocar um disco de um pool, ampliar um pool, usar dRAID, cache e log do ZFS, iniciar um scrub e testes de SMART, criar armazenamentos Ceph e iSCSI, mudar redes de Open vSwitch e SDN e o firewall delas, usar o firewall por `nftables`, mudar os ajustes finos do firewall de um nó, acompanhar o log dele ao vivo, trocar senhas de usuários, cadastrar realms, mudar as regras de afinidade da alta disponibilidade, acrescentar um QDevice, replicar discos entre nós, montar o Ceph, fazer um nó voltar a ser um servidor sozinho sem reinstalar e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
+Importar arquivos OVA e OVF, instalar as atualizações de um nó, mudar os repositórios dele, registrar a assinatura, enviar certificados e usar o ACME, editar o arquivo de hosts, ligar um nó pela rede, trocar um disco de um pool, ampliar um pool, usar dRAID, cache e log do ZFS, iniciar um scrub e testes de SMART, criar armazenamentos Ceph e iSCSI, mudar redes de Open vSwitch e SDN e o firewall delas, usar o firewall por `nftables`, mudar os ajustes finos do firewall de um nó, acompanhar o log dele ao vivo, trocar senhas de usuários, cadastrar realms, mudar as regras de afinidade da alta disponibilidade, acrescentar um QDevice, replicar discos entre nós, montar o Ceph, fazer um nó voltar a ser um servidor sozinho sem reinstalar e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
 
 ## Para onde ir agora
 

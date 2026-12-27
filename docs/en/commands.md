@@ -219,6 +219,33 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox connection remove`](#proxmox-connection-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox nodes`](#proxmox-nodes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox node`](#proxmox-node) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node show`](#proxmox-node-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node service`](#proxmox-node-service) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node service list`](#proxmox-node-service-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node service start`](#proxmox-node-service-start) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node service stop`](#proxmox-node-service-stop) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node service restart`](#proxmox-node-service-restart) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node service reload`](#proxmox-node-service-reload) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node update`](#proxmox-node-update) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node update list`](#proxmox-node-update-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node update refresh`](#proxmox-node-update-refresh) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node update changelog`](#proxmox-node-update-changelog) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node update plan`](#proxmox-node-update-plan) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node dns`](#proxmox-node-dns) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node dns show`](#proxmox-node-dns-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node dns set`](#proxmox-node-dns-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node time`](#proxmox-node-time) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node time show`](#proxmox-node-time-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node time set`](#proxmox-node-time-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node certificate`](#proxmox-node-certificate) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node certificate list`](#proxmox-node-certificate-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node log`](#proxmox-node-log) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node task`](#proxmox-node-task) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node task list`](#proxmox-node-task-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node task show`](#proxmox-node-task-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node power`](#proxmox-node-power) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node power reboot`](#proxmox-node-power-reboot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node power shutdown`](#proxmox-node-power-shutdown) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox node console`](#proxmox-node-console) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guests`](#proxmox-guests) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest`](#proxmox-guest) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -4084,7 +4111,7 @@ setupvibe server proxmox nodes --connection casa
 
 ### `proxmox node`
 
-Enter the shell of a node.
+Take care of a node: state, services, updates, DNS, time, certificates, logs, tasks, power and shell.
 
 ```bash
 setupvibe server proxmox node <subcommand> [options]
@@ -4097,7 +4124,618 @@ Exit codes `0`, `1`, `2`, `11`, `12`.
 #### Example
 
 ```bash
-setupvibe server proxmox node console pve1
+setupvibe server proxmox node show pve1
+```
+
+### `proxmox node show`
+
+Read the full state of a node, with the pending restart, the subscription and the repositories.
+
+```bash
+setupvibe server proxmox node show <node> [--connection <name>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node show pve1
+```
+
+### `proxmox node service`
+
+See and control the services of a node.
+
+```bash
+setupvibe server proxmox node service <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node service list pve1
+```
+
+### `proxmox node service list`
+
+List the services of a node, with state and essential mark.
+
+```bash
+setupvibe server proxmox node service list <node> [--connection <name>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node service list pve1
+```
+
+### `proxmox node service start`
+
+Start a service of a node.
+
+```bash
+setupvibe server proxmox node service start <service> [--connection <name>] [--node <node>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node to use. Not needed when the connection has only one. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node service start chrony --node pve1 --dry-run
+```
+
+### `proxmox node service stop`
+
+Stop a service that is not essential.
+
+```bash
+setupvibe server proxmox node service stop <service> [--connection <name>] [--node <node>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node to use. Not needed when the connection has only one. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node service stop postfix --node pve1 --dry-run
+```
+
+### `proxmox node service restart`
+
+Restart a service of a node.
+
+```bash
+setupvibe server proxmox node service restart <service> [--connection <name>] [--node <node>] [--allow-essential] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node to use. Not needed when the connection has only one. |
+| `--allow-essential` | – | flag | `false` | no | R, O, L, S | Accepts that the connection may drop, on a service it depends on. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node service restart postfix --node pve1 --dry-run
+```
+
+### `proxmox node service reload`
+
+Reload the configuration of a service of a node.
+
+```bash
+setupvibe server proxmox node service reload <service> [--connection <name>] [--node <node>] [--allow-essential] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node to use. Not needed when the connection has only one. |
+| `--allow-essential` | – | flag | `false` | no | R, O, L, S | Accepts that the connection may drop, on a service it depends on. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node service reload postfix --node pve1 --dry-run
+```
+
+### `proxmox node update`
+
+See what a node has to update and how to install it.
+
+```bash
+setupvibe server proxmox node update <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node update refresh pve1 --yes
+```
+
+### `proxmox node update list`
+
+List the packages with an update.
+
+```bash
+setupvibe server proxmox node update list <node> [--connection <name>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node update list pve1
+```
+
+### `proxmox node update refresh`
+
+Read the list of packages of the repositories again.
+
+```bash
+setupvibe server proxmox node update refresh <node> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `600` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node update refresh pve1 --dry-run
+```
+
+### `proxmox node update changelog`
+
+Read the notes of the new version of a package.
+
+```bash
+setupvibe server proxmox node update changelog <package> [--connection <name>] [--node <node>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node to use. Not needed when the connection has only one. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node update changelog pve-manager --node pve1
+```
+
+### `proxmox node update plan`
+
+See the guide to install the updates in the shell of the node.
+
+```bash
+setupvibe server proxmox node update plan <node> [--connection <name>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node update plan pve1
+```
+
+### `proxmox node dns`
+
+See or change the DNS of a node.
+
+```bash
+setupvibe server proxmox node dns <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node dns show pve1
+```
+
+### `proxmox node dns show`
+
+Read the DNS of a node.
+
+```bash
+setupvibe server proxmox node dns show <node> [--connection <name>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node dns show pve1
+```
+
+### `proxmox node dns set`
+
+Change the DNS servers and the search domain of a node.
+
+```bash
+setupvibe server proxmox node dns set <node> [--connection <name>] [--server <ip>]... [--search <domain>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--server` `<ip>` | – | IPv4 or IPv6 address, repeatable | – | no | R, O, L, S | DNS server. Repeat it for up to three, in the order of use. The list replaces the whole present one. |
+| `--search` `<domain>` | – | text | – | no | R, O, L, S | Search domain, such as `casa.lan`. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node dns set pve1 --server 1.1.1.1 --server 9.9.9.9 --dry-run
+```
+
+### `proxmox node time`
+
+See the time of a node or change its time zone.
+
+```bash
+setupvibe server proxmox node time <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node time show pve1
+```
+
+### `proxmox node time show`
+
+Read the time zone and the time of a node.
+
+```bash
+setupvibe server proxmox node time show <node> [--connection <name>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node time show pve1
+```
+
+### `proxmox node time set`
+
+Change the time zone of a node.
+
+```bash
+setupvibe server proxmox node time set <node> [--connection <name>] [--timezone <zone>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timezone` `<zone>` | – | text | – | no | R, O, L, S | Name of the time zone, such as `America/Sao_Paulo` or `UTC`. Needed: without it, the command refuses. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node time set pve1 --timezone America/Sao_Paulo --dry-run
+```
+
+### `proxmox node certificate`
+
+See the certificates of a node.
+
+```bash
+setupvibe server proxmox node certificate <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node certificate list pve1
+```
+
+### `proxmox node certificate list`
+
+List the certificates of a node, with the days left.
+
+```bash
+setupvibe server proxmox node certificate list <node> [--connection <name>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node certificate list pve1
+```
+
+### `proxmox node log`
+
+Read the last lines of the system log of a node.
+
+```bash
+setupvibe server proxmox node log <node> [--connection <name>] [--lines <count>] [--since <time>] [--service <service>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--lines` `<count>` | – | integer from 1 to 5000 | `100` | no | R, O, L, S | How many of the last lines to show. |
+| `--since` `<time>` | – | number with `m`, `h` or `d` | – | no | R, O, L, S | Only what is newer than this, such as `15m`, `2h` or `1d`. |
+| `--service` `<service>` | – | text | – | no | R, O, L, S | Only the lines of this service. Without `--since`, it searches the last 5000 lines. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node log pve1
+```
+
+### `proxmox node task`
+
+See the tasks of a node.
+
+```bash
+setupvibe server proxmox node task <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node task list pve1
+```
+
+### `proxmox node task list`
+
+List the tasks of a node, with filters.
+
+```bash
+setupvibe server proxmox node task list <node> [--connection <name>] [--errors] [--type <type>] [--user <user>] [--since <time>] [--limit <count>] [--vmid <vmid>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--errors` | – | flag | `false` | no | R, O, L, S | Only the ones that failed or were cut. |
+| `--type` `<type>` | – | text | – | no | R, O, L, S | Only this type, such as `vzdump` (backup) or `qmstart` (start VM). |
+| `--user` `<user>` | – | text | – | no | R, O, L, S | Only the ones of the users with this text in the name. |
+| `--since` `<time>` | – | number with `m`, `h` or `d` | – | no | R, O, L, S | Only what is newer than this, such as `15m`, `2h` or `1d`. |
+| `--limit` `<count>` | – | integer from 1 to 500 | `50` | no | R, O, L, S | How many to show. |
+| `--vmid` `<vmid>` | – | integer from 100 on | – | no | R, O, L, S | Only the ones of this VM or container. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node task list pve1
+```
+
+### `proxmox node task show`
+
+Read a task and its log.
+
+```bash
+setupvibe server proxmox node task show <upid> [--connection <name>] [--lines <count>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--lines` `<count>` | – | integer from 1 to 5000 | `100` | no | R, O, L, S | How many of the last lines to show. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node task show 'UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:'
+```
+
+### `proxmox node power`
+
+Restart or shut down a node.
+
+```bash
+setupvibe server proxmox node power <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node power reboot pve1 --dry-run
+```
+
+### `proxmox node power reboot`
+
+Restart a node, with its name typed.
+
+```bash
+setupvibe server proxmox node power reboot <node> [--connection <name>] [--confirm-name <name>] [--allow-quorum-loss] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--confirm-name` `<name>` | – | text | – | no | R, O, L, S | The name of the node again, to confirm. Needed to run, and `--yes` does not replace it. |
+| `--allow-quorum-loss` | – | flag | `false` | no | R, O, L, S | Accepts leaving the cluster without quorum. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node power reboot pve1 --dry-run
+```
+
+### `proxmox node power shutdown`
+
+Shut down a node, with its name typed.
+
+```bash
+setupvibe server proxmox node power shutdown <node> [--connection <name>] [--confirm-name <name>] [--allow-quorum-loss] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--confirm-name` `<name>` | – | text | – | no | R, O, L, S | The name of the node again, to confirm. Needed to run, and `--yes` does not replace it. |
+| `--allow-quorum-loss` | – | flag | `false` | no | R, O, L, S | Accepts leaving the cluster without quorum. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox node power shutdown pve2 --dry-run
 ```
 
 ### `proxmox node console`

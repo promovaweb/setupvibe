@@ -83,8 +83,8 @@ Seis tools existem só nas edições que têm o recurso. Nenhuma é registrada c
 | `edition_skills` | `remote`, `macos`, `windows`, `omarchy` | skills do catálogo por `agent` e `scope` |
 | `edition_ecosystem` | `remote`, `macos`, `windows`, `omarchy` | o catálogo de CLIs da Promovaweb e a instalação de um deles |
 
-`setupvibe <edição> mcp --list` mostra quais a edição registra: 106 tools na
-Remote e na Omarchy, 103 na Linux e na Server, 30 na macOS, 26 na Windows e 19 na
+`setupvibe <edição> mcp --list` mostra quais a edição registra: 108 tools na
+Remote e na Omarchy, 105 na Linux e na Server, 30 na macOS, 26 na Windows e 19 na
 WSL.
 
 Essas tools recebem `edition` e um objeto `operation` com o campo `action`
@@ -218,7 +218,7 @@ O servidor deste capítulo roda por stdio, na máquina do agente ou por SSH. Nas
 edições Remote, Linux, Omarchy e Server, o serviço do SetupVibe também responde
 MCP por HTTP, numa URL com hash gerada por `setupvibe <edição> service mcp-url
 --rotate`, com as tools de estatística e de Docker além das desta lista. Nessas
-quatro edições, as quarenta e oito tools `proxmox_*` leem os servidores
+quatro edições, as cinquenta tools `proxmox_*` leem os servidores
 [Proxmox](../conceitos/proxmox.md), baixam e apagam imagens, criam VMs e
 contêineres, mudam recursos, discos, mídia de CD, ordem de boot, cloud-init e placas
 de rede, controlam a energia das máquinas, criam snapshots, fazem, agendam e restauram backups, clonam, migram e
@@ -253,6 +253,11 @@ um em uso ficam com você.
 inicializa um disco vazio e cria um pool. O agente mostra o modelo e o número de série de
 cada disco e repete a série na execução, que é recusada se o disco for outro. Limpar um
 disco e remover um pool ficam com você, porque os dados não voltam.
+`proxmox_node` lê o estado, os serviços, as atualizações, os registros e as tarefas de um nó, e
+`proxmox_node_action` age sobre um serviço que não é essencial, lê de novo a lista de pacotes e
+muda o DNS e o fuso. Os registros chegam ao agente em poucas linhas e com os segredos ocultos.
+Reiniciar ou desligar o nó, mexer num serviço essencial e instalar as atualizações ficam com
+você, porque as máquinas e a própria conexão podem cair.
 Voltar a um snapshot, apagar um snapshot, um
 backup, um agendamento, uma imagem ou o volume de um disco, tirar a proteção de
 um backup, restaurar por cima de uma máquina e remover uma máquina exigem também

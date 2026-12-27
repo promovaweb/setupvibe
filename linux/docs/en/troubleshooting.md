@@ -144,6 +144,15 @@ cause, the command and the exit code involved.
 | `does not see every storage` or `Give the token VM.Audit` in `proxmox disk pool remove` | [Pool removal without permission to see everything](#pool-removal-without-permission-to-see-everything) |
 | `SMART took too long` in `proxmox disk list` | [Disk without health and wear](#disk-without-health-and-wear) |
 | `This tool erases no data` in `proxmox_disks_action` | [Wipe or removal refused by the MCP](#wipe-or-removal-refused-by-the-mcp) |
+| `SetupVibe never stops` or `pass --allow-essential` in `proxmox node service` | [Essential service of the node](#essential-service-of-the-node) |
+| `its task could not be followed` in `proxmox node service` | [Service restart without a result](#service-restart-without-a-result) |
+| `An enterprise repository is on without an active subscription` in `proxmox node update refresh` | [List of packages that does not refresh](#list-of-packages-that-does-not-refresh) |
+| `the cluster would be without quorum` in `proxmox node power` | [Power of the node refused by the quorum](#power-of-the-node-refused-by-the-quorum) |
+| `To go on, pass --confirm-name` in `proxmox node power` | [Power of the node without the typed name](#power-of-the-node-without-the-typed-name) |
+| `Restart` says `yes, for the kernel` in `proxmox node show` | [Pending restart that does not go away](#pending-restart-that-does-not-go-away) |
+| `Only the last 5000 lines` or `No line to show` in `proxmox node log` | [Logs of the node without the lines of a service](#logs-of-the-node-without-the-lines-of-a-service) |
+| `This needs the privilege` in `proxmox node` | [Administration of the node without permission](#administration-of-the-node-without-permission) |
+| `This tool does not restart or turn off a node` in `proxmox_node_action` | [Node action refused by the MCP](#node-action-refused-by-the-mcp) |
 
 ## Sudo without a password
 
@@ -639,7 +648,7 @@ ahead of the generic footer.
 
 **Cause.** In that order: the token was deleted or its secret changed; the token lacks a privilege; the server uses the certificate Proxmox creates by itself; or, in local mode, the user is not root and has no sudo rule for `pvesh`.
 
-**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing, applying or discarding the network of a node needs `Sys.Modify` on `/nodes/<node>`. Creating, changing and removing storages need `Datastore.Allocate` on `/storage`, and `VM.Audit` shows the machines that use them. Changing users and tokens needs `User.Modify` on `/access/groups`, creating or removing a user also needs `Realm.AllocateUser` on `/access/realm/<realm>`, changing groups, `Group.Allocate` on `/access/groups`, changing roles, `Sys.Modify` on `/access`, and giving or taking a permission, `Permissions.Modify` on the path. Reading the firewall of the datacenter needs `Sys.Audit` on `/`, and changing it, `Sys.Modify` on `/`; on a node, the same ones on `/nodes/<node>`, with `Sys.Syslog` for the log; on a machine, `VM.Audit` to read, `VM.Config.Network` to change and `VM.Console` for the log. Reading the cluster and the high availability needs `Sys.Audit` on `/`; changing the options of the datacenter also needs `Sys.Modify` on `/`, and changing the high availability, `Sys.Console` on `/`. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images and seeing or deleting cloud-init files need `Datastore.Allocate`. Sending an image needs `Datastore.AllocateTemplate`. Creating a template needs `VM.Allocate`, `VM.Config.*`, `Datastore.AllocateSpace` and `SDN.Use`, and choosing the own files of a VM, `VM.Config.Cloudinit` and `Datastore.AllocateSpace` on their storage. Seeing the disks, the SMART and the pools of a node needs `Sys.Audit` on `/`. Initializing a disk and creating or removing a pool also need `Sys.Modify` on `/`, and registering or taking out its storage, `Datastore.Allocate` on `/storage`. Wiping a disk does not work with a token. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
+**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing, applying or discarding the network of a node needs `Sys.Modify` on `/nodes/<node>`. Creating, changing and removing storages need `Datastore.Allocate` on `/storage`, and `VM.Audit` shows the machines that use them. Changing users and tokens needs `User.Modify` on `/access/groups`, creating or removing a user also needs `Realm.AllocateUser` on `/access/realm/<realm>`, changing groups, `Group.Allocate` on `/access/groups`, changing roles, `Sys.Modify` on `/access`, and giving or taking a permission, `Permissions.Modify` on the path. Reading the firewall of the datacenter needs `Sys.Audit` on `/`, and changing it, `Sys.Modify` on `/`; on a node, the same ones on `/nodes/<node>`, with `Sys.Syslog` for the log; on a machine, `VM.Audit` to read, `VM.Config.Network` to change and `VM.Console` for the log. Reading the cluster and the high availability needs `Sys.Audit` on `/`; changing the options of the datacenter also needs `Sys.Modify` on `/`, and changing the high availability, `Sys.Console` on `/`. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images and seeing or deleting cloud-init files need `Datastore.Allocate`. Sending an image needs `Datastore.AllocateTemplate`. Creating a template needs `VM.Allocate`, `VM.Config.*`, `Datastore.AllocateSpace` and `SDN.Use`, and choosing the own files of a VM, `VM.Config.Cloudinit` and `Datastore.AllocateSpace` on their storage. Seeing the disks, the SMART and the pools of a node needs `Sys.Audit` on `/`. Initializing a disk and creating or removing a pool also need `Sys.Modify` on `/`, and registering or taking out its storage, `Datastore.Allocate` on `/storage`. Wiping a disk does not work with a token. Reading a node, with its services, updates and tasks, needs `Sys.Audit` on `/nodes/<node>`; the system log, `Sys.Syslog`; acting on a service, the list and the notes of packages, the DNS and the time zone, `Sys.Modify`; restarting and shutting down the node, `Sys.PowerMgmt`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -2572,5 +2581,155 @@ Also delete the snapshots that have a disk in it, with `proxmox snapshot remove`
 {{bin}} proxmox disk wipe /dev/sdb --node pve1 --dry-run
 {{bin}} proxmox disk pool remove tank --kind zfs --node pve1 --dry-run
 ```
+
+**Exit code.** `2`.
+
+## Essential service of the node
+
+**Symptom.** `node service` ends with `SetupVibe never stops` or with `To restart it anyway, pass --allow-essential`.
+
+**Cause.** The connection or the cluster depends on `pveproxy`, `pvedaemon`, `pve-cluster`, `corosync` and `sshd`. Stopping them is always refused, and restarting them may drop the connection for some seconds.
+
+**Command.** To restart, see the plan and accept the drop:
+
+```bash
+{{bin}} proxmox node service restart pveproxy --node pve1 --allow-essential --dry-run
+{{bin}} proxmox node service restart pveproxy --node pve1 --allow-essential --yes
+```
+
+If you really have to stop one of them, use the shell of the node, with `proxmox node console`.
+
+**Exit code.** `2`.
+
+## Service restart without a result
+
+**Symptom.** The restart of an essential service ends with `The connection dropped and its task could not be followed`.
+
+**Cause.** The service that restarted is the one that answers SetupVibe. The request was sent, but the answer did not come back.
+
+**Command.** Wait some seconds and check the state:
+
+```bash
+{{bin}} proxmox node service list pve1
+```
+
+If the node no longer answers, enter over SSH or at the physical console and see `systemctl status pveproxy`.
+
+**Exit code.** `0`.
+
+## List of packages that does not refresh
+
+**Symptom.** `node update refresh` fails and names the enterprise repository.
+
+**Cause.** The enterprise repository only answers nodes with a subscription, and it comes turned on in the installation of Proxmox.
+
+**Command.** In the interface of Proxmox, open the node, **Updates** and **Repositories**. Turn the enterprise one off with **Disable** and add the **No-Subscription** one with **Add**. Then read the list again:
+
+```bash
+{{bin}} proxmox node show pve1
+{{bin}} proxmox node update refresh pve1 --yes
+```
+
+A repository of Ceph may have the same problem: change it in the same way.
+
+**Exit code.** `5`.
+
+## Power of the node refused by the quorum
+
+**Symptom.** `node power` ends with `the cluster would be without quorum`.
+
+**Cause.** Without this node, fewer votes are left than the cluster needs. The configuration locks, and nodes with high availability may restart by themselves.
+
+**Command.** See which nodes are out, turn them on first and make the plan again:
+
+```bash
+{{bin}} proxmox cluster status
+{{bin}} proxmox node power reboot pve2 --dry-run
+```
+
+In a cluster of two nodes without an extra vote, restarting one takes the quorum away. If this is what you want, add `--allow-quorum-loss`.
+
+**Exit code.** `2`.
+
+## Power of the node without the typed name
+
+**Symptom.** `node power` ends with `To go on, pass --confirm-name pve1`, even with `--yes`.
+
+**Cause.** Every machine of the node goes down with it, so the name has to be typed again.
+
+**Command.** Read the plan and repeat it with the name:
+
+```bash
+{{bin}} proxmox node power reboot pve1 --dry-run
+{{bin}} proxmox node power reboot pve1 --confirm-name pve1
+```
+
+The command does not wait for the node to come back. Follow it with `proxmox nodes`.
+
+**Exit code.** `2`.
+
+## Pending restart that does not go away
+
+**Symptom.** `node show` still has the pending restart after the node restarted.
+
+**Cause.** The node started with a kernel older than the newest one installed. This happens when a kernel was pinned, and the API does not tell it.
+
+**Command.** Compare the running kernel with the newest one:
+
+```bash
+{{bin}} proxmox node show pve1 --json
+```
+
+In the shell of the node, `proxmox-boot-tool kernel list` shows whether one is pinned. If it was on purpose, ignore the warning.
+
+**Exit code.** `0`.
+
+## Logs of the node without the lines of a service
+
+**Symptom.** `node log --service` brings few lines or none, with `Only the last 5000 lines of the node were searched`.
+
+**Cause.** Without `--since`, the search only looks at the last 5000 lines of the node. On a busy node, they cover little time.
+
+**Command.** Tell how far back to go:
+
+```bash
+{{bin}} proxmox node log pve1 --service postfix --since 1d
+```
+
+Also check the name of the service with `proxmox node service list`.
+
+**Exit code.** `0`.
+
+## Administration of the node without permission
+
+**Symptom.** A command of `proxmox node` ends with `This needs the privilege`, the name of the privilege and the path. Or `node task list` only brings the tasks of the token itself.
+
+**Cause.** Reading needs `Sys.Audit` on `/nodes/<node>`, and the logs, `Sys.Syslog`. Services, the list and the notes of packages, DNS and time zone need `Sys.Modify`. The power needs `Sys.PowerMgmt` on the node and `Sys.Audit` on `/`.
+
+**Command.** In Proxmox, give the token a role only for this, on the node:
+
+```bash
+pveum role add SetupVibeNo --privs "Sys.Audit Sys.Syslog Sys.Modify Sys.PowerMgmt Sys.Console"
+pveum acl modify /nodes/pve1 --tokens 'root@pam!setupvibe' --roles SetupVibeNo
+```
+
+Take out of the role the privileges you will not use. `Sys.Console` is for opening the shell of the node.
+
+**Exit code.** `7`.
+
+## Node action refused by the MCP
+
+**Symptom.** The agent answers that it does not restart a node, does not shut it down or does not touch a service.
+
+**Cause.** The machines go down with the node, and the connection of the agent itself may drop with it. The tool does not have these actions or the options that allow them.
+
+**Command.** Run it yourself in the CLI, the TUI or the web, and read the plan first:
+
+```bash
+{{bin}} proxmox node power reboot pve1 --dry-run
+{{bin}} proxmox node service restart pveproxy --node pve1 --allow-essential --dry-run
+```
+
+Installing updates stays with you too, with the guide of `proxmox node update plan`.
 
 **Exit code.** `2`.

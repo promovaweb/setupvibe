@@ -7928,7 +7928,7 @@ An offline node shows without measurements. Each call reads one connection.
 
 ### `proxmox node`
 
-Groups the access to the shell of a node: `console`. To see the state of the nodes, use `proxmox nodes`.
+Groups the administration of a node: `show`, `service`, `update`, `dns`, `time`, `certificate`, `log`, `task`, `power` and `console`. To see the state of every node, use `proxmox nodes`.
 
 #### Syntax
 
@@ -7956,7 +7956,7 @@ None.
 
 #### Permissions
 
-None to see the help. The permissions of the token are in the subcommand.
+None to see the help. The permissions of the token are in each subcommand.
 
 #### Refusals and exit codes
 
@@ -7966,28 +7966,2142 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-It only opens the shell or shows its address. It does not change the configuration of the node.
+Installing updates, sending a certificate, changing repositories, registering the subscription, editing the hosts file and turning a node on over the network are left out. The network of the node is in `proxmox network`, the disks, in `proxmox disk`, and the cluster, in `proxmox cluster`.
 
 #### Examples
 
 ```bash
-{{bin}} proxmox node console pve1   # shell of the node in this terminal
+{{bin}} proxmox node show pve1   # state of the node
 ```
 
 ```bash
-{{bin}} proxmox node console pve1 --link   # address of the shell
+{{bin}} proxmox node task list pve1 --errors   # tasks that failed
 ```
 
 ```bash
-{{bin}} proxmox node console pve1 --link --json   # address in JSON
+{{bin}} proxmox node update plan pve1   # how to install the updates
 ```
 
 ```bash
-{{bin}} proxmox node console pve2 --connection casa   # node of another connection
+{{bin}} proxmox node power reboot pve1 --dry-run   # plan of a restart
 ```
 
 ```bash
 {{bin}} proxmox node --help   # help of the group
+```
+
+### `proxmox node show`
+
+Shows the state of a node: Proxmox version, kernel, processor, load, memory, swap, system disk, uptime, pending restart, subscription and package repositories.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node show <node> [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | text | – | yes | R, O, L, S | Name of the node, as in `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+The data in lines and the `Repositories` part, with `ON`, `ADDRESS`, `SUITE`, `COMPONENTS` and `FILE`. `Restart` tells whether a newer installed kernel waits for a restart. A line with `!` warns about an enterprise repository that is on without a subscription and about what could not be read.
+
+`data` carries `connection` and `node`, with `name`, `status`, `version`, `kernel`, `newestKernel`, `rebootPending`, `cpu`, `load`, `memory`, `swap`, `rootDisk`, `uptimeSeconds`, `bootMode`, `secureBoot`, `subscription`, `repositories`, `warning` and `notes`. `rebootPending` is `null` when it cannot be known. The key of the subscription never comes out.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+The installed kernels, the subscription and the repositories only complete the answer: if one of them cannot be read, the command exits with 0 and the reason goes to `notes`.
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+A kernel pinned on purpose also shows as a pending restart, because the API does not tell that it was pinned. This command does not change the subscription or the repositories. To see every node at once, use `proxmox nodes`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node show pve1   # state of the node
+```
+
+```bash
+{{bin}} proxmox node show pve1 --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox node show pve1 --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox node show pve1 --json | jq '.data.node.rebootPending'   # whether a new kernel waits for the restart
+```
+
+```bash
+{{bin}} proxmox node show pve1 --json | jq '.data.node.repositories[] | select(.enabled) | .uris'   # only the repositories that are on
+```
+
+### `proxmox node service`
+
+Groups the services of a node: `list`, `start`, `stop`, `restart` and `reload`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node service <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+A service is a program the node keeps running. Five are essential, because the connection or the cluster depends on them: `pveproxy` answers the API and the web interface, `pvedaemon` runs its requests, `pve-cluster` keeps the configuration of Proxmox, `corosync` links the nodes of the cluster and `sshd` is the way in over SSH. SetupVibe never stops any of them.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node service list pve1   # services of the node
+```
+
+```bash
+{{bin}} proxmox node service restart postfix --node pve1 --dry-run   # plan of a restart
+```
+
+```bash
+{{bin}} proxmox node service start chrony --node pve1 --yes   # starts a stopped service
+```
+
+```bash
+{{bin}} proxmox node service reload pveproxy --node pve1 --allow-essential --dry-run   # plan on an essential service
+```
+
+```bash
+{{bin}} proxmox node service --help   # help of the group
+```
+
+### `proxmox node service list`
+
+Lists the services of a node, with the state, whether each one starts with the node and whether it is essential.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node service list <node> [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | text | – | yes | R, O, L, S | Name of the node, as in `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+A table with `SERVICE`, `STATE`, `BOOT`, `ESSENTIAL` and `DESCRIPTION`. The state is `running`, `stopped`, `failed`, `changing` or `unknown`. `BOOT` has the word of systemd, such as `static`, when it decides the start in another way.
+
+`data` carries `connection`, `node` and `services`. Each service has `name`, `description`, `state`, `detail`, `enabled`, `unitState` and `essential`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+It shows the services Proxmox follows, not every one of the system. On a node outside a cluster, `corosync` shows as stopped, and that is normal.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node service list pve1   # services of the node
+```
+
+```bash
+{{bin}} proxmox node service list pve2 --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox node service list pve1 --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox node service list pve1 --json | jq '.data.services[] | select(.state == "failed") | .name'   # only the failed ones
+```
+
+```bash
+{{bin}} proxmox node service list pve1 --json | jq -r '.data.services[] | select(.essential) | .name'   # only the essential ones
+```
+
+### `proxmox node service start`
+
+Starts a stopped service of a node.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node service start <service> [--connection <name>] [--node <node>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `service` | – | text | – | yes | R, O, L, S | Name of the service, as in `proxmox node service list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node to use. Not needed when the connection has only one. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with `✓`, the service, the node and the UPID of the task. `data` carries `plan`, `changed`, `upid`, `exitStatus`, `followed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`connection`, `node`, `action`, `service`, `noop`, `refusal`, `warning`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+The state of the service on the node, and a log in `~/.setupvibe/logs/`.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+A service the node does not have: `NOT_FOUND` (6), with the ones that exist. A missing `--node` on a connection with more than one node: `USAGE` (2).
+
+A masked service or one that is not installed: `USAGE` (2).
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+A Proxmox task that fails or passes `--timeout`: `NETWORK_OR_API` (5). The change may have been made: see the state of the service again before repeating it.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+A service that already runs gets no request: the command says so and exits with 0. Starting does not change whether the service starts with the node.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node service start chrony --node pve1 --dry-run   # plan, without sending anything
+```
+
+```bash
+{{bin}} proxmox node service start chrony --node pve1   # asks before starting
+```
+
+```bash
+{{bin}} proxmox node service start chrony --node pve1 --yes   # no question
+```
+
+```bash
+{{bin}} proxmox node service start postfix --node pve1 --timeout 60 --yes   # waits up to 1 minute
+```
+
+```bash
+{{bin}} proxmox node service start chrony --node pve1 --yes --json   # returns the result as JSON
+```
+
+### `proxmox node service stop`
+
+Stops a service of a node. An essential service is never stopped.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node service stop <service> [--connection <name>] [--node <node>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `service` | – | text | – | yes | R, O, L, S | Name of the service, as in `proxmox node service list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node to use. Not needed when the connection has only one. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with `✓`, the service, the node and the UPID of the task. `data` carries `plan`, `changed`, `upid`, `exitStatus`, `followed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`connection`, `node`, `action`, `service`, `noop`, `refusal`, `warning`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+The state of the service on the node, and a log in `~/.setupvibe/logs/`.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+`pveproxy`, `pvedaemon`, `pve-cluster`, `corosync` and `sshd`: `USAGE` (2), with any option and in the plan too. Without them, SetupVibe loses the node and cannot undo it.
+
+A service the node does not have: `NOT_FOUND` (6), with the ones that exist. A missing `--node` on a connection with more than one node: `USAGE` (2).
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+A Proxmox task that fails or passes `--timeout`: `NETWORK_OR_API` (5). The change may have been made: see the state of the service again before repeating it.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+A service that is already stopped gets no request: the command says so and exits with 0. The stopped service comes back at the next start of the node, if it is set to. To stop an essential one, use the shell of the node, with `proxmox node console`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node service stop postfix --node pve1 --dry-run   # plan, without sending anything
+```
+
+```bash
+{{bin}} proxmox node service stop postfix --node pve1   # asks before stopping
+```
+
+```bash
+{{bin}} proxmox node service stop postfix --node pve1 --yes   # no question
+```
+
+```bash
+{{bin}} proxmox node service stop chrony --node pve1 --connection casa --yes   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox node service stop postfix --node pve1 --yes --json   # returns the result as JSON
+```
+
+### `proxmox node service restart`
+
+Stops a service of a node and starts it again.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node service restart <service> [--connection <name>] [--node <node>] [--allow-essential] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `service` | – | text | – | yes | R, O, L, S | Name of the service, as in `proxmox node service list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node to use. Not needed when the connection has only one. |
+| `--allow-essential` | – | flag | `false` | no | R, O, L, S | Accepts that the connection may drop, on a service it depends on. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with `✓`, the service, the node and the UPID of the task. `data` carries `plan`, `changed`, `upid`, `exitStatus`, `followed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`connection`, `node`, `action`, `service`, `noop`, `refusal`, `warning`, `method`, `path` and `params`) and `steps`.
+
+With an essential service, the connection may drop before the end. The command then exits with 0, `followed` is `false` and `exitStatus`, `not followed`: check it with `proxmox node service list`.
+
+#### Persistent effects
+
+The state of the service on the node, and a log in `~/.setupvibe/logs/`.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+An essential service without `--allow-essential`: `USAGE` (2). The plan exits with 0 and has the reason in `refusal`.
+
+A service the node does not have: `NOT_FOUND` (6), with the ones that exist. A missing `--node` on a connection with more than one node: `USAGE` (2).
+
+A masked service or one that is not installed: `USAGE` (2).
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+A Proxmox task that fails or passes `--timeout`: `NETWORK_OR_API` (5). The change may have been made: see the state of the service again before repeating it.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Restarting `pveproxy` or `pvedaemon` cuts the connection for some seconds. The machines of the node stay on.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node service restart postfix --node pve1 --dry-run   # plan, with the present state
+```
+
+```bash
+{{bin}} proxmox node service restart postfix --node pve1 --yes   # no question
+```
+
+```bash
+{{bin}} proxmox node service restart pveproxy --node pve1 --allow-essential --dry-run   # plan of an essential one, with the warning
+```
+
+```bash
+{{bin}} proxmox node service restart pveproxy --node pve1 --allow-essential --yes   # accepts the drop for some seconds
+```
+
+```bash
+{{bin}} proxmox node service restart pveproxy --node pve1 --dry-run --json | jq -r '.data.plan.refusal'   # why it is not sent like this
+```
+
+### `proxmox node service reload`
+
+Makes a service of a node read its configuration again.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node service reload <service> [--connection <name>] [--node <node>] [--allow-essential] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `service` | – | text | – | yes | R, O, L, S | Name of the service, as in `proxmox node service list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node to use. Not needed when the connection has only one. |
+| `--allow-essential` | – | flag | `false` | no | R, O, L, S | Accepts that the connection may drop, on a service it depends on. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `120` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with `✓`, the service, the node and the UPID of the task. `data` carries `plan`, `changed`, `upid`, `exitStatus`, `followed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`connection`, `node`, `action`, `service`, `noop`, `refusal`, `warning`, `method`, `path` and `params`) and `steps`.
+
+With an essential service, the connection may drop before the end. The command then exits with 0, `followed` is `false` and `exitStatus`, `not followed`: check it with `proxmox node service list`.
+
+#### Persistent effects
+
+The state of the service on the node, and a log in `~/.setupvibe/logs/`.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+A service that is not running: `USAGE` (2), because Proxmox does nothing with that request. An essential service without `--allow-essential`: `USAGE` (2). The plan exits with 0 and has the reason in `refusal`.
+
+A service the node does not have: `NOT_FOUND` (6), with the ones that exist. A missing `--node` on a connection with more than one node: `USAGE` (2).
+
+A masked service or one that is not installed: `USAGE` (2).
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+A Proxmox task that fails or passes `--timeout`: `NETWORK_OR_API` (5). The change may have been made: see the state of the service again before repeating it.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Proxmox restarts a service that cannot reload, and the plan warns about it.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node service reload postfix --node pve1 --dry-run   # plan, without sending anything
+```
+
+```bash
+{{bin}} proxmox node service reload postfix --node pve1 --yes   # no question
+```
+
+```bash
+{{bin}} proxmox node service reload pveproxy --node pve1 --allow-essential --yes   # on an essential service
+```
+
+```bash
+{{bin}} proxmox node service reload chrony --node pve1 --timeout 60 --yes   # waits up to 1 minute
+```
+
+```bash
+{{bin}} proxmox node service reload postfix --node pve1 --dry-run --json   # plan as JSON
+```
+
+### `proxmox node update`
+
+Groups the updates of a node: `list`, `refresh`, `changelog` and `plan`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node update <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+SetupVibe installs no package in Proxmox. It reads the list again, shows what changed and gives the command, which a person runs in the shell of the node.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node update refresh pve1 --yes   # reads the list of the repositories again
+```
+
+```bash
+{{bin}} proxmox node update list pve1   # packages that wait for an update
+```
+
+```bash
+{{bin}} proxmox node update changelog pve-manager --node pve1   # notes of a package
+```
+
+```bash
+{{bin}} proxmox node update plan pve1   # how to install
+```
+
+```bash
+{{bin}} proxmox node update --help   # help of the group
+```
+
+### `proxmox node update list`
+
+Lists the packages of a node with an update, with the installed version, the new one, the origin and whether they need a restart.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node update list <node> [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | text | – | yes | R, O, L, S | Name of the node, as in `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+A table with `PACKAGE`, `INSTALLED`, `NEW`, `ORIGIN` and `RESTART`, and the date the list was read from the repositories. A package that comes for the first time has `new` in `INSTALLED`. With nothing pending, it prints `Node pve1 is up to date.`.
+
+`data` carries `connection`, `node`, `updates` and `refreshedAt`. Each package has `package`, `title`, `installed`, `version`, `origin` and `reboot`. `refreshedAt` is `null` when Proxmox no longer has the task of the last read.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The list is the one of the last read of the repositories. If it is old, run `proxmox node update refresh` first. `RESTART` marks kernels and the microcode of the processor.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node update list pve1   # packages with an update
+```
+
+```bash
+{{bin}} proxmox node update list pve2 --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox node update list pve1 --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox node update list pve1 --json | jq '.data.updates | length'   # how many wait
+```
+
+```bash
+{{bin}} proxmox node update list pve1 --json | jq '.data.updates[] | select(.reboot) | .package'   # the ones that need a restart
+```
+
+### `proxmox node update refresh`
+
+Reads the list of packages of every repository of the node again. It installs nothing.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node update refresh <node> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | text | – | yes | R, O, L, S | Name of the node, as in `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `600` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with `✓`, the node and how many packages wait for an update. `data` carries `plan`, `changed`, `upid`, `exitStatus`, `pending` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`connection`, `node`, `warning`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+The list of packages of the node, and a log in `~/.setupvibe/logs/`.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+A repository that does not answer or refuses the node: `NETWORK_OR_API` (5), with the last error lines of `apt`. With an enterprise repository that is on without a subscription, the message also tells how to change it.
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+A Proxmox task that fails or passes `--timeout`: `NETWORK_OR_API` (5). The change may have been made: read the list again before repeating it.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Proxmox already does this read once a day. Changing repositories is done in the interface of Proxmox, in **Updates**, **Repositories** of the node.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node update refresh pve1 --dry-run   # plan, with the warning of the repositories
+```
+
+```bash
+{{bin}} proxmox node update refresh pve1   # asks before reading
+```
+
+```bash
+{{bin}} proxmox node update refresh pve1 --yes   # no question
+```
+
+```bash
+{{bin}} proxmox node update refresh pve1 --timeout 1200 --yes   # waits up to 20 minutes
+```
+
+```bash
+{{bin}} proxmox node update refresh pve1 --yes --json | jq '.data.pending'   # how many packages wait
+```
+
+### `proxmox node update changelog`
+
+Shows the notes of the new version of a package.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node update changelog <package> [--connection <name>] [--node <node>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `package` | – | text | – | yes | R, O, L, S | Name of the package, as in `proxmox node update list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node to use. Not needed when the connection has only one. |
+
+#### Output
+
+The notes, as the package brings them. `data` carries `connection`, `node`, `package`, `version` and `changelog`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/nodes/<node>`, although it only reads: this is what Proxmox asks for. To find the package in the list, it uses `Sys.Audit`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+A package without an update on the node: `NOT_FOUND` (6). A missing `--node` on a connection with more than one node: `USAGE` (2). A failure of `apt` to get the notes: `NETWORK_OR_API` (5).
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The notes come from the repository, over the network of the node, within the limit of 10 seconds. Only the packages of `proxmox node update list` have notes here.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node update changelog pve-manager --node pve1   # notes of a package
+```
+
+```bash
+{{bin}} proxmox node update changelog pve-manager   # on a connection with a single node
+```
+
+```bash
+{{bin}} proxmox node update changelog qemu-server --node pve1 --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox node update changelog pve-manager --node pve1 --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox node update changelog pve-manager --node pve1 --json | jq -r '.data.version'   # only the new version
+```
+
+### `proxmox node update plan`
+
+Shows how to install the updates: the packages, the new kernel, the machines that are on and the command to run on the node.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node update plan <node> [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | text | – | yes | R, O, L, S | Name of the node, as in `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+The packages, `Kernel`, `Restart`, `Machines on` and the numbered steps: check the backups, open the shell of the node, run `apt update && apt dist-upgrade` and, if needed, restart.
+
+`data` carries `connection` and `guide`, with `node`, `updates`, `refreshedAt`, `kernel`, `reboot`, `guests`, `command`, `console`, `warning` and `notes`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/nodes/<node>` and `VM.Audit` on `/vms`, to see the machines that are on. When it does not see them all, the guide warns. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The guide only reads and never installs, with any option. `apt dist-upgrade` is the same as the `apt full-upgrade` of the Proxmox manual. Do not use `apt upgrade`, which may leave the node half updated.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node update plan pve1   # installation guide
+```
+
+```bash
+{{bin}} proxmox node update plan pve2 --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox node update plan pve1 --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox node update plan pve1 --json | jq -r '.data.guide.command'   # only the command
+```
+
+```bash
+{{bin}} proxmox node update plan pve1 --json | jq '.data.guide.guests'   # machines that are on in the node
+```
+
+### `proxmox node dns`
+
+Groups the DNS of a node: `show` and `set`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node dns <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+It changes the DNS the node itself uses, to find the repositories for example. The DNS of the machines is another one: on a VM with cloud-init, use `proxmox guest cloudinit set`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node dns show pve1   # present servers and domain
+```
+
+```bash
+{{bin}} proxmox node dns set pve1 --server 1.1.1.1 --server 9.9.9.9 --dry-run   # plan of two servers
+```
+
+```bash
+{{bin}} proxmox node dns set pve1 --search casa.lan --yes   # only the search domain
+```
+
+```bash
+{{bin}} proxmox node dns show pve1 --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox node dns --help   # help of the group
+```
+
+### `proxmox node dns show`
+
+Shows the DNS servers and the search domain of a node.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node dns show <node> [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | text | – | yes | R, O, L, S | Name of the node, as in `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+The `Servers` and `Search` lines. `data` carries `connection`, `node` and `dns`, with `servers`, in the order the node asks them, and `search`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The search domain completes the short names, such as `nas` into `nas.casa.lan`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node dns show pve1   # DNS of the node
+```
+
+```bash
+{{bin}} proxmox node dns show pve2 --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox node dns show pve1 --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox node dns show pve1 --json | jq -r '.data.dns.servers[]'   # one server per line
+```
+
+```bash
+{{bin}} proxmox node dns show pve1 --json | jq -r '.data.dns.search'   # only the domain
+```
+
+### `proxmox node dns set`
+
+Changes the DNS servers of a node, its search domain or both.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node dns set <node> [--connection <name>] [--server <ip>]... [--search <domain>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | text | – | yes | R, O, L, S | Name of the node, as in `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--server` `<ip>` | – | IPv4 or IPv6 address, repeatable | – | no | R, O, L, S | DNS server. Repeat it for up to three, in the order of use. The list replaces the whole present one. |
+| `--search` `<domain>` | – | text | – | no | R, O, L, S | Search domain, such as `casa.lan`. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with `✓` and the node. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`connection`, `node`, `changes`, `warning`, `method`, `path` and `params`) and `steps`. Each item of `changes` has `field`, `current` and `next`. A request equal to the present state says so, exits with 0 and sends nothing.
+
+#### Persistent effects
+
+The configuration of the node, right away and without a task in Proxmox, and a log in `~/.setupvibe/logs/`.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Neither of the two options, an invalid or repeated address, more than three servers or an invalid domain: `USAGE` (2).
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The list of `--server` takes the place of the whole present one: to add a server, also repeat the ones that stay. What you do not pass stays as it is. The domain may change, but it cannot be empty. If the new servers do not answer, the node stops finding names, such as the ones of its repositories.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node dns set pve1 --server 1.1.1.1 --server 9.9.9.9 --dry-run   # the present and the new, without sending anything
+```
+
+```bash
+{{bin}} proxmox node dns set pve1 --server 1.1.1.1 --server 9.9.9.9 --yes   # replaces the whole list
+```
+
+```bash
+{{bin}} proxmox node dns set pve1 --search casa.lan --yes   # only the search domain
+```
+
+```bash
+{{bin}} proxmox node dns set pve1 --server 2606:4700:4700::1111 --server 1.1.1.1 --search casa.lan --yes   # IPv6 and IPv4
+```
+
+```bash
+{{bin}} proxmox node dns set pve1 --server 1.1.1.1 --dry-run --json | jq '.data.plan.changes'   # only what changes
+```
+
+### `proxmox node time`
+
+Groups the time of a node: `show` and `set`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node time <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Only the time zone changes. The clock is set by the node itself, over the network, with a service such as `chrony`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node time show pve1   # time zone and time of the node
+```
+
+```bash
+{{bin}} proxmox node time set pve1 --timezone America/Sao_Paulo --dry-run   # plan of the new time zone
+```
+
+```bash
+{{bin}} proxmox node time set pve1 --timezone UTC --yes   # changes to UTC
+```
+
+```bash
+{{bin}} proxmox node time show pve1 --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox node time --help   # help of the group
+```
+
+### `proxmox node time show`
+
+Shows the time zone, the local time and the UTC time of a node.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node time show <node> [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | text | – | yes | R, O, L, S | Name of the node, as in `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+The `Time zone`, `Local` and `UTC` lines. `data` carries `connection`, `node` and `time`, with `timezone`, `utc` and `local`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+If the time is wrong, look at the service that sets it, with `proxmox node service list`. A clock that is off disturbs the cluster and the certificates.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node time show pve1   # time of the node
+```
+
+```bash
+{{bin}} proxmox node time show pve2 --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox node time show pve1 --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox node time show pve1 --json | jq -r '.data.time.timezone'   # only the time zone
+```
+
+```bash
+{{bin}} proxmox node time show pve1 --json | jq -r '.data.time.utc'   # only the UTC time
+```
+
+### `proxmox node time set`
+
+Changes the time zone of a node.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node time set <node> [--connection <name>] [--timezone <zone>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | text | – | yes | R, O, L, S | Name of the node, as in `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--timezone` `<zone>` | – | text | – | no | R, O, L, S | Name of the time zone, such as `America/Sao_Paulo` or `UTC`. Needed: without it, the command refuses. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with `✓` and the node. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`connection`, `node`, `changes`, `warning`, `method`, `path` and `params`) and `steps`. Each item of `changes` has `field`, `current` and `next`. A request equal to the present state says so, exits with 0 and sends nothing.
+
+#### Persistent effects
+
+The configuration of the node, right away and without a task in Proxmox, and a log in `~/.setupvibe/logs/`.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+A missing `--timezone` or a time zone that does not exist: `USAGE` (2). If only the case is wrong, the message suggests the right name.
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The scheduled jobs of the node, such as the backups, start to follow the new local time. The clock is not set here.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node time set pve1 --timezone America/Sao_Paulo --dry-run   # the present and the new
+```
+
+```bash
+{{bin}} proxmox node time set pve1 --timezone America/Sao_Paulo   # asks before changing
+```
+
+```bash
+{{bin}} proxmox node time set pve1 --timezone America/Sao_Paulo --yes   # no question
+```
+
+```bash
+{{bin}} proxmox node time set pve1 --timezone UTC --connection casa --yes   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox node time set pve1 --timezone UTC --yes --json   # returns the result as JSON
+```
+
+### `proxmox node certificate`
+
+Groups the TLS certificates of a node: `list`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node certificate <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+It only reads. Sending your own certificate, asking for one over ACME and renewing are done in the interface of Proxmox, in **Certificates** of the node.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node certificate list pve1   # certificates of the node
+```
+
+```bash
+{{bin}} proxmox node certificate list pve1 --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox node certificate list pve2 --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox node certificate list pve1 --json | jq '.data.certificates[] | {file, daysLeft}'   # days left
+```
+
+```bash
+{{bin}} proxmox node certificate --help   # help of the group
+```
+
+### `proxmox node certificate list`
+
+Lists the TLS certificates of a node, with the issuer, the names, the end of the validity and the days left.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node certificate list <node> [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | text | – | yes | R, O, L, S | Name of the node, as in `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+A table with `FILE`, `STATE`, `DAYS`, `END (UTC)`, `ISSUER` and `NAMES`. The state is `ok`, `expiring`, with less than 30 days, `expired` or `unknown`. A line with `!` warns about each one that expired or is close to it.
+
+`data` carries `connection`, `node` and `certificates`. Each certificate has `file`, `issuer`, `subject`, `names`, `notBefore`, `notAfter`, `daysLeft`, `fingerprint` and `state`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+`pve-root-ca.pem` is the authority Proxmox creates, `pve-ssl.pem`, the certificate of the node signed by it, and `pveproxy-ssl.pem`, one of your own, when there is one. The private key never shows.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node certificate list pve1   # certificates of the node
+```
+
+```bash
+{{bin}} proxmox node certificate list pve2 --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox node certificate list pve1 --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox node certificate list pve1 --json | jq '.data.certificates[] | select(.state != "ok") | {file, daysLeft}'   # the ones that need attention
+```
+
+```bash
+{{bin}} proxmox node certificate list pve1 --json | jq -r '.data.certificates[] | [.file, .fingerprint] | @tsv'   # fingerprints
+```
+
+### `proxmox node log`
+
+Shows the last lines of the system log of a node, with the secrets masked.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node log <node> [--connection <name>] [--lines <count>] [--since <time>] [--service <service>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | text | – | yes | R, O, L, S | Name of the node, as in `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--lines` `<count>` | – | integer from 1 to 5000 | `100` | no | R, O, L, S | How many of the last lines to show. |
+| `--since` `<time>` | – | number with `m`, `h` or `d` | – | no | R, O, L, S | Only what is newer than this, such as `15m`, `2h` or `1d`. |
+| `--service` `<service>` | – | text | – | no | R, O, L, S | Only the lines of this service. Without `--since`, it searches the last 5000 lines. |
+
+#### Output
+
+The lines, from the oldest to the newest. Passwords, tokens and private keys come as `***`. With nothing, it prints `No line to show.`.
+
+`data` carries `connection`, `node` and `log`, with `lines`, `truncated`, which tells whether older lines were left out, and `note`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Syslog` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+A number of lines out of range, a period that is not a number with `m`, `h` or `d`, or an invalid service name: `USAGE` (2).
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+There is no live following: run it again to read more. The filter by service is done in SetupVibe. Without `--since`, it only searches the last 5000 lines of the node and warns when this may not be enough. A loose secret, without a name such as `password` next to it, may not be recognized.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node log pve1   # last 100 lines
+```
+
+```bash
+{{bin}} proxmox node log pve1 --lines 50   # last 50
+```
+
+```bash
+{{bin}} proxmox node log pve1 --since 1h --service pveproxy   # one service, in the last hour
+```
+
+```bash
+{{bin}} proxmox node log pve1 --since 1d --lines 5000 --json   # one day, as JSON
+```
+
+```bash
+{{bin}} proxmox node log pve1 --since 15m --json | jq -r '.data.log.lines[]'   # one log line per line
+```
+
+### `proxmox node task`
+
+Groups the tasks of a node: `list` and `show`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node task <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+A task is a job Proxmox does in the background, such as a backup or starting a VM. The UPID is its identifier. This group only reads: it does not cancel a task.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node task list pve1   # recent tasks
+```
+
+```bash
+{{bin}} proxmox node task list pve1 --errors   # only the ones that failed
+```
+
+```bash
+{{bin}} proxmox node task list pve1 --vmid 100   # only the ones of VM 100
+```
+
+```bash
+{{bin}} proxmox node task show 'UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:'   # one task, with its log
+```
+
+```bash
+{{bin}} proxmox node task --help   # help of the group
+```
+
+### `proxmox node task list`
+
+Lists the tasks of a node, from the newest to the oldest.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node task list <node> [--connection <name>] [--errors] [--type <type>] [--user <user>] [--since <time>] [--limit <count>] [--vmid <vmid>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | text | – | yes | R, O, L, S | Name of the node, as in `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--errors` | – | flag | `false` | no | R, O, L, S | Only the ones that failed or were cut. |
+| `--type` `<type>` | – | text | – | no | R, O, L, S | Only this type, such as `vzdump` (backup) or `qmstart` (start VM). |
+| `--user` `<user>` | – | text | – | no | R, O, L, S | Only the ones of the users with this text in the name. |
+| `--since` `<time>` | – | number with `m`, `h` or `d` | – | no | R, O, L, S | Only what is newer than this, such as `15m`, `2h` or `1d`. |
+| `--limit` `<count>` | – | integer from 1 to 500 | `50` | no | R, O, L, S | How many to show. |
+| `--vmid` `<vmid>` | – | integer from 100 on | – | no | R, O, L, S | Only the ones of this VM or container. |
+
+#### Output
+
+A table with `START (UTC)`, `TYPE`, `TARGET`, `USER`, `DURATION`, `STATE` and `TASK`, the UPID. With none, it prints `No task of pve1 matches.`.
+
+`data` carries `connection`, `node` and `tasks`. Each task has `upid`, `node`, `type`, `target`, `user`, `startedAt`, `endedAt`, `durationSeconds`, `state` (`running`, `ok`, `warning`, `failed` or `unknown`) and `status`, the end as Proxmox tells it.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/nodes/<node>`. Without it, Proxmox only shows the tasks of the token itself, with no error. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+A count out of range, or an invalid period, type, user or machine number: `USAGE` (2).
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+`--errors` brings the ones that ended with an error and the ones with an unknown end, such as those cut by a power loss. The ones that ended with warnings and the ones still running are left out.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node task list pve1   # the 50 newest
+```
+
+```bash
+{{bin}} proxmox node task list pve1 --errors --limit 20   # the last 20 that failed
+```
+
+```bash
+{{bin}} proxmox node task list pve1 --type vzdump --since 1d   # backups of the last day
+```
+
+```bash
+{{bin}} proxmox node task list pve1 --vmid 100 --user root@pam   # of one machine and one user
+```
+
+```bash
+{{bin}} proxmox node task list pve1 --errors --json | jq -r '.data.tasks[] | [.type, .target, .status] | @tsv'   # type, target and reason
+```
+
+### `proxmox node task show`
+
+Shows the state of a task and the last lines of its log, with the secrets masked.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node task show <upid> [--connection <name>] [--lines <count>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `upid` | – | text | – | yes | R, O, L, S | UPID of the task, as in `proxmox node task list`. The node is in it. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--lines` `<count>` | – | integer from 1 to 5000 | `100` | no | R, O, L, S | How many of the last lines to show. |
+
+#### Output
+
+The `Task`, `Node`, `Type`, `Target`, `User`, `Start` and `State` lines, and the `Log` part. When the log is longer than `--lines`, the title tells how many lines it has.
+
+`data` carries `connection` and `task`, with the fields of `task list` and `log`, which has `lines` and `total`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The owner of the task can read it. For the ones of others, the token needs `Sys.Audit` on `/nodes/<node>`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+An invalid UPID or a number of lines out of range: `USAGE` (2).
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The node comes from the UPID itself, so there is no `--node`. Write the UPID in single quotes: the one of a task asked by a token has a `!`, which bash interprets.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node task show 'UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:'   # state and log
+```
+
+```bash
+{{bin}} proxmox node task show 'UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:' --lines 20   # last 20 lines
+```
+
+```bash
+{{bin}} proxmox node task show 'UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:' --lines 5000   # the most lines
+```
+
+```bash
+{{bin}} proxmox node task show 'UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:' --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox node task show 'UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:' --json | jq -r '.data.task.status'   # only the reason of the failure
+```
+
+### `proxmox node power`
+
+Groups the power of a node: `reboot` and `shutdown`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node power <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The machines of the node go down with it. Both actions ask for the name of the node in `--confirm-name`. For the power of a single machine, use `proxmox guest`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node power reboot pve1 --dry-run   # plan of the restart, with the machines that are on
+```
+
+```bash
+{{bin}} proxmox node power reboot pve1 --confirm-name pve1   # restarts it
+```
+
+```bash
+{{bin}} proxmox node power shutdown pve2 --dry-run   # plan of the shutdown
+```
+
+```bash
+{{bin}} proxmox node power shutdown pve2 --confirm-name pve2   # shuts it down
+```
+
+```bash
+{{bin}} proxmox node power --help   # help of the group
+```
+
+### `proxmox node power reboot`
+
+Restarts a node. Its machines are shut down first.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node power reboot <node> [--connection <name>] [--confirm-name <name>] [--allow-quorum-loss] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | text | – | yes | R, O, L, S | Name of the node, as in `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--confirm-name` `<name>` | – | text | – | no | R, O, L, S | The name of the node again, to confirm. Needed to run, and `--yes` does not replace it. |
+| `--allow-quorum-loss` | – | flag | `false` | no | R, O, L, S | Accepts leaving the cluster without quorum. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+The plan shows the machines that are on (`Machines on`), what Proxmox does with them (`What happens`), the votes of the cluster without the node (`Quorum`) and whether the connection goes through it (`Through it`). The run prints `✓` and tells that the request was sent.
+
+`data` carries `plan`, `changed`, `followed`, which is always `false`, and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` and `steps`. The plan has `connection`, `node`, `action`, `guests`, `fate`, `haPolicy`, `quorum`, `throughNode`, `thisMachine`, `refusal`, `warning`, `method`, `path` and `params`.
+
+#### Persistent effects
+
+The node goes down, with all its machines, and a log stays in `~/.setupvibe/logs/`. Proxmox asks each machine to shut down and cuts the power of the one that passes its time, 180 seconds when no other is set. The ones in high availability follow the policy of the datacenter: they move to another node, start on another one or wait for this one to come back.
+
+#### Permissions
+
+The token needs `Sys.PowerMgmt` on `/nodes/<node>` and `Sys.Audit` on `/`, for the quorum. With `VM.Audit` on `/vms`, the plan shows every machine that is on. Without it, it warns that there may be others. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+A missing `--confirm-name` outside a terminal, or a name other than the node: `USAGE` (2). `--yes` does not replace it. Cancelled question: `INTERRUPTED` (130).
+
+A node without which the cluster loses its quorum: `USAGE` (2) without `--allow-quorum-loss`. The plan exits with 0 and has the reason in `refusal`. If the state of the cluster cannot be read, the action is refused with the code of the failure.
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The command sends the request and does not wait: Proxmox creates no task for the power of the node. See when it is back with `proxmox nodes`. Only the machines that start with the node come back by themselves.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node power reboot pve1 --dry-run   # machines that are on, quorum and what happens
+```
+
+```bash
+{{bin}} proxmox node power reboot pve1   # in a terminal, asks for the name of the node
+```
+
+```bash
+{{bin}} proxmox node power reboot pve1 --confirm-name pve1   # no question
+```
+
+```bash
+{{bin}} proxmox node power reboot pve2 --allow-quorum-loss --confirm-name pve2   # accepts leaving the cluster without quorum
+```
+
+```bash
+{{bin}} proxmox node power reboot pve1 --dry-run --json | jq '.data.plan | {guests, quorum, refusal}'   # what to check first
+```
+
+#### From the summary to the restart of the node
+
+This example starts at the summary of the node `pve1`, finds a backup that failed, fixes a service and ends with the node updated and restarted.
+
+**Step 1.** See the summary. The warnings are at the end, with `!`:
+
+```bash
+{{bin}} proxmox node show pve1
+```
+
+**Step 2.** Find the task that failed and read its log. The UPID is in the `TASK` column and goes in single quotes:
+
+```bash
+{{bin}} proxmox node task list pve1 --errors --limit 20
+{{bin}} proxmox node task show 'UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:'
+```
+
+```text
+Task        UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:
+Node        pve1
+Type        vzdump
+Target      100
+User        root@pam
+Start       2026-12-27 11:50:00 UTC
+State       failed: job errors
+Log
+  INFO: starting new backup job: vzdump 100 --storage backups
+  ERROR: Backup of VM 100 failed - no space left on device
+  TASK ERROR: job errors
+```
+
+Here, the storage of the backup ran out of space. Free some space and repeat the backup before you update the node.
+
+**Step 3.** Look for a failed service, see the reason in the system log and restart it:
+
+```bash
+{{bin}} proxmox node service list pve1
+{{bin}} proxmox node log pve1 --service postfix --since 1h
+{{bin}} proxmox node service restart postfix --node pve1 --dry-run
+{{bin}} proxmox node service restart postfix --node pve1 --yes
+```
+
+**Step 4.** Read the list of packages again and see what changed:
+
+```bash
+{{bin}} proxmox node update refresh pve1 --yes
+{{bin}} proxmox node update list pve1
+```
+
+**Step 5.** Read the guide. It installs nothing:
+
+```bash
+{{bin}} proxmox node update plan pve1
+```
+
+```text
+2 updates wait on pve1. List refreshed at 2026-12-27 11:01:40 UTC.
+  PACKAGE             INSTALLED  NEW        ORIGIN   RESTART
+  proxmox-kernel-6.8  6.8.12-4   6.8.12-11  Proxmox  yes
+  pve-manager         8.3.2      8.3.3      Proxmox  no
+Kernel      6.8.12-11
+Restart     needed after the update
+Machines on vm 100 (web), lxc 200 (db)
+```
+
+**Step 6.** Check that the backups are recent, open the shell of the node and run the command of the guide. `Ctrl+]` leaves the shell:
+
+```bash
+{{bin}} proxmox node console pve1
+```
+
+```bash
+apt update && apt dist-upgrade
+```
+
+**Step 7.** See the plan of the restart. It shows the machines that are on, what happens to them and the quorum. If all is right, repeat it with the name of the node:
+
+```bash
+{{bin}} proxmox node power reboot pve1 --dry-run
+{{bin}} proxmox node power reboot pve1 --confirm-name pve1
+```
+
+**Step 8.** Wait some minutes and check that the node is back and that `Restart` says `no`:
+
+```bash
+{{bin}} proxmox nodes
+{{bin}} proxmox node show pve1
+```
+
+### `proxmox node power shutdown`
+
+Shuts down a node. Its machines are shut down first.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node power shutdown <node> [--connection <name>] [--confirm-name <name>] [--allow-quorum-loss] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | text | – | yes | R, O, L, S | Name of the node, as in `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--confirm-name` `<name>` | – | text | – | no | R, O, L, S | The name of the node again, to confirm. Needed to run, and `--yes` does not replace it. |
+| `--allow-quorum-loss` | – | flag | `false` | no | R, O, L, S | Accepts leaving the cluster without quorum. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+The plan shows the machines that are on (`Machines on`), what Proxmox does with them (`What happens`), the votes of the cluster without the node (`Quorum`) and whether the connection goes through it (`Through it`). The run prints `✓` and tells that the request was sent.
+
+`data` carries `plan`, `changed`, `followed`, which is always `false`, and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` and `steps`. The plan has `connection`, `node`, `action`, `guests`, `fate`, `haPolicy`, `quorum`, `throughNode`, `thisMachine`, `refusal`, `warning`, `method`, `path` and `params`.
+
+#### Persistent effects
+
+The node goes down, with all its machines, and a log stays in `~/.setupvibe/logs/`. Proxmox asks each machine to shut down and cuts the power of the one that passes its time, 180 seconds when no other is set. The ones in high availability follow the policy of the datacenter: they move to another node, start on another one or wait for this one to come back.
+
+#### Permissions
+
+The token needs `Sys.PowerMgmt` on `/nodes/<node>` and `Sys.Audit` on `/`, for the quorum. With `VM.Audit` on `/vms`, the plan shows every machine that is on. Without it, it warns that there may be others. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+A missing `--confirm-name` outside a terminal, or a name other than the node: `USAGE` (2). `--yes` does not replace it. Cancelled question: `INTERRUPTED` (130).
+
+A node without which the cluster loses its quorum: `USAGE` (2) without `--allow-quorum-loss`. The plan exits with 0 and has the reason in `refusal`. If the state of the cluster cannot be read, the action is refused with the code of the failure.
+
+Unknown node: `NOT_FOUND` (6), with the ones that exist. Offline node: `NETWORK_OR_API` (5).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+SetupVibe does not turn a node on again: someone at the place, or the remote management of the machine, has to do it. The command sends the request and does not wait, because Proxmox creates no task for the power of the node.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node power shutdown pve2 --dry-run   # machines that are on, quorum and what happens
+```
+
+```bash
+{{bin}} proxmox node power shutdown pve2   # in a terminal, asks for the name of the node
+```
+
+```bash
+{{bin}} proxmox node power shutdown pve2 --confirm-name pve2   # no question
+```
+
+```bash
+{{bin}} proxmox node power shutdown pve2 --connection casa --confirm-name pve2 --json   # returns the result as JSON
+```
+
+```bash
+{{bin}} proxmox node power shutdown pve2 --dry-run --json | jq -r '.data.plan.fate'   # what happens to the machines
 ```
 
 ### `proxmox node console`

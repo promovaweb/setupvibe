@@ -304,12 +304,12 @@ formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
 endereço, identificador do token, segredo e certificado. O segredo aparece como
 máscara e vai cifrado para o cofre.
 
-Com um servidor conectado, a tela tem dezesseis partes: **Resumo**, com as máquinas
+Com um servidor conectado, a tela tem dezessete partes: **Resumo**, com as máquinas
 ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
 **Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots**, **Backups**,
 **Agendamentos**, **Imagens**, **Rede**, **Armazenamentos**, **Acesso**, **Firewall**,
-**Cluster**, **Arquivos de cloud-init** e **Discos**. Os nove últimos ocupam o lugar das máquinas
-quando você aperta `h`, `y`, `;`, `=`, `-`, `[`, `]`, `\` ou `'`. Num
+**Cluster**, **Arquivos de cloud-init**, **Discos** e **Nó**. Os dez últimos ocupam o lugar das máquinas
+quando você aperta `h`, `y`, `;`, `=`, `-`, `[`, `]`, `\`, `'` ou `` ` ``. Num
 terminal com menos de 130 colunas, o uso do armazenamento aparece dentro do Resumo. Num
 terminal baixo, os snapshots ou os backups ocupam o lugar dos detalhes quando
 você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
@@ -321,6 +321,7 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `y` | abre as imagens do servidor: ISOs, templates de contêiner e imagens de disco |
 | `\` | abre os arquivos de cloud-init do servidor |
 | `'` | abre os discos físicos e os pools dos nós |
+| `` ` `` | abre o nó da máquina selecionada: estado, serviços, atualizações, registros, tarefas e energia |
 | `;` | abre a rede de um nó: bridges, VLANs, bonds e o que falta aplicar |
 | `=` | abre os armazenamentos do servidor: tipo, conteúdo, nós, uso e quem usa |
 | `-` | abre o acesso do servidor: usuários, grupos, papéis, tokens e permissões |
@@ -395,6 +396,19 @@ plano. O disco do sistema aparece com `◆` e não tem ações.
 nome digitado. Um pool com disco de alguma máquina não é removido. Limpar só funciona
 numa conexão local: por token, a tela mostra o comando para rodar no nó. O passo a passo
 está em [Proxmox](../conceitos/proxmox.md#dos-discos-livres-aos-pools).
+
+A tecla `` ` `` abre o **Nó**, para cuidar do próprio servidor. `←` e `→` trocam entre
+**Resumo**, **Serviços**, **Atualizações**, **Rede e hora**, **Certificados**, **Registros** e
+**Tarefas**, e `o` vai a outro nó. Comece pelo **Resumo**: os avisos dizem o que precisa de
+atenção, como um serviço com falha ou um certificado perto de vencer. Quando um backup
+falha, abra **Tarefas**, aperte `f` para ver só as que têm erro e leia o registro no detalhe.
+
+Em **Serviços**, os marcados com `◆ essencial` mantêm a sua conexão: eles nunca param, e
+reiniciar um pede `Tab` no plano. Em **Atualizações**, `r` lê de novo a lista e `i` mostra
+como instalar. A instalação é sua, no shell do nó, que a tecla `.` abre. No **Resumo**, `b`
+reinicia e `d` desliga o nó. As máquinas caem com ele, então o plano mostra quais estão
+ligadas e a tela pede o nome do nó. O passo a passo está em
+[Proxmox](../conceitos/proxmox.md#do-resumo-ao-reinício-do-nó).
 
 O SetupVibe não define senha para o contêiner. Cole em **Chave pública** a linha
 do seu arquivo `.pub` para entrar por SSH. Sem ela, a entrada é pelo console do

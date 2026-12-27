@@ -1,6 +1,6 @@
 # Proxmox
 
-The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads and sends ISOs, templates and disk images, creates templates, VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, defines storages, shows the disks of the nodes and creates pools over them, takes care of users, roles, tokens and permissions, takes care of the firewall, builds clusters and takes care of the high availability, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
+The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads and sends ISOs, templates and disk images, creates templates, VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, defines storages, shows the disks of the nodes and creates pools over them, takes care of the services, the updates and the power of each node, takes care of users, roles, tokens and permissions, takes care of the firewall, builds clusters and takes care of the high availability, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
 
 The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The `macos`, `windows` and `wsl` editions do not register the `proxmox` group.
 
@@ -10,6 +10,7 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 | --- | --- | --- |
 | Connections | add, list, test and remove servers | `proxmox connection` |
 | Nodes | state, CPU, memory, disk and uptime | `proxmox nodes` |
+| Administration of the node | show the state, the certificates, the logs and the tasks, control the services, read the list of packages again, show how to update, change the DNS and the time zone, restart and shut down | `proxmox node show`, `service`, `update`, `dns`, `time`, `certificate`, `log`, `task` and `power` |
 | VMs and containers | list with filters and the full data of one machine | `proxmox guests` and `proxmox guest show` |
 | Storage | use and state on each node | `proxmox storage` |
 | Definition of the storages | list, create, change, turn on, turn off and remove | `proxmox storage list`, `show`, `create`, `set` and `remove` |
@@ -42,7 +43,7 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 
 Suspending, resuming, changing the media, changing the boot order and using cloud-init apply only to VMs. A VM or container template appears in the list and has no power action and its disks do not change, but it can be cloned, edited and removed.
 
-The console changes no configuration, so it has no plan. Every action shows a plan with `--dry-run`, asks for confirmation and follows the task in Proxmox to its end. The result carries the UPID, the identifier of the task. Changing a job, the definition of a storage, the notes and the protection of a backup, the resources or the network cards of a machine ends at once, without a task. So does a change of the network of a node, but it stays pending until it is applied. A force stop cuts the power at once, so it requires the number of the machine in `--confirm`. The actions that delete data follow the same rule: going back to a snapshot and deleting a snapshot require its name, deleting a backup or taking its protection off requires its volume, deleting a job requires its ID, deleting an image requires its volume, and removing a machine or restoring over it requires its number. `--yes` does not replace this confirmation.
+The console changes no configuration, so it has no plan. Every action shows a plan with `--dry-run`, asks for confirmation and follows the task in Proxmox to its end. The result carries the UPID, the identifier of the task. Changing a job, the definition of a storage, the notes and the protection of a backup, the resources or the network cards of a machine ends at once, without a task. So does a change of the network of a node, but it stays pending until it is applied. The power of a node has no task either: the result only tells that the request was sent. A force stop cuts the power at once, so it requires the number of the machine in `--confirm`. The actions that delete data follow the same rule: going back to a snapshot and deleting a snapshot require its name, deleting a backup or taking its protection off requires its volume, deleting a job requires its ID, deleting an image requires its volume, and removing a machine or restoring over it requires its number. `--yes` does not replace this confirmation.
 
 ## Images
 
@@ -695,6 +696,244 @@ In MCP, `proxmox_disks` reads, and `proxmox_disks_action` initializes an empty d
 - Disks of Ceph and iSCSI storages are not prepared here.
 - Proxmox does not tell which disk a directory is on. SetupVibe only shows it when a single disk fits.
 - `--cleanup-config` only takes out the storage of the whole pool. One over a part of it, such as `tank/vm`, leaves with `proxmox storage remove`.
+
+## Administration of the node
+
+`proxmox node` takes care of the server itself: it tells what needs attention, controls the services, keeps the list of packages up to date, changes the DNS and the time zone, reads logs and tasks and restarts or shuts down the node. The module was only tested against a simulated server, not against a real Proxmox: the first time, start with the reads and the plans.
+
+```bash
+setupvibe linux proxmox node show pve1
+setupvibe linux proxmox node service list pve1
+setupvibe linux proxmox node update list pve1
+setupvibe linux proxmox node certificate list pve1
+setupvibe linux proxmox node log pve1 --since 1h
+setupvibe linux proxmox node task list pve1 --errors
+```
+
+### What each part of the node is
+
+| Term | What it is |
+| --- | --- |
+| Service | a program the node keeps running |
+| Essential service | a service the connection or the cluster depends on |
+| Subscription | the support contract with Proxmox; the node works without it |
+| Enterprise repository | the package source of those with a subscription; without one, it refuses the node |
+| No-subscription repository | the source open to everyone, with packages that are less tested |
+| Pending restart | a newer kernel is installed, but the node still runs the old one |
+| Certificate of the node | the file that proves, on port 8006, that you are talking to the right node |
+| System log | the lines the services of the node write about what they do |
+| Task | a job Proxmox does in the background, such as a backup |
+| UPID | the identifier of a task; it has the node, the type, the target and who asked for it |
+| Quorum | the majority of votes the cluster needs to accept changes |
+
+These are the essential services:
+
+| Service | What it is for |
+| --- | --- |
+| `pveproxy` | answers the API and the web interface, on port 8006 |
+| `pvedaemon` | runs the requests that come from the API |
+| `pve-cluster` | keeps the configuration of Proxmox and copies it between the nodes |
+| `corosync` | links the nodes of the cluster and counts the votes |
+| `sshd` | is the way in over SSH, to fix the rest |
+
+The list has others, such as `chrony`, which sets the clock, `cron`, which runs scheduled jobs, and `postfix`, which sends the emails of the node.
+
+### What SetupVibe protects on the node
+
+| Protection | Reason |
+| --- | --- |
+| Stopping an essential service is always refused. | SetupVibe would lose the node and could not undo it. |
+| Restarting or reloading an essential one needs `--allow-essential`. | The connection may drop for some seconds. |
+| The power needs `--confirm-name` with the name of the node. `--yes` does not replace it. | Every machine of the node goes down with it. |
+| The plan of the power shows the machines that are on, what happens to them and whether the connection goes through the node. | You know what goes down before you confirm. |
+| Losing the quorum needs `--allow-quorum-loss`. | The configuration of the cluster locks, and nodes with high availability may restart by themselves. |
+| If the quorum cannot be read, the power is refused. | The effect on the cluster would not be known. |
+| The update guide never installs. | The installation asks questions and needs a person in the shell of the node. |
+| The logs come with the secrets masked and with a limit of lines. | A service may write a password to the log. |
+
+The mask recognizes passwords, tokens and private keys by their format or by the name next to them. A loose secret, without a name, may pass: read a log before you share it.
+
+### Services, DNS and time zone
+
+```bash
+setupvibe linux proxmox node service restart postfix --node pve1 --dry-run
+setupvibe linux proxmox node service restart postfix --node pve1 --yes
+setupvibe linux proxmox node service restart pveproxy --node pve1 --allow-essential --dry-run
+setupvibe linux proxmox node dns set pve1 --server 1.1.1.1 --server 9.9.9.9 --dry-run
+setupvibe linux proxmox node time set pve1 --timezone America/Sao_Paulo --dry-run
+```
+
+Proxmox itself imposes some rules:
+
+- **Reload:** a service that cannot reload is restarted. On a stopped service, Proxmox does nothing, so SetupVibe refuses and tells you to use `start`.
+- **DNS:** Proxmox writes the whole list of servers. To add one, repeat the ones that stay. The search domain you do not pass stays as it is.
+- **Time zone:** only the time zone changes. The clock is set by `chrony`, over the network. The scheduled jobs start to follow the new local time.
+
+### Install the updates
+
+SetupVibe prepares, and you install:
+
+```bash
+setupvibe linux proxmox node update refresh pve1 --yes
+setupvibe linux proxmox node update list pve1
+setupvibe linux proxmox node update changelog pve-manager --node pve1
+setupvibe linux proxmox node update plan pve1
+setupvibe linux proxmox node console pve1
+```
+
+In the shell of the node, run the command of the guide:
+
+```bash
+apt update && apt dist-upgrade
+```
+
+Do not use `apt upgrade`, which may leave the node half updated. In a cluster, update one node at a time.
+
+If `update refresh` fails with `An enterprise repository is on without an active subscription`, the enterprise repository is on without a subscription. In the interface of Proxmox, open the node, then **Updates** and **Repositories**. Select the enterprise repository, click **Disable**, then **Add** and choose **No-Subscription**. Repeat the read of the list. SetupVibe warns about this case, but does not change the repositories.
+
+A new kernel only works after the restart. If you pinned an old kernel on purpose, the warning of the pending restart stays, because the API does not tell that it is pinned.
+
+### Logs and tasks
+
+`node log` brings the last lines, 100 by default and 5000 at most. There is no live following. The filter by service is done in SetupVibe: without `--since`, it only searches the last 5000 lines and warns when this may not be enough.
+
+`node task list --errors` brings the tasks with an error and the ones with an unknown end, such as those cut by a power loss. The ones that ended with warnings are left out. The UPID goes in single quotes, because the one of a task asked by a token has a `!`, which bash interprets.
+
+### Restart and shut down
+
+```bash
+setupvibe linux proxmox node power reboot pve1 --dry-run
+setupvibe linux proxmox node power reboot pve1 --confirm-name pve1
+setupvibe linux proxmox node power shutdown pve2 --dry-run
+```
+
+Proxmox asks each machine to shut down and cuts the power of the one that passes its time, 180 seconds when no other is set. In a restart, only the ones that start with the node come back by themselves. The ones in [high availability](#cluster-and-high-availability) follow the policy of the datacenter: they move to another node, start on another one or wait for this one to come back.
+
+Proxmox creates no task for the power of the node. The command only tells that the request was sent, on any node. See when it is back with `proxmox nodes`. A node that was shut down only turns on again at the place or through the remote management of the machine.
+
+### From the summary to the restart of the node
+
+This example starts at the summary of the node `pve1`, finds a backup that failed, fixes a service and ends with the node updated and restarted.
+
+**Step 1.** See the summary. The warnings are at the end, with `!`:
+
+```bash
+setupvibe linux proxmox node show pve1
+```
+
+**Step 2.** Find the task that failed and read its log. The UPID is in the `TASK` column and goes in single quotes:
+
+```bash
+setupvibe linux proxmox node task list pve1 --errors --limit 20
+setupvibe linux proxmox node task show 'UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:'
+```
+
+```text
+Task        UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:
+Node        pve1
+Type        vzdump
+Target      100
+User        root@pam
+Start       2026-12-27 11:50:00 UTC
+State       failed: job errors
+Log
+  INFO: starting new backup job: vzdump 100 --storage backups
+  ERROR: Backup of VM 100 failed - no space left on device
+  TASK ERROR: job errors
+```
+
+Here, the storage of the backup ran out of space. Free some space and repeat the backup before you update the node.
+
+**Step 3.** Look for a failed service, see the reason in the system log and restart it:
+
+```bash
+setupvibe linux proxmox node service list pve1
+setupvibe linux proxmox node log pve1 --service postfix --since 1h
+setupvibe linux proxmox node service restart postfix --node pve1 --dry-run
+setupvibe linux proxmox node service restart postfix --node pve1 --yes
+```
+
+**Step 4.** Read the list of packages again and see what changed:
+
+```bash
+setupvibe linux proxmox node update refresh pve1 --yes
+setupvibe linux proxmox node update list pve1
+```
+
+**Step 5.** Read the guide. It installs nothing:
+
+```bash
+setupvibe linux proxmox node update plan pve1
+```
+
+```text
+2 updates wait on pve1. List refreshed at 2026-12-27 11:01:40 UTC.
+  PACKAGE             INSTALLED  NEW        ORIGIN   RESTART
+  proxmox-kernel-6.8  6.8.12-4   6.8.12-11  Proxmox  yes
+  pve-manager         8.3.2      8.3.3      Proxmox  no
+Kernel      6.8.12-11
+Restart     needed after the update
+Machines on vm 100 (web), lxc 200 (db)
+```
+
+**Step 6.** Check that the backups are recent, open the shell of the node and run the command of the guide. `Ctrl+]` leaves the shell:
+
+```bash
+setupvibe linux proxmox node console pve1
+```
+
+```bash
+apt update && apt dist-upgrade
+```
+
+**Step 7.** See the plan of the restart. It shows the machines that are on, what happens to them and the quorum. If all is right, repeat it with the name of the node:
+
+```bash
+setupvibe linux proxmox node power reboot pve1 --dry-run
+setupvibe linux proxmox node power reboot pve1 --confirm-name pve1
+```
+
+**Step 8.** Wait some minutes and check that the node is back and that `Restart` says `no`:
+
+```bash
+setupvibe linux proxmox nodes
+setupvibe linux proxmox node show pve1
+```
+
+### Privileges for the node
+
+| What to do | Privilege | Path |
+| --- | --- | --- |
+| read the state, the services, the updates, the DNS, the time, the certificates and the tasks | `Sys.Audit` | `/nodes/<node>` |
+| read the system log | `Sys.Syslog` | `/nodes/<node>` |
+| act on a service, read the list of packages again, read the notes of a package and change the DNS and the time zone | `Sys.Modify` | `/nodes/<node>` |
+| restart and shut down the node | `Sys.PowerMgmt` | `/nodes/<node>` |
+| check the quorum before the power | `Sys.Audit` | `/` |
+| see the machines that are on, in the guide and in the power | `VM.Audit` | `/vms` |
+| open the shell to install | `Sys.Console` | `/nodes/<node>` |
+
+The notes of a package need `Sys.Modify`, although they are only a read: this is what Proxmox checks. `Sys.Audit` on `/` and `VM.Audit` are already in the `SetupVibe` role. Give the rest only on the node, with a role of its own:
+
+```bash
+pveum role add SetupVibeNo --privs "Sys.Audit Sys.Syslog Sys.Modify Sys.PowerMgmt Sys.Console"
+pveum acl modify /nodes/pve1 --tokens 'root@pam!setupvibe' --roles SetupVibeNo
+```
+
+The role given on a path replaces, for it, what comes from `/`, and this is why it repeats `Sys.Audit`. Take out `Sys.PowerMgmt` and `Sys.Console` if you will not use the power or the shell.
+
+### The node in the TUI, on the web and for agents
+
+In the TUI, the `` ` `` key opens the node. On the web, click its name in `/proxmox`: the page is at `/proxmox/:connection/node/:node`. Both have the same seven parts: **Summary**, **Services**, **Updates**, **Network and time**, **Certificates**, **Logs** and **Tasks**. The power asks for the name of the node typed.
+
+In MCP, `proxmox_node` reads everything, and `proxmox_node_action` acts on a service that is not essential, reads the list of packages again and changes the DNS and the time zone. An agent does not restart or shut down a node and does not touch an essential service: it shows the command, and a person decides.
+
+### Limits of the administration of the node
+
+- SetupVibe installs no updates, changes no repositories and does not register the subscription.
+- Certificates are read-only: sending your own, using ACME and renewing are done in the interface of Proxmox.
+- Editing the hosts file, making the system report, turning the node on over the network and setting the time by hand are left out.
+- Stopping or starting every machine of the node at once is left out too.
+- The notes of a package come over the network of the node, within 10 seconds. With a slow repository, the read may fail.
 
 ## Access
 
@@ -1438,7 +1677,7 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 | `VM.Audit` | read the VMs, the containers and their configuration, and their firewall |
 | `VM.PowerMgmt` | start, shut down, reboot, suspend, resume and stop |
 | `Datastore.Audit` | read the storages, their definition and their use, on `/storage` |
-| `Sys.Audit` | read the state and the resources of the nodes, the firewall of the datacenter and of the nodes and, on `/`, the cluster, the options of the datacenter and the high availability |
+| `Sys.Audit` | read the state and the resources of the nodes, their services, updates, certificates and tasks, the firewall of the datacenter and of the nodes and, on `/`, the cluster, the options of the datacenter and the high availability |
 | `VM.Snapshot` | create and delete snapshots and go back to them |
 | `VM.Snapshot.Rollback` | go back to a snapshot, for a token without `VM.Snapshot` |
 | `VM.Clone` | clone a machine or a template |
@@ -1456,8 +1695,9 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 | `VM.Config.HWType` | create VMs |
 | `VM.Config.Options` | create machines and change the description, the automatic start and the name of a VM |
 | `Datastore.AllocateSpace` | write, move and delete disks and write backups on the storage, and also list and delete backups and change notes and protection, import a disk image and use an own cloud-init file on a VM |
-| `Sys.Modify` | change, apply and discard the network of a node, create, change and delete backup jobs, and run one that has a bandwidth limit, disk priority or performance setting, and change the firewall, on `/` or on `/nodes/<node>`, and, on `/`, the options of the datacenter, initialize disks and create and remove pools |
-| `Sys.Syslog` | read the log of the firewall of a node, on `/nodes/<node>` |
+| `Sys.Modify` | change, apply and discard the network of a node, act on its services, read the list and the notes of packages again, change its DNS and time zone, create, change and delete backup jobs, and run one that has a bandwidth limit, disk priority or performance setting, and change the firewall, on `/` or on `/nodes/<node>`, and, on `/`, the options of the datacenter, initialize disks and create and remove pools |
+| `Sys.Syslog` | read the system log and the log of the firewall of a node, on `/nodes/<node>` |
+| `Sys.PowerMgmt` | restart and shut down a node, on `/nodes/<node>` |
 | `Datastore.AllocateTemplate` | download and send ISOs, templates and disk images |
 | `Datastore.Allocate` | create, change and remove storages, the ones of the pools too, on `/storage`, delete images, see and delete the cloud-init files, create and change jobs on their storage and run one that has its own retention |
 | `Sys.AccessNetwork` | download an image by address, on the node that downloads |
@@ -1510,7 +1750,7 @@ pveum role add SetupVibeRede --privs "Sys.Audit Sys.Modify"
 pveum acl modify /nodes/pve1 --tokens 'root@pam!setupvibe' --roles SetupVibeRede
 ```
 
-To also use the shell of the same node, add `Sys.Console` to this role instead of creating another.
+To also use the shell of the same node, add `Sys.Console` to this role instead of creating another. To take care of the whole node, see the role in [Privileges for the node](#privileges-for-the-node).
 
 A privileged container also needs `Sys.Modify` on `/`. With `--privileged` and `--nesting` together, Proxmox refuses any token: only `root@pam` itself can, as in local mode.
 
@@ -1583,7 +1823,7 @@ In the TUI, open the module with `tui --tab proxmox`. On the web, the address is
 
 ## What comes later
 
-Importing OVA and OVF files, replacing a disk of a pool, growing a pool, using dRAID, cache and log of ZFS, starting a scrub and SMART tests, creating Ceph and iSCSI storages, changing Open vSwitch and SDN networks and their firewall, using the `nftables` firewall, changing the fine settings of the firewall of a node, following its log live, changing passwords of users, registering realms, changing the affinity rules of the high availability, adding a QDevice, replicating disks between nodes, building Ceph, turning a node back into a server on its own without reinstalling and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
+Importing OVA and OVF files, installing the updates of a node, changing its repositories, registering the subscription, sending certificates and using ACME, editing the hosts file, turning a node on over the network, replacing a disk of a pool, growing a pool, using dRAID, cache and log of ZFS, starting a scrub and SMART tests, creating Ceph and iSCSI storages, changing Open vSwitch and SDN networks and their firewall, using the `nftables` firewall, changing the fine settings of the firewall of a node, following its log live, changing passwords of users, registering realms, changing the affinity rules of the high availability, adding a QDevice, replicating disks between nodes, building Ceph, turning a node back into a server on its own without reinstalling and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
 
 ## Where to go next
 

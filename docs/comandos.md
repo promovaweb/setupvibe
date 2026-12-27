@@ -219,6 +219,33 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox connection remove`](#proxmox-connection-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox nodes`](#proxmox-nodes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox node`](#proxmox-node) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node show`](#proxmox-node-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node service`](#proxmox-node-service) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node service list`](#proxmox-node-service-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node service start`](#proxmox-node-service-start) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node service stop`](#proxmox-node-service-stop) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node service restart`](#proxmox-node-service-restart) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node service reload`](#proxmox-node-service-reload) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node update`](#proxmox-node-update) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node update list`](#proxmox-node-update-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node update refresh`](#proxmox-node-update-refresh) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node update changelog`](#proxmox-node-update-changelog) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node update plan`](#proxmox-node-update-plan) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node dns`](#proxmox-node-dns) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node dns show`](#proxmox-node-dns-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node dns set`](#proxmox-node-dns-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node time`](#proxmox-node-time) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node time show`](#proxmox-node-time-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node time set`](#proxmox-node-time-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node certificate`](#proxmox-node-certificate) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node certificate list`](#proxmox-node-certificate-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node log`](#proxmox-node-log) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node task`](#proxmox-node-task) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node task list`](#proxmox-node-task-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node task show`](#proxmox-node-task-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node power`](#proxmox-node-power) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node power reboot`](#proxmox-node-power-reboot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node power shutdown`](#proxmox-node-power-shutdown) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox node console`](#proxmox-node-console) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guests`](#proxmox-guests) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox guest`](#proxmox-guest) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -4084,7 +4111,7 @@ setupvibe server proxmox nodes --connection casa
 
 ### `proxmox node`
 
-Entre no shell de um nó.
+Cuide de um nó: estado, serviços, atualizações, DNS, hora, certificados, registros, tarefas, energia e shell.
 
 ```bash
 setupvibe server proxmox node <subcomando> [options]
@@ -4097,7 +4124,618 @@ Códigos de saída `0`, `1`, `2`, `11`, `12`.
 #### Exemplo
 
 ```bash
-setupvibe server proxmox node console pve1
+setupvibe server proxmox node show pve1
+```
+
+### `proxmox node show`
+
+Leia o estado completo de um nó, com o reinício pendente, a assinatura e os repositórios.
+
+```bash
+setupvibe server proxmox node show <node> [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node show pve1
+```
+
+### `proxmox node service`
+
+Veja e controle os serviços de um nó.
+
+```bash
+setupvibe server proxmox node service <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node service list pve1
+```
+
+### `proxmox node service list`
+
+Liste os serviços de um nó, com estado e marca de essencial.
+
+```bash
+setupvibe server proxmox node service list <node> [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node service list pve1
+```
+
+### `proxmox node service start`
+
+Inicie um serviço de um nó.
+
+```bash
+setupvibe server proxmox node service start <service> [--connection <name>] [--node <node>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó usado. Dispensável quando a conexão só tem um. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pergunta antes de executar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node service start chrony --node pve1 --dry-run
+```
+
+### `proxmox node service stop`
+
+Pare um serviço que não é essencial.
+
+```bash
+setupvibe server proxmox node service stop <service> [--connection <name>] [--node <node>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó usado. Dispensável quando a conexão só tem um. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pergunta antes de executar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node service stop postfix --node pve1 --dry-run
+```
+
+### `proxmox node service restart`
+
+Reinicie um serviço de um nó.
+
+```bash
+setupvibe server proxmox node service restart <service> [--connection <name>] [--node <node>] [--allow-essential] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó usado. Dispensável quando a conexão só tem um. |
+| `--allow-essential` | – | flag | `false` | não | R, O, L, S | Aceita que a conexão caia, num serviço de que ela depende. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pergunta antes de executar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node service restart postfix --node pve1 --dry-run
+```
+
+### `proxmox node service reload`
+
+Recarregue a configuração de um serviço de um nó.
+
+```bash
+setupvibe server proxmox node service reload <service> [--connection <name>] [--node <node>] [--allow-essential] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó usado. Dispensável quando a conexão só tem um. |
+| `--allow-essential` | – | flag | `false` | não | R, O, L, S | Aceita que a conexão caia, num serviço de que ela depende. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pergunta antes de executar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node service reload postfix --node pve1 --dry-run
+```
+
+### `proxmox node update`
+
+Veja o que falta atualizar num nó e como instalar.
+
+```bash
+setupvibe server proxmox node update <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node update refresh pve1 --yes
+```
+
+### `proxmox node update list`
+
+Liste os pacotes com atualização.
+
+```bash
+setupvibe server proxmox node update list <node> [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node update list pve1
+```
+
+### `proxmox node update refresh`
+
+Leia de novo a lista de pacotes dos repositórios.
+
+```bash
+setupvibe server proxmox node update refresh <node> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pergunta antes de executar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node update refresh pve1 --dry-run
+```
+
+### `proxmox node update changelog`
+
+Leia as notas da versão nova de um pacote.
+
+```bash
+setupvibe server proxmox node update changelog <package> [--connection <name>] [--node <node>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó usado. Dispensável quando a conexão só tem um. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node update changelog pve-manager --node pve1
+```
+
+### `proxmox node update plan`
+
+Veja o guia para instalar as atualizações no shell do nó.
+
+```bash
+setupvibe server proxmox node update plan <node> [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node update plan pve1
+```
+
+### `proxmox node dns`
+
+Veja ou mude o DNS de um nó.
+
+```bash
+setupvibe server proxmox node dns <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node dns show pve1
+```
+
+### `proxmox node dns show`
+
+Leia o DNS de um nó.
+
+```bash
+setupvibe server proxmox node dns show <node> [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node dns show pve1
+```
+
+### `proxmox node dns set`
+
+Mude os servidores DNS e o domínio de busca de um nó.
+
+```bash
+setupvibe server proxmox node dns set <node> [--connection <name>] [--server <ip>]... [--search <domain>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--server` `<ip>` | – | endereço IPv4 ou IPv6, repetível | – | não | R, O, L, S | Servidor DNS. Repita para até três, na ordem de uso. A lista troca a atual inteira. |
+| `--search` `<domain>` | – | texto | – | não | R, O, L, S | Domínio de busca, como `casa.lan`. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pergunta antes de executar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node dns set pve1 --server 1.1.1.1 --server 9.9.9.9 --dry-run
+```
+
+### `proxmox node time`
+
+Veja a hora de um nó ou mude o fuso.
+
+```bash
+setupvibe server proxmox node time <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node time show pve1
+```
+
+### `proxmox node time show`
+
+Leia o fuso e a hora de um nó.
+
+```bash
+setupvibe server proxmox node time show <node> [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node time show pve1
+```
+
+### `proxmox node time set`
+
+Mude o fuso horário de um nó.
+
+```bash
+setupvibe server proxmox node time set <node> [--connection <name>] [--timezone <zone>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--timezone` `<zone>` | – | texto | – | não | R, O, L, S | Nome do fuso, como `America/Sao_Paulo` ou `UTC`. Necessário: sem ele, o comando recusa. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pergunta antes de executar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node time set pve1 --timezone America/Sao_Paulo --dry-run
+```
+
+### `proxmox node certificate`
+
+Veja os certificados de um nó.
+
+```bash
+setupvibe server proxmox node certificate <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node certificate list pve1
+```
+
+### `proxmox node certificate list`
+
+Liste os certificados de um nó, com os dias que faltam.
+
+```bash
+setupvibe server proxmox node certificate list <node> [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node certificate list pve1
+```
+
+### `proxmox node log`
+
+Leia as últimas linhas do registro do sistema de um nó.
+
+```bash
+setupvibe server proxmox node log <node> [--connection <name>] [--lines <count>] [--since <time>] [--service <service>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--lines` `<count>` | – | inteiro de 1 a 5000 | `100` | não | R, O, L, S | Quantas das últimas linhas mostrar. |
+| `--since` `<time>` | – | número com `m`, `h` ou `d` | – | não | R, O, L, S | Só o que é mais novo que isso, como `15m`, `2h` ou `1d`. |
+| `--service` `<service>` | – | texto | – | não | R, O, L, S | Só as linhas deste serviço. Sem `--since`, procura nas últimas 5000 linhas. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node log pve1
+```
+
+### `proxmox node task`
+
+Veja as tarefas de um nó.
+
+```bash
+setupvibe server proxmox node task <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node task list pve1
+```
+
+### `proxmox node task list`
+
+Liste as tarefas de um nó, com filtros.
+
+```bash
+setupvibe server proxmox node task list <node> [--connection <name>] [--errors] [--type <type>] [--user <user>] [--since <time>] [--limit <count>] [--vmid <vmid>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--errors` | – | flag | `false` | não | R, O, L, S | Só as que falharam ou foram cortadas. |
+| `--type` `<type>` | – | texto | – | não | R, O, L, S | Só este tipo, como `vzdump` (backup) ou `qmstart` (ligar VM). |
+| `--user` `<user>` | – | texto | – | não | R, O, L, S | Só as dos usuários que têm este texto no nome. |
+| `--since` `<time>` | – | número com `m`, `h` ou `d` | – | não | R, O, L, S | Só o que é mais novo que isso, como `15m`, `2h` ou `1d`. |
+| `--limit` `<count>` | – | inteiro de 1 a 500 | `50` | não | R, O, L, S | Quantas mostrar. |
+| `--vmid` `<vmid>` | – | inteiro a partir de 100 | – | não | R, O, L, S | Só as desta VM ou deste contêiner. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node task list pve1
+```
+
+### `proxmox node task show`
+
+Leia uma tarefa e o registro dela.
+
+```bash
+setupvibe server proxmox node task show <upid> [--connection <name>] [--lines <count>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--lines` `<count>` | – | inteiro de 1 a 5000 | `100` | não | R, O, L, S | Quantas das últimas linhas mostrar. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node task show 'UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:'
+```
+
+### `proxmox node power`
+
+Reinicie ou desligue um nó.
+
+```bash
+setupvibe server proxmox node power <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node power reboot pve1 --dry-run
+```
+
+### `proxmox node power reboot`
+
+Reinicie um nó, com o nome digitado.
+
+```bash
+setupvibe server proxmox node power reboot <node> [--connection <name>] [--confirm-name <name>] [--allow-quorum-loss] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--confirm-name` `<name>` | – | texto | – | não | R, O, L, S | O nome do nó de novo, para confirmar. Necessário para executar, e `--yes` não o substitui. |
+| `--allow-quorum-loss` | – | flag | `false` | não | R, O, L, S | Aceita deixar o cluster sem quórum. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node power reboot pve1 --dry-run
+```
+
+### `proxmox node power shutdown`
+
+Desligue um nó, com o nome digitado.
+
+```bash
+setupvibe server proxmox node power shutdown <node> [--connection <name>] [--confirm-name <name>] [--allow-quorum-loss] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--confirm-name` `<name>` | – | texto | – | não | R, O, L, S | O nome do nó de novo, para confirmar. Necessário para executar, e `--yes` não o substitui. |
+| `--allow-quorum-loss` | – | flag | `false` | não | R, O, L, S | Aceita deixar o cluster sem quórum. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node power shutdown pve2 --dry-run
 ```
 
 ### `proxmox node console`

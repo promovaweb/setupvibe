@@ -16,7 +16,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-Na Omarchy, o servidor expõe 106 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
+Na Omarchy, o servidor expõe 108 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
 
 ## Como o servidor responde
 
@@ -139,6 +139,8 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_files_action` | envia, baixa ou apaga uma imagem, cria um modelo de VM, grava ou apaga um arquivo de cloud-init e escolhe os de uma VM | só com `dry_run: false` e `confirm: true` |
 | `proxmox_disks` | discos físicos dos nós, com uso, saúde e desgaste, o SMART de um deles e os pools LVM, LVM-thin, ZFS e diretórios | não |
 | `proxmox_disks_action` | grava uma GPT num disco sem uso ou cria um pool; não limpa disco nem remove pool | só com `dry_run: false` e `confirm: true` |
+| `proxmox_node` | um nó: estado, serviços, atualizações, DNS, hora, certificados, registros do sistema e tarefas | não |
+| `proxmox_node_action` | age sobre um serviço não essencial, lê de novo a lista de pacotes e muda o DNS ou o fuso; não reinicia nem desliga o nó | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_cloudinit` | mostra o cloud-init de uma VM ou a configuração gerada por ele | não |
 | `proxmox_guest_cloudinit_action` | muda o cloud-init de uma VM, cuida da unidade ou refaz a imagem | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
@@ -3244,6 +3246,76 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Planejar um diretório para backups:** `proxmox_disks_action { "resource": "pool", "action": "create", "name": "backups", "kind": "directory", "device": ["/dev/nvme0n1"], "filesystem": "xfs", "node": "pve1" }` mostra o caminho em que ele será montado.
 - **Planejar uma GPT:** `proxmox_disks_action { "resource": "disk", "action": "init", "disk": "/dev/sdb", "node": "pve1" }` mostra o disco. Um pool novo não precisa disso.
 - **Planejar um grupo LVM sem armazenamento:** `proxmox_disks_action { "resource": "pool", "action": "create", "name": "vmdata", "kind": "lvm", "device": ["/dev/sdc"], "no_storage": true, "node": "pve1" }` cria só o grupo.
+
+### Tool `proxmox_node`
+
+**Finalidade.** Lê um nó: estado, serviços, atualizações, DNS, hora, certificados, registros do sistema e tarefas.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `resource`: `status`, `services`, `updates`, `changelog`, `plan`, `dns`, `time`, `certificates`, `log`, `tasks` ou `task`; obrigatório: sim; padrão: nenhum. O que ler. `changelog` são as notas de um pacote, e `plan`, o guia para uma pessoa instalar as atualizações.
+- `node`: string; obrigatório: não; padrão: nenhum. Nome do nó. Necessário, menos em `task`, cujo `upid` já o traz.
+- `package`: string; obrigatório: não; padrão: nenhum. Só em `changelog`, e obrigatório nele: nome de um pacote com atualização.
+- `upid`: string; obrigatório: não; padrão: nenhum. Só em `task`, e obrigatório nele: identificador da tarefa, como em `tasks`.
+- `lines`: integer; obrigatório: não; padrão: nenhum. Só em `log` e `task`: quantas das últimas linhas, de 1 a 5000; sem ele, 100.
+- `since`: string; obrigatório: não; padrão: nenhum. Só em `log` e `tasks`: só o que é mais novo que isso, como `15m`, `2h` ou `1d`.
+- `service`: string; obrigatório: não; padrão: nenhum. Só em `log`: só as linhas deste serviço. Sem `since`, procura nas últimas 5000 linhas do nó.
+- `errors`: boolean; obrigatório: não; padrão: nenhum. Só em `tasks`: só as que falharam ou foram cortadas.
+- `type`: string; obrigatório: não; padrão: nenhum. Só em `tasks`: só este tipo, como `vzdump` ou `qmstart`.
+- `user`: string; obrigatório: não; padrão: nenhum. Só em `tasks`: só as dos usuários que têm este texto no nome.
+- `limit`: integer; obrigatório: não; padrão: nenhum. Só em `tasks`: quantas, de 1 a 500; sem ele, 50.
+- `vmid`: integer; obrigatório: não; padrão: nenhum. Só em `tasks`: só as desta VM ou deste contêiner.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection` e o que foi lido. `status` traz `data.node`, em que `rebootPending: true` é um kernel à espera do reinício. `services` traz `data.services`, com `essential`. `updates` traz `data.updates` e `data.refreshedAt`. `changelog` traz `data.changelog`. `plan` traz `data.guide`, com o comando em `command`. `dns`, `time` e `certificates` trazem os campos de mesmo nome; um certificado em `expiring` tem menos de 30 dias. `log` traz `data.log`, com `lines`, `truncated` e `note`. `tasks` traz `data.tasks`, e `task`, `data.task`, com o registro em `log`.
+
+**Efeitos e permissões.** Só leitura. O token precisa de `Sys.Audit` em `/nodes/<nó>`, de `Sys.Syslog` para `log` e de `Sys.Modify` para `changelog`. Em `plan`, usa `VM.Audit` em `/vms` para ver as máquinas ligadas. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Campo que o `resource` não aceita, campo obrigatório que falta e `node` diferente do nó do `upid` devolvem `2`. Nó ou pacote inexistente devolve `6`; nó offline, `5`. Os registros vêm como últimas linhas, com os segredos ocultos, nunca como fluxo: peça poucas linhas, com `since` e `service`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o estado do nó:** `proxmox_node { "resource": "status", "node": "pve1" }` traz versão, uso, assinatura e reinício pendente.
+- **Achar as tarefas que falharam:** `proxmox_node { "resource": "tasks", "node": "pve1", "errors": true, "limit": 20 }` traz o motivo em `status`.
+- **Ler uma tarefa:** `proxmox_node { "resource": "task", "upid": "UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:" }` traz as últimas linhas do registro dela.
+- **Ler o registro de um serviço:** `proxmox_node { "resource": "log", "node": "pve1", "service": "postfix", "since": "1h", "lines": 50 }` traz até 50 linhas da última hora.
+- **Ver como atualizar:** `proxmox_node { "resource": "plan", "node": "pve1" }` traz os pacotes, as máquinas ligadas e o comando para a pessoa rodar.
+
+### Tool `proxmox_node_action`
+
+**Finalidade.** Age sobre um serviço que não é essencial, lê de novo a lista de pacotes ou muda o DNS ou o fuso de um nó.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `resource`: `service`, `updates`, `dns` ou `time`; obrigatório: sim; padrão: nenhum. O que mudar: um serviço, a lista de pacotes, o DNS ou o fuso.
+- `action`: `start`, `stop`, `restart`, `reload`, `refresh` ou `set`; obrigatório: sim; padrão: nenhum. `service` aceita as quatro primeiras; `updates`, `refresh`; `dns` e `time`, `set`.
+- `node`: string; obrigatório: não; padrão: nenhum. Nome do nó. Necessário em todas as ações.
+- `service`: string; obrigatório: não; padrão: nenhum. Só em `service`, e obrigatório nele: nome do serviço. Um essencial é recusado.
+- `server`: array; obrigatório: não; padrão: nenhum. Só em `dns`: de um a três endereços, na ordem de uso. A lista troca a atual inteira.
+- `search`: string; obrigatório: não; padrão: nenhum. Só em `dns`: domínio de busca, como `casa.lan`.
+- `timezone`: string; obrigatório: não; padrão: nenhum. Só em `time`, e obrigatório nele: nome do fuso, como `America/Sao_Paulo` ou `UTC`.
+- `timeout`: integer; obrigatório: não; padrão: nenhum. Só em `service` e `updates`: segundos de espera pela tarefa do Proxmox; sem ele, 120, e 600 em `updates`.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** No plano, envelope com `data.dryRun`, `data.plan` e `data.steps`. O plano de `dns` e de `time` traz o atual e o novo em `changes`, e o de um serviço, o estado dele. Na execução, `data.plan`, `data.changed` e, quando algo foi enviado, `data.log`. `service` e `updates` trazem também `data.upid` e `data.exitStatus`, e `updates`, `data.pending`, com quantos pacotes esperam.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê. A execução muda o nó e grava o log em `~/.setupvibe/logs/`. `refresh` só lê os repositórios de novo e não instala nada. O fuso novo muda também a hora dos trabalhos agendados, como os backups. O token precisa de `Sys.Modify` e `Sys.Audit` em `/nodes/<nó>`.
+
+**Recusas e limites.** Sem `confirm: true` quando `dry_run: false`, recusa com `exitCode: 2`. Também devolvem `2`: ação que o `resource` não aceita, campo de outro `resource`, campo obrigatório que falta, `dns` sem `server` nem `search`, endereço ou fuso inválido e `reload` num serviço parado. `pveproxy`, `pvedaemon`, `pve-cluster`, `corosync` e `sshd` são recusados em toda ação, também no plano. A tool não reinicia nem desliga um nó, não instala atualizações e não aceita `power`, `allow_essential`, `allow_quorum_loss` nem `confirm_name`: a recusa manda uma pessoa usar o CLI, a TUI ou a web. Nó ou serviço inexistente devolve `6`; nó offline, tarefa com erro ou tempo esgotado, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano de um reinício de serviço:** `proxmox_node_action { "resource": "service", "action": "restart", "service": "postfix", "node": "pve1" }` mostra o estado atual e nada envia.
+- **Reiniciar o serviço:** `proxmox_node_action { "resource": "service", "action": "restart", "service": "postfix", "node": "pve1", "dry_run": false, "confirm": true }` executa depois da aprovação.
+- **Ler de novo a lista de pacotes:** `proxmox_node_action { "resource": "updates", "action": "refresh", "node": "pve1", "dry_run": false, "confirm": true }` devolve quantos pacotes esperam.
+- **Planejar o DNS:** `proxmox_node_action { "resource": "dns", "action": "set", "node": "pve1", "server": ["1.1.1.1", "9.9.9.9"], "search": "casa.lan" }` mostra o atual e o novo.
+- **Planejar o fuso:** `proxmox_node_action { "resource": "time", "action": "set", "node": "pve1", "timezone": "America/Sao_Paulo" }` avisa dos trabalhos agendados.
 
 ### Resource `setupvibe://inventory`
 

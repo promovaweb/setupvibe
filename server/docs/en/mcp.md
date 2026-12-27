@@ -17,7 +17,7 @@ For a real Server `install` or `update` on a graphical Linux system, send
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-The server exposes 103 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
+The server exposes 105 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
 
 ## How the server answers
 
@@ -141,6 +141,8 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `proxmox_files_action` | sends, downloads or deletes an image, creates a VM template, saves or deletes a cloud-init file and chooses the ones of a VM | only with `dry_run: false` and `confirm: true` |
 | `proxmox_disks` | physical disks of the nodes, with use, health and wear, the SMART of one of them and the LVM, LVM-thin and ZFS pools and directories | no |
 | `proxmox_disks_action` | writes a GPT on an unused disk or creates a pool; wipes no disk and removes no pool | only with `dry_run: false` and `confirm: true` |
+| `proxmox_node` | one node: state, services, updates, DNS, time, certificates, system log and tasks | no |
+| `proxmox_node_action` | acts on a service that is not essential, reads the list of packages again and changes the DNS or the time zone; does not restart or shut down the node | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_cloudinit` | shows the cloud-init of a VM or the configuration it generates | no |
 | `proxmox_guest_cloudinit_action` | changes the cloud-init of a VM, takes care of its drive or makes the image again | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_nic` | adds, changes or removes a network card of a machine | only with `dry_run: false` and `confirm: true` |
@@ -3129,6 +3131,76 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Plan a directory for backups:** `proxmox_disks_action { "resource": "pool", "action": "create", "name": "backups", "kind": "directory", "device": ["/dev/nvme0n1"], "filesystem": "xfs", "node": "pve1" }` shows the path where it will be mounted.
 - **Plan a GPT:** `proxmox_disks_action { "resource": "disk", "action": "init", "disk": "/dev/sdb", "node": "pve1" }` shows the disk. A new pool does not need this.
 - **Plan an LVM group without a storage:** `proxmox_disks_action { "resource": "pool", "action": "create", "name": "vmdata", "kind": "lvm", "device": ["/dev/sdc"], "no_storage": true, "node": "pve1" }` creates only the group.
+
+### Tool `proxmox_node`
+
+**Purpose.** Reads a node: state, services, updates, DNS, time, certificates, system log and tasks.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `resource`: `status`, `services`, `updates`, `changelog`, `plan`, `dns`, `time`, `certificates`, `log`, `tasks` or `task`; required: yes; default: none. What to read. `changelog` is the notes of a package, and `plan`, the guide for a person to install the updates.
+- `node`: string; required: no; default: none. Name of the node. Needed, except in `task`, whose `upid` already has it.
+- `package`: string; required: no; default: none. Only in `changelog`, and required there: name of a package with an update.
+- `upid`: string; required: no; default: none. Only in `task`, and required there: identifier of the task, as in `tasks`.
+- `lines`: integer; required: no; default: none. Only in `log` and `task`: how many of the last lines, from 1 to 5000; without it, 100.
+- `since`: string; required: no; default: none. Only in `log` and `tasks`: only what is newer than this, such as `15m`, `2h` or `1d`.
+- `service`: string; required: no; default: none. Only in `log`: only the lines of this service. Without `since`, it searches the last 5000 lines of the node.
+- `errors`: boolean; required: no; default: none. Only in `tasks`: only the ones that failed or were cut.
+- `type`: string; required: no; default: none. Only in `tasks`: only this type, such as `vzdump` or `qmstart`.
+- `user`: string; required: no; default: none. Only in `tasks`: only the ones of the users with this text in the name.
+- `limit`: integer; required: no; default: none. Only in `tasks`: how many, from 1 to 500; without it, 50.
+- `vmid`: integer; required: no; default: none. Only in `tasks`: only the ones of this VM or container.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.connection` and what was read. `status` has `data.node`, in which `rebootPending: true` is a kernel waiting for the restart. `services` has `data.services`, with `essential`. `updates` has `data.updates` and `data.refreshedAt`. `changelog` has `data.changelog`. `plan` has `data.guide`, with the command in `command`. `dns`, `time` and `certificates` have the fields of the same name; a certificate in `expiring` has less than 30 days left. `log` has `data.log`, with `lines`, `truncated` and `note`. `tasks` has `data.tasks`, and `task`, `data.task`, with its log in `log`.
+
+**Effects and permissions.** Read-only. The token needs `Sys.Audit` on `/nodes/<node>`, `Sys.Syslog` for `log` and `Sys.Modify` for `changelog`. In `plan`, it uses `VM.Audit` on `/vms` to see the machines that are on. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
+
+**Refusals and limits.** A field the `resource` does not take, a needed field that is missing and a `node` other than the one of the `upid` return `2`. An unknown node or package returns `6`; an offline node, `5`. The logs come as the last lines, with the secrets masked, never as a stream: ask for few lines, with `since` and `service`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the state of the node:** `proxmox_node { "resource": "status", "node": "pve1" }` brings the version, the use, the subscription and the pending restart.
+- **Find the tasks that failed:** `proxmox_node { "resource": "tasks", "node": "pve1", "errors": true, "limit": 20 }` brings the reason in `status`.
+- **Read a task:** `proxmox_node { "resource": "task", "upid": "UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:" }` brings the last lines of its log.
+- **Read the log of a service:** `proxmox_node { "resource": "log", "node": "pve1", "service": "postfix", "since": "1h", "lines": 50 }` brings up to 50 lines of the last hour.
+- **See how to update:** `proxmox_node { "resource": "plan", "node": "pve1" }` brings the packages, the machines that are on and the command for the person to run.
+
+### Tool `proxmox_node_action`
+
+**Purpose.** Acts on a service that is not essential, reads the list of packages again or changes the DNS or the time zone of a node.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `resource`: `service`, `updates`, `dns` or `time`; required: yes; default: none. What to change: a service, the list of packages, the DNS or the time zone.
+- `action`: `start`, `stop`, `restart`, `reload`, `refresh` or `set`; required: yes; default: none. `service` takes the first four; `updates`, `refresh`; `dns` and `time`, `set`.
+- `node`: string; required: no; default: none. Name of the node. Needed in every action.
+- `service`: string; required: no; default: none. Only in `service`, and required there: name of the service. An essential one is refused.
+- `server`: array; required: no; default: none. Only in `dns`: one to three addresses, in the order of use. The list replaces the whole present one.
+- `search`: string; required: no; default: none. Only in `dns`: search domain, such as `casa.lan`.
+- `timezone`: string; required: no; default: none. Only in `time`, and required there: name of the time zone, such as `America/Sao_Paulo` or `UTC`.
+- `timeout`: integer; required: no; default: none. Only in `service` and `updates`: seconds to wait for the Proxmox task; without it, 120, and 600 in `updates`.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** In the plan, envelope with `data.dryRun`, `data.plan` and `data.steps`. The plan of `dns` and of `time` has the present and the new in `changes`, and the one of a service, its state. In the run, `data.plan`, `data.changed` and, when something was sent, `data.log`. `service` and `updates` also have `data.upid` and `data.exitStatus`, and `updates`, `data.pending`, with how many packages wait.
+
+**Effects and permissions.** With `dry_run: true`, it only reads. The run changes the node and writes the log in `~/.setupvibe/logs/`. `refresh` only reads the repositories again and installs nothing. The new time zone also moves the hours of the scheduled jobs, such as the backups. The token needs `Sys.Modify` and `Sys.Audit` on `/nodes/<node>`.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. These return `2` too: an action the `resource` does not take, a field of another `resource`, a needed field that is missing, `dns` without `server` and `search`, an invalid address or time zone and `reload` on a stopped service. `pveproxy`, `pvedaemon`, `pve-cluster`, `corosync` and `sshd` are refused in every action, in the plan too. The tool does not restart or shut down a node, installs no updates and does not take `power`, `allow_essential`, `allow_quorum_loss` or `confirm_name`: the refusal sends a person to the CLI, the TUI or the web. An unknown node or service returns `6`; an offline node, a task with an error or a timeout, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the plan of a service restart:** `proxmox_node_action { "resource": "service", "action": "restart", "service": "postfix", "node": "pve1" }` shows the present state and sends nothing.
+- **Restart the service:** `proxmox_node_action { "resource": "service", "action": "restart", "service": "postfix", "node": "pve1", "dry_run": false, "confirm": true }` runs after the approval.
+- **Read the list of packages again:** `proxmox_node_action { "resource": "updates", "action": "refresh", "node": "pve1", "dry_run": false, "confirm": true }` returns how many packages wait.
+- **Plan the DNS:** `proxmox_node_action { "resource": "dns", "action": "set", "node": "pve1", "server": ["1.1.1.1", "9.9.9.9"], "search": "casa.lan" }` shows the present and the new.
+- **Plan the time zone:** `proxmox_node_action { "resource": "time", "action": "set", "node": "pve1", "timezone": "America/Sao_Paulo" }` warns about the scheduled jobs.
 
 ### Resource `setupvibe://inventory`
 
