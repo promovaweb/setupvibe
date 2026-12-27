@@ -1,0 +1,17 @@
+const CODE = [
+  [24, "US-001", "Implementar a leitura do cluster, das opções do datacenter, dos dados de entrada e da alta disponibilidade, com o proxy mascarado e o aviso de quórum, em `shared/proxmox/cluster.ts`", ["FR-001", "NFR-001", "NFR-002", "NFR-003"], FILES.st, 0],
+  [25, "US-002", "Implementar os planos e a execução das escritas de opções, de recurso e de grupo de alta disponibilidade, de criar cluster, de entrar num cluster e de remover nó, com a validação, a leitura da senha e as proteções, em `shared/proxmox/cluster.ts`", ["FR-002", "FR-003", "NFR-001", "NFR-002", "NFR-003"], FILES.wr, 0],
+  [26, "US-002", "Registrar os commands de `proxmox cluster` e de `proxmox ha` em `shared/commands/proxmox.ts`", ["FR-001", "FR-002", "FR-003"], FILES.wr, 0],
+  [27, "US-003", "Expor as rotas de leitura e a rota de entrada num cluster em `shared/service/api/routes/proxmox.ts`, aceitar as escritas sem segredo em `shared/service/api/operations/catalog.ts` e descrever tudo em `shared/service/api/openapi.ts`", ["FR-004", "NFR-001", "NFR-002", "NFR-003"], FILES.api, 0],
+  [28, "US-003", "Registrar as tools `proxmox_cluster` e `proxmox_cluster_action` em `shared/mcp/tools.ts` e os commands novos em `shared/parity.ts`", ["FR-005", "NFR-002", "NFR-003", "NFR-004"], FILES.mcp, 0],
+  [29, "US-003", "Implementar a listagem de nós, de recursos de alta disponibilidade e de grupos em `DataGrid` em largura total com a coluna ID, o estado do cluster, e a linha como link que abre o painel de detalhe do item, em `web/src/modules/proxmox/ClusterSection.tsx`, com story e os dados em `mockup/data/proxmox.ts`", ["FR-006", "NFR-001"], FILES.web, 1],
+  [30, "US-003", "Implementar os formulários de criar e editar recurso e grupo de alta disponibilidade, de opções, de criar cluster e de entrar num cluster, com o campo de senha, em `web/src/modules/proxmox/ClusterDialog.tsx`, com story", ["FR-006", "NFR-001", "NFR-002"], FILES.web, 1],
+  [31, "US-003", "Implementar a ação de apagar recurso, grupo e nó em `web/src/modules/proxmox/ClusterRemoveDialog.tsx`, com story, a leitura e o envio com segredo em `web/src/lib/api.ts`, os tipos em `web/src/lib/types.ts`, os textos em `web/src/modules/proxmox/cluster-messages.ts` e a ligação em `web/src/modules/proxmox/ProxmoxPage.tsx`", ["FR-006", "NFR-003"], FILES.web, 1],
+  [32, "US-003", "Implementar a tela do cluster na TUI em `shared/tui/proxmox-cluster.ts`, a ligação em `shared/tui/proxmox.ts`, os textos em `shared/tui/i18n.ts` e os quadros de referência", ["FR-007", "NFR-001", "NFR-002", "NFR-003", "NFR-004"], FILES.tui, 1],
+];
+const code = CODE.map(([n, us, text, ids, verify, vis]) => `- [ ] T${pad(n)} [CODE] [${us}] ${text} — Refs: ${acsOf(...ids)}, ${us}, ${ids.join(", ")} — Depends: ${allTdd}\n${sub("bun test " + verify, vis)}`).join("\n");
+const allCode = CODE.map(([n]) => `T${pad(n)}`).join(", ");
+const tail = `- [ ] T033 [DOC] [US-003] Documentar os commands, as tools, as telas e os privilégios do token nos manuais das quatro edições em português e inglês, a partir de \`linux/docs/cli.md\`, com \`docs/comandos.md\` e a página \`docs/conceitos/proxmox.md\` — Refs: ${acsOf("FR-004", "FR-005")}, US-003, FR-004, FR-005 — Depends: ${allCode}
+${sub("bun run docs:coverage", 1)}
+- [ ] T034 [TEST] [US-003] Rodar \`bun run validate\`, \`bun run coverage\` e \`bun run docs:coverage\` pelo orquestrador, com a regressão de paridade em \`${FILES.mcp}\`, e registrar a evidência na seção 12 — Refs: ${acsOf("NFR-004")}, US-003, NFR-004 — Depends: T033
+${sub("bun run validate", 0)}`;
