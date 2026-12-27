@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0106 |
 | Slug | 0106-proxmox-no |
-| Status | Implementing |
+| Status | Complete |
 | Effort | 8 |
 | Effort updated at | 2026-12-27 |
 | Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0105 com a administração do próprio nó: um módulo de lógica novo, uns vinte commands, dez rotas de leitura, as operações de escrita, duas tools no MCP, uma página nova na web com três diálogos, mockup e Storybook, uma tela na TUI e manuais de quatro edições em dois idiomas. Parar um serviço, reiniciar um nó ou perder o quórum derruba a conexão ou o cluster, e os registros do sistema podem trazer segredo. Sem tabela nova. |
@@ -14,7 +14,7 @@
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | In Progress |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (página do nó na web e a tela do nó na aba Proxmox da TUI) |
 | Atualizada em | 2026-12-27 |
@@ -1041,18 +1041,18 @@ Cada lote registra no relatório o RED observado e o GREEN de cada cenário.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001, AC-002, AC-003, AC-004 | Unidade | `shared/tests/proxmox-node.test.ts` | Pending |
-| FR-002 | AC-005, AC-006, AC-011 | Unidade | `shared/tests/proxmox-node-write.test.ts` | Pending |
-| FR-003 | AC-007, AC-008, AC-011 | Unidade | `shared/tests/proxmox-node-write.test.ts` | Pending |
-| FR-004 | AC-009, AC-010, AC-011, AC-019, AC-020, AC-022 | Unidade | `shared/tests/proxmox-node-write.test.ts` | Pending |
-| FR-005 | AC-012, AC-013, AC-014 | Integração | `shared/tests/proxmox-node-api.test.ts` | Pending |
-| FR-006 | AC-015, AC-016, AC-017 | Integração | `shared/tests/proxmox-node-mcp.test.ts` | Pending |
-| FR-007 | AC-018, AC-019, AC-020 | Componente | `web/tests/modules/proxmox-node.test.tsx` | Pending |
-| FR-008 | AC-021, AC-022, AC-023 | Componente | `shared/tests/tui-proxmox-node.test.ts` | Pending |
-| NFR-001 | AC-004, AC-011, AC-014, AC-017, AC-020, AC-023 | Unidade | `shared/tests/proxmox-node.test.ts` | Pending |
-| NFR-002 | AC-003, AC-014, AC-016, AC-020, AC-023 | Unidade | `shared/tests/proxmox-node.test.ts` | Pending |
-| NFR-003 | AC-006, AC-009, AC-010, AC-011, AC-013, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023 | Unidade | `shared/tests/proxmox-node-write.test.ts` | Pending |
-| NFR-004 | AC-015, AC-017, AC-023 | Integração | `shared/tests/proxmox-node-mcp.test.ts` | Pending |
+| FR-001 | AC-001, AC-002, AC-003, AC-004 | Unidade | `shared/tests/proxmox-node.test.ts` | Passed: `bun test shared/tests/proxmox-node.test.ts` com 19 casos e 0 falhas; `bun run validate` com 5032 passando e 0 falhas em 27/12/2026 |
+| FR-002 | AC-005, AC-006, AC-011 | Unidade | `shared/tests/proxmox-node-write.test.ts` | Passed: `bun test shared/tests/proxmox-node-write.test.ts` com 28 casos e 0 falhas; `bun run validate` com 5032 passando e 0 falhas em 27/12/2026 |
+| FR-003 | AC-007, AC-008, AC-011 | Unidade | `shared/tests/proxmox-node-write.test.ts` | Passed: `bun test shared/tests/proxmox-node-write.test.ts` com 28 casos e 0 falhas; `bun run validate` com 5032 passando e 0 falhas em 27/12/2026 |
+| FR-004 | AC-009, AC-010, AC-011, AC-019, AC-020, AC-022 | Unidade | `shared/tests/proxmox-node-write.test.ts` | Passed: `bun test shared/tests/proxmox-node-write.test.ts` com 28 casos e 0 falhas; `bun run validate` com 5032 passando e 0 falhas em 27/12/2026 |
+| FR-005 | AC-012, AC-013, AC-014 | Integração | `shared/tests/proxmox-node-api.test.ts` | Passed: `bun test shared/tests/proxmox-node-api.test.ts` com 16 casos e 0 falhas; `bun run validate` com 5032 passando e 0 falhas em 27/12/2026 |
+| FR-006 | AC-015, AC-016, AC-017 | Integração | `shared/tests/proxmox-node-mcp.test.ts` | Passed: `bun test shared/tests/proxmox-node-mcp.test.ts` com 13 casos e 0 falhas; `bun run validate` com 5032 passando e 0 falhas em 27/12/2026 |
+| FR-007 | AC-018, AC-019, AC-020 | Componente | `web/tests/modules/proxmox-node.test.tsx` | Passed: `bun test web/tests/modules/proxmox-node.test.tsx` com 20 casos e 0 falhas; `bun run validate` com 5032 passando e 0 falhas em 27/12/2026 |
+| FR-008 | AC-021, AC-022, AC-023 | Componente | `shared/tests/tui-proxmox-node.test.ts` | Passed: `bun test shared/tests/tui-proxmox-node.test.ts` com 41 casos e 0 falhas; `bun run validate` com 5032 passando e 0 falhas em 27/12/2026 |
+| NFR-001 | AC-004, AC-011, AC-014, AC-017, AC-020, AC-023 | Unidade | `shared/tests/proxmox-node.test.ts` | Passed: `bun test shared/tests/proxmox-node.test.ts` com 19 casos e 0 falhas; `bun run validate` com 5032 passando e 0 falhas em 27/12/2026 |
+| NFR-002 | AC-003, AC-014, AC-016, AC-020, AC-023 | Unidade | `shared/tests/proxmox-node.test.ts` | Passed: `bun test shared/tests/proxmox-node.test.ts` com 19 casos e 0 falhas; `bun run validate` com 5032 passando e 0 falhas em 27/12/2026 |
+| NFR-003 | AC-006, AC-009, AC-010, AC-011, AC-013, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023 | Unidade | `shared/tests/proxmox-node-write.test.ts` | Passed: `bun test shared/tests/proxmox-node-write.test.ts` com 28 casos e 0 falhas; `bun run validate` com 5032 passando e 0 falhas em 27/12/2026 |
+| NFR-004 | AC-015, AC-017, AC-023 | Integração | `shared/tests/proxmox-node-mcp.test.ts` | Passed: `bun test shared/tests/proxmox-node-mcp.test.ts` com 13 casos e 0 falhas; `bun run validate` com 5032 passando e 0 falhas em 27/12/2026 |
 
 ### 13. Validações
 
@@ -1272,6 +1272,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T024","refs":["AC-001","AC-002","AC-003","AC-004","AC-011","AC-014","AC-016","AC-017","AC-020","AC-023","US-001","FR-001","NFR-001","NFR-002"],"files":["shared/proxmox/node.ts"],"commands":[{"run":"bun test shared/tests/proxmox-node.test.ts shared/tests/proxmox-node-write.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T025 [CODE] [US-002] Implementar os planos e a execução das ações de serviço, de atualizar a lista, do guia de instalação, do DNS, do fuso e da energia, com a validação e as proteções de serviço essencial, de quórum e de nome digitado, em `shared/proxmox/node.ts` — Refs: AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, US-002, FR-002, FR-003, FR-004, NFR-001, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1280,6 +1281,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T025","refs":["AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","AC-010","AC-011","AC-013","AC-014","AC-016","AC-017","AC-019","AC-020","AC-022","AC-023","US-002","FR-002","FR-003","FR-004","NFR-001","NFR-003"],"files":["shared/proxmox/node.ts"],"commands":[{"run":"bun test shared/tests/proxmox-node.test.ts shared/tests/proxmox-node-write.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T026 [CODE] [US-002] Registrar os commands de `proxmox node` (`show`, `service`, `update`, `dns`, `time`, `certificate`, `log`, `task` e `power`) em `shared/commands/proxmox.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-019, AC-020, AC-022, US-002, FR-001, FR-002, FR-003, FR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1288,6 +1290,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T026","refs":["AC-001","AC-002","AC-003","AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","AC-010","AC-011","AC-019","AC-020","AC-022","US-002","FR-001","FR-002","FR-003","FR-004"],"files":["shared/commands/proxmox.ts"],"commands":[{"run":"bun test shared/tests/proxmox-node.test.ts shared/tests/proxmox-node-write.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T027 [CODE] [US-003] Expor as rotas de leitura do nó em `shared/service/api/routes/proxmox.ts`, aceitar as escritas em `shared/service/api/operations/catalog.ts` e descrever tudo em `shared/service/api/openapi.ts` — Refs: AC-003, AC-004, AC-006, AC-009, AC-010, AC-011, AC-012, AC-013, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, US-003, FR-005, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1296,6 +1299,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T027","refs":["AC-003","AC-004","AC-006","AC-009","AC-010","AC-011","AC-012","AC-013","AC-014","AC-016","AC-017","AC-019","AC-020","AC-022","AC-023","US-003","FR-005","NFR-001","NFR-002","NFR-003"],"files":["shared/service/api/routes/proxmox.ts","shared/service/api/operations/catalog.ts","shared/service/api/openapi.ts"],"commands":[{"run":"bun test shared/tests/proxmox-node-api.test.ts shared/tests/proxmox-node-mcp.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T028 [CODE] [US-003] Registrar as tools `proxmox_node` e `proxmox_node_action` em `shared/mcp/tools.ts` e os commands novos em `shared/parity.ts` — Refs: AC-003, AC-006, AC-009, AC-010, AC-011, AC-013, AC-014, AC-015, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, US-003, FR-006, NFR-002, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1304,6 +1308,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T028","refs":["AC-003","AC-006","AC-009","AC-010","AC-011","AC-013","AC-014","AC-015","AC-016","AC-017","AC-019","AC-020","AC-022","AC-023","US-003","FR-006","NFR-002","NFR-003","NFR-004"],"files":["shared/mcp/tools.ts","shared/parity.ts"],"commands":[{"run":"bun test shared/tests/proxmox-node-api.test.ts shared/tests/proxmox-node-mcp.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T029 [CODE] [US-003] Implementar a página do nó com o resumo em medidores, a listagem dos serviços em `DataGrid` em largura total com a coluna ID, as atualizações, os certificados, os registros e a tabela de tarefas com a linha como link que abre o painel de detalhe da tarefa, em `web/src/modules/proxmox/NodePage.tsx`, com story e os dados em `mockup/data/proxmox.ts` — Refs: AC-003, AC-004, AC-011, AC-014, AC-016, AC-017, AC-018, AC-019, AC-020, AC-023, US-003, FR-007, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1312,6 +1317,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T029","refs":["AC-003","AC-004","AC-011","AC-014","AC-016","AC-017","AC-018","AC-019","AC-020","AC-023","US-003","FR-007","NFR-001","NFR-002"],"files":["web/src/modules/proxmox/NodePage.tsx","mockup/data/proxmox.ts"],"commands":[{"run":"bun test web/tests/modules/proxmox-node.test.tsx","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T030 [CODE] [US-003] Implementar os formulários de edição do DNS e do fuso e as ações de serviço e de atualizar a lista em `web/src/modules/proxmox/NodeNetworkDialog.tsx` e `NodeServiceDialog.tsx`, com story — Refs: AC-004, AC-006, AC-009, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-018, AC-019, AC-020, AC-022, AC-023, US-003, FR-007, NFR-001, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1320,6 +1326,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T030","refs":["AC-004","AC-006","AC-009","AC-010","AC-011","AC-013","AC-014","AC-016","AC-017","AC-018","AC-019","AC-020","AC-022","AC-023","US-003","FR-007","NFR-001","NFR-003"],"files":["web/src/modules/proxmox/NodeNetworkDialog.tsx"],"commands":[{"run":"bun test web/tests/modules/proxmox-node.test.tsx","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T031 [CODE] [US-003] Implementar as ações de reiniciar e desligar o nó com o nome digitado em `web/src/modules/proxmox/NodePowerDialog.tsx`, com story, a leitura em `web/src/lib/api.ts`, os tipos em `web/src/lib/types.ts`, os textos em `web/src/modules/proxmox/node-messages.ts` e a rota em `web/src/app/App.tsx` — Refs: AC-006, AC-009, AC-010, AC-011, AC-013, AC-016, AC-017, AC-018, AC-019, AC-020, AC-022, AC-023, US-003, FR-004, FR-007, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1328,6 +1335,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T031","refs":["AC-006","AC-009","AC-010","AC-011","AC-013","AC-016","AC-017","AC-018","AC-019","AC-020","AC-022","AC-023","US-003","FR-004","FR-007","NFR-003"],"files":["web/src/modules/proxmox/NodePowerDialog.tsx","web/src/lib/api.ts","web/src/lib/types.ts","web/src/modules/proxmox/node-messages.ts","web/src/app/App.tsx"],"commands":[{"run":"bun test web/tests/modules/proxmox-node.test.tsx","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T032 [CODE] [US-003] Implementar a tela do nó na TUI em `shared/tui/proxmox-node.ts`, com o resumo, as partes, os formulários e a confirmação digitada, a ligação em `shared/tui/proxmox.ts`, os textos em `shared/tui/i18n.ts` e os quadros de referência — Refs: AC-003, AC-004, AC-006, AC-009, AC-010, AC-011, AC-013, AC-014, AC-015, AC-016, AC-017, AC-019, AC-020, AC-021, AC-022, AC-023, US-003, FR-008, NFR-001, NFR-002, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1336,6 +1344,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T032","refs":["AC-003","AC-004","AC-006","AC-009","AC-010","AC-011","AC-013","AC-014","AC-015","AC-016","AC-017","AC-019","AC-020","AC-021","AC-022","AC-023","US-003","FR-008","NFR-001","NFR-002","NFR-003","NFR-004"],"files":["shared/tui/proxmox-node.ts","shared/tui/proxmox.ts","shared/tui/i18n.ts"],"commands":[{"run":"bun test shared/tests/tui-proxmox-node.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 #### Fase 3 — Documentação e regressão
 
@@ -1346,14 +1355,15 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T033","refs":["AC-012","AC-013","AC-014","AC-015","AC-016","AC-017","US-003","FR-005","FR-006"],"files":["linux/docs/cli.md","docs/comandos.md","docs/conceitos/proxmox.md"],"commands":[{"run":"bun run docs:coverage","exit":0},{"run":"bun run validate","exit":0}]} -->
 
-- [ ] T034 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/proxmox-node-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-015, AC-017, AC-023, US-003, NFR-004 — Depends: T033
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run validate`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T034 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/proxmox-node-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-015, AC-017, AC-023, US-003, NFR-004 — Depends: T033
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run validate`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 ### 15. Ordem de execução
 
@@ -1446,13 +1456,13 @@ T034 fica com o orquestrador, junto do commit e da release.
   não pôde ser lido recusa a energia.
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 ## Effort history
 
 | Data | Effort | Motivo |

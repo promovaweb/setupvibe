@@ -166,6 +166,11 @@
       "status": "done",
       "agent": "claude-code",
       "updatedAt": "2026-12-27T21:00:13Z"
+    },
+    "T034": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-27T21:28:51Z"
     }
   },
   "stages": {},
@@ -187,6 +192,18 @@
       "at": "2026-12-27T19:06:04Z",
       "from": "planned",
       "to": "in-progress",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-27T21:28:52Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-27T21:28:52Z",
+      "from": "review",
+      "to": "completed",
       "by": "claude-code"
     }
   ]
