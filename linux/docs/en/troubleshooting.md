@@ -105,6 +105,16 @@ cause, the command and the exit code involved.
 | `These may not be all` in `proxmox access` | [Access list that is not complete](#access-list-that-is-not-complete) |
 | changing `root@pam` or one of its tokens exits with `7` | [root@pam that a token does not change](#rootpam-that-a-token-does-not-change) |
 | `proxmox access` exits with `7` when it changes something | [Token that cannot change the access](#token-that-cannot-change-the-access) |
+| `may become unreachable` or `pass --allow-lockout` in `proxmox firewall` | [Firewall that does not turn on without a management rule](#firewall-that-does-not-turn-on-without-a-management-rule) |
+| a rule of `proxmox firewall` is not in effect | [Firewall rule that is not in effect](#firewall-rule-that-is-not-in-effect) |
+| `changed since they were read` or `detected modified configuration` in `proxmox firewall` | [List of rules that changed](#list-of-rules-that-changed) |
+| `needs --proto`, `has no ports` or `already define in macro` in `proxmox firewall rule` | [Port or macro the rule does not take](#port-or-macro-the-rule-does-not-take) |
+| `is in use:` or `could not be read, and may use it` in `proxmox firewall` | [Group, alias or IP set in use](#group-alias-or-ip-set-in-use) |
+| `To remove it with them, pass --force` in `proxmox firewall ipset remove` | [IP set with entries](#ip-set-with-entries) |
+| `a node has no policy of its own` in `proxmox firewall options set` | [Node without policies of its own](#node-without-policies-of-its-own) |
+| `this tool never runs it` in `proxmox_firewall_action` | [Firewall change refused by the MCP](#firewall-change-refused-by-the-mcp) |
+| the server no longer answers after changing `proxmox firewall` | [I lost the access after changing the firewall](#i-lost-the-access-after-changing-the-firewall) |
+| `proxmox firewall` exits with `7` | [Token that does not reach the firewall](#token-that-does-not-reach-the-firewall) |
 
 ## Sudo without a password
 
@@ -600,7 +610,7 @@ ahead of the generic footer.
 
 **Cause.** In that order: the token was deleted or its secret changed; the token lacks a privilege; the server uses the certificate Proxmox creates by itself; or, in local mode, the user is not root and has no sudo rule for `pvesh`.
 
-**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing, applying or discarding the network of a node needs `Sys.Modify` on `/nodes/<node>`. Creating, changing and removing storages need `Datastore.Allocate` on `/storage`, and `VM.Audit` shows the machines that use them. Changing users and tokens needs `User.Modify` on `/access/groups`, creating or removing a user also needs `Realm.AllocateUser` on `/access/realm/<realm>`, changing groups, `Group.Allocate` on `/access/groups`, changing roles, `Sys.Modify` on `/access`, and giving or taking a permission, `Permissions.Modify` on the path. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images needs `Datastore.Allocate`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
+**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing, applying or discarding the network of a node needs `Sys.Modify` on `/nodes/<node>`. Creating, changing and removing storages need `Datastore.Allocate` on `/storage`, and `VM.Audit` shows the machines that use them. Changing users and tokens needs `User.Modify` on `/access/groups`, creating or removing a user also needs `Realm.AllocateUser` on `/access/realm/<realm>`, changing groups, `Group.Allocate` on `/access/groups`, changing roles, `Sys.Modify` on `/access`, and giving or taking a permission, `Permissions.Modify` on the path. Reading the firewall of the datacenter needs `Sys.Audit` on `/`, and changing it, `Sys.Modify` on `/`; on a node, the same ones on `/nodes/<node>`, with `Sys.Syslog` for the log; on a machine, `VM.Audit` to read, `VM.Config.Network` to change and `VM.Console` for the log. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images needs `Datastore.Allocate`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -1900,5 +1910,172 @@ pveum acl modify /access --tokens 'root@pam!setupvibe' --roles SetupVibeAcesso
 ```
 
 Whoever has `Permissions.Modify` on `/` can give any permission, also to itself. Prefer to give it only on the paths you will open.
+
+**Exit code.** `7`.
+
+## Firewall that does not turn on without a management rule
+
+**Symptom.** Turning the firewall on, or changing a rule, an alias or an IP set, ends with `SetupVibe and the web interface of Proxmox may become unreachable`.
+
+**Cause.** No rule surely accepts port 8006 from SetupVibe. Proxmox accepts it by itself from the IP set `management` and from the local network of the node, but who comes from another network, such as Tailscale, needs a rule.
+
+**Command.** Create the rule, check the line `Port 8006` and only then turn it on:
+
+```bash
+{{bin}} proxmox firewall rule add --direction in --action ACCEPT --proto tcp --dport 8006 --source 10.0.0.0/24 --yes
+{{bin}} proxmox firewall show
+{{bin}} proxmox firewall options set --enable --yes
+```
+
+When the message says that the address SetupVibe connects from is not known, check yourself that the source of the rule has that address and go on with `--allow-lockout`. Keep the console of the node at hand.
+
+**Exit code.** `2`.
+
+## Firewall rule that is not in effect
+
+**Symptom.** The rule is in the list, but the port stays open or closed.
+
+**Cause.** The firewall of the datacenter, of the node or of the machine is off; the card of the machine does not have the option `firewall`; the rule is `off`; or another rule, further up, matches first.
+
+**Command.** Read the warnings with `!`, check the order and the state of the rules and turn on what is missing:
+
+```bash
+{{bin}} proxmox firewall show --guest 100
+{{bin}} proxmox firewall rule list --guest 100
+{{bin}} proxmox guest nic set 100 --nic net0 --firewall true --yes
+{{bin}} proxmox firewall options set --guest 100 --enable --yes
+```
+
+The firewall of the datacenter turns every level on. Before turning it on, cover the management.
+
+**Exit code.** None: `show` exits with `0`.
+
+## List of rules that changed
+
+**Symptom.** `rule set`, `move` or `remove` ends with `changed since they were read, so nothing was sent`.
+
+**Cause.** The position is what identifies a rule. Somebody changed the list after you read it, and the number may be of another rule. The `digest` identifies the list, and `--expect` says which one you read.
+
+**Command.** Read again, find the present position and repeat with the new `digest`:
+
+```bash
+{{bin}} proxmox firewall rule list --json
+{{bin}} proxmox firewall rule remove 3 --expect <digest> --yes
+```
+
+**Exit code.** `2`.
+
+## Port or macro the rule does not take
+
+**Symptom.** The rule ends with `--dport needs --proto`, `which has no ports` or `already define in macro`.
+
+**Cause.** A port only exists in a protocol such as `tcp` or `udp`. A macro already has its protocol and ports, and Proxmox refuses another value for them.
+
+**Command.** Use the protocol with the port, or only the macro. To replace the macro of a rule, take it out in the same command:
+
+```bash
+{{bin}} proxmox firewall rule add --direction in --action ACCEPT --proto tcp --dport 443 --dry-run
+{{bin}} proxmox firewall rule add --direction in --action ACCEPT --macro HTTPS --dry-run
+{{bin}} proxmox firewall rule set 2 --macro= --proto tcp --dport 8443 --dry-run
+```
+
+A range takes a colon, `8000:8100`, and a rule takes up to 15 ports.
+
+**Exit code.** `2`, when SetupVibe refuses; `5`, when Proxmox does.
+
+## Group, alias or IP set in use
+
+**Symptom.** `group remove`, `alias remove` or `ipset remove` ends with `is in use`, or says that a place could not be read.
+
+**Cause.** A rule or an IP set still names it, or a node that is down may name it.
+
+**Command.** See the places, change or remove each rule and try again:
+
+```bash
+{{bin}} proxmox firewall group list
+{{bin}} proxmox firewall rule list --guest 100
+{{bin}} proxmox firewall rule remove 0 --guest 100 --yes
+{{bin}} proxmox firewall group remove web --yes
+```
+
+If a node was not read, wait for it to come back. No option forces this removal.
+
+**Exit code.** `2`.
+
+## IP set with entries
+
+**Symptom.** `ipset remove` ends with `has 2 entries. To remove it with them, pass --force`.
+
+**Cause.** The IP set still has addresses, and Proxmox only removes an empty one without a confirmation.
+
+**Command.** Check the addresses and remove it with `--force`:
+
+```bash
+{{bin}} proxmox firewall ipset show gerencia
+{{bin}} proxmox firewall ipset remove gerencia --force --yes
+```
+
+**Exit code.** `2`.
+
+## Node without policies of its own
+
+**Symptom.** `options set` with `--node` and `--policy-in` or `--policy-out` ends with `a node has no policy of its own`.
+
+**Cause.** Proxmox uses the policies of the datacenter on a node.
+
+**Command.** Change the policy in the datacenter, or create a rule on the node:
+
+```bash
+{{bin}} proxmox firewall options set --policy-in DROP --dry-run
+{{bin}} proxmox firewall rule add --node pve1 --direction in --action DROP --source 203.0.113.0/24 --dry-run
+```
+
+**Exit code.** `2`.
+
+## Firewall change refused by the MCP
+
+**Symptom.** The agent shows the plan, but the tool does not run the change.
+
+**Cause.** The change may close port 8006. An agent that loses the access cannot open it again, so the tool does not have the field that allows it.
+
+**Command.** Ask the agent for the management rule first, or make the change yourself:
+
+```bash
+{{bin}} proxmox firewall show
+{{bin}} proxmox firewall options set --enable --dry-run
+```
+
+**Exit code.** `2`.
+
+## I lost the access after changing the firewall
+
+**Symptom.** SetupVibe and the web interface of Proxmox stopped answering right after the change.
+
+**Cause.** The firewall is on and no rule accepts your address on port 8006.
+
+**Command.** Get into the console of the node, with its own keyboard and screen or through the remote access of the provider, and stop the firewall as root:
+
+```bash
+pve-firewall stop
+```
+
+This takes the rules out of the node until the service starts again. Before that, open `/etc/pve/firewall/cluster.fw` and put `enable: 0` in the section `[OPTIONS]`, which turns the firewall off in the whole cluster. Run `pve-firewall start`, create the management rule and turn it on again with `proxmox firewall options set --enable`.
+
+**Exit code.** `5` in the commands that cannot reach the server.
+
+## Token that does not reach the firewall
+
+**Symptom.** Reading or changing the firewall ends with a missing permission, with the name of the privilege.
+
+**Cause.** The datacenter, the groups, the aliases and the IP sets need `Sys.Audit` on `/` to read and `Sys.Modify` on `/` to change. A node needs the same ones on `/nodes/<node>`, and its log, `Sys.Syslog`. A machine needs `VM.Audit` to read, `VM.Config.Network` to change and `VM.Console` for the log, on `/vms/<vmid>`.
+
+**Command.** See what the connection can do and add what is missing to the role of the token, on the node:
+
+```bash
+{{bin}} proxmox access permissions --path /
+pveum role modify SetupVibe --append 1 --privs "Sys.Modify Sys.Syslog VM.Console"
+```
+
+This example uses the role `SetupVibe` of the concept page. `Sys.Modify` on `/` also allows changing the network of the nodes and the backup jobs.
 
 **Exit code.** `7`.

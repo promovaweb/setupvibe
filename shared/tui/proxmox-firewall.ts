@@ -28,7 +28,7 @@ export const scopeId = (scope: RuleScope): string => (scope.kind === "node" ? `n
 export const scopeName = (scope: RuleScope, guest = ""): string => (scope.kind === "cluster" ? tr("px.fw.level.cluster") : scope.kind === "node" ? tr("px.fw.level.node", { name: clean(scope.node) }) : scope.kind === "group" ? tr("px.fw.level.group", { name: clean(scope.group) }) : guest ? `${clean(guest)} (${scope.vmid})` : tr("px.fw.level.guest", { name: scope.vmid }));
 
 /** Keys of the panel. `panel` opens it from anywhere in the screen; the others act inside it, where ← and → change the list. */
-export const WALL_KEYS = { panel: "v", create: "n", edit: "i", remove: "d", up: "<", down: ">", toggle: "w", level: "l", node: "o", log: "r", entryAdd: "e", entryRemove: "x", filter: "/" } as const;
+export const WALL_KEYS = { panel: "[", create: "n", edit: "i", remove: "d", up: "<", down: ">", toggle: "w", level: "l", node: "o", log: "r", entryAdd: "e", entryRemove: "x", filter: "/" } as const;
 
 /** An option of a level, as a line of its list. */
 export interface WallOption { field: "enabled" | "policyIn" | "policyOut" | GuestFilterName | "builtin"; value: string; entries?: IpsetEntry[] }

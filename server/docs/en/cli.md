@@ -16022,6 +16022,2345 @@ Without `--path`, it has the paths with some permission. For a guest that inheri
 {{bin}} proxmox access permissions --subject ana@pve --connection casa --json   # chosen connection, as JSON
 ```
 
+### `{{bin}} proxmox firewall`
+
+Groups the firewall of Proxmox: state, rules, security groups, aliases, IP sets, options, macros and log.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+| Subcommand | What it handles |
+| --- | --- |
+| `show` | state, policies and options, and whether ports 8006 and 22 are accepted |
+| `rule` | rules: what comes in or goes out, and what to do with it |
+| `group` | security groups, which are sets of rules with a name |
+| `alias` | names of an address or a network |
+| `ipset` | IP sets, which are lists of addresses |
+| `options` | turns the firewall on or off and changes the policies |
+| `macros` | services Proxmox knows, such as `SSH` |
+| `log` | last lines of the log of a node or a machine |
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+There are three levels. Without an option, the command is about the datacenter; `--node` chooses a node, and `--guest`, a VM or a container. With the firewall of the datacenter off, no rule is in effect at any level. SDN networks, the `nftables` option, the fine settings of the node and the live log stay in the Proxmox interface.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall show   # state of the datacenter and of ports 8006 and 22
+```
+
+```bash
+{{bin}} proxmox firewall rule list --guest 100   # rules of a machine
+```
+
+```bash
+{{bin}} proxmox firewall group list   # groups and where they are used
+```
+
+```bash
+{{bin}} proxmox firewall options set --enable --dry-run   # checks before turning it on
+```
+
+```bash
+{{bin}} proxmox firewall --help   # help of the group
+```
+
+### `{{bin}} proxmox firewall show`
+
+Shows the state, the policies and the options of a firewall, and whether ports 8006 and 22 are accepted.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall show [--connection <name>] [--node <node> | --guest <vmid>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Firewall of this node, instead of the one of the datacenter. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+
+#### Output
+
+Lines `Enabled`, `Input` and `Output` (except on a node), `Options` (only on a machine), `Other`, `Has`, `Port 8006`, `Port 22` and `Built-in`, with the IP set `management`. Warnings with `!` say that the firewall of the datacenter or this one is off, or that a card does not have the option `firewall`. `data` carries `connection` and `firewall`, with `level`, `enabled`, `effective`, `policyIn`, `policyOut`, `filters`, `other`, `counts`, `management`, `ssh`, `builtin` and `cardsWithout`. In `management` and `ssh`, `covered` says whether the port is accepted, `by`, the rule, and `reason`, what is missing.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/`, for the datacenter and the groups, `Sys.Audit` on `/nodes/<node>`, for a node, or `VM.Audit` on `/vms/<vmid>`, for a machine. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+`--node` together with `--guest`: `USAGE` (2). Unknown node or machine: `NOT_FOUND` (6).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+`effective` comes `false` when the rules are not in effect, and `null` when the datacenter could not be read. `not covered` says that no rule surely accepts the port: Proxmox may still accept it through the IP set `management` or the local network.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall show   # firewall of the datacenter
+```
+
+```bash
+{{bin}} proxmox firewall show --node pve1   # firewall of a node
+```
+
+```bash
+{{bin}} proxmox firewall show --guest 100   # firewall of a machine, with its cards
+```
+
+```bash
+{{bin}} proxmox firewall show --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox firewall show --guest 100 --json   # JSON envelope
+```
+
+### `{{bin}} proxmox firewall rule`
+
+Groups the reading and the changes of the rules: `list`, `add`, `set`, `move` and `remove`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall rule <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Proxmox reads the rules from top to bottom, and the first one that matches decides. A rule has no name: its position identifies it, and it changes when another rule enters, leaves or moves. Read the list before each change.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall rule list   # rules of the datacenter
+```
+
+```bash
+{{bin}} proxmox firewall rule list --group web   # rules of a group
+```
+
+```bash
+{{bin}} proxmox firewall rule add --direction in --action ACCEPT --macro SSH --dry-run   # plan of a new rule
+```
+
+```bash
+{{bin}} proxmox firewall rule move 4 --to 0 --dry-run   # order before and after
+```
+
+```bash
+{{bin}} proxmox firewall rule --help   # help of the group
+```
+
+### `{{bin}} proxmox firewall rule list`
+
+Lists the rules of a level or of a group, in the order they are checked.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall rule list [--connection <name>] [--node <node> | --guest <vmid> | --group <group>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Firewall of this node, instead of the one of the datacenter. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+| `--group` `<group>` | – | text | – | no | R, O, L, S | Rules of this security group. Use only one of `--node`, `--guest` and `--group`. |
+
+#### Output
+
+Table `POS`, `DIR`, `ACTION`, `MACRO`, `PROTO`, `SOURCE`, `DEST`, `SPORT`, `DPORT`, `IFACE`, `LOG`, `STATE` (`on` or `off`) and `COMMENT`. `data` carries `connection`, `level`, `rules` and `digest`. Each rule has `pos`, `direction`, `action`, `group`, `macro`, `proto`, `source`, `dest`, `sport`, `dport`, `iface`, `log`, `enabled`, `comment` and `coversManagement`, which marks the rule that lets SetupVibe reach port 8006.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/`, for the datacenter and the groups, `Sys.Audit` on `/nodes/<node>`, for a node, or `VM.Audit` on `/vms/<vmid>`, for a machine. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+More than one level among `--node`, `--guest` and `--group`: `USAGE` (2). Unknown node, machine or group: `NOT_FOUND` (6).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+In a rule that uses a group, `DIR` has `group`, and `ACTION`, its name. The `digest` identifies the whole list and comes `null` when it is empty. `forward` rules are only read.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall rule list   # rules of the datacenter
+```
+
+```bash
+{{bin}} proxmox firewall rule list --node pve1   # rules of a node
+```
+
+```bash
+{{bin}} proxmox firewall rule list --guest 100   # rules of a machine
+```
+
+```bash
+{{bin}} proxmox firewall rule list --group web   # rules of a group
+```
+
+```bash
+{{bin}} proxmox firewall rule list --json   # has the digest of the list
+```
+
+### `{{bin}} proxmox firewall rule add`
+
+Creates a rule, on and in the first position, unless you say otherwise.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall rule add (--direction <direction> --action <action> | --use-group <group>) [--connection <name>] [--node <node> | --guest <vmid> | --group <group>] [--macro <macro>] [--proto <protocol>] [--source <address>] [--dest <address>] [--sport <port>] [--dport <port>] [--iface <interface>] [--log <level>] [--comment <text>] [--enable | --disable] [--pos <position>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Firewall of this node, instead of the one of the datacenter. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+| `--group` `<group>` | – | text | – | no | R, O, L, S | Rules of this security group. Use only one of `--node`, `--guest` and `--group`. |
+| `--direction` `<direction>` | – | `in`, `out` | – | no | R, O, L, S | Direction of the traffic: `in` comes in and `out` goes out. Required without `--use-group`. |
+| `--action` `<action>` | – | `ACCEPT`, `DROP`, `REJECT` | – | no | R, O, L, S | `ACCEPT` accepts, `DROP` drops in silence and `REJECT` refuses with an answer. Required without `--use-group`. |
+| `--use-group` `<group>` | – | text | – | no | R, O, L, S | Uses the rules of this security group, instead of `--direction` and `--action`. |
+| `--macro` `<macro>` | – | text | – | no | R, O, L, S | Service Proxmox knows, such as `SSH` or `HTTPS`, with its own protocol and ports. |
+| `--proto` `<protocol>` | – | text | – | no | R, O, L, S | Protocol, such as `tcp`, `udp` or `icmp`. |
+| `--source` `<address>` | – | text | – | no | R, O, L, S | Where it comes from: address, network, range, list, `+name` of an IP set or name of an alias. Without it, anywhere. |
+| `--dest` `<address>` | – | text | – | no | R, O, L, S | Where it goes to, in the same forms of `--source`. |
+| `--sport` `<port>` | – | text | – | no | R, O, L, S | Source port: number, range `8000:8100` or list of up to 15. |
+| `--dport` `<port>` | – | text | – | no | R, O, L, S | Destination port, in the same forms. Needs `--proto`. |
+| `--iface` `<interface>` | – | text | – | no | R, O, L, S | Interface of the node, such as `vmbr0`, or card of the machine, such as `net0`. Not in the rules of a group. |
+| `--log` `<level>` | – | `emerg`, `alert`, `crit`, `err`, `warning`, `notice`, `info`, `debug`, `nolog` | – | no | R, O, L, S | Level at which the use of the rule goes to the firewall log. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, without a password or a secret. |
+| `--enable` | – | flag | `false` | no | R, O, L, S | Creates the rule on, which is the default. It does not go with `--disable`. |
+| `--disable` | – | flag | `false` | no | R, O, L, S | Creates the rule off. |
+| `--pos` `<position>` | – | text | `0` | no | R, O, L, S | Position of the new rule. `0` is the first. |
+| `--allow-lockout` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe and the web interface of Proxmox may become unreachable. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `digest`, `pos`, `rule`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` and `params`) and `steps`. When the change touches port 8006, `management` says whether it is still accepted, `needsAllowLockout`, whether `--allow-lockout` is missing, and `managementCommand`, the rule that solves it.
+
+#### Persistent effects
+
+Creates the rule in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/`, for the datacenter and the groups, `Sys.Modify` on `/nodes/<node>`, for a node, or `VM.Config.Network` on `/vms/<vmid>`, for a machine, and the read privileges of the same level. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--direction` and `--action`, and without `--use-group`: `USAGE` (2). With `--use-group`, only `--iface`, `--comment`, `--enable`, `--disable` and `--pos` go.
+
+Invalid value, port without a protocol, more than 15 ports, `--iface` in a rule of a group or `--enable` together with `--disable`: `USAGE` (2). Unknown macro, group, alias or IP set: `NOT_FOUND` (6).
+
+More than one level among `--node`, `--guest` and `--group`: `USAGE` (2). Unknown node, machine or group: `NOT_FOUND` (6).
+
+A change that may close port 8006 to SetupVibe and to the web interface of Proxmox, without `--allow-lockout`: `USAGE` (2), with the reason and the rule to create first. On a local connection, the refusal becomes a warning.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall rule list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Proxmox puts every new rule first. With `--pos` above `0`, it is created off, moved and only then turned on. If a step fails, the message says that the rule exists and is off. A group cannot use another group. Proxmox refuses a `--proto` or `--dport` with a value other than the one the macro sets.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall rule add --direction in --action ACCEPT --proto tcp --dport 8006 --source +gerencia --comment Gerencia --dry-run   # plan of the management rule
+```
+
+```bash
+{{bin}} proxmox firewall rule add --direction in --action ACCEPT --macro SSH --source 10.0.0.0/24 --node pve1 --yes   # SSH from a network to a node
+```
+
+```bash
+{{bin}} proxmox firewall rule add --group web --direction in --action ACCEPT --proto tcp --dport 443 --yes   # rule inside a group
+```
+
+```bash
+{{bin}} proxmox firewall rule add --use-group web --guest 100 --yes   # uses the group in a machine
+```
+
+```bash
+{{bin}} proxmox firewall rule add --direction in --action DROP --source 203.0.113.0/24 --pos 2 --yes --json   # in the third position, as JSON
+```
+
+### `{{bin}} proxmox firewall rule set`
+
+Changes a rule, or turns it on and off. What is not mentioned stays.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall rule set <position> [--connection <name>] [--node <node> | --guest <vmid> | --group <group>] [--direction <direction>] [--action <action>] [--use-group <group>] [--macro <macro>] [--proto <protocol>] [--source <address>] [--dest <address>] [--sport <port>] [--dport <port>] [--iface <interface>] [--log <level>] [--comment <text>] [--enable | --disable] [--expect <digest>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `position` | – | text | – | yes | R, O, L, S | Position of the rule, as in `proxmox firewall rule list`. The first one is `0`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Firewall of this node, instead of the one of the datacenter. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+| `--group` `<group>` | – | text | – | no | R, O, L, S | Rules of this security group. Use only one of `--node`, `--guest` and `--group`. |
+| `--direction` `<direction>` | – | `in`, `out` | – | no | R, O, L, S | Direction of the traffic: `in` comes in and `out` goes out. |
+| `--action` `<action>` | – | `ACCEPT`, `DROP`, `REJECT` | – | no | R, O, L, S | `ACCEPT` accepts, `DROP` drops in silence and `REJECT` refuses with an answer. |
+| `--use-group` `<group>` | – | text | – | no | R, O, L, S | Changes the security group of a rule that already uses one. |
+| `--macro` `<macro>` | – | text | – | no | R, O, L, S | Service Proxmox knows, such as `SSH` or `HTTPS`, with its own protocol and ports. An empty value takes it out. |
+| `--proto` `<protocol>` | – | text | – | no | R, O, L, S | Protocol, such as `tcp`, `udp` or `icmp`. An empty value takes it out. |
+| `--source` `<address>` | – | text | – | no | R, O, L, S | Where it comes from: address, network, range, list, `+name` of an IP set or name of an alias. An empty value takes it from anywhere. |
+| `--dest` `<address>` | – | text | – | no | R, O, L, S | Where it goes to, in the same forms of `--source`. An empty value takes it out. |
+| `--sport` `<port>` | – | text | – | no | R, O, L, S | Source port: number, range `8000:8100` or list of up to 15. An empty value takes it out. |
+| `--dport` `<port>` | – | text | – | no | R, O, L, S | Destination port, in the same forms. Needs `--proto`. An empty value takes it out. |
+| `--iface` `<interface>` | – | text | – | no | R, O, L, S | Interface of the node, such as `vmbr0`, or card of the machine, such as `net0`. Not in the rules of a group. An empty value takes it out. |
+| `--log` `<level>` | – | `emerg`, `alert`, `crit`, `err`, `warning`, `notice`, `info`, `debug`, `nolog` | – | no | R, O, L, S | Level at which the use of the rule goes to the firewall log. An empty value takes it out. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, without a password or a secret. An empty value takes it out. |
+| `--enable` | – | flag | `false` | no | R, O, L, S | Turns the rule on. It does not go with `--disable`. |
+| `--disable` | – | flag | `false` | no | R, O, L, S | Turns the rule off, without removing it. |
+| `--expect` `<digest>` | – | text | – | no | R, O, L, S | Digest of the list you read, from the field `digest` of `rule list --json`. The change only goes on if the rules are still the same. |
+| `--allow-lockout` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe and the web interface of Proxmox may become unreachable. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `digest`, `pos`, `rule`, `changes`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` and `params`) and `steps`. Each item of `changes` has `field`, `current` and `next`. With the values it already has, `changed` comes `false` and nothing is sent. When the change touches port 8006, `management` says whether it is still accepted, `needsAllowLockout`, whether `--allow-lockout` is missing, and `managementCommand`, the rule that solves it.
+
+#### Persistent effects
+
+Changes the rule in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/`, for the datacenter and the groups, `Sys.Modify` on `/nodes/<node>`, for a node, or `VM.Config.Network` on `/vms/<vmid>`, for a machine, and the read privileges of the same level. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+No value to change, `--use-group` in a rule that uses no group, or a field that comes from the group in a rule that uses one: `USAGE` (2).
+
+Position that is not a whole number: `USAGE` (2). Position without a rule: `NOT_FOUND` (6).
+
+Invalid value, port without a protocol, more than 15 ports, `--iface` in a rule of a group or `--enable` together with `--disable`: `USAGE` (2). Unknown macro, group, alias or IP set: `NOT_FOUND` (6).
+
+More than one level among `--node`, `--guest` and `--group`: `USAGE` (2). Unknown node, machine or group: `NOT_FOUND` (6).
+
+List other than the one expected in `--expect`, or changed between the plan and the request: `USAGE` (2), and nothing is sent.
+
+A change that may close port 8006 to SetupVibe and to the web interface of Proxmox, without `--allow-lockout`: `USAGE` (2), with the reason and the rule to create first. On a local connection, the refusal becomes a warning.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall rule list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+An empty value is written with `=`, as in `--source=`. `--dry-run` does not check `--expect`: it shows the present list. To change the port of a rule with a macro, take the macro out with `--macro=` and give `--proto`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall rule set 2 --dport 8443 --dry-run   # shows the port before and after
+```
+
+```bash
+{{bin}} proxmox firewall rule set 2 --source= --yes   # takes it from anywhere
+```
+
+```bash
+{{bin}} proxmox firewall rule set 2 --macro= --proto tcp --dport 443 --yes   # replaces the macro with a port
+```
+
+```bash
+{{bin}} proxmox firewall rule set 0 --disable --guest 100 --yes   # turns off the first rule of a machine
+```
+
+```bash
+{{bin}} proxmox firewall rule set 1 --source +gerencia --group web --yes --json   # rule of a group, as JSON
+```
+
+### `{{bin}} proxmox firewall rule move`
+
+Moves a rule to another position. The first one that matches decides.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall rule move <position> --to <position> [--connection <name>] [--node <node> | --guest <vmid> | --group <group>] [--expect <digest>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `position` | – | text | – | yes | R, O, L, S | Position of the rule, as in `proxmox firewall rule list`. The first one is `0`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Firewall of this node, instead of the one of the datacenter. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+| `--group` `<group>` | – | text | – | no | R, O, L, S | Rules of this security group. Use only one of `--node`, `--guest` and `--group`. |
+| `--to` `<position>` | – | text | – | yes | R, O, L, S | Position the rule ends in. `0` is the first. |
+| `--expect` `<digest>` | – | text | – | no | R, O, L, S | Digest of the list you read, from the field `digest` of `rule list --json`. The change only goes on if the rules are still the same. |
+| `--allow-lockout` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe and the web interface of Proxmox may become unreachable. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `digest`, `pos`, `to`, `rule`, `rules`, `order`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` and `params`) and `steps`. `order` has the present positions (`current`) and the new order (`next`). When the change touches port 8006, `management` says whether it is still accepted, `needsAllowLockout`, whether `--allow-lockout` is missing, and `managementCommand`, the rule that solves it.
+
+#### Persistent effects
+
+Changes the order of the rules in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/`, for the datacenter and the groups, `Sys.Modify` on `/nodes/<node>`, for a node, or `VM.Config.Network` on `/vms/<vmid>`, for a machine, and the read privileges of the same level. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--to`: `USAGE` (2).
+
+Position that is not a whole number: `USAGE` (2). Position without a rule: `NOT_FOUND` (6).
+
+More than one level among `--node`, `--guest` and `--group`: `USAGE` (2). Unknown node, machine or group: `NOT_FOUND` (6).
+
+List other than the one expected in `--expect`, or changed between the plan and the request: `USAGE` (2), and nothing is sent.
+
+A change that may close port 8006 to SetupVibe and to the web interface of Proxmox, without `--allow-lockout`: `USAGE` (2), with the reason and the rule to create first. On a local connection, the refusal becomes a warning.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall rule list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+`--to` is the final position, already counted without the rule in its old place. The rules between the two positions change number. Moving to the position it is in sends nothing.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall rule move 4 --to 0 --dry-run   # shows the new order
+```
+
+```bash
+{{bin}} proxmox firewall rule move 4 --to 0 --yes   # takes it to the top
+```
+
+```bash
+{{bin}} proxmox firewall rule move 0 --to 2 --guest 100 --yes   # rule of a machine
+```
+
+```bash
+{{bin}} proxmox firewall rule move 1 --to 3 --group web --yes   # rule of a group
+```
+
+```bash
+{{bin}} proxmox firewall rule move 1 --to 0 --node pve1 --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox firewall rule remove`
+
+Removes a rule by its position.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall rule remove <position> [--connection <name>] [--node <node> | --guest <vmid> | --group <group>] [--expect <digest>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `position` | – | text | – | yes | R, O, L, S | Position of the rule, as in `proxmox firewall rule list`. The first one is `0`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Firewall of this node, instead of the one of the datacenter. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+| `--group` `<group>` | – | text | – | no | R, O, L, S | Rules of this security group. Use only one of `--node`, `--guest` and `--group`. |
+| `--expect` `<digest>` | – | text | – | no | R, O, L, S | Digest of the list you read, from the field `digest` of `rule list --json`. The change only goes on if the rules are still the same. |
+| `--allow-lockout` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe and the web interface of Proxmox may become unreachable. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `digest`, `pos`, `rule`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` and `params`) and `steps`. When the change touches port 8006, `management` says whether it is still accepted, `needsAllowLockout`, whether `--allow-lockout` is missing, and `managementCommand`, the rule that solves it.
+
+#### Persistent effects
+
+Takes the rule out of Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/`, for the datacenter and the groups, `Sys.Modify` on `/nodes/<node>`, for a node, or `VM.Config.Network` on `/vms/<vmid>`, for a machine, and the read privileges of the same level. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Position that is not a whole number: `USAGE` (2). Position without a rule: `NOT_FOUND` (6).
+
+More than one level among `--node`, `--guest` and `--group`: `USAGE` (2). Unknown node, machine or group: `NOT_FOUND` (6).
+
+List other than the one expected in `--expect`, or changed between the plan and the request: `USAGE` (2), and nothing is sent.
+
+A change that may close port 8006 to SetupVibe and to the web interface of Proxmox, without `--allow-lockout`: `USAGE` (2), with the reason and the rule to create first. On a local connection, the refusal becomes a warning.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall rule list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The plan shows the whole rule. The ones after it move up one position: to remove several, start with the last. To suspend a rule without losing it, use `proxmox firewall rule set` with `--disable`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall rule remove 3 --dry-run   # shows the rule that goes
+```
+
+```bash
+{{bin}} proxmox firewall rule remove 3   # asks before removing
+```
+
+```bash
+{{bin}} proxmox firewall rule remove 3 --yes   # removes without asking
+```
+
+```bash
+{{bin}} proxmox firewall rule remove 0 --guest 100 --yes   # rule of a machine
+```
+
+```bash
+{{bin}} proxmox firewall rule remove 1 --group web --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox firewall group`
+
+Groups the security groups: `list`, `show`, `create`, `set` and `remove`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall group <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+A security group is a set of rules with a name, kept in the datacenter. It only applies where a rule uses it, with `proxmox firewall rule add --use-group`. Changing the group changes all those places.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall group list   # groups and where they are used
+```
+
+```bash
+{{bin}} proxmox firewall group show web   # one group with its rules
+```
+
+```bash
+{{bin}} proxmox firewall group create web --dry-run   # plan of a new group
+```
+
+```bash
+{{bin}} proxmox firewall group remove web --dry-run   # what goes with the group
+```
+
+```bash
+{{bin}} proxmox firewall group --help   # help of the group
+```
+
+### `{{bin}} proxmox firewall group list`
+
+Lists the security groups with the number of rules, the places that use them and the comment.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall group list [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+Table `GROUP`, `RULES`, `USED BY` and `COMMENT`. `data` carries `connection`, `groups` (`group`, `comment`, `rules` and `usedBy`) and `notRead`, with the places that could not be read.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/`. To find every use, it also needs `Sys.Audit` on `/nodes` and `VM.Audit` on `/vms`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Proxmox does not show the machines the token cannot see, and a use in them is not in the plan.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall group list   # every group
+```
+
+```bash
+{{bin}} proxmox firewall group list --connection casa   # groups of one connection
+```
+
+```bash
+{{bin}} proxmox firewall group list -c casa   # with the alias of the option
+```
+
+```bash
+{{bin}} proxmox firewall group list --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox firewall group list --connection casa --json   # chosen connection, as JSON
+```
+
+### `{{bin}} proxmox firewall group show`
+
+Shows one security group with its rules and the places that use it.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall group show <group> [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | text | – | yes | R, O, L, S | Name of the security group, as in `proxmox firewall group list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+Lines `Comment` and `Used by` and the table of rules, as in `proxmox firewall rule list`. `data` carries `connection`, `group` (`group`, `comment`, `rules`, `digest` and `usedBy`) and `notRead`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/`. To find every use, it also needs `Sys.Audit` on `/nodes` and `VM.Audit` on `/vms`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Unknown group: `NOT_FOUND` (6).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Proxmox does not show the machines the token cannot see, and a use in them is not in the plan.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall group show web   # rules and uses
+```
+
+```bash
+{{bin}} proxmox firewall group show web --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox firewall group show web -c casa   # with the alias of the option
+```
+
+```bash
+{{bin}} proxmox firewall group show web --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox firewall group show web --connection casa --json   # chosen connection, as JSON
+```
+
+### `{{bin}} proxmox firewall group create`
+
+Creates an empty security group.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall group create <group> [--connection <name>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | text | – | yes | R, O, L, S | Name of the new group: it starts with a letter and has 2 to 18 letters, digits, hyphens and underscores. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, without a password or a secret. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `name`, `comment`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Creates the group in the datacenter. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Name that exists or outside the format (it starts with a letter and has 2 to 18 letters, digits, hyphens and underscores): `USAGE` (2).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall group list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The rules enter afterwards, with `proxmox firewall rule add --group`. The group only applies in the places where a rule uses it.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall group create web --dry-run   # plan, without creating
+```
+
+```bash
+{{bin}} proxmox firewall group create web --yes   # creates without asking
+```
+
+```bash
+{{bin}} proxmox firewall group create web --comment Sites --yes   # with a comment
+```
+
+```bash
+{{bin}} proxmox firewall group create web --connection casa --yes   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox firewall group create web --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox firewall group set`
+
+Changes the comment or the name of a security group.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall group set <group> [--connection <name>] [--comment <text>] [--rename <name>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | text | – | yes | R, O, L, S | Name of the security group, as in `proxmox firewall group list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, without a password or a secret. An empty value takes it out. |
+| `--rename` `<name>` | – | text | – | no | R, O, L, S | New name of the group, in the same format of the creation. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `name`, `changes`, `method`, `path` and `params`) and `steps`. With the values it already has, `changed` comes `false` and nothing is sent.
+
+#### Persistent effects
+
+Changes the group in the datacenter. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--comment` and `--rename`, or a new name that is invalid or taken: `USAGE` (2). Unknown group: `NOT_FOUND` (6).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall group list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Proxmox puts the new name in every rule that uses the group. The rules of the group change with `proxmox firewall rule set --group`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall group set web --comment Sites --dry-run   # comment before and after
+```
+
+```bash
+{{bin}} proxmox firewall group set web --comment= --yes   # takes the comment out
+```
+
+```bash
+{{bin}} proxmox firewall group set web --rename sites --yes   # changes the name
+```
+
+```bash
+{{bin}} proxmox firewall group set web --rename sites --comment Sites --yes   # changes both
+```
+
+```bash
+{{bin}} proxmox firewall group set web --comment Sites --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox firewall group remove`
+
+Removes a security group that no rule uses, with its rules.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall group remove <group> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | text | – | yes | R, O, L, S | Name of the security group, as in `proxmox firewall group list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `name`, `rules`, `usedBy`, `notRead` and `runs`) and `steps`.
+
+#### Persistent effects
+
+Takes the group and its rules out of the datacenter. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/`. To find every use, it also needs `Sys.Audit` on `/nodes` and `VM.Audit` on `/vms`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Group in use in a rule, with the list of places, or a place that could not be read: `USAGE` (2). Unknown name: `NOT_FOUND` (6).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall group list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Proxmox only removes an empty group, so the rules go first, from the last to the first. If something fails halfway, repeat the command. Proxmox does not show the machines the token cannot see, and a use in them is not in the plan.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall group remove web --dry-run   # rules that go and uses
+```
+
+```bash
+{{bin}} proxmox firewall group remove web   # asks before removing
+```
+
+```bash
+{{bin}} proxmox firewall group remove web --yes   # removes without asking
+```
+
+```bash
+{{bin}} proxmox firewall group remove web --connection casa --yes   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox firewall group remove web --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox firewall alias`
+
+Groups the aliases, which name an address or a network: `list`, `create`, `set` and `remove`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall alias <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+An alias of the datacenter serves every level, and the one of a machine, only that machine. A node has no aliases of its own. In a rule, write the name in `--source` or `--dest`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall alias list   # aliases of the datacenter
+```
+
+```bash
+{{bin}} proxmox firewall alias list --guest 100   # aliases of a machine
+```
+
+```bash
+{{bin}} proxmox firewall alias create escritorio --cidr 203.0.113.0/24 --dry-run   # plan of an alias
+```
+
+```bash
+{{bin}} proxmox firewall alias remove escritorio --dry-run   # shows where it is used
+```
+
+```bash
+{{bin}} proxmox firewall alias --help   # help of the group
+```
+
+### `{{bin}} proxmox firewall alias list`
+
+Lists the aliases of the datacenter or of a machine.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall alias list [--connection <name>] [--guest <vmid>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+
+#### Output
+
+Table `NAME`, `ADDRESS` and `COMMENT`. `data` carries `connection` and `aliases`, each with `name`, `cidr` and `comment`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/`, for the datacenter, or `VM.Audit` on `/vms/<vmid>`, for a machine. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Unknown machine: `NOT_FOUND` (6).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+With `--guest`, it shows only the ones of the machine. The ones of the datacenter also apply to it.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall alias list   # aliases of the datacenter
+```
+
+```bash
+{{bin}} proxmox firewall alias list --guest 100   # aliases of a machine
+```
+
+```bash
+{{bin}} proxmox firewall alias list --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox firewall alias list --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox firewall alias list --guest 100 --json   # of a machine, as JSON
+```
+
+### `{{bin}} proxmox firewall alias create`
+
+Creates an alias.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall alias create <name> --cidr <cidr> [--connection <name>] [--guest <vmid>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, O, L, S | Name of the new alias: it starts with a letter and has 2 to 64 letters, digits, hyphens and underscores. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+| `--cidr` `<cidr>` | – | text | – | yes | R, O, L, S | Address or network, such as `203.0.113.0/24`. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, without a password or a secret. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `name`, `cidr`, `comment`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Creates the alias in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/`, for the datacenter, or `VM.Config.Network` and `VM.Audit` on `/vms/<vmid>`, for a machine. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--cidr` or with an invalid address: `USAGE` (2). Unknown machine: `NOT_FOUND` (6).
+
+Name that exists or outside the format (it starts with a letter and has 2 to 64 letters, digits, hyphens and underscores): `USAGE` (2).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall alias list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Creating an alias changes no access. It only applies when a rule or an IP set uses it.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall alias create escritorio --cidr 203.0.113.0/24 --dry-run   # plan, without creating
+```
+
+```bash
+{{bin}} proxmox firewall alias create escritorio --cidr 203.0.113.0/24 --yes   # a network
+```
+
+```bash
+{{bin}} proxmox firewall alias create painel --cidr 10.0.0.9 --comment Painel --yes   # one address, with a comment
+```
+
+```bash
+{{bin}} proxmox firewall alias create banco --cidr 10.0.0.20 --guest 100 --yes   # for one machine only
+```
+
+```bash
+{{bin}} proxmox firewall alias create escritorio --cidr 203.0.113.0/24 --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox firewall alias set`
+
+Changes the address or the comment of an alias. The rules that use it follow.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall alias set <name> [--connection <name>] [--guest <vmid>] [--cidr <cidr>] [--comment <text>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, O, L, S | Name of the alias, as in `proxmox firewall alias list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+| `--cidr` `<cidr>` | – | text | – | no | R, O, L, S | Address or network, such as `203.0.113.0/24`. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, without a password or a secret. An empty value takes it out. |
+| `--allow-lockout` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe and the web interface of Proxmox may become unreachable. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `name`, `changes`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` and `params`) and `steps`. With the values it already has, `changed` comes `false` and nothing is sent. When the change touches port 8006, `management` says whether it is still accepted, `needsAllowLockout`, whether `--allow-lockout` is missing, and `managementCommand`, the rule that solves it.
+
+#### Persistent effects
+
+Changes the alias in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/`, for the datacenter, or `VM.Config.Network` and `VM.Audit` on `/vms/<vmid>`, for a machine. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--cidr` and `--comment`, or with an invalid address: `USAGE` (2). Unknown alias or machine: `NOT_FOUND` (6).
+
+A change that may close port 8006 to SetupVibe and to the web interface of Proxmox, without `--allow-lockout`: `USAGE` (2), with the reason and the rule to create first. On a local connection, the refusal becomes a warning.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall alias list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The name does not change: create another alias, put it in the rules and remove the old one.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall alias set escritorio --cidr 203.0.113.128/25 --dry-run   # address before and after
+```
+
+```bash
+{{bin}} proxmox firewall alias set escritorio --cidr 203.0.113.128/25 --yes   # changes the address
+```
+
+```bash
+{{bin}} proxmox firewall alias set escritorio --comment= --yes   # takes the comment out
+```
+
+```bash
+{{bin}} proxmox firewall alias set banco --cidr 10.0.0.21 --guest 100 --yes   # alias of a machine
+```
+
+```bash
+{{bin}} proxmox firewall alias set escritorio --comment Sede --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox firewall alias remove`
+
+Removes an alias that nothing uses.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall alias remove <name> [--connection <name>] [--guest <vmid>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, O, L, S | Name of the alias, as in `proxmox firewall alias list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `name`, `cidr`, `usedBy`, `notRead`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Takes the alias out of Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/`, for the datacenter, or `VM.Config.Network` and `VM.Audit` on `/vms/<vmid>`, for a machine. To find every use, it also needs `Sys.Audit` on `/nodes` and `VM.Audit` on `/vms`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Alias in use in a rule or an IP set, with the list of places, or a place that could not be read: `USAGE` (2). Unknown name: `NOT_FOUND` (6).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall alias list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Proxmox does not show the machines the token cannot see, and a use in them is not in the plan.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall alias remove escritorio --dry-run   # shows where it is used
+```
+
+```bash
+{{bin}} proxmox firewall alias remove escritorio   # asks before removing
+```
+
+```bash
+{{bin}} proxmox firewall alias remove escritorio --yes   # removes without asking
+```
+
+```bash
+{{bin}} proxmox firewall alias remove banco --guest 100 --yes   # alias of a machine
+```
+
+```bash
+{{bin}} proxmox firewall alias remove escritorio --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox firewall ipset`
+
+Groups the IP sets: `list`, `show`, `create`, `remove`, `add` and `delete`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall ipset <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+An IP set is a list of addresses and networks with a name. In a rule it goes with `+`, as in `--source +gerencia`. The IP set `management`, in the datacenter, is special: Proxmox takes port 8006, SSH and the consoles from it, without a rule.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall ipset list   # IP sets of the datacenter
+```
+
+```bash
+{{bin}} proxmox firewall ipset show gerencia   # addresses of an IP set
+```
+
+```bash
+{{bin}} proxmox firewall ipset create gerencia --dry-run   # plan of an IP set
+```
+
+```bash
+{{bin}} proxmox firewall ipset add gerencia 10.0.0.0/24 --dry-run   # plan of an entry
+```
+
+```bash
+{{bin}} proxmox firewall ipset --help   # help of the group
+```
+
+### `{{bin}} proxmox firewall ipset list`
+
+Lists the IP sets of the datacenter or of a machine.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall ipset list [--connection <name>] [--guest <vmid>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+
+#### Output
+
+Table `NAME`, `ENTRIES` and `COMMENT`. `data` carries `connection` and `ipsets`, each with `name`, `comment` and `entries`, the number of them.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/`, for the datacenter, or `VM.Audit` on `/vms/<vmid>`, for a machine. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Unknown machine: `NOT_FOUND` (6).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The addresses of each IP set are in `proxmox firewall ipset show`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall ipset list   # IP sets of the datacenter
+```
+
+```bash
+{{bin}} proxmox firewall ipset list --guest 100   # IP sets of a machine
+```
+
+```bash
+{{bin}} proxmox firewall ipset list --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox firewall ipset list --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox firewall ipset list --guest 100 --json   # of a machine, as JSON
+```
+
+### `{{bin}} proxmox firewall ipset show`
+
+Shows the entries of an IP set.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall ipset show <name> [--connection <name>] [--guest <vmid>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, O, L, S | Name of the IP set, as in `proxmox firewall ipset list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+
+#### Output
+
+Line `Comment` and table `ADDRESS`, `ENTRY` (`in` or `left out`) and `COMMENT`. `data` carries `connection` and `ipset`, with `name`, `comment` and `entries` (`cidr`, `nomatch` and `comment`).
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Audit` on `/`, for the datacenter, or `VM.Audit` on `/vms/<vmid>`, for a machine. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Unknown IP set or machine: `NOT_FOUND` (6).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+An entry `left out` stays out of the IP set, even inside a larger network that is in it.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall ipset show gerencia   # IP set of the datacenter
+```
+
+```bash
+{{bin}} proxmox firewall ipset show clientes --guest 100   # IP set of a machine
+```
+
+```bash
+{{bin}} proxmox firewall ipset show gerencia --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox firewall ipset show gerencia --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox firewall ipset show clientes --guest 100 --json   # of a machine, as JSON
+```
+
+### `{{bin}} proxmox firewall ipset create`
+
+Creates an empty IP set.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall ipset create <name> [--connection <name>] [--guest <vmid>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, O, L, S | Name of the new IP set: it starts with a letter and has 2 to 64 letters, digits, hyphens and underscores. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, without a password or a secret. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `name`, `comment`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Creates the IP set in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/`, for the datacenter, or `VM.Config.Network` and `VM.Audit` on `/vms/<vmid>`, for a machine. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Name that exists or outside the format (it starts with a letter and has 2 to 64 letters, digits, hyphens and underscores): `USAGE` (2).
+
+Unknown machine: `NOT_FOUND` (6).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall ipset list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The IP set starts without addresses. Add each one with `proxmox firewall ipset add`. The name and the comment do not change afterwards.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall ipset create gerencia --dry-run   # plan, without creating
+```
+
+```bash
+{{bin}} proxmox firewall ipset create gerencia --yes   # creates without asking
+```
+
+```bash
+{{bin}} proxmox firewall ipset create gerencia --comment Administradores --yes   # with a comment
+```
+
+```bash
+{{bin}} proxmox firewall ipset create clientes --guest 100 --yes   # for one machine only
+```
+
+```bash
+{{bin}} proxmox firewall ipset create gerencia --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox firewall ipset remove`
+
+Removes an IP set that no rule uses.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall ipset remove <name> [--connection <name>] [--guest <vmid>] [--force] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, O, L, S | Name of the IP set, as in `proxmox firewall ipset list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+| `--force` | – | flag | `false` | no | R, O, L, S | Removes the IP set with its entries. It does not apply to an IP set in use. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `name`, `entries`, `needsForce`, `usedBy`, `notRead`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Takes the IP set out of Proxmox and, with `--force`, its entries. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/`, for the datacenter, or `VM.Config.Network` and `VM.Audit` on `/vms/<vmid>`, for a machine. To find every use, it also needs `Sys.Audit` on `/nodes` and `VM.Audit` on `/vms`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+IP set in use in a rule, with the list of places, or a place that could not be read: `USAGE` (2). Unknown name: `NOT_FOUND` (6).
+
+IP set with entries, without `--force`, or entries that changed after the plan: `USAGE` (2).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall ipset list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Proxmox does not show the machines the token cannot see, and a use in them is not in the plan.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall ipset remove gerencia --dry-run   # entries and uses
+```
+
+```bash
+{{bin}} proxmox firewall ipset remove gerencia --yes   # empty IP set
+```
+
+```bash
+{{bin}} proxmox firewall ipset remove gerencia --force --yes   # with its entries
+```
+
+```bash
+{{bin}} proxmox firewall ipset remove clientes --guest 100 --force --yes   # IP set of a machine
+```
+
+```bash
+{{bin}} proxmox firewall ipset remove gerencia --force --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox firewall ipset add`
+
+Puts an address, a network or an alias in an IP set.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall ipset add <name> <cidr> [--connection <name>] [--guest <vmid>] [--nomatch] [--comment <text>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, O, L, S | Name of the IP set, as in `proxmox firewall ipset list`. |
+| `cidr` | – | text | – | yes | R, O, L, S | Address, network such as `10.0.0.0/24` or name of an alias. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+| `--nomatch` | – | flag | `false` | no | R, O, L, S | Leaves this address out of the IP set, inside a larger network that is in it. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, without a password or a secret. |
+| `--allow-lockout` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe and the web interface of Proxmox may become unreachable. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `name`, `entry`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` and `params`) and `steps`. When the change touches port 8006, `management` says whether it is still accepted, `needsAllowLockout`, whether `--allow-lockout` is missing, and `managementCommand`, the rule that solves it.
+
+#### Persistent effects
+
+Puts the entry in the IP set. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/`, for the datacenter, or `VM.Config.Network` and `VM.Audit` on `/vms/<vmid>`, for a machine. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Invalid address, `0.0.0.0/0` or an entry that exists: `USAGE` (2). Unknown IP set, alias or machine: `NOT_FOUND` (6).
+
+A change that may close port 8006 to SetupVibe and to the web interface of Proxmox, without `--allow-lockout`: `USAGE` (2), with the reason and the rule to create first. On a local connection, the refusal becomes a warning.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall ipset show` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The entry applies at once in every rule that uses the IP set. To change an entry, take it out and put it in again.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall ipset add gerencia 10.0.0.0/24 --dry-run   # plan, without writing
+```
+
+```bash
+{{bin}} proxmox firewall ipset add gerencia 10.0.0.0/24 --comment Rede --yes   # a network, with a comment
+```
+
+```bash
+{{bin}} proxmox firewall ipset add gerencia 10.0.0.9 --nomatch --yes   # leaves one address out
+```
+
+```bash
+{{bin}} proxmox firewall ipset add clientes 203.0.113.0/24 --guest 100 --yes   # IP set of a machine
+```
+
+```bash
+{{bin}} proxmox firewall ipset add gerencia escritorio --yes --json   # an alias, as JSON
+```
+
+### `{{bin}} proxmox firewall ipset delete`
+
+Takes an entry out of an IP set.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall ipset delete <name> <cidr> [--connection <name>] [--guest <vmid>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, O, L, S | Name of the IP set, as in `proxmox firewall ipset list`. |
+| `cidr` | – | text | – | yes | R, O, L, S | Address, network such as `10.0.0.0/24` or name of an alias. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+| `--allow-lockout` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe and the web interface of Proxmox may become unreachable. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `name`, `entry`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` and `params`) and `steps`. When the change touches port 8006, `management` says whether it is still accepted, `needsAllowLockout`, whether `--allow-lockout` is missing, and `managementCommand`, the rule that solves it.
+
+#### Persistent effects
+
+Takes the entry out of the IP set. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/`, for the datacenter, or `VM.Config.Network` and `VM.Audit` on `/vms/<vmid>`, for a machine. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Unknown IP set, entry or machine: `NOT_FOUND` (6).
+
+A change that may close port 8006 to SetupVibe and to the web interface of Proxmox, without `--allow-lockout`: `USAGE` (2), with the reason and the rule to create first. On a local connection, the refusal becomes a warning.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall ipset show` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It only takes out the entry as written, not a part of it. To leave an address out of a network of the IP set, use `proxmox firewall ipset add` with `--nomatch`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall ipset delete gerencia 10.0.0.0/24 --dry-run   # plan, without taking it out
+```
+
+```bash
+{{bin}} proxmox firewall ipset delete gerencia 10.0.0.0/24   # asks before taking it out
+```
+
+```bash
+{{bin}} proxmox firewall ipset delete gerencia 10.0.0.9 --yes   # takes it out without asking
+```
+
+```bash
+{{bin}} proxmox firewall ipset delete clientes 203.0.113.0/24 --guest 100 --yes   # IP set of a machine
+```
+
+```bash
+{{bin}} proxmox firewall ipset delete gerencia 10.0.0.0/24 --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox firewall options`
+
+Groups the changes of the options of the firewall, in `set`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall options <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+To read them, use `proxmox firewall show`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall options set --enable --dry-run   # checks before turning it on
+```
+
+```bash
+{{bin}} proxmox firewall options set --policy-in DROP --dry-run   # plan of the input policy
+```
+
+```bash
+{{bin}} proxmox firewall options set --guest 100 --enable --dry-run   # firewall of a machine
+```
+
+```bash
+{{bin}} proxmox firewall options set --node pve1 --enable --dry-run   # firewall of a node
+```
+
+```bash
+{{bin}} proxmox firewall options --help   # help of the group
+```
+
+### `{{bin}} proxmox firewall options set`
+
+Turns a firewall on or off and changes the policies and the options of a machine. What is not mentioned stays.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall options set [--connection <name>] [--node <node> | --guest <vmid>] [--enable | --disable] [--policy-in <policy>] [--policy-out <policy>] [--dhcp | --no-dhcp] [--ipfilter | --no-ipfilter] [--macfilter | --no-macfilter] [--ndp | --no-ndp] [--radv | --no-radv] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Firewall of this node, instead of the one of the datacenter. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+| `--enable` | – | flag | `false` | no | R, O, L, S | Turns the firewall of the level on. It does not go with `--disable`. |
+| `--disable` | – | flag | `false` | no | R, O, L, S | Turns the firewall of the level off. |
+| `--policy-in` `<policy>` | – | `ACCEPT`, `DROP`, `REJECT` | – | no | R, O, L, S | What to do with what comes in and no rule decides. Not with `--node`. |
+| `--policy-out` `<policy>` | – | `ACCEPT`, `DROP`, `REJECT` | – | no | R, O, L, S | What to do with what goes out and no rule decides. Not with `--node`. |
+| `--dhcp` | – | flag | `false` | no | R, O, L, S | Lets the machine get its address by DHCP. Only with `--guest`. |
+| `--no-dhcp` | – | flag | `false` | no | R, O, L, S | Turns `--dhcp` off. Only with `--guest`. |
+| `--ipfilter` | – | flag | `false` | no | R, O, L, S | Only lets the machine use its own addresses. Only with `--guest`. |
+| `--no-ipfilter` | – | flag | `false` | no | R, O, L, S | Turns `--ipfilter` off. Only with `--guest`. |
+| `--macfilter` | – | flag | `false` | no | R, O, L, S | Only lets the machine use its own MAC address. Only with `--guest`. |
+| `--no-macfilter` | – | flag | `false` | no | R, O, L, S | Turns `--macfilter` off. Only with `--guest`. |
+| `--ndp` | – | flag | `false` | no | R, O, L, S | Lets the machine find its neighbors by IPv6 (NDP). Only with `--guest`. |
+| `--no-ndp` | – | flag | `false` | no | R, O, L, S | Turns `--ndp` off. Only with `--guest`. |
+| `--radv` | – | flag | `false` | no | R, O, L, S | Lets the machine announce itself as an IPv6 router. Only with `--guest`. |
+| `--no-radv` | – | flag | `false` | no | R, O, L, S | Turns `--radv` off. Only with `--guest`. |
+| `--allow-lockout` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe and the web interface of Proxmox may become unreachable. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`level`, `changes`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` and `params`) and `steps`. With the values it already has, `changed` comes `false` and nothing is sent. When the change touches port 8006, `management` says whether it is still accepted, `needsAllowLockout`, whether `--allow-lockout` is missing, and `managementCommand`, the rule that solves it.
+
+#### Persistent effects
+
+Changes the options of the firewall in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` and `Sys.Audit` on `/`, for the datacenter, the same ones on `/nodes/<node>`, for a node, or `VM.Config.Network` and `VM.Audit` on `/vms/<vmid>`, for a machine. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Nothing to change, an invalid value, an option together with its opposite, a policy with `--node` or an option of a machine without `--guest`: `USAGE` (2).
+
+`--node` together with `--guest`: `USAGE` (2). Unknown node or machine: `NOT_FOUND` (6).
+
+A change that may close port 8006 to SetupVibe and to the web interface of Proxmox, without `--allow-lockout`: `USAGE` (2), with the reason and the rule to create first. On a local connection, the refusal becomes a warning.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox firewall show` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+In Proxmox, the firewall of the datacenter and the one of each machine start off, and the one of a node, on. Without a saved policy, what comes in is dropped (`DROP`) and what goes out is accepted (`ACCEPT`). The rules of a machine only reach the cards with the option `firewall`, which changes with `proxmox guest nic set`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall options set --enable --dry-run   # says whether the management is covered
+```
+
+```bash
+{{bin}} proxmox firewall options set --enable --yes   # turns the firewall of the datacenter on
+```
+
+```bash
+{{bin}} proxmox firewall options set --policy-in DROP --policy-out ACCEPT --yes   # policies of the datacenter
+```
+
+```bash
+{{bin}} proxmox firewall options set --node pve1 --disable --yes   # turns the firewall of a node off
+```
+
+```bash
+{{bin}} proxmox firewall options set --guest 100 --enable --ipfilter --yes --json   # turns it on in a machine, as JSON
+```
+
+### `{{bin}} proxmox firewall macros`
+
+Lists the services Proxmox knows, to use in `--macro`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall macros [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+Table `MACRO` and `DESCRIPTION`. `data` carries `connection` and `macros`, each with `macro` and `description`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+Any token the server accepts reads the macros. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The list comes from the server and changes with the version of Proxmox. It does not have the ports of each macro.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall macros   # every macro
+```
+
+```bash
+{{bin}} proxmox firewall macros --connection casa   # macros of one server
+```
+
+```bash
+{{bin}} proxmox firewall macros -c casa   # with the alias of the option
+```
+
+```bash
+{{bin}} proxmox firewall macros --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox firewall macros --connection casa --json   # chosen connection, as JSON
+```
+
+### `{{bin}} proxmox firewall log`
+
+Shows the last lines of the firewall log of a node or of a machine.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox firewall log (--node <node> | --guest <vmid>) [--connection <name>] [--lines <count>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Firewall of this node, instead of the one of the datacenter. |
+| `--guest` `<vmid>` | – | text | – | no | R, O, L, S | Firewall of this VM or container, instead of the one of the datacenter. |
+| `--lines` `<count>` | – | text | `50` | no | R, O, L, S | How many lines to show, from `1`. |
+
+#### Output
+
+The lines of the log, from the oldest to the newest, or `The log is empty.` `data` carries `connection`, `level` and `lines`, each with `n` and `text`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+The token needs `Sys.Syslog` on `/nodes/<node>`, for a node, or `VM.Console` on `/vms/<vmid>`, for a machine. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--node` and `--guest`, because the datacenter has no log of its own, or with an invalid `--lines`: `USAGE` (2).
+
+`--node` together with `--guest`: `USAGE` (2). Unknown node or machine: `NOT_FOUND` (6).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Only what has a log level goes to the log, in the rule (`--log`) or in the options of Proxmox. It is read once: to follow it live, use the Proxmox interface.
+
+#### Examples
+
+```bash
+{{bin}} proxmox firewall log --node pve1   # log of a node
+```
+
+```bash
+{{bin}} proxmox firewall log --guest 100   # log of a machine
+```
+
+```bash
+{{bin}} proxmox firewall log --node pve1 --lines 200   # more lines
+```
+
+```bash
+{{bin}} proxmox firewall log --guest 100 --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox firewall log --guest 100 --lines 20 --json   # JSON envelope
+```
+
 ### `{{bin}} about`
 
 Shows version, executable, runtime, platform and credits.

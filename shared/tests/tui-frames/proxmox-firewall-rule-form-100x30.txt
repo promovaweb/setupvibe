@@ -4,7 +4,7 @@
  │ pve1 │  Tipo de regra          ◉ Regra própria   ○ Usar um grupo                        │      │
  │ local│  Sentido                ◉ entrada   ○ saída                                      │      │
  ╰──────│  Ação                   ◉ aceitar   ○ descartar   ○ rejeitar                     │──────╯
- ╭─   v│  O que casa             ◉ Macro   ○ Protocolo e portas                           │──────╮
+ ╭─   [│  O que casa             ◉ Macro   ○ Protocolo e portas                           │──────╮
  │ ◉ Dat│  Macro · 4               ○ HTTP  WWW traffic  ↑                                  │     █│
  │ ◉ Reg│                          ◉ HTTPS  WWW over SSL                                   │     █│
  │ ● fir│                          ○ PMG  Proxmox Mail Gateway web  ↓                      │     █│

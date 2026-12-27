@@ -131,6 +131,18 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `These may not be all` no `proxmox access` | o Proxmox esconde o que o token não pode ver | dar `Sys.Audit` em `/access` ao token |
 | mudar o `root@pam` ou um token dele sai com 7 | o Proxmox reserva isso a quem entrou como `root@pam` | fazer no nó, como root |
 | mudar o acesso sai com 7 | falta ao token o privilégio que a mensagem cita | ver a tabela de privilégios em [Proxmox](../conceitos/proxmox.md#privilégios-para-mudar-o-acesso) |
+| `may become unreachable` ou `pass --allow-lockout` no `proxmox firewall` | nenhuma regra aceita com certeza a porta 8006 vinda do SetupVibe | criar a regra que a mensagem mostra e tentar de novo |
+| uma regra do firewall do Proxmox não vale | o firewall do datacenter ou o da máquina está desligado, a placa não tem a opção `firewall`, a regra está desligada ou outra casa antes | ler os avisos de `proxmox firewall show --guest <vmid>` e a ordem em `proxmox firewall rule list --guest <vmid>` |
+| `changed since they were read` no `proxmox firewall rule` | a lista mudou depois da leitura, e a posição pode ser de outra regra | ler de novo e repetir com o `digest` novo em `--expect` |
+| `--dport needs --proto` no `proxmox firewall rule` | uma porta só existe num protocolo | acrescentar `--proto tcp`, ou usar uma macro no lugar |
+| `already define in macro` no `proxmox firewall rule` | a macro já traz o protocolo e as portas | usar só a macro, ou só o protocolo e a porta |
+| `is in use` ao remover um grupo, alias ou conjunto | uma regra ou um conjunto ainda o usa | tirar o uso dos lugares que a mensagem mostra |
+| `could not be read, and may use it` no `proxmox firewall` | um nó fora do ar pode usar o que você quer remover | esperar o nó voltar |
+| `pass --force` no `proxmox firewall ipset remove` | o conjunto ainda tem endereços | conferir com `proxmox firewall ipset show` e remover com `--force` |
+| `a node has no policy of its own` | o nó usa as políticas do datacenter | mudar no datacenter, ou criar uma regra no nó |
+| o agente não executa uma mudança do firewall | ela pode fechar a porta 8006 | criar antes a regra de gerência, ou fazer a mudança você mesmo |
+| o Proxmox parou de responder depois de mudar o firewall | nenhuma regra aceita o seu endereço na porta 8006 | no console do nó, seguir [Perder o acesso e voltar](../conceitos/proxmox.md#perder-o-acesso-e-voltar) |
+| `proxmox firewall` sai com 7 | falta ao token o privilégio que a mensagem cita | ver a tabela em [Proxmox](../conceitos/proxmox.md#privilégios-para-o-firewall) |
 | a lista de backups vem vazia, mas eles existem | o token não tem `VM.Backup` ou `Datastore.AllocateSpace` | dar os dois privilégios ao token no Proxmox |
 | código 30 numa ação de WSL ou QEMU | outra operação de virtualização segura a trava | espere a outra terminar |
 
@@ -267,6 +279,13 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | token de API | acesso de um programa em nome de um usuário, sem a senha dele; o segredo aparece uma única vez |
 | permissão do Proxmox | um papel, num caminho, para um usuário, grupo ou token |
 | permissão efetiva | o que vale de fato num caminho, depois de somar grupos, papéis e caminhos |
+| política do firewall | o que o Proxmox faz com o que nenhuma regra decide |
+| macro do firewall | serviço que o Proxmox conhece, com as portas prontas, como `SSH` |
+| grupo de segurança | regras de firewall com um nome, usadas em vários lugares |
+| alias do firewall | nome para um endereço ou uma rede |
+| conjunto de IP | vários endereços sob um nome, escrito com `+` na regra |
+| gerência coberta | há uma regra que deixa o SetupVibe entrar pela porta 8006 do Proxmox |
+| digest | código da lista de regras, que mostra se ela mudou depois da leitura |
 | clone ligado | máquina que usa os discos de um modelo e guarda só as diferenças; depende dele |
 | pack | conjunto de componentes visuais do Omarchy, instalado e removido com `setupvibe omarchy pack` |
 | variante | classificação da máquina: local, remota sem interface ou remota exposta |

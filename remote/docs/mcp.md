@@ -105,6 +105,8 @@ edição da conexão é a Remote. Uma chamada explícita mantém o alvo visível
 | `proxmox_storage_action` | cria, altera ou remove a definição de um armazenamento, sem receber senha | sim |
 | `proxmox_access` | lê usuários, grupos, papéis, tokens, permissões e realms, sem segredos | não |
 | `proxmox_access_action` | muda usuários, grupos, papéis, tokens e permissões, sem receber senha nem criar token | sim |
+| `proxmox_firewall` | lê o firewall do datacenter, de um nó ou de uma máquina: estado, regras, grupos, aliases, conjuntos de IP, macros e log | não |
+| `proxmox_firewall_action` | muda regras, grupos, aliases, conjuntos de IP e opções do firewall, sem executar o que pode fechar a gerência | sim |
 | `proxmox_guest_cloudinit` | mostra o cloud-init de uma VM ou a configuração gerada por ele | não |
 | `proxmox_guest_cloudinit_action` | muda o cloud-init de uma VM, cuida da unidade ou refaz a imagem | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
@@ -2864,6 +2866,95 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Dar uma permissão:** `proxmox_access_action { "resource": "acl", "action": "grant", "path": "/vms/100", "role": "Operador", "user": "ana@pve", "dry_run": false, "confirm": true }` libera só a máquina 100.
 - **Desligar um usuário:** `proxmox_access_action { "resource": "user", "action": "set", "user": "ana@pve", "enabled": false, "dry_run": false, "confirm": true }` desliga também os tokens dele.
 - **Ver o que sai com um token:** `proxmox_access_action { "resource": "token", "action": "remove", "user": "ana@pve", "token": "painel" }` mostra as permissões do token.
+
+### Tool `proxmox_firewall`
+
+**Finalidade.** Lê o firewall do Proxmox, do datacenter, de um nó ou de uma máquina: estado e políticas, regras, grupos, aliases, conjuntos de IP, macros ou log.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `resource`: `summary`, `rules`, `groups`, `aliases`, `ipsets`, `macros` ou `log`; obrigatório: sim; padrão: nenhum. O que ler: `summary` traz o estado e as políticas, e `macros`, os serviços que uma regra pode citar.
+- `name`: string; obrigatório: não; padrão: nenhum. Só em `groups` e `ipsets`: lê este grupo, com as regras, ou este conjunto, com as entradas.
+- `node`: string; obrigatório: não; padrão: nenhum. Só em `summary`, `rules` e `log`: o firewall deste nó.
+- `guest`: integer; obrigatório: não; padrão: nenhum. Só em `summary`, `rules`, `aliases`, `ipsets` e `log`: o firewall da máquina com este número.
+- `group`: string; obrigatório: não; padrão: nenhum. Só em `rules`: as regras deste grupo de segurança.
+- `lines`: inteiro de 1 a 999999; obrigatório: não; padrão: nenhum. Só em `log`: quantas das últimas linhas. Sem ele, 50.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection` e o que foi pedido: `firewall`, `level` com `rules` e `digest`, `groups` com `notRead`, `aliases`, `ipsets`, `macros` ou `level` com `lines`. Com `name`, `data.group` ou `data.ipset`. Em `firewall`, `effective: false` diz que as regras não valem, e `management`, se uma regra aceita com certeza a porta 8006. `pos` identifica a regra.
+
+**Efeitos e permissões.** Só leitura. O token precisa de `Sys.Audit` em `/`, para o datacenter e os grupos, de `Sys.Audit` em `/nodes/<node>`, para um nó, ou de `VM.Audit` em `/vms/<vmid>`, para uma máquina. O log pede `Sys.Syslog` no nó ou `VM.Console` na máquina. As macros não pedem privilégio. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Um campo que o `resource` não aceita, mais de um nível ou `log` sem `node` nem `guest` devolve `2`. Um nó não tem aliases nem conjuntos. Nome, nó ou máquina inexistente devolve `6`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o estado do datacenter:** `proxmox_firewall { "resource": "summary" }` diz se o firewall está ligado e se a gerência está coberta.
+- **Ver as regras de uma máquina:** `proxmox_firewall { "resource": "rules", "guest": 100 }` traz as regras na ordem e o `digest`.
+- **Ver um grupo:** `proxmox_firewall { "resource": "groups", "name": "web" }` traz as regras do grupo e onde ele é usado.
+- **Ver um conjunto de IP:** `proxmox_firewall { "resource": "ipsets", "name": "gerencia", "connection": "casa" }` traz os endereços.
+- **Ler o log de um nó:** `proxmox_firewall { "resource": "log", "node": "pve1", "lines": 100 }` traz as últimas 100 linhas.
+
+### Tool `proxmox_firewall_action`
+
+**Finalidade.** Cria, altera, move ou remove regras, muda grupos de segurança, aliases e conjuntos de IP, e liga ou desliga um firewall.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `resource`: `rule`, `group`, `alias`, `ipset`, `ipset_entry` ou `options`; obrigatório: sim; padrão: nenhum. O que mudar: `group` é um grupo de segurança, e `ipset_entry`, um endereço num conjunto de IP.
+- `action`: `add`, `create`, `set`, `move`, `remove` ou `delete`; obrigatório: sim; padrão: nenhum. `rule` aceita `add`, `set`, `move` e `remove`; `group` e `alias`, `create`, `set` e `remove`; `ipset`, `create` e `remove`; `ipset_entry`, `add` e `delete`; `options`, `set`.
+- `node`: string; obrigatório: não; padrão: nenhum. Em `rule` e `options`: o firewall deste nó, no lugar do datacenter.
+- `guest`: integer; obrigatório: não; padrão: nenhum. Em tudo, menos em `group`: o firewall da máquina com este número.
+- `group`: string; obrigatório: não; padrão: nenhum. Em `group`, o nome dele; em `rule`, muda as regras deste grupo.
+- `pos`: inteiro de 0 a 999999; obrigatório: não; padrão: nenhum. Só em `rule`: a posição da regra, como em `proxmox_firewall`. Em `add`, onde a nova entra; sem ele, em primeiro.
+- `to`: inteiro de 0 a 999999; obrigatório: não; padrão: nenhum. Só no `move` de `rule`: a posição final.
+- `expect`: string; obrigatório: não; padrão: nenhum. Só em `set`, `move` e `remove` de `rule`: o `digest` da lista, do plano ou de `proxmox_firewall`. Envie sempre: a mudança é recusada se a lista já é outra.
+- `direction`: `in` ou `out`; obrigatório: não; padrão: nenhum. Só em `rule`: o que entra ou o que sai.
+- `rule_action`: `ACCEPT`, `DROP` ou `REJECT`; obrigatório: não; padrão: nenhum. Só em `rule`: o que fazer com o tráfego.
+- `use_group`: string; obrigatório: não; padrão: nenhum. Só em `rule`: usa as regras deste grupo, no lugar de `direction` e `rule_action`.
+- `macro`: string; obrigatório: não; padrão: nenhum. Só em `rule`: serviço que o Proxmox conhece, como `SSH`. Em `set`, um texto vazio tira o campo, como nos seguintes.
+- `proto`: string; obrigatório: não; padrão: nenhum. Só em `rule`: protocolo, como `tcp` ou `udp`.
+- `source`: string; obrigatório: não; padrão: nenhum. Só em `rule`: de onde vem, por endereço, rede, intervalo, lista, `+nome` de um conjunto ou nome de um alias. Sem ele, qualquer origem.
+- `dest`: string; obrigatório: não; padrão: nenhum. Só em `rule`: para onde vai, nas mesmas formas.
+- `sport`: string; obrigatório: não; padrão: nenhum. Só em `rule`: porta de origem.
+- `dport`: string; obrigatório: não; padrão: nenhum. Só em `rule`: porta de destino, intervalo `8000:8100` ou lista. Pede `proto`.
+- `iface`: string; obrigatório: não; padrão: nenhum. Só em `rule`: interface do nó ou placa da máquina, como `net0`. Não vale nas regras de um grupo.
+- `log`: `emerg`, `alert`, `crit`, `err`, `warning`, `notice`, `info`, `debug`, `nolog` ou vazio; obrigatório: não; padrão: nenhum. Só em `rule`: nível de log.
+- `comment`: string; obrigatório: não; padrão: nenhum. Em tudo, menos em `options`: comentário; em `set`, vazio tira.
+- `enabled`: boolean; obrigatório: não; padrão: nenhum. Em `rule` e `options`: se fica ligado; uma regra nova nasce ligada.
+- `name`: string; obrigatório: não; padrão: nenhum. Em `alias`, `ipset` e `ipset_entry`: nome do alias ou do conjunto.
+- `cidr`: string; obrigatório: não; padrão: nenhum. Em `alias`, o endereço ou a rede; em `ipset_entry`, também o nome de um alias.
+- `rename`: string; obrigatório: não; padrão: nenhum. Só no `set` de `group`: o nome novo. As regras que o usam acompanham.
+- `nomatch`: boolean; obrigatório: não; padrão: nenhum. Só no `add` de `ipset_entry`: deixa este endereço de fora, dentro de uma rede maior do conjunto.
+- `force`: boolean; obrigatório: não; padrão: nenhum. Só no `remove` de `ipset`: remove também as entradas.
+- `policy_in`: `ACCEPT`, `DROP` ou `REJECT`; obrigatório: não; padrão: nenhum. Só em `options`, menos num nó: o que fazer com o que entra e nenhuma regra decide.
+- `policy_out`: `ACCEPT`, `DROP` ou `REJECT`; obrigatório: não; padrão: nenhum. Só em `options`, menos num nó: o mesmo para o que sai.
+- `dhcp`: boolean; obrigatório: não; padrão: nenhum. Só em `options` com `guest`: deixa a máquina receber endereço por DHCP.
+- `ipfilter`: boolean; obrigatório: não; padrão: nenhum. Só em `options` com `guest`: só deixa a máquina usar os próprios endereços.
+- `macfilter`: boolean; obrigatório: não; padrão: nenhum. Só em `options` com `guest`: só deixa a máquina usar o próprio MAC.
+- `ndp`: boolean; obrigatório: não; padrão: nenhum. Só em `options` com `guest`: deixa a máquina achar os vizinhos por IPv6.
+- `radv`: boolean; obrigatório: não; padrão: nenhum. Só em `options` com `guest`: deixa a máquina se anunciar como roteador IPv6.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. O usuário leu o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** No plano, envelope com `data.dryRun`, `data.plan` e `data.steps`. Na execução, `data.plan`, `data.changed` e `data.log`. Nas regras, `data.plan.digest` é o que vai em `expect`. `needsAllowLockout: true` no plano diz que a mudança pode fechar a porta 8006.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê. A execução muda o Proxmox na hora, sem criar tarefa, e grava o log em `~/.setupvibe/logs/`. O token precisa de `Sys.Modify` em `/`, para o datacenter, os grupos, os aliases e os conjuntos; de `Sys.Modify` em `/nodes/<node>`, para um nó; ou de `VM.Config.Network` em `/vms/<vmid>`, para uma máquina, e dos privilégios de leitura. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Sem `confirm: true` quando `dry_run: false`, recusa com `exitCode: 2`. Também devolvem `2`: campo de outra ação, campo obrigatório que falta, `set` sem mudança, lista diferente de `expect`, porta sem protocolo, política num nó, e grupo, alias ou conjunto em uso. A tool mostra o plano de uma mudança com `needsAllowLockout`, mas nunca a executa: um agente que fecha a porta não consegue abri-la de volta. Crie antes a regra que aceita a 8006, ou deixe a mudança com uma pessoa, no CLI, na TUI ou na web. Regra, nome, nó ou máquina inexistente devolve `6`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano de uma regra:** `proxmox_firewall_action { "resource": "rule", "action": "add", "direction": "in", "rule_action": "ACCEPT", "proto": "tcp", "dport": "443", "guest": 100 }` mostra a regra, sem criar.
+- **Usar um grupo numa máquina:** `proxmox_firewall_action { "resource": "rule", "action": "add", "use_group": "web", "guest": 100, "dry_run": false, "confirm": true }` põe as regras do grupo na máquina 100.
+- **Desligar uma regra:** `proxmox_firewall_action { "resource": "rule", "action": "set", "pos": 2, "enabled": false, "expect": "<digest>", "dry_run": false, "confirm": true }` só segue se a lista ainda é a mesma.
+- **Pôr uma rede num conjunto:** `proxmox_firewall_action { "resource": "ipset_entry", "action": "add", "name": "gerencia", "cidr": "10.0.0.0/24", "dry_run": false, "confirm": true }` vale na hora nas regras que usam o conjunto.
+- **Conferir antes de ligar:** `proxmox_firewall_action { "resource": "options", "action": "set", "enabled": true }` diz se a gerência está coberta.
 
 ### Resource `setupvibe://inventory`
 

@@ -4,7 +4,7 @@
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.0.2.10:8006                │
  │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
  ╰────────────────╭─ Nova regra em Datacenter ───────────────────────────────────────────────────────╮────────────────╯
- ╭─   v · Firewal│                                                                                  │────────────────╮
+ ╭─   [ · Firewal│                                                                                  │────────────────╮
  │ ◉ Datacenter  ○│  Tipo de regra          ◉ Regra própria   ○ Usar um grupo                        │                │
  │ ◉ Regras  ○ Gru│  Sentido                ◉ entrada   ○ saída                                      │                │
  │ ○ Conjuntos de │  Ação                   ◉ aceitar   ○ descartar   ○ rejeitar                     │                │

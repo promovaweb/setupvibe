@@ -4,7 +4,7 @@
  │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │ ▌ 192.0.2.10:8006          │
  │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━  50%  │ │                            │
  ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
- ╭─   v · Firewall · Regras · 2 · web-01 (100) · casa ───────────────────────╮
+ ╭─   [ · Firewall · Regras · 2 · web-01 (100) · casa ───────────────────────╮
  │ ○ Datacenter  ○ Nó pve1  ◉ web-01 (100)                                   █│
  │ ◉ Regras  ○ Aliases  ○ Conjuntos de IP  ○ Opções                          █│
  │ ● firewall ligado · entrada descartar · saída aceitar                     █│

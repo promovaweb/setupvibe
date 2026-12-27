@@ -106,6 +106,16 @@ code envolvido.
 | `These may not be all` no `proxmox access` | [Lista de acesso incompleta](#lista-de-acesso-incompleta) |
 | mudar `root@pam` ou um token dele sai com `7` | [root@pam que um token não muda](#rootpam-que-um-token-não-muda) |
 | `proxmox access` sai com `7` ao mudar algo | [Token que não muda o acesso](#token-que-não-muda-o-acesso) |
+| `may become unreachable` ou `pass --allow-lockout` no `proxmox firewall` | [Firewall que não liga sem regra de gerência](#firewall-que-não-liga-sem-regra-de-gerência) |
+| uma regra do `proxmox firewall` não vale | [Regra do firewall que não vale](#regra-do-firewall-que-não-vale) |
+| `changed since they were read` ou `detected modified configuration` no `proxmox firewall` | [Lista de regras que mudou](#lista-de-regras-que-mudou) |
+| `needs --proto`, `has no ports` ou `already define in macro` no `proxmox firewall rule` | [Porta ou macro que a regra não aceita](#porta-ou-macro-que-a-regra-não-aceita) |
+| `is in use:` ou `could not be read, and may use it` no `proxmox firewall` | [Grupo, alias ou conjunto em uso](#grupo-alias-ou-conjunto-em-uso) |
+| `To remove it with them, pass --force` no `proxmox firewall ipset remove` | [Conjunto de IP com entradas](#conjunto-de-ip-com-entradas) |
+| `a node has no policy of its own` no `proxmox firewall options set` | [Nó sem políticas próprias](#nó-sem-políticas-próprias) |
+| `this tool never runs it` no `proxmox_firewall_action` | [Mudança de firewall recusada pelo MCP](#mudança-de-firewall-recusada-pelo-mcp) |
+| o servidor não responde mais depois de mudar o `proxmox firewall` | [Perdi o acesso depois de mudar o firewall](#perdi-o-acesso-depois-de-mudar-o-firewall) |
+| `proxmox firewall` sai com `7` | [Token que não alcança o firewall](#token-que-não-alcança-o-firewall) |
 
 ## Sudo sem senha
 
@@ -601,7 +611,7 @@ algum passo falha.
 
 **Causa.** Nessa ordem: o token foi apagado ou o segredo mudou; falta um privilégio ao token; o servidor usa o certificado que o Proxmox cria sozinho; ou, no modo local, o usuário não é root e não tem regra de sudo para o `pvesh`.
 
-**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Abrir o console de uma máquina pede `VM.Console` nela, e abrir o shell de um nó, `Sys.Console` no nó. Mudar, aplicar ou descartar a rede de um nó pede `Sys.Modify` em `/nodes/<nó>`. Criar, alterar e remover armazenamentos pedem `Datastore.Allocate` em `/storage`, e `VM.Audit` mostra as máquinas que os usam. Mudar usuários e tokens pede `User.Modify` em `/access/groups`, criar ou remover usuário pede também `Realm.AllocateUser` em `/access/realm/<realm>`, mudar grupos, `Group.Allocate` em `/access/groups`, mudar papéis, `Sys.Modify` em `/access`, e dar ou tirar permissão, `Permissions.Modify` no caminho. Trocar a mídia de CD pede `VM.Config.CDROM`. Mudar o cloud-init e refazer a imagem pedem `VM.Config.Cloudinit`, e adicionar ou remover a unidade pede também `VM.Config.CDROM`. Mudar a ordem de boot e mover discos pedem `VM.Config.Disk`, e mover pede também `Datastore.AllocateSpace` no destino. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens pede `Datastore.Allocate`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Rodar um agendamento pede `VM.Backup` e `Datastore.AllocateSpace` e, quando ele tem retenção própria, também `Datastore.Allocate`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
+**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Abrir o console de uma máquina pede `VM.Console` nela, e abrir o shell de um nó, `Sys.Console` no nó. Mudar, aplicar ou descartar a rede de um nó pede `Sys.Modify` em `/nodes/<nó>`. Criar, alterar e remover armazenamentos pedem `Datastore.Allocate` em `/storage`, e `VM.Audit` mostra as máquinas que os usam. Mudar usuários e tokens pede `User.Modify` em `/access/groups`, criar ou remover usuário pede também `Realm.AllocateUser` em `/access/realm/<realm>`, mudar grupos, `Group.Allocate` em `/access/groups`, mudar papéis, `Sys.Modify` em `/access`, e dar ou tirar permissão, `Permissions.Modify` no caminho. Ler o firewall do datacenter pede `Sys.Audit` em `/`, e mudá-lo, `Sys.Modify` em `/`; num nó, os mesmos em `/nodes/<nó>`, com `Sys.Syslog` para o log; numa máquina, `VM.Audit` para ler, `VM.Config.Network` para mudar e `VM.Console` para o log. Trocar a mídia de CD pede `VM.Config.CDROM`. Mudar o cloud-init e refazer a imagem pedem `VM.Config.Cloudinit`, e adicionar ou remover a unidade pede também `VM.Config.CDROM`. Mudar a ordem de boot e mover discos pedem `VM.Config.Disk`, e mover pede também `Datastore.AllocateSpace` no destino. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens pede `Datastore.Allocate`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Rodar um agendamento pede `VM.Backup` e `Datastore.AllocateSpace` e, quando ele tem retenção própria, também `Datastore.Allocate`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -1901,5 +1911,172 @@ pveum acl modify /access --tokens 'root@pam!setupvibe' --roles SetupVibeAcesso
 ```
 
 Quem tem `Permissions.Modify` em `/` pode dar qualquer permissão, inclusive a si mesmo. Prefira dar só nos caminhos que você vai liberar.
+
+**Exit code.** `7`.
+
+## Firewall que não liga sem regra de gerência
+
+**Sintoma.** Ligar o firewall, ou mudar uma regra, um alias ou um conjunto, termina com `SetupVibe and the web interface of Proxmox may become unreachable`.
+
+**Causa.** Nenhuma regra aceita com certeza a porta 8006 vinda do SetupVibe. O Proxmox a aceita sozinho do conjunto `management` e da rede local do nó, mas quem chega por outra rede, como a da Tailscale, precisa de uma regra.
+
+**Comando.** Crie a regra, confira a linha `Port 8006` e só então ligue:
+
+```bash
+{{bin}} proxmox firewall rule add --direction in --action ACCEPT --proto tcp --dport 8006 --source 10.0.0.0/24 --yes
+{{bin}} proxmox firewall show
+{{bin}} proxmox firewall options set --enable --yes
+```
+
+Quando a mensagem diz que o endereço de onde o SetupVibe chega não é conhecido, confira você mesmo se a origem da regra contém esse endereço e siga com `--allow-lockout`. Tenha o console do nó à mão.
+
+**Exit code.** `2`.
+
+## Regra do firewall que não vale
+
+**Sintoma.** A regra aparece na lista, mas a porta continua aberta ou fechada.
+
+**Causa.** O firewall do datacenter, do nó ou da máquina está desligado; a placa da máquina não tem a opção `firewall`; a regra está `off`; ou outra regra, mais acima, casa primeiro.
+
+**Comando.** Leia os avisos com `!`, confira a ordem e o estado das regras e ligue o que falta:
+
+```bash
+{{bin}} proxmox firewall show --guest 100
+{{bin}} proxmox firewall rule list --guest 100
+{{bin}} proxmox guest nic set 100 --nic net0 --firewall true --yes
+{{bin}} proxmox firewall options set --guest 100 --enable --yes
+```
+
+O firewall do datacenter liga todos os níveis. Antes de o ligar, cubra a gerência.
+
+**Exit code.** Nenhum: o `show` sai com `0`.
+
+## Lista de regras que mudou
+
+**Sintoma.** `rule set`, `move` ou `remove` termina com `changed since they were read, so nothing was sent`.
+
+**Causa.** A posição é o que identifica a regra. Alguém mudou a lista depois da sua leitura, e o número pode ser de outra regra. O `digest` identifica a lista, e `--expect` diz qual você leu.
+
+**Comando.** Leia de novo, ache a posição atual e repita com o `digest` novo:
+
+```bash
+{{bin}} proxmox firewall rule list --json
+{{bin}} proxmox firewall rule remove 3 --expect <digest> --yes
+```
+
+**Exit code.** `2`.
+
+## Porta ou macro que a regra não aceita
+
+**Sintoma.** A regra termina com `--dport needs --proto`, `which has no ports` ou `already define in macro`.
+
+**Causa.** Uma porta só existe num protocolo como `tcp` ou `udp`. Uma macro já traz protocolo e portas, e o Proxmox recusa outro valor para eles.
+
+**Comando.** Use o protocolo com a porta, ou só a macro. Para trocar a macro de uma regra, tire-a no mesmo command:
+
+```bash
+{{bin}} proxmox firewall rule add --direction in --action ACCEPT --proto tcp --dport 443 --dry-run
+{{bin}} proxmox firewall rule add --direction in --action ACCEPT --macro HTTPS --dry-run
+{{bin}} proxmox firewall rule set 2 --macro= --proto tcp --dport 8443 --dry-run
+```
+
+Um intervalo usa dois-pontos, `8000:8100`, e uma regra aceita até 15 portas.
+
+**Exit code.** `2`, quando o SetupVibe recusa; `5`, quando é o Proxmox.
+
+## Grupo, alias ou conjunto em uso
+
+**Sintoma.** `group remove`, `alias remove` ou `ipset remove` termina com `is in use`, ou diz que um lugar não pôde ser lido.
+
+**Causa.** Uma regra ou um conjunto ainda cita esse nome, ou um nó fora do ar pode citar.
+
+**Comando.** Veja os lugares, mude ou remova cada regra e tente de novo:
+
+```bash
+{{bin}} proxmox firewall group list
+{{bin}} proxmox firewall rule list --guest 100
+{{bin}} proxmox firewall rule remove 0 --guest 100 --yes
+{{bin}} proxmox firewall group remove web --yes
+```
+
+Se um nó não foi lido, espere ele voltar. Nenhuma opção força essa remoção.
+
+**Exit code.** `2`.
+
+## Conjunto de IP com entradas
+
+**Sintoma.** `ipset remove` termina com `has 2 entries. To remove it with them, pass --force`.
+
+**Causa.** O conjunto ainda tem endereços, e o Proxmox só remove um conjunto vazio sem confirmação.
+
+**Comando.** Confira os endereços e remova com `--force`:
+
+```bash
+{{bin}} proxmox firewall ipset show gerencia
+{{bin}} proxmox firewall ipset remove gerencia --force --yes
+```
+
+**Exit code.** `2`.
+
+## Nó sem políticas próprias
+
+**Sintoma.** `options set` com `--node` e `--policy-in` ou `--policy-out` termina com `a node has no policy of its own`.
+
+**Causa.** O Proxmox usa num nó as políticas do datacenter.
+
+**Comando.** Mude a política no datacenter, ou crie uma regra no nó:
+
+```bash
+{{bin}} proxmox firewall options set --policy-in DROP --dry-run
+{{bin}} proxmox firewall rule add --node pve1 --direction in --action DROP --source 203.0.113.0/24 --dry-run
+```
+
+**Exit code.** `2`.
+
+## Mudança de firewall recusada pelo MCP
+
+**Sintoma.** O agente mostra o plano, mas a tool não executa a mudança.
+
+**Causa.** A mudança pode fechar a porta 8006. Um agente que perde o acesso não consegue reabri-la, por isso a tool não tem o campo que libera.
+
+**Comando.** Peça ao agente a regra de gerência antes, ou faça a mudança você mesmo:
+
+```bash
+{{bin}} proxmox firewall show
+{{bin}} proxmox firewall options set --enable --dry-run
+```
+
+**Exit code.** `2`.
+
+## Perdi o acesso depois de mudar o firewall
+
+**Sintoma.** O SetupVibe e a interface do Proxmox pararam de responder logo depois da mudança.
+
+**Causa.** O firewall está ligado e nenhuma regra aceita o seu endereço na porta 8006.
+
+**Comando.** Entre no console do nó, pelo teclado e monitor dele ou pelo acesso remoto do provedor, e pare o firewall como root:
+
+```bash
+pve-firewall stop
+```
+
+Isso tira as regras do nó até o serviço iniciar de novo. Antes disso, abra `/etc/pve/firewall/cluster.fw` e ponha `enable: 0` na seção `[OPTIONS]`, o que desliga o firewall no cluster inteiro. Rode `pve-firewall start`, crie a regra de gerência e ligue de novo com `proxmox firewall options set --enable`.
+
+**Exit code.** `5` nos commands que não alcançam o servidor.
+
+## Token que não alcança o firewall
+
+**Sintoma.** Ler ou mudar o firewall termina com falta de permissão, com o nome do privilégio.
+
+**Causa.** O datacenter, os grupos, os aliases e os conjuntos pedem `Sys.Audit` em `/` para ler e `Sys.Modify` em `/` para mudar. Um nó pede os mesmos em `/nodes/<node>`, e o log dele, `Sys.Syslog`. Uma máquina pede `VM.Audit` para ler, `VM.Config.Network` para mudar e `VM.Console` para o log, em `/vms/<vmid>`.
+
+**Comando.** Veja o que a conexão pode e acrescente o que falta ao papel do token, no nó:
+
+```bash
+{{bin}} proxmox access permissions --path /
+pveum role modify SetupVibe --append 1 --privs "Sys.Modify Sys.Syslog VM.Console"
+```
+
+Este exemplo usa o papel `SetupVibe` da página de conceito. `Sys.Modify` em `/` também permite mudar a rede dos nós e os agendamentos de backup.
 
 **Exit code.** `7`.

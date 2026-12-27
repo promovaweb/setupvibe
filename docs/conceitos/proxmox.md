@@ -1,6 +1,6 @@
 # Proxmox
 
-O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa ISOs e templates, cria VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, cuida de usuários, papéis, tokens e permissões, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
+O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa ISOs e templates, cria VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, cuida de usuários, papéis, tokens e permissões, cuida do firewall, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
 
 O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As edições `macos`, `windows` e `wsl` não registram o grupo `proxmox`.
 
@@ -14,6 +14,7 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | Armazenamento | uso e estado em cada nó | `proxmox storage` |
 | Definição dos armazenamentos | lista, cria, altera, liga, desliga e remove | `proxmox storage list`, `show`, `create`, `set` e `remove` |
 | Acesso | lista, cria, altera e remove usuários, grupos, papéis e tokens de API, dá e tira permissões e mostra o que vale de fato | `proxmox access user`, `group`, `role`, `token`, `acl` e `permissions` |
+| Firewall | mostra o estado, lista, cria, altera, move e remove regras, cuida de grupos, aliases e conjuntos de IP, liga, desliga e lê o log | `proxmox firewall show`, `rule`, `group`, `alias`, `ipset`, `options`, `macros` e `log` |
 | Imagens | lista, baixa e apaga ISOs e templates de contêiner | `proxmox image list`, `catalog`, `download` e `remove` |
 | Bridges | lista as redes de cada nó | `proxmox bridges` |
 | Rede do nó | lista, cria, altera e remove bridges, VLANs e bonds, e aplica ou descarta o que está pendente | `proxmox network list`, `show`, `create`, `set`, `remove`, `apply` e `revert` |
@@ -498,6 +499,124 @@ Com `/vms`, essa conexão dá permissões só nas máquinas. Um token do `root@p
 
 Mudar senhas, cadastrar realms, exigir o segundo fator e trocar o segredo de um token que já existe ficam na interface do Proxmox. O Proxmox não confere se a máquina de um caminho existe, então confira o número antes de dar a permissão.
 
+## Firewall
+
+O Proxmox tem um firewall próprio, que decide o que entra e o que sai de cada nó e de cada máquina. `proxmox firewall` lê e muda esse firewall sem abrir a interface dele.
+
+### Os três níveis
+
+| Nível | O que protege | Como escolher |
+| --- | --- | --- |
+| datacenter | todos os nós, com as mesmas regras, e guarda o que os outros níveis usam | sem opção |
+| nó | só aquele nó, com regras lidas antes das do datacenter | `--node pve1` |
+| máquina | só aquela VM ou contêiner, com regras e políticas próprias | `--guest 100` |
+
+O firewall do datacenter é a chave geral: desligado, nenhuma regra vale em nenhum nível. Ligado, cada nó e cada máquina ainda tem a própria chave. Num Proxmox recém-instalado, a do nó vem ligada, e as do datacenter e das máquinas, desligadas. As regras do datacenter protegem os nós, e não o que chega às máquinas.
+
+### As palavras do firewall
+
+| Palavra | O que é |
+| --- | --- |
+| regra | diz o sentido (`in` ou `out`), a ação (`ACCEPT` aceita, `DROP` descarta sem avisar, `REJECT` recusa e avisa) e o que ela casa |
+| ordem | o Proxmox lê de cima para baixo, e a primeira regra que casa decide |
+| política | o que acontece com o que nenhuma regra decide. O padrão é `DROP` na entrada e `ACCEPT` na saída. O nó usa as do datacenter |
+| macro | um serviço com as portas prontas, como `SSH` ou `HTTPS` |
+| grupo de segurança | regras com um nome, usadas em vários lugares: `web` |
+| alias | um nome para um endereço ou uma rede |
+| conjunto de IP | vários endereços sob um nome, escrito com `+` na regra: `+gerencia` |
+| opção `firewall` da placa | sem ela, as regras da máquina não alcançam aquela placa de rede |
+
+Uma máquina tem ainda cinco opções: `dhcp` a deixa receber endereço, `ipfilter` e `macfilter` só deixam sair com os endereços IP e MAC dela, `ndp` libera a descoberta de vizinhos do IPv6, e `radv`, o anúncio de roteador IPv6.
+
+### As duas proteções
+
+**Gerência coberta.** O SetupVibe e a interface do Proxmox usam a porta 8006. Se ela fecha, só o console do servidor a reabre. Por isso o SetupVibe procura uma regra de entrada ligada que aceite essa porta com certeza, no datacenter ou no nó:
+
+- ela vem antes de qualquer regra que barre a porta;
+- ela não limita interface, destino nem porta de origem;
+- ela não tem origem, ou a origem contém o endereço de onde o SetupVibe chega.
+
+O Proxmox aceita sozinho as portas 8006 e 22 de quem está no conjunto `management` e na rede local do nó. O SetupVibe não conta com isso: quem chega pela Tailscale, por exemplo, está em outra rede e fica de fora. Crie a regra.
+
+Sem ela, a mudança que pode fechar a porta é recusada, com o command da regra que falta. Isso vale para ligar o firewall, mudar a política de entrada e mexer nas regras, nos aliases e nos conjuntos que sustentam a gerência. Quem sabe o que faz segue com `--allow-lockout`, com o nome da conexão digitado na TUI ou com uma chave na web. O MCP só mostra o plano: um agente que se tranca do lado de fora não consegue voltar. Na conexão local, que não usa a porta, a recusa vira aviso.
+
+O SetupVibe só conhece o próprio endereço quando a conexão usa um IP de uma rede desta máquina. Fora disso, uma regra com origem aparece como não coberta. Confira você mesmo se a rede está certa antes de usar `--allow-lockout`.
+
+**Lista que mudou.** Uma regra não tem nome, só posição. Se alguém insere outra enquanto você lê, a de número 3 já não é a mesma. `rule list --json` traz o `digest`, um código da lista inteira. Passe esse código em `--expect`, e o SetupVibe recusa a mudança quando a lista já é outra. A TUI, a web e o agente fazem isso por você.
+
+### Ligar o firewall do datacenter com segurança
+
+Este exemplo libera a gerência para a rede `10.0.0.0/24`. Troque pela rede de onde o SetupVibe chega e deixe o console do nó à mão.
+
+```bash
+setupvibe linux proxmox firewall ipset create gerencia --yes
+setupvibe linux proxmox firewall ipset add gerencia 10.0.0.0/24 --yes
+setupvibe linux proxmox firewall rule add --direction in --action ACCEPT --proto tcp --dport 8006 --source +gerencia --yes
+setupvibe linux proxmox firewall rule add --direction in --action ACCEPT --macro SSH --source +gerencia --yes
+setupvibe linux proxmox firewall show
+```
+
+A linha `Port 8006` precisa dizer que a porta está coberta, e `Port 22` mostra o mesmo para o SSH. Se o motivo mostrado é só que o endereço do SetupVibe não é conhecido, confira a rede e acrescente `--allow-lockout` ao ligar. Agora ligue:
+
+```bash
+setupvibe linux proxmox firewall options set --enable --dry-run
+setupvibe linux proxmox firewall options set --enable --yes
+```
+
+### Abrir só a porta 443 de uma máquina
+
+Crie o grupo, ponha a regra nele e use o grupo na VM `100`:
+
+```bash
+setupvibe linux proxmox firewall group create web --yes
+setupvibe linux proxmox firewall rule add --group web --direction in --action ACCEPT --proto tcp --dport 443 --yes
+setupvibe linux proxmox firewall rule add --use-group web --guest 100 --yes
+```
+
+Agora ligue o firewall da máquina. A política de entrada dela passa a valer e fecha o resto, inclusive o SSH: se você entra por ele, crie antes a regra com `--macro SSH`.
+
+```bash
+setupvibe linux proxmox firewall options set --guest 100 --enable --yes
+setupvibe linux proxmox firewall show --guest 100
+setupvibe linux proxmox guest nic set 100 --nic net0 --firewall true --yes
+```
+
+O `show` avisa se o firewall do datacenter está desligado e quais placas não têm a opção `firewall`. O último command só é preciso para uma placa citada nesse aviso. Para abrir a 443 em outra máquina, basta usar o mesmo grupo nela.
+
+### Perder o acesso e voltar
+
+Entre no console do nó, como root, e pare o firewall:
+
+```bash
+pve-firewall stop
+```
+
+O serviço põe as regras de volta quando inicia. Antes disso, escreva `enable: 0` na seção `[OPTIONS]` de `/etc/pve/firewall/cluster.fw`, que desliga o firewall no cluster inteiro. Rode `pve-firewall start`, crie a regra de gerência e ligue de novo.
+
+### Privilégios para o firewall
+
+| Operação | Privilégio | Caminho |
+| --- | --- | --- |
+| ler o datacenter, os aliases e os conjuntos, e as regras de um grupo | `Sys.Audit` | `/` |
+| listar os grupos e as macros | nenhum | – |
+| mudar o datacenter, os grupos, os aliases e os conjuntos | `Sys.Modify` | `/` |
+| ler um nó | `Sys.Audit` | `/nodes/<nó>` |
+| mudar um nó | `Sys.Modify` | `/nodes/<nó>` |
+| ler o log de um nó | `Sys.Syslog` | `/nodes/<nó>` |
+| ler uma máquina, com os aliases e os conjuntos dela | `VM.Audit` | `/vms/<vmid>` |
+| mudar uma máquina, com os aliases e os conjuntos dela | `VM.Config.Network` | `/vms/<vmid>` |
+| ler o log de uma máquina | `VM.Console` | `/vms/<vmid>` |
+
+Para mudar, dê também o privilégio de ler. O papel do dia a dia já lê os três níveis e muda o firewall das máquinas. `Sys.Modify` em `/` alcança mais do que o firewall, como a rede dos nós, então prefira um token só para isso, guardado como outra conexão:
+
+```bash
+pveum role add SetupVibeFirewall --privs "Sys.Audit Sys.Modify Sys.Syslog VM.Audit VM.Config.Network VM.Console"
+pveum user token add root@pam firewall
+pveum acl modify / --tokens 'root@pam!firewall' --roles SetupVibeFirewall
+```
+
+O Proxmox esconde do token as máquinas que ele não pode ver. Ao remover um grupo, um alias ou um conjunto, use um token que enxergue todas, ou o uso numa máquina escondida não aparece no plano.
+
 ## Console
 
 O console leva você a uma máquina que não responde pela rede. Há dois tipos:
@@ -824,15 +943,15 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 
 | Privilégio | Para que serve |
 | --- | --- |
-| `VM.Audit` | ler as VMs, os contêineres e a configuração deles |
+| `VM.Audit` | ler as VMs, os contêineres, a configuração e o firewall deles |
 | `VM.PowerMgmt` | ligar, desligar, reiniciar, suspender, retomar e parar |
 | `Datastore.Audit` | ler os armazenamentos, a definição deles e o uso, em `/storage` |
-| `Sys.Audit` | ler o estado e os recursos dos nós |
+| `Sys.Audit` | ler o estado e os recursos dos nós, e o firewall do datacenter e dos nós |
 | `VM.Snapshot` | criar e apagar snapshots e voltar a eles |
 | `VM.Snapshot.Rollback` | voltar a um snapshot, para um token sem `VM.Snapshot` |
 | `VM.Clone` | clonar uma máquina ou um modelo |
 | `VM.Backup` | fazer, listar, restaurar e apagar backups, mudar notas e proteção e rodar um agendamento |
-| `VM.Console` | abrir o console de uma máquina no terminal, em `/vms/<vmid>` |
+| `VM.Console` | abrir o console de uma máquina no terminal, em `/vms/<vmid>`, e ler o log do firewall dela |
 | `Sys.Console` | abrir o shell de um nó no terminal, em `/nodes/<nó>` |
 | `VM.Migrate` | migrar uma máquina para outro nó |
 | `VM.Allocate` | criar a máquina nova do clone ou da restauração e remover máquinas |
@@ -841,11 +960,12 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 | `VM.Config.Cloudinit` | mudar os campos do cloud-init, refazer a imagem e ver os metadados gerados quando há senha gravada |
 | `VM.Config.CPU` | criar máquinas e mudar os núcleos |
 | `VM.Config.Memory` | criar máquinas e mudar a memória e o swap |
-| `VM.Config.Network` | criar máquinas, adicionar, alterar e remover placas de rede e mudar o nome de um contêiner |
+| `VM.Config.Network` | criar máquinas, adicionar, alterar e remover placas de rede e mudar o nome de um contêiner, e mudar o firewall de uma máquina |
 | `VM.Config.HWType` | criar VMs |
 | `VM.Config.Options` | criar máquinas e mudar a descrição, o início automático e o nome de uma VM |
 | `Datastore.AllocateSpace` | gravar, mover e apagar discos e gravar backups no armazenamento, e também listar e apagar backups e mudar notas e proteção |
-| `Sys.Modify` | mudar, aplicar e descartar a rede de um nó, criar, alterar e apagar agendamentos de backup, e rodar um que tenha limite de banda, prioridade de disco ou ajuste de desempenho |
+| `Sys.Modify` | mudar, aplicar e descartar a rede de um nó, criar, alterar e apagar agendamentos de backup, e rodar um que tenha limite de banda, prioridade de disco ou ajuste de desempenho, e mudar o firewall, em `/` ou em `/nodes/<nó>` |
+| `Sys.Syslog` | ler o log do firewall de um nó, em `/nodes/<nó>` |
 | `Datastore.AllocateTemplate` | baixar ISOs e templates |
 | `Datastore.Allocate` | criar, alterar e remover armazenamentos, em `/storage`, apagar ISOs e templates, criar e alterar agendamentos no armazenamento deles e rodar um que tenha retenção própria |
 | `Sys.AccessNetwork` | baixar uma imagem por endereço, no nó que baixa |
@@ -969,7 +1089,7 @@ Na TUI, abra o módulo com `tui --tab proxmox`. Na web, o endereço é `/proxmox
 
 ## O que fica para depois
 
-Enviar uma ISO do seu computador, criar um modelo a partir de uma imagem de nuvem, mudar os arquivos próprios de cloud-init, preparar discos e pools, criar armazenamentos Ceph e iSCSI, mudar redes de Open vSwitch e SDN, trocar senhas de usuários, cadastrar realms, montar clusters e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
+Enviar uma ISO do seu computador, criar um modelo a partir de uma imagem de nuvem, mudar os arquivos próprios de cloud-init, preparar discos e pools, criar armazenamentos Ceph e iSCSI, mudar redes de Open vSwitch e SDN e o firewall delas, usar o firewall por `nftables`, mudar os ajustes finos do firewall de um nó, acompanhar o log dele ao vivo, trocar senhas de usuários, cadastrar realms, montar clusters e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
 
 ## Para onde ir agora
 

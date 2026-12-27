@@ -304,11 +304,11 @@ formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
 endereço, identificador do token, segredo e certificado. O segredo aparece como
 máscara e vai cifrado para o cofre.
 
-Com um servidor conectado, a tela tem doze partes: **Resumo**, com as máquinas
+Com um servidor conectado, a tela tem treze partes: **Resumo**, com as máquinas
 ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
 **Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots**, **Backups**,
-**Agendamentos**, **Imagens**, **Rede**, **Armazenamentos** e **Acesso**. Os cinco
-últimos ocupam o lugar das máquinas quando você aperta `h`, `y`, `;`, `=` ou `-`. Num
+**Agendamentos**, **Imagens**, **Rede**, **Armazenamentos**, **Acesso** e **Firewall**. Os seis
+últimos ocupam o lugar das máquinas quando você aperta `h`, `y`, `;`, `=`, `-` ou `[`. Num
 terminal com menos de 130 colunas, o uso do armazenamento aparece dentro do Resumo. Num
 terminal baixo, os snapshots ou os backups ocupam o lugar dos detalhes quando
 você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
@@ -321,6 +321,7 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `;` | abre a rede de um nó: bridges, VLANs, bonds e o que falta aplicar |
 | `=` | abre os armazenamentos do servidor: tipo, conteúdo, nós, uso e quem usa |
 | `-` | abre o acesso do servidor: usuários, grupos, papéis, tokens e permissões |
+| `[` | abre o firewall do servidor: regras, grupos, aliases, conjuntos de IP e opções |
 | `Tab` | alterna o foco entre os cinco painéis; nas imagens, volta aos servidores |
 | `↑` `↓` | escolhe o servidor, a máquina, o snapshot, o backup ou o agendamento |
 | `/` | filtra as máquinas por texto |
@@ -452,6 +453,27 @@ criar um usuário do realm `pve`.
 O usuário e o token marcados com **esta conexão** são os do próprio SetupVibe e não
 podem ser removidos. Uma mudança que pode tirar esse acesso pede o nome da conexão
 digitado: se der errado, só dá para refazer o acesso no Proxmox.
+
+Para decidir o que entra e o que sai, aperte `[`. A tela **Firewall** começa no
+datacenter, e `l` passa para o nó e para a máquina selecionada. `←` e `→` trocam
+entre **Regras**, **Grupos**, **Aliases**, **Conjuntos de IP** e **Opções**.
+
+| Tecla no Firewall | O que faz |
+| --- | --- |
+| `o` | passa para outro nó |
+| `n` `i` `d` | cria, altera e remove |
+| `w` | liga ou desliga a regra ou, em **Opções**, o próprio firewall |
+| `<` `>` | sobem e descem a regra: a primeira que casa decide |
+| `Enter` | num grupo, abre as regras dele; `Esc` volta |
+| `e` `x` | põem e tiram um endereço do conjunto |
+| `r` | mostra o log do nó ou da máquina |
+| `/` | filtra a lista |
+
+O topo da tela avisa quando as regras não valem e diz se a **Gerência** está coberta,
+isto é, se uma regra deixa o SetupVibe entrar pela porta 8006. Uma mudança que pode
+fechar essa porta pede o nome da conexão digitado. Antes de confirmar, aperte `Tab`: a
+tela oferece a regra que falta, já preenchida. O passo a passo para ligar o firewall
+está em [Proxmox](../conceitos/proxmox.md#ligar-o-firewall-do-datacenter-com-segurança).
 
 Antes de atualizar uma máquina, aperte `n` e crie um snapshot. Numa VM ligada,
 você pode guardar também a memória. Se algo der errado, abra os snapshots com

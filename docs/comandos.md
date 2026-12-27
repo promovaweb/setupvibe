@@ -321,6 +321,36 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox access acl grant`](#proxmox-access-acl-grant) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox access acl revoke`](#proxmox-access-acl-revoke) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox access permissions`](#proxmox-access-permissions) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall`](#proxmox-firewall) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall show`](#proxmox-firewall-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall rule`](#proxmox-firewall-rule) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall rule list`](#proxmox-firewall-rule-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall rule add`](#proxmox-firewall-rule-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall rule set`](#proxmox-firewall-rule-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall rule move`](#proxmox-firewall-rule-move) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall rule remove`](#proxmox-firewall-rule-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall group`](#proxmox-firewall-group) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall group list`](#proxmox-firewall-group-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall group show`](#proxmox-firewall-group-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall group create`](#proxmox-firewall-group-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall group set`](#proxmox-firewall-group-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall group remove`](#proxmox-firewall-group-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall alias`](#proxmox-firewall-alias) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall alias list`](#proxmox-firewall-alias-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall alias create`](#proxmox-firewall-alias-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall alias set`](#proxmox-firewall-alias-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall alias remove`](#proxmox-firewall-alias-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall ipset`](#proxmox-firewall-ipset) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall ipset list`](#proxmox-firewall-ipset-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall ipset show`](#proxmox-firewall-ipset-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall ipset create`](#proxmox-firewall-ipset-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall ipset remove`](#proxmox-firewall-ipset-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall ipset add`](#proxmox-firewall-ipset-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall ipset delete`](#proxmox-firewall-ipset-delete) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall options`](#proxmox-firewall-options) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall options set`](#proxmox-firewall-options-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall macros`](#proxmox-firewall-macros) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox firewall log`](#proxmox-firewall-log) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
 | [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
@@ -6652,6 +6682,770 @@ Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
 ```bash
 setupvibe server proxmox access permissions
+```
+
+### `proxmox firewall`
+
+Leia ou mude o firewall do datacenter, de um nó ou de uma máquina do Proxmox.
+
+```bash
+setupvibe server proxmox firewall <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall show
+```
+
+### `proxmox firewall show`
+
+Veja o estado de um firewall e se a gerência está coberta.
+
+```bash
+setupvibe server proxmox firewall show [--connection <name>] [--node <node> | --guest <vmid>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall show
+```
+
+### `proxmox firewall rule`
+
+Leia, crie, altere, mova ou remova as regras do firewall.
+
+```bash
+setupvibe server proxmox firewall rule <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall rule list
+```
+
+### `proxmox firewall rule list`
+
+Liste as regras do firewall na ordem em que valem.
+
+```bash
+setupvibe server proxmox firewall rule list [--connection <name>] [--node <node> | --guest <vmid> | --group <group>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall rule list
+```
+
+### `proxmox firewall rule add`
+
+Crie uma regra do firewall.
+
+```bash
+setupvibe server proxmox firewall rule add (--direction <direction> --action <action> | --use-group <group>) [--connection <name>] [--node <node> | --guest <vmid> | --group <group>] [--macro <macro>] [--proto <protocol>] [--source <address>] [--dest <address>] [--sport <port>] [--dport <port>] [--iface <interface>] [--log <level>] [--comment <text>] [--enable | --disable] [--pos <position>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
+| `--direction` `<direction>` | – | `in`, `out` | – | não | R, O, L, S | Sentido do tráfego: `in` entra e `out` sai. Obrigatória sem `--use-group`. |
+| `--action` `<action>` | – | `ACCEPT`, `DROP`, `REJECT` | – | não | R, O, L, S | `ACCEPT` aceita, `DROP` descarta em silêncio e `REJECT` recusa com resposta. Obrigatória sem `--use-group`. |
+| `--use-group` `<group>` | – | texto | – | não | R, O, L, S | Usa as regras deste grupo de segurança, no lugar de `--direction` e `--action`. |
+| `--macro` `<macro>` | – | texto | – | não | R, O, L, S | Serviço que o Proxmox conhece, como `SSH` ou `HTTPS`, com protocolo e portas próprios. |
+| `--proto` `<protocol>` | – | texto | – | não | R, O, L, S | Protocolo, como `tcp`, `udp` ou `icmp`. |
+| `--source` `<address>` | – | texto | – | não | R, O, L, S | De onde vem: endereço, rede, intervalo, lista, `+nome` de um conjunto de IP ou nome de um alias. Sem ela, qualquer origem. |
+| `--dest` `<address>` | – | texto | – | não | R, O, L, S | Para onde vai, nas mesmas formas de `--source`. |
+| `--sport` `<port>` | – | texto | – | não | R, O, L, S | Porta de origem: número, intervalo `8000:8100` ou lista de até 15. |
+| `--dport` `<port>` | – | texto | – | não | R, O, L, S | Porta de destino, nas mesmas formas. Pede `--proto`. |
+| `--iface` `<interface>` | – | texto | – | não | R, O, L, S | Interface do nó, como `vmbr0`, ou placa da máquina, como `net0`. Não vale nas regras de um grupo. |
+| `--log` `<level>` | – | `emerg`, `alert`, `crit`, `err`, `warning`, `notice`, `info`, `debug`, `nolog` | – | não | R, O, L, S | Nível com que o uso da regra vai para o log do firewall. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
+| `--enable` | – | flag | `false` | não | R, O, L, S | Cria a regra ligada, que já é o padrão. Não combina com `--disable`. |
+| `--disable` | – | flag | `false` | não | R, O, L, S | Cria a regra desligada. |
+| `--pos` `<position>` | – | texto | `0` | não | R, O, L, S | Posição da regra nova. `0` é a primeira. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall rule add --direction in --action ACCEPT --proto tcp --dport 8006 --source +gerencia --comment Gerencia --dry-run
+```
+
+### `proxmox firewall rule set`
+
+Altere, ligue ou desligue uma regra do firewall.
+
+```bash
+setupvibe server proxmox firewall rule set <position> [--connection <name>] [--node <node> | --guest <vmid> | --group <group>] [--direction <direction>] [--action <action>] [--use-group <group>] [--macro <macro>] [--proto <protocol>] [--source <address>] [--dest <address>] [--sport <port>] [--dport <port>] [--iface <interface>] [--log <level>] [--comment <text>] [--enable | --disable] [--expect <digest>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
+| `--direction` `<direction>` | – | `in`, `out` | – | não | R, O, L, S | Sentido do tráfego: `in` entra e `out` sai. |
+| `--action` `<action>` | – | `ACCEPT`, `DROP`, `REJECT` | – | não | R, O, L, S | `ACCEPT` aceita, `DROP` descarta em silêncio e `REJECT` recusa com resposta. |
+| `--use-group` `<group>` | – | texto | – | não | R, O, L, S | Troca o grupo de segurança de uma regra que já usa um. |
+| `--macro` `<macro>` | – | texto | – | não | R, O, L, S | Serviço que o Proxmox conhece, como `SSH` ou `HTTPS`, com protocolo e portas próprios. Um valor vazio tira. |
+| `--proto` `<protocol>` | – | texto | – | não | R, O, L, S | Protocolo, como `tcp`, `udp` ou `icmp`. Um valor vazio tira. |
+| `--source` `<address>` | – | texto | – | não | R, O, L, S | De onde vem: endereço, rede, intervalo, lista, `+nome` de um conjunto de IP ou nome de um alias. Um valor vazio aceita qualquer origem. |
+| `--dest` `<address>` | – | texto | – | não | R, O, L, S | Para onde vai, nas mesmas formas de `--source`. Um valor vazio tira. |
+| `--sport` `<port>` | – | texto | – | não | R, O, L, S | Porta de origem: número, intervalo `8000:8100` ou lista de até 15. Um valor vazio tira. |
+| `--dport` `<port>` | – | texto | – | não | R, O, L, S | Porta de destino, nas mesmas formas. Pede `--proto`. Um valor vazio tira. |
+| `--iface` `<interface>` | – | texto | – | não | R, O, L, S | Interface do nó, como `vmbr0`, ou placa da máquina, como `net0`. Não vale nas regras de um grupo. Um valor vazio tira. |
+| `--log` `<level>` | – | `emerg`, `alert`, `crit`, `err`, `warning`, `notice`, `info`, `debug`, `nolog` | – | não | R, O, L, S | Nível com que o uso da regra vai para o log do firewall. Um valor vazio tira. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. Um valor vazio tira. |
+| `--enable` | – | flag | `false` | não | R, O, L, S | Liga a regra. Não combina com `--disable`. |
+| `--disable` | – | flag | `false` | não | R, O, L, S | Desliga a regra, sem a remover. |
+| `--expect` `<digest>` | – | texto | – | não | R, O, L, S | Digest da lista que você leu, do campo `digest` de `rule list --json`. A mudança só segue se as regras ainda são as mesmas. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall rule set 2 --dport 8443 --dry-run
+```
+
+### `proxmox firewall rule move`
+
+Mude a ordem das regras do firewall.
+
+```bash
+setupvibe server proxmox firewall rule move <position> --to <position> [--connection <name>] [--node <node> | --guest <vmid> | --group <group>] [--expect <digest>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
+| `--to` `<position>` | – | texto | – | sim | R, O, L, S | Posição em que a regra termina. `0` é a primeira. |
+| `--expect` `<digest>` | – | texto | – | não | R, O, L, S | Digest da lista que você leu, do campo `digest` de `rule list --json`. A mudança só segue se as regras ainda são as mesmas. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall rule move 4 --to 0 --dry-run
+```
+
+### `proxmox firewall rule remove`
+
+Remova uma regra do firewall.
+
+```bash
+setupvibe server proxmox firewall rule remove <position> [--connection <name>] [--node <node> | --guest <vmid> | --group <group>] [--expect <digest>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
+| `--expect` `<digest>` | – | texto | – | não | R, O, L, S | Digest da lista que você leu, do campo `digest` de `rule list --json`. A mudança só segue se as regras ainda são as mesmas. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall rule remove 3 --dry-run
+```
+
+### `proxmox firewall group`
+
+Leia, crie, altere ou remova os grupos de segurança.
+
+```bash
+setupvibe server proxmox firewall group <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall group list
+```
+
+### `proxmox firewall group list`
+
+Liste os grupos de segurança e onde são usados.
+
+```bash
+setupvibe server proxmox firewall group list [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall group list
+```
+
+### `proxmox firewall group show`
+
+Veja um grupo de segurança com as regras.
+
+```bash
+setupvibe server proxmox firewall group show <group> [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall group show web
+```
+
+### `proxmox firewall group create`
+
+Crie um grupo de segurança.
+
+```bash
+setupvibe server proxmox firewall group create <group> [--connection <name>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall group create web --dry-run
+```
+
+### `proxmox firewall group set`
+
+Altere o comentário ou o nome de um grupo de segurança.
+
+```bash
+setupvibe server proxmox firewall group set <group> [--connection <name>] [--comment <text>] [--rename <name>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. Um valor vazio tira. |
+| `--rename` `<name>` | – | texto | – | não | R, O, L, S | Nome novo do grupo, no mesmo formato da criação. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall group set web --comment Sites --dry-run
+```
+
+### `proxmox firewall group remove`
+
+Remova um grupo de segurança sem uso.
+
+```bash
+setupvibe server proxmox firewall group remove <group> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall group remove web --dry-run
+```
+
+### `proxmox firewall alias`
+
+Leia, crie, altere ou remova os aliases do firewall.
+
+```bash
+setupvibe server proxmox firewall alias <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall alias list
+```
+
+### `proxmox firewall alias list`
+
+Liste os aliases do firewall.
+
+```bash
+setupvibe server proxmox firewall alias list [--connection <name>] [--guest <vmid>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall alias list
+```
+
+### `proxmox firewall alias create`
+
+Crie um alias para um endereço ou uma rede.
+
+```bash
+setupvibe server proxmox firewall alias create <name> --cidr <cidr> [--connection <name>] [--guest <vmid>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--cidr` `<cidr>` | – | texto | – | sim | R, O, L, S | Endereço ou rede, como `203.0.113.0/24`. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall alias create escritorio --cidr 203.0.113.0/24 --dry-run
+```
+
+### `proxmox firewall alias set`
+
+Altere o endereço ou o comentário de um alias.
+
+```bash
+setupvibe server proxmox firewall alias set <name> [--connection <name>] [--guest <vmid>] [--cidr <cidr>] [--comment <text>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--cidr` `<cidr>` | – | texto | – | não | R, O, L, S | Endereço ou rede, como `203.0.113.0/24`. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. Um valor vazio tira. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall alias set escritorio --cidr 203.0.113.128/25 --dry-run
+```
+
+### `proxmox firewall alias remove`
+
+Remova um alias sem uso.
+
+```bash
+setupvibe server proxmox firewall alias remove <name> [--connection <name>] [--guest <vmid>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall alias remove escritorio --dry-run
+```
+
+### `proxmox firewall ipset`
+
+Leia, crie, preencha ou remova os conjuntos de IP.
+
+```bash
+setupvibe server proxmox firewall ipset <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall ipset list
+```
+
+### `proxmox firewall ipset list`
+
+Liste os conjuntos de IP do firewall.
+
+```bash
+setupvibe server proxmox firewall ipset list [--connection <name>] [--guest <vmid>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall ipset list
+```
+
+### `proxmox firewall ipset show`
+
+Veja os endereços de um conjunto de IP.
+
+```bash
+setupvibe server proxmox firewall ipset show <name> [--connection <name>] [--guest <vmid>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall ipset show gerencia
+```
+
+### `proxmox firewall ipset create`
+
+Crie um conjunto de IP.
+
+```bash
+setupvibe server proxmox firewall ipset create <name> [--connection <name>] [--guest <vmid>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall ipset create gerencia --dry-run
+```
+
+### `proxmox firewall ipset remove`
+
+Remova um conjunto de IP sem uso.
+
+```bash
+setupvibe server proxmox firewall ipset remove <name> [--connection <name>] [--guest <vmid>] [--force] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--force` | – | flag | `false` | não | R, O, L, S | Remove o conjunto com as entradas dele. Não vale para um conjunto em uso. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall ipset remove gerencia --dry-run
+```
+
+### `proxmox firewall ipset add`
+
+Ponha um endereço num conjunto de IP.
+
+```bash
+setupvibe server proxmox firewall ipset add <name> <cidr> [--connection <name>] [--guest <vmid>] [--nomatch] [--comment <text>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--nomatch` | – | flag | `false` | não | R, O, L, S | Deixa este endereço fora do conjunto, dentro de uma rede maior que está nele. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall ipset add gerencia 10.0.0.0/24 --dry-run
+```
+
+### `proxmox firewall ipset delete`
+
+Tire um endereço de um conjunto de IP.
+
+```bash
+setupvibe server proxmox firewall ipset delete <name> <cidr> [--connection <name>] [--guest <vmid>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall ipset delete gerencia 10.0.0.0/24 --dry-run
+```
+
+### `proxmox firewall options`
+
+Mude as opções do firewall.
+
+```bash
+setupvibe server proxmox firewall options <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall options set --enable --dry-run
+```
+
+### `proxmox firewall options set`
+
+Ligue ou desligue um firewall e mude as políticas.
+
+```bash
+setupvibe server proxmox firewall options set [--connection <name>] [--node <node> | --guest <vmid>] [--enable | --disable] [--policy-in <policy>] [--policy-out <policy>] [--dhcp | --no-dhcp] [--ipfilter | --no-ipfilter] [--macfilter | --no-macfilter] [--ndp | --no-ndp] [--radv | --no-radv] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--enable` | – | flag | `false` | não | R, O, L, S | Liga o firewall do nível. Não combina com `--disable`. |
+| `--disable` | – | flag | `false` | não | R, O, L, S | Desliga o firewall do nível. |
+| `--policy-in` `<policy>` | – | `ACCEPT`, `DROP`, `REJECT` | – | não | R, O, L, S | O que fazer com o que entra e nenhuma regra decide. Não vale com `--node`. |
+| `--policy-out` `<policy>` | – | `ACCEPT`, `DROP`, `REJECT` | – | não | R, O, L, S | O que fazer com o que sai e nenhuma regra decide. Não vale com `--node`. |
+| `--dhcp` | – | flag | `false` | não | R, O, L, S | Deixa a máquina receber endereço por DHCP. Só com `--guest`. |
+| `--no-dhcp` | – | flag | `false` | não | R, O, L, S | Desliga `--dhcp`. Só com `--guest`. |
+| `--ipfilter` | – | flag | `false` | não | R, O, L, S | Só deixa a máquina usar os próprios endereços. Só com `--guest`. |
+| `--no-ipfilter` | – | flag | `false` | não | R, O, L, S | Desliga `--ipfilter`. Só com `--guest`. |
+| `--macfilter` | – | flag | `false` | não | R, O, L, S | Só deixa a máquina usar o próprio endereço MAC. Só com `--guest`. |
+| `--no-macfilter` | – | flag | `false` | não | R, O, L, S | Desliga `--macfilter`. Só com `--guest`. |
+| `--ndp` | – | flag | `false` | não | R, O, L, S | Deixa a máquina achar os vizinhos por IPv6 (NDP). Só com `--guest`. |
+| `--no-ndp` | – | flag | `false` | não | R, O, L, S | Desliga `--ndp`. Só com `--guest`. |
+| `--radv` | – | flag | `false` | não | R, O, L, S | Deixa a máquina se anunciar como roteador IPv6. Só com `--guest`. |
+| `--no-radv` | – | flag | `false` | não | R, O, L, S | Desliga `--radv`. Só com `--guest`. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall options set --enable --dry-run
+```
+
+### `proxmox firewall macros`
+
+Liste as macros do firewall, como `SSH` e `HTTPS`.
+
+```bash
+setupvibe server proxmox firewall macros [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall macros
+```
+
+### `proxmox firewall log`
+
+Leia o log do firewall de um nó ou de uma máquina.
+
+```bash
+setupvibe server proxmox firewall log (--node <node> | --guest <vmid>) [--connection <name>] [--lines <count>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--lines` `<count>` | – | texto | `50` | não | R, O, L, S | Quantas linhas mostrar, a partir de `1`. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox firewall log --node pve1
 ```
 
 ### `swarm`

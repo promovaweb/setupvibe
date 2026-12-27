@@ -16,7 +16,7 @@ For a real Server `install` or `update` on a graphical Linux system, send
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-On Omarchy, the server exposes 98 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
+On Omarchy, the server exposes 100 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
 
 ## How the server answers
 
@@ -131,6 +131,8 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `proxmox_storage_action` | creates, changes or removes the definition of a storage, without taking a password | yes |
 | `proxmox_access` | reads users, groups, roles, tokens, permissions and realms, without secrets | no |
 | `proxmox_access_action` | changes users, groups, roles, tokens and permissions, without taking a password or creating a token | yes |
+| `proxmox_firewall` | reads the firewall of the datacenter, of a node or of a machine: state, rules, groups, aliases, IP sets, macros and log | no |
+| `proxmox_firewall_action` | changes rules, groups, aliases, IP sets and options of the firewall, without running what may close the management | yes |
 | `proxmox_guest_cloudinit` | shows the cloud-init of a VM or the configuration it generates | no |
 | `proxmox_guest_cloudinit_action` | changes the cloud-init of a VM, takes care of its drive or makes the image again | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_nic` | adds, changes or removes a network card of a machine | only with `dry_run: false` and `confirm: true` |
@@ -2921,6 +2923,95 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Give a permission:** `proxmox_access_action { "resource": "acl", "action": "grant", "path": "/vms/100", "role": "Operador", "user": "ana@pve", "dry_run": false, "confirm": true }` opens only machine 100.
 - **Turn a user off:** `proxmox_access_action { "resource": "user", "action": "set", "user": "ana@pve", "enabled": false, "dry_run": false, "confirm": true }` turns its tokens off too.
 - **See what goes with a token:** `proxmox_access_action { "resource": "token", "action": "remove", "user": "ana@pve", "token": "painel" }` shows the permissions of the token.
+
+### Tool `proxmox_firewall`
+
+**Purpose.** Reads the firewall of Proxmox, of the datacenter, of a node or of a machine: state and policies, rules, groups, aliases, IP sets, macros or log.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `resource`: `summary`, `rules`, `groups`, `aliases`, `ipsets`, `macros` or `log`; required: yes; default: none. What to read: `summary` has the state and the policies, and `macros`, the services a rule can name.
+- `name`: string; required: no; default: none. Only in `groups` and `ipsets`: reads this group, with its rules, or this IP set, with its entries.
+- `node`: string; required: no; default: none. Only in `summary`, `rules` and `log`: the firewall of this node.
+- `guest`: integer; required: no; default: none. Only in `summary`, `rules`, `aliases`, `ipsets` and `log`: the firewall of the machine with this number.
+- `group`: string; required: no; default: none. Only in `rules`: the rules of this security group.
+- `lines`: integer from 1 to 999999; required: no; default: none. Only in `log`: how many of the last lines. Without it, 50.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.connection` and what was asked for: `firewall`, `level` with `rules` and `digest`, `groups` with `notRead`, `aliases`, `ipsets`, `macros` or `level` with `lines`. With `name`, `data.group` or `data.ipset`. In `firewall`, `effective: false` says that the rules are not in effect, and `management`, whether a rule surely accepts port 8006. `pos` identifies the rule.
+
+**Effects and permissions.** Read-only. The token needs `Sys.Audit` on `/`, for the datacenter and the groups, `Sys.Audit` on `/nodes/<node>`, for a node, or `VM.Audit` on `/vms/<vmid>`, for a machine. The log needs `Sys.Syslog` on the node or `VM.Console` on the machine. The macros need no privilege. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
+
+**Refusals and limits.** A field the `resource` does not take, more than one level or `log` without `node` and `guest` returns `2`. A node has no aliases or IP sets. An unknown name, node or machine returns `6`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the state of the datacenter:** `proxmox_firewall { "resource": "summary" }` says whether the firewall is on and whether the management is covered.
+- **See the rules of a machine:** `proxmox_firewall { "resource": "rules", "guest": 100 }` has the rules in order and the `digest`.
+- **See a group:** `proxmox_firewall { "resource": "groups", "name": "web" }` has the rules of the group and where it is used.
+- **See an IP set:** `proxmox_firewall { "resource": "ipsets", "name": "gerencia", "connection": "casa" }` has the addresses.
+- **Read the log of a node:** `proxmox_firewall { "resource": "log", "node": "pve1", "lines": 100 }` has the last 100 lines.
+
+### Tool `proxmox_firewall_action`
+
+**Purpose.** Creates, changes, moves or removes rules, changes security groups, aliases and IP sets, and turns a firewall on or off.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `resource`: `rule`, `group`, `alias`, `ipset`, `ipset_entry` or `options`; required: yes; default: none. What to change: `group` is a security group, and `ipset_entry`, an address in an IP set.
+- `action`: `add`, `create`, `set`, `move`, `remove` or `delete`; required: yes; default: none. `rule` takes `add`, `set`, `move` and `remove`; `group` and `alias`, `create`, `set` and `remove`; `ipset`, `create` and `remove`; `ipset_entry`, `add` and `delete`; `options`, `set`.
+- `node`: string; required: no; default: none. In `rule` and `options`: the firewall of this node, instead of the datacenter.
+- `guest`: integer; required: no; default: none. In everything but `group`: the firewall of the machine with this number.
+- `group`: string; required: no; default: none. In `group`, its name; in `rule`, changes the rules of this group.
+- `pos`: integer from 0 to 999999; required: no; default: none. Only in `rule`: the position of the rule, as in `proxmox_firewall`. In `add`, where the new one enters; without it, first.
+- `to`: integer from 0 to 999999; required: no; default: none. Only in `move` of `rule`: the final position.
+- `expect`: string; required: no; default: none. Only in `set`, `move` and `remove` of `rule`: the `digest` of the list, from the plan or from `proxmox_firewall`. Always send it: the change is refused if the list is another one.
+- `direction`: `in` or `out`; required: no; default: none. Only in `rule`: what comes in or what goes out.
+- `rule_action`: `ACCEPT`, `DROP` or `REJECT`; required: no; default: none. Only in `rule`: what to do with the traffic.
+- `use_group`: string; required: no; default: none. Only in `rule`: uses the rules of this group, instead of `direction` and `rule_action`.
+- `macro`: string; required: no; default: none. Only in `rule`: service Proxmox knows, such as `SSH`. In `set`, an empty text takes the field out, as in the next ones.
+- `proto`: string; required: no; default: none. Only in `rule`: protocol, such as `tcp` or `udp`.
+- `source`: string; required: no; default: none. Only in `rule`: where it comes from, by address, network, range, list, `+name` of an IP set or name of an alias. Without it, anywhere.
+- `dest`: string; required: no; default: none. Only in `rule`: where it goes to, in the same forms.
+- `sport`: string; required: no; default: none. Only in `rule`: source port.
+- `dport`: string; required: no; default: none. Only in `rule`: destination port, range `8000:8100` or list. Needs `proto`.
+- `iface`: string; required: no; default: none. Only in `rule`: interface of the node or card of the machine, such as `net0`. Not in the rules of a group.
+- `log`: `emerg`, `alert`, `crit`, `err`, `warning`, `notice`, `info`, `debug`, `nolog` or vazio; required: no; default: none. Only in `rule`: log level.
+- `comment`: string; required: no; default: none. In everything but `options`: comment; in `set`, empty takes it out.
+- `enabled`: boolean; required: no; default: none. In `rule` and `options`: whether it is on; a new rule is.
+- `name`: string; required: no; default: none. In `alias`, `ipset` and `ipset_entry`: name of the alias or of the IP set.
+- `cidr`: string; required: no; default: none. In `alias`, the address or network; in `ipset_entry`, also the name of an alias.
+- `rename`: string; required: no; default: none. Only in `set` of `group`: the new name. The rules that use it follow.
+- `nomatch`: boolean; required: no; default: none. Only in `add` of `ipset_entry`: leaves this address out, inside a larger network of the IP set.
+- `force`: boolean; required: no; default: none. Only in `remove` of `ipset`: removes its entries too.
+- `policy_in`: `ACCEPT`, `DROP` or `REJECT`; required: no; default: none. Only in `options`, except on a node: what to do with what comes in and no rule decides.
+- `policy_out`: `ACCEPT`, `DROP` or `REJECT`; required: no; default: none. Only in `options`, except on a node: the same for what goes out.
+- `dhcp`: boolean; required: no; default: none. Only in `options` with `guest`: lets the machine get its address by DHCP.
+- `ipfilter`: boolean; required: no; default: none. Only in `options` with `guest`: only lets the machine use its own addresses.
+- `macfilter`: boolean; required: no; default: none. Only in `options` with `guest`: only lets the machine use its own MAC address.
+- `ndp`: boolean; required: no; default: none. Only in `options` with `guest`: lets the machine find its neighbors by IPv6.
+- `radv`: boolean; required: no; default: none. Only in `options` with `guest`: lets the machine announce itself as an IPv6 router.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** In the plan, envelope with `data.dryRun`, `data.plan` and `data.steps`. In the run, `data.plan`, `data.changed` and `data.log`. In the rules, `data.plan.digest` is what goes in `expect`. `needsAllowLockout: true` in the plan says that the change may close port 8006.
+
+**Effects and permissions.** With `dry_run: true`, it only reads. The run changes Proxmox at once, without creating a task, and writes the log in `~/.setupvibe/logs/`. The token needs `Sys.Modify` on `/`, for the datacenter, the groups, the aliases and the IP sets; `Sys.Modify` on `/nodes/<node>`, for a node; or `VM.Config.Network` on `/vms/<vmid>`, for a machine, and the read privileges. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. These return `2` too: a field of another action, a needed field that is missing, `set` with nothing to change, a list other than `expect`, a port without a protocol, a policy on a node, and a group, an alias or an IP set in use. The tool shows the plan of a change with `needsAllowLockout`, but never runs it: an agent that closes the port cannot open it again. Create the rule that accepts 8006 first, or leave the change to a person, in the CLI, the TUI or the web. An unknown rule, name, node or machine returns `6`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the plan of a rule:** `proxmox_firewall_action { "resource": "rule", "action": "add", "direction": "in", "rule_action": "ACCEPT", "proto": "tcp", "dport": "443", "guest": 100 }` shows the rule, without creating it.
+- **Use a group in a machine:** `proxmox_firewall_action { "resource": "rule", "action": "add", "use_group": "web", "guest": 100, "dry_run": false, "confirm": true }` puts the rules of the group in machine 100.
+- **Turn a rule off:** `proxmox_firewall_action { "resource": "rule", "action": "set", "pos": 2, "enabled": false, "expect": "<digest>", "dry_run": false, "confirm": true }` only goes on if the list is still the same.
+- **Put a network in an IP set:** `proxmox_firewall_action { "resource": "ipset_entry", "action": "add", "name": "gerencia", "cidr": "10.0.0.0/24", "dry_run": false, "confirm": true }` applies at once in the rules that use the IP set.
+- **Check before turning it on:** `proxmox_firewall_action { "resource": "options", "action": "set", "enabled": true }` says whether the management is covered.
 
 ### Resource `setupvibe://inventory`
 

@@ -431,7 +431,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console, cuida da rede dos nós, define os armazenamentos e cuida de usuários, papéis, tokens e permissões |
+| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console, cuida da rede dos nós, define os armazenamentos e cuida de usuários, papéis, tokens, permissões e do firewall |
 | Docker | `/docker` | `9` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
@@ -667,6 +667,23 @@ ele e que o usuário também pode: dê o papel aos dois, em **Dar permissão**.
 O usuário e o token com a marca **esta conexão** são os do próprio SetupVibe e não podem
 ser removidos. Uma mudança que pode tirar esse acesso pede a chave **Sei que o SetupVibe
 pode perder o acesso a este servidor**. Os papéis com a marca **do Proxmox** não mudam.
+
+A seção **Firewall** decide o que entra e o que sai. Escolha o **Nível**: o datacenter,
+um nó ou uma máquina. As abas são **Regras**, **Grupos**, **Aliases**, **Conjuntos de
+IP** e **Opções**; uma máquina não tem grupos, e um nó só tem regras e opções. O topo
+mostra se o firewall está ligado, as políticas e o selo **gerência coberta** ou
+**gerência sem regra**, e avisa quando as regras não valem ou quando uma placa fica de
+fora. **Ver log** traz as últimas linhas de um nó ou de uma máquina.
+
+A primeira regra que casa decide, então a ordem importa: as setas sobem e descem cada
+regra, e o plano mostra a ordem nova. Se a lista mudou depois da leitura, nada é
+enviado: feche para ler de novo e refaça a mudança. Remover um conjunto com endereços
+pede a chave **Remover também as entradas**.
+
+Uma mudança que pode fechar a porta 8006 é recusada com o motivo. **Criar a regra de
+gerência** abre o formulário já preenchido. Para seguir sem ela, ligue **Sei que posso
+perder o acesso a este servidor**. O passo a passo está em
+[Proxmox](../conceitos/proxmox.md#ligar-o-firewall-do-datacenter-com-segurança).
 
 A seção **Snapshots** lista os snapshots do mais novo para o mais antigo.
 **Criar snapshot** pede um nome e uma descrição e, numa VM ligada, oferece
@@ -904,6 +921,15 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/proxmox/:connection/access/acl` | sessão ou chave | permissões como foram dadas; aceita `path` e `subject` (`usuario@realm`, `@grupo` ou `usuario@realm!token`); filtro inválido devolve 400 |
 | `GET /api/v1/proxmox/:connection/access/permissions` | sessão ou chave | o que vale de fato, por caminho; aceita `subject` e `path`; sem `subject`, o acesso da conexão; um grupo devolve 400 |
 | `GET /api/v1/proxmox/:connection/access/realms` | sessão ou chave | realms do servidor; `storesPassword` diz em quais um usuário novo aceita senha |
+| `GET /api/v1/proxmox/:connection/firewall/summary` | sessão ou chave | estado, políticas, opções e se as portas 8006 e 22 são aceitas; aceita `node` ou `guest`, e sem eles é o datacenter; os dois juntos devolvem 400, nó ou máquina inexistente, 404, falta de permissão, 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox/:connection/firewall/rules` | sessão ou chave | regras na ordem e o `digest` da lista; aceita `node`, `guest` ou `group` |
+| `GET /api/v1/proxmox/:connection/firewall/groups` | sessão ou chave | grupos de segurança, com `usedBy`, e `notRead`, os lugares que não puderam ser lidos |
+| `GET /api/v1/proxmox/:connection/firewall/groups/:group` | sessão ou chave | um grupo com as regras; nome desconhecido devolve 404 |
+| `GET /api/v1/proxmox/:connection/firewall/aliases` | sessão ou chave | aliases do datacenter ou, com `guest`, de uma máquina |
+| `GET /api/v1/proxmox/:connection/firewall/ipsets` | sessão ou chave | conjuntos de IP do datacenter ou, com `guest`, de uma máquina |
+| `GET /api/v1/proxmox/:connection/firewall/ipsets/:name` | sessão ou chave | um conjunto com as entradas; aceita `guest`; nome desconhecido devolve 404 |
+| `GET /api/v1/proxmox/:connection/firewall/macros` | sessão ou chave | macros que uma regra pode usar |
+| `GET /api/v1/proxmox/:connection/firewall/log` | sessão ou chave | últimas linhas do log; pede `node` ou `guest` e aceita `lines`, de 1 a 999999, com 50 por padrão |
 | `POST /api/v1/proxmox/:connection/access/users` | sessão ou chave; com `password`, só sessão | cria um usuário na hora, com `userid`, `email`, `firstname`, `lastname`, `comment`, `groups`, `expire`, `enabled` e `password` (201); com `dry_run`, devolve só o plano (200); usuário repetido devolve `409 conflict`, campo inválido, `422 invalid_field`, e a chave da API com `password`, `403 session_required` |
 | `POST /api/v1/proxmox/:connection/access/tokens` | só sessão, também no plano | cria um token na hora, com `userid`, `name`, `comment`, `expire`, `privsep` e `save_connection` (201); `secret` só existe nessa resposta e vem `null` com `save_connection`; com `dry_run`, devolve só o plano (200); token ou conexão repetidos devolvem `409 conflict` |
 | `POST /api/v1/proxmox/connections` | sessão ou chave; com `tokenSecret`, só sessão | cadastra um servidor com `name`, `mode` (`api` ou `local`), `url`, `tokenId`, `tokenSecret` e `insecure` (201); a chave da API com `tokenSecret` recebe `403 session_required` |
@@ -978,6 +1004,16 @@ curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/token
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/acl?path=/vms/100"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/permissions?subject=ana@pve&path=/vms/100"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/realms"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/firewall/summary"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/firewall/summary?guest=100"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/firewall/rules?node=pve1"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/firewall/groups"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/firewall/groups/web"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/firewall/aliases"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/firewall/ipsets"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/firewall/ipsets/gerencia"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/firewall/macros"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/firewall/log?node=pve1&lines=100"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/stats/live"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/disks"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/directories"
@@ -1254,6 +1290,17 @@ usuário sem senha pode ser criado com a chave da API:
 curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"userid":"ana@pve","groups":["ops"],"dry_run":true}' "$SV/api/v1/proxmox/casa/access/users"
 ```
 
+O firewall muda por `proxmox firewall rule`, `group`, `alias`, `ipset` e `options`. Em
+`rule set`, `rule move` e `rule remove`, envie em `expect` o `digest` da leitura: a
+operação é recusada quando a lista já é outra. Quando o plano traz `needsAllowLockout`,
+a execução pede `allow-lockout` em `true`, e `managementCommand` mostra a regra que
+falta. O plano de aceitar a porta 443 numa máquina e o de ligar o firewall do datacenter:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","firewall","rule","add"],"options":{"connection":"casa","guest":"100","direction":"in","action":"ACCEPT","proto":"tcp","dport":"443"}}' "$SV/api/v1/operations"
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","firewall","options","set"],"options":{"connection":"casa","enable":true}}' "$SV/api/v1/operations"
+```
+
 O plano de baixar um template do catálogo:
 
 ```bash
@@ -1457,8 +1504,8 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 75 tools com o acesso ao Docker desligado: 69 da
-edição, entre elas as quarenta do Proxmox, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 77 tools com o acesso ao Docker desligado: 71 da
+edição, entre elas as quarenta e duas do Proxmox, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
@@ -1473,7 +1520,8 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guest_media`, `proxmox_guest_boot`, `proxmox_guest_cloudinit`,
 `proxmox_guest_cloudinit_action`, `proxmox_guest_nic`, `proxmox_console`,
 `proxmox_network`, `proxmox_network_action`, `proxmox_storage_config`,
-`proxmox_storage_action`, `proxmox_access` e `proxmox_access_action`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
+`proxmox_storage_action`, `proxmox_access`, `proxmox_access_action`,
+`proxmox_firewall` e `proxmox_firewall_action`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
 command: a sessão é aberta por uma pessoa.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
@@ -1598,6 +1646,11 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | **Remover** fica desligado num usuário ou token | é o da própria conexão, ou o `root@pam` | use outra conexão, ou a interface do Proxmox |
 | a lista de acesso pode estar incompleta | o token não tem `Sys.Audit` em `/access` | dê a ele um papel com esse privilégio em `/access` |
 | um papel não pode ser removido | alguém o tem em um caminho, ou ele é do Proxmox | tire as permissões mostradas em **Onde é usado** |
+| o plano do firewall diz que a mudança pode fechar a porta 8006 | nenhuma regra aceita com certeza o SetupVibe | use **Criar a regra de gerência** e refaça a mudança |
+| uma regra do firewall não vale | o datacenter ou a máquina está com o firewall desligado, a placa não tem a opção ou outra regra casa antes | leia os avisos no topo da seção **Firewall** |
+| a lista de regras mudou depois da leitura | outra pessoa mudou o firewall | feche para ler de novo e refaça a mudança; na API, envie o `digest` novo |
+| um grupo, alias ou conjunto não pode ser removido | uma regra ainda o usa, ou um nó não foi lido | tire dos lugares mostrados, ou espere o nó voltar |
+| o servidor parou de responder depois de mudar o firewall | a porta 8006 foi fechada | siga [Perder o acesso e voltar](../conceitos/proxmox.md#perder-o-acesso-e-voltar) no console do nó |
 | **Rodar agora** termina com falha em um dos nós | o backup falhou só nele, e os outros terminaram | leia a mensagem no **Resultado por nó**, corrija a causa e rode de novo só nele, pelo terminal, com `proxmox backup job run <id> --node <nó>` |
 | uma criação termina com aviso de tempo esgotado | ela passou de 600 segundos e continua no Proxmox | acompanhe a tarefa pelo UPID e não repita a criação |
 | um backup termina com `job errors` | falta espaço ou o armazenamento chegou ao limite de backups | veja o log da tarefa no Proxmox; apague um backup antigo ou escolha outro armazenamento |

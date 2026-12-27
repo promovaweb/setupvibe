@@ -27,6 +27,7 @@ import { hasText, resetTuiLanguage, TEXT_KEYS, tr, TUI_ONLY_KEYS } from "../tui/
 import { resetIcons } from "../tui/icons";
 import { createProxmoxScreen } from "../tui/proxmox";
 import * as data from "../tui/proxmox-data";
+import { wallFailure } from "../tui/proxmox-firewall";
 
 const { proxmoxTuiDeps } = data;
 const GB = 1024 ** 3;
@@ -66,6 +67,8 @@ function cluster() {
       [DC]: [{ name: "gerencia", comment: "Quem administra", entries: [{ cidr: "10.0.0.0/24", comment: "Rede" }, { cidr: "10.0.0.9", nomatch: 1 }] }, { name: "vago", entries: [] }, { name: "cheio", entries: [{ cidr: "livre" }] }],
       [VM]: [{ name: "bloqueio", entries: [{ cidr: "192.0.2.66" }] }],
     } as Record<string, Row[]>,
+    /** State of the VM 100, as Proxmox names it. */
+    vm: "running",
     log: ["100 6 tap100i0-IN 27/Dec/2026:02:00:00 +0000 policy DROP: SRC=192.0.2.1", "0 6 PVEFW-HOST-IN 27/Dec/2026:02:00:01 +0000 policy DROP: SRC=192.0.2.2", "100 6 tap100i0-IN 27/Dec/2026:02:00:02 +0000 policy DROP: SRC=192.0.2.3"],
     /** Refusals by `METHOD path`. */
     fail: {} as Record<string, { status: number; message: string }>,
@@ -91,10 +94,10 @@ function cluster() {
       if (path === "/nodes") return ok(self.nodes);
       if (path === "/cluster/status") return ok(self.nodes.map((n, i) => ({ type: "node", name: n.node, ip: `192.0.2.${10 + i}`, local: i ? 0 : 1, online: n.status === "online" ? 1 : 0 })));
       if (path === "/cluster/resources" && form.type === "storage") return ok([{ storage: "local-lvm", node: "pve1", plugintype: "lvmthin", content: "images", disk: 200 * GB, maxdisk: 400 * GB, status: "available", shared: 0 }]);
-      if (path === "/cluster/resources") return ok([{ vmid: 100, type: "qemu", name: "web-01", node: "pve1", status: "running", cpu: 0.05, maxcpu: 2, mem: 2 * GB, maxmem: 4 * GB, maxdisk: 32 * GB, uptime: 3600 }]);
+      if (path === "/cluster/resources") return ok([{ vmid: 100, type: "qemu", name: "web-01", node: "pve1", status: self.vm, cpu: 0.05, maxcpu: 2, mem: 2 * GB, maxmem: 4 * GB, maxdisk: 32 * GB, uptime: 3600 }]);
       if (path === `${DC}/macros`) return ok([{ macro: "SSH", descr: "Secure shell traffic" }, { macro: "HTTPS", descr: "WWW over SSL" }, { macro: "HTTP", descr: "WWW traffic" }, { macro: "PMG", descr: "Proxmox Mail Gateway web interface" }]);
       const what = path.match(/^\/nodes\/pve1\/qemu\/100\/([\w/]+)$/)?.[1];
-      if (what === "status/current") return ok({ vmid: 100, name: "web-01", status: "running", cpus: 2 });
+      if (what === "status/current") return ok({ vmid: 100, name: "web-01", status: self.vm === "paused" ? "running" : self.vm, qmpstatus: self.vm, cpus: 2 });
       if (what === "snapshot") return ok([{ name: "current" }]);
       if (what === "config") return ok({ name: "web-01", ostype: "l26", cores: 2, memory: 4096, scsi0: "local-lvm:vm-100-disk-0,size=32G", net0: "virtio=BC:24:11:00:00:01,bridge=vmbr0,firewall=1", net1: "virtio=BC:24:11:00:00:02,bridge=vmbr1" });
 
@@ -259,7 +262,7 @@ async function fixture({ width = 120, height = 40, en = false, theme = "night", 
   /** Opens the firewall of the server on a list, and waits for it. */
   const wall = async (list = "Regras", first: string | RegExp = "▌ 0 ") => {
     await see("scsi0");
-    await key("v");
+    await key("[");
     for (let i = 0; i < 5 && !frame().includes(`Firewall · ${list}`); i++) await key("ARROW_RIGHT");
     await see(first);
   };
@@ -296,7 +299,7 @@ describe("The firewall of Proxmox in the TUI", () => {
     test(`AC-021 ${width}×${height}: the key opens the rules of the datacenter with the state, the policies and the management, and the arrows go through the five lists`, async () => {
       const h = await fixture({ width, height });
       await h.wall();
-      expect(h.frame()).toContain("v · Firewall · Regras · 5 · Datacenter");
+      expect(h.frame()).toContain("[ · Firewall · Regras · 5 · Datacenter");
       expect(h.left()).toMatch(/● firewall ligado(?: ·)? entrada descartar(?: ·)? saída aceitar/);
       expect(h.left()).toContain("Gerência coberta: regra 0 do datacenter");
       for (const [list, first] of [["Grupos · 2", "▌ solto "], ["Aliases · 2", "▌ escritorio "], ["Conjuntos de IP · 3", "▌ cheio "], ["Opções", "▌ Firewall "], ["Regras · 5", "▌ 0 "]] as const) {
@@ -724,17 +727,33 @@ describe("Keys, states, protection, parity and frames of the firewall", () => {
     const h = await fixture({ width: 200, height: 60 });
     await h.see("scsi0");
     await h.key("c");
-    expect(h.bar()).toMatch(/ v +firewall/);
+    expect(h.bar()).toMatch(/ \[ +firewall/);
     await h.key("g");
     await h.key("?");
-    await h.see(/v +firewall/);
+    await h.see(/\[ +firewall/);
     await h.key("ESCAPE");
     await h.wall();
     for (const part of [/n +criar/, /i +alterar/, /< +subir/, /> +descer/, /w +desligar/, /d +remover/, /←→ +lista/, /l +nível/, /\?/, /q +sair/]) expect(h.bar()).toMatch(part);
     await h.key("?");
     for (const part of [/< +subir/, /l +nível/, /d +remover/]) expect(h.frame()).toMatch(part);
     await h.key("ESCAPE");
-    for (const other of [";", "y", "h", "=", "-", "c"]) { await h.key(other); await h.key("v"); await h.see("v · Firewall · Regras"); }
+    for (const other of [";", "y", "h", "=", "-", "c"]) { await h.key(other); await h.key("["); await h.see("[ · Firewall · Regras"); }
+  }, LONG);
+
+  // SPECSFY: AC-023
+  test("AC-023 on a VM that is not running, v opens the plan to resume it and [ opens the firewall", async () => {
+    for (const vm of ["suspended", "paused"]) {
+      const h = await fixture({ before: (server) => { server.vm = vm; } });
+      await h.see("scsi0");
+      await h.key("v");
+      await h.see("Tecle v de novo");
+      expect(h.asked()).toMatchObject({ path: ["guest", "resume"], args: ["100"], options: { "dry-run": true } });
+      expect(h.frame()).not.toContain("Firewall · Regras");
+      await h.key("ESCAPE");
+      await h.key("[");
+      await h.see("[ · Firewall · Regras");
+      expect(h.server.sent()).toEqual([]);
+    }
   }, LONG);
 
   // SPECSFY: AC-023
@@ -750,8 +769,8 @@ describe("Keys, states, protection, parity and frames of the firewall", () => {
       const h = await fixture({ width, height });
       await h.see("scsi0");
       await h.click("192.0.2.10:8006");
-      for (let i = 0; i < 4 && !h.frame().includes("[v] Firewall"); i++) await h.key(PAGE_DOWN);
-      await h.click("[v] Firewall");
+      for (let i = 0; i < 4 && !h.frame().includes("[[] Firewall"); i++) await h.key(PAGE_DOWN);
+      await h.click("[[] Firewall");
       await h.see("▌ 0 ");
       const top = async () => { for (let i = 0; i < 8 && !h.frame().includes("[n] "); i++) await h.key(PAGE_UP); };
       await top();
@@ -783,9 +802,11 @@ describe("Keys, states, protection, parity and frames of the firewall", () => {
     for (const edition of ["remote", "omarchy", "linux", "server"] as const) {
       const actions = parityRows(edition).find((row) => row.tui === "proxmox")!.actions.filter((a) => /^proxmox firewall/.test(a.label) || a.command?.[1] === "firewall");
       expect(actions, edition).toHaveLength(24);
+      // The key that opens the firewall is of no other action of the tab.
+      expect(parityRows(edition).find((row) => row.tui === "proxmox")!.actions.filter((a) => a.key === "[").every((a) => a.label.startsWith("proxmox firewall ")), edition).toBe(true);
       const keyOf = Object.fromEntries(actions.map((a) => [a.command?.slice(2).join(" ") ?? a.label.replace("proxmox firewall ", ""), a.key]));
       expect(keyOf).toEqual({
-        show: "v", "rule list": "v", "group list": "v", "group show": "v", "alias list": "v", "ipset list": "v", "ipset show": "v", macros: "n", log: "r",
+        show: "[", "rule list": "[", "group list": "[", "group show": "[", "alias list": "[", "ipset list": "[", "ipset show": "[", macros: "n", log: "r",
         "rule add": "n", "rule set": "i", "rule move": "<", "rule remove": "d", "group create": "n", "group set": "i", "group remove": "d", "alias create": "n", "alias set": "i", "alias remove": "d",
         "ipset create": "n", "ipset remove": "d", "ipset add": "e", "ipset delete": "x", "options set": "i",
       });
@@ -882,7 +903,7 @@ describe("Keys, states, protection, parity and frames of the firewall", () => {
       server.holdReads = new Promise((resolve) => { free = resolve; });
     } });
     await h.see("web-01");
-    await h.key("v");
+    await h.key("[");
     await h.see("… Lendo o firewall");
     free();
     await h.see("▌ 0 ");
@@ -968,7 +989,7 @@ describe("Keys, states, protection, parity and frames of the firewall", () => {
           for (const { spans } of h.ui.captureSpans().lines) for (const span of spans) if (/[\p{L}\d]/u.test(span.text) && span.bg.a > 0) expect(span.fg.equals(span.bg), `${state}: ${span.text}`).toBe(false);
         };
         await h.see("scsi0");
-        await h.key("v");
+        await h.key("[");
         await h.see("▌ 0 ");
         whole("rules");
         for (let i = 0; i < 4; i++) await h.key("j");
@@ -1012,6 +1033,12 @@ describe("Keys, states, protection, parity and frames of the firewall", () => {
       }, LONG);
     }
   }
+
+  // SPECSFY: AC-023
+  test("AC-023 without a privilege in the answer, the advice names each one with its path, and the ones of the log", () => {
+    const { fix } = wallFailure({ kind: "forbidden", message: "Permission check failed" });
+    for (const part of ["Sys.Audit", "Sys.Modify", "em / para o datacenter", "/nodes/<nó>", "VM.Audit e VM.Config.Network em /vms/<número>", "Sys.Syslog em /nodes/<nó>", "VM.Console em /vms/<número>"]) expect(fix).toContain(part);
+  });
 
   // SPECSFY: AC-023
   test("AC-023 every text of the firewall exists in the two languages, out of the ones the web loads", () => {

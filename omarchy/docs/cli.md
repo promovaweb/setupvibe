@@ -17312,6 +17312,2345 @@ Sem `--path`, traz os caminhos que têm alguma permissão. Para uma máquina que
 {{bin}} proxmox access permissions --subject ana@pve --connection casa --json   # conexão escolhida, em JSON
 ```
 
+### `{{bin}} proxmox firewall`
+
+Reúne o firewall do Proxmox: estado, regras, grupos de segurança, aliases, conjuntos de IP, opções, macros e log.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+| Subcommand | O que trata |
+| --- | --- |
+| `show` | estado, políticas e opções, e se as portas 8006 e 22 são aceitas |
+| `rule` | regras: o que entra ou sai, e o que fazer com isso |
+| `group` | grupos de segurança, que são conjuntos de regras com nome |
+| `alias` | nomes de um endereço ou de uma rede |
+| `ipset` | conjuntos de IP, que são listas de endereços |
+| `options` | liga ou desliga o firewall e muda as políticas |
+| `macros` | serviços que o Proxmox conhece, como `SSH` |
+| `log` | últimas linhas do log de um nó ou de uma máquina |
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Há três níveis. Sem opção, o command trata do datacenter; `--node` escolhe um nó, e `--guest`, uma VM ou um contêiner. Com o firewall do datacenter desligado, nenhuma regra vale em nenhum nível. Redes SDN, a opção `nftables`, os ajustes finos do nó e o log ao vivo ficam na interface do Proxmox.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall show   # estado do datacenter e das portas 8006 e 22
+```
+
+```bash
+{{bin}} proxmox firewall rule list --guest 100   # regras de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall group list   # grupos e onde são usados
+```
+
+```bash
+{{bin}} proxmox firewall options set --enable --dry-run   # confere antes de ligar
+```
+
+```bash
+{{bin}} proxmox firewall --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox firewall show`
+
+Mostra o estado, as políticas e as opções de um firewall, e se as portas 8006 e 22 são aceitas.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall show [--connection <name>] [--node <node> | --guest <vmid>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+
+#### Saída
+
+Linhas `Enabled`, `Input` e `Output` (menos num nó), `Options` (só numa máquina), `Other`, `Has`, `Port 8006`, `Port 22` e `Built-in`, com o conjunto `management`. Avisos com `!` dizem que o firewall do datacenter ou este está desligado, ou que uma placa não tem a opção `firewall`. `data` traz `connection` e `firewall`, com `level`, `enabled`, `effective`, `policyIn`, `policyOut`, `filters`, `other`, `counts`, `management`, `ssh`, `builtin` e `cardsWithout`. Em `management` e `ssh`, `covered` diz se a porta é aceita, `by`, a regra, e `reason`, o que falta.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`, para o datacenter e os grupos, de `Sys.Audit` em `/nodes/<node>`, para um nó, ou de `VM.Audit` em `/vms/<vmid>`, para uma máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+`--node` junto com `--guest`: `USAGE` (2). Nó ou máquina inexistente: `NOT_FOUND` (6).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+`effective` vem `false` quando as regras não valem, e `null` quando o datacenter não pôde ser lido. `not covered` diz que nenhuma regra aceita a porta com certeza: o Proxmox ainda pode aceitá-la pelo conjunto `management` ou pela rede local.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall show   # firewall do datacenter
+```
+
+```bash
+{{bin}} proxmox firewall show --node pve1   # firewall de um nó
+```
+
+```bash
+{{bin}} proxmox firewall show --guest 100   # firewall de uma máquina, com as placas
+```
+
+```bash
+{{bin}} proxmox firewall show --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox firewall show --guest 100 --json   # envelope JSON
+```
+
+### `{{bin}} proxmox firewall rule`
+
+Reúne a leitura e a mudança das regras: `list`, `add`, `set`, `move` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall rule <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O Proxmox lê as regras de cima para baixo, e a primeira que casa decide. A regra não tem nome: a posição a identifica, e ela muda quando outra regra entra, sai ou é movida. Leia a lista antes de cada mudança.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall rule list   # regras do datacenter
+```
+
+```bash
+{{bin}} proxmox firewall rule list --group web   # regras de um grupo
+```
+
+```bash
+{{bin}} proxmox firewall rule add --direction in --action ACCEPT --macro SSH --dry-run   # plano de uma regra nova
+```
+
+```bash
+{{bin}} proxmox firewall rule move 4 --to 0 --dry-run   # ordem antes e depois
+```
+
+```bash
+{{bin}} proxmox firewall rule --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox firewall rule list`
+
+Lista as regras de um nível ou de um grupo, na ordem em que são conferidas.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall rule list [--connection <name>] [--node <node> | --guest <vmid> | --group <group>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
+
+#### Saída
+
+Tabela `POS`, `DIR`, `ACTION`, `MACRO`, `PROTO`, `SOURCE`, `DEST`, `SPORT`, `DPORT`, `IFACE`, `LOG`, `STATE` (`on` ou `off`) e `COMMENT`. `data` traz `connection`, `level`, `rules` e `digest`. Cada regra tem `pos`, `direction`, `action`, `group`, `macro`, `proto`, `source`, `dest`, `sport`, `dport`, `iface`, `log`, `enabled`, `comment` e `coversManagement`, que marca a regra que deixa o SetupVibe chegar à porta 8006.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`, para o datacenter e os grupos, de `Sys.Audit` em `/nodes/<node>`, para um nó, ou de `VM.Audit` em `/vms/<vmid>`, para uma máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Mais de um nível entre `--node`, `--guest` e `--group`: `USAGE` (2). Nó, máquina ou grupo inexistente: `NOT_FOUND` (6).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Numa regra que usa um grupo, `DIR` traz `group`, e `ACTION`, o nome dele. O `digest` identifica a lista inteira e vem `null` quando ela está vazia. Regras `forward` só são lidas.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall rule list   # regras do datacenter
+```
+
+```bash
+{{bin}} proxmox firewall rule list --node pve1   # regras de um nó
+```
+
+```bash
+{{bin}} proxmox firewall rule list --guest 100   # regras de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall rule list --group web   # regras de um grupo
+```
+
+```bash
+{{bin}} proxmox firewall rule list --json   # traz o digest da lista
+```
+
+### `{{bin}} proxmox firewall rule add`
+
+Cria uma regra, ligada e na primeira posição, salvo se você disser outra coisa.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall rule add (--direction <direction> --action <action> | --use-group <group>) [--connection <name>] [--node <node> | --guest <vmid> | --group <group>] [--macro <macro>] [--proto <protocol>] [--source <address>] [--dest <address>] [--sport <port>] [--dport <port>] [--iface <interface>] [--log <level>] [--comment <text>] [--enable | --disable] [--pos <position>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
+| `--direction` `<direction>` | – | `in`, `out` | – | não | R, O, L, S | Sentido do tráfego: `in` entra e `out` sai. Obrigatória sem `--use-group`. |
+| `--action` `<action>` | – | `ACCEPT`, `DROP`, `REJECT` | – | não | R, O, L, S | `ACCEPT` aceita, `DROP` descarta em silêncio e `REJECT` recusa com resposta. Obrigatória sem `--use-group`. |
+| `--use-group` `<group>` | – | texto | – | não | R, O, L, S | Usa as regras deste grupo de segurança, no lugar de `--direction` e `--action`. |
+| `--macro` `<macro>` | – | texto | – | não | R, O, L, S | Serviço que o Proxmox conhece, como `SSH` ou `HTTPS`, com protocolo e portas próprios. |
+| `--proto` `<protocol>` | – | texto | – | não | R, O, L, S | Protocolo, como `tcp`, `udp` ou `icmp`. |
+| `--source` `<address>` | – | texto | – | não | R, O, L, S | De onde vem: endereço, rede, intervalo, lista, `+nome` de um conjunto de IP ou nome de um alias. Sem ela, qualquer origem. |
+| `--dest` `<address>` | – | texto | – | não | R, O, L, S | Para onde vai, nas mesmas formas de `--source`. |
+| `--sport` `<port>` | – | texto | – | não | R, O, L, S | Porta de origem: número, intervalo `8000:8100` ou lista de até 15. |
+| `--dport` `<port>` | – | texto | – | não | R, O, L, S | Porta de destino, nas mesmas formas. Pede `--proto`. |
+| `--iface` `<interface>` | – | texto | – | não | R, O, L, S | Interface do nó, como `vmbr0`, ou placa da máquina, como `net0`. Não vale nas regras de um grupo. |
+| `--log` `<level>` | – | `emerg`, `alert`, `crit`, `err`, `warning`, `notice`, `info`, `debug`, `nolog` | – | não | R, O, L, S | Nível com que o uso da regra vai para o log do firewall. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
+| `--enable` | – | flag | `false` | não | R, O, L, S | Cria a regra ligada, que já é o padrão. Não combina com `--disable`. |
+| `--disable` | – | flag | `false` | não | R, O, L, S | Cria a regra desligada. |
+| `--pos` `<position>` | – | texto | `0` | não | R, O, L, S | Posição da regra nova. `0` é a primeira. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `digest`, `pos`, `rule`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` e `params`) e `steps`. Quando a mudança toca a porta 8006, `management` diz se ela continua aceita, `needsAllowLockout`, se falta `--allow-lockout`, e `managementCommand`, a regra que resolve.
+
+#### Efeitos persistentes
+
+Cria a regra no Proxmox. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` em `/`, para o datacenter e os grupos, de `Sys.Modify` em `/nodes/<node>`, para um nó, ou de `VM.Config.Network` em `/vms/<vmid>`, para uma máquina, e dos privilégios de leitura do mesmo nível. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--direction` e `--action`, e sem `--use-group`: `USAGE` (2). Com `--use-group`, só entram `--iface`, `--comment`, `--enable`, `--disable` e `--pos`.
+
+Valor inválido, porta sem protocolo, mais de 15 portas, `--iface` numa regra de grupo ou `--enable` junto com `--disable`: `USAGE` (2). Macro, grupo, alias ou conjunto inexistente: `NOT_FOUND` (6).
+
+Mais de um nível entre `--node`, `--guest` e `--group`: `USAGE` (2). Nó, máquina ou grupo inexistente: `NOT_FOUND` (6).
+
+Uma mudança que pode fechar a porta 8006 para o SetupVibe e para a interface do Proxmox, sem `--allow-lockout`: `USAGE` (2), com o motivo e a regra a criar antes. Na conexão local, a recusa vira aviso.
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall rule list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O Proxmox põe toda regra nova em primeiro lugar. Com `--pos` acima de `0`, ela é criada desligada, movida e só então ligada. Se um passo falha, a mensagem diz que a regra existe e está desligada. Um grupo não pode usar outro grupo. O Proxmox recusa `--proto` ou `--dport` com valor diferente do que a macro define.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall rule add --direction in --action ACCEPT --proto tcp --dport 8006 --source +gerencia --comment Gerencia --dry-run   # plano da regra de gerência
+```
+
+```bash
+{{bin}} proxmox firewall rule add --direction in --action ACCEPT --macro SSH --source 10.0.0.0/24 --node pve1 --yes   # SSH de uma rede para um nó
+```
+
+```bash
+{{bin}} proxmox firewall rule add --group web --direction in --action ACCEPT --proto tcp --dport 443 --yes   # regra dentro de um grupo
+```
+
+```bash
+{{bin}} proxmox firewall rule add --use-group web --guest 100 --yes   # usa o grupo numa máquina
+```
+
+```bash
+{{bin}} proxmox firewall rule add --direction in --action DROP --source 203.0.113.0/24 --pos 2 --yes --json   # na terceira posição, em JSON
+```
+
+### `{{bin}} proxmox firewall rule set`
+
+Altera uma regra, ou a liga e desliga. O que não for citado fica como está.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall rule set <position> [--connection <name>] [--node <node> | --guest <vmid> | --group <group>] [--direction <direction>] [--action <action>] [--use-group <group>] [--macro <macro>] [--proto <protocol>] [--source <address>] [--dest <address>] [--sport <port>] [--dport <port>] [--iface <interface>] [--log <level>] [--comment <text>] [--enable | --disable] [--expect <digest>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `position` | – | texto | – | sim | R, O, L, S | Posição da regra, como em `proxmox firewall rule list`. A primeira é `0`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
+| `--direction` `<direction>` | – | `in`, `out` | – | não | R, O, L, S | Sentido do tráfego: `in` entra e `out` sai. |
+| `--action` `<action>` | – | `ACCEPT`, `DROP`, `REJECT` | – | não | R, O, L, S | `ACCEPT` aceita, `DROP` descarta em silêncio e `REJECT` recusa com resposta. |
+| `--use-group` `<group>` | – | texto | – | não | R, O, L, S | Troca o grupo de segurança de uma regra que já usa um. |
+| `--macro` `<macro>` | – | texto | – | não | R, O, L, S | Serviço que o Proxmox conhece, como `SSH` ou `HTTPS`, com protocolo e portas próprios. Um valor vazio tira. |
+| `--proto` `<protocol>` | – | texto | – | não | R, O, L, S | Protocolo, como `tcp`, `udp` ou `icmp`. Um valor vazio tira. |
+| `--source` `<address>` | – | texto | – | não | R, O, L, S | De onde vem: endereço, rede, intervalo, lista, `+nome` de um conjunto de IP ou nome de um alias. Um valor vazio aceita qualquer origem. |
+| `--dest` `<address>` | – | texto | – | não | R, O, L, S | Para onde vai, nas mesmas formas de `--source`. Um valor vazio tira. |
+| `--sport` `<port>` | – | texto | – | não | R, O, L, S | Porta de origem: número, intervalo `8000:8100` ou lista de até 15. Um valor vazio tira. |
+| `--dport` `<port>` | – | texto | – | não | R, O, L, S | Porta de destino, nas mesmas formas. Pede `--proto`. Um valor vazio tira. |
+| `--iface` `<interface>` | – | texto | – | não | R, O, L, S | Interface do nó, como `vmbr0`, ou placa da máquina, como `net0`. Não vale nas regras de um grupo. Um valor vazio tira. |
+| `--log` `<level>` | – | `emerg`, `alert`, `crit`, `err`, `warning`, `notice`, `info`, `debug`, `nolog` | – | não | R, O, L, S | Nível com que o uso da regra vai para o log do firewall. Um valor vazio tira. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. Um valor vazio tira. |
+| `--enable` | – | flag | `false` | não | R, O, L, S | Liga a regra. Não combina com `--disable`. |
+| `--disable` | – | flag | `false` | não | R, O, L, S | Desliga a regra, sem a remover. |
+| `--expect` `<digest>` | – | texto | – | não | R, O, L, S | Digest da lista que você leu, do campo `digest` de `rule list --json`. A mudança só segue se as regras ainda são as mesmas. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `digest`, `pos`, `rule`, `changes`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` e `params`) e `steps`. Cada item de `changes` tem `field`, `current` e `next`. Com os valores que já valem, `changed` vem `false` e nada é enviado. Quando a mudança toca a porta 8006, `management` diz se ela continua aceita, `needsAllowLockout`, se falta `--allow-lockout`, e `managementCommand`, a regra que resolve.
+
+#### Efeitos persistentes
+
+Muda a regra no Proxmox. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` em `/`, para o datacenter e os grupos, de `Sys.Modify` em `/nodes/<node>`, para um nó, ou de `VM.Config.Network` em `/vms/<vmid>`, para uma máquina, e dos privilégios de leitura do mesmo nível. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhum valor para mudar, `--use-group` numa regra que não usa grupo, ou campo que vem do grupo numa regra que usa: `USAGE` (2).
+
+Posição que não é um número inteiro: `USAGE` (2). Posição sem regra: `NOT_FOUND` (6).
+
+Valor inválido, porta sem protocolo, mais de 15 portas, `--iface` numa regra de grupo ou `--enable` junto com `--disable`: `USAGE` (2). Macro, grupo, alias ou conjunto inexistente: `NOT_FOUND` (6).
+
+Mais de um nível entre `--node`, `--guest` e `--group`: `USAGE` (2). Nó, máquina ou grupo inexistente: `NOT_FOUND` (6).
+
+Lista diferente da esperada em `--expect`, ou mudada entre o plano e o envio: `USAGE` (2), e nada é enviado.
+
+Uma mudança que pode fechar a porta 8006 para o SetupVibe e para a interface do Proxmox, sem `--allow-lockout`: `USAGE` (2), com o motivo e a regra a criar antes. Na conexão local, a recusa vira aviso.
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall rule list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um valor vazio é escrito com `=`, como em `--source=`. O `--dry-run` não confere o `--expect`: ele mostra a lista de agora. Ao trocar a porta de uma regra com macro, tire a macro com `--macro=` e informe `--proto`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall rule set 2 --dport 8443 --dry-run   # mostra a porta antes e depois
+```
+
+```bash
+{{bin}} proxmox firewall rule set 2 --source= --yes   # aceita de qualquer origem
+```
+
+```bash
+{{bin}} proxmox firewall rule set 2 --macro= --proto tcp --dport 443 --yes   # troca a macro por porta
+```
+
+```bash
+{{bin}} proxmox firewall rule set 0 --disable --guest 100 --yes   # desliga a primeira regra de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall rule set 1 --source +gerencia --group web --yes --json   # regra de um grupo, em JSON
+```
+
+### `{{bin}} proxmox firewall rule move`
+
+Move uma regra para outra posição. A primeira que casa decide.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall rule move <position> --to <position> [--connection <name>] [--node <node> | --guest <vmid> | --group <group>] [--expect <digest>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `position` | – | texto | – | sim | R, O, L, S | Posição da regra, como em `proxmox firewall rule list`. A primeira é `0`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
+| `--to` `<position>` | – | texto | – | sim | R, O, L, S | Posição em que a regra termina. `0` é a primeira. |
+| `--expect` `<digest>` | – | texto | – | não | R, O, L, S | Digest da lista que você leu, do campo `digest` de `rule list --json`. A mudança só segue se as regras ainda são as mesmas. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `digest`, `pos`, `to`, `rule`, `rules`, `order`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` e `params`) e `steps`. `order` traz as posições de agora (`current`) e a ordem nova (`next`). Quando a mudança toca a porta 8006, `management` diz se ela continua aceita, `needsAllowLockout`, se falta `--allow-lockout`, e `managementCommand`, a regra que resolve.
+
+#### Efeitos persistentes
+
+Muda a ordem das regras no Proxmox. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` em `/`, para o datacenter e os grupos, de `Sys.Modify` em `/nodes/<node>`, para um nó, ou de `VM.Config.Network` em `/vms/<vmid>`, para uma máquina, e dos privilégios de leitura do mesmo nível. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--to`: `USAGE` (2).
+
+Posição que não é um número inteiro: `USAGE` (2). Posição sem regra: `NOT_FOUND` (6).
+
+Mais de um nível entre `--node`, `--guest` e `--group`: `USAGE` (2). Nó, máquina ou grupo inexistente: `NOT_FOUND` (6).
+
+Lista diferente da esperada em `--expect`, ou mudada entre o plano e o envio: `USAGE` (2), e nada é enviado.
+
+Uma mudança que pode fechar a porta 8006 para o SetupVibe e para a interface do Proxmox, sem `--allow-lockout`: `USAGE` (2), com o motivo e a regra a criar antes. Na conexão local, a recusa vira aviso.
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall rule list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+`--to` é a posição final, já contada sem a regra no lugar antigo. As regras entre as duas posições mudam de número. Mover para a posição em que ela já está não envia nada.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall rule move 4 --to 0 --dry-run   # mostra a ordem nova
+```
+
+```bash
+{{bin}} proxmox firewall rule move 4 --to 0 --yes   # leva para o começo
+```
+
+```bash
+{{bin}} proxmox firewall rule move 0 --to 2 --guest 100 --yes   # regra de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall rule move 1 --to 3 --group web --yes   # regra de um grupo
+```
+
+```bash
+{{bin}} proxmox firewall rule move 1 --to 0 --node pve1 --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox firewall rule remove`
+
+Remove uma regra pela posição.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall rule remove <position> [--connection <name>] [--node <node> | --guest <vmid> | --group <group>] [--expect <digest>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `position` | – | texto | – | sim | R, O, L, S | Posição da regra, como em `proxmox firewall rule list`. A primeira é `0`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
+| `--expect` `<digest>` | – | texto | – | não | R, O, L, S | Digest da lista que você leu, do campo `digest` de `rule list --json`. A mudança só segue se as regras ainda são as mesmas. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `digest`, `pos`, `rule`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` e `params`) e `steps`. Quando a mudança toca a porta 8006, `management` diz se ela continua aceita, `needsAllowLockout`, se falta `--allow-lockout`, e `managementCommand`, a regra que resolve.
+
+#### Efeitos persistentes
+
+Tira a regra do Proxmox. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` em `/`, para o datacenter e os grupos, de `Sys.Modify` em `/nodes/<node>`, para um nó, ou de `VM.Config.Network` em `/vms/<vmid>`, para uma máquina, e dos privilégios de leitura do mesmo nível. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Posição que não é um número inteiro: `USAGE` (2). Posição sem regra: `NOT_FOUND` (6).
+
+Mais de um nível entre `--node`, `--guest` e `--group`: `USAGE` (2). Nó, máquina ou grupo inexistente: `NOT_FOUND` (6).
+
+Lista diferente da esperada em `--expect`, ou mudada entre o plano e o envio: `USAGE` (2), e nada é enviado.
+
+Uma mudança que pode fechar a porta 8006 para o SetupVibe e para a interface do Proxmox, sem `--allow-lockout`: `USAGE` (2), com o motivo e a regra a criar antes. Na conexão local, a recusa vira aviso.
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall rule list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O plano mostra a regra inteira. As que vêm depois dela sobem uma posição: para remover várias, comece pela última. Para suspender sem perder a regra, use `proxmox firewall rule set` com `--disable`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall rule remove 3 --dry-run   # mostra a regra que sai
+```
+
+```bash
+{{bin}} proxmox firewall rule remove 3   # pergunta antes de remover
+```
+
+```bash
+{{bin}} proxmox firewall rule remove 3 --yes   # remove sem perguntar
+```
+
+```bash
+{{bin}} proxmox firewall rule remove 0 --guest 100 --yes   # regra de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall rule remove 1 --group web --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox firewall group`
+
+Reúne os grupos de segurança: `list`, `show`, `create`, `set` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall group <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um grupo de segurança é um conjunto de regras com nome, guardado no datacenter. Ele só vale onde uma regra o usa, com `proxmox firewall rule add --use-group`. Mudar o grupo muda todos esses lugares.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall group list   # grupos e onde são usados
+```
+
+```bash
+{{bin}} proxmox firewall group show web   # um grupo com as regras
+```
+
+```bash
+{{bin}} proxmox firewall group create web --dry-run   # plano de um grupo novo
+```
+
+```bash
+{{bin}} proxmox firewall group remove web --dry-run   # o que sai com o grupo
+```
+
+```bash
+{{bin}} proxmox firewall group --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox firewall group list`
+
+Lista os grupos de segurança com a quantidade de regras, os lugares que os usam e o comentário.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall group list [--connection <name>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Tabela `GROUP`, `RULES`, `USED BY` e `COMMENT`. `data` traz `connection`, `groups` (`group`, `comment`, `rules` e `usedBy`) e `notRead`, com os lugares que não puderam ser lidos.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`. Para achar todos os usos, precisa também de `Sys.Audit` em `/nodes` e `VM.Audit` em `/vms`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O Proxmox não mostra as máquinas que o token não vê, e o uso nelas não aparece no plano.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall group list   # todos os grupos
+```
+
+```bash
+{{bin}} proxmox firewall group list --connection casa   # grupos de uma conexão
+```
+
+```bash
+{{bin}} proxmox firewall group list -c casa   # com o alias da option
+```
+
+```bash
+{{bin}} proxmox firewall group list --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox firewall group list --connection casa --json   # conexão escolhida, em JSON
+```
+
+### `{{bin}} proxmox firewall group show`
+
+Mostra um grupo de segurança com as regras e os lugares que o usam.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall group show <group> [--connection <name>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | texto | – | sim | R, O, L, S | Nome do grupo de segurança, como em `proxmox firewall group list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Linhas `Comment` e `Used by` e a tabela de regras, como em `proxmox firewall rule list`. `data` traz `connection`, `group` (`group`, `comment`, `rules`, `digest` e `usedBy`) e `notRead`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`. Para achar todos os usos, precisa também de `Sys.Audit` em `/nodes` e `VM.Audit` em `/vms`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Grupo inexistente: `NOT_FOUND` (6).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O Proxmox não mostra as máquinas que o token não vê, e o uso nelas não aparece no plano.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall group show web   # regras e usos
+```
+
+```bash
+{{bin}} proxmox firewall group show web --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox firewall group show web -c casa   # com o alias da option
+```
+
+```bash
+{{bin}} proxmox firewall group show web --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox firewall group show web --connection casa --json   # conexão escolhida, em JSON
+```
+
+### `{{bin}} proxmox firewall group create`
+
+Cria um grupo de segurança vazio.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall group create <group> [--connection <name>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | texto | – | sim | R, O, L, S | Nome do grupo novo: começa com letra e tem de 2 a 18 letras, números, hifens e sublinhados. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `name`, `comment`, `method`, `path` e `params`) e `steps`.
+
+#### Efeitos persistentes
+
+Cria o grupo no datacenter. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` e `Sys.Audit` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nome que já existe ou fora do formato (começa com letra e tem de 2 a 18 letras, números, hifens e sublinhados): `USAGE` (2).
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall group list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+As regras entram depois, com `proxmox firewall rule add --group`. O grupo só vale nos lugares em que uma regra o usa.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall group create web --dry-run   # plano, sem criar
+```
+
+```bash
+{{bin}} proxmox firewall group create web --yes   # cria sem perguntar
+```
+
+```bash
+{{bin}} proxmox firewall group create web --comment Sites --yes   # com comentário
+```
+
+```bash
+{{bin}} proxmox firewall group create web --connection casa --yes   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox firewall group create web --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox firewall group set`
+
+Altera o comentário ou o nome de um grupo de segurança.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall group set <group> [--connection <name>] [--comment <text>] [--rename <name>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | texto | – | sim | R, O, L, S | Nome do grupo de segurança, como em `proxmox firewall group list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. Um valor vazio tira. |
+| `--rename` `<name>` | – | texto | – | não | R, O, L, S | Nome novo do grupo, no mesmo formato da criação. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `name`, `changes`, `method`, `path` e `params`) e `steps`. Com os valores que já valem, `changed` vem `false` e nada é enviado.
+
+#### Efeitos persistentes
+
+Muda o grupo no datacenter. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` e `Sys.Audit` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--comment` nem `--rename`, ou nome novo inválido ou já usado: `USAGE` (2). Grupo inexistente: `NOT_FOUND` (6).
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall group list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O Proxmox troca o nome em todas as regras que usam o grupo. As regras do grupo mudam com `proxmox firewall rule set --group`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall group set web --comment Sites --dry-run   # comentário antes e depois
+```
+
+```bash
+{{bin}} proxmox firewall group set web --comment= --yes   # tira o comentário
+```
+
+```bash
+{{bin}} proxmox firewall group set web --rename sites --yes   # muda o nome
+```
+
+```bash
+{{bin}} proxmox firewall group set web --rename sites --comment Sites --yes   # muda os dois
+```
+
+```bash
+{{bin}} proxmox firewall group set web --comment Sites --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox firewall group remove`
+
+Remove um grupo de segurança que nenhuma regra usa, com as regras dele.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall group remove <group> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | texto | – | sim | R, O, L, S | Nome do grupo de segurança, como em `proxmox firewall group list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `name`, `rules`, `usedBy`, `notRead` e `runs`) e `steps`.
+
+#### Efeitos persistentes
+
+Tira do datacenter o grupo e as regras dele. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` e `Sys.Audit` em `/`. Para achar todos os usos, precisa também de `Sys.Audit` em `/nodes` e `VM.Audit` em `/vms`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Grupo em uso numa regra, com a lista dos lugares, ou um lugar que não pôde ser lido: `USAGE` (2). Nome inexistente: `NOT_FOUND` (6).
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall group list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O Proxmox só remove um grupo vazio, por isso as regras saem antes, da última para a primeira. Se algo falha no meio, repita o command. O Proxmox não mostra as máquinas que o token não vê, e o uso nelas não aparece no plano.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall group remove web --dry-run   # regras que saem e usos
+```
+
+```bash
+{{bin}} proxmox firewall group remove web   # pergunta antes de remover
+```
+
+```bash
+{{bin}} proxmox firewall group remove web --yes   # remove sem perguntar
+```
+
+```bash
+{{bin}} proxmox firewall group remove web --connection casa --yes   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox firewall group remove web --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox firewall alias`
+
+Reúne os aliases, que dão nome a um endereço ou a uma rede: `list`, `create`, `set` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall alias <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um alias do datacenter serve a todos os níveis, e o de uma máquina, só a ela. Um nó não tem aliases próprios. Na regra, escreva o nome em `--source` ou `--dest`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall alias list   # aliases do datacenter
+```
+
+```bash
+{{bin}} proxmox firewall alias list --guest 100   # aliases de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall alias create escritorio --cidr 203.0.113.0/24 --dry-run   # plano de um alias
+```
+
+```bash
+{{bin}} proxmox firewall alias remove escritorio --dry-run   # mostra onde é usado
+```
+
+```bash
+{{bin}} proxmox firewall alias --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox firewall alias list`
+
+Lista os aliases do datacenter ou de uma máquina.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall alias list [--connection <name>] [--guest <vmid>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+
+#### Saída
+
+Tabela `NAME`, `ADDRESS` e `COMMENT`. `data` traz `connection` e `aliases`, cada um com `name`, `cidr` e `comment`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`, para o datacenter, ou de `VM.Audit` em `/vms/<vmid>`, para uma máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Máquina inexistente: `NOT_FOUND` (6).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Com `--guest`, mostra só os da máquina. Os do datacenter também valem nela.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall alias list   # aliases do datacenter
+```
+
+```bash
+{{bin}} proxmox firewall alias list --guest 100   # aliases de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall alias list --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox firewall alias list --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox firewall alias list --guest 100 --json   # de uma máquina, em JSON
+```
+
+### `{{bin}} proxmox firewall alias create`
+
+Cria um alias.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall alias create <name> --cidr <cidr> [--connection <name>] [--guest <vmid>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do alias novo: começa com letra e tem de 2 a 64 letras, números, hifens e sublinhados. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--cidr` `<cidr>` | – | texto | – | sim | R, O, L, S | Endereço ou rede, como `203.0.113.0/24`. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `name`, `cidr`, `comment`, `method`, `path` e `params`) e `steps`.
+
+#### Efeitos persistentes
+
+Cria o alias no Proxmox. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` e `Sys.Audit` em `/`, para o datacenter, ou de `VM.Config.Network` e `VM.Audit` em `/vms/<vmid>`, para uma máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--cidr` ou endereço inválido: `USAGE` (2). Máquina inexistente: `NOT_FOUND` (6).
+
+Nome que já existe ou fora do formato (começa com letra e tem de 2 a 64 letras, números, hifens e sublinhados): `USAGE` (2).
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall alias list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Criar um alias não muda nenhum acesso. Ele só vale quando uma regra ou um conjunto de IP o usa.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall alias create escritorio --cidr 203.0.113.0/24 --dry-run   # plano, sem criar
+```
+
+```bash
+{{bin}} proxmox firewall alias create escritorio --cidr 203.0.113.0/24 --yes   # uma rede
+```
+
+```bash
+{{bin}} proxmox firewall alias create painel --cidr 10.0.0.9 --comment Painel --yes   # um endereço, com comentário
+```
+
+```bash
+{{bin}} proxmox firewall alias create banco --cidr 10.0.0.20 --guest 100 --yes   # só para uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall alias create escritorio --cidr 203.0.113.0/24 --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox firewall alias set`
+
+Altera o endereço ou o comentário de um alias. As regras que o usam acompanham.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall alias set <name> [--connection <name>] [--guest <vmid>] [--cidr <cidr>] [--comment <text>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do alias, como em `proxmox firewall alias list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--cidr` `<cidr>` | – | texto | – | não | R, O, L, S | Endereço ou rede, como `203.0.113.0/24`. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. Um valor vazio tira. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `name`, `changes`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` e `params`) e `steps`. Com os valores que já valem, `changed` vem `false` e nada é enviado. Quando a mudança toca a porta 8006, `management` diz se ela continua aceita, `needsAllowLockout`, se falta `--allow-lockout`, e `managementCommand`, a regra que resolve.
+
+#### Efeitos persistentes
+
+Muda o alias no Proxmox. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` e `Sys.Audit` em `/`, para o datacenter, ou de `VM.Config.Network` e `VM.Audit` em `/vms/<vmid>`, para uma máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--cidr` nem `--comment`, ou endereço inválido: `USAGE` (2). Alias ou máquina inexistente: `NOT_FOUND` (6).
+
+Uma mudança que pode fechar a porta 8006 para o SetupVibe e para a interface do Proxmox, sem `--allow-lockout`: `USAGE` (2), com o motivo e a regra a criar antes. Na conexão local, a recusa vira aviso.
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall alias list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O nome não muda: crie outro alias, troque-o nas regras e remova o antigo.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall alias set escritorio --cidr 203.0.113.128/25 --dry-run   # endereço antes e depois
+```
+
+```bash
+{{bin}} proxmox firewall alias set escritorio --cidr 203.0.113.128/25 --yes   # muda o endereço
+```
+
+```bash
+{{bin}} proxmox firewall alias set escritorio --comment= --yes   # tira o comentário
+```
+
+```bash
+{{bin}} proxmox firewall alias set banco --cidr 10.0.0.21 --guest 100 --yes   # alias de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall alias set escritorio --comment Sede --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox firewall alias remove`
+
+Remove um alias que nada usa.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall alias remove <name> [--connection <name>] [--guest <vmid>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do alias, como em `proxmox firewall alias list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `name`, `cidr`, `usedBy`, `notRead`, `method`, `path` e `params`) e `steps`.
+
+#### Efeitos persistentes
+
+Tira o alias do Proxmox. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` e `Sys.Audit` em `/`, para o datacenter, ou de `VM.Config.Network` e `VM.Audit` em `/vms/<vmid>`, para uma máquina. Para achar todos os usos, precisa também de `Sys.Audit` em `/nodes` e `VM.Audit` em `/vms`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Alias em uso numa regra ou num conjunto de IP, com a lista dos lugares, ou um lugar que não pôde ser lido: `USAGE` (2). Nome inexistente: `NOT_FOUND` (6).
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall alias list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O Proxmox não mostra as máquinas que o token não vê, e o uso nelas não aparece no plano.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall alias remove escritorio --dry-run   # mostra onde é usado
+```
+
+```bash
+{{bin}} proxmox firewall alias remove escritorio   # pergunta antes de remover
+```
+
+```bash
+{{bin}} proxmox firewall alias remove escritorio --yes   # remove sem perguntar
+```
+
+```bash
+{{bin}} proxmox firewall alias remove banco --guest 100 --yes   # alias de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall alias remove escritorio --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox firewall ipset`
+
+Reúne os conjuntos de IP: `list`, `show`, `create`, `remove`, `add` e `delete`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall ipset <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um conjunto de IP é uma lista de endereços e redes com nome. Na regra, ele entra com `+`, como em `--source +gerencia`. O conjunto `management`, no datacenter, é especial: o Proxmox aceita dele a porta 8006, o SSH e os consoles, sem regra.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall ipset list   # conjuntos do datacenter
+```
+
+```bash
+{{bin}} proxmox firewall ipset show gerencia   # endereços de um conjunto
+```
+
+```bash
+{{bin}} proxmox firewall ipset create gerencia --dry-run   # plano de um conjunto
+```
+
+```bash
+{{bin}} proxmox firewall ipset add gerencia 10.0.0.0/24 --dry-run   # plano de uma entrada
+```
+
+```bash
+{{bin}} proxmox firewall ipset --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox firewall ipset list`
+
+Lista os conjuntos de IP do datacenter ou de uma máquina.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall ipset list [--connection <name>] [--guest <vmid>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+
+#### Saída
+
+Tabela `NAME`, `ENTRIES` e `COMMENT`. `data` traz `connection` e `ipsets`, cada um com `name`, `comment` e `entries`, a quantidade.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`, para o datacenter, ou de `VM.Audit` em `/vms/<vmid>`, para uma máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Máquina inexistente: `NOT_FOUND` (6).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Os endereços de cada conjunto estão em `proxmox firewall ipset show`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall ipset list   # conjuntos do datacenter
+```
+
+```bash
+{{bin}} proxmox firewall ipset list --guest 100   # conjuntos de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall ipset list --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox firewall ipset list --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox firewall ipset list --guest 100 --json   # de uma máquina, em JSON
+```
+
+### `{{bin}} proxmox firewall ipset show`
+
+Mostra as entradas de um conjunto de IP.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall ipset show <name> [--connection <name>] [--guest <vmid>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do conjunto de IP, como em `proxmox firewall ipset list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+
+#### Saída
+
+Linha `Comment` e tabela `ADDRESS`, `ENTRY` (`in` ou `left out`) e `COMMENT`. `data` traz `connection` e `ipset`, com `name`, `comment` e `entries` (`cidr`, `nomatch` e `comment`).
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`, para o datacenter, ou de `VM.Audit` em `/vms/<vmid>`, para uma máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Conjunto ou máquina inexistente: `NOT_FOUND` (6).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Uma entrada `left out` fica fora do conjunto, mesmo dentro de uma rede maior que está nele.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall ipset show gerencia   # conjunto do datacenter
+```
+
+```bash
+{{bin}} proxmox firewall ipset show clientes --guest 100   # conjunto de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall ipset show gerencia --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox firewall ipset show gerencia --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox firewall ipset show clientes --guest 100 --json   # de uma máquina, em JSON
+```
+
+### `{{bin}} proxmox firewall ipset create`
+
+Cria um conjunto de IP vazio.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall ipset create <name> [--connection <name>] [--guest <vmid>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do conjunto novo: começa com letra e tem de 2 a 64 letras, números, hifens e sublinhados. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `name`, `comment`, `method`, `path` e `params`) e `steps`.
+
+#### Efeitos persistentes
+
+Cria o conjunto no Proxmox. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` e `Sys.Audit` em `/`, para o datacenter, ou de `VM.Config.Network` e `VM.Audit` em `/vms/<vmid>`, para uma máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nome que já existe ou fora do formato (começa com letra e tem de 2 a 64 letras, números, hifens e sublinhados): `USAGE` (2).
+
+Máquina inexistente: `NOT_FOUND` (6).
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall ipset list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O conjunto nasce sem endereços. Ponha cada um com `proxmox firewall ipset add`. O nome e o comentário não mudam depois.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall ipset create gerencia --dry-run   # plano, sem criar
+```
+
+```bash
+{{bin}} proxmox firewall ipset create gerencia --yes   # cria sem perguntar
+```
+
+```bash
+{{bin}} proxmox firewall ipset create gerencia --comment Administradores --yes   # com comentário
+```
+
+```bash
+{{bin}} proxmox firewall ipset create clientes --guest 100 --yes   # só para uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall ipset create gerencia --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox firewall ipset remove`
+
+Remove um conjunto de IP que nenhuma regra usa.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall ipset remove <name> [--connection <name>] [--guest <vmid>] [--force] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do conjunto de IP, como em `proxmox firewall ipset list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--force` | – | flag | `false` | não | R, O, L, S | Remove o conjunto com as entradas dele. Não vale para um conjunto em uso. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `name`, `entries`, `needsForce`, `usedBy`, `notRead`, `method`, `path` e `params`) e `steps`.
+
+#### Efeitos persistentes
+
+Tira o conjunto do Proxmox e, com `--force`, as entradas dele. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` e `Sys.Audit` em `/`, para o datacenter, ou de `VM.Config.Network` e `VM.Audit` em `/vms/<vmid>`, para uma máquina. Para achar todos os usos, precisa também de `Sys.Audit` em `/nodes` e `VM.Audit` em `/vms`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Conjunto em uso numa regra, com a lista dos lugares, ou um lugar que não pôde ser lido: `USAGE` (2). Nome inexistente: `NOT_FOUND` (6).
+
+Conjunto com entradas, sem `--force`, ou entradas que mudaram depois do plano: `USAGE` (2).
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall ipset list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O Proxmox não mostra as máquinas que o token não vê, e o uso nelas não aparece no plano.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall ipset remove gerencia --dry-run   # entradas e usos
+```
+
+```bash
+{{bin}} proxmox firewall ipset remove gerencia --yes   # conjunto vazio
+```
+
+```bash
+{{bin}} proxmox firewall ipset remove gerencia --force --yes   # com as entradas
+```
+
+```bash
+{{bin}} proxmox firewall ipset remove clientes --guest 100 --force --yes   # conjunto de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall ipset remove gerencia --force --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox firewall ipset add`
+
+Põe um endereço, uma rede ou um alias num conjunto de IP.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall ipset add <name> <cidr> [--connection <name>] [--guest <vmid>] [--nomatch] [--comment <text>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do conjunto de IP, como em `proxmox firewall ipset list`. |
+| `cidr` | – | texto | – | sim | R, O, L, S | Endereço, rede como `10.0.0.0/24` ou nome de um alias. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--nomatch` | – | flag | `false` | não | R, O, L, S | Deixa este endereço fora do conjunto, dentro de uma rede maior que está nele. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `name`, `entry`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` e `params`) e `steps`. Quando a mudança toca a porta 8006, `management` diz se ela continua aceita, `needsAllowLockout`, se falta `--allow-lockout`, e `managementCommand`, a regra que resolve.
+
+#### Efeitos persistentes
+
+Põe a entrada no conjunto. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` e `Sys.Audit` em `/`, para o datacenter, ou de `VM.Config.Network` e `VM.Audit` em `/vms/<vmid>`, para uma máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Endereço inválido, `0.0.0.0/0` ou entrada que já existe: `USAGE` (2). Conjunto, alias ou máquina inexistente: `NOT_FOUND` (6).
+
+Uma mudança que pode fechar a porta 8006 para o SetupVibe e para a interface do Proxmox, sem `--allow-lockout`: `USAGE` (2), com o motivo e a regra a criar antes. Na conexão local, a recusa vira aviso.
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall ipset show` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A entrada vale na hora em todas as regras que usam o conjunto. Para mudar uma entrada, tire e ponha de novo.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall ipset add gerencia 10.0.0.0/24 --dry-run   # plano, sem gravar
+```
+
+```bash
+{{bin}} proxmox firewall ipset add gerencia 10.0.0.0/24 --comment Rede --yes   # uma rede, com comentário
+```
+
+```bash
+{{bin}} proxmox firewall ipset add gerencia 10.0.0.9 --nomatch --yes   # deixa um endereço de fora
+```
+
+```bash
+{{bin}} proxmox firewall ipset add clientes 203.0.113.0/24 --guest 100 --yes   # conjunto de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall ipset add gerencia escritorio --yes --json   # um alias, em JSON
+```
+
+### `{{bin}} proxmox firewall ipset delete`
+
+Tira uma entrada de um conjunto de IP.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall ipset delete <name> <cidr> [--connection <name>] [--guest <vmid>] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do conjunto de IP, como em `proxmox firewall ipset list`. |
+| `cidr` | – | texto | – | sim | R, O, L, S | Endereço, rede como `10.0.0.0/24` ou nome de um alias. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `name`, `entry`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` e `params`) e `steps`. Quando a mudança toca a porta 8006, `management` diz se ela continua aceita, `needsAllowLockout`, se falta `--allow-lockout`, e `managementCommand`, a regra que resolve.
+
+#### Efeitos persistentes
+
+Tira a entrada do conjunto. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` e `Sys.Audit` em `/`, para o datacenter, ou de `VM.Config.Network` e `VM.Audit` em `/vms/<vmid>`, para uma máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Conjunto, entrada ou máquina inexistente: `NOT_FOUND` (6).
+
+Uma mudança que pode fechar a porta 8006 para o SetupVibe e para a interface do Proxmox, sem `--allow-lockout`: `USAGE` (2), com o motivo e a regra a criar antes. Na conexão local, a recusa vira aviso.
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall ipset show` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Tira só a entrada escrita, e não uma parte dela. Para deixar um endereço fora de uma rede do conjunto, use `proxmox firewall ipset add` com `--nomatch`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall ipset delete gerencia 10.0.0.0/24 --dry-run   # plano, sem tirar
+```
+
+```bash
+{{bin}} proxmox firewall ipset delete gerencia 10.0.0.0/24   # pergunta antes de tirar
+```
+
+```bash
+{{bin}} proxmox firewall ipset delete gerencia 10.0.0.9 --yes   # tira sem perguntar
+```
+
+```bash
+{{bin}} proxmox firewall ipset delete clientes 203.0.113.0/24 --guest 100 --yes   # conjunto de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall ipset delete gerencia 10.0.0.0/24 --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox firewall options`
+
+Reúne a mudança das opções do firewall, em `set`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall options <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A leitura fica em `proxmox firewall show`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall options set --enable --dry-run   # confere antes de ligar
+```
+
+```bash
+{{bin}} proxmox firewall options set --policy-in DROP --dry-run   # plano da política de entrada
+```
+
+```bash
+{{bin}} proxmox firewall options set --guest 100 --enable --dry-run   # firewall de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall options set --node pve1 --enable --dry-run   # firewall de um nó
+```
+
+```bash
+{{bin}} proxmox firewall options --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox firewall options set`
+
+Liga ou desliga um firewall e muda as políticas e as opções de uma máquina. O que não for citado fica como está.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall options set [--connection <name>] [--node <node> | --guest <vmid>] [--enable | --disable] [--policy-in <policy>] [--policy-out <policy>] [--dhcp | --no-dhcp] [--ipfilter | --no-ipfilter] [--macfilter | --no-macfilter] [--ndp | --no-ndp] [--radv | --no-radv] [--allow-lockout] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--enable` | – | flag | `false` | não | R, O, L, S | Liga o firewall do nível. Não combina com `--disable`. |
+| `--disable` | – | flag | `false` | não | R, O, L, S | Desliga o firewall do nível. |
+| `--policy-in` `<policy>` | – | `ACCEPT`, `DROP`, `REJECT` | – | não | R, O, L, S | O que fazer com o que entra e nenhuma regra decide. Não vale com `--node`. |
+| `--policy-out` `<policy>` | – | `ACCEPT`, `DROP`, `REJECT` | – | não | R, O, L, S | O que fazer com o que sai e nenhuma regra decide. Não vale com `--node`. |
+| `--dhcp` | – | flag | `false` | não | R, O, L, S | Deixa a máquina receber endereço por DHCP. Só com `--guest`. |
+| `--no-dhcp` | – | flag | `false` | não | R, O, L, S | Desliga `--dhcp`. Só com `--guest`. |
+| `--ipfilter` | – | flag | `false` | não | R, O, L, S | Só deixa a máquina usar os próprios endereços. Só com `--guest`. |
+| `--no-ipfilter` | – | flag | `false` | não | R, O, L, S | Desliga `--ipfilter`. Só com `--guest`. |
+| `--macfilter` | – | flag | `false` | não | R, O, L, S | Só deixa a máquina usar o próprio endereço MAC. Só com `--guest`. |
+| `--no-macfilter` | – | flag | `false` | não | R, O, L, S | Desliga `--macfilter`. Só com `--guest`. |
+| `--ndp` | – | flag | `false` | não | R, O, L, S | Deixa a máquina achar os vizinhos por IPv6 (NDP). Só com `--guest`. |
+| `--no-ndp` | – | flag | `false` | não | R, O, L, S | Desliga `--ndp`. Só com `--guest`. |
+| `--radv` | – | flag | `false` | não | R, O, L, S | Deixa a máquina se anunciar como roteador IPv6. Só com `--guest`. |
+| `--no-radv` | – | flag | `false` | não | R, O, L, S | Desliga `--radv`. Só com `--guest`. |
+| `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`level`, `changes`, `management`, `needsAllowLockout`, `managementCommand`, `warning`, `method`, `path` e `params`) e `steps`. Com os valores que já valem, `changed` vem `false` e nada é enviado. Quando a mudança toca a porta 8006, `management` diz se ela continua aceita, `needsAllowLockout`, se falta `--allow-lockout`, e `managementCommand`, a regra que resolve.
+
+#### Efeitos persistentes
+
+Muda as opções do firewall no Proxmox. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` e `Sys.Audit` em `/`, para o datacenter, dos mesmos em `/nodes/<node>`, para um nó, ou de `VM.Config.Network` e `VM.Audit` em `/vms/<vmid>`, para uma máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nada para mudar, valor inválido, uma opção junto com a oposta, política com `--node` ou opção de máquina sem `--guest`: `USAGE` (2).
+
+`--node` junto com `--guest`: `USAGE` (2). Nó ou máquina inexistente: `NOT_FOUND` (6).
+
+Uma mudança que pode fechar a porta 8006 para o SetupVibe e para a interface do Proxmox, sem `--allow-lockout`: `USAGE` (2), com o motivo e a regra a criar antes. Na conexão local, a recusa vira aviso.
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox firewall show` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+No Proxmox, o firewall do datacenter e o de cada máquina nascem desligados, e o do nó, ligado. Sem política gravada, o que entra é descartado (`DROP`) e o que sai é aceito (`ACCEPT`). As regras de uma máquina só alcançam as placas com a opção `firewall`, que muda com `proxmox guest nic set`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall options set --enable --dry-run   # diz se a gerência está coberta
+```
+
+```bash
+{{bin}} proxmox firewall options set --enable --yes   # liga o firewall do datacenter
+```
+
+```bash
+{{bin}} proxmox firewall options set --policy-in DROP --policy-out ACCEPT --yes   # políticas do datacenter
+```
+
+```bash
+{{bin}} proxmox firewall options set --node pve1 --disable --yes   # desliga o firewall de um nó
+```
+
+```bash
+{{bin}} proxmox firewall options set --guest 100 --enable --ipfilter --yes --json   # liga numa máquina, em JSON
+```
+
+### `{{bin}} proxmox firewall macros`
+
+Lista os serviços que o Proxmox conhece, para usar em `--macro`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall macros [--connection <name>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Tabela `MACRO` e `DESCRIPTION`. `data` traz `connection` e `macros`, cada uma com `macro` e `description`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+Qualquer token aceito pelo servidor lê as macros. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A lista vem do servidor e muda com a versão do Proxmox. Ela não traz as portas de cada macro.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall macros   # todas as macros
+```
+
+```bash
+{{bin}} proxmox firewall macros --connection casa   # macros de um servidor
+```
+
+```bash
+{{bin}} proxmox firewall macros -c casa   # com o alias da option
+```
+
+```bash
+{{bin}} proxmox firewall macros --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox firewall macros --connection casa --json   # conexão escolhida, em JSON
+```
+
+### `{{bin}} proxmox firewall log`
+
+Mostra as últimas linhas do log do firewall de um nó ou de uma máquina.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox firewall log (--node <node> | --guest <vmid>) [--connection <name>] [--lines <count>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--lines` `<count>` | – | texto | `50` | não | R, O, L, S | Quantas linhas mostrar, a partir de `1`. |
+
+#### Saída
+
+As linhas do log, da mais antiga para a mais nova, ou `The log is empty.` `data` traz `connection`, `level` e `lines`, cada uma com `n` e `text`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Syslog` em `/nodes/<node>`, para um nó, ou de `VM.Console` em `/vms/<vmid>`, para uma máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--node` nem `--guest`, porque o datacenter não tem log próprio, ou `--lines` inválido: `USAGE` (2).
+
+`--node` junto com `--guest`: `USAGE` (2). Nó ou máquina inexistente: `NOT_FOUND` (6).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só entra no log o que tem um nível de log, na regra (`--log`) ou nas opções do Proxmox. A leitura é única: para acompanhar ao vivo, use a interface do Proxmox.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox firewall log --node pve1   # log de um nó
+```
+
+```bash
+{{bin}} proxmox firewall log --guest 100   # log de uma máquina
+```
+
+```bash
+{{bin}} proxmox firewall log --node pve1 --lines 200   # mais linhas
+```
+
+```bash
+{{bin}} proxmox firewall log --guest 100 --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox firewall log --guest 100 --lines 20 --json   # envelope JSON
+```
+
 ### `{{bin}} about`
 
 Mostra versão, executável, runtime, plataforma e credits.

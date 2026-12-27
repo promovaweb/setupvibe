@@ -4,7 +4,7 @@
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.0.2.10:8006                │
  │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
  ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
- ╭─   v · Firewall · Opções · Datacenter ─────╮ ╭─   Plano · Alterar opções · Datacenter ───────────────────────────╮
+ ╭─   [ · Firewall · Opções · Datacenter ─────╮ ╭─   Plano · Alterar opções · Datacenter ───────────────────────────╮
  │ ◉ Datacenter  ○ Nó pve1  ○ web-01 (100)     │ │ ! O plano foi recusado: esta mudança pode fechar a porta 8006.     │
  │ ○ Regras  ○ Grupos  ○ Aliases               │ │   Sem ela, o SetupVibe e a interface web do Proxmox podem ficar    │
  │ ○ Conjuntos de IP  ◉ Opções                 │ │   sem acesso, e só o console do servidor desfaz a mudança.         │
