@@ -5,16 +5,16 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0103 |
 | Slug | 0103-proxmox-cluster |
-| Status | Draft |
+| Status | Implementing |
 | Effort | 9 |
 | Effort updated at | 2026-12-27 |
 | Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0102 com o cluster e a alta disponibilidade: um módulo de lógica novo com leitura do cluster, das opções do datacenter e da alta disponibilidade, uns vinte commands, rotas de leitura e uma rota com segredo, duas tools no MCP, uma seção com quatro abas na web com mockup e Storybook, uma tela na TUI e manuais de quatro edições em dois idiomas. Há um segredo (a senha do outro nó na entrada) e ações que não se desfazem (criar cluster, entrar, remover nó). Sem tabela nova. |
 | ClickUp Task | 17tr6jhmqgy |
 | Milestones | |
 | Especialistas | |
-| Definition Gate | Pending |
-| Plan Gate | Pending |
-| Delivery Gate | Pending |
+| Definition Gate | Passed |
+| Plan Gate | Passed |
+| Delivery Gate | In Progress |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (seção Cluster na página do Proxmox, na web, e a tela do cluster na aba Proxmox da TUI) |
 | Atualizada em | 2026-12-27 |
