@@ -206,5 +206,6 @@
       "to": "completed",
       "by": "claude-code"
     }
-  ]
+  ],
+  "release": "2.0.0-dev.114"
 }

@@ -4,6 +4,22 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.114] - 2026-12-26
+
+Proxmox: armazenamentos
+
+### Adicionado
+
+- Proxmox: ler os armazenamentos definidos, com os campos de cada tipo, o uso por nó e quem usa cada um, com proxmox storage list e show, na web (seção Armazenamento) e na TUI (tecla igual).
+- Proxmox: criar, alterar e remover armazenamento de pasta, NFS, CIFS, Proxmox Backup Server, LVM, LVM thin e ZFS com proxmox storage create, set e remove.
+- Proxmox: a senha de um armazenamento entra só por --password-stdin ou --password-env, por campo escondido na TUI e na web e por rota própria na API; a rota de operações e o MCP não a recebem.
+- Proxmox: remover tira só a definição; o armazenamento do sistema e um com discos de máquinas não são removidos, e um token que não vê as máquinas não remove armazenamento com discos.
+- MCP: tools proxmox_storage_config e proxmox_storage_action (87 tools).
+
+### Corrigido
+
+- CLI: a mensagem de argumentos a mais não repete o que foi digitado, para não mostrar um segredo escrito depois de uma flag.
+
 ## [2.0.0-dev.113] - 2026-12-26
 
 Proxmox: redes do nó

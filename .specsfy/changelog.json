@@ -12,6 +12,72 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.114",
+      "status": "released",
+      "date": "2026-12-26",
+      "target": null,
+      "summary": "Proxmox: armazenamentos",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0100-01",
+          "type": "added",
+          "text": "Proxmox: ler os armazenamentos definidos, com os campos de cada tipo, o uso por nó e quem usa cada um, com proxmox storage list e show, na web (seção Armazenamento) e na TUI (tecla igual).",
+          "spec": "0100",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T03:53:43Z"
+        },
+        {
+          "id": "i-0100-02",
+          "type": "added",
+          "text": "Proxmox: criar, alterar e remover armazenamento de pasta, NFS, CIFS, Proxmox Backup Server, LVM, LVM thin e ZFS com proxmox storage create, set e remove.",
+          "spec": "0100",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T03:53:43Z"
+        },
+        {
+          "id": "i-0100-03",
+          "type": "added",
+          "text": "Proxmox: a senha de um armazenamento entra só por --password-stdin ou --password-env, por campo escondido na TUI e na web e por rota própria na API; a rota de operações e o MCP não a recebem.",
+          "spec": "0100",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T03:53:43Z"
+        },
+        {
+          "id": "i-0100-04",
+          "type": "added",
+          "text": "Proxmox: remover tira só a definição; o armazenamento do sistema e um com discos de máquinas não são removidos, e um token que não vê as máquinas não remove armazenamento com discos.",
+          "spec": "0100",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T03:53:43Z"
+        },
+        {
+          "id": "i-0100-05",
+          "type": "added",
+          "text": "MCP: tools proxmox_storage_config e proxmox_storage_action (87 tools).",
+          "spec": "0100",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T03:53:43Z"
+        },
+        {
+          "id": "i-0100-06",
+          "type": "fixed",
+          "text": "CLI: a mensagem de argumentos a mais não repete o que foi digitado, para não mostrar um segredo escrito depois de uma flag.",
+          "spec": "0100",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T03:53:43Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-27T03:53:44Z"
+    },
+    {
       "version": "2.0.0-dev.113",
       "status": "released",
       "date": "2026-12-26",
