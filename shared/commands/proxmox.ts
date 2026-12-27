@@ -93,6 +93,10 @@
  * cluster would lose its quorum. `node update plan` only reads. The lines of a log
  * come out with the secrets masked.
  *
+ * `metrics` (spec 0107) reads the history of use that Proxmox keeps, of a node, a
+ * guest or a storage, the guests that used the most and when each storage fills.
+ * It only reads: there is no `--yes` and no `--dry-run`. The forecast is an estimate.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -111,6 +115,7 @@ import { error, type AppError } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { confirm, readStdin } from "../core/cli/input.ts";
+import { color } from "../core/cli/format.ts";
 import type { Command, Context, OptionDefinition, Result } from "../core/cli/registry.ts";
 import { alreadyGranted, connectionSaver, effectivePermissions, getRole, getUser, listAcl, listGroups, listRoles, listTokens, listUsers, passwordChangeRefused, planAclGrant, planAclRevoke, planGroupCreate, planGroupRemoval, planGroupSet, planRoleCreate, planRoleRemoval, planRoleSet, planTokenCreate, planTokenRemoval, planTokenSet, planUserCreate, planUserRemoval, planUserSet, requireAllowSelf, runAclGrant, runAclRevoke, runGroupCreate, runGroupRemoval, runGroupSet, runRoleCreate, runRoleRemoval, runRoleSet, runTokenCreate, runTokenRemoval, runTokenSet, runUserCreate, runUserRemoval, runUserSet, subjectText, type AccessToken, type AccessUserDetail, type AclEntry, type AclGrantPlan, type AclRevokePlan, type GroupRemovalPlan, type RoleSetPlan, type UserRemovalPlan, type UserValues } from "../proxmox/access.ts";
 import { ACTION_TIMEOUT_MS, planGuestAction, runGuestAction, type GuestAction, type GuestActionOptions, type GuestActionPlan } from "../proxmox/actions.ts";
@@ -128,6 +133,7 @@ import { DISK_BUSES, DISK_FORMATS, MOVE_TIMEOUT_MS, NIC_MODELS, planDiskAdd, pla
 import { planBootChange, planMediaChange, readBoot, runBootChange, runMediaChange, type MediaChangeRequest } from "../proxmox/guest-media.ts";
 import { CHECKSUM_ALGORITHMS, IMAGE_TIMEOUT_MS, listCatalog, planImageDownload, planImageRemoval, runImageDownload, runImageRemoval, type ImageDownloadRequest, type ImageRemovalRequest } from "../proxmox/images.ts";
 import { CLONE_TIMEOUT_MS, planClone, planGuestRemoval, runClone, runGuestRemoval, type CloneRequest } from "../proxmox/lifecycle.ts";
+import { FORECAST_THRESHOLD, forecastStorage, GUEST_METRICS, METRIC_CONSOLIDATIONS, METRIC_POINTS, METRIC_POINTS_MAX, METRIC_TIMEFRAMES, NODE_METRICS, readGuestMetrics, readNodeMetrics, readStorageMetrics, STORAGE_METRICS, TOP_LIMIT, TOP_LIMIT_MAX, TOP_METRICS, topConsumers, type HistoryRequest, type MetricHistory, type MetricName, type MetricSeries, type MetricTrend, type MetricUnit, type StorageForecast, type TopConsumers } from "../proxmox/metrics.ts";
 import { planMigration, requireLocalDisksOption, runMigration, type MigrationRequest } from "../proxmox/migrate.ts";
 import { BOND_MODES, EDITABLE_NETWORK_TYPES, getNetworkInterface, listNetwork, NETWORK_TYPES, planNetworkApply, planNetworkCreate, planNetworkRemoval, planNetworkRevert, planNetworkSet, requireExpected, requireManagementPermission, runNetworkApply, runNetworkCreate, runNetworkRemoval, runNetworkRevert, runNetworkSet, type NetworkApplyRequest, type NetworkCreateRequest, type NetworkInterface, type NetworkInterfaceDetail, type NetworkPendingPlan, type NetworkSetRequest, type NetworkUse, type NetworkValues, type NodeNetworkState } from "../proxmox/network.ts";
 import { ALL_IMAGE_KINDS, CREATE_TIMEOUT_MS, listBridges, listImages, OS_TYPES, planCtCreate, planVmCreate, runCtCreate, runVmCreate, VM_FIRMWARES, type CreateOptions, type CtCreateRequest, type GuestCreatePlan, type GuestCreateResult, type VmCreateRequest } from "../proxmox/provision.ts";
@@ -5373,6 +5379,161 @@ function nodeCommands(deps: ProxmoxDeps & ConsoleDeps): Command[] {
   ];
 }
 
+/* ----------------------------------------------------------------- Metrics */
+
+const metricText = (value: number, unit: MetricUnit): string => {
+  if (unit === "ratio") return percent(value);
+  if (unit === "count") return value.toFixed(2);
+  return `${formatBytes(Math.round(value))}${unit === "bytes" ? "" : "/s"}`;
+};
+const perDayText = (value: number, unit: MetricUnit) => `${value < 0 ? "-" : "+"}${metricText(Math.abs(value), unit)} a day`;
+
+const TREND_SYMBOLS: Record<MetricTrend["direction"], string> = { rising: "↑", falling: "↓", stable: "→", unknown: "?" };
+const trendText = ({ direction, perDay }: MetricTrend, unit: MetricUnit) =>
+  `${TREND_SYMBOLS[direction]} ${direction === "unknown" ? "trend not known" : direction}${perDay === null || direction === "stable" ? "" : `, ${perDayText(perDay, unit)}`}`;
+
+const CHART_BLOCKS = "▁▂▃▄▅▆▇█";
+/** One block for each point, up to the highest one; a gap is a space. */
+function chart(values: Array<number | null>): string {
+  const peak = Math.max(...values.map((v) => v ?? 0));
+  return values.map((v) => (v === null ? " " : CHART_BLOCKS[peak ? Math.min(7, Math.floor((v / peak) * 8)) : 0])).join("");
+}
+/** Horizontal bar of a fraction of 0 to 1. */
+const bar = (fraction: number, width = 20) => "█".repeat(Math.max(1, Math.round(Math.min(1, fraction) * width)));
+
+function seriesLines({ metric, unit, total, values, summary: s, reason, trend }: MetricSeries): string[] {
+  if (!s) return [color.strong(metric), `  ${reason}`];
+  const value = (name: "min" | "average" | "max" | "last") => `${metricText(s[name], unit)}${s.percent ? ` (${s.percent[name]}%)` : ""}`;
+  const parts = [
+    `min ${value("min")}`, `average ${value("average")}`, `max ${value("max")} at ${timeText(s.maxAt)}`, `last ${value("last")}`,
+    ...(total === null ? [] : [`total ${metricText(total, unit)}`]),
+    ...(s.transferredBytes === null ? [] : [`${formatBytes(s.transferredBytes)} in the period`]),
+    ...(s.coveragePercent < 100 ? [`data in ${s.coveragePercent}% of the period`] : []),
+  ];
+  return [`${color.strong(metric)}  ${trendText(trend, unit)}`, `  |${chart(values)}|`, `  ${parts.join(", ")}`];
+}
+
+function historyText({ target: t, timeframe, cf, times, stepSeconds, series, warnings }: MetricHistory): string {
+  const name = t.kind === "node" ? `Node ${t.name}` : t.kind === "guest" ? `${t.type === "vm" ? "VM" : "Container"} ${t.vmid} ${t.name || "no name"} on ${t.node}, ${t.status}` : `Storage ${t.name} on ${t.node}`;
+  const period = times.length ? `, from ${timeText(times[0]!)} to ${timeText(times.at(-1)!)} UTC` : "";
+  return [
+    `${name}: last ${timeframe}, ${cf === "max" ? "maximums" : "averages"}${stepSeconds === null ? "" : ` of ${formatDuration(stepSeconds)}`}${period}`,
+    ...series.flatMap(seriesLines),
+    ...warnings.map((w) => `! ${w}`),
+  ].join("\n");
+}
+
+function topText({ metric, unit, by, timeframe, consumers, warnings }: TopConsumers): string {
+  const highest = consumers[0]?.[by] ?? 0;
+  const value = (amount: number, share: number | undefined) => `${metricText(amount, unit)}${share === undefined ? "" : ` (${share}%)`}`;
+  return [
+    `${metric}, last ${timeframe}, by the ${by === "max" ? "maximum" : "average"}`,
+    consumers.length
+      ? table(["VMID", "NAME", "TYPE", "NODE", "CORES", "AVERAGE", "MAX", "USE"], consumers.map((c) => [String(c.vmid), c.name || "-", c.type, c.node, String(c.cores ?? "-"), value(c.average, c.percent?.average), value(c.max, c.percent?.max), highest ? bar(c[by] / highest) : "-"]))
+      : "No guest has data in the period.",
+    ...warnings.map((w) => `! ${w}`),
+  ].join("\n");
+}
+
+/** Days left from which a storage asks for attention. */
+const FULL_SOON_DAYS = 30;
+
+function forecastStateText(s: StorageForecast, threshold: number): string {
+  if (s.reached) return color.error(`! already at ${threshold}%${s.state === "filling" ? " and growing" : `, ${s.state === "insufficient" ? "not enough history" : s.state}`}`);
+  if (s.state === "stable") return "→ stable";
+  if (s.state === "shrinking") return "↓ shrinking";
+  if (s.state === "insufficient") return "? not enough history";
+  if (s.daysLeft === null) return "↑ more than ten years";
+  const days = s.daysLeft < 10 ? s.daysLeft : Math.round(s.daysLeft);
+  const text = `${days} ${days === 1 ? "day" : "days"} to ${threshold}%, about ${s.reachesAt!.slice(0, 10)}`;
+  return s.daysLeft <= FULL_SOON_DAYS ? color.warn(`! ${text}`) : `↑ ${text}`;
+}
+
+const timeframeOption = (fallback: string): OptionDefinition => ({ name: "--timeframe", description: `Period of the history (default ${fallback}).`, argument: { name: "period", values: METRIC_TIMEFRAMES } });
+const historyOptions = (metrics: MetricName[]): OptionDefinition[] => [
+  timeframeOption("day"),
+  { name: "--cf", description: "Whether each point is the average or the maximum of its time (default average).", argument: { name: "kind", values: METRIC_CONSOLIDATIONS } },
+  { name: "--metric", description: "Show only this metric; repeat it for more.", argument: { name: "metric", values: metrics }, repeatable: true },
+  { name: "--points", description: `Points of each metric at most, 1 to ${METRIC_POINTS_MAX} (default ${METRIC_POINTS}, or the width of the terminal in the text).`, argument: { name: "count" } },
+];
+
+/** Options of a history. In the text, each point is one column of the terminal. */
+function historyRequest(ctx: Context): HistoryRequest {
+  const points = textOption(ctx, "points");
+  const width = Math.min(METRIC_POINTS_MAX, Math.max(10, (process.stdout.columns || 80) - 4));
+  const fits = points === undefined ? width : /^\d+$/.test(points) && Number(points) <= METRIC_POINTS_MAX ? Math.min(width, Number(points)) : points;
+  return { timeframe: textOption(ctx, "timeframe"), cf: textOption(ctx, "cf"), metrics: textOption(ctx, "metric")?.split("\n"), points: ctx.json ? points : fits };
+}
+
+function metricsCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox metrics`;
+  const history = (connection: string, metrics: MetricHistory): Result => ({ data: { connection, metrics }, text: () => historyText(metrics) });
+  return {
+    name: "metrics",
+    description: "History of use of a node, a guest or a storage, the guests that use the most and when each storage fills.",
+    longDescription: "It only reads what Proxmox already keeps. A stretch without data, such as while a guest was off, is a gap and does not count as zero.",
+    subcommands: [
+      readCommand(deps, {
+        name: "node",
+        description: "Processor, disk wait, load, memory, swap, root disk and network of a node along the period.",
+        arguments: [NODE_ARGUMENT],
+        options: historyOptions(NODE_METRICS),
+        examples: [`${bin} node pve1`, `${bin} node pve1 --timeframe week --metric cpu --metric memory`, `${bin} node pve1 --timeframe day --points 30 --json`],
+      }, async (transport, connection, ctx) => history(connection, await readNodeMetrics(transport, ctx.args[0]!, historyRequest(ctx)))),
+      readCommand(deps, {
+        name: "guest",
+        description: "Processor, memory, network and disk of a VM or container along the period.",
+        longDescription: "The processor is a fraction of the cores of the guest. The use of the root disk is only measured in a container.",
+        arguments: [VMID_ARGUMENT],
+        options: historyOptions(GUEST_METRICS),
+        examples: [`${bin} guest 100 --timeframe hour`, `${bin} guest 101 --cf max --json`],
+      }, async (transport, connection, ctx) => history(connection, await readGuestMetrics(transport, connection, vmidOf(ctx), historyRequest(ctx)))),
+      readCommand(deps, {
+        name: "storage",
+        description: "Used space and size of a storage along the period.",
+        arguments: [{ name: "storage", description: "Name of the storage.", required: true }],
+        options: [{ name: "--node", description: "Node to read it from; needed when each node has its own storage with this name.", argument: { name: "node" } }, ...historyOptions(STORAGE_METRICS)],
+        examples: [`${bin} storage local-lvm --node pve1 --timeframe week`, `${bin} storage nas --timeframe year --json`],
+      }, async (transport, connection, ctx) => history(connection, await readStorageMetrics(transport, ctx.args[0]!, { node: textOption(ctx, "node"), ...historyRequest(ctx) }))),
+      readCommand(deps, {
+        name: "top",
+        description: "Guests that used the most processor, memory, network or disk in the period.",
+        longDescription: "The processor is a fraction of the cores of each guest. Network is what came in and went out, and disk-io what was read and written.",
+        options: [
+          { name: "--metric", description: "What to compare (default cpu).", argument: { name: "metric", values: TOP_METRICS } },
+          { name: "--by", description: "Order by the average or by the highest point of the period (default average).", argument: { name: "order", values: METRIC_CONSOLIDATIONS } },
+          NODE_OPTION,
+          { name: "--limit", description: `How many to show, 1 to ${TOP_LIMIT_MAX} (default ${TOP_LIMIT}).`, argument: { name: "count" } },
+          timeframeOption("day"),
+        ],
+        examples: [`${bin} top`, `${bin} top --metric network --by max --timeframe week`, `${bin} top --metric memory --node pve1 --limit 5 --json`],
+      }, async (transport, connection, ctx) => {
+        const top = await topConsumers(transport, { metric: textOption(ctx, "metric"), by: textOption(ctx, "by"), node: textOption(ctx, "node"), limit: textOption(ctx, "limit"), timeframe: textOption(ctx, "timeframe") });
+        return { data: { connection, top }, text: topText(top) };
+      }),
+      readCommand(deps, {
+        name: "forecast",
+        description: "Estimate of the days until each storage fills, the first one to fill on top.",
+        longDescription: "The estimate is a straight line over the history, and it may be wrong. It needs a week of data, so the periods hour and day never have one.",
+        options: [
+          { name: "--storage", description: "Show only this storage.", argument: { name: "storage" } },
+          NODE_OPTION,
+          { name: "--threshold", description: `Percentage of the size that counts as full, 1 to 100 (default ${FORECAST_THRESHOLD}).`, argument: { name: "percent" } },
+          timeframeOption("month"),
+        ],
+        examples: [`${bin} forecast`, `${bin} forecast --threshold 90 --node pve1`, `${bin} forecast --storage nas --timeframe year --json`],
+      }, async (transport, connection, ctx) => {
+        const forecast = await forecastStorage(transport, { storage: textOption(ctx, "storage"), node: textOption(ctx, "node"), threshold: textOption(ctx, "threshold"), timeframe: textOption(ctx, "timeframe") }, deps.now?.());
+        const rows = forecast.storages.map((s) => [s.storage, s.node, `${usageText(s.usedBytes, s.totalBytes)} (${s.usedPercent}%)`, s.perDayBytes === null ? "-" : perDayText(s.perDayBytes, "bytes"), forecastStateText(s, forecast.threshold)]);
+        return {
+          data: { connection, forecast },
+          text: [rows.length ? table(["STORAGE", "NODE", "USE", "GROWTH", "FORECAST"], rows) : "No storage to forecast.", forecast.note, ...forecast.warnings.map((w) => `! ${w}`)].join("\n"),
+        };
+      }),
+    ],
+  };
+}
+
 /** Builds the command tree; tests pass a fake server, clock, database and terminal. */
 export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Command {
   const bin = `${manifest.bin} proxmox`;
@@ -5497,6 +5658,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Comm
       networkCommand(deps),
       storageCommand(deps),
       diskCommand(deps),
+      metricsCommand(deps),
       accessCommand(deps),
       firewallCommand(deps),
       clusterCommand(deps),

@@ -24,6 +24,8 @@
   (ou o máximo, com `cf` máximo); um trecho só com lacunas continua lacuna.
 - Privilégio: o lote 1 confere nos fontes o privilégio de cada rota
   (`Sys.Audit`, `VM.Audit`, `Datastore.Audit`) e registra.
+- Histórico que ainda não tem arquivo no Proxmox: série sem dado, não
+  erro (DEC-009).
 - Nó offline: a leitura falha com a causa, sem travar; `top` e `forecast`
   seguem com os outros nós e avisam.
 

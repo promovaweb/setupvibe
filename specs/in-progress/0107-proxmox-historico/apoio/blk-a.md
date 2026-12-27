@@ -5,16 +5,16 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0107 |
 | Slug | 0107-proxmox-historico |
-| Status | Draft |
+| Status | Implementing |
 | Effort | 7 |
 | Effort updated at | 2026-12-27 |
 | Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0106 com a leitura do histórico de uso: um módulo de lógica novo com resumo, tendência, maiores consumidores e previsão, cinco commands, cinco rotas de leitura, uma tool no MCP, um componente de gráfico novo usado em três telas da web com mockup e Storybook, uma tela na TUI e manuais de quatro edições em dois idiomas. Só leitura, sem tabela nova e sem escrita no Proxmox. |
 | ClickUp Task | 17tr6jhmqx5 |
 | Milestones | |
 | Especialistas | |
-| Definition Gate | Pending |
-| Plan Gate | Pending |
-| Delivery Gate | Pending |
+| Definition Gate | Passed |
+| Plan Gate | Passed |
+| Delivery Gate | In Progress |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (gráficos na página do nó, no detalhe do guest e na seção de armazenamento da web, e a tela do histórico na aba Proxmox da TUI) |
 | Atualizada em | 2026-12-27 |
