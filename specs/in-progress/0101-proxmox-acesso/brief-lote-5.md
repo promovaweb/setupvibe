@@ -37,7 +37,7 @@ nada no ClickUp, e não edita a spec nem código.
 ## O que documentar (spec 0101, já implementado)
 
 Leia `setupvibe/specs/in-progress/0101-proxmox-acesso/spec.md` e os
-relatórios dos lotes 1 a 4 na mesma pasta. Em resumo:
+relatórios dos lotes 1 a 4 e 3b na mesma pasta. Em resumo:
 
 - os 22 commands de `proxmox access` (`user list|show|create|set|remove`,
   `group list|create|set|remove`, `role list|show|create|set|remove`,
