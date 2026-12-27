@@ -24,7 +24,8 @@
   de cada um; com alta disponibilidade, migra ou congela conforme a
   política); reinício que tira o quórum é recusado sem
   `--allow-quorum-loss`; quando a conexão passa pelo nó, o command avisa e
-  não espera a tarefa.
+  segue; o Proxmox não devolve tarefa para a energia em nenhum nó
+  (DEC-009).
 - Conexão local: reiniciar o nó reinicia a máquina onde o SetupVibe roda; o
   plano diz isso.
 - Nó offline: as leituras falham com a causa, sem travar.

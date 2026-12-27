@@ -86,6 +86,13 @@
  * a disk of the system, takes one in use, or removes a pool with the disk of a
  * machine, and each run refuses a disk that is not the one of the plan.
  *
+ * `node` (spec 0106) reads a node, its services, updates, DNS, time, certificates,
+ * log and tasks, and changes them with `--yes`. A service the connection or the
+ * cluster depends on is never stopped, and its restart needs `--allow-essential`.
+ * `node power` needs `--confirm-name <node>`, and `--allow-quorum-loss` when the
+ * cluster would lose its quorum. `node update plan` only reads. The lines of a log
+ * come out with the secrets masked.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -125,6 +132,7 @@ import { planMigration, requireLocalDisksOption, runMigration, type MigrationReq
 import { BOND_MODES, EDITABLE_NETWORK_TYPES, getNetworkInterface, listNetwork, NETWORK_TYPES, planNetworkApply, planNetworkCreate, planNetworkRemoval, planNetworkRevert, planNetworkSet, requireExpected, requireManagementPermission, runNetworkApply, runNetworkCreate, runNetworkRemoval, runNetworkRevert, runNetworkSet, type NetworkApplyRequest, type NetworkCreateRequest, type NetworkInterface, type NetworkInterfaceDetail, type NetworkPendingPlan, type NetworkSetRequest, type NetworkUse, type NetworkValues, type NodeNetworkState } from "../proxmox/network.ts";
 import { ALL_IMAGE_KINDS, CREATE_TIMEOUT_MS, listBridges, listImages, OS_TYPES, planCtCreate, planVmCreate, runCtCreate, runVmCreate, VM_FIRMWARES, type CreateOptions, type CtCreateRequest, type GuestCreatePlan, type GuestCreateResult, type VmCreateRequest } from "../proxmox/provision.ts";
 import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type CloudInit, type CloudInitNetwork, type GuestFilter, type ProxmoxGuestDetail } from "../proxmox/resources.ts";
+import { listNodeCertificates, listNodeServices, listNodeTasks, listNodeUpdates, LOG_LINES, LOG_LINES_MAX, planNodeDns, planNodePower, planNodeTimezone, planServiceAction, planUpdateRefresh, POWER_ACTIONS, readNode, readNodeDns, readNodeLog, readNodeTask, readNodeTime, readPackageChangelog, readUpdateGuide, REFRESH_TIMEOUT_MS, requirePowerAllowed, requireServiceAllowed, runNodeDns, runNodePower, runNodeTimezone, runServiceAction, runUpdateRefresh, SERVICE_ACTIONS, TASK_LIMIT, TASK_LIMIT_MAX, type NodeCertificate, type NodeDetail, type NodeGuest, type NodeTask, type NodeUpdate, type PowerAction, type PowerPlan, type ServiceAction, type UpdateGuide } from "../proxmox/node.ts";
 import { listSnapshots, planSnapshotAction, runSnapshotAction, type SnapshotAction, type SnapshotActionRequest } from "../proxmox/snapshots.ts";
 import { EDITABLE_STORAGE_TYPES, getStorage, listStorages, planStorageCreate, planStorageRemoval, planStorageSet, requireStorageForce, runStorageCreate, runStorageRemoval, runStorageSet, SMB_VERSIONS, STORAGE_CONTENTS, STORAGE_TYPES, type StorageCreateRequest, type StorageDefinition, type StorageDetail, type StorageFields, type StorageSetRequest, type StorageUse, type StorageValues } from "../proxmox/storage.ts";
 import { ProxmoxError, type ProxmoxTransport } from "../proxmox/transport.ts";
@@ -4938,6 +4946,433 @@ function diskCommand(deps: ProxmoxDeps): Command {
   };
 }
 
+/* -------------------------------------------------------------------- Node */
+
+const NODE_ARGUMENT = { name: "node", description: "Name of the node.", required: true } as const;
+const NODE_OF_OPTION: OptionDefinition = { name: "--node", description: "Node to use; optional when there is only one.", argument: { name: "node" } };
+const SINCE_OPTION: OptionDefinition = { name: "--since", description: "Only what is newer than this, such as 15m, 2h or 1d.", argument: { name: "time" } };
+const linesOption = (what: string): OptionDefinition => ({ name: "--lines", description: `Last lines of the ${what}, 1 to ${LOG_LINES_MAX} (default ${LOG_LINES}).`, argument: { name: "count" } });
+
+/** Date and time of an ISO text, to the second, in UTC. */
+const timeText = (value: string | null) => (value === null ? "-" : value.slice(0, 19).replace("T", " "));
+const bootTexts = { efi: "EFI", "legacy-bios": "BIOS" } as const;
+
+function nodeText(n: NodeDetail): string {
+  const { cpu, subscription } = n;
+  const pending = n.rebootPending === null ? "not known" : n.rebootPending ? `yes, for the kernel ${n.newestKernel}` : "no";
+  const repositories = n.repositories?.map((r) => [yesNo(r.enabled), r.uris.join(" "), r.suites.join(" "), r.components.join(" ") || "-", r.file]);
+  return [
+    ...labelled([
+      ["Node", `${n.name}, ${n.status}`], ["Version", n.version ?? "-"], ["Kernel", n.kernel ?? "-"], ["Restart", pending],
+      ["Processor", `${cpu.model ?? "-"}, ${cpu.cores ?? "-"} cores, ${cpu.threads ?? "-"} threads, ${percent(cpu.used)} in use`],
+      ["Load", n.load.join(", ") || "-"], ["Memory", usageText(n.memory.usedBytes, n.memory.totalBytes)], ["Swap", usageText(n.swap.usedBytes, n.swap.totalBytes)], ["Root disk", usageText(n.rootDisk.usedBytes, n.rootDisk.totalBytes)],
+      ["Uptime", uptimeText(n.uptimeSeconds)],
+      ["Boot", n.bootMode === null ? "-" : `${bootTexts[n.bootMode]}${n.secureBoot === null ? "" : `, secure boot ${n.secureBoot ? "on" : "off"}`}`],
+      ["Subscribed", subscription === null ? "not read" : [subscription.status, subscription.product, subscription.nextDue && `until ${subscription.nextDue}`].filter(Boolean).join(", ")],
+    ]),
+    ...(repositories ? ["Repositories", indented(repositories.length ? table(["ON", "ADDRESS", "SUITE", "COMPONENTS", "FILE"], repositories) : "None.", "  ")] : []),
+    ...(n.warning ? [`! ${n.warning}`] : []), ...n.notes.map((note) => `! ${note}`),
+  ].join("\n");
+}
+
+const updateRows = (updates: NodeUpdate[]) => table(["PACKAGE", "INSTALLED", "NEW", "ORIGIN", "RESTART"], updates.map((u) => [u.package, u.installed ?? "new", u.version, u.origin ?? "-", yesNo(u.reboot)]));
+const refreshedText = (refreshedAt: string | null) => (refreshedAt === null ? "When the list was refreshed is not known." : `List refreshed at ${timeText(refreshedAt)} UTC.`);
+const nodeGuestText = (g: NodeGuest) => guestLabel(g.type, g.vmid, g.name);
+const updateCount = (count: number) => `${count} ${count === 1 ? "update waits" : "updates wait"}`;
+
+function guideText(g: UpdateGuide): string {
+  const warnings = [...(g.warning ? [`! ${g.warning}`] : []), ...g.notes.map((note) => `! ${note}`)];
+  if (!g.updates.length) return [`Node ${g.node} is up to date. ${refreshedText(g.refreshedAt)}`, ...warnings].join("\n");
+  return [
+    `${updateCount(g.updates.length)} on ${g.node}. ${refreshedText(g.refreshedAt)}`,
+    indented(updateRows(g.updates), "  "),
+    ...labelled([["Kernel", g.kernel ?? "no new one"], ["Restart", g.reboot ? "needed after the update" : "not needed by these packages"], ["Machines on", g.guests.map(nodeGuestText).join(", ") || "none"]]),
+    "How to update. SetupVibe installs nothing: these steps are for a person.",
+    "  1. Check that the backups of the machines are recent.",
+    `  2. Open the shell of the node: ${manifest.bin} ${g.console}`,
+    `  3. Run there: ${g.command}`,
+    ...(g.reboot ? [`  4. Move or shut down its machines, and restart it: ${manifest.bin} proxmox node power reboot ${g.node} --dry-run`] : []),
+    ...warnings,
+  ].join("\n");
+}
+
+const certificateWarnings = (list: NodeCertificate[]) => list.flatMap((c) => (c.state === "expired" ? [`! ${c.file} expired at ${timeText(c.notAfter)} UTC.`] : c.state === "expiring" ? [`! ${c.file} expires in ${c.daysLeft} days.`] : []));
+
+const taskStatusText = (t: NodeTask) => (t.status === null || t.status === "OK" ? t.state : `${t.state}: ${oneLine(t.status)}`);
+const durationText = (seconds: number | null) => (seconds === null ? "-" : seconds === 0 ? "0s" : formatDuration(seconds));
+
+const SERVICE_TEXT: Record<ServiceAction, { verb: string; done: string; description: string }> = {
+  start: { verb: "Start", done: "Started", description: "Start a service of a node." },
+  stop: { verb: "Stop", done: "Stopped", description: "Stop a service of a node; never one the connection or the cluster depends on." },
+  restart: { verb: "Restart", done: "Restarted", description: "Stop a service of a node and start it again." },
+  reload: { verb: "Reload", done: "Reloaded", description: "Make a service of a node read its configuration again." },
+};
+
+function serviceActionCommand(deps: ProxmoxDeps, action: ServiceAction): Command {
+  const bin = `${manifest.bin} proxmox node service ${action} chrony --node pve1`;
+  const { verb, done, description } = SERVICE_TEXT[action];
+  const disturbs = action === "restart" || action === "reload";
+  return {
+    name: action,
+    description,
+    longDescription: action === "stop"
+      ? "pveproxy, pvedaemon, pve-cluster, corosync and sshd are refused with any option: without them, SetupVibe loses the node."
+      : disturbs ? "pveproxy, pvedaemon, pve-cluster, corosync and sshd also need --allow-essential, because the connection may drop." : undefined,
+    arguments: [{ name: "service", description: "Name of the service, as service list shows it.", required: true }],
+    options: [
+      CONNECTION_OPTION, NODE_OF_OPTION,
+      // Taken in the stop only to answer that no option allows it.
+      { name: "--allow-essential", description: "Accept that the connection may drop, for a service it depends on.", ...(disturbs ? {} : { hidden: true }) },
+      timeoutOption(ACTION_TIMEOUT_MS), YES_OPTION, DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --yes`, `${bin} --yes --json`],
+    run: guarded(async (ctx) => {
+      const service = ctx.args[0] ?? "";
+      const options = { node: textOption(ctx, "node"), service, action, allowEssential: ctx.options["allow-essential"] === true };
+      return runChange(ctx, deps, {
+        action: `node service ${action}`,
+        item: service,
+        timeoutMs: timeoutOf(ctx),
+        plan: (transport, connection) => planServiceAction(transport, { connection, ...options }),
+        check: requireServiceAllowed,
+        unchanged: (p) => (p.noop ? `${p.service.name} of ${p.node} is already ${p.service.state}: nothing to send.` : null),
+        describe: (p) => `${verb} ${p.service.name} of ${p.node}`,
+        details: (p) => [["Service", p.service.description || p.service.name], ["State", p.service.state], ["Essential", yesNo(p.service.essential)], ...refusalText(p.refusal)],
+        run: (transport, connection, run) => runServiceAction(transport, { connection, ...options }, run),
+        done: ({ plan, followed }) => (followed ? `${done} ${plan.service.name} of ${plan.node}.` : `Sent the ${action} of ${plan.service.name} of ${plan.node}. The connection dropped and its task could not be followed: see it with node service list.`),
+      });
+    }),
+  };
+}
+
+function nodeServiceCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox node service list pve1`;
+  return {
+    name: "service",
+    description: "List, start, stop, restart or reload the services of a node.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "Services of a node with state, start on boot and whether the connection depends on them.",
+        arguments: [NODE_ARGUMENT],
+        examples: [bin, `${bin} --json`],
+      }, async (transport, connection, ctx) => {
+        const services = await listNodeServices(transport, ctx.args[0]!);
+        return {
+          data: { connection, node: ctx.args[0]!, services },
+          text: table(["SERVICE", "STATE", "BOOT", "ESSENTIAL", "DESCRIPTION"], services.map((s) => [s.name, s.state, s.enabled === null ? (s.unitState ?? "-") : yesNo(s.enabled), yesNo(s.essential), s.description])),
+        };
+      }),
+      ...SERVICE_ACTIONS.map((action) => serviceActionCommand(deps, action)),
+    ],
+  };
+}
+
+function nodeUpdateCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox node update`;
+  return {
+    name: "update",
+    description: "Pending updates of a node: list, refresh, notes of a package and the guide to install them.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "Packages with an update: installed and new version, origin and whether it needs a restart.",
+        arguments: [NODE_ARGUMENT],
+        examples: [`${bin} list pve1`, `${bin} list pve1 --json`],
+      }, async (transport, connection, ctx) => {
+        const node = ctx.args[0]!;
+        const list = await listNodeUpdates(transport, node);
+        return { data: { connection, node, ...list }, text: `${list.updates.length ? updateRows(list.updates) : `Node ${node} is up to date.`}\n${refreshedText(list.refreshedAt)}` };
+      }),
+      {
+        name: "refresh",
+        description: "Read the list of packages of every repository again; it installs nothing.",
+        arguments: [NODE_ARGUMENT],
+        options: [CONNECTION_OPTION, timeoutOption(REFRESH_TIMEOUT_MS), YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} refresh pve1 --dry-run`, `${bin} refresh pve1 --yes`, `${bin} refresh pve1 --yes --json`],
+        run: guarded(async (ctx) => {
+          const node = ctx.args[0]!;
+          return runChange(ctx, deps, {
+            action: "node update refresh",
+            item: node,
+            timeoutMs: timeoutOf(ctx, REFRESH_TIMEOUT_MS),
+            plan: (transport, connection) => planUpdateRefresh(transport, { connection, node }),
+            describe: (p) => `Refresh the list of packages of ${p.node}`,
+            details: () => [["Installs", "nothing"]],
+            run: (transport, connection, run) => runUpdateRefresh(transport, { connection, node }, run),
+            done: ({ plan, pending }) => `Refreshed the list of packages of ${plan.node}${pending === null ? "" : `: ${updateCount(pending)}`}.`,
+          });
+        }),
+      },
+      readCommand(deps, {
+        name: "changelog",
+        description: "Notes of the new version of a package.",
+        longDescription: "Proxmox asks for the privilege Sys.Modify to read them.",
+        arguments: [{ name: "package", description: "Name of the package, as update list shows it.", required: true }],
+        options: [NODE_OF_OPTION],
+        examples: [`${bin} changelog pve-manager --node pve1`, `${bin} changelog pve-manager --node pve1 --json`],
+      }, async (transport, connection, ctx) => {
+        const notes = await readPackageChangelog(transport, { node: textOption(ctx, "node"), package: ctx.args[0] ?? "" });
+        return { data: { connection, ...notes }, text: notes.changelog.trimEnd() || `${notes.package} ${notes.version} has no notes.` };
+      }),
+      readCommand(deps, {
+        name: "plan",
+        description: "Guide to install the updates by hand: packages, kernel, machines that are on and the command.",
+        longDescription: "It only reads. A person runs the command in the shell of the node.",
+        arguments: [NODE_ARGUMENT],
+        examples: [`${bin} plan pve1`, `${bin} plan pve1 --json`],
+      }, async (transport, connection, ctx) => {
+        const guide = await readUpdateGuide(transport, ctx.args[0]!);
+        return { data: { connection, guide }, text: guideText(guide) };
+      }),
+    ],
+  };
+}
+
+const NODE_FIELD: Record<string, string> = { servers: "Servers", search: "Search", timezone: "Time zone" };
+const nodeChangeLines = (changes: FieldChange[]): Array<[string, string]> => changes.map((c) => [NODE_FIELD[c.field] ?? c.field, `${c.current ?? "not set"} → ${c.next ?? "not set"}`]);
+
+function nodeDnsCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox node dns`;
+  return {
+    name: "dns",
+    description: "Show or change the DNS servers and the search domain of a node.",
+    subcommands: [
+      readCommand(deps, {
+        name: "show",
+        description: "DNS servers and search domain of a node.",
+        arguments: [NODE_ARGUMENT],
+        examples: [`${bin} show pve1`, `${bin} show pve1 --json`],
+      }, async (transport, connection, ctx) => {
+        const dns = await readNodeDns(transport, ctx.args[0]!);
+        return { data: { connection, node: ctx.args[0]!, dns }, text: labelled([["Servers", dns.servers.join(", ") || "-"], ["Search", dns.search ?? "-"]]).join("\n") };
+      }),
+      {
+        name: "set",
+        description: "Change the DNS servers, the search domain or both.",
+        longDescription: "The servers given take the place of the whole present list. What is not given stays.",
+        arguments: [NODE_ARGUMENT],
+        options: [
+          CONNECTION_OPTION,
+          { name: "--server", description: "Address of a DNS server; repeat it for up to three, in order.", argument: { name: "ip" }, repeatable: true },
+          { name: "--search", description: "Search domain.", argument: { name: "domain" } },
+          YES_OPTION, DRY_RUN_OPTION,
+        ],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} set pve1 --server 1.1.1.1 --server 9.9.9.9 --dry-run`, `${bin} set pve1 --search example.lan --yes`],
+        run: guarded(async (ctx) => {
+          const node = ctx.args[0]!;
+          const options = { node, servers: textOption(ctx, "server")?.split("\n"), search: textOption(ctx, "search") };
+          return runChange(ctx, deps, {
+            action: "node dns set",
+            item: node,
+            plan: (transport, connection) => planNodeDns(transport, { connection, ...options }),
+            unchanged: (p) => (p.changes.length ? null : `The DNS of ${p.node} is already as asked: nothing to send.`),
+            describe: (p) => `Change the DNS of ${p.node}`,
+            details: (p) => nodeChangeLines(p.changes),
+            preview: (p) => previewLines(nodeChangeLines(p.changes)),
+            run: (transport, connection) => runNodeDns(transport, { connection, ...options }),
+            done: ({ plan }) => `Changed the DNS of ${plan.node}.`,
+          });
+        }),
+      },
+    ],
+  };
+}
+
+function nodeTimeCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox node time`;
+  return {
+    name: "time",
+    description: "Show the time of a node or change its time zone.",
+    subcommands: [
+      readCommand(deps, {
+        name: "show",
+        description: "Time zone, local time and UTC of a node.",
+        arguments: [NODE_ARGUMENT],
+        examples: [`${bin} show pve1`, `${bin} show pve1 --json`],
+      }, async (transport, connection, ctx) => {
+        const time = await readNodeTime(transport, ctx.args[0]!);
+        return { data: { connection, node: ctx.args[0]!, time }, text: labelled([["Time zone", time.timezone ?? "-"], ["Local", time.local ?? "-"], ["UTC", timeText(time.utc)]]).join("\n") };
+      }),
+      {
+        name: "set",
+        description: "Change the time zone of a node; the clock itself is not changed.",
+        arguments: [NODE_ARGUMENT],
+        options: [CONNECTION_OPTION, { name: "--timezone", description: "Name of the time zone, such as America/Sao_Paulo or UTC.", argument: { name: "zone" } }, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} set pve1 --timezone America/Sao_Paulo --dry-run`, `${bin} set pve1 --timezone UTC --yes`],
+        run: guarded(async (ctx) => {
+          const options = { node: ctx.args[0]!, timezone: textOption(ctx, "timezone") };
+          return runChange(ctx, deps, {
+            action: "node time set",
+            item: options.node,
+            plan: (transport, connection) => planNodeTimezone(transport, { connection, ...options }),
+            unchanged: (p) => (p.changes.length ? null : `The time zone of ${p.node} is already ${options.timezone}: nothing to send.`),
+            describe: (p) => `Change the time zone of ${p.node}`,
+            details: (p) => nodeChangeLines(p.changes),
+            preview: (p) => previewLines(nodeChangeLines(p.changes)),
+            run: (transport, connection) => runNodeTimezone(transport, { connection, ...options }),
+            done: ({ plan }) => `Changed the time zone of ${plan.node} to ${options.timezone}.`,
+          });
+        }),
+      },
+    ],
+  };
+}
+
+function nodeTaskCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox node task`;
+  return {
+    name: "task",
+    description: "Tasks of a node, with their state and their log.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "Tasks of a node, the newest first, with type, target, user, start, duration and state.",
+        longDescription: "Without the privilege Sys.Audit, Proxmox only shows the tasks of the token itself.",
+        arguments: [NODE_ARGUMENT],
+        options: [
+          { name: "--errors", description: "Show only the ones that failed or were cut." },
+          { name: "--type", description: "Show only this type, such as vzdump or qmstart.", argument: { name: "type" } },
+          { name: "--user", description: "Show only the ones of the users whose name has this text.", argument: { name: "user" } },
+          SINCE_OPTION,
+          { name: "--limit", description: `How many to show, 1 to ${TASK_LIMIT_MAX} (default ${TASK_LIMIT}).`, argument: { name: "count" } },
+          { name: "--vmid", description: "Show only the ones of this VM or container.", argument: { name: "vmid" } },
+        ],
+        examples: [`${bin} list pve1 --errors --limit 20`, `${bin} list pve1 --type vzdump --since 1d --json`],
+      }, async (transport, connection, ctx) => {
+        const node = ctx.args[0]!;
+        const vmid = textOption(ctx, "vmid");
+        const tasks = await listNodeTasks(transport, node, {
+          errors: ctx.options.errors === true, type: textOption(ctx, "type"), user: textOption(ctx, "user"), since: textOption(ctx, "since"), limit: textOption(ctx, "limit"), vmid: vmid === undefined ? undefined : parseVmid(vmid),
+        }, deps.now?.());
+        return {
+          data: { connection, node, tasks },
+          text: tasks.length ? table(["START (UTC)", "TYPE", "TARGET", "USER", "DURATION", "STATE", "TASK"], tasks.map((t) => [timeText(t.startedAt), t.type, t.target ?? "-", t.user ?? "-", durationText(t.durationSeconds), taskStatusText(t), t.upid])) : `No task of ${node} matches.`,
+        };
+      }),
+      readCommand(deps, {
+        name: "show",
+        description: "State of a task and the last lines of its log, with the secrets masked.",
+        arguments: [{ name: "upid", description: "Identifier of the task, as task list shows it; its node is in it.", required: true }],
+        options: [linesOption("log")],
+        examples: [`${bin} show UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:`, `${bin} show UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam: --lines 20 --json`],
+      }, async (transport, connection, ctx) => {
+        const task = await readNodeTask(transport, ctx.args[0] ?? "", { lines: textOption(ctx, "lines") });
+        const { lines, total } = task.log;
+        return {
+          data: { connection, task },
+          text: [
+            ...labelled([["Task", task.upid], ["Node", task.node], ["Type", task.type], ["Target", task.target ?? "-"], ["User", task.user ?? "-"], ["Start", `${timeText(task.startedAt)} UTC`], ["State", taskStatusText(task)]]),
+            lines.length < total ? `Log, last ${lines.length} of ${total} lines` : "Log",
+            lines.length ? indented(lines.join("\n"), "  ") : "  Empty.",
+          ].join("\n"),
+        };
+      }),
+    ],
+  };
+}
+
+const POWER_TEXT: Record<PowerAction, { verb: string; done: string; description: string }> = {
+  reboot: { verb: "Reboot", done: "Reboot sent to", description: "Restart a node; its machines go down with it." },
+  shutdown: { verb: "Shut down", done: "Shutdown sent to", description: "Turn a node off; only someone at the machine turns it on again." },
+};
+
+function quorumText({ quorum: q }: PowerPlan): string {
+  if (!q.clustered) return "not in a cluster";
+  return q.after === null ? "not known" : `${q.after} of ${q.expected} votes without it, and ${q.needed} are needed: ${q.kept ? "kept" : "lost"}`;
+}
+
+function nodePowerCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox node power`;
+  return {
+    name: "power",
+    description: "Restart or turn off a node, with its name typed again.",
+    subcommands: POWER_ACTIONS.map((action): Command => ({
+      name: action,
+      description: POWER_TEXT[action].description,
+      longDescription: "The plan shows the machines that are on, what Proxmox does with them, the quorum and whether the connection goes through the node. Losing the quorum of the cluster is refused without --allow-quorum-loss. The command sends the request and does not wait.",
+      arguments: [NODE_ARGUMENT],
+      options: [
+        CONNECTION_OPTION,
+        { name: "--confirm-name", description: "The name of the node again, to confirm; --yes does not replace it.", argument: { name: "name" } },
+        { name: "--allow-quorum-loss", description: "Accept that the cluster is left without quorum." },
+        IGNORED_YES_OPTION, DRY_RUN_OPTION,
+      ],
+      exitCodes: ACTION_CODES,
+      examples: [`${bin} ${action} pve1 --dry-run`, `${bin} ${action} pve1 --confirm-name pve1`],
+      run: guarded(async (ctx) => {
+        const node = ctx.args[0]!;
+        const options = { node, action, allowQuorumLoss: ctx.options["allow-quorum-loss"] === true };
+        const { verb, done } = POWER_TEXT[action];
+        return runChange(ctx, deps, {
+          action: `node power ${action}`,
+          item: node,
+          plan: (transport, connection) => planNodePower(transport, { connection, ...options }),
+          check: requirePowerAllowed,
+          describe: (p) => `${verb} node ${p.node}`,
+          details: (p) => [["Machines on", p.guests.map(nodeGuestText).join(", ") || "none"], ["What happens", p.fate], ["Quorum", quorumText(p)], ["Through it", p.throughNode ? "yes, this connection drops" : "no"], ...refusalText(p.refusal)],
+          typed: (p) => p.node,
+          typedOption: "--confirm-name",
+          run: (transport, connection) => runNodePower(transport, { connection, ...options, confirm: textOption(ctx, "confirm-name") }),
+          done: ({ plan }) => `${done} ${plan.node}. SetupVibe does not wait for it${plan.throughNode ? ", and this connection drops with it" : ""}: see its state with proxmox nodes.`,
+        });
+      }),
+    })),
+  };
+}
+
+function nodeCommands(deps: ProxmoxDeps & ConsoleDeps): Command[] {
+  const bin = `${manifest.bin} proxmox node`;
+  return [
+    readCommand(deps, {
+      name: "show",
+      description: "Version, kernel, processor, memory, disk, uptime, pending restart, subscription and repositories of a node.",
+      longDescription: "The restart is pending when a kernel newer than the running one is installed. A kernel pinned on purpose also shows as pending, because the API does not tell it.",
+      arguments: [NODE_ARGUMENT],
+      examples: [`${bin} show pve1`, `${bin} show pve1 --json`],
+    }, async (transport, connection, ctx) => {
+      const node = await readNode(transport, ctx.args[0]!);
+      return { data: { connection, node }, text: nodeText(node) };
+    }),
+    nodeServiceCommand(deps),
+    nodeUpdateCommand(deps),
+    nodeDnsCommand(deps),
+    nodeTimeCommand(deps),
+    {
+      name: "certificate",
+      description: "TLS certificates of a node.",
+      subcommands: [readCommand(deps, {
+        name: "list",
+        description: "Certificates with issuer, names, end, days left and state.",
+        arguments: [NODE_ARGUMENT],
+        examples: [`${bin} certificate list pve1`, `${bin} certificate list pve1 --json`],
+      }, async (transport, connection, ctx) => {
+        const certificates = await listNodeCertificates(transport, ctx.args[0]!, deps.now?.());
+        const rows = certificates.map((c) => [c.file, c.state, String(c.daysLeft ?? "-"), timeText(c.notAfter), c.issuer ?? "-", c.names.join(", ") || "-"]);
+        return { data: { connection, node: ctx.args[0]!, certificates }, text: [table(["FILE", "STATE", "DAYS", "END (UTC)", "ISSUER", "NAMES"], rows), ...certificateWarnings(certificates)].join("\n") };
+      })],
+    },
+    readCommand(deps, {
+      name: "log",
+      description: "Last lines of the system log of a node, with the secrets masked.",
+      longDescription: "Proxmox asks for the privilege Sys.Syslog. With --service and no --since, only the last 5000 lines are searched.",
+      arguments: [NODE_ARGUMENT],
+      options: [linesOption("log"), SINCE_OPTION, { name: "--service", description: "Show only the lines of this service.", argument: { name: "service" } }],
+      examples: [`${bin} log pve1 --lines 50`, `${bin} log pve1 --since 1h --service pveproxy --json`],
+    }, async (transport, connection, ctx) => {
+      const log = await readNodeLog(transport, ctx.args[0]!, { lines: textOption(ctx, "lines"), since: textOption(ctx, "since"), service: textOption(ctx, "service") }, deps.now?.());
+      return { data: { connection, node: ctx.args[0]!, log }, text: [log.lines.join("\n") || "No line to show.", ...(log.note ? [`! ${log.note}`] : [])].join("\n") };
+    }),
+    nodeTaskCommand(deps),
+    nodePowerCommand(deps),
+    nodeConsoleCommand(deps),
+  ];
+}
+
 /** Builds the command tree; tests pass a fake server, clock, database and terminal. */
 export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Command {
   const bin = `${manifest.bin} proxmox`;
@@ -4960,8 +5395,8 @@ export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Comm
       }),
       {
         name: "node",
-        description: "Shell of a node, in this terminal or by its address.",
-        subcommands: [nodeConsoleCommand(deps)],
+        description: "State, services, updates, DNS, time, certificates, log, tasks, power and shell of a node.",
+        subcommands: nodeCommands(deps),
       },
       readCommand(deps, {
         name: "guests",

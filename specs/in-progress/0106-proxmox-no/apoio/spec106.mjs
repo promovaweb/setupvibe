@@ -141,6 +141,9 @@ const AC = [
     When o operador confirma com "--yes"
     Then a requisição é PUT /nodes/pve1/dns com dns1 "1.1.1.1", dns2 "9.9.9.9" e search "casa.lan"
 
+  Scenario: só os servidores mudam
+    Then o pedido leva a lista inteira de servidores e o domínio de busca atual, porque o Proxmox apaga o que for omitido
+
   Scenario: fuso
     When o operador roda "proxmox node time set pve1 --timezone America/Sao_Paulo --yes"
     Then a requisição é PUT /nodes/pve1/time com timezone "America/Sao_Paulo"
@@ -173,7 +176,10 @@ const AC = [
 
   Scenario: nó da conexão
     Given a conexão aponta para o próprio nó
-    Then o plano avisa que a conexão cai, e o command não espera a tarefa terminar
+    Then o plano avisa que a conexão cai
+
+  Scenario: sem tarefa para acompanhar
+    Then o resultado diz que o pedido foi enviado e que o Proxmox não devolve tarefa para a energia, em qualquer nó
 
   Scenario: conexão local
     Then o plano avisa que a máquina onde o SetupVibe roda vai reiniciar

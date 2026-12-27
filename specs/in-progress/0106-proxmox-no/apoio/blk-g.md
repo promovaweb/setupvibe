@@ -72,3 +72,18 @@ T034 fica com o orquestrador, junto do commit e da release.
   specs do Proxmox ficaram em seções da página principal.
 - **DEC-008**: os registros não têm fluxo ao vivo nesta spec: cada leitura
   traz as últimas linhas, com Atualizar.
+- **DEC-009** (27/12/2026, achados do lote 1 nos fontes do `pve-manager`):
+  a energia do nó (`POST /nodes/{node}/status`) não devolve tarefa; o
+  resultado diz que o pedido foi enviado e não há espera, em qualquer nó.
+  O `PUT /dns` apaga o servidor omitido, então o pedido leva sempre a
+  lista inteira e o domínio de busca. As notas de um pacote pedem
+  `Sys.Modify`, não `Sys.Audit`. `reload` vira reinício num serviço que
+  não sabe recarregar e é recusado num serviço parado. O filtro de erros
+  das tarefas usa o estado `error` e `unknown` do arquivo, porque o
+  filtro do Proxmox traz também avisos e tarefas em curso. Os registros
+  vêm da rota `journal`, com o filtro por serviço feito no SetupVibe.
+  Todas as rotas servem a um token: `Sys.Audit` para ler, `Sys.Syslog`
+  para os registros, `Sys.Modify` para serviços, pacotes, DNS e fuso, e
+  `Sys.PowerMgmt` para a energia, em `/nodes/{node}`. A data da lista de
+  pacotes vem da última tarefa de atualização com sucesso. Um quórum que
+  não pôde ser lido recusa a energia.
