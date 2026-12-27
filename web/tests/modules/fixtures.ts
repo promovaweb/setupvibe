@@ -3,6 +3,7 @@ import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, 
 import type { ProxmoxAccessGroup, ProxmoxAccessReads, ProxmoxAccessRole, ProxmoxAccessRoleData, ProxmoxAccessToken, ProxmoxAccessUser, ProxmoxAccessUserData, ProxmoxAclEntry, ProxmoxEffectiveData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxRealm, ProxmoxTokenCreated, ProxmoxUserCreated } from "../../src/lib/types.ts";
 import type { ProxmoxClusterNode, ProxmoxClusterOptionName, ProxmoxClusterReads, ProxmoxClusterStatus, ProxmoxHaGroup, ProxmoxHaResource, ProxmoxHaStatus } from "../../src/lib/types.ts";
 import type { ProxmoxFirewallAlias, ProxmoxFirewallFilter, ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallLevel, ProxmoxFirewallMacro, ProxmoxFirewallReads, ProxmoxFirewallRule, ProxmoxFirewallUse, ProxmoxIpsetEntry, ProxmoxPortExposure } from "../../src/lib/types.ts";
+import type { ProxmoxImage, ProxmoxImageTarget, ProxmoxImageTargetsData, ProxmoxNewSnippet, ProxmoxSnippet, ProxmoxSnippetContentData, ProxmoxSnippetsData, ProxmoxSnippetSaved, ProxmoxUploadPlan } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -1796,3 +1797,119 @@ export function itemInfo(id: "composer" | "php" | "bat" | "build-deps"): ItemInf
 
 /** Address of an ISO, for the download by URL (spec 0095). */
 export const proxmoxIsoUrl = "https://cdimage.debian.org/debian-cd/13.2.0/amd64/iso-cd/debian-13.2.0-amd64-netinst.iso";
+
+/* ------------------------------------------------- Files of Proxmox (spec 0104) */
+
+const MIB = 1024 ** 2;
+const pveDisk = (name: string, sizeBytes: number, extra: Partial<ProxmoxImage> = {}): ProxmoxImage => ({ volume: `local:import/${name}`, name, kind: "disk", format: name.split(".").pop(), storage: "local", node: "pve1", sizeBytes, ...extra });
+
+/** The two disk images of the `local` of pve1. */
+export const proxmoxDiskImages = (): ProxmoxImage[] => [pveDisk("debian-13-genericcloud.qcow2", 410 * MIB), pveDisk("noble-server-cloudimg-amd64.qcow2", 600 * MIB)];
+
+const pveTarget = (node: string, storage: string, extra: Partial<ProxmoxImageTarget> = {}): ProxmoxImageTarget => ({ node, storage, type: "dir", contents: ["iso", "vztmpl", "import", "snippets"], folderBased: true, active: true, availableBytes: 70 * GIB, totalBytes: 100 * GIB, ...extra });
+
+/** What the files of a server are made of: the reads, and the content of each snippet by its volume. */
+export interface ProxmoxFilesSample {
+  targets: ProxmoxImageTarget[];
+  snippets: ProxmoxSnippet[];
+  contents: Record<string, string>;
+  /** VMs whose configuration was not read. */
+  unchecked: number[];
+  /** Images whose volume an upload finds there. */
+  images: ProxmoxImage[];
+  /** By a token the content is neither read nor saved. */
+  token: boolean;
+}
+
+export const PVE_SNIPPET = "#cloud-config\nhostname: web\npackages:\n  - qemu-guest-agent\nruncmd:\n  - systemctl enable --now qemu-guest-agent\n";
+const pveSnippet = (name: string, sizeBytes: number, usedBy: ProxmoxSnippet["usedBy"] = []): ProxmoxSnippet => ({ volume: `local:snippets/${name}`, name, storage: "local", node: "pve1", sizeBytes, usedBy });
+
+/** Three files of cloud-init: one used by two VMs, one by one of them and one by none. */
+export function proxmoxFiles(extra: Partial<ProxmoxFilesSample> = {}): ProxmoxFilesSample {
+  return {
+    targets: [pveTarget("pve1", "local"), pveTarget("pve1", "nas", { type: "nfs", contents: ["iso"], availableBytes: 500 * MIB, totalBytes: 900 * GIB }), pveTarget("pve3", "local", { contents: ["iso", "vztmpl"], availableBytes: 88 * GIB })],
+    snippets: [
+      pveSnippet("base-user.yaml", 412, [{ vmid: 100, name: "web", node: "pve1", parts: ["user"] }, { vmid: 102, name: "laboratorio", node: "pve1", parts: ["user", "vendor"] }]),
+      pveSnippet("rede.yaml", 208, [{ vmid: 100, name: "web", node: "pve1", parts: ["network"] }]),
+      pveSnippet("teste.yaml", 96),
+    ],
+    contents: { "local:snippets/base-user.yaml": PVE_SNIPPET, "local:snippets/rede.yaml": "version: 2\nethernets:\n  eth0:\n    dhcp4: true\n", "local:snippets/teste.yaml": "#cloud-config\nuser: ana\npassword: (oculta)\n" },
+    unchecked: [],
+    images: [...proxmoxImages().images, ...proxmoxDiskImages()],
+    token: false,
+    ...extra,
+  };
+}
+
+export const proxmoxImageTargets = ({ targets }: ProxmoxFilesSample, connection = "casa"): ProxmoxImageTargetsData => ({ connection, targets, offlineNodes: ["pve2"], nodesNotRead: [] });
+export const proxmoxSnippets = ({ snippets, unchecked }: ProxmoxFilesSample, connection = "casa", node?: string | null): ProxmoxSnippetsData => ({ connection, snippets: node ? snippets.filter((entry) => entry.node === node) : snippets, offlineNodes: ["pve2"], unchecked });
+export const pveSnippetPath = (name: string) => `/var/lib/vz/snippets/${name}`;
+export function proxmoxSnippetContent(sample: ProxmoxFilesSample, volume: string, connection = "casa"): ProxmoxSnippetContentData | undefined {
+  const found = sample.snippets.find((entry) => entry.volume === volume);
+  if (!found) return undefined;
+  const { usedBy: _, ...snippet } = found;
+  return { connection, snippet: { ...snippet, path: pveSnippetPath(snippet.name), content: sample.contents[volume] ?? "", masked: true } };
+}
+/** Answer of PUT /api/v1/proxmox/:connection/snippets/content, which never has the content. */
+export function proxmoxSnippetSaved(sample: ProxmoxFilesSample, { name, storage, node, content, overwrite = false, dry_run = false }: ProxmoxNewSnippet, connection = "casa"): ProxmoxSnippetSaved {
+  const volume = `${storage}:snippets/${name}`;
+  const present = sample.snippets.find((entry) => entry.volume === volume);
+  return { connection, dryRun: dry_run, changed: !dry_run, plan: { node, storage, name, volume, path: pveSnippetPath(name), sizeBytes: new TextEncoder().encode(content).length, exists: present !== undefined, overwrite, usedBy: present?.usedBy ?? [], unchecked: [] } };
+}
+const PVE_FOLDER = { iso: "iso", template: "vztmpl", disk: "import" } as const;
+export function proxmoxUploadPlan(sample: ProxmoxFilesSample, query: URLSearchParams, connection = "casa"): { connection: string; dryRun: true; changed: false; plan: ProxmoxUploadPlan } {
+  const [node, storage, filename] = ["node", "storage", "filename"].map((name) => query.get(name) ?? "") as [string, string, string];
+  const kind = (query.get("kind") ?? "iso") as ProxmoxImage["kind"];
+  const volume = `${storage}:${PVE_FOLDER[kind]}/${filename}`;
+  return { connection, dryRun: true, changed: false, plan: { node, storage, kind, filename, volume, sizeBytes: Number(query.get("size")), availableBytes: sample.targets.find((entry) => entry.node === node && entry.storage === storage)?.availableBytes ?? null, exists: sample.images.some((image) => image.node === node && image.volume === volume), overwrite: query.get("overwrite") === "true" } };
+}
+
+/** The plan of `proxmox image template`, `snippet remove` and `image remove`, from what was asked. */
+export function proxmoxFilesAnswer(sample: ProxmoxFilesSample, command: readonly string[], args: readonly string[] = [], options: Record<string, unknown> = {}): Record<string, unknown> {
+  const [volume = ""] = args;
+  if (command[2] === "template") {
+    const { name, storage, memory = "2048", cores = "2", bridge = "vmbr0" } = options as Record<string, string>;
+    const vmid = Number(options.vmid ?? 9001);
+    const diskGiB = options["disk-size"] === undefined ? null : Number(options["disk-size"]);
+    const steps = [
+      { id: "create", description: `Create VM ${vmid} (${name}) with the disk of ${volume}` },
+      ...(diskGiB === null ? [] : [{ id: "resize", description: `Grow the disk scsi0 to ${diskGiB} GiB` }]),
+      { id: "template", description: `Convert VM ${vmid} into a template` },
+    ];
+    return { connection: "casa", node: "pve1", vmid, name, volume, storage, memoryMiB: Number(memory), cores: Number(cores), bridge, imageDiskBytes: 3 * GIB, diskGiB, agent: true, template: true, steps, warning: null, runs: [] };
+  }
+  if (command[1] === "snippet") {
+    const found = sample.snippets.find((entry) => entry.volume === volume);
+    return { connection: "casa", node: "pve1", storage: "local", volume, sizeBytes: found?.sizeBytes ?? null, usedBy: found?.usedBy ?? [], unchecked: sample.unchecked, force: options.force === true };
+  }
+  if (command[1] === "image") {
+    const kind = sample.images.find((image) => image.volume === volume)?.kind;
+    return { volume, kind, usedBy: kind === "iso" ? [100] : [], unchecked: [], ...(kind === "disk" ? { templates: [9000] } : {}) };
+  }
+  return {};
+}
+const pveStep = (id: string, description: string, state: string) => ({ id, description, state });
+export const PVE_FILES_ROUTE = /^(?:\/api\/v1)?\/proxmox\/([^/]+)\/(image-targets|images\/upload|snippets|snippets\/content)$/;
+/** What the service answers on the routes of the files; the file itself is not sent through here. */
+export function proxmoxFilesRoute(sample: ProxmoxFilesSample, method: string, resource: string, query: URLSearchParams, body: unknown, connection = "casa"): { status: number; data?: unknown; code?: string; details?: Record<string, unknown> } {
+  if (resource === "image-targets") return { status: 200, data: proxmoxImageTargets(sample, connection) };
+  if (resource === "snippets") return { status: 200, data: proxmoxSnippets(sample, connection, query.get("node")) };
+  if (resource === "images/upload") return query.get("dry_run") === "true" ? { status: 200, data: proxmoxUploadPlan(sample, query, connection) } : { status: 400, code: "invalid_argument", details: { field: "body" } };
+  const volume = query.get("volume") ?? "";
+  if (sample.token) return { status: 409, code: "conflict", details: { field: "volume", path: pveSnippetPath(method === "GET" ? volume.split("/").pop()! : (body as ProxmoxNewSnippet).name) } };
+  if (method === "PUT") return { status: 200, data: proxmoxSnippetSaved(sample, body as ProxmoxNewSnippet, connection) };
+  const found = proxmoxSnippetContent(sample, volume, connection);
+  return found ? { status: 200, data: found } : { status: 404, code: "not_found" };
+}
+
+/** Result of a template whose three steps were done. */
+export const proxmoxTemplateMade = (vmid = 9001) => ({ changed: true, vmid, template: true, failure: null, steps: [pveStep("create", `Create VM ${vmid}`, "done"), pveStep("resize", "Grow the disk scsi0 to 20 GiB", "done"), pveStep("template", `Convert VM ${vmid} into a template`, "done")] });
+/** Result of a template that stopped when the disk was going to grow. */
+export function proxmoxTemplateStopped(vmid = 9001) {
+  const failed = "resize failed: storage 'local-lvm' has no free space";
+  return {
+    changed: true, vmid, template: false,
+    steps: [pveStep("create", `Create VM ${vmid}`, "done"), pveStep("resize", "Grow the disk scsi0 to 20 GiB", "failed"), pveStep("template", `Convert VM ${vmid} into a template`, "not-run")],
+    failure: { step: "resize", message: failed, finish: [`setupvibe linux proxmox guest resize ${vmid} --disk scsi0 --size 20G --yes --connection casa`, `qm template ${vmid} (on node pve1)`], remove: `setupvibe linux proxmox guest remove ${vmid} --confirm ${vmid} --connection casa` },
+  };
+}

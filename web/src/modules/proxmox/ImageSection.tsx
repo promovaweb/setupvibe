@@ -1,12 +1,14 @@
 /**
- * The ISOs and container templates of a server on /proxmox (spec 0095, T038),
+ * The ISOs, container templates and disk images of a server on /proxmox (specs
+ * 0095, T038, and 0104, T029),
  * under its storage: its own read, so a failure here leaves the rest of the
- * page, a grid of the full width with the action that deletes each image, and
- * the download of a new one. An image has no detail: the row already says all
+ * page, a grid of the full width with the action that deletes each image and,
+ * on a disk image, the one that makes a template of a VM, and the download or
+ * the upload of a new one. An image has no detail: the row already says all
  * of it. Under 40rem the grid is a list of cards.
  */
 import { useMemo, useState } from "react";
-import { Disc3, Download, Trash2 } from "lucide-react";
+import { Disc3, Download, LayoutTemplate, Trash2, Upload } from "lucide-react";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { enter } from "../../components/shell/PageHeader.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
@@ -20,6 +22,8 @@ import type { ProxmoxImage, ProxmoxImagesData } from "../../lib/types.ts";
 import { usePhone } from "./GuestList.tsx";
 import { ImageDownloadDialog } from "./ImageDownloadDialog.tsx";
 import { ImageRemoveDialog } from "./ImageRemoveDialog.tsx";
+import { ImageTemplateDialog } from "./ImageTemplateDialog.tsx";
+import { ImageUploadDialog } from "./ImageUploadDialog.tsx";
 import { Meta } from "./Meta.tsx";
 import { failureKey, failureKind, imageId, type Places } from "./model.ts";
 
@@ -42,7 +46,7 @@ export function ImageSection({ connection, places, several, turn = 0, order = 6,
   const { t, language } = useI18n();
   const phone = usePhone();
   const [failure, setFailure] = useState<unknown>();
-  const [asked, setAsked] = useState<"download" | ProxmoxImage>();
+  const [asked, setAsked] = useState<{ action: "download" | "upload" } | { action: "remove" | "template"; image: ProxmoxImage }>();
   const resource = useResource(async () => {
     try {
       return await load(connection);
@@ -55,10 +59,11 @@ export function ImageSection({ connection, places, several, turn = 0, order = 6,
   const images = resource.data?.images ?? [];
   const label = t("pve.im.of", { name: connection });
   const size = (image: ProxmoxImage) => (image.sizeBytes === null ? "—" : bytes(image.sizeBytes, language));
+  const kind = (image: ProxmoxImage) => <Meta items={[t(`pve.im.kind.${image.kind}`), image.format ? <span className="font-mono text-ink-2">{image.format}</span> : null]} />;
   const columns = useMemo<GridColumn<ProxmoxImage>[]>(
     () => [
       { id: "name", header: t("pve.im.name"), accessorKey: "name", grow: true, cell: (cell) => <span className="inline-block min-w-48 font-medium wrap-anywhere">{cell.row.original.name}</span> },
-      { id: "kind", header: t("pve.im.kind"), accessorFn: (image) => t(`pve.im.kind.${image.kind}`), nowrap: true },
+      { id: "kind", header: t("pve.im.kind"), accessorFn: (image) => t(`pve.im.kind.${image.kind}`), nowrap: true, cell: (cell) => kind(cell.row.original) },
       { id: "storage", header: t("pve.storage"), accessorKey: "storage" },
       { id: "node", header: t("pve.node"), accessorKey: "node" },
       { id: "sizeBytes", header: t("pve.bk.size"), accessorKey: "sizeBytes", numeric: true, nowrap: true, cell: (cell) => size(cell.row.original) },
@@ -66,16 +71,32 @@ export function ImageSection({ connection, places, several, turn = 0, order = 6,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [t, language],
   );
+  const actions = (image: ProxmoxImage) => (
+    <div className="flex justify-end">
+      {image.kind === "disk" ? (
+        <Button variant="ghost" size="icon" className="pointer-coarse:size-11" title={t("pve.fl.template")} aria-label={t("pve.fl.templateFrom", { name: image.name })} onClick={() => setAsked({ action: "template", image })}>
+          <LayoutTemplate size={16} aria-hidden="true" />
+        </Button>
+      ) : null}
+      {remove(image)}
+    </div>
+  );
   const remove = (image: ProxmoxImage) => (
-    <Button variant="ghost" size="icon" className="pointer-coarse:size-11" title={t("pve.im.removeShort")} aria-label={t("pve.im.removeId", { volume: image.volume, node: image.node })} onClick={() => setAsked(image)}>
+    <Button variant="ghost" size="icon" className="pointer-coarse:size-11" title={t("pve.im.removeShort")} aria-label={t("pve.im.removeId", { volume: image.volume, node: image.node })} onClick={() => setAsked({ action: "remove", image })}>
       <Trash2 size={16} aria-hidden="true" />
     </Button>
   );
-  const download = (variant?: "primary") => (
-    <Button variant={variant} onClick={() => setAsked("download")}>
-      <Download size={16} aria-hidden="true" />
-      {t("pve.im.download")}
-    </Button>
+  const add = (variant?: "primary") => (
+    <div className="flex flex-wrap gap-2">
+      <Button variant={variant} onClick={() => setAsked({ action: "download" })}>
+        <Download size={16} aria-hidden="true" />
+        {t("pve.im.download")}
+      </Button>
+      <Button onClick={() => setAsked({ action: "upload" })}>
+        <Upload size={16} aria-hidden="true" />
+        {t("pve.fl.upload")}
+      </Button>
+    </div>
   );
   const close = (changed: boolean) => {
     setAsked(undefined);
@@ -88,7 +109,7 @@ export function ImageSection({ connection, places, several, turn = 0, order = 6,
     <>
       <Panel aria-labelledby={titleId} style={enter(order)} className="enter-rise h-auto min-w-0">
         <PanelHeader id={titleId} title={several ? label : t("pve.im.title")} icon={Disc3}>
-          {images.length ? download() : null}
+          {images.length ? add() : null}
         </PanelHeader>
         <div className={resource.data ? undefined : "p-4"}>
           <RegionState
@@ -106,7 +127,7 @@ export function ImageSection({ connection, places, several, turn = 0, order = 6,
             error={t(reason)}
             errorHint={t(`${reason}.fix`)}
             onRetry={resource.reload}
-            whenEmpty={<EmptyNote framed={false} className="p-4" icon={Disc3} title={t("pve.im.none")} body={t("pve.im.noneBody")} action={download("primary")} />}
+            whenEmpty={<EmptyNote framed={false} className="p-4" icon={Disc3} title={t("pve.im.none")} body={t("pve.im.noneBody")} action={add("primary")} />}
           >
             {phone ? (
               <ul aria-label={label} className="mt-3 flex flex-col border-t border-rule">
@@ -114,20 +135,23 @@ export function ImageSection({ connection, places, several, turn = 0, order = 6,
                   <li key={imageId(image)} className="flex items-start gap-2 border-b border-rule py-3 pr-2 pl-4 last:border-b-0">
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="font-medium wrap-anywhere">{image.name}</span>
-                      <Meta className="text-sm" items={[t(`pve.im.kind.${image.kind}`), <span className="num">{size(image)}</span>]} />
+                      <Meta className="text-sm" items={[kind(image), <span className="num">{size(image)}</span>]} />
                       <Meta className="text-sm text-ink-2" items={[image.storage, image.node]} />
                     </div>
-                    <div className="shrink-0">{remove(image)}</div>
+                    <div className="shrink-0">{actions(image)}</div>
                   </li>
                 ))}
               </ul>
             ) : (
-              <DataGrid<ProxmoxImage> flush label={label} columns={columns} rows={images} rowId={imageId} actionsLabel={t("mod.actions")} actions={remove} />
+              <DataGrid<ProxmoxImage> flush label={label} columns={columns} rows={images} rowId={imageId} actionsLabel={t("mod.actions")} actions={actions} />
             )}
           </RegionState>
         </div>
       </Panel>
-      {asked === "download" ? <ImageDownloadDialog connection={connection} places={places} onClose={close} /> : asked ? <ImageRemoveDialog connection={connection} image={asked} guests={places.guests} onClose={close} /> : null}
+      {asked?.action === "download" ? <ImageDownloadDialog connection={connection} places={places} onClose={close} /> : null}
+      {asked?.action === "upload" ? <ImageUploadDialog connection={connection} places={places} onClose={close} /> : null}
+      {asked?.action === "template" ? <ImageTemplateDialog connection={connection} image={asked.image} places={places} onClose={close} /> : null}
+      {asked?.action === "remove" ? <ImageRemoveDialog connection={connection} image={asked.image} guests={places.guests} onClose={close} /> : null}
     </>
   );
 }

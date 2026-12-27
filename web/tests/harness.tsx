@@ -7,7 +7,7 @@ import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
 import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "../src/lib/theme.ts";
-import { proxmoxClusterAlone, proxmoxClusterRead, type ProxmoxClusterSample, proxmoxFirewallEmpty, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxAccessEmpty, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
+import { proxmoxFiles, type ProxmoxFilesSample, proxmoxFilesRoute, PVE_FILES_ROUTE, proxmoxClusterAlone, proxmoxClusterRead, type ProxmoxClusterSample, proxmoxFirewallEmpty, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxAccessEmpty, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
 import type {
   ItemInfo,
   BundlesData,
@@ -156,6 +156,11 @@ export interface World {
   /** ISOs and templates, and bridges, of GET /api/v1/proxmox/:connection/images and /bridges (spec 0094), filtered as the service does. */
   proxmoxImages?: Record<string, ProxmoxImagesData | { status: number; code: string; details?: Record<string, unknown> }>;
   proxmoxBridges?: Record<string, ProxmoxBridgesData | { status: number; code: string; details?: Record<string, unknown> }>;
+  /** Files of each connection (spec 0104); without it, no storage takes one. A read in `proxmoxFilesError` (`image-targets`, `snippets`, `snippets/content`) fails. */
+  proxmoxFiles?: Record<string, ProxmoxFilesSample>;
+  proxmoxFilesError?: Partial<Record<string, { status: number; code: string; details?: Record<string, unknown> }>>;
+  /** Refuses the plan of an upload or the writing of a snippet; undefined lets it go. */
+  onFile?: (call: Call) => { status: number; code: string; message: string; details?: Record<string, unknown> } | undefined;
   /** Container templates of GET /api/v1/proxmox/:connection/image-catalog (spec 0095), the same for every node. */
   proxmoxCatalog?: Record<string, ProxmoxCatalogData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** Network of the nodes of a connection (spec 0099), by its name, or how the read fails; a connection without an entry has no node. */
@@ -532,6 +537,19 @@ function answer(w: World, call: Call): Response {
     const vmid = call.query.get("vmid");
     return ok({ ...given, backups: given.backups.filter((backup) => vmid === null || String(backup.vmid) === vmid) });
   }
+  const files = PVE_FILES_ROUTE.exec(call.path);
+  if (files) {
+    const connection = decodeURIComponent(files[1]!);
+    const sample = w.proxmoxFiles?.[connection] ?? proxmoxFiles({ targets: [], snippets: [] });
+    const failure = call.method === "GET" ? w.proxmoxFilesError?.[files[2]!] : undefined;
+    if (failure) return fail(failure.status, failure.code, {}, failure.details);
+    const refused = call.method === "GET" ? undefined : w.onFile?.(call);
+    if (refused) return json(refused.status, { ok: false, error: { code: refused.code, message: refused.message, details: refused.details } });
+    // The file itself goes by XMLHttpRequest (`FakeUpload`): only the plan comes here, with no body.
+    if (files[2] === "images/upload" && call.body !== undefined) return fail(400, "invalid_argument", {}, { field: "body" });
+    const { status, data, code, details } = proxmoxFilesRoute(sample, call.method, files[2]!, call.query, call.body, connection);
+    return code ? fail(status, code, {}, details) : ok(data);
+  }
   const creation = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/(images|bridges)$/) : null;
   if (creation) {
     const connection = decodeURIComponent(creation[1]!);
@@ -695,17 +713,80 @@ export class FakeSocket {
   }
 }
 
+/** XMLHttpRequest double: keeps what the page sends and lets the test play the service. Only the upload of an image uses it. */
+export class FakeUpload {
+  static instances: FakeUpload[] = [];
+  static last(): FakeUpload {
+    const upload = FakeUpload.instances.at(-1);
+    if (!upload) throw new Error("No file was sent.");
+    return upload;
+  }
+  method = "";
+  url = new URL("http://localhost");
+  headers: Record<string, string> = {};
+  body: unknown;
+  sent = false;
+  aborted = false;
+  status = 0;
+  responseText = "";
+  withCredentials = false;
+  upload: { onprogress: ((event: { lengthComputable: boolean; loaded: number; total: number }) => void) | null; onload: (() => void) | null } = { onprogress: null, onload: null };
+  onload: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  onabort: (() => void) | null = null;
+  constructor() {
+    FakeUpload.instances.push(this);
+  }
+  open(method: string, url: string): void {
+    this.method = method;
+    this.url = new URL(url, location.origin);
+  }
+  setRequestHeader(name: string, value: string): void {
+    this.headers[name.toLowerCase()] = value;
+  }
+  getResponseHeader(): string | null {
+    return null;
+  }
+  send(body: unknown): void {
+    this.body = body;
+    this.sent = true;
+  }
+  abort(): void {
+    this.aborted = true;
+    this.onabort?.();
+  }
+  /** These bytes left the page; all of them end the sending. */
+  progress(loaded: number, total: number): void {
+    this.upload.onprogress?.({ lengthComputable: true, loaded, total });
+    if (loaded === total) this.upload.onload?.();
+  }
+  /** The service answers, with `data` or with an error. */
+  answer(status: number, body: { data?: unknown; error?: { code: string; message: string; details?: Record<string, unknown> } }): void {
+    this.status = status;
+    this.responseText = JSON.stringify({ ok: !body.error, ...body });
+    this.onload?.();
+  }
+  /** The connection fell. */
+  drop(): void {
+    this.onerror?.();
+  }
+}
+
 /** Installs the fake service and socket, sets the route and renders the application. */
 export function mount(path: string, w: World) {
   FakeSocket.instances = [];
   (globalThis as any).WebSocket = FakeSocket;
+  FakeUpload.instances = [];
+  (globalThis as any).XMLHttpRequest = FakeUpload;
   (globalThis as any).fetch = async (input: string | URL | Request, init: RequestInit = {}) => {
     const url = new URL(String(input), location.origin);
     const call: Call = { method: (init.method ?? "GET").toUpperCase(), path: url.pathname, query: url.searchParams, body: init.body ? JSON.parse(String(init.body)) : undefined };
     w.calls.push(call);
     // The real guard refuses a state change without a JSON body (415); only a DELETE may come without one.
     const type = new Headers(init.headers).get("content-type");
-    if (call.method !== "GET" && call.method !== "HEAD" && type !== "application/json" && !(call.method === "DELETE" && !type && !init.body)) {
+    // The upload of an image takes only the binary type.
+    const wanted = call.path.endsWith("/images/upload") ? "application/octet-stream" : "application/json";
+    if (call.method !== "GET" && call.method !== "HEAD" && type !== wanted && !(call.method === "DELETE" && !type && !init.body)) {
       return new Response(JSON.stringify({ ok: false, error: { code: "unsupported_media_type", message: "Send the body as application/json." } }), { status: 415, headers: { "Content-Type": "application/json" } });
     }
     return answer(w, call);

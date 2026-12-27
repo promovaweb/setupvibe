@@ -329,7 +329,7 @@ describe("reads", () => {
       expect(parameters(route("snippets/content").get)).toEqual(["connection", "node", "volume"]);
       expect(Object.keys(route("snippets/content").get.responses)).toContain("409");
       const { post } = route("images/upload");
-      expect(parameters(post)).toEqual(["checksum", "checksum_algorithm", "connection", "dry_run", "filename", "kind", "node", "overwrite", "storage"]);
+      expect(parameters(post)).toEqual(["checksum", "checksum_algorithm", "connection", "dry_run", "filename", "kind", "node", "overwrite", "size", "storage"]);
       expect(post.requestBody.content).toEqual({ "application/octet-stream": { schema: { type: "string", format: "binary" } } });
       expect(Object.keys(post.responses)).toEqual(expect.arrayContaining(["200", "201", "400", "401", "403", "404", "409", "411", "502"]));
       const { put: write } = route("snippets/content");
@@ -392,6 +392,19 @@ describe("upload", () => {
     request.destroy();
     expect(status, text).toBe(200);
     expect(json.data).toMatchObject({ connection: "casa", dryRun: true, changed: false, plan: { kind: "iso", file: null, filename: "debian-13.iso", volume: "local:iso/debian-13.iso", sizeBytes: 5000, exists: false } });
+    expect([pieces, writes(), operations()]).toEqual([[], [], []]);
+  });
+
+  // SPECSFY: AC-013
+  test("AC-013 size gives the plan without a body, and is refused in the upload itself", async () => {
+    await start();
+    const { status, json, text } = await send(`${HERE}&filename=debian-13.iso&dry_run=true&size=5000`, "");
+    expect(status, text).toBe(200);
+    expect(json.data).toMatchObject({ dryRun: true, changed: false, plan: { volume: "local:iso/debian-13.iso", sizeBytes: 5000, exists: false } });
+    for (const query of ["size=5000", "dry_run=true&size=0", "dry_run=true&size=-1", "dry_run=true&size=1.5", "dry_run=true&size=muito", "dry_run=true&size="]) {
+      const refused = await send(`${HERE}&filename=debian-13.iso&${query}`, query === "size=5000" ? "novo" : "");
+      expect([query, refused.status, refused.json.error.code, refused.json.error.details.field]).toEqual([query, 400, "invalid_argument", "size"]);
+    }
     expect([pieces, writes(), operations()]).toEqual([[], [], []]);
   });
 

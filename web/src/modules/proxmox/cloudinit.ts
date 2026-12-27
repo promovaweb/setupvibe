@@ -6,8 +6,9 @@
  * is a password: the form can only take out the stored one.
  */
 import { addWebMessages } from "../../i18n/web-messages.ts";
-import type { OperationRequest, OperationView, ProxmoxCloudInit } from "../../lib/types.ts";
+import type { OperationRequest, OperationView, ProxmoxCloudInit, ProxmoxCloudInitPart } from "../../lib/types.ts";
 import { cloudInitMessages } from "./cloudinit-messages.ts";
+import { customParts, PART_LABELS, PARTS } from "./files.ts";
 import { ADDRESS, failureKey } from "./model.ts";
 
 addWebMessages(cloudInitMessages);
@@ -35,6 +36,8 @@ export interface CloudInitValues {
   searchdomain: string;
   upgrade: boolean;
   clearPassword: boolean;
+  /** The file that takes the place of each generated part (spec 0104); empty for none. */
+  custom: Record<ProxmoxCloudInitPart, string>;
 }
 
 function addressValues(address: string | null, gateway: string | null): AddressValues {
@@ -51,6 +54,7 @@ export const cloudInitValues = (cloudInit: ProxmoxCloudInit): CloudInitValues =>
   searchdomain: cloudInit.searchdomain ?? "",
   upgrade: cloudInit.upgrade,
   clearPassword: false,
+  custom: customParts(cloudInit),
 });
 
 /* ---------------------------------------------------------------- Accepted */
@@ -166,6 +170,7 @@ export function cloudInitSetRequest(connection: string, vmid: number, before: Cl
   if (values.searchdomain.trim() !== before.searchdomain) options.searchdomain = values.searchdomain.trim();
   if (values.upgrade !== before.upgrade) options.upgrade = values.upgrade ? "on" : "off";
   if (values.clearPassword) options["clear-password"] = true;
+  for (const part of PARTS) if (values.custom[part] !== before.custom[part]) options[`custom-${part}`] = values.custom[part];
   return Object.keys(options).length ? request("set", connection, vmid, options) : undefined;
 }
 
@@ -180,7 +185,7 @@ const FIELDS: Record<string, string> = { user: "pve.ci.user", password: "pve.ci.
 
 /** Labels of the fields the service names, such as `network:net0`; an unknown one is shown as it came. */
 export const fieldNames = (fields: readonly string[], t: Translate): string =>
-  fields.map((field) => (field.startsWith("network:") ? t("pve.ci.networkOf", { net: field.slice("network:".length) }) : FIELDS[field] ? t(FIELDS[field]) : field)).join(", ");
+  fields.map((field) => (field.startsWith("custom:") && field.slice("custom:".length) in PART_LABELS ? t("pve.fl.ownOf", { part: t(PART_LABELS[field.slice("custom:".length) as ProxmoxCloudInitPart]) }) : field.startsWith("network:") ? t("pve.ci.networkOf", { net: field.slice("network:".length) }) : FIELDS[field] ? t(FIELDS[field]) : field)).join(", ");
 
 /** The notice of the read, which the service writes in English: the known sentence has its translation. */
 export function readWarning(warning: string, t: Translate): string {

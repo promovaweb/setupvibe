@@ -37,7 +37,7 @@ export interface StorageCalls {
 export const CALLS: StorageCalls = { create: api.createProxmoxStorage, secret: api.setProxmoxStorageSecret };
 
 /** `guide` is a plan the web does not send: what to do on the server takes the place of the confirmation (spec 0103). */
-export type StoragePhase = "planning" | "plan" | "guide" | "nothing" | "refused" | "busy" | "error" | "working" | "done" | "partial" | "failed";
+export type StoragePhase = "planning" | "plan" | "guide" | "nothing" | "refused" | "busy" | "error" | "working" | "done" | "partial" | "failed" | "cancelled";
 
 interface StorageOperationViewProps {
   title: string;
@@ -63,6 +63,12 @@ interface StorageOperationViewProps {
   next?: ReactNode;
   /** The result has a value that exists once: the dialog closes with no copy fading on the page. */
   once?: boolean;
+  /** What a run shows instead of the words and the seconds of an operation, and its own buttons (spec 0104). */
+  progress?: { body: ReactNode; footer: ReactNode };
+  /** What the run that failed did and what to do now, under its sentence. */
+  failure?: ReactNode;
+  /** Takes the place of the sentence of a failure, for a run that stopped after it had changed something. */
+  failureTitle?: string;
   /** Another plan is being read with the confirmation: what was read stays. */
   replanning?: boolean;
   seconds?: number;
@@ -73,7 +79,7 @@ interface StorageOperationViewProps {
 
 const WORDS = { allow: "pve.sg.allow", allowHelp: "pve.sg.allowHelp", nothing: "pve.sg.nothing" };
 
-export function StorageOperationView({ title, phase, children, command, message, done, more, destructive, force, gate, words = WORDS, result, next, once, replanning, seconds, onConfirm, onRetry, onClose }: StorageOperationViewProps) {
+export function StorageOperationView({ title, phase, children, command, message, done, more, destructive, force, gate, words = WORDS, result, next, once, progress, failure, failureTitle, replanning, seconds, onConfirm, onRetry, onClose }: StorageOperationViewProps) {
   const { t } = useI18n();
   const { system } = useApp();
   const line = commandLine(system?.edition ?? "", command);
@@ -81,7 +87,9 @@ export function StorageOperationView({ title, phase, children, command, message,
   const close = () => {
     if (!working) onClose();
   };
-  const footer = working ? (
+  const footer = working && progress ? (
+    progress.footer
+  ) : working ? (
     <Button disabled>
       <LoaderCircle size={16} aria-hidden="true" className="spinner" />
       {t("op.runningLabel")}
@@ -98,7 +106,7 @@ export function StorageOperationView({ title, phase, children, command, message,
     </>
   ) : (
     <>
-      {phase === "done" ? next : null}
+      {phase === "done" || phase === "cancelled" ? next : null}
       <Button variant="primary" onClick={close}>
         {t("op.close")}
       </Button>
@@ -136,7 +144,9 @@ export function StorageOperationView({ title, phase, children, command, message,
 
         {phase === "nothing" ? <p>{t(words.nothing)}</p> : null}
 
-        {working ? (
+        {working && progress ? (
+          progress.body
+        ) : working ? (
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-ink-2">
               <span role="status" className="flex items-center gap-2 font-medium text-ink">
@@ -160,13 +170,20 @@ export function StorageOperationView({ title, phase, children, command, message,
           </div>
         ) : null}
 
+        {phase === "cancelled" ? (
+          <div role="status" className="flex flex-col gap-1 rounded-lg border border-rule bg-well px-4 py-3">
+            <p className="font-semibold">{done}</p>
+            {more ? <p className="text-sm text-ink-2">{more}</p> : null}
+          </div>
+        ) : null}
+
         {phase === "failed" || phase === "refused" || phase === "partial" ? (
           <div role="alert" data-result="error" className={cn("flex flex-col gap-3 rounded-lg border px-4 py-3", phase === "partial" ? "border-warn-line bg-warn-soft" : "border-error-line bg-error-soft")}>
             <p className={cn("flex items-start gap-2 font-semibold", phase === "partial" ? "text-warn" : "text-error")}>
               {phase === "partial" ? <TriangleAlert size={18} aria-hidden="true" className="mt-0.5 shrink-0" /> : <CircleX size={18} aria-hidden="true" className="mt-0.5 shrink-0" />}
-              {t(phase === "partial" ? "pve.sg.partial" : phase === "failed" ? "pve.sg.failed" : "op.refused")}
+              {phase === "failed" && failureTitle ? failureTitle : t(phase === "partial" ? "pve.sg.partial" : phase === "failed" ? "pve.sg.failed" : "op.refused")}
             </p>
-            {children ?? (message ? <p>{message}</p> : null)}
+            {(phase === "failed" ? failure : undefined) ?? children ?? (message ? <p>{message}</p> : null)}
             {phase === "failed" ? <p className="text-sm text-ink-2">{t("op.seeLogs")}</p> : null}
           </div>
         ) : null}

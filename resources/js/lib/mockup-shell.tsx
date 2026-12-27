@@ -22,11 +22,12 @@ import {
   themeFromTui,
 } from "../../../web/src/lib/theme.ts";
 import type { ItemInfo, ProxmoxNewStorage, ProxmoxNewToken, ProxmoxNewUser, ProxmoxStoragesData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxImagesData, ProxmoxNetworkData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
-import { proxmoxAccessAnswer, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxClusterAnswer, proxmoxClusterRead, type ProxmoxClusterSample, proxmoxFirewallAnswer, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxInterface, proxmoxJob, proxmoxJobRun, proxmoxNetworkPlans, proxmoxSettings, proxmoxStorage, proxmoxStorageAnswer, proxmoxStorageCreated } from "../../../web/tests/modules/fixtures.ts";
+import { proxmoxAccessAnswer, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxClusterAnswer, proxmoxClusterRead, type ProxmoxClusterSample, proxmoxFilesAnswer, proxmoxFilesRoute, type ProxmoxFilesSample, proxmoxTemplateMade, PVE_FILES_ROUTE, proxmoxFirewallAnswer, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxInterface, proxmoxJob, proxmoxJobRun, proxmoxNetworkPlans, proxmoxSettings, proxmoxStorage, proxmoxStorageAnswer, proxmoxStorageCreated } from "../../../web/tests/modules/fixtures.ts";
 import type { MockupWorldData } from "../../../mockup/lib/world.ts";
 
 interface Originals {
   fetch: typeof globalThis.fetch;
+  XMLHttpRequest: typeof globalThis.XMLHttpRequest;
   WebSocket: typeof globalThis.WebSocket;
 }
 
@@ -37,6 +38,7 @@ function getOriginals(): Originals {
   if (!g[ORIGINALS_KEY]) {
     g[ORIGINALS_KEY] = {
       fetch: globalThis.fetch.bind(globalThis),
+      XMLHttpRequest: globalThis.XMLHttpRequest,
       WebSocket: globalThis.WebSocket,
     };
   }
@@ -64,6 +66,12 @@ let activeAccess: ProxmoxAccessSample | null = null;
 let activeFirewall: ProxmoxFirewallSample | null = null;
 /** Cluster of the server (spec 0103), from the page props. */
 let activeCluster: ProxmoxClusterSample | null = null;
+/** Files of the server (spec 0104), from the page props. */
+let activeFiles: ProxmoxFilesSample | null = null;
+/** `?mode=local`: the first server is a local connection, which reads and writes the content of cloud-init. */
+export const isLocalMode = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mode") === "local";
+/** The last command that ran, whose result the next read brings. */
+let ranCommand = "";
 /** Templates of the catalog (spec 0095), from the page props. */
 let activeCatalog: ProxmoxCatalogData | null = null;
 /** Generated configuration of the cloud-init, by part (spec 0097), from the page props. */
@@ -73,7 +81,6 @@ let activeDumps: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null =
 const PROXMOX_PLANS: Record<string, Record<string, unknown>> = {
   "proxmox guest clone": { newid: 104 },
   "proxmox guest set": { config: proxmoxSettings() },
-  "proxmox image remove": { usedBy: [100], unchecked: [] },
   "proxmox backup restore": { vmid: 104, unique: true, warning: null },
   "proxmox guest migrate": { node: "pve1", target: "pve3", mode: "online", needsLocalDisks: true, localDisks: [{ volid: "local-lvm:vm-100-disk-0", sizeBytes: 34359738368 }], warning: null },
   "proxmox backup job run": { ...proxmoxJobRun() },
@@ -242,7 +249,9 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       const firewall = command.startsWith("proxmox firewall ") && activeFirewall ? proxmoxFirewallAnswer(activeFirewall, command.split(" "), body.args as string[], body.options as Record<string, string | true>) : undefined;
       // Spec 0103: and the ones of the cluster and of the high availability.
       const cluster = /^proxmox (cluster|ha) /.test(command) && activeCluster ? proxmoxClusterAnswer(activeCluster, command.split(" "), body.args as string[], body.options as Record<string, string | true>) : undefined;
-      const plan = storage?.plan ?? access?.plan ?? firewall?.plan ?? cluster?.plan ?? PROXMOX_PLANS[command];
+      // Spec 0104: and the ones of the files.
+      const files = /^proxmox (image template|image remove|snippet remove)$/.test(command) && activeFiles ? proxmoxFilesAnswer(activeFiles, command.split(" "), body.args as string[], body.options as Record<string, unknown>) : undefined;
+      const plan = files ?? storage?.plan ?? access?.plan ?? firewall?.plan ?? cluster?.plan ?? PROXMOX_PLANS[command];
       const refused = storage?.refused ?? access?.refused ?? firewall?.refused ?? cluster?.refused;
       if (body.dry_run && refused) return ok({ id: "op-mockup-1", status: "failed", plan: null, result: { ok: false, error: { code: 2, message: refused } }, expires_at: null }, 201);
       if (body.dry_run) {
@@ -266,7 +275,8 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
           201,
         );
       }
-      return ok({ id: "op-mockup-1", mode: "run", status: "succeeded", exit_code: 0, events: [] }, 202);
+      ranCommand = command;
+      return ok({ id: "op-mockup-1", mode: "run", status: "succeeded", exit_code: 0, events: [], ...(ranCommand === "proxmox image template" ? { result: { ok: true, data: proxmoxTemplateMade() } } : {}) }, 202);
     }
   }
 
@@ -284,6 +294,12 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
     if (creation[1] === "bridges") return activeBridges ? ok({ ...activeBridges, bridges: activeBridges.bridges.filter(here) }) : fail(404, "connection_not_found");
     if (!activeImages) return fail(404, "connection_not_found");
     return ok({ ...activeImages, images: activeImages.images.filter((image) => here(image) && (kind === null || image.kind === kind)) });
+  }
+  const files = PVE_FILES_ROUTE.exec(pathname);
+  if (files) {
+    if (!activeFiles) return fail(404, "connection_not_found");
+    const answer = proxmoxFilesRoute({ ...activeFiles, token: !isLocalMode() }, method, files[2]!, query, body, decodeURIComponent(files[1]!));
+    return answer.code ? fail(answer.status, answer.code, {}, answer.details) : ok(answer.data, answer.status);
   }
   const access = /^\/api\/v1\/proxmox\/([^/]+)\/access\/([a-z]+)(?:\/([^/]+))?$/.exec(pathname);
   if (access) {
@@ -381,8 +397,52 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
   return fail(404, "not_found");
 }
 
+/** The sending of an image (spec 0104): it advances by itself for about eight seconds, reads nothing of the file and stops when it is cancelled. */
+class MockUpload {
+  status = 0;
+  responseText = "";
+  upload: { onprogress: ((event: { lengthComputable: boolean; loaded: number; total: number }) => void) | null; onload: (() => void) | null } = { onprogress: null, onload: null };
+  onload: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  onabort: (() => void) | null = null;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private name = "";
+  open(_method: string, url: string): void {
+    this.name = new URL(url, "http://mockup.local").searchParams.get("filename") ?? "";
+  }
+  setRequestHeader(): void {}
+  getResponseHeader(): string | null {
+    return null;
+  }
+  send(file: File): void {
+    let sent = 0;
+    const step = () => {
+      sent = Math.min(file.size, sent + Math.max(1, Math.ceil(file.size / 32)));
+      this.upload.onprogress?.({ lengthComputable: true, loaded: sent, total: file.size });
+      if (sent < file.size) {
+        this.timer = setTimeout(step, 200);
+        return;
+      }
+      this.upload.onload?.();
+      this.timer = setTimeout(() => {
+        this.status = 201;
+        this.responseText = JSON.stringify({ ok: true, data: { id: "op-mockup-1", status: "succeeded", result: { ok: true, data: { changed: true, volume: this.name } } } });
+        this.onload?.();
+      }, 1500);
+    };
+    this.timer = setTimeout(step, 200);
+  }
+  abort(): void {
+    clearTimeout(this.timer);
+    this.onabort?.();
+  }
+}
+
 function installInterceptors(): void {
   const originals = getOriginals();
+
+  // Only the upload of an image uses it; anything else of the page keeps the real one.
+  globalThis.XMLHttpRequest = new Proxy(originals.XMLHttpRequest ?? class {}, { construct: (Original, args) => (activeWorld ? new MockUpload() : Reflect.construct(Original as new () => object, args)) }) as typeof globalThis.XMLHttpRequest;
 
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
@@ -499,7 +559,7 @@ export function MockupScreen({
   chrome?: "shell" | "auth";
   children: ReactNode;
 }) {
-  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; network?: ProxmoxNetworkData | null; storages?: ProxmoxStoragesData | null; access?: ProxmoxAccessSample | null; firewall?: ProxmoxFirewallSample | null; cluster?: ProxmoxClusterSample | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
+  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; network?: ProxmoxNetworkData | null; storages?: ProxmoxStoragesData | null; access?: ProxmoxAccessSample | null; firewall?: ProxmoxFirewallSample | null; cluster?: ProxmoxClusterSample | null; files?: ProxmoxFilesSample | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
   const world = page.props.world;
 
   if (!world) {
@@ -521,6 +581,7 @@ export function MockupScreen({
   activeAccess = page.props.access ?? null;
   activeFirewall = page.props.firewall ?? null;
   activeCluster = page.props.cluster ?? null;
+  activeFiles = page.props.files ?? null;
   activeCatalog = page.props.catalog ?? null;
   activeDumps = page.props.dumps ?? null;
   if (typeof window !== "undefined" && overrides.theme) {

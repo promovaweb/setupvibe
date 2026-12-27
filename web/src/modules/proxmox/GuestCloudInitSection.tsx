@@ -16,6 +16,7 @@ import type { ProxmoxCloudInit, ProxmoxData, ProxmoxGuestDetail } from "../../li
 import { cloudInitRegenerateRequest, fieldNames, networkParts, readWarning } from "./cloudinit.ts";
 import { CloudInitDriveDialog } from "./CloudInitDriveDialog.tsx";
 import { CloudInitDumpDialog, type LoadCloudInitDump } from "./CloudInitDumpDialog.tsx";
+import { customParts, PART_LABELS, PARTS } from "./files.ts";
 import { GuestCloudInitDialog } from "./GuestCloudInitDialog.tsx";
 import { Meta } from "./Meta.tsx";
 
@@ -57,6 +58,8 @@ export function GuestCloudInitSection({ connection, guest, cloudInit, onChanged,
     setOpen(undefined);
     if (changed) onChanged();
   };
+  const files = customParts(cloudInit);
+  const own = PARTS.filter((part) => files[part]);
   const keys = sshKeys.length ? (
     <>
       <span>{t("pve.ci.keyCount", { n: sshKeys.length })}</span>
@@ -116,7 +119,22 @@ export function GuestCloudInitSection({ connection, guest, cloudInit, onChanged,
             [t("pve.ci.searchdomain"), cloudInit.searchdomain ?? t("pve.ci.fromNode")],
             [t("pve.ci.upgrade"), t(cloudInit.upgrade ? "vm.d.yes" : "vm.d.no")],
             ...(cloudInit.type ? [[t("pve.im.kind"), cloudInit.type] as const] : []),
-            ...(cloudInit.custom ? [[t("pve.ci.custom"), <span className="font-mono">{cloudInit.custom}</span>] as const] : []),
+            ...(own.length
+              ? [
+                  [
+                    t("pve.fl.own"),
+                    <ul className="flex flex-col gap-1.5">
+                      {own.map((part) => (
+                        <li key={part}>
+                          <span className="block text-ink-2">{t(PART_LABELS[part])}</span>
+                          <span className="font-mono">{files[part]}</span>
+                          {cloudInit.customFiles?.[part]?.exists === false ? <span className="block text-warn">{t("pve.fl.ownMissing")}</span> : null}
+                        </li>
+                      ))}
+                    </ul>,
+                  ] as const,
+                ]
+              : []),
           ]}
         />
       </div>

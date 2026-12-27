@@ -807,6 +807,8 @@ export interface ProxmoxCloudInit {
   type: string | null;
   /** Files of the node that replace the generated ones. */
   custom: string | null;
+  /** Only with files in `custom` (spec 0104): each one by part; `exists` is null when it cannot be known. */
+  customFiles?: Record<ProxmoxCloudInitPart, { volume: string; exists: boolean | null } | null>;
   /** Fields that are not in the image yet; null when Proxmox does not tell. It may miss a change of an address. */
   pending: string[] | null;
   warning: string | null;
@@ -983,10 +985,13 @@ export interface ProxmoxUncoveredData {
 
 /** An ISO or a container template of GET /api/v1/proxmox/:connection/images (spec 0094). */
 export interface ProxmoxImage {
-  /** Volume, `storage:iso/file` or `storage:vztmpl/file`: what a creation takes. */
+  /** Volume, `storage:iso/file`, `storage:vztmpl/file` or `storage:import/file`: what a creation takes. */
   volume: string;
   name: string;
-  kind: "iso" | "template";
+  /** `disk` is a disk image (spec 0104), which becomes a template of a VM. */
+  kind: "iso" | "template" | "disk";
+  /** Only in a disk image: qcow2, raw or vmdk. */
+  format?: string;
   storage: string;
   /** Node it was read from; a shared storage is read from one node only. */
   node: string;
@@ -996,6 +1001,117 @@ export interface ProxmoxImage {
 export interface ProxmoxImagesData {
   connection: string;
   images: ProxmoxImage[];
+}
+
+export type ProxmoxFileContent = "iso" | "vztmpl" | "import" | "snippets";
+
+/** A storage of a node that takes files (spec 0104); a shared one has a line per node. */
+export interface ProxmoxImageTarget {
+  node: string;
+  storage: string;
+  type: string;
+  contents: ProxmoxFileContent[];
+  /** Only a folder of the node receives a file. */
+  folderBased: boolean;
+  active: boolean;
+  availableBytes: number | null;
+  totalBytes: number | null;
+}
+
+export interface ProxmoxImageTargetsData {
+  connection: string;
+  targets: ProxmoxImageTarget[];
+  offlineNodes: string[];
+  nodesNotRead: string[];
+}
+
+/** Where an image goes: the query of POST /api/v1/proxmox/:connection/images/upload, whose body is the file. */
+export interface ProxmoxUpload {
+  node: string;
+  storage: string;
+  filename: string;
+  kind: ProxmoxImage["kind"];
+  checksum?: string;
+  checksum_algorithm?: string;
+  overwrite?: "true";
+}
+
+export interface ProxmoxUploadPlan {
+  node: string;
+  storage: string;
+  kind: ProxmoxImage["kind"];
+  filename: string;
+  volume: string;
+  sizeBytes: number;
+  availableBytes: number | null;
+  /** The volume is there already: the upload needs `overwrite`. */
+  exists: boolean;
+  overwrite: boolean;
+}
+
+export type ProxmoxCloudInitPart = "user" | "network" | "meta" | "vendor";
+
+/** A VM that has the file in its cloud-init. */
+export interface ProxmoxSnippetUse {
+  vmid: number;
+  name: string;
+  node: string;
+  parts: ProxmoxCloudInitPart[];
+}
+
+/** A file of cloud-init on a storage (spec 0104). */
+export interface ProxmoxSnippet {
+  volume: string;
+  name: string;
+  storage: string;
+  node: string;
+  sizeBytes: number | null;
+  usedBy: ProxmoxSnippetUse[];
+}
+
+export interface ProxmoxSnippetsData {
+  connection: string;
+  /** A token only sees them with the privilege Datastore.Allocate on the storage. */
+  snippets: ProxmoxSnippet[];
+  offlineNodes: string[];
+  /** VMs whose configuration could not be read, so they may use one too. */
+  unchecked: number[];
+}
+
+/** GET /api/v1/proxmox/:connection/snippets/content: always masked by the service. */
+export interface ProxmoxSnippetContentData {
+  connection: string;
+  snippet: Omit<ProxmoxSnippet, "usedBy"> & { path: string; content: string; masked: boolean };
+}
+
+/** Body of PUT /api/v1/proxmox/:connection/snippets/content, the only way out of the page for the content. */
+export interface ProxmoxNewSnippet {
+  name: string;
+  storage: string;
+  node: string;
+  content: string;
+  overwrite?: boolean;
+  dry_run?: boolean;
+}
+
+export interface ProxmoxSnippetPlan {
+  node: string;
+  storage: string;
+  name: string;
+  volume: string;
+  path: string;
+  sizeBytes: number;
+  exists: boolean;
+  overwrite: boolean;
+  usedBy: ProxmoxSnippetUse[];
+  unchecked: number[];
+}
+
+export interface ProxmoxSnippetSaved {
+  connection: string;
+  dryRun: boolean;
+  changed: boolean;
+  plan: ProxmoxSnippetPlan;
 }
 
 /** A template of GET /api/v1/proxmox/:connection/image-catalog (spec 0095). */

@@ -1,12 +1,12 @@
 /**
- * Mockup data for the Proxmox screens (specs 0090 to 0103): the servers with
+ * Mockup data for the Proxmox screens (specs 0090 to 0104): the servers with
  * their nodes, guests and storage, and the detail of one VM with its
  * snapshots, the backups of both and the backup jobs. The pages take the sample through their `load`, so
  * the world only carries the shell; the shell answers the snapshots, the backups, the jobs, the images,
- * the catalog, the bridges, the network, the defined storages, the access, the firewall and the cluster from the page props.
+ * the catalog, the bridges, the network, the defined storages, the access, the firewall, the cluster and the files from the page props.
  */
 import type { ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInit, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxData, ProxmoxGuestData, ProxmoxGuestDetail, ProxmoxImagesData, ProxmoxNetworkData, ProxmoxSnapshotsData, ProxmoxStoragesData, ProxmoxUncoveredData } from "../../web/src/lib/types.ts";
-import { proxmox, proxmoxAccess, proxmoxBackups, proxmoxBridges, proxmoxCatalog, proxmoxCloudInit, proxmoxCloudInitDump, proxmoxCloudInitNoDrive, proxmoxCluster, proxmoxClusterSample, proxmoxConnection, proxmoxConsole, proxmoxFailing, proxmoxFirewall, proxmoxGuest, proxmoxImages, proxmoxJobs, proxmoxNetwork, proxmoxSnapshots, proxmoxStorages, proxmoxUncovered, type ProxmoxAccessSample, type ProxmoxClusterSample, type ProxmoxFirewallSample } from "../../web/tests/modules/fixtures.ts";
+import { proxmox, proxmoxAccess, proxmoxBackups, proxmoxBridges, proxmoxCatalog, proxmoxCloudInit, proxmoxCloudInitDump, proxmoxCloudInitNoDrive, proxmoxCluster, proxmoxClusterSample, proxmoxConnection, proxmoxConsole, proxmoxDiskImages, proxmoxFailing, proxmoxFiles, proxmoxFirewall, proxmoxGuest, proxmoxImages, proxmoxJobs, proxmoxNetwork, proxmoxSnapshots, proxmoxStorages, proxmoxUncovered, type ProxmoxAccessSample, type ProxmoxClusterSample, type ProxmoxFilesSample, type ProxmoxFirewallSample } from "../../web/tests/modules/fixtures.ts";
 import { buildWorld, DEFAULT_SEED, normalizeVariant, type MockupDataContext, type MockupWorldData } from "../lib/world.ts";
 
 const shell = (path: string, variant: "default" | "empty" | "error", context: MockupDataContext) =>
@@ -35,14 +35,26 @@ interface IndexSample {
   firewall: ProxmoxFirewallSample | null;
   /** Cluster (spec 0103): `lab` with quorum and a node offline, a machine that is on, one that is off and one in error in the high availability, a group with priorities and a migration network. */
   cluster: ProxmoxClusterSample | null;
+  /** Files (spec 0104): two disk images, a template made from one of them, and three snippets, one used by two machines and one by none. `?mode=local` reads their content. */
+  files: ProxmoxFilesSample | null;
+}
+
+/** The images of the server, with its two disk images. */
+const images = (): ProxmoxImagesData => proxmoxImages({ images: [...proxmoxImages().images, ...proxmoxDiskImages()] });
+
+/** The server with the template that came from a disk image. */
+function withTemplate() {
+  const base = proxmoxConnection({ tlsVerify: false });
+  const vm = base.guests.find((entry) => entry.type === "vm")!;
+  return { ...base, guests: [...base.guests, { ...vm, vmid: 9000, name: "noble-modelo", node: "pve1", status: "stopped", template: true, cpu: null, memUsedBytes: null, uptimeSeconds: null, tags: [] }] };
 }
 
 export function index(rawVariant = "default", context: MockupDataContext = {}): IndexSample {
   const variant = normalizeVariant(rawVariant);
   const world = shell("/proxmox", variant, context);
-  if (variant === "empty") return { world, data: { connections: [] }, backups: null, jobs: null, uncovered: null, images: null, catalog: null, bridges: null, network: null, storages: null, access: null, firewall: null, cluster: null };
-  if (variant === "error") return { world, data: null, backups: null, jobs: null, uncovered: null, images: null, catalog: null, bridges: null, network: null, storages: null, access: null, firewall: null, cluster: null };
-  return { world, backups: proxmoxBackups(), jobs: proxmoxJobs(), uncovered: proxmoxUncovered(), images: proxmoxImages(), catalog: proxmoxCatalog(), bridges: proxmoxBridges(), network: proxmoxNetwork(), storages: proxmoxStorages(), access: proxmoxAccess(), firewall: proxmoxFirewall(), cluster: proxmoxClusterSample(), data: proxmox(proxmoxConnection({ tlsVerify: false }), proxmoxFailing(), proxmoxFailing("cliente", "forbidden")) };
+  if (variant === "empty") return { world, data: { connections: [] }, backups: null, jobs: null, uncovered: null, images: null, catalog: null, bridges: null, network: null, storages: null, access: null, firewall: null, cluster: null, files: null };
+  if (variant === "error") return { world, data: null, backups: null, jobs: null, uncovered: null, images: null, catalog: null, bridges: null, network: null, storages: null, access: null, firewall: null, cluster: null, files: null };
+  return { world, backups: proxmoxBackups(), jobs: proxmoxJobs(), uncovered: proxmoxUncovered(), images: images(), files: proxmoxFiles(), catalog: proxmoxCatalog(), bridges: proxmoxBridges(), network: proxmoxNetwork(), storages: proxmoxStorages(), access: proxmoxAccess(), firewall: proxmoxFirewall(), cluster: proxmoxClusterSample(), data: proxmox(withTemplate(), proxmoxFailing(), proxmoxFailing("cliente", "forbidden")) };
 }
 
 type ConsoleSample = "serial" | "no-serial" | "container" | "container-shell" | "stopped" | "template" | "no-address";
@@ -58,10 +70,12 @@ interface GuestSample {
   bridges: ProxmoxBridgesData | null;
   /** ISOs a CD drive offers (spec 0096). */
   images: ProxmoxImagesData | null;
-  /** The three states of the cloud-init (spec 0097); `?cloudinit=` picks one on the page. */
-  cloudInits: Record<"configured" | "no-drive" | "pending", ProxmoxCloudInit>;
+  /** The states of the cloud-init (specs 0097 and 0104); `?cloudinit=` picks one on the page. */
+  cloudInits: Record<"configured" | "no-drive" | "pending" | "own-files", ProxmoxCloudInit>;
   /** The machines of each state of the console (spec 0098); `?console=` picks one on the page. */
   consoles: Record<ConsoleSample, Partial<ProxmoxGuestDetail>>;
+  /** The files of cloud-init each part may take (spec 0104). */
+  files: ProxmoxFilesSample;
   /** The configuration Proxmox generates, by part. */
   dumps: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null;
 }
@@ -70,6 +84,7 @@ const cloudInits: GuestSample["cloudInits"] = {
   configured: proxmoxCloudInit(),
   "no-drive": proxmoxCloudInitNoDrive(),
   pending: proxmoxCloudInit({ pending: ["user", "sshKeys", "network:net0"] }),
+  "own-files": proxmoxCloudInit({ custom: "user=local:snippets/base-user.yaml,network=local:snippets/rede.yaml", customFiles: { user: { volume: "local:snippets/base-user.yaml", exists: true }, network: { volume: "local:snippets/rede.yaml", exists: true }, meta: null, vendor: null } }),
 };
 const dumps: GuestSample["dumps"] = { user: proxmoxCloudInitDump("user"), network: proxmoxCloudInitDump("network"), meta: proxmoxCloudInitDump("meta") };
 
@@ -101,9 +116,9 @@ export function guest(rawVariant = "default", context: MockupDataContext = {}): 
   const variant = normalizeVariant(rawVariant);
   const world = shell("/proxmox/casa/guests/100", variant, context);
   const places = movable();
-  if (variant === "error") return { world, data: null, snapshots: null, backups: null, places, bridges: null, images: null, cloudInits, consoles, dumps: null };
+  if (variant === "error") return { world, data: null, snapshots: null, backups: null, places, bridges: null, images: null, files: proxmoxFiles(), cloudInits, consoles, dumps: null };
   if (variant === "empty") {
-    return { world, places, cloudInits, consoles, dumps, bridges: proxmoxBridges(), images: proxmoxImages({ images: [] }), backups: proxmoxBackups({ backups: [] }), snapshots: proxmoxSnapshots({ snapshots: [] }), data: proxmoxGuest({ status: "stopped", cpu: null, memUsedBytes: null, uptimeSeconds: null, os: null, description: null, tags: [], disks: [], networks: [], cloudInit: proxmoxCloudInitNoDrive({ networks: [] }) }) };
+    return { world, places, files: proxmoxFiles(), cloudInits, consoles, dumps, bridges: proxmoxBridges(), images: proxmoxImages({ images: [] }), backups: proxmoxBackups({ backups: [] }), snapshots: proxmoxSnapshots({ snapshots: [] }), data: proxmoxGuest({ status: "stopped", cpu: null, memUsedBytes: null, uptimeSeconds: null, os: null, description: null, tags: [], disks: [], networks: [], cloudInit: proxmoxCloudInitNoDrive({ networks: [] }) }) };
   }
   const { disks, networks } = proxmoxGuest().guest;
   const data = proxmoxGuest({
@@ -113,5 +128,5 @@ export function guest(rawVariant = "default", context: MockupDataContext = {}): 
     networks,
     cloudInit: cloudInits.configured,
   });
-  return { world, data, cloudInits, consoles, dumps, bridges: proxmoxBridges(), images: proxmoxImages(), snapshots: proxmoxSnapshots(), backups: proxmoxBackups(), places };
+  return { world, data, files: proxmoxFiles(), cloudInits, consoles, dumps, bridges: proxmoxBridges(), images: proxmoxImages(), snapshots: proxmoxSnapshots(), backups: proxmoxBackups(), places };
 }

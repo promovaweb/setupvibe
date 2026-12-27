@@ -3,7 +3,8 @@
  * of each network card, the DNS and the upgrade of the packages. It opens with
  * the present values, waits for a difference and sends only it; the list of
  * keys goes whole, as Proxmox replaces it. No field takes a password: a stored
- * one can only be taken out.
+ * one can only be taken out. Each generated part may give its place to a file
+ * of the node (spec 0104).
  */
 import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { ListChecks, TriangleAlert } from "lucide-react";
@@ -14,18 +15,23 @@ import { Dialog } from "../../components/ui/dialog.tsx";
 import { Field, Input, Select } from "../../components/ui/field.tsx";
 import { SwitchRow } from "../../components/ui/switch.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
-import type { ProxmoxCloudInit, ProxmoxGuestDetail } from "../../lib/types.ts";
+import { api } from "../../lib/api.ts";
+import type { ProxmoxCloudInit, ProxmoxGuestDetail, ProxmoxSnippetsData } from "../../lib/types.ts";
 import { ADDRESS_MODES, MODE_LABELS, cloudInitSetRequest, cloudInitValues, setLines, validateCloudInit, validKeys, type AddressMode, type AddressValues, type CloudInitValues, type Family } from "./cloudinit.ts";
+import { PART_LABELS, PARTS } from "./files.ts";
 import { focusField, taskLines } from "./model.ts";
+import { useNodeRead } from "./useNodeRead.ts";
 import { usePlannedForm } from "./usePlannedForm.ts";
 
 interface GuestCloudInitDialogProps {
   connection: string;
-  guest: Pick<ProxmoxGuestDetail, "vmid" | "name" | "status">;
+  guest: Pick<ProxmoxGuestDetail, "vmid" | "name" | "status" | "node">;
   cloudInit: ProxmoxCloudInit;
   onClose(changed: boolean): void;
   /** Values the form opens with, over the present ones. */
   initial?: Partial<CloudInitValues>;
+  /** The files of cloud-init of the node. */
+  loadSnippets?(connection: string, node: string): Promise<ProxmoxSnippetsData>;
 }
 
 const FAMILIES = [["v4", "IPv4"], ["v6", "IPv6"]] as const;
@@ -40,13 +46,15 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function GuestCloudInitDialog({ connection, guest, cloudInit, onClose, initial }: GuestCloudInitDialogProps) {
+export function GuestCloudInitDialog({ connection, guest, cloudInit, onClose, initial, loadSnippets = api.proxmoxSnippets }: GuestCloudInitDialogProps) {
   const { t } = useI18n();
   const formId = useId();
   const { vmid, name, status } = guest;
   const before = useMemo(() => cloudInitValues(cloudInit), [cloudInit]);
   const [values, setValues] = useState<CloudInitValues>(() => ({ ...before, ...initial }));
   // A field says what is wrong once it was left; the keys, which are pasted, say it at once.
+  const files = useNodeRead(connection, guest.node, () => loadSnippets(connection, guest.node));
+  const volumes = files.value?.snippets.map((entry) => entry.volume) ?? [];
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set(["keys"]));
   const { planned, setPlanned, leave, settle } = usePlannedForm<CloudInitValues>(onClose);
   const errors = validateCloudInit(before, values);
@@ -174,6 +182,37 @@ export function GuestCloudInitDialog({ connection, guest, cloudInit, onClose, in
           {text("nameserver", t("pve.ci.nameserver"), values.nameserver, (nameserver) => set({ nameserver }), { help: t("pve.ci.nameserverHelp"), mono: true })}
           {text("searchdomain", t("pve.ci.searchdomain"), values.searchdomain, (searchdomain) => set({ searchdomain }), { help: t("pve.ci.searchdomainHelp") })}
         </div>
+        <Group title={t("pve.fl.own")}>
+          <p className="text-sm text-ink-2">{t(files.failed ? "pve.fl.ownError" : files.value && !volumes.length ? "pve.fl.ownEmpty" : "pve.fl.ownHelp")}</p>
+          <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+            {PARTS.map((part) => {
+              const present = before.custom[part];
+              // The present file stays as a choice, also when the node does not have it any more.
+              const known = !present || volumes.includes(present);
+              return (
+                <Field key={part} label={t(PART_LABELS[part])} reserve={false} className="min-w-0">
+                  {(tie) => (
+                    <Select {...tie} name={`custom.${part}`} value={values.custom[part]} onChange={(event) => set({ custom: { ...values.custom, [part]: event.target.value } })}>
+                      <option value="">{t("pve.fl.ownNone")}</option>
+                      {known ? null : <option value={present}>{files.value ? t("pve.fl.ownGone", { volume: present }) : present}</option>}
+                      {volumes.map((volume) => (
+                        <option key={volume} value={volume}>
+                          {volume}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+              );
+            })}
+          </div>
+          {values.custom.user && values.custom.user !== before.custom.user ? (
+            <Alert variant="warning" role="note">
+              <TriangleAlert aria-hidden="true" />
+              <AlertDescription>{t("pve.fl.ownWarn")}</AlertDescription>
+            </Alert>
+          ) : null}
+        </Group>
         <SwitchRow label={t("pve.ci.upgradeFirst")} help={t("pve.ci.upgradeHelp")} checked={values.upgrade} onCheckedChange={(upgrade) => set({ upgrade })} />
         {cloudInit.passwordSet ? <SwitchRow label={t("pve.ci.clearPassword")} help={t("pve.ci.clearPasswordHelp")} checked={values.clearPassword} onCheckedChange={(clearPassword) => set({ clearPassword })} /> : null}
       </form>

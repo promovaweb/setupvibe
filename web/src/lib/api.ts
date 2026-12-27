@@ -49,7 +49,7 @@ import type {
   ProxmoxConnection,
   ProxmoxData,
   ProxmoxGuestData,
-  ProxmoxImagesData, ProxmoxInterfaceData, ProxmoxNetworkData,
+  ProxmoxImagesData, ProxmoxImageTargetsData, ProxmoxNewSnippet, ProxmoxSnippetContentData, ProxmoxSnippetSaved, ProxmoxSnippetsData, ProxmoxUpload, ProxmoxUploadPlan, ProxmoxInterfaceData, ProxmoxNetworkData,
   ProxmoxNewStorage, ProxmoxStorageCreated, ProxmoxStorageData, ProxmoxStoragesData,
   ProxmoxAccessReads, ProxmoxAccessRoleData, ProxmoxAccessUserData, ProxmoxEffectiveData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxTokenCreated, ProxmoxUserCreated,
   ProxmoxClusterReads, ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallQuery, ProxmoxFirewallReads,
@@ -74,6 +74,7 @@ import type {
   SystemInfo, DisksData } from "./types.ts";
 
 export const API_PREFIX = "/api/v1";
+const BINARY = "application/octet-stream";
 
 /** Failure of an API call, with the status and the code of the envelope. */
 export class ApiError extends Error {
@@ -111,18 +112,32 @@ interface RequestOptions {
   /** True on the calls where a 401 is an answer, not a lost session. */
   quiet401?: boolean;
   signal?: AbortSignal;
+  /** The route takes a file, and this call only asks about it: the binary type goes with no body. */
+  binary?: boolean;
+}
+
+interface Envelope<T> {
+  ok?: boolean;
+  data?: T;
+  error?: { code?: string; message?: string; fields?: Record<string, string>; details?: Record<string, unknown> };
+}
+
+/** The failure an answer tells. */
+function failure(status: number, { error }: Envelope<unknown>, retryAfter: string | null): ApiError {
+  const retry = Number(retryAfter ?? "");
+  return new ApiError(status, error?.code ?? `http_${status}`, error?.message ?? `HTTP ${status}`, Number.isFinite(retry) && retry > 0 ? retry : undefined, error?.fields, error?.details);
 }
 
 /** Runs one call and returns `data`; throws `ApiError` on any failure. */
 export async function request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
   let response: Response;
   // The service refuses a state change without a JSON body (415): a POST, PUT or PATCH with nothing to say sends an empty object.
-  const body = options.body ?? (method === "POST" || method === "PUT" || method === "PATCH" ? {} : undefined);
+  const body = options.binary ? undefined : options.body ?? (method === "POST" || method === "PUT" || method === "PATCH" ? {} : undefined);
   try {
     response = await fetch(`${API_PREFIX}${path}`, {
       method,
       credentials: "same-origin",
-      headers: body === undefined ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
+      headers: options.binary ? { Accept: "application/json", "Content-Type": BINARY } : body === undefined ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: options.signal,
     });
@@ -130,24 +145,61 @@ export async function request<T>(method: string, path: string, options: RequestO
     throw new ApiError(0, "network", "The service did not answer.");
   }
   if (response.status === 204) return undefined as T;
-  let envelope: { ok?: boolean; data?: T; error?: { code?: string; message?: string; fields?: Record<string, string>; details?: Record<string, unknown> } } = {};
+  let envelope: Envelope<T> = {};
   try {
-    envelope = (await response.json()) as typeof envelope;
+    envelope = (await response.json()) as Envelope<T>;
   } catch {
     envelope = {};
   }
   if (response.ok && envelope.ok !== false) return envelope.data as T;
-  const retry = Number(response.headers.get("Retry-After") ?? "");
-  const error = new ApiError(
-    response.status,
-    envelope.error?.code ?? `http_${response.status}`,
-    envelope.error?.message ?? `HTTP ${response.status}`,
-    Number.isFinite(retry) && retry > 0 ? retry : undefined,
-    envelope.error?.fields,
-    envelope.error?.details,
-  );
   if (response.status === 401 && !options.quiet401) notifyUnauthorized();
-  throw error;
+  throw failure(response.status, envelope, response.headers.get("Retry-After"));
+}
+
+/** What a sending tells while the file leaves the page. */
+export interface SendOptions {
+  signal: AbortSignal;
+  /** Bytes that left, of all of them. */
+  onProgress(sent: number, total: number): void;
+}
+
+/**
+ * Sends a file as the body of a POST (spec 0104). The browser reads it from
+ * the disk piece by piece: the page hands over the `File` and never its
+ * content. It is an XMLHttpRequest because `fetch` does not tell what left.
+ * An aborted sending throws an `ApiError` with the code `aborted`.
+ */
+export function sendFile<T>(path: string, file: File, { signal, onProgress }: SendOptions): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const call = new XMLHttpRequest();
+    const abort = () => call.abort();
+    const end = (settle: () => void) => {
+      signal.removeEventListener("abort", abort);
+      settle();
+    };
+    call.open("POST", `${API_PREFIX}${path}`);
+    call.setRequestHeader("Accept", "application/json");
+    call.setRequestHeader("Content-Type", BINARY);
+    call.upload.onprogress = (event) => onProgress(event.loaded, event.lengthComputable ? event.total : file.size);
+    call.upload.onload = () => onProgress(file.size, file.size);
+    call.onerror = () => end(() => reject(new ApiError(0, "network", "The service did not answer.")));
+    call.onabort = () => end(() => reject(new ApiError(0, "aborted", "The upload was cancelled.")));
+    call.onload = () =>
+      end(() => {
+        let envelope: Envelope<T> = {};
+        try {
+          envelope = JSON.parse(call.responseText) as Envelope<T>;
+        } catch {
+          // An answer that is not the envelope is told by its status.
+        }
+        if (call.status >= 200 && call.status < 300 && envelope.ok !== false) return resolve(envelope.data as T);
+        if (call.status === 401) notifyUnauthorized();
+        reject(failure(call.status, envelope, call.getResponseHeader("Retry-After")));
+      });
+    if (signal.aborted) return reject(new ApiError(0, "aborted", "The upload was cancelled."));
+    signal.addEventListener("abort", abort);
+    call.send(file);
+  });
 }
 
 const query = (params: Record<string, string | number>) =>
@@ -233,6 +285,16 @@ export const api = {
   proxmoxImages: (connection: string, filter?: { kind: "iso" | "template"; node: string }) => request<ProxmoxImagesData>("GET", `/proxmox/${encodeURIComponent(connection)}/images${filter ? `?${query(filter)}` : ""}`),
   /** The container templates a node offers to download (spec 0095). */
   proxmoxImageCatalog: (connection: string, node: string) => request<ProxmoxCatalogData>("GET", `/proxmox/${encodeURIComponent(connection)}/image-catalog?${query({ node })}`),
+  /** Where a file may go, and the plan and the sending of an image (spec 0104): the plan takes only the size. */
+  proxmoxImageTargets: (connection: string) => request<ProxmoxImageTargetsData>("GET", `/proxmox/${encodeURIComponent(connection)}/image-targets`),
+  planProxmoxUpload: (connection: string, upload: ProxmoxUpload, size: number) =>
+    request<{ connection: string; plan: ProxmoxUploadPlan }>("POST", `/proxmox/${encodeURIComponent(connection)}/images/upload?${query({ ...upload, dry_run: "true", size })}`, { binary: true }),
+  uploadProxmoxImage: (connection: string, upload: ProxmoxUpload, file: File, options: SendOptions) =>
+    sendFile<OperationView>(`/proxmox/${encodeURIComponent(connection)}/images/upload?${query({ ...upload })}`, file, options),
+  /** The files of cloud-init, the content of one, always masked, and the only route that takes a content. */
+  proxmoxSnippets: (connection: string, node?: string) => request<ProxmoxSnippetsData>("GET", `/proxmox/${encodeURIComponent(connection)}/snippets${node ? `?${query({ node })}` : ""}`),
+  proxmoxSnippetContent: (connection: string, volume: string, node: string) => request<ProxmoxSnippetContentData>("GET", `/proxmox/${encodeURIComponent(connection)}/snippets/content?${query({ volume, node })}`),
+  saveProxmoxSnippet: (connection: string, body: ProxmoxNewSnippet) => request<ProxmoxSnippetSaved>("PUT", `/proxmox/${encodeURIComponent(connection)}/snippets/content`, { body }),
   proxmoxBridges: (connection: string, node: string) => request<ProxmoxBridgesData>("GET", `/proxmox/${encodeURIComponent(connection)}/bridges?${query({ node })}`),
   /** Network of the nodes, with what waits to be applied (spec 0099). */
   proxmoxNetwork: (connection: string) => request<ProxmoxNetworkData>("GET", `/proxmox/${encodeURIComponent(connection)}/network`),

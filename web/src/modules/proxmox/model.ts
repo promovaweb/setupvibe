@@ -766,7 +766,8 @@ export const resizeRequest = (connection: string, vmid: number, disk: string, si
 
 /* --------------------------------------- Images, disks and network cards (spec 0095) */
 
-export type ImageKind = ProxmoxImage["kind"];
+/** The images that a node downloads by itself; a disk image has its own ways (`files.ts`). */
+export type ImageKind = Exclude<ProxmoxImage["kind"], "disk">;
 export const IMAGE_CONTENT: Record<ImageKind, string> = { iso: "iso", template: "vztmpl" };
 export const CHECKSUM_ALGORITHMS = ["sha256", "sha512", "sha384", "sha224", "sha1", "md5"] as const;
 

@@ -107,10 +107,12 @@ interface FormDialogProps<V> {
   ready: boolean;
   /** Options that are still being read; without it, the form has none. */
   choices?: Choices;
+  /** What is typed may be sensitive: the dialog closes with no copy fading on the page. */
+  secret?: boolean;
   onSubmit(): void;
   children: ReactNode;
 }
-export function FormDialog<V>({ title, state, editing, ready, choices, onSubmit, children }: FormDialogProps<V>) {
+export function FormDialog<V>({ title, state, editing, ready, choices, secret, onSubmit, children }: FormDialogProps<V>) {
   const { t } = useI18n();
   const formId = useId();
   const open = !choices || choices.data !== undefined;
@@ -122,6 +124,7 @@ export function FormDialog<V>({ title, state, editing, ready, choices, onSubmit,
     <Dialog
       variant="wide"
       title={title}
+      secret={secret}
       onClose={state.leave}
       footer={
         <>

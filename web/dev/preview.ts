@@ -9,7 +9,7 @@
  * session, settings and secrets are simulated; nothing is written to disk
  * and no command runs.
  *
- *   bun run web/dev/preview.ts [--port 7391] [--state setup|login|ready] [--hold throttled|locked] [--empty] [--theme night|day|terminal] [--lang pt-BR|en] [--sudo] [--insecure]
+ *   bun run web/dev/preview.ts [--port 7391] [--state setup|login|ready] [--hold throttled|locked] [--empty] [--theme night|day|terminal] [--lang pt-BR|en] [--sudo] [--insecure] [--local]
  *
  * The first run starts at `--state setup` with the code K7Q2M-9XH4P. The
  * sign-in takes the PIN 482915 (spec 0039); `--hold throttled` answers the
@@ -21,6 +21,11 @@
  * (web/tests/modules/fixtures.ts), and `--qemu` adds the QEMU module of the
  * Omarchy edition. An operation is simulated: the plan answers two steps and
  * the confirmed run ends in two seconds, with nothing run on this machine.
+ *
+ * `--local` makes the first Proxmox server a local connection, which reads
+ * and writes the content of cloud-init (spec 0104); without it, a token. The
+ * upload of an image is received slowly and thrown away, so its progress is
+ * seen, and a template with the name `parado` stops in the middle.
  */
 import "../../linux/src/edition.ts";
 import { mkdtempSync } from "node:fs";
@@ -65,6 +70,15 @@ const state = {
 };
 
 let operationStarted = 0;
+let operationRan: { command: string[]; options: Record<string, string> } = { command: [], options: {} };
+/** Proxmox (spec 0104): the files of the first server, which only a local connection reads and writes. */
+const local = process.argv.includes("--local");
+const files = sample.proxmoxFiles({ token: !local, ...(empty ? { snippets: [], images: [] } : {}) });
+/** Takes the file of an upload at the pace of a slow line and keeps nothing of it. */
+async function drain(request: Request): Promise<void> {
+  const pace = Number(request.headers.get("content-length") ?? 0) / 8000;
+  for await (const piece of request.body ?? []) await Bun.sleep((piece as Uint8Array).length / Math.max(1, pace));
+}
 const sampler = new LiveSampler();
 const samples: Array<{ at: string; cpu: number; mem_used: number; disk_used: number; net_rx: number }> = [];
 const sockets = new Set<{ send(text: string): void }>();
@@ -127,7 +141,7 @@ const NETWORK_PLANS = sample.proxmoxNetworkPlans();
 
 async function api(request: Request, url: URL): Promise<Response> {
   const route = `${request.method} ${url.pathname.replace("/api/v1", "")}`;
-  const body = request.method === "GET" || request.method === "DELETE" ? {} : ((await request.json().catch(() => ({}))) as Record<string, any>);
+  const body = request.method === "GET" || request.method === "DELETE" || request.headers.get("content-type") === "application/octet-stream" ? {} : ((await request.json().catch(() => ({}))) as Record<string, any>);
   if (route === "GET /auth/session") return json({ authenticated: state.session && Boolean(state.account), setupRequired: !state.account, apiEnabled: state.apiEnabled, dockerEnabled: state.dockerEnabled });
   if (route === "POST /setup") {
     if (state.account) return fail(409, "already_configured");
@@ -187,7 +201,7 @@ async function api(request: Request, url: URL): Promise<Response> {
       return json(sample.qemu());
     case "GET /proxmox":
       // Spec 0090: one server read whole and one that failed, as the tests draw them.
-      return json(sample.proxmox(sample.proxmoxConnection(), sample.proxmoxFailing()));
+      return json(sample.proxmox(sample.proxmoxConnection(local ? { mode: "local", url: null, tokenId: null } : {}), sample.proxmoxFailing()));
     case "GET /docker/containers":
     case "GET /docker/services":
     case "GET /docker/networks":
@@ -343,9 +357,11 @@ async function api(request: Request, url: URL): Promise<Response> {
       const firewall = body.dry_run && body.command[1] === "firewall" ? sample.proxmoxFirewallAnswer(sample.proxmoxFirewall(), body.command, body.args, body.options) : undefined;
       // Spec 0103: and the ones of the cluster and of the high availability.
       const cluster = body.dry_run && /^(cluster|ha)$/.test(body.command[1]) ? sample.proxmoxClusterAnswer(clusterSample(), body.command, body.args, body.options) : undefined;
+      // Spec 0104: and the ones of the files.
+      const filed = body.dry_run && /^proxmox (image template|image remove|snippet remove)$/.test(body.command.join(" ")) ? sample.proxmoxFilesAnswer(files, body.command, body.args, body.options) : undefined;
       const refused = storage?.refused ?? access?.refused ?? firewall?.refused ?? cluster?.refused;
       if (refused) return json({ id: "op-preview", status: "failed", plan: null, result: { ok: false, error: { code: 2, message: refused } }, expires_at: null }, 201);
-      if (body.dry_run) return json({ id: "op-preview", status: "planned", plan: { preview: true, data: { dryRun: true, steps: [{ id: "check", description: `Check the machine for: ${what}` }, { id: "apply", description: `Apply: ${what}` }], ...(body.command.join(" ") === "proxmox guest set" ? { plan: { config: { cores: 2, memoryMiB: 2048, swapMiB: null, name: "web-01", description: null, onBoot: false } } } : body.command.join(" ") === "proxmox backup job run" ? { plan: sample.proxmoxJobRun() } : CLOUDINIT_PLANS[body.command.join(" ")] ? { plan: CLOUDINIT_PLANS[body.command.join(" ")] } : NETWORK_PLANS[body.command.join(" ")] ? { plan: NETWORK_PLANS[body.command.join(" ")] } : storage ? { plan: storage.plan } : access ? { plan: access.plan } : firewall ? { plan: firewall.plan } : cluster ? { plan: cluster.plan } : {}) }, ...(process.argv.includes("--sudo") ? { sudo: { required: true, passwordless: false } } : {}) }, expires_at: new Date(Date.now() + 300_000).toISOString() }, 201);
+      if (body.dry_run) return json({ id: "op-preview", status: "planned", plan: { preview: true, data: { dryRun: true, steps: [{ id: "check", description: `Check the machine for: ${what}` }, { id: "apply", description: `Apply: ${what}` }], ...(body.command.join(" ") === "proxmox guest set" ? { plan: { config: { cores: 2, memoryMiB: 2048, swapMiB: null, name: "web-01", description: null, onBoot: false } } } : body.command.join(" ") === "proxmox backup job run" ? { plan: sample.proxmoxJobRun() } : CLOUDINIT_PLANS[body.command.join(" ")] ? { plan: CLOUDINIT_PLANS[body.command.join(" ")] } : NETWORK_PLANS[body.command.join(" ")] ? { plan: NETWORK_PLANS[body.command.join(" ")] } : storage ? { plan: storage.plan } : access ? { plan: access.plan } : firewall ? { plan: firewall.plan } : cluster ? { plan: cluster.plan } : filed ? { plan: filed } : {}) }, ...(process.argv.includes("--sudo") ? { sudo: { required: true, passwordless: false } } : {}) }, expires_at: new Date(Date.now() + 300_000).toISOString() }, 201);
       // `--sudo`: the plan asks the sudo password; "sudo-preview" is accepted, and the fifth wrong one answers 429.
       if (process.argv.includes("--sudo") && body.sudo_secret !== "sudo-preview") {
         sudoErrors += 1;
@@ -359,10 +375,15 @@ async function api(request: Request, url: URL): Promise<Response> {
       sudoErrors = 0;
       if (body.command[0] === "edition") state.defaultEdition = body.args[0];
       operationStarted = Date.now();
+      operationRan = { command: body.command, options: body.options ?? {} };
       return json({ id: "op-preview", status: "running", events: [] }, 202);
     }
     case "GET /operations/op-preview": {
       const done = Date.now() - operationStarted > 2000;
+      if (done && operationRan.command.join(" ") === "proxmox image template") {
+        const stopped = operationRan.options.name === "parado";
+        return json({ id: "op-preview", status: stopped ? "failed" : "succeeded", exit_code: stopped ? 5 : 0, events: [], result: stopped ? { ok: false, data: sample.proxmoxTemplateStopped(), error: { code: 5, message: "The template stopped." } } : { ok: true, data: sample.proxmoxTemplateMade() } });
+      }
       const events = [{ seq: 1, at: new Date(operationStarted).toISOString(), event: { item: "check", action: "run", status: "ok" } }];
       return json(done ? { id: "op-preview", status: "succeeded", exit_code: 0, events, result: { ok: true, data: { results: [{ id: "check", status: "ok" }, { id: "apply", status: "ok" }] } } } : { id: "op-preview", status: "running", events });
     }
@@ -380,11 +401,11 @@ async function api(request: Request, url: URL): Promise<Response> {
       }
       // Spec 0090: the detail of any guest of the sample, so the screen opens in the preview.
       const guest = /^GET \/proxmox\/[^/]+\/guests\/(\d+)$/.exec(route);
-      // Spec 0097: the VM 110 has no cloud-init drive and the 120 has changes that are not in its image.
+      // Spec 0097: the VM 110 has no cloud-init drive and the 120 has changes that are not in its image. Spec 0104: the 100 has files of its own, one of them missing.
       if (guest) {
         const vmid = Number(guest[1]);
         const known = sample.proxmoxConnection().guests.find((entry) => entry.vmid === vmid) ?? { vmid };
-        const cloudInit = vmid === 110 ? sample.proxmoxCloudInitNoDrive() : sample.proxmoxCloudInit(vmid === 120 ? { pending: ["user", "sshKeys", "network:net0"] } : {});
+        const cloudInit = vmid === 110 ? sample.proxmoxCloudInitNoDrive() : sample.proxmoxCloudInit(vmid === 120 ? { pending: ["user", "sshKeys", "network:net0"] } : vmid === 100 ? { custom: "user=local:snippets/base-user.yaml,network=local:snippets/rede.yaml", customFiles: { user: { volume: "local:snippets/base-user.yaml", exists: true }, network: { volume: "local:snippets/rede.yaml", exists: false }, meta: null, vendor: null } } : {});
         const data = sample.proxmoxGuest({ ...known, cloudInit: "type" in known && known.type === "lxc" ? null : cloudInit });
         // Spec 0098: the VM 110 has no serial port and the 120 is of a connection without an address.
         if (vmid === 110 || vmid === 120) data.guest.console = sample.proxmoxConsole(data.guest, vmid === 110 ? { serial: false } : { address: false });
@@ -410,8 +431,18 @@ async function api(request: Request, url: URL): Promise<Response> {
         const here = (entry: { node: string }) => node === null || entry.node === node;
         const { bridges, ...network } = sample.proxmoxBridges();
         if (creation[1] === "bridges") return json({ ...network, bridges: bridges.filter(here) });
-        const all = sample.proxmoxImages(empty ? { images: [] } : {});
+        const all = sample.proxmoxImages({ images: files.images });
         return json({ ...all, images: all.images.filter((image) => here(image) && (kind === null || image.kind === kind)) });
+      }
+      // Spec 0104: where a file may go, the files of cloud-init and the upload of an image.
+      const filed = sample.PVE_FILES_ROUTE.exec(url.pathname);
+      if (filed) {
+        if (filed[2] === "images/upload" && url.searchParams.get("dry_run") !== "true") {
+          await drain(request);
+          return json({ id: "op-preview", status: "succeeded", result: { ok: true, data: { changed: true, volume: url.searchParams.get("filename") } } }, 201);
+        }
+        const answer = sample.proxmoxFilesRoute(files, request.method, filed[2]!, url.searchParams, body, decodeURIComponent(filed[1]!));
+        return answer.code ? json({ ok: false, error: { code: answer.code, message: answer.code, details: answer.details } }, answer.status) : json(answer.data, answer.status);
       }
       // Spec 0102: the lists of the firewall of a level, one group or IP set, and the log.
       const firewall = /^GET \/proxmox\/([^/]+)\/firewall\/([a-z]+)(?:\/([^/]+))?$/.exec(route);

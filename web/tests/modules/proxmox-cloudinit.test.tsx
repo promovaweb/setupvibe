@@ -378,7 +378,7 @@ test("AC-024: a configuration that cannot be read says why and is read again, an
   const w = only(web({ custom: "user=local:snippets/web.yml" }), { proxmoxDumpError: { status: 502, code: "timeout", details: { kind: "timeout" } } });
   const ui = mount(VM, w);
   const section = await region(ui);
-  expect(fact(section, "Arquivos próprios")).toBe("user=local:snippets/web.yml");
+  expect(fact(section, "Arquivos próprios")).toContain("local:snippets/web.yml");
   await click(section, "Ver configuração");
   const view = await dialog(ui, "Configuração gerada de web");
   view.getByText(/A VM usa arquivos próprios/);

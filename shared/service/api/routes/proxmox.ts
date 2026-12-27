@@ -410,7 +410,8 @@ const uploadQuery = z.strictObject({
   checksum: z.string().optional().describe("Checksum that the file must have; goes with checksum_algorithm."),
   checksum_algorithm: z.string().optional().meta({ enum: [...CHECKSUM_ALGORITHMS] }).describe("Algorithm of the checksum."),
   overwrite: z.string().optional().meta({ enum: ["true", "false"] }).describe("true replaces the file with the same name."),
-  dry_run: z.string().optional().meta({ enum: ["true", "false"] }).describe("true answers the plan, by the Content-Length, without reading the body."),
+  dry_run: z.string().optional().meta({ enum: ["true", "false"] }).describe("true answers the plan, by `size` or the Content-Length, without reading the body."),
+  size: z.string().optional().describe("Size of the file in bytes, only with dry_run: the plan then needs no body."),
 });
 const snippetBody = z.strictObject({
   name: z.string().describe("Name of the snippet, ending in .yaml, .yml or .json."),
@@ -525,12 +526,15 @@ async function uploadImage(input: ApiInput): Promise<Answer> {
   const checksumAlgorithm = oneOf<ChecksumAlgorithm>(query, "checksum_algorithm", CHECKSUM_ALGORITHMS);
   const overwrite = oneOf(query, "overwrite", ["true", "false"]) === "true";
   const dryRun = oneOf(query, "dry_run", ["true", "false"]) === "true";
-  const length = ctx.request.headers.get("content-length");
+  const told = (query as z.infer<typeof uploadQuery>).size;
+  if (told !== undefined && !dryRun) throw apiError("invalid_argument", "size goes only with dry_run: the size of an upload is its Content-Length.", { field: "size" });
+  if (told !== undefined && !(/^\d+$/.test(told) && Number(told) > 0 && Number.isSafeInteger(Number(told)))) throw apiError("invalid_argument", "size is the size of the file, in bytes.", { field: "size" });
+  const length = told ?? ctx.request.headers.get("content-length");
   if (length === null || !/^\d+$/.test(length)) throw apiError("length_required", "Send the size of the file in Content-Length: Proxmox takes no upload without it.", { field: "content-length" });
   const size = Number(length);
   const { body } = ctx.request;
-  if (!size || !body) throw apiError("invalid_argument", "Send the file as the body of the request.", { field: "body" });
-  const request: ImageUploadRequest = { connection: connection.name, node, storage, filename, kind, checksum, checksumAlgorithm, overwrite, source: { size, stream: () => body } };
+  if (!size || (!body && told === undefined)) throw apiError("invalid_argument", "Send the file as the body of the request.", { field: "body" });
+  const request: ImageUploadRequest = { connection: connection.name, node, storage, filename, kind, checksum, checksumAlgorithm, overwrite, source: { size, stream: () => body! } };
   const deps = depsOf(runtime);
   let plan: ImageUploadPlan;
   try {
@@ -544,6 +548,7 @@ async function uploadImage(input: ApiInput): Promise<Answer> {
     ...(checksum && checksumAlgorithm ? { "--checksum": checksum, "--checksum-algorithm": checksumAlgorithm } : {}),
     "--connection": connection.name, "--kind": plan.kind, "--node": plan.node, ...(overwrite ? { "--overwrite": true as const } : {}), "--storage": plan.storage,
   };
+  if (!body) throw apiError("invalid_argument", "Send the file as the body of the request.", { field: "body" });
   return runInService(runtime, { command: ["proxmox", "image", "upload"], args: [plan.filename], options }, { actor: actorFor(ctx, runtime), ip: clientIp(ctx.request, ctx.ip) }, async ({ signal, cancel, event }) => {
     const item = plan.volume;
     let whole = false;
