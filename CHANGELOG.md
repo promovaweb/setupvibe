@@ -4,6 +4,14 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.120] - 2026-12-27
+
+Proxmox: administração do nó (spec 0106)
+
+### Adicionado
+
+- Proxmox: administração do nó, com o estado detalhado, os serviços, as atualizações pendentes e o guia de instalação, DNS e fuso, certificados, registros do sistema, tarefas e energia, pela CLI, API, MCP, web e TUI. Parar um serviço essencial é recusado, reiniciar ou desligar o nó pede o nome digitado, e o MCP não tem energia.
+
 ## [2.0.0-dev.119] - 2026-12-27
 
 Proxmox: discos do nó, SMART e pools de armazenamento (spec 0105)
