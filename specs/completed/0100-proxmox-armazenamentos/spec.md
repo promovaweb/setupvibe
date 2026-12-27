@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0100 |
 | Slug | 0100-proxmox-armazenamentos |
-| Status | Implementing |
+| Status | Complete |
 | Effort | 8 |
 | Effort updated at | 2026-12-26 |
 | Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0099 com a definição dos armazenamentos: um módulo de lógica novo com leitura e escrita por tipo, cinco commands, quatro rotas, duas tools no MCP, três componentes na web com mockup e Storybook, uma tela na TUI e manuais de quatro edições em dois idiomas. Dois tipos pedem senha, que não pode passar por argumento, operação nem agente. Sem tabela nova. |
@@ -14,7 +14,7 @@
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | In Progress |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (seção Armazenamento da página do Proxmox, na web, e a tela dos armazenamentos na aba Proxmox da TUI) |
 | Atualizada em | 2026-12-26 |
@@ -997,16 +997,16 @@ Cada lote registra no relatório o RED observado e o GREEN de cada cenário.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001, AC-002, AC-003, AC-004 | Unidade | `shared/tests/proxmox-storage.test.ts` | Pending |
-| FR-002 | AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011 | Unidade | `shared/tests/proxmox-storage-write.test.ts` | Pending |
-| FR-003 | AC-012, AC-013, AC-014 | Integração | `shared/tests/proxmox-storage-api.test.ts` | Pending |
-| FR-004 | AC-015, AC-016, AC-017 | Integração | `shared/tests/proxmox-storage-mcp.test.ts` | Pending |
-| FR-005 | AC-018, AC-019, AC-020 | Componente | `web/tests/modules/proxmox-storage.test.tsx` | Pending |
-| FR-006 | AC-021, AC-022, AC-023 | Componente | `shared/tests/tui-proxmox-storage.test.ts` | Pending |
-| NFR-001 | AC-004, AC-011, AC-014, AC-017, AC-020, AC-023 | Unidade | `shared/tests/proxmox-storage.test.ts` | Pending |
-| NFR-002 | AC-003, AC-006, AC-010, AC-013, AC-016, AC-019, AC-022 | Unidade | `shared/tests/proxmox-storage.test.ts` | Pending |
-| NFR-003 | AC-009, AC-010, AC-020, AC-023 | Unidade | `shared/tests/proxmox-storage-write.test.ts` | Pending |
-| NFR-004 | AC-015, AC-017, AC-023 | Integração | `shared/tests/proxmox-storage-mcp.test.ts` | Pending |
+| FR-001 | AC-001, AC-002, AC-003, AC-004 | Unidade | `shared/tests/proxmox-storage.test.ts` | Passed: `bun test shared/tests/proxmox-storage.test.ts` com 14 casos e 0 falhas; `bun run validate` com 3987 passando e 0 falhas em 26/12/2026 |
+| FR-002 | AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011 | Unidade | `shared/tests/proxmox-storage-write.test.ts` | Passed: `bun test shared/tests/proxmox-storage-write.test.ts` com 35 casos e 0 falhas; `bun run validate` com 3987 passando e 0 falhas em 26/12/2026 |
+| FR-003 | AC-012, AC-013, AC-014 | Integração | `shared/tests/proxmox-storage-api.test.ts` | Passed: `bun test shared/tests/proxmox-storage-api.test.ts` com 22 casos e 0 falhas; `bun run validate` com 3987 passando e 0 falhas em 26/12/2026 |
+| FR-004 | AC-015, AC-016, AC-017 | Integração | `shared/tests/proxmox-storage-mcp.test.ts` | Passed: `bun test shared/tests/proxmox-storage-mcp.test.ts` com 13 casos e 0 falhas; `bun run validate` com 3987 passando e 0 falhas em 26/12/2026 |
+| FR-005 | AC-018, AC-019, AC-020 | Componente | `web/tests/modules/proxmox-storage.test.tsx` | Passed: `bun test web/tests/modules/proxmox-storage.test.tsx` com 18 casos e 0 falhas; `bun run validate` com 3987 passando e 0 falhas em 26/12/2026 |
+| FR-006 | AC-021, AC-022, AC-023 | Componente | `shared/tests/tui-proxmox-storage.test.ts` | Passed: `bun test shared/tests/tui-proxmox-storage.test.ts` com 69 casos e 0 falhas; `bun run validate` com 3987 passando e 0 falhas em 26/12/2026 |
+| NFR-001 | AC-004, AC-011, AC-014, AC-017, AC-020, AC-023 | Unidade | `shared/tests/proxmox-storage.test.ts` | Passed: `bun test shared/tests/proxmox-storage.test.ts` com 14 casos e 0 falhas; `bun run validate` com 3987 passando e 0 falhas em 26/12/2026 |
+| NFR-002 | AC-003, AC-006, AC-010, AC-013, AC-016, AC-019, AC-022 | Unidade | `shared/tests/proxmox-storage.test.ts` | Passed: `bun test shared/tests/proxmox-storage.test.ts` com 14 casos e 0 falhas; `bun run validate` com 3987 passando e 0 falhas em 26/12/2026 |
+| NFR-003 | AC-009, AC-010, AC-020, AC-023 | Unidade | `shared/tests/proxmox-storage-write.test.ts` | Passed: `bun test shared/tests/proxmox-storage-write.test.ts` com 35 casos e 0 falhas; `bun run validate` com 3987 passando e 0 falhas em 26/12/2026 |
+| NFR-004 | AC-015, AC-017, AC-023 | Integração | `shared/tests/proxmox-storage-mcp.test.ts` | Passed: `bun test shared/tests/proxmox-storage-mcp.test.ts` com 13 casos e 0 falhas; `bun run validate` com 3987 passando e 0 falhas em 26/12/2026 |
 
 ### 13. Validações
 
@@ -1226,6 +1226,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T024","refs":["AC-001","AC-002","AC-003","AC-004","AC-006","AC-010","AC-011","AC-013","AC-014","AC-016","AC-017","AC-019","AC-020","AC-022","AC-023","US-001","FR-001","NFR-001","NFR-002"],"files":["shared/proxmox/storage.ts"],"commands":[{"run":"bun test shared/tests/proxmox-storage.test.ts shared/tests/proxmox-storage-write.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T025 [CODE] [US-002] Implementar os planos e a execução de criar, alterar e remover, com a validação por tipo, a leitura da senha e as proteções, em `shared/proxmox/storage.ts` — Refs: AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, US-002, FR-002, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1234,6 +1235,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T025","refs":["AC-003","AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","AC-010","AC-011","AC-013","AC-014","AC-016","AC-017","AC-019","AC-020","AC-022","AC-023","US-002","FR-002","NFR-001","NFR-002","NFR-003"],"files":["shared/proxmox/storage.ts"],"commands":[{"run":"bun test shared/tests/proxmox-storage.test.ts shared/tests/proxmox-storage-write.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T026 [CODE] [US-002] Registrar os commands `proxmox storage list`, `show`, `create`, `set` e `remove` em `shared/commands/proxmox.ts`, mantendo `proxmox storage` sem subcommand como hoje — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, US-002, FR-001, FR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1242,6 +1244,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T026","refs":["AC-001","AC-002","AC-003","AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","AC-010","AC-011","US-002","FR-001","FR-002"],"files":["shared/commands/proxmox.ts"],"commands":[{"run":"bun test shared/tests/proxmox-storage.test.ts shared/tests/proxmox-storage-write.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T027 [CODE] [US-003] Expor as rotas de leitura, a de criação com senha e a de troca de senha em `shared/service/api/routes/proxmox.ts`, aceitar os três commands de escrita em `shared/service/api/operations/catalog.ts` e descrever tudo em `shared/service/api/openapi.ts` — Refs: AC-003, AC-004, AC-006, AC-010, AC-011, AC-012, AC-013, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, US-003, FR-003, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1250,6 +1253,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T027","refs":["AC-003","AC-004","AC-006","AC-010","AC-011","AC-012","AC-013","AC-014","AC-016","AC-017","AC-019","AC-020","AC-022","AC-023","US-003","FR-003","NFR-001","NFR-002"],"files":["shared/service/api/routes/proxmox.ts","shared/service/api/operations/catalog.ts","shared/service/api/openapi.ts"],"commands":[{"run":"bun test shared/tests/proxmox-storage-api.test.ts shared/tests/proxmox-storage-mcp.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T028 [CODE] [US-003] Registrar as tools `proxmox_storage_config` e `proxmox_storage_action` em `shared/mcp/tools.ts` e os commands novos em `shared/parity.ts` — Refs: AC-003, AC-006, AC-010, AC-013, AC-015, AC-016, AC-017, AC-019, AC-022, AC-023, US-003, FR-004, NFR-002, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1258,6 +1262,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T028","refs":["AC-003","AC-006","AC-010","AC-013","AC-015","AC-016","AC-017","AC-019","AC-022","AC-023","US-003","FR-004","NFR-002","NFR-004"],"files":["shared/mcp/tools.ts","shared/parity.ts"],"commands":[{"run":"bun test shared/tests/proxmox-storage-api.test.ts shared/tests/proxmox-storage-mcp.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T029 [CODE] [US-003] Implementar a listagem dos armazenamentos em `DataGrid` em largura total com a coluna ID, e a linha como link que abre o painel de detalhe do armazenamento, em `web/src/modules/proxmox/StorageSection.tsx`, com story e os dados em `mockup/data/proxmox.ts` — Refs: AC-004, AC-011, AC-014, AC-017, AC-018, AC-019, AC-020, AC-023, US-003, FR-005, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1266,6 +1271,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T029","refs":["AC-004","AC-011","AC-014","AC-017","AC-018","AC-019","AC-020","AC-023","US-003","FR-005","NFR-001"],"files":["web/src/modules/proxmox/StorageSection.tsx","mockup/data/proxmox.ts"],"commands":[{"run":"bun test web/tests/modules/proxmox-storage.test.tsx","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T030 [CODE] [US-003] Implementar os formulários de criar e editar armazenamento, com os campos por tipo e o campo de senha, em `web/src/modules/proxmox/StorageDialog.tsx`, com story — Refs: AC-003, AC-004, AC-006, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-018, AC-019, AC-020, AC-022, AC-023, US-003, FR-005, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1274,6 +1280,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T030","refs":["AC-003","AC-004","AC-006","AC-010","AC-011","AC-013","AC-014","AC-016","AC-017","AC-018","AC-019","AC-020","AC-022","AC-023","US-003","FR-005","NFR-001","NFR-002"],"files":["web/src/modules/proxmox/StorageDialog.tsx"],"commands":[{"run":"bun test web/tests/modules/proxmox-storage.test.tsx","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T031 [CODE] [US-003] Implementar a ação de apagar armazenamento em `web/src/modules/proxmox/StorageRemoveDialog.tsx`, com story, a leitura e o envio com senha em `web/src/lib/api.ts`, os tipos em `web/src/lib/types.ts`, os textos em `web/src/modules/proxmox/storage-messages.ts` e a ligação em `web/src/modules/proxmox/ProxmoxPage.tsx` — Refs: AC-009, AC-010, AC-018, AC-019, AC-020, AC-023, US-003, FR-005, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1282,6 +1289,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T031","refs":["AC-009","AC-010","AC-018","AC-019","AC-020","AC-023","US-003","FR-005","NFR-003"],"files":["web/src/modules/proxmox/StorageRemoveDialog.tsx","web/src/lib/api.ts","web/src/lib/types.ts","web/src/modules/proxmox/storage-messages.ts","web/src/modules/proxmox/ProxmoxPage.tsx"],"commands":[{"run":"bun test web/tests/modules/proxmox-storage.test.tsx","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T032 [CODE] [US-003] Implementar a tela dos armazenamentos na TUI em `shared/tui/proxmox-storage.ts`, a ligação em `shared/tui/proxmox.ts`, os textos em `shared/tui/i18n.ts` e os quadros de referência — Refs: AC-003, AC-004, AC-006, AC-009, AC-010, AC-011, AC-013, AC-014, AC-015, AC-016, AC-017, AC-019, AC-020, AC-021, AC-022, AC-023, US-003, FR-006, NFR-001, NFR-002, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1290,6 +1298,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T032","refs":["AC-003","AC-004","AC-006","AC-009","AC-010","AC-011","AC-013","AC-014","AC-015","AC-016","AC-017","AC-019","AC-020","AC-021","AC-022","AC-023","US-003","FR-006","NFR-001","NFR-002","NFR-003","NFR-004"],"files":["shared/tui/proxmox-storage.ts","shared/tui/proxmox.ts","shared/tui/i18n.ts"],"commands":[{"run":"bun test shared/tests/tui-proxmox-storage.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 #### Fase 3 — Documentação e regressão
 
@@ -1300,14 +1309,15 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T033","refs":["AC-012","AC-013","AC-014","AC-015","AC-016","AC-017","US-003","FR-003","FR-004"],"files":["linux/docs/cli.md","docs/comandos.md","docs/conceitos/proxmox.md"],"commands":[{"run":"bun run docs:coverage","exit":0},{"run":"bun run validate","exit":0}]} -->
 
-- [ ] T034 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/proxmox-storage-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-015, AC-017, AC-023, US-003, NFR-004 — Depends: T033
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run validate`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T034 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/proxmox-storage-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-015, AC-017, AC-023, US-003, NFR-004 — Depends: T033
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run validate`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 ### 15. Ordem de execução
 
@@ -1377,13 +1387,13 @@ T034 fica com o orquestrador, junto do commit e da release.
   existe, sem rota nova.
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 ## Effort history
 
 | Data | Effort | Motivo |
