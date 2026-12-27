@@ -21,6 +21,7 @@ import { LOG_LINES, type NodeCertificate, type NodeDetail, type NodeService, typ
 import { formatDuration } from "../system/info.ts";
 import { tr, type TextKey } from "./i18n.ts";
 import { fit } from "./model.ts";
+import { METRIC_KEYS } from "./proxmox-metrics.ts";
 import { CONSOLE_KEY } from "./proxmox-console.ts";
 import type { Line } from "./proxmox-create.ts";
 import { failureOf, readNodeMore, readNodePart, type ConnectionView, type Failure, type StateLook } from "./proxmox-data.ts";
@@ -650,7 +651,7 @@ export function createNodePanel(kit: NodeKit) {
   function keys(): ScreenKey[] {
     const { hint } = kit;
     const back = hint("Esc", guide ? "px.nd.key.list" : text || (part === "tasks" && errors) || (part === "log" && filtering()) ? "px.key.clear" : "px.key.guests", "escape");
-    const rest = [back, hint("u", "key.refresh", "u"), hint("Tab", "px.key.panel", "tab")];
+    const rest = [back, hint(METRIC_KEYS.panel, "px.mt.key.panel", METRIC_KEYS.panel), hint("u", "key.refresh", "u"), hint("Tab", "px.key.panel", "tab")];
     if (lost()) return [hint("u", "px.key.again", "u"), ...rest.filter(({ key }) => key !== "u")];
     const other = names().length > 1 ? [hint(NODE_KEYS.node, "px.key.otherNode", NODE_KEYS.node)] : [];
     const moves = [hint("←→", "px.nd.key.part", "right"), ...other];
@@ -703,6 +704,8 @@ export function createNodePanel(kit: NodeKit) {
   return {
     wide, refresh, paint, paintItem, keys, press, scroller,
     get text() { return text; },
+    /** The node on the screen, for what opens from it. */
+    get node() { return node; },
     search,
     /** What the detail is about: another subject starts at its top. */
     subject: () => `node:${here()}/${part}/${picks[part] ?? ""}`,

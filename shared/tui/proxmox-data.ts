@@ -31,9 +31,11 @@ import { listSnippets, listUploadTargets, readSnippet, snippetsHint, type Snippe
 import type { UploadOptions } from "../proxmox/transport.ts";
 import type { DisksMore, DisksRead } from "./proxmox-disks.ts";
 import type { SnippetChoices } from "./proxmox-files.ts";
+import type { MetricReads, MetricRequest } from "./proxmox-metrics.ts";
 import type { LogFilter, NodeMore, NodeNotices, NodePart, NodeReads } from "./proxmox-node.ts";
 import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
 import { listNodeCertificates, listNodeServices, listNodeTasks, listNodeUpdates, readNode, readNodeDns, readNodeLog, readNodeTask, readNodeTime, readPackageChangelog, readUpdateGuide } from "../proxmox/node.ts";
+import { forecastStorage, readGuestMetrics, readNodeMetrics, readStorageMetrics, topConsumers } from "../proxmox/metrics.ts";
 import { getNetworkInterface, listNetwork, type NetworkList, type NetworkUse } from "../proxmox/network.ts";
 import { getStorage, listStorages, type StorageDetail, type StorageList } from "../proxmox/storage.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../proxmox/snapshots.ts";
@@ -434,6 +436,20 @@ export async function readNodePart<P extends keyof NodeReads>(connection: string
 export async function readNodeMore(connection: string, node: string, item: { package: string } | { upid: string }): Promise<NodeMore> {
   const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
   return "upid" in item ? { task: await readNodeTask(transport, item.upid) } : { changelog: await readPackageChangelog(transport, { node, package: item.package }) };
+}
+
+/** One part of the history of use: the charts of a target, the top consumers or the forecast of the storages. */
+export async function readHistory<R extends MetricRequest>(connection: string, request: R): Promise<MetricReads[R["part"]]> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  const read = async (asked: MetricRequest): Promise<MetricReads[MetricRequest["part"]]> => {
+    if (asked.part === "top") return topConsumers(transport, { metric: asked.metric, by: asked.by, timeframe: asked.timeframe, node: asked.node });
+    if (asked.part === "forecast") return forecastStorage(transport, { timeframe: asked.timeframe }, proxmoxTuiDeps.now?.());
+    const { target, timeframe, cf, points } = asked;
+    if (target.kind === "node") return readNodeMetrics(transport, target.name, { timeframe, cf, points });
+    if (target.kind === "guest") return readGuestMetrics(transport, connection, target.vmid, { timeframe, cf, points });
+    return readStorageMetrics(transport, target.name, { timeframe, cf, points, node: target.node });
+  };
+  return await read(request) as MetricReads[R["part"]];
 }
 
 export const connectionExists = (name: string): boolean => getConnection(name, proxmoxTuiDeps) !== undefined;
