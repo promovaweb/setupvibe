@@ -36,7 +36,10 @@ test("AC-008: the safe fixes run doctor --fix and the findings are read again", 
     w.doctor = { ok: false, findings: doctor().findings.filter((finding) => finding.id !== "web-safe") };
   };
   const ui = mount("/doctor", w);
-  fireEvent.click(await ui.findByRole("button", { name: "Aplicar correções seguras" }));
+  // The button is on the page, disabled, before the findings arrive: a click then does nothing.
+  const apply = await ui.findByRole<HTMLButtonElement>("button", { name: "Aplicar correções seguras" });
+  await waitFor(() => expect(apply.disabled).toBe(false), { timeout: 15000 });
+  fireEvent.click(apply);
   // The open dialog is read straight from the document: a search by role and name walks the whole
   // accessibility tree on every try and runs out of time when the machine is loaded.
   await waitFor(() => expect(document.querySelector("dialog[open]") !== null).toBe(true), { timeout: 15000 });
