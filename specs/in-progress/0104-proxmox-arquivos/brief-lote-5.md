@@ -127,7 +127,7 @@ que não foi conferido e qualquer dúvida ou achado no código.
 Ao terminar ou travar, avise o orquestrador com:
 
 ```bash
-hc send t5zj 'Lote 5 da 0103 (Proxmox manuais do cluster): <resumo em uma linha>. Relatório em setupvibe/specs/in-progress/0104-proxmox-arquivos/relatorio-lote-5.md'
+hc send t5zj 'Lote 5 da 0104 (Proxmox manuais dos arquivos): <resumo em uma linha>. Relatório em setupvibe/specs/in-progress/0104-proxmox-arquivos/relatorio-lote-5.md'
 ```
 
 
