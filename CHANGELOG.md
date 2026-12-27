@@ -4,6 +4,14 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.116] - 2026-12-27
+
+Firewall do Proxmox nos três níveis, com proteção contra trancar a gerência (spec 0102).
+
+### Adicionado
+
+- Proxmox: firewall do datacenter, do nó e da máquina, com regras, grupos de segurança, aliases, conjuntos de IP, opções, macros e log, em `proxmox firewall`, na API, nas tools `proxmox_firewall` e `proxmox_firewall_action`, na seção Firewall da web e na tecla `[` da TUI. Ligar o firewall, endurecer a política de entrada ou tirar a regra que cobre a porta 8006 só passam com `--allow-lockout`.
+
 ## [2.0.0-dev.115] - 2026-12-27
 
 Proxmox: usuários, grupos, papéis, tokens e permissões (spec 0101)
