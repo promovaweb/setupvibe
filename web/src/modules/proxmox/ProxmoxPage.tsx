@@ -2,7 +2,7 @@
  * Proxmox of the web (spec 0090, T031): the servers that were added, the
  * nodes with their use, the VMs and containers with filters kept in the
  * address (`?conn=`, `?q=`, `?node=`, `?type=`, `?state=`) and, for each server that answers, its storages (spec 0100), its
- * network (spec 0099), its images (spec 0095), its backups (spec 0092) and its backup jobs (spec 0093). The header of the VMs
+ * access (spec 0101), its network (spec 0099), its images (spec 0095), its backups (spec 0092) and its backup jobs (spec 0093). The header of the VMs
  * and containers creates a new one (spec 0094). Each online node offers its
  * shell (spec 0098).
  * With more than one server a selector at the top narrows everything under
@@ -31,6 +31,7 @@ import { isTextTarget } from "../../lib/shortcuts.ts";
 import type { ProxmoxData, ProxmoxImagesData, ProxmoxNode, ProxmoxStorage } from "../../lib/types.ts";
 import { useUrlState } from "../../lib/url.ts";
 import { uptime } from "../machine/MachinePage.tsx";
+import { AccessSection, type LoadAccess } from "./AccessSection.tsx";
 import { BackupSection, type LoadBackups } from "./BackupSection.tsx";
 import { ConnectionCard, ConnectionRemoveDialog, ConnectionTestDialog } from "./ConnectionCard.tsx";
 import { ConnectionForm } from "./ConnectionForm.tsx";
@@ -122,12 +123,14 @@ interface ProxmoxPageProps {
   loadNetwork?: LoadNetwork;
   /** The two reads of the defined storages (spec 0100). */
   loadStorages?: LoadStorages;
+  /** The reads of the access (spec 0101). */
+  loadAccess?: LoadAccess;
   loadBackups?: LoadBackups;
   loadImages?(connection: string): Promise<ProxmoxImagesData>;
   loadJobs?: LoadJobs;
 }
 
-export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadStorages, loadBackups, loadImages, loadJobs }: ProxmoxPageProps) {
+export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadStorages, loadAccess, loadBackups, loadImages, loadJobs }: ProxmoxPageProps) {
   const { t } = useI18n();
   const url = useUrlState();
   const data = useResource(load, []);
@@ -326,10 +329,11 @@ export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadStorages, loa
                   </ul>
                 ) : null}
               </StorageSection>
-              <NetworkSection connection={connection.name} several={several} turn={turn} order={6} onChanged={reload} load={loadNetwork} />
-              <ImageSection connection={connection.name} places={connection} several={several} turn={turn} order={7} onChanged={reload} load={loadImages} />
-              <BackupSection connection={connection.name} places={connection} several={several} turn={turn} order={8} onChanged={reload} load={loadBackups} />
-              <JobSection connection={connection.name} places={connection} several={several} turn={turn} order={9} onChanged={reload} load={loadJobs} />
+              <AccessSection connection={connection.name} places={connection} several={several} turn={turn} order={6} onChanged={reload} load={loadAccess} />
+              <NetworkSection connection={connection.name} several={several} turn={turn} order={7} onChanged={reload} load={loadNetwork} />
+              <ImageSection connection={connection.name} places={connection} several={several} turn={turn} order={8} onChanged={reload} load={loadImages} />
+              <BackupSection connection={connection.name} places={connection} several={several} turn={turn} order={9} onChanged={reload} load={loadBackups} />
+              <JobSection connection={connection.name} places={connection} several={several} turn={turn} order={10} onChanged={reload} load={loadJobs} />
             </Fragment>
           ),
         )}

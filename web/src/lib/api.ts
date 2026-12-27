@@ -51,6 +51,7 @@ import type {
   ProxmoxGuestData,
   ProxmoxImagesData, ProxmoxInterfaceData, ProxmoxNetworkData,
   ProxmoxNewStorage, ProxmoxStorageCreated, ProxmoxStorageData, ProxmoxStoragesData,
+  ProxmoxAccessReads, ProxmoxAccessRoleData, ProxmoxAccessUserData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxTokenCreated, ProxmoxUserCreated,
   ProxmoxNewConnection,
   ProxmoxSnapshotsData,
   ProxmoxUncoveredData,
@@ -243,6 +244,14 @@ export const api = {
   createProxmoxStorage: (connection: string, body: ProxmoxNewStorage) => request<ProxmoxStorageCreated>("POST", `/proxmox/${encodeURIComponent(connection)}/storages`, { body }),
   setProxmoxStorageSecret: (connection: string, name: string, password: string) =>
     request<{ connection: string; storage: string; changed: boolean }>("PUT", `/proxmox/${encodeURIComponent(connection)}/storages/${encodeURIComponent(name)}/secret`, { body: { password } }),
+  /** Users, groups, roles, API tokens, permissions and realms of Proxmox, and one user or role with what it has (spec 0101). */
+  proxmoxAccess: <K extends keyof ProxmoxAccessReads>(connection: string, resource: K) => request<ProxmoxAccessReads[K]>("GET", `/proxmox/${encodeURIComponent(connection)}/access/${resource}`),
+  proxmoxAccessUser: (connection: string, userid: string) => request<ProxmoxAccessUserData>("GET", `/proxmox/${encodeURIComponent(connection)}/access/users/${encodeURIComponent(userid)}`),
+  proxmoxAccessRole: (connection: string, roleid: string) => request<ProxmoxAccessRoleData>("GET", `/proxmox/${encodeURIComponent(connection)}/access/roles/${encodeURIComponent(roleid)}`),
+  /** A new user, or its plan with `dry_run`: the only call that takes its password. */
+  createProxmoxUser: (connection: string, body: ProxmoxNewUser) => request<ProxmoxUserCreated>("POST", `/proxmox/${encodeURIComponent(connection)}/access/users`, { body }),
+  /** A new API token, or its plan with `dry_run`: the only answer that has its secret. */
+  createProxmoxToken: (connection: string, body: ProxmoxNewToken) => request<ProxmoxTokenCreated>("POST", `/proxmox/${encodeURIComponent(connection)}/access/tokens`, { body }),
   proxmoxUncovered: (connection: string) => request<ProxmoxUncoveredData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs/uncovered`),
   /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */
   addProxmoxConnection: (body: ProxmoxNewConnection) =>

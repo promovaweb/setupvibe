@@ -12,7 +12,7 @@ import { Facts } from "../../components/data/DetailPanel.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { Dialog } from "../../components/ui/dialog.tsx";
 import { Field, Input, Select } from "../../components/ui/field.tsx";
-import { Switch, SwitchRow } from "../../components/ui/switch.tsx";
+import { SwitchRow } from "../../components/ui/switch.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { ProxmoxStorageCreated, ProxmoxStorageDefinition, ProxmoxStorageField } from "../../lib/types.ts";
 import { PlanWarning } from "./NetworkOperation.tsx";
@@ -22,6 +22,7 @@ import {
   type StoragePlan, type StorageValues,
 } from "./storage.ts";
 import { CALLS, StorageCreation, StorageOperation, type StorageCalls, type StorageEnd } from "./StorageOperation.tsx";
+import { ToggleList } from "./ToggleList.tsx";
 
 interface StorageDialogProps {
   connection: string;
@@ -41,30 +42,6 @@ const PLACEHOLDERS: Partial<Record<ProxmoxStorageField, string>> = {
   path: "/mnt/dados", server: "192.0.2.5", export: "/volume1/pve", share: "pve", datastore: "backups", namespace: "lab/web", mountOptions: "vers=4.2", vgname: "pve", thinpool: "data", pool: "rpool/data", pruneBackups: "keep-last=3,keep-daily=7",
 };
 const HELPED: readonly ProxmoxStorageField[] = ["server", "fingerprint", "pruneBackups", "mountOptions"];
-
-/** Several of a list, one toggle each; the error and the help are tied to the group. */
-function ToggleList({ label, help, error, options, value, onToggle }: { label: string; help: string; error?: string; options: ReadonlyArray<{ value: string; label: string; note?: string }>; value: readonly string[]; onToggle(value: string, on: boolean): void }) {
-  const id = useId();
-  return (
-    <div role="group" aria-label={label} aria-describedby={id} className="flex flex-col gap-1.5">
-      <span className="text-sm font-medium">{label}</span>
-      <ul className={`relative rounded-md border ${error ? "border-error" : "border-rule-strong"}`}>
-        {options.map((option) => (
-          <li key={option.value} className="relative border-b border-rule last:border-b-0">
-            <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors duration-(--dur-micro) hover:bg-well pointer-coarse:min-h-11">
-              <Switch size="sm" aria-label={option.label} checked={value.includes(option.value)} onCheckedChange={(on) => onToggle(option.value, on)} />
-              <span className="min-w-0 flex-1 wrap-anywhere">{option.label}</span>
-              {option.note ? <span className="shrink-0 text-ink-2">{option.note}</span> : null}
-            </label>
-          </li>
-        ))}
-      </ul>
-      <p id={id} className={`text-sm ${error ? "text-error" : "text-ink-2"}`}>
-        {error ?? help}
-      </p>
-    </div>
-  );
-}
 
 export function StorageDialog({ connection, nodes, taken, row, onClose, initial, calls = CALLS }: StorageDialogProps) {
   const { t } = useI18n();

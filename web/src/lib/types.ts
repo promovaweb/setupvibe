@@ -1176,6 +1176,142 @@ export interface ProxmoxStorageCreated {
   plan: Pick<ProxmoxStorageDefinition, "name" | "content" | "nodes" | "enabled" | "fields"> & { type: string; password: "set" | null; note: string | null; warning: string | null };
 }
 
+/** A user of Proxmox (spec 0101). */
+export interface ProxmoxAccessUser {
+  /** `user@realm`. */
+  userid: string;
+  user: string;
+  realm: string;
+  email: string | null;
+  firstname: string | null;
+  lastname: string | null;
+  comment: string | null;
+  groups: string[];
+  enabled: boolean;
+  /** `YYYY-MM-DD`, in UTC; null does not expire. */
+  expire: string | null;
+  /** How many API tokens it has. */
+  tokens: number;
+  /** The user of the token of this connection. */
+  self: boolean;
+  /** Neither removed nor turned off. */
+  protected: boolean;
+}
+
+/** An API token; its secret is never read. */
+export interface ProxmoxAccessToken {
+  /** `user@realm!name`. */
+  tokenid: string;
+  userid: string;
+  name: string;
+  comment: string | null;
+  expire: string | null;
+  /** Without it, the token can do everything its user can. */
+  privsep: boolean;
+  self: boolean;
+}
+
+export type ProxmoxSubjectType = "user" | "group" | "token";
+
+export interface ProxmoxAclEntry {
+  path: string;
+  type: ProxmoxSubjectType;
+  subject: string;
+  roleid: string;
+  propagate: boolean;
+  /** It reaches the access of this connection. */
+  self: boolean;
+}
+
+export interface ProxmoxAccessGroup {
+  groupid: string;
+  comment: string | null;
+  users: string[];
+}
+
+export interface ProxmoxAccessRole {
+  roleid: string;
+  privs: string[];
+  /** It comes with Proxmox, and is neither changed nor removed. */
+  builtin: boolean;
+}
+
+export interface ProxmoxRealm {
+  realm: string;
+  type: string;
+  comment: string | null;
+  storesPassword: boolean;
+}
+
+/** GET /api/v1/proxmox/:connection/access/<key> (spec 0101); `complete` is false when the token may not see everything. */
+export interface ProxmoxAccessReads {
+  users: { connection: string; users: ProxmoxAccessUser[]; complete: boolean };
+  groups: { connection: string; groups: ProxmoxAccessGroup[]; complete: boolean };
+  /** `privileges` are all the known ones. */
+  roles: { connection: string; roles: ProxmoxAccessRole[]; privileges: string[] };
+  tokens: { connection: string; tokens: ProxmoxAccessToken[]; complete: boolean };
+  acl: { connection: string; acl: ProxmoxAclEntry[]; complete: boolean };
+  realms: { connection: string; realms: ProxmoxRealm[] };
+}
+
+/** GET /api/v1/proxmox/:connection/access/users/:userid, with what is given to the user and to its groups. */
+export interface ProxmoxAccessUserData {
+  connection: string;
+  user: Omit<ProxmoxAccessUser, "tokens"> & { tokens: ProxmoxAccessToken[]; permissions: ProxmoxAclEntry[]; complete: boolean };
+}
+
+/** GET /api/v1/proxmox/:connection/access/roles/:roleid. */
+export interface ProxmoxAccessRoleData {
+  connection: string;
+  role: ProxmoxAccessRole & { usedBy: ProxmoxAclEntry[]; complete: boolean };
+}
+
+/** Body of POST /api/v1/proxmox/:connection/access/users; with `dry_run` it only answers the plan. */
+export interface ProxmoxNewUser {
+  userid: string;
+  email?: string;
+  firstname?: string;
+  lastname?: string;
+  comment?: string;
+  groups?: string[];
+  expire?: string;
+  enabled?: boolean;
+  password?: string;
+  dry_run?: boolean;
+}
+
+/** Plan of a new user; it says that a password goes along, never which. */
+export interface ProxmoxUserCreated {
+  connection: string;
+  dryRun: boolean;
+  changed: boolean;
+  plan: Pick<ProxmoxAccessUser, "userid" | "realm" | "email" | "firstname" | "lastname" | "comment" | "groups" | "enabled" | "expire"> & { password: "set" | null; note: string | null; warning: string | null };
+}
+
+/** Body of POST /api/v1/proxmox/:connection/access/tokens. */
+export interface ProxmoxNewToken {
+  userid: string;
+  name: string;
+  comment?: string;
+  expire?: string;
+  privsep?: boolean;
+  /** The secret goes to the vault, as a new connection with this name. */
+  save_connection?: string;
+  dry_run?: boolean;
+}
+
+export interface ProxmoxTokenCreated {
+  connection: string;
+  dryRun: boolean;
+  changed: boolean;
+  plan: Pick<ProxmoxAccessToken, "tokenid" | "userid" | "name" | "comment" | "expire" | "privsep"> & { saveConnection: string | null; warning: string | null };
+  tokenid: string;
+  /** Only in the answer that creates it, and only when it was not saved. */
+  secret: string | null;
+  savedConnection: string | null;
+  hint: string | null;
+}
+
 /** The configuration that `proxmox guest set` changes, as its plan brings it (spec 0094). */
 export interface ProxmoxGuestSettings {
   /** Per socket in a VM; null in a container without a limit. */

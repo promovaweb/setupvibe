@@ -1,5 +1,6 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
 import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInit, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxInterface, ProxmoxInterfaceData, ProxmoxJobNodeResult, ProxmoxNetworkData, ProxmoxJobRunPlan, ProxmoxNewStorage, ProxmoxStorageCreated, ProxmoxStorageData, ProxmoxStorageDefinition, ProxmoxStoragesData, ProxmoxStorageUse, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestConsole, ProxmoxGuestData, ProxmoxNodeConsole, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ProxmoxAccessGroup, ProxmoxAccessReads, ProxmoxAccessRole, ProxmoxAccessRoleData, ProxmoxAccessToken, ProxmoxAccessUser, ProxmoxAccessUserData, ProxmoxAclEntry, ProxmoxNewToken, ProxmoxNewUser, ProxmoxRealm, ProxmoxTokenCreated, ProxmoxUserCreated } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -719,6 +720,186 @@ export function proxmoxStorageAnswer(action: string, name: string, options: Reco
   if (enable || disable) changes.push({ field: "enabled", current: row.enabled ? "yes" : "no", next: enable ? "yes" : "no" });
   const needsForce = disable === true && guests.some((guest) => guest.running);
   return { plan: { ...proxmoxStoragePlans(name)["proxmox storage set"], changes, needsForce, warning: needsForce ? `Machines that are on have disks in ${name}: vm 100 (web). Without it they do not start again, and are not backed up, migrated or given snapshots. These do not start without it: lxc 101 (banco).` : null } };
+}
+
+/** Everything of the access of a server (spec 0101), from which its reads and its plans come. */
+export interface ProxmoxAccessSample {
+  users: ProxmoxAccessUser[];
+  groups: ProxmoxAccessGroup[];
+  roles: ProxmoxAccessRole[];
+  tokens: ProxmoxAccessToken[];
+  acl: ProxmoxAclEntry[];
+  realms: ProxmoxRealm[];
+  /** False when the token of the connection may not see everything. */
+  complete: boolean;
+}
+
+export const PVE_PRIVILEGES = [
+  "Datastore.Allocate", "Datastore.AllocateSpace", "Datastore.AllocateTemplate", "Datastore.Audit",
+  "Group.Allocate", "Mapping.Audit", "Mapping.Modify", "Mapping.Use", "Permissions.Modify", "Pool.Allocate", "Pool.Audit", "Realm.Allocate", "Realm.AllocateUser",
+  "SDN.Allocate", "SDN.Audit", "SDN.Use", "Sys.AccessNetwork", "Sys.Audit", "Sys.Console", "Sys.Incoming", "Sys.Modify", "Sys.PowerMgmt", "Sys.Syslog", "User.Modify",
+  "VM.Allocate", "VM.Audit", "VM.Backup", "VM.Clone", "VM.Config.CDROM", "VM.Config.CPU", "VM.Config.Cloudinit", "VM.Config.Disk", "VM.Config.HWType", "VM.Config.Memory", "VM.Config.Network", "VM.Config.Options", "VM.Console", "VM.Migrate", "VM.PowerMgmt", "VM.Snapshot", "VM.Snapshot.Rollback",
+];
+
+/** `root@pam` with the token of the connection, a user with a group, a token and a permission, one that is off and one that expired; two groups, the roles of Proxmox and one of its own. */
+export function proxmoxAccess(extra: Partial<ProxmoxAccessSample> = {}): ProxmoxAccessSample {
+  const user = (userid: string, more: Partial<ProxmoxAccessUser> = {}): ProxmoxAccessUser => {
+    const [name = "", realm = ""] = userid.split("@");
+    return { userid, user: name, realm, email: null, firstname: null, lastname: null, comment: null, groups: [], enabled: true, expire: null, tokens: 0, self: false, protected: false, ...more };
+  };
+  const role = (roleid: string, match: RegExp, builtin = true): ProxmoxAccessRole => ({ roleid, privs: PVE_PRIVILEGES.filter((privilege) => match.test(privilege)), builtin });
+  const given = (path: string, type: ProxmoxAclEntry["type"], subject: string, roleid: string, more: Partial<ProxmoxAclEntry> = {}): ProxmoxAclEntry => ({ path, type, subject, roleid, propagate: true, self: false, ...more });
+  return {
+    users: [
+      user("ana@pve", { email: "ana@exemplo.com", firstname: "Ana", lastname: "Souza", groups: ["operadores"], expire: "2099-06-30", tokens: 1 }),
+      user("bruno@pve", { firstname: "Bruno", comment: "Saiu da equipe", enabled: false }),
+      user("carla@pam", { firstname: "Carla", groups: ["auditores", "operadores"], expire: "2025-11-30", tokens: 1 }),
+      user("root@pam", { email: "admin@exemplo.com", tokens: 1, self: true, protected: true }),
+    ],
+    groups: [
+      { groupid: "auditores", comment: "Só leitura", users: ["carla@pam"] },
+      { groupid: "operadores", comment: null, users: ["ana@pve", "carla@pam"] },
+    ],
+    roles: [
+      role("Administrator", /./),
+      role("NoAccess", /^$/),
+      role("PVEAuditor", /\.Audit$/),
+      role("PVEDatastoreUser", /^Datastore\.(AllocateSpace|Audit)$/),
+      role("PVEVMAdmin", /^VM\./),
+      role("PVEVMUser", /^VM\.(Audit|Backup|Config\.(CDROM|Cloudinit)|Console|PowerMgmt)$/),
+      role("SetupVibe", /^(Sys\.Audit|Datastore\.Audit|VM\.(Audit|PowerMgmt|Snapshot))$/, false),
+    ],
+    tokens: [
+      { tokenid: "ana@pve!deploy", userid: "ana@pve", name: "deploy", comment: "Publicação do site", expire: "2099-06-30", privsep: true, self: false },
+      { tokenid: "carla@pam!relatorio", userid: "carla@pam", name: "relatorio", comment: null, expire: "2025-11-30", privsep: false, self: false },
+      { tokenid: "root@pam!setupvibe", userid: "root@pam", name: "setupvibe", comment: "SetupVibe", expire: null, privsep: true, self: true },
+    ],
+    acl: [
+      given("/", "group", "auditores", "PVEAuditor"),
+      given("/", "token", "root@pam!setupvibe", "SetupVibe", { self: true }),
+      given("/nodes/pve1", "user", "carla@pam", "PVEAuditor"),
+      given("/storage/local", "group", "operadores", "PVEDatastoreUser"),
+      given("/vms", "group", "operadores", "PVEVMUser"),
+      given("/vms", "token", "root@pam!setupvibe", "PVEVMAdmin", { self: true }),
+      given("/vms/100", "token", "ana@pve!deploy", "PVEVMUser", { propagate: false }),
+      given("/vms/100", "user", "ana@pve", "PVEVMAdmin"),
+    ],
+    realms: [
+      { realm: "pam", type: "pam", comment: "Linux PAM standard authentication", storesPassword: false },
+      { realm: "pve", type: "pve", comment: "Proxmox VE authentication server", storesPassword: true },
+    ],
+    complete: true,
+    ...extra,
+  };
+}
+
+export const proxmoxAccessEmpty = () => proxmoxAccess({ users: [], groups: [], roles: [], tokens: [], acl: [] });
+
+type AccessAnswer = ProxmoxAccessReads[keyof ProxmoxAccessReads] | ProxmoxAccessUserData | ProxmoxAccessRoleData;
+/** A read under `/proxmox/:connection/access`: a list, or one user or role; undefined when there is no such thing. */
+export function proxmoxAccessRead(sample: ProxmoxAccessSample, resource: string, name?: string, connection = "casa"): AccessAnswer | undefined {
+  const { users, groups, roles, tokens, acl, realms, complete } = sample;
+  if (name !== undefined) {
+    const role = resource === "roles" ? roles.find((row) => row.roleid === name) : undefined;
+    if (role) return { connection, role: { ...role, usedBy: acl.filter((row) => row.roleid === name), complete } };
+    const user = resource === "users" ? users.find((row) => row.userid === name) : undefined;
+    const has = (row: ProxmoxAclEntry) => (row.type === "user" && row.subject === name) || (row.type === "group" && user!.groups.includes(row.subject));
+    return user && { connection, user: { ...user, tokens: tokens.filter((row) => row.userid === name), permissions: acl.filter(has), complete } };
+  }
+  const lists: Record<string, AccessAnswer> = { users: { connection, users, complete }, groups: { connection, groups, complete }, roles: { connection, roles, privileges: PVE_PRIVILEGES }, tokens: { connection, tokens, complete }, acl: { connection, acl, complete }, realms: { connection, realms } };
+  return lists[resource];
+}
+
+/** Answer of POST /api/v1/proxmox/:connection/access/users; the password is never in it. */
+export function proxmoxUserCreated({ userid, password, dry_run = false, groups = [], enabled = true, expire, ...rest }: ProxmoxNewUser): ProxmoxUserCreated {
+  const realm = userid.split("@")[1] ?? "";
+  const text = { email: null, firstname: null, lastname: null, comment: null, ...rest };
+  const note = realm === "pam" ? "It only enters with a user of the same name in the system of each node, which is not created here." : password ? null : "Without a password it does not enter the web interface; its API tokens work.";
+  return { connection: "casa", dryRun: dry_run, changed: !dry_run, plan: { userid, realm, ...text, groups, enabled, expire: !expire || expire === "never" ? null : expire, password: password ? "set" : null, note, warning: null } };
+}
+
+export const PVE_TOKEN_SECRET = "5f2c9a4e-7b1d-4c86-9e03-2a6d8f0b7c15";
+/** Answer of POST /api/v1/proxmox/:connection/access/tokens: the secret comes once, unless it was saved. */
+export function proxmoxTokenCreated({ userid, name, comment, expire, privsep = true, save_connection, dry_run = false }: ProxmoxNewToken): ProxmoxTokenCreated {
+  const tokenid = `${userid}!${name}`;
+  return {
+    connection: "casa", dryRun: dry_run, changed: !dry_run, tokenid,
+    plan: { tokenid, userid, name, comment: comment ?? null, expire: !expire || expire === "never" ? null : expire, privsep, saveConnection: save_connection ?? null, warning: privsep ? null : `The token has every privilege of ${userid}, also the ones it gets later.` },
+    secret: dry_run || save_connection ? null : PVE_TOKEN_SECRET,
+    savedConnection: dry_run ? null : (save_connection ?? null),
+    hint: privsep && !dry_run ? "Its privileges are separate and it has none, so it can do nothing yet." : null,
+  };
+}
+
+const PVE_LOSES = "SetupVibe may lose its access to this server.";
+/** The plan of a `proxmox access` command as the service answers it, from what was asked; a refusal comes in `refused`. */
+export function proxmoxAccessAnswer(sample: ProxmoxAccessSample, command: readonly string[], args: readonly string[] = [], options: Record<string, string | true> = {}): { plan?: Record<string, unknown>; refused?: string } {
+  const [kind, action] = command.slice(2);
+  const words = (value: string | true | undefined) => (typeof value === "string" ? value.split(",").filter(Boolean) : []);
+  const [id = "", name = ""] = args;
+  const uses = (row: ProxmoxAclEntry) => `${row.path} (${row.subject})`;
+  const change = (row: Record<string, unknown>, fields: string[]) =>
+    fields.flatMap((field) => {
+      if (options[field] === undefined) return [];
+      const current = Array.isArray(row[field]) ? (row[field] as string[]).join(", ") : ((row[field] as string | null) || null);
+      const next = field === "groups" ? words(options[field]).join(", ") : options[field] === "never" ? null : String(options[field]);
+      return (current ?? "") === (next ?? "") ? [] : [{ field, current: current || null, next: next || null }];
+    });
+  if (kind === "user") {
+    const user = sample.users.find((row) => row.userid === id);
+    if (!user) return { refused: `No user "${id}".` };
+    if (action === "remove") {
+      const tokens = sample.tokens.filter((row) => row.userid === id).map((row) => row.tokenid);
+      return { plan: { userid: id, user, tokens, permissions: sample.acl.filter((row) => row.subject === id || tokens.includes(row.subject)), warning: tokens.length ? `What uses its API tokens stops working: ${tokens.join(", ")}.` : null } };
+    }
+    const changes = change(user as unknown as Record<string, unknown>, ["email", "firstname", "lastname", "comment", "groups", "expire"]);
+    if (options.enable || options.disable) changes.push({ field: "enabled", current: user.enabled ? "yes" : "no", next: options.enable ? "yes" : "no" });
+    const left = options.groups === undefined ? [] : user.groups.filter((group) => !words(options.groups).includes(group));
+    const needsAllowSelf = user.self && left.length > 0;
+    return { plan: { userid: id, changes, needsAllowSelf, warning: needsAllowSelf ? `This connection uses ${id}, which would leave ${left.join(", ")} and what is given there: ${PVE_LOSES}` : options.disable && user.tokens ? "Its API tokens stop working too." : null } };
+  }
+  if (kind === "group") {
+    if (action === "create") return { plan: { groupid: id, comment: options.comment ?? null, warning: null } };
+    const group = sample.groups.find((row) => row.groupid === id);
+    if (!group) return { refused: `No group "${id}".` };
+    if (action === "set") return { plan: { groupid: id, changes: change(group as unknown as Record<string, unknown>, ["comment"]), warning: null } };
+    const needsAllowSelf = sample.users.some((row) => row.self && row.groups.includes(id));
+    const lose = group.users.length ? `${group.users.join(", ")} ${group.users.length === 1 ? "stays, and loses" : "stay, and lose"} what the group can do.` : "";
+    return { plan: { groupid: id, members: group.users, permissions: sample.acl.filter((row) => row.type === "group" && row.subject === id), needsAllowSelf, warning: [lose, needsAllowSelf ? `The user of this connection is in it: ${PVE_LOSES}` : ""].filter(Boolean).join(" ") || null } };
+  }
+  if (kind === "role") {
+    if (action === "create") return { plan: { roleid: id, privs: words(options.privs), warning: null } };
+    const role = sample.roles.find((row) => row.roleid === id);
+    if (!role) return { refused: `No role "${id}".` };
+    const usedBy = sample.acl.filter((row) => row.roleid === id);
+    if (action === "remove") return usedBy.length ? { refused: `${id} is not removed: it is in use on ${usedBy.map(uses).join(", ")}. Take these permissions first, with \`proxmox access acl revoke\`.` } : { plan: { roleid: id, privs: role.privs, warning: null } };
+    const next = options.privs === undefined ? [...role.privs.filter((privilege) => !words(options["remove-privs"]).includes(privilege)), ...words(options["add-privs"])].sort() : words(options.privs);
+    const added = next.filter((privilege) => !role.privs.includes(privilege));
+    const removed = role.privs.filter((privilege) => !next.includes(privilege));
+    const self = usedBy.some((row) => row.self);
+    const warning = [usedBy.length ? `It changes at once what it allows on ${usedBy.map(uses).join(", ")}.` : "", removed.length && self ? `This connection has this role: ${PVE_LOSES}` : ""].filter(Boolean).join(" ") || null;
+    return { plan: { roleid: id, current: role.privs, next, added, removed, usedBy, needsAllowSelf: removed.length > 0 && self, warning } };
+  }
+  if (kind === "token") {
+    const token = sample.tokens.find((row) => row.tokenid === `${id}!${name}`);
+    if (!token) return { refused: `No token "${id}!${name}".` };
+    if (action === "remove") return { plan: { tokenid: token.tokenid, token, permissions: sample.acl.filter((row) => row.subject === token.tokenid), warning: "What uses it stops working at once." } };
+    const changes = change(token as unknown as Record<string, unknown>, ["comment", "expire"]);
+    const privsep = options.privsep ? true : options["no-privsep"] ? false : token.privsep;
+    const word = (on: boolean) => (on ? "separate" : "the ones of the user");
+    if (privsep !== token.privsep) changes.push({ field: "privsep", current: word(token.privsep), next: word(privsep) });
+    const needsAllowSelf = token.self && privsep && !token.privsep;
+    return { plan: { tokenid: token.tokenid, changes, privsep, needsAllowSelf, warning: needsAllowSelf ? `From then on it can do only what is given to the token itself. This connection uses it: ${PVE_LOSES}` : null } };
+  }
+  const type = (["user", "group", "token"] as const).find((entry) => options[entry] !== undefined)!;
+  const subject = String(options[type]);
+  const target = String(options.path);
+  const roleid = String(options.role);
+  const found = sample.acl.find((row) => row.path === target && row.roleid === roleid && row.type === type && row.subject === subject);
+  const self = found?.self ?? sample.tokens.some((row) => row.self && row.tokenid === subject);
+  const common = { target, roleid, privs: sample.roles.find((row) => row.roleid === roleid)?.privs ?? [], type, subject, current: found ? { propagate: found.propagate } : null, self };
+  if (action === "revoke") return { plan: { ...common, absent: !found, needsAllowSelf: self && found !== undefined, warning: self && found ? `It is a permission of the access of this connection: ${PVE_LOSES}` : null } };
+  return { plan: { ...common, propagate: !options["no-propagate"], warning: self ? `It reaches this connection, and on this path it replaces what comes from above: ${PVE_LOSES}` : null } };
 }
 
 /** The present configuration of a guest, as the plan of `proxmox guest set` brings it (spec 0094). */

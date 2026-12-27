@@ -7,7 +7,7 @@ import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
 import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "../src/lib/theme.ts";
-import { proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
+import { proxmoxAccessEmpty, proxmoxAccessRead, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
 import type {
   ItemInfo,
   BundlesData,
@@ -162,6 +162,11 @@ export interface World {
   proxmoxNetwork?: Record<string, ProxmoxNetworkData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** One interface with what uses it, by "node/name"; without an entry it comes from the row of `proxmoxNetwork`. */
   proxmoxInterfaces?: Record<string, ProxmoxInterfaceData | { status: number; code: string; details?: Record<string, unknown> }>;
+  /** Access of each connection (spec 0101); without it, nothing is defined. A resource in `proxmoxAccessError` fails. */
+  proxmoxAccess?: Record<string, ProxmoxAccessSample>;
+  proxmoxAccessError?: Partial<Record<string, { status: number; code: string; details?: Record<string, unknown> }>>;
+  /** Refuses a new user or token, by what the call carries. */
+  onAccessCreate?: (call: Call) => { status: number; code: string; message: string; details?: Record<string, unknown> } | undefined;
   /** Defined storages of a connection (spec 0100), by its name, or how the read fails; a connection without an entry has none. */
   proxmoxStorages?: Record<string, ProxmoxStoragesData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** What uses a storage, by its name, over the fixture, or how that read fails. */
@@ -563,6 +568,19 @@ function answer(w: World, call: Call): Response {
     if (own) return "status" in own ? fail(own.status, own.code, {}, own.details) : ok(own);
     const row = given.interfaces.find((entry) => entry.node === call.query.get("node") && entry.name === name);
     return row ? ok(proxmoxInterface(row, {}, given.interfaces)) : fail(404, "not_found");
+  }
+  const access = call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/access\/([a-z]+)(?:\/([^/]+))?$/);
+  if (access) {
+    const [connection, resource, name] = access.slice(1).map((part) => (part === undefined ? undefined : decodeURIComponent(part))) as [string, string, string?];
+    if (call.method === "POST") {
+      const refused = w.onAccessCreate?.(call);
+      if (refused) return json(refused.status, { ok: false, error: { code: refused.code, message: refused.message, details: refused.details } });
+      return ok(resource === "users" ? proxmoxUserCreated(call.body) : proxmoxTokenCreated(call.body), call.body.dry_run ? 200 : 201);
+    }
+    const failure = w.proxmoxAccessError?.[resource];
+    if (failure) return fail(failure.status, failure.code, {}, failure.details);
+    const found = proxmoxAccessRead(w.proxmoxAccess?.[connection] ?? proxmoxAccessEmpty(), resource, name, connection);
+    return found ? ok(found) : fail(404, "not_found");
   }
   const storages = call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/storages(?:\/([^/]+?)(\/secret)?)?$/);
   if (storages) {

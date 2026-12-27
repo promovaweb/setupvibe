@@ -52,6 +52,14 @@ interface StorageOperationViewProps {
   destructive?: boolean;
   /** The change takes the disks of running machines: it waits for this confirmation. */
   force?: { on: boolean; onChange(on: boolean): void };
+  /** Texts of another resource (spec 0101): the confirmation asked and the plan without changes. */
+  words?: { allow: string; allowHelp: string; nothing: string };
+  /** Under the sentence of a run that worked: what it answered. */
+  result?: ReactNode;
+  /** The next step, beside Close. */
+  next?: ReactNode;
+  /** The result has a value that exists once: the dialog closes with no copy fading on the page. */
+  once?: boolean;
   /** Another plan is being read with the confirmation: what was read stays. */
   replanning?: boolean;
   seconds?: number;
@@ -60,7 +68,9 @@ interface StorageOperationViewProps {
   onClose(): void;
 }
 
-export function StorageOperationView({ title, phase, children, command, message, done, more, destructive, force, replanning, seconds, onConfirm, onRetry, onClose }: StorageOperationViewProps) {
+const WORDS = { allow: "pve.sg.allow", allowHelp: "pve.sg.allowHelp", nothing: "pve.sg.nothing" };
+
+export function StorageOperationView({ title, phase, children, command, message, done, more, destructive, force, words = WORDS, result, next, once, replanning, seconds, onConfirm, onRetry, onClose }: StorageOperationViewProps) {
   const { t } = useI18n();
   const { system } = useApp();
   const line = commandLine(system?.edition ?? "", command);
@@ -84,13 +94,16 @@ export function StorageOperationView({ title, phase, children, command, message,
       </Button>
     </>
   ) : (
-    <Button variant="primary" onClick={close}>
-      {t("op.close")}
-    </Button>
+    <>
+      {phase === "done" ? next : null}
+      <Button variant="primary" onClick={close}>
+        {t("op.close")}
+      </Button>
+    </>
   );
 
   return (
-    <Dialog variant="wide" role={destructive ? "alertdialog" : "dialog"} title={title} onClose={close} footer={footer}>
+    <Dialog variant="wide" role={destructive ? "alertdialog" : "dialog"} title={title} onClose={close} footer={footer} secret={once}>
       <div className="flex flex-col gap-4 wrap-anywhere">
         {phase === "planning" ? (
           <div role="status" aria-busy="true" className="flex flex-col gap-2">
@@ -105,7 +118,7 @@ export function StorageOperationView({ title, phase, children, command, message,
             {children}
             {force ? (
               <div className="rounded-md border border-warn-line bg-warn-soft px-3 py-2.5">
-                <SwitchRow label={t("pve.sg.allow")} help={t("pve.sg.allowHelp")} checked={force.on} onCheckedChange={force.onChange} />
+                <SwitchRow label={t(words.allow)} help={t(words.allowHelp)} checked={force.on} onCheckedChange={force.onChange} />
               </div>
             ) : null}
             <section className="flex flex-col gap-1">
@@ -115,7 +128,7 @@ export function StorageOperationView({ title, phase, children, command, message,
           </>
         ) : null}
 
-        {phase === "nothing" ? <p>{t("pve.sg.nothing")}</p> : null}
+        {phase === "nothing" ? <p>{t(words.nothing)}</p> : null}
 
         {working ? (
           <div className="flex flex-col gap-3">
@@ -136,6 +149,7 @@ export function StorageOperationView({ title, phase, children, command, message,
               <CircleCheck size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
               {done}
             </p>
+            {result}
             {more ? <p>{more}</p> : null}
           </div>
         ) : null}

@@ -12,7 +12,7 @@ import { webMessages } from "../src/i18n/web-messages.ts";
 afterEach(reset);
 
 /** Keys whose password is a real password: sudo, Linux accounts, SSH and the cloud-init of a VM. */
-const REAL_PASSWORD = /^(op\.sudo\.|users\.|secret\.|pve\.ci\.|pve\.sg\.)/;
+const REAL_PASSWORD = /^(op\.sudo\.|users\.|secret\.|pve\.ci\.|pve\.sg\.|pve\.ac\.)/;
 
 // SPECSFY: SPEC-0043 AC-007 US-002 FR-003 NFR-001
 test("AC-007: the subtitle of Settings says PIN, in Portuguese and in English", async () => {

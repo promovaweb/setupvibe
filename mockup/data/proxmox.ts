@@ -1,12 +1,12 @@
 /**
- * Mockup data for the Proxmox screens (specs 0090 to 0100): the servers with
+ * Mockup data for the Proxmox screens (specs 0090 to 0101): the servers with
  * their nodes, guests and storage, and the detail of one VM with its
  * snapshots, the backups of both and the backup jobs. The pages take the sample through their `load`, so
  * the world only carries the shell; the shell answers the snapshots, the backups, the jobs, the images,
- * the catalog, the bridges, the network and the defined storages from the page props.
+ * the catalog, the bridges, the network, the defined storages and the access from the page props.
  */
 import type { ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInit, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxData, ProxmoxGuestData, ProxmoxGuestDetail, ProxmoxImagesData, ProxmoxNetworkData, ProxmoxSnapshotsData, ProxmoxStoragesData, ProxmoxUncoveredData } from "../../web/src/lib/types.ts";
-import { proxmox, proxmoxBackups, proxmoxBridges, proxmoxCatalog, proxmoxCloudInit, proxmoxCloudInitDump, proxmoxCloudInitNoDrive, proxmoxCluster, proxmoxConnection, proxmoxConsole, proxmoxFailing, proxmoxGuest, proxmoxImages, proxmoxJobs, proxmoxNetwork, proxmoxSnapshots, proxmoxStorages, proxmoxUncovered } from "../../web/tests/modules/fixtures.ts";
+import { proxmox, proxmoxAccess, proxmoxBackups, proxmoxBridges, proxmoxCatalog, proxmoxCloudInit, proxmoxCloudInitDump, proxmoxCloudInitNoDrive, proxmoxCluster, proxmoxConnection, proxmoxConsole, proxmoxFailing, proxmoxGuest, proxmoxImages, proxmoxJobs, proxmoxNetwork, proxmoxSnapshots, proxmoxStorages, proxmoxUncovered, type ProxmoxAccessSample } from "../../web/tests/modules/fixtures.ts";
 import { buildWorld, DEFAULT_SEED, normalizeVariant, type MockupDataContext, type MockupWorldData } from "../lib/world.ts";
 
 const shell = (path: string, variant: "default" | "empty" | "error", context: MockupDataContext) =>
@@ -29,14 +29,16 @@ interface IndexSample {
   network: ProxmoxNetworkData | null;
   /** Defined storages (spec 0100): the one of the system, one with disks of machines, an NFS a backup job uses, a Proxmox Backup Server with a password, one inactive on a node, one off and one only read. */
   storages: ProxmoxStoragesData | null;
+  /** Access (spec 0101): root@pam with the token of the connection, a user with a group, a token and a permission, one off and one that expired. */
+  access: ProxmoxAccessSample | null;
 }
 
 export function index(rawVariant = "default", context: MockupDataContext = {}): IndexSample {
   const variant = normalizeVariant(rawVariant);
   const world = shell("/proxmox", variant, context);
-  if (variant === "empty") return { world, data: { connections: [] }, backups: null, jobs: null, uncovered: null, images: null, catalog: null, bridges: null, network: null, storages: null };
-  if (variant === "error") return { world, data: null, backups: null, jobs: null, uncovered: null, images: null, catalog: null, bridges: null, network: null, storages: null };
-  return { world, backups: proxmoxBackups(), jobs: proxmoxJobs(), uncovered: proxmoxUncovered(), images: proxmoxImages(), catalog: proxmoxCatalog(), bridges: proxmoxBridges(), network: proxmoxNetwork(), storages: proxmoxStorages(), data: proxmox(proxmoxConnection({ tlsVerify: false }), proxmoxFailing(), proxmoxFailing("cliente", "forbidden")) };
+  if (variant === "empty") return { world, data: { connections: [] }, backups: null, jobs: null, uncovered: null, images: null, catalog: null, bridges: null, network: null, storages: null, access: null };
+  if (variant === "error") return { world, data: null, backups: null, jobs: null, uncovered: null, images: null, catalog: null, bridges: null, network: null, storages: null, access: null };
+  return { world, backups: proxmoxBackups(), jobs: proxmoxJobs(), uncovered: proxmoxUncovered(), images: proxmoxImages(), catalog: proxmoxCatalog(), bridges: proxmoxBridges(), network: proxmoxNetwork(), storages: proxmoxStorages(), access: proxmoxAccess(), data: proxmox(proxmoxConnection({ tlsVerify: false }), proxmoxFailing(), proxmoxFailing("cliente", "forbidden")) };
 }
 
 type ConsoleSample = "serial" | "no-serial" | "container" | "container-shell" | "stopped" | "template" | "no-address";
