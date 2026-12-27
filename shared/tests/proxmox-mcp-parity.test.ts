@@ -29,9 +29,9 @@ const TOOLS = [
   "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_console",
   "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests",
   "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_network", "proxmox_network_action", "proxmox_nodes",
-  "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage",
+  "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_action", "proxmox_storage_config",
 ];
-const READS = ["proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_connections", "proxmox_console", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_network", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage"];
+const READS = ["proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_connections", "proxmox_console", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_network", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_config"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const SECRET = "test-secret-0000";
@@ -218,6 +218,12 @@ describe("reads and connections", () => {
     await t.proxmox_network_action!.call({ action: "create", type: "bridge", name: "vmbr1" });
     await t.proxmox_network_action!.call({ action: "set", iface: "vmbr1", comment: "x" });
     for (const action of ["remove", "apply", "revert"]) await t.proxmox_network_action!.call({ action, ...(action === "remove" ? { iface: "vmbr1" } : {}) });
+    // Spec 0100: defined storages.
+    await t.proxmox_storage_config!.call();
+    await t.proxmox_storage_config!.call({ storage: "nas" });
+    await t.proxmox_storage_action!.call({ action: "create", storage: "nas", type: "nfs", server: "10.0.0.5", export: "/x" });
+    await t.proxmox_storage_action!.call({ action: "set", storage: "nas", enabled: false });
+    await t.proxmox_storage_action!.call({ action: "remove", storage: "nas" });
     const leaves: string[] = [];
     const walk = (c: Command, path: string[]) => {
       if (c.run) leaves.push([...path, c.name].join(" "));

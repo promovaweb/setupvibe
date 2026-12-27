@@ -26,6 +26,8 @@
  * `REPEATABLE_OPTIONS` take a list, which goes to the command one value per
  * line, and the cloud-init operations refuse a password (spec 0097).
  * `COMMA_OPTIONS` take a list too, which goes with commas (spec 0099).
+ * The storage operations take no password in any form, nor create the types
+ * that have one: the routes of `routes/proxmox.ts` do (spec 0100).
  *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
@@ -34,6 +36,7 @@
 import type { EditionId } from "../../../core/app/edition.ts";
 import { commandShape } from "../../../core/cli/lookup.ts";
 import { webCommandAllowed, webOperations } from "../../../parity.ts";
+import { carriesSecret } from "../../../proxmox/storage.ts";
 import { apiError } from "../errors.ts";
 
 export interface CatalogEntry {
@@ -167,8 +170,11 @@ const STATE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze
 /** Values of a network interface that may be taken out (spec 0099). */
 const NETWORK_EMPTY = ["--address", "--gateway", "--address6", "--gateway6", "--comment", "--mtu", "--ports", "--bond-primary"] as const;
 
-/** Options whose empty text means something: it erases the notes of the backup or the description of the guest, or takes a value out of a network interface. */
-const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"], "proxmox guest cloudinit set": ["--user", "--nameserver", "--searchdomain"], "proxmox network create": NETWORK_EMPTY, "proxmox network set": NETWORK_EMPTY });
+/** Values of a storage that may be taken out, and the nodes, where empty is every node (spec 0100). */
+const STORAGE_EMPTY = ["--nodes", "--mount-options", "--namespace", "--prune-backups", "--domain", "--fingerprint"] as const;
+
+/** Options whose empty text means something: it erases the notes of the backup or the description of the guest, or takes a value out of a network interface or a storage. */
+const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"], "proxmox guest cloudinit set": ["--user", "--nameserver", "--searchdomain"], "proxmox network create": NETWORK_EMPTY, "proxmox network set": NETWORK_EMPTY, "proxmox storage create": STORAGE_EMPTY, "proxmox storage set": STORAGE_EMPTY });
 
 /** Options that take `on` or `off`: a boolean is that word, not a flag. */
 const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--upgrade"] });
@@ -177,10 +183,26 @@ const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freez
 const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"] });
 
 /** Options that take a text with commas or a list of names, which goes to the command with commas. */
-const COMMA_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox network create": ["--ports", "--members"], "proxmox network set": ["--ports", "--members"] });
+const COMMA_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox network create": ["--ports", "--members"], "proxmox network set": ["--ports", "--members"], "proxmox storage create": ["--content", "--nodes"], "proxmox storage set": ["--content", "--nodes"] });
 
 /** The password of cloud-init goes through no operation (spec 0097, DEC-003): the refusal names the option, never the value. */
 const PASSWORD_OPTIONS: readonly string[] = Object.freeze(["--password", "--cipassword"]);
+
+/**
+ * What an operation of the storages refuses because operations are stored
+ * (spec 0100, DEC-003): the password, in any option, and the types that have
+ * one. The refusals name the option, never the value.
+ */
+const STORAGE_PASSWORD_OPTIONS: readonly string[] = Object.freeze(["--password", "--password-stdin", "--password-env"]);
+const STORAGE_PASSWORD_TYPES: readonly string[] = Object.freeze(["cifs", "pbs"]);
+const STORAGE_PASSWORD_ROUTES = "send it to POST /api/v1/proxmox/:connection/storages, to create, or to PUT /api/v1/proxmox/:connection/storages/:storage/secret, to change it";
+
+function refuseStorageSecret(option: string, value: unknown): void {
+  const refuse = (message: string) => apiError("invalid_argument", message, { field: "options", option });
+  if (STORAGE_PASSWORD_OPTIONS.includes(option)) throw refuse(`An operation does not take the password of a storage, because operations are stored: ${STORAGE_PASSWORD_ROUTES}.`);
+  if (option === "--mount-options" && typeof value === "string" && carriesSecret(value)) throw refuse(`The mount options do not take a password: ${STORAGE_PASSWORD_ROUTES}.`);
+  if (option === "--type" && typeof value === "string" && STORAGE_PASSWORD_TYPES.includes(value.trim())) throw refuse("A cifs or pbs storage is created by its own route, which takes the password and does not store it: POST /api/v1/proxmox/:connection/storages.");
+}
 
 /** Options of which a request takes exactly one, in the plan and in the run. */
 const ONE_OF: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest media": ["--iso", "--eject"], "proxmox guest boot": ["--order"], "proxmox guest cloudinit drive": ["--storage", "--remove"] });
@@ -288,6 +310,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     if (key.startsWith("proxmox guest cloudinit ") && PASSWORD_OPTIONS.includes(option)) {
       throw apiError("invalid_argument", "SetupVibe never takes the password of cloud-init: give a public key in ssh-key.", { field: "options", option });
     }
+    if (key.startsWith("proxmox storage ")) refuseStorageSecret(option, sent);
     if (!/^--[a-z][a-z0-9-]{0,40}$/.test(option) || BLOCKED_OPTIONS.includes(option) || !entry.options.includes(option)) {
       throw apiError("unknown_option", "This option is not accepted for this command through the API.", { field: "options", option: /^--[a-z][a-z0-9-]{0,40}$/.test(option) ? option : "invalid" });
     }

@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | thirty-six tools over `proxmox` (specs 0090 to 0099), the same on stdio and HTTP |
+ * | proxmox_* | thirty-eight tools over `proxmox` (specs 0090 to 0100), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -85,6 +85,7 @@ import { BOND_MODES, EDITABLE_NETWORK_TYPES, NETWORK_TYPES } from "../proxmox/ne
 import { IMAGE_KINDS, OS_TYPES, VM_FIRMWARES } from "../proxmox/provision.ts";
 import { GUEST_STATUSES, GUEST_TYPES, parseSshKey } from "../proxmox/resources.ts";
 import { SNAPSHOT_ACTIONS, SNAPSHOT_NAME_PATTERN } from "../proxmox/snapshots.ts";
+import { carriesSecret, EDITABLE_STORAGE_TYPES, SMB_VERSIONS, STORAGE_CONTENTS, STORAGE_TYPES } from "../proxmox/storage.ts";
 
 /** Result of a CLI run with `--json`. */
 export interface CliRun {
@@ -152,6 +153,9 @@ async function useMachine<T>(requested: EditionId | undefined, fallback: Edition
  */
 type FieldNeed = { option: string } | { argument: true };
 
+/** Refusal of the fields that a strict tool does not have: their names, never a value, and what to do instead. */
+const unknownFields = (hint: string) => (issue: { code?: string; keys?: unknown }) => (issue.code === "unrecognized_keys" ? `This tool does not take ${(issue.keys as string[]).join(", ")}. ${hint}` : undefined);
+
 /** A tool that runs one CLI command of the edition. */
 interface CommandTool {
   name: string;
@@ -160,8 +164,8 @@ interface CommandTool {
   title: string;
   description: string;
   input: Record<string, z.ZodType>;
-  /** Refuse a call with a field that is not in the schema, which the SDK would leave out in silence. */
-  strict?: boolean;
+  /** Refuse a call with a field that is not in the schema, which the SDK would leave out in silence; a text is added to that refusal. */
+  strict?: boolean | string;
   /** Fields that map to an option or to the arguments of the command. */
   needs?: Record<string, FieldNeed>;
   annotations?: Record<string, boolean>;
@@ -226,7 +230,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       input.confirm = z.boolean().default(false).describe("The user saw the plan and allows the steps that need administrator rights (--allow-elevation). Without it, a real run returns the plan.");
     }
     add(tool.name, tool.summary);
-    server.registerTool(tool.name, { title: tool.title, description: tool.description, inputSchema: tool.strict ? z.strictObject(input) : input, ...(tool.annotations ? { annotations: tool.annotations } : {}) }, (async (raw: Record<string, unknown>) => {
+    server.registerTool(tool.name, { title: tool.title, description: tool.description, inputSchema: tool.strict ? z.strictObject(input, typeof tool.strict === "string" ? { error: unknownFields(tool.strict) } : undefined) : input, ...(tool.annotations ? { annotations: tool.annotations } : {}) }, (async (raw: Record<string, unknown>) => {
       try {
         const id = mcpEdition(raw.edition as EditionId | undefined, defaultEdition);
         const shape = commandShape(id, tool.path);
@@ -855,7 +859,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
-  // Specs 0090 to 0099: the thirty-six Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  // Specs 0090 to 0100: the thirty-eight Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
   const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
   const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
   const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
@@ -1735,6 +1739,92 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       ...pveTexts({ ports, members, "bond-primary": bond_primary, address, gateway, address6, gateway6, mtu, comment }),
       // A new interface has no option for what it already is by default.
       ...Object.entries({ "vlan-aware": vlan_aware, "no-vlan-aware": action === "set" && vlan_aware === false, autostart: action === "set" && autostart, "no-autostart": autostart === false, "allow-management": allow_management }).flatMap(([flag, on]) => (on === true ? [`--${flag}`] : [])),
+      dry_run !== false ? "--dry-run" : "--yes",
+    ],
+  });
+
+  // The defined storages. The password of one never passes through an agent: no field takes it, and the types that need it are created by a person.
+  const pveStoragePassword = "The password of a storage never goes through this tool, because an agent would see it: a person gives it in the CLI, in the TUI or in the web interface of SetupVibe.";
+  command({
+    name: "proxmox_storage_config", path: ["proxmox", "storage"], title: "Defined Proxmox storages", strict: pveStoragePassword,
+    summary: "Storages defined in Proxmox with type, content, nodes, state and use; with storage, one of them and what uses it. Never a password.",
+    description: "Runs proxmox storage list, or proxmox storage show <storage> with storage. It reads the definitions, while proxmox_storage only reads the use on each node. hasPassword and hasEncryptionKey only say whether there is one. editable false is a type that is only read. Read-only.",
+    input: {
+      connection: pveConnection,
+      storage: pveStorage.describe("Read this storage, with the machines and the backup jobs that use it."),
+      type: z.enum(STORAGE_TYPES).optional().describe("Only storages of this type, without storage; other is what is only read, such as Ceph."),
+      content: z.enum(STORAGE_CONTENTS).optional().describe("Only storages that take this content, without storage."),
+      node: pveNode.describe("Only the storages of this node, as listed by proxmox_nodes, without storage."),
+    },
+    annotations: { readOnlyHint: true },
+    guard: ({ storage, type, content, node }) => {
+      const filters = Object.entries({ type, content, node }).filter(([, value]) => value !== undefined).map(([name]) => name);
+      return storage !== undefined && filters.length ? pveRefuse(`${filters.join(", ")} only filters the list: leave it out with storage.`) : undefined;
+    },
+    args: ({ connection, storage, type, content, node }) => ["proxmox", "storage", ...(storage === undefined ? ["list"] : ["show", String(storage)]), ...pveOptions({ connection, type, content, node })],
+  });
+  /** Fields that only create takes: Proxmox does not change them afterwards. */
+  const pveStorageFixed = {
+    type: z.enum(EDITABLE_STORAGE_TYPES).optional().describe("Only for create, which needs it. A dir needs path; an nfs, server and export; a cifs, server and share; an lvm, vgname; an lvmthin, vgname and thinpool; a zfspool, pool. A pbs, and a cifs with username, need a password and are refused here."),
+    path: pveLine.describe("Only for create, in a dir: absolute path of the folder."),
+    server: pveLine.describe("Only for create, in an nfs or cifs: address or name of the server."),
+    export: pveLine.describe("Only for create, in an nfs: path that the server exports."),
+    share: pveLine.describe("Only for create, in a cifs: share of the server."),
+    datastore: pveLine.describe("Only for create, in a pbs, which this tool does not create."),
+    vgname: pveLine.describe("Only for create, in an lvm or lvmthin: volume group, which must already exist."),
+    thinpool: pveLine.describe("Only for create, in an lvmthin: thin pool, which must already exist."),
+    pool: pveLine.describe("Only for create, in a zfspool: pool or dataset, which must already exist."),
+  };
+  /** Fields that create and set take; remove refuses them. */
+  const pveStorageValues = {
+    content: z.array(z.enum(STORAGE_CONTENTS)).min(1).optional().describe("What it takes; in set it replaces the present one. Each type has its default in create."),
+    nodes: z.array(pveNode.unwrap()).optional().describe("Only these nodes, as listed by proxmox_nodes; an empty list is every node."),
+    enabled: z.boolean().optional().describe("Whether it is on (true on a new one)."),
+    mount_options: pveLine.describe("Mount options of an nfs or cifs, separated by commas, never with a password; empty takes them out."),
+    username: pveLine.describe("Only for set here: user of a pbs, user@realm, or of a cifs that already has one; the saved password stays."),
+    domain: pveLine.describe("Domain of the user of a cifs; empty takes it out."),
+    smb_version: z.enum(SMB_VERSIONS).optional().describe("Version of the SMB protocol of a cifs."),
+    namespace: pveLine.describe("Namespace of the datastore of a pbs, such as lab/web; empty takes it out."),
+    fingerprint: pveLine.describe("SHA-256 fingerprint of the certificate of a pbs; empty takes it out."),
+    prune_backups: pveLine.describe("Backups to keep, such as keep-last=3,keep-daily=7, or keep-all=1; empty takes it out."),
+  };
+  const pveStorageForce = { force: z.boolean().optional().describe("Only for set: turn it off, or take it from a node, also when machines that are on have disks in it. Send it only when the user saw that warning in the plan and accepted it.") };
+  const pveStorageForeign: Record<string, string[]> = {
+    create: Object.keys(pveStorageForce),
+    set: Object.keys(pveStorageFixed),
+    remove: Object.keys({ ...pveStorageFixed, ...pveStorageValues, ...pveStorageForce }),
+  };
+  command({
+    name: "proxmox_storage_action", path: ["proxmox", "storage"], title: "Change the Proxmox storages", strict: pveStoragePassword,
+    summary: "Creates, changes or removes the definition of a storage over what already exists; dry run by default and needs confirm: true. Takes no password.",
+    description: "Runs proxmox storage <action> <storage>. Only the definition changes: nothing is formatted, and remove leaves the data where it is. local and a storage with disks of machines are never removed; turning one off, or taking it from a node, while machines that are on have disks in it needs force: true. Never ask the user for the password of a storage: a pbs, and a cifs with a user, are created by a person in the CLI, in the TUI or in the web interface, where the password is also changed. A field of another action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      action: z.enum(["create", "set", "remove"]).describe("create defines a storage; set changes it, or turns it on or off; remove takes only the definition out."),
+      storage: pveStorage.unwrap().describe("Name of the storage: a new one for create, or as listed by proxmox_storage_config."),
+      ...pveStorageFixed,
+      ...pveStorageValues,
+      ...pveStorageForce,
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const refused = pveFields(input, pveStorageForeign[String(input.action)]!, input.action === "create" ? ["type"] : []);
+      if (refused) return refused;
+      if (input.action === "create" && (input.type === "pbs" || (input.type === "cifs" && input.username))) return pveRefuse(`A ${String(input.type)} storage${input.type === "cifs" ? " with a user" : ""} needs a password. ${pveStoragePassword}`);
+      // Before the command: over HTTP, its options are recorded.
+      if (typeof input.mount_options === "string" && carriesSecret(input.mount_options)) return pveRefuse(`mount_options does not take a password. ${pveStoragePassword}`);
+      if (input.action === "set" && Object.keys(pveStorageValues).every((field) => input[field] === undefined)) return pveRefuse(`Nothing to change: send ${Object.keys(pveStorageValues).join(", ")}.`);
+      return pveGuard("Changing a storage")(input);
+    },
+    args: ({ connection, action, storage, type, content, nodes, enabled, force, path, server, export: exported, mount_options, share, username, domain, smb_version, datastore, namespace, fingerprint, vgname, thinpool, pool, prune_backups, dry_run }) => [
+      "proxmox", "storage", String(action), String(storage), ...pveOptions({ connection }),
+      ...pveTexts({
+        type, content, nodes, path, server, export: exported, "mount-options": mount_options, share, username, domain, "smb-version": smb_version, datastore, namespace, fingerprint, vgname, thinpool, pool, "prune-backups": prune_backups,
+      }),
+      // A new storage is on: it has no option to say so.
+      ...Object.entries({ enable: action === "set" && enabled === true, disable: enabled === false, force }).flatMap(([flag, on]) => (on === true ? [`--${flag}`] : [])),
       dry_run !== false ? "--dry-run" : "--yes",
     ],
   });

@@ -226,7 +226,7 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   },
   {
     tui: "proxmox", kind: "module", web: "/proxmox", editions: ALL,
-    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, boot order, disks, unused disks, networks and cloud-init", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "backup jobs with schedule, state, storage, guests, retention and next run", "guests in no backup job", "storage with type, content, use and state", "ISOs and container templates with volume, storage, node and size", "catalog of container templates with version, section, system and volume", "bridges with node, state, address and comment", "network interfaces of each node with type, state, address, ports and start, the pending changes and the management interface"],
+    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, boot order, disks, unused disks, networks and cloud-init", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "backup jobs with schedule, state, storage, guests, retention and next run", "guests in no backup job", "storage with type, content, use and state", "defined storages with type, content, nodes, state, fields, use per node and what uses each one", "ISOs and container templates with volume, storage, node and size", "catalog of container templates with version, section, system and volume", "bridges with node, state, address and comment", "network interfaces of each node with type, state, address, ports and start, the pending changes and the management interface"],
     actions: [
       read("proxmox connection list", "c", "GET /api/v1/proxmox"),
       read("proxmox nodes", "u", "GET /api/v1/proxmox"),
@@ -248,6 +248,9 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       read("proxmox backup job show", "h", "GET /api/v1/proxmox/:connection/backup-jobs/:id"),
       read("proxmox backup uncovered", "h", "GET /api/v1/proxmox/:connection/backup-jobs/uncovered"),
       read("proxmox storage", "u", "GET /api/v1/proxmox"),
+      // Spec 0100: the definitions; `proxmox storage` alone is the use per node. The keys come with the panel of the TUI.
+      read("proxmox storage list", undefined, "GET /api/v1/proxmox/:connection/storages"),
+      read("proxmox storage show", undefined, "GET /api/v1/proxmox/:connection/storages/:storage"),
       // Spec 0095: the panel of images. The forms of the creation (0094) read them too.
       read("proxmox image list", "y", "GET /api/v1/proxmox/:connection/images"),
       read("proxmox bridges", "M", "GET /api/v1/proxmox/:connection/bridges"),
@@ -308,6 +311,10 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("remove network interface", "d", ["proxmox", "network", "remove"], { required: ["--yes"] }),
       op("apply network changes", "a", ["proxmox", "network", "apply"], { required: ["--yes"] }),
       op("discard network changes", "x", ["proxmox", "network", "revert"], { required: ["--yes"] }),
+      // Spec 0100: the route creates the ones with a password, which no operation takes; the operation creates the others.
+      op("create storage", undefined, ["proxmox", "storage", "create"], { required: ["--yes"], route: "POST /api/v1/proxmox/:connection/storages" }),
+      op("update storage", undefined, ["proxmox", "storage", "set"], { required: ["--yes"] }),
+      op("remove storage", undefined, ["proxmox", "storage", "remove"], { required: ["--yes"] }),
     ],
   },
   {

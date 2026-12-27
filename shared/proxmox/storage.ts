@@ -118,6 +118,9 @@ function clean(source: string, secret?: string): string {
   return maskSession(source, forms).replace(SECRET_PAIR, "$1***").replace(USER_PAIR, "$1***");
 }
 
+/** Whether mount options have a password in them: the surfaces that store what they receive refuse it before that. */
+export const carriesSecret = (options: string): boolean => clean(options) !== options;
+
 /** Runs `work` with every message of Proxmox masked, and the privilege named when it is the one missing. */
 async function guarded<T>(privilege: "Datastore.Audit" | "Datastore.Allocate", secret: string | undefined, work: () => Promise<T>): Promise<T> {
   try {
@@ -397,7 +400,8 @@ export type StorageValues = Partial<Record<Field, string>> & {
   password?: string;
 };
 
-const PASSWORD_WAYS = "Give it with --password-stdin, or with --password-env and the name of an environment variable.";
+/** How the command takes the password; the API replaces it with its own way. */
+export const PASSWORD_WAYS = "Give it with --password-stdin, or with --password-env and the name of an environment variable.";
 const HOST = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i;
 const SAFE = String.raw`[A-Za-z0-9_][\w.-]*`;
 const LVM_NAME = /^[a-z0-9][\w.-]*[a-z0-9]$/i;
@@ -429,7 +433,7 @@ function checkField(type: EditableStorageType, field: Field, raw: string): strin
   const value = raw.trim();
   if (!value) return null;
   if (/[\x00-\x1f\x7f]/.test(value)) throw error.usage(`Invalid ${option}: it has a line break or a control character.`, { option });
-  if (field === "mountOptions" && clean(value) !== value) throw error.usage(`${option} does not take a password. ${PASSWORD_WAYS}`, { option });
+  if (field === "mountOptions" && carriesSecret(value)) throw error.usage(`${option} does not take a password. ${PASSWORD_WAYS}`, { option });
   const refuse = (help: string) => error.usage(`Invalid ${option} "${value}". ${help}`, { option });
   const rule = FIELD_RULES[field];
   if (rule && !rule.pattern.test(value)) throw refuse(rule.help);

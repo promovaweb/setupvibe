@@ -406,6 +406,14 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Creates, changes or removes a bridge, a VLAN or a bond of a node, and applies or discards the pending changes; dry run by default and needs confirm: true.",
       "name": "proxmox_network_action",
     },
+    {
+      "description": "Storages defined in Proxmox with type, content, nodes, state and use; with storage, one of them and what uses it. Never a password.",
+      "name": "proxmox_storage_config",
+    },
+    {
+      "description": "Creates, changes or removes the definition of a storage over what already exists; dry run by default and needs confirm: true. Takes no password.",
+      "name": "proxmox_storage_action",
+    },
   ],
 }
 `;

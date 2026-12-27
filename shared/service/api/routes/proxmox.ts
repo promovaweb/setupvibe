@@ -14,15 +14,21 @@
  * the one of `proxmox image catalog`. The configuration that cloud-init gives to
  * a VM (spec 0097, FR-005) is the one of `proxmox guest cloudinit dump`, with
  * the password masked. The network of the nodes and one interface (spec 0099,
- * FR-004) are the ones of `proxmox network list` and `network show`.
+ * FR-004) are the ones of `proxmox network list` and `network show`. The defined
+ * storages and one of them (spec 0100, FR-003) are the ones of `proxmox storage
+ * list` and `storage show`, without any password.
  *
  * `POST /api/v1/proxmox/connections` is not an operation because it takes the
  * token secret in the body, and the operations are stored. It runs the same
  * validation and writes the same run log as `proxmox connection add`; the
- * secret goes only to the vault and no answer, message or log carries it. The
+ * secret goes only to the vault and no answer, message or log carries it. For
+ * the same reason, `POST .../storages` creates a storage with its password and
+ * `PUT .../storages/:storage/secret` changes it: they plan and run what the
+ * commands do, with the same run log, and the password goes only to Proxmox. The
  * test, the removal, the power actions, the snapshot, backup and job actions, the
  * creation, the resources, the disks, the network cards, the media, the boot order, the cloud-init,
  * the network of the node, with what applies and discards its changes,
+ * the storages without a password,
  * the download and removal of images, the clone, the migration and the guest removal go through
  * `POST /api/v1/operations` (shared/parity.ts).
  */
@@ -41,17 +47,18 @@ import { getNetworkInterface, listNetwork, NETWORK_TYPES, type NetworkInterfaceD
 import { IMAGE_KINDS, listBridges, listImages } from "../../../proxmox/provision.ts";
 import { listCatalog } from "../../../proxmox/images.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../../../proxmox/snapshots.ts";
+import { EDITABLE_STORAGE_TYPES, getStorage, listStorages, PASSWORD_WAYS, planStorageCreate, planStorageSet, runStorageCreate, runStorageSet, SMB_VERSIONS, STORAGE_CONTENTS, STORAGE_TYPES, type StorageCreatePlan, type StorageCreateRequest, type StorageList, type StorageType } from "../../../proxmox/storage.ts";
 import { ProxmoxError, type ProxmoxTransport } from "../../../proxmox/transport.ts";
 import { readJson } from "../../router.ts";
 import { ApiError, apiError } from "../errors.ts";
-import type { ApiInput, ApiRoute, ApiRuntime } from "../runtime.ts";
+import { Answer, type ApiInput, type ApiRoute, type ApiRuntime } from "../runtime.ts";
 
 /** Way to the servers, replaceable in tests; the database is the one of the service. */
 export const proxmoxDeps: ProxmoxDeps = {};
 
 const depsOf = (runtime: ApiRuntime): ProxmoxDeps => ({ db: runtime.db(), ...proxmoxDeps });
 
-/** Largest body of the addition of a connection. */
+/** Largest body of the addition of a connection and of the routes of a storage. */
 const CONNECTION_BODY_LIMIT = 16 * 1024;
 
 export interface ProxmoxConnectionView extends Pick<ProxmoxConnection, "name" | "mode" | "url" | "tokenId" | "tlsVerify" | "testedAt" | "version"> {
@@ -205,6 +212,21 @@ const readInterface = connectionRead(async (transport, { params, query }): Promi
   }
 });
 
+/** The handler checks the type and the content, to answer `invalid_argument`. */
+const storagesQuery = z.strictObject({
+  type: z.string().optional().meta({ enum: [...STORAGE_TYPES] }).describe("Only the storages of this type; other is what is only read, such as Ceph."),
+  content: z.string().optional().meta({ enum: [...STORAGE_CONTENTS] }).describe("Only the storages that take this content."),
+  node: z.string().optional().describe("Only the storages of this node, with its use; without it, every node that is online."),
+});
+
+async function readStorages(input: ApiInput): Promise<{ connection: string } & StorageList> {
+  const query = input.query as z.infer<typeof storagesQuery>;
+  for (const [field, accepted] of [["type", STORAGE_TYPES], ["content", STORAGE_CONTENTS]] as const) {
+    if (query[field] !== undefined && !(accepted as readonly string[]).includes(query[field])) throw apiError("invalid_argument", `${field} takes ${accepted.join(", ")}.`, { field });
+  }
+  return connectionRead((transport) => listStorages(transport, { ...query, type: query.type as StorageType | undefined }))(input);
+}
+
 /* --------------------------------------------------------------- Addition */
 
 const connectionBody = z.strictObject({
@@ -231,6 +253,8 @@ function additionError(e: unknown): unknown {
   return e;
 }
 
+const signedIn = (ctx: ApiInput["ctx"]) => (ctx.principal as { kind?: string } | undefined)?.kind === "session";
+
 async function createConnection({ ctx, runtime }: ApiInput): Promise<{ connection: ProxmoxConnection }> {
   const parsed = connectionBody.safeParse(await readJson(ctx.request, CONNECTION_BODY_LIMIT));
   if (!parsed.success) {
@@ -240,7 +264,7 @@ async function createConnection({ ctx, runtime }: ApiInput): Promise<{ connectio
   }
   const { name, mode, url, tokenId, tokenSecret, insecure } = parsed.data;
   // Like stdin_secret of the operations: a secret in the body needs a signed-in session.
-  if (tokenSecret !== undefined && (ctx.principal as { kind?: string } | undefined)?.kind !== "session") {
+  if (tokenSecret !== undefined && !signedIn(ctx)) {
     throw apiError("session_required", "tokenSecret is accepted only from a signed-in session, not with the API key. With the key, store the credential proxmox.<name> first and leave tokenSecret out.", { field: "tokenSecret" });
   }
   const deps = depsOf(runtime);
@@ -251,6 +275,94 @@ async function createConnection({ ctx, runtime }: ApiInput): Promise<{ connectio
     return { connection: value };
   } catch (e) {
     throw additionError(e);
+  }
+}
+
+/* ------------------------------------------------- Storage with a password */
+
+const names = (what: string) => z.union([z.string(), z.array(z.string().regex(/^[^,\r\n]+$/))]).optional().describe(`${what}, a text with commas or a list.`);
+const storagePassword = z.string().meta({ writeOnly: true });
+
+const storageBody = z.strictObject({
+  name: z.string().describe("Name of the new storage: starts with a letter; letters, digits, hyphens, underscores and dots."),
+  type: z.enum(EDITABLE_STORAGE_TYPES).describe("Type of the storage. A dir needs path; an nfs, server and export; a cifs, server and share; a pbs, server, datastore, username and password; an lvm, vgname; an lvmthin, vgname and thinpool; a zfspool, pool."),
+  content: names(`What it takes (${STORAGE_CONTENTS.join(", ")}); each type has its default`),
+  nodes: names("Only these nodes; all of them by default"),
+  enabled: z.boolean().optional().describe("False creates it off."),
+  path: z.string().optional().describe("Absolute path of the folder of a dir."),
+  server: z.string().optional().describe("Address or name of the server of an nfs, cifs or pbs."),
+  export: z.string().optional().describe("Path that the NFS server exports."),
+  mountOptions: z.string().optional().describe("Mount options of an nfs or cifs, separated by commas, without a password."),
+  share: z.string().optional().describe("Share of the CIFS server."),
+  username: z.string().optional().describe("User of a cifs, which then needs a password, or user@realm of a pbs."),
+  domain: z.string().optional().describe("Domain of the user of a cifs."),
+  smbVersion: z.enum(SMB_VERSIONS).optional().describe("Version of the SMB protocol of a cifs."),
+  datastore: z.string().optional().describe("Datastore of the Proxmox Backup Server."),
+  namespace: z.string().optional().describe("Namespace of the datastore, such as lab/web."),
+  fingerprint: z.string().optional().describe("SHA-256 fingerprint of the certificate of a pbs, when it is not a trusted one."),
+  vgname: z.string().optional().describe("Volume group of an lvm or lvmthin; it must already exist."),
+  thinpool: z.string().optional().describe("Thin pool of an lvmthin; it must already exist."),
+  pool: z.string().optional().describe("Pool or dataset of a zfspool; it must already exist."),
+  pruneBackups: z.string().optional().describe("Backups to keep, such as keep-last=3,keep-daily=7, or keep-all=1."),
+  password: storagePassword.optional().describe("Password of the user of a cifs or pbs, or the secret of the token of a pbs. It goes only to Proxmox, is never stored or returned, and needs a signed-in session."),
+  dry_run: z.boolean().optional().describe("Answer the plan without creating anything."),
+});
+const secretBody = z.strictObject({ password: storagePassword.describe("New password of the user, or secret of the token. It goes only to Proxmox and is never stored or returned.") });
+
+/** Reads and checks a body that may have a password: a refusal only names a known field, because a pasted value or key may be the password. */
+async function readSecretBody<T extends z.ZodType>(schema: T, { ctx }: ApiInput): Promise<z.output<T>> {
+  const parsed = schema.safeParse(await readJson(ctx.request, CONNECTION_BODY_LIMIT));
+  if (parsed.success) return parsed.data;
+  const field = String(parsed.error.issues[0]?.path[0] ?? "body");
+  throw invalid(field, field === "body" ? "The body is an object with only the fields of this route." : `Invalid or missing field: ${field}.${field === "type" ? ` Use ${EDITABLE_STORAGE_TYPES.join(", ")}.` : ""}`);
+}
+
+function requireSignedIn({ ctx }: ApiInput): void {
+  if (!signedIn(ctx)) throw apiError("session_required", "password is accepted only from a signed-in session, not with the API key.", { field: "password" });
+}
+
+/** The refusals of the storage commands as 409 for a repeated name and 422 for an invalid field; `argument` is the field of the storage name. */
+function storageError(e: unknown, argument: "name" | "storage"): unknown {
+  if (!(e instanceof AppError) || e.code !== ExitCode.USAGE) return readError(e);
+  if (e.details?.reason === "exists") return new ApiError("conflict", `${e.message.split(":")[0]}: use another name.`, { field: argument }, {}, 409);
+  const option = String(e.details?.option ?? "");
+  const field = option === "--password-stdin" ? "password" : option ? option.slice(2).replace(/-(\w)/g, (_match, letter: string) => letter.toUpperCase()) : argument;
+  return invalid(field, e.message.replace(PASSWORD_WAYS, "Send it in the field password."));
+}
+
+async function createStorage(input: ApiInput): Promise<Answer> {
+  waitForServer(input);
+  const { dry_run = false, enabled, content, nodes, ...values } = await readSecretBody(storageBody, input);
+  if (values.password !== undefined) requireSignedIn(input);
+  const connection = requireNamed(input);
+  const text = (list: string | string[] | undefined) => (Array.isArray(list) ? list.join(",") : list);
+  const request: StorageCreateRequest = { ...values, connection: connection.name, content: text(content), nodes: text(nodes), disabled: enabled === false };
+  const answer = (plan: StorageCreatePlan) => ({ connection: connection.name, dryRun: dry_run, changed: !dry_run, plan });
+  try {
+    const transport = openTransport(connection, depsOf(input.runtime));
+    const plan = await planStorageCreate(transport, request);
+    if (dry_run) return new Answer(200, answer(plan));
+    const { value } = await logged({ json: false }, "storage create", `${connection.name}/${plan.name}`, () => runStorageCreate(transport, request));
+    return new Answer(201, answer(value.plan));
+  } catch (e) {
+    throw storageError(e, "name");
+  }
+}
+
+async function changeStorageSecret(input: ApiInput): Promise<{ connection: string; storage: string; changed: boolean; password: "changed" }> {
+  waitForServer(input);
+  requireSignedIn(input);
+  const { password } = await readSecretBody(secretBody, input);
+  const connection = requireNamed(input);
+  const request = { connection: connection.name, name: input.params.storage ?? "", password };
+  try {
+    const transport = openTransport(connection, depsOf(input.runtime));
+    const { name } = await planStorageSet(transport, request);
+    const { value } = await logged({ json: false }, "storage set", `${connection.name}/${name}`, () => runStorageSet(transport, request));
+    return { connection: connection.name, storage: name, changed: value.changed, password: "changed" };
+  } catch (e) {
+    // Of a CIFS without a user it is the storage that has no password.
+    throw storageError(e instanceof AppError && e.details?.option === "--username" ? new AppError(e.code, `${request.name} has no user, so it has no password.`, { argument: "storage" }) : e, "storage");
   }
 }
 
@@ -460,6 +572,81 @@ const interfaceSchema = z.object({
     }).describe("What uses the interface."),
   }),
 });
+const storageFieldsSchema = (of: string) => z.object({
+  path: word.optional().describe("Folder of a dir."),
+  server: word.optional().describe("Server of an nfs, cifs or pbs."),
+  export: word.optional().describe("Path that the NFS server exports."),
+  share: word.optional().describe("Share of the CIFS server."),
+  datastore: word.optional().describe("Datastore of the Proxmox Backup Server."),
+  namespace: word.optional().describe("Namespace of the datastore."),
+  username: word.optional().describe("User of a cifs or pbs."),
+  domain: word.optional().describe("Domain of the user of a cifs."),
+  smbVersion: word.optional().describe("Version of the SMB protocol of a cifs."),
+  fingerprint: word.optional().describe("SHA-256 fingerprint of the certificate of a pbs."),
+  mountOptions: word.optional().describe("Mount options, with any password masked."),
+  vgname: word.optional().describe("Volume group of an lvm or lvmthin."),
+  thinpool: word.optional().describe("Thin pool of an lvmthin."),
+  pool: word.optional().describe("Pool or dataset of a zfspool."),
+  pruneBackups: word.optional().describe("Backups to keep, such as keep-last=3."),
+}).describe(of);
+const definitionFields = {
+  name: z.string().describe("Name of the storage."),
+  type: z.enum(STORAGE_TYPES).describe("Type; other is what is only read, such as Ceph and iSCSI."),
+  rawType: z.string().describe("Type as Proxmox writes it, such as rbd."),
+  content: z.array(z.string()).describe("What it takes, such as images, iso and backup."),
+  nodes: z.array(z.string()).nullable().describe("Nodes it is for; null is every node."),
+  shared: z.boolean().describe("Whether every node sees the same content."),
+  enabled: z.boolean().describe("Whether it is on."),
+  editable: z.boolean().describe("False on a type that is only read."),
+  system: z.boolean().describe("True on local, which is neither removed nor turned off."),
+  hasPassword: z.boolean().describe("Whether it has a password, deduced from the type and the user because Proxmox does not tell; its value never comes out."),
+  hasEncryptionKey: z.boolean().describe("Whether it has an encryption key; its value never comes out."),
+  fields: storageFieldsSchema("Fields of its type; null is not set."),
+  usage: z.array(z.object({
+    node: z.string().describe("Node that was read."),
+    active: z.boolean().describe("Whether the node reaches it."),
+    total: count.describe("Bytes; null while it is not active."),
+    used: count.describe("Bytes in use."),
+    available: count.describe("Bytes free."),
+  })).describe("Use on each node that is online, of the ones it is for."),
+};
+const storagesSchema = z.object({
+  connection: z.string(),
+  storages: z.array(z.object(definitionFields)).describe("By name."),
+  offlineNodes: z.array(z.string()).describe("Nodes that were not read because they are not online."),
+  nodesNotRead: z.array(z.string()).describe("Nodes that are online and did not answer."),
+});
+const storageDetailSchema = z.object({
+  connection: z.string(),
+  storage: z.object({
+    ...definitionFields,
+    usedBy: z.object({
+      nodes: z.array(z.object({ node: z.string(), disks: z.number(), images: z.number(), backups: z.number(), snippets: z.number() })).describe("Volumes on each node; a shared storage is read from one node only."),
+      nodesNotRead: z.array(z.string()).describe("Nodes whose volumes could not be read."),
+      guests: z.array(z.object({ vmid: z.number(), name: z.string(), type: z.enum(GUEST_TYPES), node: z.string(), status: z.enum(GUEST_STATUSES), running: z.boolean() })).describe("Machines with a disk in it, also a detached one: with any, it is not removed."),
+      guestsNotRead: z.array(z.number()).describe("Machines whose configuration could not be read, and may use it too."),
+      jobs: z.array(z.object({ id: z.string(), schedule: word, enabled: z.boolean() })).nullable().describe("Backup jobs that save to it; null when they could not be read."),
+    }).describe("What uses the storage."),
+  }),
+});
+const storageCreatedSchema = z.object({
+  connection: z.string(),
+  dryRun: z.boolean().describe("True when it is only the plan."),
+  changed: z.boolean().describe("Whether the storage was created."),
+  plan: z.object({
+    connection: z.string(), name: z.string(), type: z.enum(EDITABLE_STORAGE_TYPES), content: z.array(z.string()),
+    contentDefault: z.boolean().describe("Whether the content is the default of the type."),
+    nodes: z.array(z.string()).nullable().describe("Null is every node."),
+    enabled: z.boolean(),
+    fields: storageFieldsSchema("Fields that were sent."),
+    password: z.literal("set").nullable().describe("`set` when a password goes along; its value never comes out."),
+    note: word.describe("What has to be ready on the node."),
+    warning: word,
+    method: z.string(), path: z.string(),
+    params: z.record(z.string(), z.unknown()).describe("What goes to Proxmox, without the password."),
+  }),
+});
+const storageSecretSchema = z.object({ connection: z.string(), storage: z.string(), changed: z.boolean(), password: z.literal("changed").describe("Only says that it was changed.") });
 const createdSchema = z.object({ connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }) });
 
 const available = (edition: EditionId) => EDITION_CAPABILITIES[edition].includes("proxmox");
@@ -614,6 +801,50 @@ export const proxmoxRoutes: ApiRoute[] = [
     data: interfaceSchema,
     errors: [400, 403, 404, 502],
     handler: readInterface,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/storages",
+    summary: "Defined storages of a connection, with the use on each node.",
+    tag: "proxmox",
+    available,
+    query: storagesQuery,
+    data: storagesSchema,
+    errors: [400, 403, 404, 502],
+    handler: readStorages,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/storages/:storage",
+    summary: "One defined storage, with the fields of its type and what uses it.",
+    tag: "proxmox",
+    available,
+    data: storageDetailSchema,
+    errors: [403, 404, 502],
+    handler: connectionRead(async (transport, { params }) => ({ storage: await getStorage(transport, params.storage ?? "") })),
+  },
+  {
+    method: "POST",
+    path: "/api/v1/proxmox/:connection/storages",
+    summary: "Create a storage, with the password in the body when it has one.",
+    tag: "proxmox",
+    available,
+    body: storageBody,
+    data: storageCreatedSchema,
+    success: 201,
+    errors: [400, 403, 404, 409, 413, 422, 502],
+    handler: createStorage,
+  },
+  {
+    method: "PUT",
+    path: "/api/v1/proxmox/:connection/storages/:storage/secret",
+    summary: "Change the password of a storage.",
+    tag: "proxmox",
+    available,
+    body: secretBody,
+    data: storageSecretSchema,
+    errors: [400, 403, 404, 413, 422, 502],
+    handler: changeStorageSecret,
   },
   {
     method: "POST",
