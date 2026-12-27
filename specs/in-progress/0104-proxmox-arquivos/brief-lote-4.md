@@ -135,6 +135,19 @@ T021, T022, T023 e T032 da seção 14.
    progresso do envio em 80x24, 100x30, 120x40 e 200x60, os quadros da aba
    que mudarem, e as teclas dos commands novos em `shared/parity.ts`.
 
+4. Dois acertos do núcleo, pedidos pelo lote 3, com teste em
+   `shared/tests/proxmox-files-write.test.ts`:
+   - `snippet write` recusa, no núcleo, um conteúdo que ainda traz o texto
+     da máscara (o que a leitura mascarada devolve), com erro de uso que diz
+     para escrever o valor verdadeiro. Vale para a CLI, a API e o MCP.
+   - no modelo que parou, `finish` hoje traz `qm template 9001 (on node
+     pve1)`, que não roda se for copiado. Cada item de `finish` passa a
+     ser só o comando, e o nó vai num campo próprio (`finishNode`), que a
+     CLI, a TUI, a API e o MCP mostram ao lado. Na web, ajuste só o ponto
+     que mostra `finish` (em `web/src/modules/proxmox/`), o tipo em
+     `web/src/lib/types.ts`, o hash em `web/tests/redesign-routes.json` e
+     o teste que o confere.
+
 Os textos novos entram em `shared/tui/i18n.ts`, em português e inglês
 (prefixo `px.fl.`). Se o teste do build da web reclamar de chaves da TUI no
 pacote da web, siga o caminho das specs 0097 a 0103 (`TUI_ONLY_KEYS`).
@@ -157,7 +170,8 @@ trava o lote.
   `setupvibe/shared/tui/proxmox-files*.ts`
 - `setupvibe/shared/tui/i18n.ts`
 - `setupvibe/shared/parity.ts`, só para as teclas
-- `setupvibe/shared/tests/tui-proxmox-files.test.ts` (novo) e os quadros
+- `setupvibe/shared/tests/tui-proxmox-files.test.ts` (novo)
+- `setupvibe/shared/proxmox/files.ts`, `shared/commands/proxmox.ts`, `shared/service/api/openapi.ts`, `shared/mcp/tools.ts`, `shared/tests/proxmox-files-write.test.ts`, e na web só o que o item 4 das tarefas cita, para os dois acertos do núcleo e os quadros
   de referência em `setupvibe/shared/tests/tui-frames/`
 - pequenos ajustes em `setupvibe/shared/proxmox/*.ts` quando a tela precisar
   de uma função exportada; liste cada um no relatório
