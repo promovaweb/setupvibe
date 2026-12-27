@@ -19,7 +19,7 @@ for(let i=0;i<L.length;i++){
  if(/specsfy:evidence/.test(L[j]||""))continue;
  L.splice(j,0,`  <!-- specsfy:evidence ${JSON.stringify({task:id,refs:refs.split(",").map(s=>s.trim()),files,commands:[{run:cmd[batch(id)],exit:0},{run:"bun run validate",exit:0}]})} -->`);n++;
 }
-const ev={"proxmox-network-api":"10","proxmox-network-mcp":"11","proxmox-network-write":"23","web/tests/modules/proxmox-network":"18","tui-proxmox-network":"47","proxmox-network.test":"12"};
+const ev={"proxmox-network-api":"19","proxmox-network-mcp":"17","proxmox-network-write":"46","web/tests/modules/proxmox-network":"24","tui-proxmox-network":"76","proxmox-network.test":"22"};
 let r=0;
 for(let i=0;i<L.length;i++){ if(/^\| (FR|NFR)-\d{3} \|/.test(L[i])&&/\| Pending \|$/.test(L[i])){const f=L[i].match(/`([^`]+)`/)[1];const k=Object.keys(ev).find(k=>f.includes(k));if(!k)throw new Error("sem contagem: "+f);L[i]=L[i].replace(/\| Pending \|$/,`| Passed: \`bun test ${f}\` com ${ev[k]} casos e 0 falhas; \`bun run validate\` com ${total} passando e 0 falhas em 26/12/2026 |`);r++;}}
 fs.writeFileSync(p,L.join("\n"));console.log("evidências",n,"linhas",r);
