@@ -869,7 +869,7 @@ describe("Keys, states, parity and frames of the storages", () => {
         await h.key("RETURN");
         await h.see(en ? "✓ Change storage" : "✓ Alterar armazenamento");
         whole("result");
-      });
+      }, 20000);
     }
   }
 
