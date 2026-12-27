@@ -109,7 +109,7 @@
 | 102 | 0103-proxmox-cluster | Complete | — |
 | 103 | 0104-proxmox-arquivos | Complete | — |
 | 104 | 0105-proxmox-discos | Complete | — |
-| 105 | 0106-proxmox-no | Draft | — |
+| 105 | 0106-proxmox-no | Implementing | — |
 
 ## Marcos
 

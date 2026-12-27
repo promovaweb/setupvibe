@@ -5,16 +5,16 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0106 |
 | Slug | 0106-proxmox-no |
-| Status | Draft |
+| Status | Implementing |
 | Effort | 8 |
 | Effort updated at | 2026-12-27 |
 | Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0105 com a administração do próprio nó: um módulo de lógica novo, uns vinte commands, dez rotas de leitura, as operações de escrita, duas tools no MCP, uma página nova na web com três diálogos, mockup e Storybook, uma tela na TUI e manuais de quatro edições em dois idiomas. Parar um serviço, reiniciar um nó ou perder o quórum derruba a conexão ou o cluster, e os registros do sistema podem trazer segredo. Sem tabela nova. |
 | ClickUp Task | 17tr6jhmqvy |
 | Milestones | |
 | Especialistas | |
-| Definition Gate | Pending |
-| Plan Gate | Pending |
-| Delivery Gate | Pending |
+| Definition Gate | Passed |
+| Plan Gate | Passed |
+| Delivery Gate | In Progress |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (página do nó na web e a tela do nó na aba Proxmox da TUI) |
 | Atualizada em | 2026-12-27 |
