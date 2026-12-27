@@ -32,6 +32,8 @@ const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const READ = "proxmox_firewall";
 const ACTION = "proxmox_firewall_action";
+/** Tools of later specs (0103). */
+const AFTER = ["proxmox_cluster", "proxmox_cluster_action"];
 const TOOLS = [READ, ACTION];
 const REAL = { dry_run: false, confirm: true };
 /** The 24 commands, by the surface that has them. */
@@ -261,13 +263,13 @@ describe("tools", () => {
       for (const dockerTools of ["all", "actions", "none"] as const) {
         const listed = buildServer({ defaultEdition: edition, dockerTools }).catalog.tools.map((t) => t.name).filter((n) => n.startsWith("proxmox_"));
         expect(listed, `${edition} ${dockerTools}`).toEqual(expect.arrayContaining(TOOLS));
-        expect(listed).toHaveLength(42);
+        expect(listed.filter((n) => !AFTER.includes(n))).toHaveLength(42);
       }
     }
     // Without the tools of the base of the server (skill, config), as in mcp-tools.test.ts.
     const catalog = { tools: [], resources: [] };
     registerSetupVibeTools({ server: { registerTool: () => {}, registerResource: () => {} }, catalog, defaultEdition: "server" } as never);
-    expect(catalog.tools).toHaveLength(91);
+    expect((catalog.tools as Array<{ name: string }>).filter((t) => !AFTER.includes(t.name))).toHaveLength(91);
   });
 
   // SPECSFY: AC-015

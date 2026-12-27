@@ -33,6 +33,10 @@
  * `--allow-lockout`, `--force` and `--expect` from the request, as the CLI
  * (spec 0102): the command refuses what may close the management port without
  * the first, and a list of rules that changed since the digest of the last.
+ * Those of the cluster take `--confirm-name` and `--confirm-node` from the
+ * request too (spec 0103): the command checks them, and refuses the entry in a
+ * cluster, which only has a plan. The proxy of the datacenter is refused here
+ * with a user and a password, because operations are stored.
  *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
@@ -185,8 +189,11 @@ const USER_EMPTY = ["--email", "--firstname", "--lastname", "--comment", "--grou
 /** Values of a rule of the firewall that may be taken out (spec 0102). */
 const RULE_EMPTY = ["--macro", "--proto", "--source", "--dest", "--sport", "--dport", "--iface", "--log", "--comment"] as const;
 
-/** Options whose empty text means something: it erases the notes of the backup or the description of the guest, or takes a value out of a network interface, a storage, the access control or the firewall. */
-const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"], "proxmox guest cloudinit set": ["--user", "--nameserver", "--searchdomain"], "proxmox network create": NETWORK_EMPTY, "proxmox network set": NETWORK_EMPTY, "proxmox storage create": STORAGE_EMPTY, "proxmox storage set": STORAGE_EMPTY, "proxmox access user create": USER_EMPTY, "proxmox access user set": USER_EMPTY, "proxmox access group create": ["--comment"], "proxmox access group set": ["--comment"], "proxmox access role set": ["--add-privs", "--remove-privs"], "proxmox access token set": ["--comment", "--expire"], "proxmox firewall rule add": RULE_EMPTY, "proxmox firewall rule set": RULE_EMPTY, "proxmox firewall group create": ["--comment"], "proxmox firewall group set": ["--comment"], "proxmox firewall alias create": ["--comment"], "proxmox firewall alias set": ["--comment"], "proxmox firewall ipset create": ["--comment"], "proxmox firewall ipset add": ["--comment"] });
+/** Options of the datacenter: an empty one goes back to its default (spec 0103). */
+const DATACENTER_EMPTY = ["--keyboard", "--language", "--console", "--migration-type", "--migration-network", "--bwlimit", "--mac-prefix", "--email-from", "--http-proxy", "--ha-shutdown-policy", "--description", "--max-workers"] as const;
+
+/** Options whose empty text means something: it erases the notes of the backup or the description of the guest, or takes a value out of a network interface, a storage, the access control, the firewall, the datacenter or the high availability. */
+const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"], "proxmox guest cloudinit set": ["--user", "--nameserver", "--searchdomain"], "proxmox network create": NETWORK_EMPTY, "proxmox network set": NETWORK_EMPTY, "proxmox storage create": STORAGE_EMPTY, "proxmox storage set": STORAGE_EMPTY, "proxmox access user create": USER_EMPTY, "proxmox access user set": USER_EMPTY, "proxmox access group create": ["--comment"], "proxmox access group set": ["--comment"], "proxmox access role set": ["--add-privs", "--remove-privs"], "proxmox access token set": ["--comment", "--expire"], "proxmox firewall rule add": RULE_EMPTY, "proxmox firewall rule set": RULE_EMPTY, "proxmox firewall group create": ["--comment"], "proxmox firewall group set": ["--comment"], "proxmox firewall alias create": ["--comment"], "proxmox firewall alias set": ["--comment"], "proxmox firewall ipset create": ["--comment"], "proxmox firewall ipset add": ["--comment"], "proxmox cluster options set": DATACENTER_EMPTY, "proxmox ha resource add": ["--group", "--comment"], "proxmox ha resource set": ["--group", "--comment"], "proxmox ha group create": ["--comment"], "proxmox ha group set": ["--comment"] });
 
 /** Options that take `on` or `off`: a boolean is that word, not a flag. */
 const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--upgrade"] });
@@ -195,7 +202,7 @@ const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freez
 const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"] });
 
 /** Options that take a text with commas or a list of names, which goes to the command with commas. */
-const COMMA_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox network create": ["--ports", "--members"], "proxmox network set": ["--ports", "--members"], "proxmox storage create": ["--content", "--nodes"], "proxmox storage set": ["--content", "--nodes"], "proxmox access user create": ["--groups"], "proxmox access user set": ["--groups"], "proxmox access role create": ["--privs"], "proxmox access role set": ["--privs", "--add-privs", "--remove-privs"] });
+const COMMA_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox network create": ["--ports", "--members"], "proxmox network set": ["--ports", "--members"], "proxmox storage create": ["--content", "--nodes"], "proxmox storage set": ["--content", "--nodes"], "proxmox access user create": ["--groups"], "proxmox access user set": ["--groups"], "proxmox access role create": ["--privs"], "proxmox access role set": ["--privs", "--add-privs", "--remove-privs"], "proxmox ha group create": ["--nodes"], "proxmox ha group set": ["--nodes"] });
 
 /** The password of cloud-init goes through no operation (spec 0097, DEC-003): the refusal names the option, never the value. */
 const PASSWORD_OPTIONS: readonly string[] = Object.freeze(["--password", "--cipassword"]);
@@ -228,6 +235,12 @@ function refuseAccessSecret(key: string, option: string, value: unknown): void {
       : "An operation does not take a password, because operations are stored: a new user with one is created by POST /api/v1/proxmox/:connection/access/users.");
   }
   if ([value].flat().some((text) => typeof text === "string" && carriesAccessSecret(text))) throw refuse(TOKEN_SECRET_PASTED);
+}
+
+/** The command refuses the credential of the proxy too, but after the operation is stored (spec 0103, NFR-002): the refusal never has the value. */
+function refuseProxyCredential(option: string, value: unknown): void {
+  if (option !== "--http-proxy" || typeof value !== "string" || !value.includes("@")) return;
+  throw apiError("invalid_argument", "The proxy does not take a user and a password: every user who can read the options of the datacenter would see them. Send http://host:port.", { field: "options", option });
 }
 
 /** Options of which a request takes exactly one, in the plan and in the run. */
@@ -345,6 +358,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     }
     if (key.startsWith("proxmox storage ")) refuseStorageSecret(option, sent);
     if (key.startsWith("proxmox access ")) refuseAccessSecret(key, option, sent);
+    if (key === "proxmox cluster options set") refuseProxyCredential(option, sent);
     if (!/^--[a-z][a-z0-9-]{0,40}$/.test(option) || BLOCKED_OPTIONS.includes(option) || !entry.options.includes(option)) {
       throw apiError("unknown_option", "This option is not accepted for this command through the API.", { field: "options", option: /^--[a-z][a-z0-9-]{0,40}$/.test(option) ? option : "invalid" });
     }

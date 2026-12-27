@@ -27,13 +27,14 @@ import { startMcpFixture } from "./fixtures/service-mcp";
 const TOOLS = [
   "proxmox_access", "proxmox_access_action",
   "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges",
+  "proxmox_cluster", "proxmox_cluster_action",
   "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_console",
   "proxmox_firewall", "proxmox_firewall_action",
   "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests",
   "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_network", "proxmox_network_action", "proxmox_nodes",
   "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_action", "proxmox_storage_config",
 ];
-const READS = ["proxmox_access", "proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_connections", "proxmox_console", "proxmox_firewall", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_network", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_config"];
+const READS = ["proxmox_access", "proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_cluster", "proxmox_connections", "proxmox_console", "proxmox_firewall", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_network", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_config"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const SECRET = "test-secret-0000";
@@ -244,6 +245,15 @@ describe("reads and connections", () => {
       { resource: "ipset", action: "create", name: "office" }, { resource: "ipset", action: "remove", name: "office" }, { resource: "ipset_entry", action: "add", name: "office", cidr: "10.0.0.1" }, { resource: "ipset_entry", action: "delete", name: "office", cidr: "10.0.0.1" },
       { resource: "options", action: "set", enabled: true },
     ]) await t.proxmox_firewall_action!.call(input);
+    // Spec 0103: cluster and high availability.
+    for (const input of [{ resource: "status" }, { resource: "options" }, { resource: "join_info" }, { resource: "ha_status" }, { resource: "ha_resources" }, { resource: "ha_resources", name: "100" }, { resource: "ha_groups" }, { resource: "ha_groups", name: "main" }]) await t.proxmox_cluster!.call(input);
+    for (const input of [
+      { resource: "options", action: "set", max_workers: 4 },
+      { resource: "ha_resource", action: "add", vmid: 100 }, { resource: "ha_resource", action: "set", vmid: 100, comment: "x" }, { resource: "ha_resource", action: "remove", vmid: 100 }, { resource: "ha_resource", action: "migrate", vmid: 100, target: "pve2" }, { resource: "ha_resource", action: "relocate", vmid: 100, target: "pve2" },
+      { resource: "ha_group", action: "create", group: "main", nodes: ["pve1"] }, { resource: "ha_group", action: "set", group: "main", comment: "x" }, { resource: "ha_group", action: "remove", group: "main" },
+    ]) await t.proxmox_cluster_action!.call(input);
+    // Left to a person: the secret of a token would pass through the agent, and creating a cluster, joining one and removing a node cannot be undone and are done with pvecm on the node.
+    const person = ["proxmox access token create", "proxmox cluster create", "proxmox cluster join", "proxmox cluster node remove"];
     const leaves: string[] = [];
     const walk = (c: Command, path: string[]) => {
       if (c.run) leaves.push([...path, c.name].join(" "));
@@ -253,7 +263,7 @@ describe("reads and connections", () => {
     // The longest one: `guest cloudinit` runs by itself and also has subcommands.
     const byLength = [...leaves].sort((a, b) => b.length - a.length);
     const called = calls.map((argv) => byLength.find((leaf) => argv.slice(1).join(" ").startsWith(leaf) && commandShape("server", leaf.split(" "))));
-    expect([...new Set(called)].sort()).toEqual(leaves.filter((leaf) => leaf !== "proxmox access token create").sort());
+    expect([...new Set(called)].sort()).toEqual(leaves.filter((leaf) => !person.includes(leaf)).sort());
   });
 
   // SPECSFY: AC-018

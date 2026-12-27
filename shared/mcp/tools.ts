@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | forty-two tools over `proxmox` (specs 0090 to 0102), the same on stdio and HTTP |
+ * | proxmox_* | forty-four tools over `proxmox` (specs 0090 to 0103), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -79,6 +79,7 @@ import { GUEST_ACTIONS } from "../proxmox/actions.ts";
 import { CLEARABLE, KEEP_RULES } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES } from "../proxmox/backups.ts";
 import { CLOUDINIT_DUMP_TYPES } from "../proxmox/cloudinit.ts";
+import { CONSOLE_VIEWERS, HA_SHUTDOWN_POLICIES, HA_STATES, MIGRATION_TYPES } from "../proxmox/cluster.ts";
 import { CONNECTION_NAME_PATTERN, openTransport, resolveConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { GUEST_FILTERS, RULE_ACTIONS, RULE_DIRECTIONS, RULE_LOG_LEVELS } from "../proxmox/firewall.ts";
 import { DISK_BUSES, DISK_FORMATS, NIC_MODELS } from "../proxmox/guest-hardware.ts";
@@ -2100,6 +2101,124 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     },
     note: (data) => ((data as { plan?: { needsAllowLockout?: boolean } } | undefined)?.plan?.needsAllowLockout ? PVE_LOCKOUT : undefined),
     failureNote: (failure) => ((failure as { details?: { option?: unknown } } | undefined)?.details?.option === "--allow-lockout" ? PVE_LOCKOUT : undefined),
+  });
+
+  // The cluster. Creating one, joining one and removing a node are never an action here: they cannot be undone, and Proxmox lets only root@pam itself do them.
+  const PVE_ON_THE_NODE = {
+    cluster: "This tool creates no cluster: it is done on the node, as root, with: pvecm create <name>.",
+    join: "This tool joins no cluster: it is done on the node that enters, as root, with: pvecm add <address> --fingerprint <fingerprint>, both from proxmox_cluster with join_info. It asks for the password there.",
+    node: "This tool removes no node: it is done on the node that stays, as root, with: pvecm delnode <node>, after the other one is off.",
+  } as const;
+  const pveClusterClosed = `No password goes through this tool, because an agent would see it. Send only the fields of the schema. ${PVE_ACCESS_PERSON}`;
+  const pveHaGroup = /^[A-Za-z][\w-]+$/;
+  /** The command of each read, and the one of its detail. */
+  const pveClusterReads: Record<string, { list: string[]; show?: string[] }> = {
+    status: { list: ["cluster", "status"] }, options: { list: ["cluster", "options", "show"] }, join_info: { list: ["cluster", "join-info"] }, ha_status: { list: ["ha", "status"] },
+    ha_resources: { list: ["ha", "resource", "list"], show: ["ha", "resource", "show"] }, ha_groups: { list: ["ha", "group", "list"], show: ["ha", "group", "show"] },
+  };
+  command({
+    name: "proxmox_cluster", path: ["proxmox", "cluster"], title: "Proxmox cluster", strict: pveClusterClosed,
+    summary: "Cluster of Proxmox: quorum, votes and nodes, options of the datacenter, what another node needs to join, and the high availability with its machines and groups. Never a password.",
+    description: "Runs proxmox cluster status, cluster options show (options), cluster join-info, ha status, ha resource list or ha group list, or, with name, ha resource show or ha group show. status tells whether the cluster has quorum: without it, Proxmox refuses changes. clustered false is a server alone. In ha_resources, state is what was asked for and status how it is now. supported false in ha_groups is a server from Proxmox VE 9 on, which changed the groups for rules. Read-only.",
+    input: {
+      connection: pveConnection,
+      resource: z.enum(["status", "options", "join_info", "ha_status", "ha_resources", "ha_groups"]).describe("What to read."),
+      name: z.union([z.number().int().min(100).max(999_999_999), z.string().regex(/^[A-Za-z0-9][\w-]*$/)]).optional().describe("Only with ha_resources and ha_groups: read this machine, by its vmid, or this group, by its name."),
+    },
+    annotations: { readOnlyHint: true },
+    guard: ({ resource, name }) => {
+      if (name === undefined) return undefined;
+      if (!pveClusterReads[String(resource)]!.show) return pveRefuse(`${String(resource)} does not take name.`);
+      if (resource === "ha_resources" && !/^[1-9]\d{2,8}$/.test(String(name))) return pveRefuse("In ha_resources, name is the vmid of the machine, such as 100.");
+      return resource === "ha_groups" && !pveHaGroup.test(String(name)) ? pveRefuse("In ha_groups, name is the name of a group, which starts with a letter.") : undefined;
+    },
+    args: ({ connection, resource, name }) => {
+      const { list, show } = pveClusterReads[String(resource)]!;
+      return ["proxmox", ...(name === undefined ? list : [...show!, String(name)]), ...pveOptions({ connection })];
+    },
+  });
+  const pveCount = z.number().int().min(0).max(999_999).optional();
+  /** The options of the datacenter: an empty text puts one back to its default. */
+  const pveDatacenterFields = {
+    keyboard: pveLine.describe("Only for options, as the next ones, where an empty text goes back to the default: keyboard layout of the console of the VMs, such as pt-br."),
+    language: pveLine.describe("Only for options: language of the web interface of Proxmox, such as pt_BR."),
+    console: z.enum(["", ...CONSOLE_VIEWERS]).optional().describe("Only for options: console viewer."),
+    migration_type: z.enum(["", ...MIGRATION_TYPES]).optional().describe("Only for options: how a machine moves between nodes; insecure is not encrypted."),
+    migration_network: pveLine.describe("Only for options: network the migrations use, such as 10.10.0.0/24."),
+    bwlimit: pveLine.describe("Only for options: limits in KiB/s, such as migration=102400,restore=51200; they replace the present ones."),
+    mac_prefix: pveLine.describe("Only for options: start of the MAC address of new network cards, such as BC:24:11."),
+    email_from: pveLine.describe("Only for options: address the notifications come from."),
+    http_proxy: pveLine.describe("Only for options: proxy of the downloads, http://host:port, never with a user and a password."),
+    ha_shutdown_policy: z.enum(["", ...HA_SHUTDOWN_POLICIES]).optional().describe("Only for options: what the high availability does when a node is turned off."),
+    description: z.string().optional().describe("Only for options: notes of the datacenter; they replace the present ones."),
+    max_workers: z.union([z.number().int().min(1).max(9999), z.literal("")]).optional().describe("Only for options: how many machines a node starts, stops or moves at the same time."),
+  };
+  const pveClusterFields = {
+    ...pveDatacenterFields,
+    vmid: pveVmid.optional().describe("Only for ha_resource: id of the VM or container."),
+    group: z.string().regex(/^(?:[A-Za-z][\w-]+)?$/, "start with a letter and use letters, digits, hyphens and underscores").optional().describe("In ha_group, the group; in add and set of ha_resource, the group it runs in, where an empty text takes it out."),
+    state: z.enum(HA_STATES).optional().describe("Only for add and set of ha_resource: what it should be (started by default). stopped and disabled turn the machine off."),
+    max_restart: pveCount.describe("Only for add and set of ha_resource: times it is started again on the same node (1 by default)."),
+    max_relocate: pveCount.describe("Only for add and set of ha_resource: times it is taken to another node when it does not start (1 by default)."),
+    comment: pveLine.describe("For add and set of ha_resource, and create and set of ha_group: comment; empty takes it out."),
+    target: pveNode.describe("Only for migrate and relocate: node the machine goes to."),
+    nodes: z.array(z.string().regex(/^[A-Za-z\d][A-Za-z\d.-]*(?::\d{1,6})?$/, "use the name of a node, with an optional priority, such as pve1:2")).min(1).optional().describe("Only for ha_group: its nodes, each with an optional priority, such as pve1:2; the highest is preferred. In set they replace the present ones."),
+    restricted: z.boolean().optional().describe("Only for ha_group: whether its machines run on no other node (false on a new one)."),
+    nofailback: z.boolean().optional().describe("Only for ha_group: whether its machines stay where they are when a preferred node returns (false on a new one)."),
+  };
+  const pveHaValues = ["state", "group", "max_restart", "max_relocate", "comment"];
+  const pveHaGroupValues = ["restricted", "nofailback", "comment"];
+  /** Per action of a resource: the command, its argument, what else is needed and the values that make a change. */
+  const pveClusterTakes: Record<string, Record<string, { path: string[]; positional?: string; needed?: string[]; values?: string[] }>> = {
+    options: { set: { path: ["cluster", "options", "set"], values: Object.keys(pveDatacenterFields) } },
+    ha_resource: {
+      add: { path: ["ha", "resource", "add"], positional: "vmid", values: pveHaValues }, set: { path: ["ha", "resource", "set"], positional: "vmid", values: pveHaValues }, remove: { path: ["ha", "resource", "remove"], positional: "vmid" },
+      migrate: { path: ["ha", "resource", "migrate"], positional: "vmid", needed: ["target"] }, relocate: { path: ["ha", "resource", "relocate"], positional: "vmid", needed: ["target"] },
+    },
+    ha_group: {
+      create: { path: ["ha", "group", "create"], positional: "group", needed: ["nodes"], values: pveHaGroupValues }, set: { path: ["ha", "group", "set"], positional: "group", values: ["nodes", ...pveHaGroupValues] }, remove: { path: ["ha", "group", "remove"], positional: "group" },
+    },
+  };
+  command({
+    name: "proxmox_cluster_action", path: ["proxmox", "cluster"], title: "Change the Proxmox cluster", strict: pveClusterClosed,
+    summary: "Changes the options of the datacenter, and the machines and groups of the high availability; dry run by default and needs confirm: true. Creates and joins no cluster and removes no node.",
+    description: "Runs proxmox cluster options set, or proxmox ha resource or ha group. options takes set; ha_resource, add, set, remove, migrate and relocate; ha_group, create, set and remove. migrate moves a VM without turning it off; relocate turns the machine off and starts it again on the other node. Proxmox queues a move and gives no task to follow: read the machine again with proxmox_cluster. stopped and disabled turn the machine off, and remove leaves it as it is, no longer watched. A group in use is not removed, and Proxmox VE 9 has no groups. Creating a cluster, joining one and removing a node are not here: a person does them on the node, as root, with pvecm create, pvecm add and pvecm delnode. Never ask the user for the password of a node. A field of another action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      resource: z.enum(["options", "ha_resource", "ha_group"], { error: ({ input }) => (typeof input === "string" && Object.hasOwn(PVE_ON_THE_NODE, input) ? `${PVE_ON_THE_NODE[input as keyof typeof PVE_ON_THE_NODE]} ${PVE_ACCESS_PERSON}` : undefined) }).describe("What to change: the options of the datacenter, a machine in the high availability or a group of nodes of it."),
+      action: z.enum(["set", "add", "create", "remove", "migrate", "relocate"]).describe("What to do with it."),
+      ...pveClusterFields,
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const [resource, action] = [String(input.resource), String(input.action)];
+      const takes = pveClusterTakes[resource]![action];
+      if (!takes) return pveRefuse(`${resource} takes ${Object.keys(pveClusterTakes[resource]!).join(", ")}, not ${action}.`);
+      const { values = [] } = takes;
+      const needed = [...(takes.positional ? [takes.positional] : []), ...(takes.needed ?? [])];
+      const wrong = Object.keys(pveClusterFields).filter((field) => input[field] !== undefined && ![...needed, ...values].includes(field));
+      if (wrong.length) return pveRefuse(`${resource} ${action} does not take ${wrong.join(", ")}.`);
+      const missing = needed.filter((field) => input[field] === undefined || input[field] === "");
+      if (missing.length) return pveRefuse(`${resource} ${action} needs ${missing.join(" and ")}.`);
+      // Before the command: over HTTP, its options are recorded.
+      if (String(input.http_proxy ?? "").includes("@")) return pveRefuse("http_proxy does not take a user and a password: every user who can read the options would see them. Send http://host:port.");
+      if (action === "set" && values.every((field) => input[field] === undefined)) return pveRefuse(`Nothing to change: send ${values.join(", ")}.`);
+      return pveGuard("Changing the cluster")(input);
+    },
+    args: (input) => {
+      const { path, positional } = pveClusterTakes[String(input.resource)]![String(input.action)]!;
+      const { connection, target, nodes, restricted, nofailback, dry_run } = input;
+      const texts = [...Object.keys(pveDatacenterFields), ...pveHaValues].filter((field) => field !== positional);
+      return [
+        "proxmox", ...path, ...(positional ? [String(input[positional])] : []), ...pveOptions({ connection, target, nodes }),
+        ...pveTexts(Object.fromEntries(texts.map((field) => [field.replaceAll("_", "-"), input[field]]))),
+        // A new group is neither: it has no option to say so.
+        ...Object.entries({ restricted, nofailback }).flatMap(([flag, on]) => (on === true ? [`--${flag}`] : on === false && input.action === "set" ? [`--no-${flag}`] : [])),
+        dry_run !== false ? "--dry-run" : "--yes",
+      ];
+    },
   });
 
   catalog.resources.push({ uri: `${scheme}://inventory`, name: "inventory", description: "The edition inventory (items, versions, install methods) as JSON." });

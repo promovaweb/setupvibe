@@ -430,6 +430,14 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Adds, changes, moves or removes firewall rules, changes security groups, aliases and IP sets, and turns a firewall on or off; dry run by default and needs confirm: true.",
       "name": "proxmox_firewall_action",
     },
+    {
+      "description": "Cluster of Proxmox: quorum, votes and nodes, options of the datacenter, what another node needs to join, and the high availability with its machines and groups. Never a password.",
+      "name": "proxmox_cluster",
+    },
+    {
+      "description": "Changes the options of the datacenter, and the machines and groups of the high availability; dry run by default and needs confirm: true. Creates and joins no cluster and removes no node.",
+      "name": "proxmox_cluster_action",
+    },
   ],
 }
 `;

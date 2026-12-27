@@ -19,7 +19,9 @@
  * list` and `storage show`, without any password. The access control (spec 0101,
  * FR-005) has the reads of `proxmox access`, and the realms, which no command
  * lists. The firewall (spec 0102, FR-004) has the reads of `proxmox firewall`,
- * with the level in `node`, `guest` or `group`.
+ * with the level in `node`, `guest` or `group`. The cluster and the high
+ * availability (spec 0103, FR-004) have the reads of `proxmox cluster` and
+ * `proxmox ha`, without any password.
  *
  * `POST /api/v1/proxmox/connections` is not an operation because it takes the
  * token secret in the body, and the operations are stored. It runs the same
@@ -35,7 +37,8 @@
  * creation, the resources, the disks, the network cards, the media, the boot order, the cloud-init,
  * the network of the node, with what applies and discards its changes,
  * the storages without a password, the changes of the access control without a
- * secret, the changes of the firewall,
+ * secret, the changes of the firewall, the ones of the cluster and of the high
+ * availability, with the plan of the entry in a cluster,
  * the download and removal of images, the clone, the migration and the guest removal go through
  * `POST /api/v1/operations` (shared/parity.ts).
  */
@@ -47,6 +50,7 @@ import { ExitCode, exitCodeName } from "../../../core/app/exit-codes.ts";
 import { connectionSaver, effectivePermissions, getRole, getUser, listAcl, listGroups, listRealms, listRoles, listTokens, listUsers, planTokenCreate, planUserCreate, runTokenCreate, runUserCreate, type TokenCreatePlan, type TokenCreateRequest, type TokenCreateResult, type UserCreatePlan, type UserCreateRequest } from "../../../proxmox/access.ts";
 import { getBackupJob, KEEP_RULES, listBackupJobs, listUncoveredGuests, type KeepRule } from "../../../proxmox/backup-jobs.ts";
 import { CLOUDINIT_DUMP_TYPES, dumpCloudInit, type CloudInitDump, type CloudInitDumpType } from "../../../proxmox/cloudinit.ts";
+import { CLUSTER_OPTION_NAMES, getClusterOptions, getClusterStatus, getHaGroup, getHaResource, getHaStatus, getJoinInfo, HA_STATES, listHaGroups, listHaResources, type HaResource } from "../../../proxmox/cluster.ts";
 import { CONSOLE_KINDS, CONSOLE_MODES, CONSOLE_REASONS } from "../../../proxmox/console.ts";
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
@@ -517,6 +521,20 @@ const readFirewallLog = firewallRead((transport, connection, scope, { query }) =
   return readLog(transport, connection, scope, { lines: Number(lines) });
 });
 
+/* ---------------------------------------------------------------- Cluster */
+
+async function readHaResource(input: ApiInput): Promise<{ connection: string; resource: HaResource }> {
+  const vmid = vmidFilter(input.params.vmid ?? "");
+  return connectionRead(async (transport) => {
+    try {
+      return { resource: await getHaResource(transport, vmid) };
+    } catch (e) {
+      // What is missing is the resource: the machine may exist, out of the high availability.
+      throw e instanceof ProxmoxError && e.kind === "not-found" ? new ApiError("not_found", e.message, { kind: e.kind, ...e.details }, {}, 404) : e;
+    }
+  })(input);
+}
+
 /* ---------------------------------------------------------------- Schemas */
 
 const count = z.number().nullable();
@@ -973,6 +991,83 @@ const firewallIpsetsSchema = z.object({ connection: z.string(), ipsets: z.array(
 const firewallIpsetSchema = z.object({ connection: z.string(), ipset: z.object({ name: z.string().describe("Name of the IP set."), comment: word.describe("Comment."), entries: z.array(ipsetEntrySchema).describe("Its entries.") }).describe("The IP set.") });
 const firewallMacrosSchema = z.object({ connection: z.string(), macros: z.array(z.object({ macro: z.string().describe("Name, to use in a rule."), description: word.describe("What it is.") })).describe("Services that Proxmox knows.") });
 const firewallLogSchema = z.object({ connection: z.string(), level: levelSchema, lines: z.array(z.object({ n: z.number().describe("Number of the line."), text: z.string().describe("The line, as Proxmox wrote it.") })).describe("The last lines, in their order.") });
+const clusterStatusSchema = z.object({
+  connection: z.string(),
+  cluster: z.object({
+    clustered: z.boolean().describe("Whether the server is in a cluster."),
+    name: word.describe("Name of the cluster; null on a server alone."),
+    quorate: z.boolean().nullable().describe("Whether the cluster has quorum; null on a server alone."),
+    votes: z.object({ expected: z.number().describe("Votes of every node."), total: z.number().describe("Votes of the nodes that are online."), needed: z.number().describe("Votes the quorum needs.") }).nullable().describe("Votes of the cluster; null on a server alone."),
+    nodes: z.array(z.object({
+      name: z.string().describe("Name of the node."),
+      id: count.describe("Number of the node in the cluster."),
+      address: word.describe("Its address."),
+      online: z.boolean().describe("Whether it is online."),
+      votes: count.describe("Its votes; null on a server alone."),
+      local: z.boolean().describe("Whether it is the node that answers this connection, which is never removed through it."),
+      links: z.array(z.object({ link: z.number().describe("Number of the link of corosync, from 0."), address: z.string().describe("Address of the node on it.") })).describe("Its links of corosync."),
+    })).describe("By name; a server alone has only its own."),
+    warning: word.describe("Present when the cluster has no quorum."),
+  }).describe("The cluster of the server."),
+});
+const clusterOptionsSchema = z.object({
+  connection: z.string(),
+  options: z.array(z.object({
+    name: z.enum(CLUSTER_OPTION_NAMES).describe("Name of the option."),
+    value: word.describe("Value, with the credential of a proxy masked; null when it is not set."),
+    default: z.string().describe("What Proxmox does without it."),
+    isDefault: z.boolean().describe("Whether it is as the default."),
+  })).describe("The options SetupVibe changes."),
+  other: z.array(z.object({ name: z.string().describe("Name, as Proxmox has it."), value: z.string().describe("Value, with secrets masked.") })).describe("The other ones that are set, which SetupVibe only reads."),
+  complete: z.boolean().describe("False when Proxmox left some out, for lack of Sys.Audit: the ones shown as default may be set."),
+  warning: word.describe("Present when it is not complete."),
+});
+const joinInfoSchema = z.object({
+  connection: z.string(),
+  join: z.object({
+    cluster: word.describe("Name of the cluster."),
+    node: z.string().describe("Node that Proxmox suggests to join through."),
+    address: word.describe("Address of that node, for `hostname`."),
+    fingerprint: word.describe("SHA-256 fingerprint of its certificate, for `fingerprint`."),
+    nodes: z.array(z.object({ name: z.string().describe("Name of the node."), id: count.describe("Number of the node in the cluster."), address: word.describe("Its address."), fingerprint: word.describe("Fingerprint of its certificate."), votes: count.describe("Its votes.") })).describe("Nodes of the cluster, by name."),
+  }).describe("What another node needs to join this cluster, without the password."),
+});
+const haStatusSchema = z.object({
+  connection: z.string(),
+  ha: z.object({
+    quorate: z.boolean().describe("Whether there is quorum."),
+    master: word.describe("Node whose manager decides; null when there is none, as before the first resource."),
+    masterState: word.describe("State of that manager, such as active."),
+    nodes: z.array(z.object({ node: z.string().describe("Name of the node."), state: z.string().describe("State of its manager, such as active or idle.") })).describe("Manager of each node."),
+    warning: word.describe("Present when there is no quorum."),
+  }).describe("The manager of the high availability."),
+});
+const haResourceShape = z.object({
+  sid: z.string().describe("`vm:<vmid>` or `ct:<vmid>`."),
+  vmid: z.number().describe("Id of the VM or container."),
+  type: z.enum(["vm", "ct"]).describe("VM or container."),
+  name: z.string().describe("Its name; empty when the machine is gone."),
+  state: z.string().describe(`What was asked for: ${HA_STATES.join(", ")}.`),
+  status: word.describe("How it is now; null before the manager sees it."),
+  node: word.describe("Node it is on."),
+  group: word.describe("Group it runs in."),
+  maxRestart: z.number().describe("Times it is started again on the same node."),
+  maxRelocate: z.number().describe("Times it is taken to another node when it does not start."),
+  comment: word.describe("Comment."),
+});
+const haResourcesSchema = z.object({ connection: z.string(), resources: z.array(haResourceShape).describe("By id."), warning: word.describe("Present when there is no quorum.") });
+const haResourceSchema = z.object({ connection: z.string(), resource: haResourceShape.describe("The machine in the high availability.") });
+const haGroupShape = z.object({
+  group: z.string().describe("Name of the group."),
+  nodes: z.array(z.object({ node: z.string().describe("Name of the node."), priority: z.number().describe("Priority; the highest is preferred.") })).describe("Its nodes, the preferred ones first."),
+  restricted: z.boolean().describe("Whether its machines run on no other node."),
+  nofailback: z.boolean().describe("Whether they stay where they are when a preferred node returns."),
+  comment: word.describe("Comment."),
+  usedBy: z.array(z.string()).describe("`sid` of the machines in it: with any, it is not removed."),
+});
+const haSupported = z.boolean().describe("False on a server that changed the groups for rules, from Proxmox VE 9 on: no operation of groups works there.");
+const haGroupsSchema = z.object({ connection: z.string(), supported: haSupported, groups: z.array(haGroupShape).describe("By name.") });
+const haGroupSchema = z.object({ connection: z.string(), supported: haSupported, group: haGroupShape.nullable().describe("The group; null when the server has none.") });
 const createdSchema = z.object({ connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }) });
 
 const available = (edition: EditionId) => EDITION_CAPABILITIES[edition].includes("proxmox");
@@ -1386,6 +1481,94 @@ export const proxmoxRoutes: ApiRoute[] = [
     data: firewallLogSchema,
     errors: [400, 403, 404, 502],
     handler: readFirewallLog,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/cluster/status",
+    summary: "Cluster of the server with quorum, votes, nodes and links.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: clusterStatusSchema,
+    errors: [400, 403, 404, 502],
+    handler: connectionRead(async (transport) => ({ cluster: await getClusterStatus(transport) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/cluster/options",
+    summary: "Options of the datacenter with their value or the default of Proxmox.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: clusterOptionsSchema,
+    errors: [400, 403, 404, 502],
+    handler: connectionRead(getClusterOptions),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/cluster/join-info",
+    summary: "What another node needs to join the cluster: address and fingerprint, without the password.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: joinInfoSchema,
+    errors: [400, 403, 404, 502],
+    handler: connectionRead(async (transport) => ({ join: await getJoinInfo(transport) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/ha/status",
+    summary: "Manager of the high availability: its master, the state on each node and the quorum.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: haStatusSchema,
+    errors: [400, 403, 404, 502],
+    handler: connectionRead(async (transport) => ({ ha: await getHaStatus(transport) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/ha/resources",
+    summary: "Machines the high availability watches, with the state asked for and the present one.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: haResourcesSchema,
+    errors: [400, 403, 404, 502],
+    handler: connectionRead(listHaResources),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/ha/resources/:vmid",
+    summary: "One machine of the high availability.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: haResourceSchema,
+    errors: [400, 403, 404, 502],
+    handler: readHaResource,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/ha/groups",
+    summary: "Groups of nodes of the high availability, and the machines in each one.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: haGroupsSchema,
+    errors: [400, 403, 404, 502],
+    handler: connectionRead(listHaGroups),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/ha/groups/:group",
+    summary: "One group of nodes of the high availability.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: haGroupSchema,
+    errors: [400, 403, 404, 502],
+    handler: connectionRead((transport, { params }) => getHaGroup(transport, params.group ?? "")),
   },
   {
     method: "POST",
