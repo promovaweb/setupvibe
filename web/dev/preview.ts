@@ -59,6 +59,8 @@ const nodeSample = (name: string) => {
   const calm = sample.proxmoxNodeCalm(name === "pve3" ? { throughNode: true, quorum: sample.PVE_QUORUM_LOST } : {});
   return { ...calm, node: { ...calm.node, name } };
 };
+/** The history of use of the preview (spec 0107); empty, no data. */
+const metricsSample = () => (empty ? sample.proxmoxMetricsEmpty() : sample.proxmoxMetricsSample());
 const SETUP_CODE = "K7Q2M9XH4P";
 const PREVIEW_PIN = "482915";
 const hold = flag("hold");
@@ -438,6 +440,12 @@ async function api(request: Request, url: URL): Promise<Response> {
       }
       // Spec 0095: the catalog of templates of a node; empty, it was never read.
       if (/^GET \/proxmox\/[^/]+\/image-catalog$/.test(route)) return json(sample.proxmoxCatalog({ node: url.searchParams.get("node") ?? "pve1", ...(empty ? { total: 0, templates: [] } : {}) }));
+      // Spec 0107: the history of use, the top consumers and the forecast.
+      const history = sample.PVE_METRICS_ROUTE.exec(route.replace(/^GET /, ""));
+      if (history && route.startsWith("GET ")) {
+        const found = sample.proxmoxMetricsRead(metricsSample(), history[2]!, url.searchParams, decodeURIComponent(history[1]!));
+        return found ? json(found) : fail(404, "not_found");
+      }
       // Spec 0106: one node of the server.
       const ofNode = sample.PVE_NODE_ROUTE.exec(route.replace(/^GET /, ""));
       if (ofNode && route.startsWith("GET ")) {

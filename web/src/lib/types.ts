@@ -1866,6 +1866,101 @@ export interface ProxmoxNodeReads {
   "tasks/detail": { connection: string; task: ProxmoxNodeTaskDetail };
 }
 
+/* --------------------------------------- History of use of Proxmox (spec 0107) */
+
+export type ProxmoxTimeframe = "hour" | "day" | "week" | "month" | "year";
+export type ProxmoxConsolidation = "average" | "max";
+/** The processor is a fraction of the cores of the target. */
+export type ProxmoxMetricUnit = "ratio" | "bytes" | "bytes-per-second" | "count";
+export type ProxmoxMetricName = "cpu" | "iowait" | "load" | "memory" | "swap" | "rootfs" | "net-in" | "net-out" | "disk-read" | "disk-write" | "usage";
+export type ProxmoxTopMetric = "cpu" | "memory" | "network" | "disk-io";
+/** Of every point of the period, not only of the ones that came. */
+export interface ProxmoxMetricSummary {
+  min: number;
+  average: number;
+  max: number;
+  last: number;
+  maxAt: string;
+  lastAt: string;
+  /** Part of the period that has data. */
+  coveragePercent: number;
+}
+export interface ProxmoxMetricSeries {
+  metric: ProxmoxMetricName;
+  unit: ProxmoxMetricUnit;
+  /** Size of the memory or of the disk; null on the other metrics. */
+  total: number | null;
+  /** The size at each point, only when it changed in the period. */
+  totals: Array<number | null> | null;
+  /** Null is a stretch without data, never zero. */
+  values: Array<number | null>;
+  /** Null when the period has no data; `reason` says why. */
+  summary: ProxmoxMetricSummary | null;
+  reason: string | null;
+  trend: { direction: "rising" | "falling" | "stable" | "unknown"; perDay: number | null };
+}
+export interface ProxmoxMetricHistory {
+  timeframe: ProxmoxTimeframe;
+  cf: ProxmoxConsolidation;
+  stepSeconds: number | null;
+  /** Start of each point, in seconds, in the order of `values`. */
+  epochs: number[];
+  series: ProxmoxMetricSeries[];
+  warnings: string[];
+}
+export interface ProxmoxTopConsumer {
+  vmid: number;
+  name: string;
+  type: "vm" | "lxc";
+  node: string;
+  status: ProxmoxGuest["status"];
+  cores: number | null;
+  average: number;
+  max: number;
+  maxAt: string;
+  total: number | null;
+  percent: { average: number; max: number } | null;
+  coveragePercent: number;
+}
+export interface ProxmoxTopConsumers {
+  metric: ProxmoxTopMetric;
+  unit: ProxmoxMetricUnit;
+  by: ProxmoxConsolidation;
+  timeframe: ProxmoxTimeframe;
+  node: string | null;
+  limit: number;
+  consumers: ProxmoxTopConsumer[];
+  guestsRead: number;
+  guestsWithoutData: number;
+  warnings: string[];
+}
+export interface ProxmoxStorageForecast {
+  storage: string;
+  /** Node it was read from; a shared one comes once. */
+  node: string;
+  type: string;
+  shared: boolean;
+  usedBytes: number;
+  totalBytes: number;
+  usedPercent: number;
+  state: "filling" | "stable" | "shrinking" | "insufficient";
+  perDayBytes: number | null;
+  /** Null when it does not grow, cannot be told or takes more than ten years. */
+  daysLeft: number | null;
+  reachesAt: string | null;
+  overTenYears: boolean;
+  reached: boolean;
+  historyDays: number;
+}
+/** What each read of the history answers, by its path under `/metrics`. */
+export interface ProxmoxMetricReads {
+  node: { connection: string; metrics: ProxmoxMetricHistory };
+  guest: { connection: string; metrics: ProxmoxMetricHistory };
+  storage: { connection: string; metrics: ProxmoxMetricHistory };
+  top: { connection: string; top: ProxmoxTopConsumers };
+  forecast: { connection: string; forecast: { timeframe: ProxmoxTimeframe; threshold: number; estimate: true; note: string; storages: ProxmoxStorageForecast[]; warnings: string[] } };
+}
+
 /** The configuration that `proxmox guest set` changes, as its plan brings it (spec 0094). */
 export interface ProxmoxGuestSettings {
   /** Per socket in a VM; null in a container without a limit. */

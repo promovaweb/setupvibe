@@ -1,14 +1,18 @@
 /** Storybook stories for StorageSection (spec 0100). The component lives in web/src/modules/proxmox/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
-import { proxmoxStorage, proxmoxStorages } from "../../../tests/modules/fixtures.ts";
+import { proxmoxMetricsRead, proxmoxMetricsSample, proxmoxStorage, proxmoxStorages } from "../../../tests/modules/fixtures.ts";
 import { ApiError } from "../../lib/api.ts";
 import type { ProxmoxStoragesData } from "../../lib/types.ts";
+import type { ReadMetrics } from "../../modules/proxmox/metrics.ts";
 import { StorageSection, type LoadStorages } from "../../modules/proxmox/StorageSection.tsx";
 
+/** The history of use, from the sample of the tests (spec 0107). */
+const loadMetrics = (async (connection: string, resource: string, params: Record<string, string | number> = {}) => proxmoxMetricsRead(proxmoxMetricsSample(), resource, new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)])), connection)) as ReadMetrics;
 const reads = (data: ProxmoxStoragesData = proxmoxStorages()): LoadStorages => ({
   storages: async () => data,
   storage: async (_connection, name) => proxmoxStorage(data.storages.find((row) => row.name === name)!),
+  metrics: loadMetrics,
 });
 const failing = (code: string): LoadStorages => ({
   ...reads(),

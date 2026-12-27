@@ -20,8 +20,10 @@ import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import { useUrlState } from "../../lib/url.ts";
 import { Meta } from "./Meta.tsx";
+import type { ReadMetrics } from "./metrics.ts";
 import { isMissing, NODE_TABS, nodeFailure, type NodeTab, type PowerAction, type ReadNode } from "./node.ts";
 import { NodeCertificates } from "./NodeCertificates.tsx";
+import { NodeHistory } from "./NodeHistory.tsx";
 import { NodeLog } from "./NodeLog.tsx";
 import { NodeNetwork } from "./NodeNetwork.tsx";
 import { NodePowerDialog } from "./NodePowerDialog.tsx";
@@ -31,10 +33,10 @@ import { NodeSummary } from "./NodeSummary.tsx";
 import { NodeTasks } from "./NodeTasks.tsx";
 import { NodeUpdates } from "./NodeUpdates.tsx";
 
-const ICONS: Record<NodeTab, string> = { summary: "details", services: "services", updates: "outdated", network: "network", certificates: "security", log: "logs", tasks: "runs" };
+const ICONS: Record<NodeTab, string> = { summary: "details", history: "history", services: "services", updates: "outdated", network: "network", certificates: "security", log: "logs", tasks: "runs" };
 const PARTS = { services: NodeServices, updates: NodeUpdates, network: NodeNetwork, certificates: NodeCertificates, log: NodeLog, tasks: NodeTasks };
 /** What only one tab understands leaves the address with it. */
-const OWN = { task: null, errors: null, lines: null, since: null, service: null };
+const OWN = { task: null, errors: null, lines: null, since: null, service: null, period: null, value: null, metric: null };
 
 interface NodePageProps {
   /** The node to show; without it, the one of the address. */
@@ -42,11 +44,13 @@ interface NodePageProps {
   node?: string;
   /** The read of every part; the mockup and the stories give their own. */
   load?: ReadNode;
+  /** The read of the history, which also comes from the guests. */
+  loadMetrics?: ReadMetrics;
   /** The connection already dropped with the node; for the stories. */
   lost?: PowerAction;
 }
 
-export function NodePage({ connection: givenConnection, node: givenNode, load = api.proxmoxNodeRead, lost: givenLost }: NodePageProps) {
+export function NodePage({ connection: givenConnection, node: givenNode, load = api.proxmoxNodeRead, loadMetrics, lost: givenLost }: NodePageProps) {
   const { t } = useI18n();
   const url = useUrlState();
   const tabs = useTabsId();
@@ -89,7 +93,7 @@ export function NodePage({ connection: givenConnection, node: givenNode, load = 
   const failed = !lost && resource.failed;
   const missing = failed && isMissing(resource.failure);
   const failure = nodeFailure(resource.failure, node, "Sys.Audit", t, true);
-  const Part = tab === "summary" ? undefined : PARTS[tab];
+  const Part = tab === "summary" || tab === "history" ? undefined : PARTS[tab];
   return (
     <>
       <PageHeader
@@ -169,7 +173,9 @@ export function NodePage({ connection: givenConnection, node: givenNode, load = 
             <Tabs base={tabs} marker="data-node-tabs" label={t("pve.nd.tabs", { name: node })} value={tab} items={NODE_TABS.map((name) => ({ id: name, label: t(`pve.nd.tab.${name}`), href: tabHref(name), icon: conceptIcon(ICONS[name]) }))} />
           </div>
           <TabPanel base={tabs} value={tab}>
-            {Part ? (
+            {tab === "history" ? (
+              <NodeHistory key={turn} connection={connection} node={node} load={loadMetrics} />
+            ) : Part ? (
               <Part key={turn} connection={connection} node={node} load={load} />
             ) : detail ? (
               <NodeSummary connection={connection} node={node} load={load} detail={detail} turn={turn} tabHref={tabHref} />

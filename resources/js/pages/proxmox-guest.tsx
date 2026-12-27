@@ -1,6 +1,6 @@
 /**
- * Mockup Inertia page for one VM or container of Proxmox (specs 0090 to 0092 and 0095 to 0098, and 0104).
- * The snapshots, the backups, the bridges and the ISOs come from the mockup shell, which answers their routes.
+ * Mockup Inertia page for one VM or container of Proxmox (specs 0090 to 0092 and 0095 to 0098, 0104 and 0107).
+ * The snapshots, the backups, the bridges, the ISOs and the history of use come from the mockup shell, which answers their routes.
  * `?cloudinit=no-drive`, `?cloudinit=pending` and `?cloudinit=own-files` show the other states of the cloud-init, and
  * `?console=no-serial`, `container`, `stopped`, `template` and `no-address` the ones of the console.
  */

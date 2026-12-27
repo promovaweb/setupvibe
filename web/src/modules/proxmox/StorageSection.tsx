@@ -3,7 +3,7 @@
  * their own read, so a failure here leaves the rest of the page, with the open
  * one beside them (`?storage=`) and the dialogs that create, change and
  * remove. The use on each node, which comes with the page, stays under them
- * as `children`.
+ * as `children`, followed by the use over time and the forecast (spec 0107).
  */
 import { useState, type ReactNode } from "react";
 import { CircleAlert, Plus, WifiOff } from "lucide-react";
@@ -17,16 +17,19 @@ import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import type { ProxmoxStorageDefinition, ProxmoxStoragesData } from "../../lib/types.ts";
 import { useUrlState } from "../../lib/url.ts";
+import type { ReadMetrics } from "./metrics.ts";
 import { failureKey, failureKind } from "./model.ts";
 import { storageId } from "./storage.ts";
 import { StorageDialog } from "./StorageDialog.tsx";
+import { StorageHistory } from "./StorageHistory.tsx";
 import { StorageDetail, StorageList, type LoadStorage } from "./StorageList.tsx";
 import { StorageRemoveDialog } from "./StorageRemoveDialog.tsx";
 
-/** The two reads of the section; the stories give their own. */
+/** The reads of the section; the stories give their own. */
 export interface LoadStorages {
   storages(connection: string): Promise<ProxmoxStoragesData>;
   storage: LoadStorage;
+  metrics?: ReadMetrics;
 }
 
 const READS: LoadStorages = { storages: api.proxmoxStorages, storage: api.proxmoxStorage };
@@ -130,6 +133,7 @@ export function StorageSection({ connection, nodes, several, turn = 0, order = 5
             {children}
           </div>
         ) : null}
+        {data ? <StorageHistory connection={connection} turn={turn} load={load.metrics} /> : null}
       </Panel>
       {open ? <StorageDetail connection={connection} row={open} closeHref={url.href({ storage: null })} load={load.storage} onEdit={() => setAsked({ action: "edit", row: open })} onRemove={() => setAsked({ action: "remove", row: open })} /> : null}
       {asked?.action === "create" && data ? <StorageDialog connection={connection} nodes={nodes} taken={data.storages.map((row) => row.name)} onClose={close} /> : null}

@@ -19,7 +19,7 @@ addWebMessages(nodeMessages);
 /** The one read of every tab; the mockup and the stories give their own. */
 export type ReadNode = typeof api.proxmoxNodeRead;
 
-export const NODE_TABS = ["summary", "services", "updates", "network", "certificates", "log", "tasks"] as const;
+export const NODE_TABS = ["summary", "history", "services", "updates", "network", "certificates", "log", "tasks"] as const;
 export type NodeTab = (typeof NODE_TABS)[number];
 export type ServiceAction = "start" | "stop" | "restart" | "reload";
 export type PowerAction = "reboot" | "shutdown";

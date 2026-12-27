@@ -6,6 +6,7 @@ import type { ProxmoxFirewallAlias, ProxmoxFirewallFilter, ProxmoxFirewallGroupD
 import type { ProxmoxDisk, ProxmoxDiskData, ProxmoxDiskDetail, ProxmoxDiskIdentity, ProxmoxDiskPoolData, ProxmoxDiskPoolDetail, ProxmoxDiskPoolKind, ProxmoxDiskPoolsData, ProxmoxDisksData, ProxmoxSmartAttribute } from "../../src/lib/types.ts";
 import type { ProxmoxImage, ProxmoxImageTarget, ProxmoxImageTargetsData, ProxmoxNewSnippet, ProxmoxSnippet, ProxmoxSnippetContentData, ProxmoxSnippetsData, ProxmoxSnippetSaved, ProxmoxUploadPlan } from "../../src/lib/types.ts";
 import type { ProxmoxNodeCertificate, ProxmoxNodeDetail, ProxmoxNodeGuest, ProxmoxNodeReads, ProxmoxNodeService, ProxmoxNodeTask, ProxmoxNodeTaskDetail, ProxmoxNodeUpdate } from "../../src/lib/types.ts";
+import type { ProxmoxMetricHistory, ProxmoxMetricName, ProxmoxMetricReads, ProxmoxMetricSeries, ProxmoxStorageForecast, ProxmoxTimeframe, ProxmoxTopConsumer, ProxmoxTopMetric } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -2272,4 +2273,155 @@ export function proxmoxNodeAnswer(sample: ProxmoxNodeSample, command: readonly s
       warning: throughNode ? `The connection ${common.connection} goes through ${node}: it drops until the node is back.` : null,
     },
   };
+}
+
+/* --------------------------------------------- History of use (spec 0107) */
+
+/** What the history of a connection answers; every number comes from the same formulas, so two reads are equal. */
+export interface ProxmoxMetricsSample {
+  /** Without data in any period, as a node that was just added or a guest that stayed off. */
+  empty: boolean;
+  /** Epoch of the last point. */
+  now: number;
+  storages: ProxmoxStorageForecast[];
+  /** The consumers of each metric, in any order. */
+  consumers: Record<ProxmoxTopMetric, ProxmoxTopConsumer[]>;
+  /** Consumers left out, as the service says it. */
+  warnings: string[];
+}
+
+const PVE_METRICS_NOW = Date.UTC(2026, 11, 27, 14, 0) / 1000;
+const PVE_DAY = 86_400;
+const PVE_SPANS: Record<ProxmoxTimeframe, number> = { hour: 3600, day: PVE_DAY, week: 7 * PVE_DAY, month: 30 * PVE_DAY, year: 365 * PVE_DAY };
+/** How many points Proxmox 9 keeps of each period. */
+const PVE_POINTS: Record<ProxmoxTimeframe, number> = { hour: 60, day: 1440, week: 336, month: 1440, year: 1440 };
+const MIB_S = 1024 ** 2;
+
+/** Between 0 and 1, always the same for the same number. */
+const pveNoise = (seed: number) => {
+  const raw = Math.sin(seed * 12.9898) * 43_758.5453;
+  return raw - Math.floor(raw);
+};
+/** Between 0 and 1, high for some hours around `hour` (UTC) of each day. */
+const pvePeak = (epoch: number, hour: number, width: number) => {
+  const away = Math.abs((((epoch % PVE_DAY) / 3600 - hour + 36) % 24) - 12);
+  return Math.exp(-((away / width) ** 2));
+};
+interface PveCurve {
+  unit: ProxmoxMetricSeries["unit"];
+  total?: number;
+  trend: ProxmoxMetricSeries["trend"];
+  /** `part` goes from 0 to 1 along the period and `noise` is of the point. */
+  at(epoch: number, part: number, noise: number): number;
+}
+/** 23h in Brasília is 2h in UTC: the processor of pve1 is busy at night, with the backups. */
+const PVE_NODE_CURVES: Partial<Record<ProxmoxMetricName, PveCurve>> = {
+  cpu: { unit: "ratio", trend: { direction: "stable", perDay: 0.001 }, at: (epoch, _part, noise) => 0.16 + 0.55 * pvePeak(epoch, 2, 2) + 0.07 * noise },
+  iowait: { unit: "ratio", trend: { direction: "stable", perDay: 0 }, at: (epoch, _part, noise) => 0.01 + 0.12 * pvePeak(epoch, 2.5, 1.5) + 0.01 * noise },
+  memory: { unit: "bytes", total: 64 * GIB, trend: { direction: "rising", perDay: 2.4 * GIB }, at: (_epoch, part, noise) => (37.2 + 2.6 * part + 0.4 * noise) * GIB },
+  "net-in": { unit: "bytes-per-second", trend: { direction: "stable", perDay: 0 }, at: (epoch, _part, noise) => (1.8 + 5 * pvePeak(epoch, 18, 4) + 0.8 * noise) * MIB_S },
+  "net-out": { unit: "bytes-per-second", trend: { direction: "rising", perDay: 0.4 * MIB_S }, at: (epoch, _part, noise) => (0.9 + 21 * pvePeak(epoch, 2, 1.6) + 0.6 * noise) * MIB_S },
+  load: { unit: "count", trend: { direction: "falling", perDay: -0.2 }, at: (epoch, part, noise) => 1.5 - 0.3 * part + 5 * pvePeak(epoch, 2, 2) + 0.3 * noise },
+  rootfs: { unit: "bytes", total: 100 * GIB, trend: { direction: "stable", perDay: 0.03 * GIB }, at: (_epoch, part) => (29.9 + 0.1 * part) * GIB },
+};
+const PVE_GUEST_CURVES: Partial<Record<ProxmoxMetricName, PveCurve>> = {
+  cpu: { unit: "ratio", trend: { direction: "rising", perDay: 0.02 }, at: (epoch, part, noise) => 0.06 + 0.04 * part + 0.32 * pvePeak(epoch, 18, 4) + 0.05 * noise },
+  memory: { unit: "bytes", total: 4 * GIB, trend: { direction: "stable", perDay: 0 }, at: (epoch, _part, noise) => (1.9 + 0.3 * pvePeak(epoch, 18, 4) + 0.06 * noise) * GIB },
+  "net-in": { unit: "bytes-per-second", trend: { direction: "stable", perDay: 0 }, at: (epoch, _part, noise) => (0.1 + 0.7 * pvePeak(epoch, 18, 4) + 0.1 * noise) * MIB_S },
+  "net-out": { unit: "bytes-per-second", trend: { direction: "stable", perDay: 0 }, at: (epoch, _part, noise) => (0.4 + 3.4 * pvePeak(epoch, 18, 4) + 0.3 * noise) * MIB_S },
+  "disk-read": { unit: "bytes-per-second", trend: { direction: "stable", perDay: 0 }, at: (epoch, _part, noise) => (0.1 + 9 * pvePeak(epoch, 2, 1.2) + 0.2 * noise) * MIB_S },
+  "disk-write": { unit: "bytes-per-second", trend: { direction: "stable", perDay: 0 }, at: (epoch, _part, noise) => (0.3 + 0.6 * pvePeak(epoch, 18, 4) + 0.2 * noise) * MIB_S },
+};
+/** A straight line that ends on the use of now, as the forecast sees it. */
+const pveStorageCurve = ({ usedBytes, totalBytes, perDayBytes, state }: ProxmoxStorageForecast, timeframe: ProxmoxTimeframe): PveCurve => ({
+  unit: "bytes", total: totalBytes, trend: { direction: state === "filling" ? "rising" : state === "shrinking" ? "falling" : state === "stable" ? "stable" : "unknown", perDay: perDayBytes },
+  at: (_epoch, part, noise) => usedBytes - ((perDayBytes ?? 0) * (1 - part) * PVE_SPANS[timeframe]) / PVE_DAY - totalBytes * 0.004 * noise * (part < 1 ? 1 : 0),
+});
+
+/** A history made of curves; half an hour of the day before has no data, and the summary comes from what is drawn. */
+export function proxmoxHistory(curves: Partial<Record<ProxmoxMetricName, PveCurve>>, query: URLSearchParams, { empty = false, now = PVE_METRICS_NOW, reason = "There is no data in the period." }: { empty?: boolean; now?: number; reason?: string } = {}): ProxmoxMetricHistory {
+  const timeframe = (query.get("timeframe") ?? "day") as ProxmoxTimeframe;
+  const cf = query.get("cf") === "max" ? ("max" as const) : ("average" as const);
+  const asked = (query.get("metric") ?? Object.keys(curves).join(",")).split(",") as ProxmoxMetricName[];
+  const count = Math.min(Number(query.get("points") ?? 70), PVE_POINTS[timeframe]);
+  const step = PVE_SPANS[timeframe] / count;
+  const epochs = Array.from({ length: count }, (_, index) => Math.round(now - (count - 1 - index) * step));
+  const from = Math.round(count * 0.3);
+  const gap = timeframe === "day" ? Math.max(1, Math.round(1800 / step)) : 0;
+  return {
+    timeframe, cf, stepSeconds: Math.round(step), epochs, warnings: [],
+    series: asked.flatMap((metric, line): ProxmoxMetricSeries[] => {
+      const curve = curves[metric];
+      if (!curve) return [];
+      const values = epochs.map((epoch, index) => (empty || (index >= from && index < from + gap) ? null : curve.at(epoch, count > 1 ? index / (count - 1) : 1, pveNoise(index + line * 97 + 1)) * (cf === "max" ? 1.12 : 1)));
+      const known = values.flatMap((value, index) => (value === null ? [] : [{ value, at: new Date(epochs[index]! * 1000).toISOString() }]));
+      const top = known.reduce((a, b) => (b.value > a.value ? b : a), known[0]!);
+      const last = known.at(-1)!;
+      return [
+        {
+          metric, unit: curve.unit, total: curve.total ?? null, totals: null, values, reason: known.length ? null : reason,
+          summary: known.length ? { min: Math.min(...known.map(({ value }) => value)), average: known.reduce((sum, { value }) => sum + value, 0) / known.length, max: top.value, last: last.value, maxAt: top.at, lastAt: last.at, coveragePercent: Math.round((known.length / count) * 1000) / 10 } : null,
+          trend: known.length ? curve.trend : { direction: "unknown", perDay: null },
+        },
+      ];
+    }),
+  };
+}
+
+export function proxmoxForecast(storage: string, extra: Partial<ProxmoxStorageForecast> = {}): ProxmoxStorageForecast {
+  const usedBytes = extra.usedBytes ?? 410 * GIB;
+  const totalBytes = extra.totalBytes ?? 500 * GIB;
+  return { storage, node: "pve1", type: "lvmthin", shared: false, usedBytes, totalBytes, usedPercent: Math.round((usedBytes / totalBytes) * 1000) / 10, state: "stable", perDayBytes: 0, daysLeft: null, reachesAt: null, overTenYears: false, reached: usedBytes >= totalBytes, historyDays: 30, ...extra };
+}
+/** `local-lvm` fills in 23 days and `nas`, which is shared, stays as it is. */
+export const proxmoxForecasts = (): ProxmoxStorageForecast[] => [
+  proxmoxForecast("local-lvm", { state: "filling", perDayBytes: Math.round((90 * GIB) / 23), daysLeft: 23, reachesAt: "2027-01-19T14:00:00.000Z" }),
+  proxmoxForecast("nas", { type: "nfs", shared: true, usedBytes: 1200 * GIB, totalBytes: 4000 * GIB, perDayBytes: Math.round(0.2 * GIB) }),
+];
+
+const pveConsumer = (vmid: number, name: string, average: number, max: number, extra: Partial<ProxmoxTopConsumer> = {}): ProxmoxTopConsumer => {
+  const total = extra.total ?? null;
+  const part = (value: number) => Math.round((value / total!) * 1000) / 10;
+  return { vmid, name, type: "vm", node: "pve1", status: "running", cores: 4, average, max, maxAt: "2026-12-27T02:10:00.000Z", total, percent: total ? { average: part(average), max: part(max) } : null, coveragePercent: 97.9, ...extra };
+};
+const pveBanco = { type: "lxc", cores: 2 } as const;
+
+export function proxmoxMetricsSample(extra: Partial<ProxmoxMetricsSample> = {}): ProxmoxMetricsSample {
+  return {
+    empty: false, now: PVE_METRICS_NOW, storages: proxmoxForecasts(),
+    consumers: {
+      cpu: [pveConsumer(100, "web", 0.21, 0.47), pveConsumer(103, "janela", 0.12, 0.83), pveConsumer(101, "banco", 0.04, 0.19, pveBanco)],
+      memory: [pveConsumer(103, "janela", 6.1 * GIB, 7.4 * GIB, { total: 8 * GIB }), pveConsumer(100, "web", 2.1 * GIB, 2.3 * GIB, { total: 4 * GIB }), pveConsumer(101, "banco", 1 * GIB, 1.2 * GIB, { ...pveBanco, total: 2 * GIB })],
+      network: [pveConsumer(100, "web", 1.9 * MIB_S, 4.8 * MIB_S), pveConsumer(101, "banco", 0.4 * MIB_S, 1.1 * MIB_S, pveBanco), pveConsumer(103, "janela", 0.1 * MIB_S, 2.2 * MIB_S)],
+      "disk-io": [pveConsumer(101, "banco", 3.2 * MIB_S, 11 * MIB_S, pveBanco), pveConsumer(100, "web", 1.4 * MIB_S, 9.6 * MIB_S), pveConsumer(103, "janela", 0.6 * MIB_S, 3 * MIB_S)],
+    },
+    warnings: ["1 guest left out: no data in the period."],
+    ...extra,
+  };
+}
+/** No data anywhere, no storage that tells its use and no consumer. */
+export const proxmoxMetricsEmpty = (extra: Partial<ProxmoxMetricsSample> = {}) => proxmoxMetricsSample({ empty: true, storages: [], consumers: { cpu: [], memory: [], network: [], "disk-io": [] }, warnings: [], ...extra });
+
+export const PVE_METRICS_ROUTE = /^(?:\/api\/v1)?\/proxmox\/([^/]+)\/metrics\/(node|guest|storage|top|forecast)$/;
+/** A read of the history, as the service answers it; undefined when the target does not exist. */
+export function proxmoxMetricsRead(sample: ProxmoxMetricsSample, resource: string, query: URLSearchParams, connection = "casa"): ProxmoxMetricReads[keyof ProxmoxMetricReads] | undefined {
+  const { empty, now, storages, consumers, warnings } = sample;
+  const timeframe = (query.get("timeframe") ?? "day") as ProxmoxTimeframe;
+  switch (resource) {
+    case "node": return { connection, metrics: proxmoxHistory(PVE_NODE_CURVES, query, { empty, now }) };
+    case "guest": return { connection, metrics: proxmoxHistory(PVE_GUEST_CURVES, query, { empty, now }) };
+    case "storage": {
+      const found = storages.find((entry) => entry.storage === query.get("storage") && (query.get("node") === null || entry.node === query.get("node")));
+      return found && { connection, metrics: proxmoxHistory({ usage: pveStorageCurve(found, timeframe) }, query, { empty, now }) };
+    }
+    case "top": {
+      const metric = (query.get("metric") ?? "cpu") as ProxmoxTopMetric;
+      const by = query.get("by") === "max" ? ("max" as const) : ("average" as const);
+      const limit = Number(query.get("limit") ?? 10);
+      const found = [...consumers[metric]].sort((a, b) => b[by] - a[by]).slice(0, limit);
+      return { connection, top: { metric, unit: metric === "cpu" ? "ratio" : metric === "memory" ? "bytes" : "bytes-per-second", by, timeframe, node: query.get("node"), limit, consumers: found, guestsRead: found.length + warnings.length, guestsWithoutData: warnings.length, warnings } };
+    }
+    case "forecast": return { connection, forecast: { timeframe: (query.get("timeframe") ?? "month") as ProxmoxTimeframe, threshold: 100, estimate: true, note: "This is an estimate from a straight line over the history, and it may be wrong.", storages, warnings: [] } };
+  }
+  return undefined;
 }

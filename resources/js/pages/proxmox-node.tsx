@@ -1,7 +1,7 @@
 /**
- * Mockup Inertia page for one node of Proxmox (spec 0106).
+ * Mockup Inertia page for one node of Proxmox (specs 0106 and 0107).
  * The mockup shell answers every read and plan of the node from the page props.
- * `?tab=services`, `updates`, `network`, `certificates`, `log` and `tasks` open each part, and `?through=1`
+ * `?tab=history`, `services`, `updates`, `network`, `certificates`, `log` and `tasks` open each part, and `?through=1`
  * shows the node the connection goes through, in a cluster that loses the quorum without it.
  */
 import { useEffect } from "react";

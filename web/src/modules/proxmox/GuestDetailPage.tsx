@@ -10,7 +10,7 @@
  * disks and adds, changes and takes out network cards. Spec 0096 changes the
  * media of a CD drive and the boot order of a VM and moves a disk to another
  * storage. Spec 0097 adds the cloud-init of a VM and spec 0098 the way to the
- * console. A guest that is gone, a token without permission and a server that
+ * console. Spec 0107 adds its use over time. A guest that is gone, a token without permission and a server that
  * does not answer each say so.
  */
 import { useEffect, useState, type ReactNode } from "react";
@@ -40,10 +40,12 @@ import { GuestBootDialog } from "./GuestBootDialog.tsx";
 import { GuestCloudInitSection } from "./GuestCloudInitSection.tsx";
 import { GuestConfigDialog } from "./GuestConfigDialog.tsx";
 import { GuestDiskDialog } from "./GuestDiskDialog.tsx";
+import { GuestHistory } from "./GuestHistory.tsx";
 import { GuestMediaDialog } from "./GuestMediaDialog.tsx";
 import { GuestNicDialog } from "./GuestNicDialog.tsx";
 import { GuestRemoveDialog } from "./GuestRemoveDialog.tsx";
 import { Meta } from "./Meta.tsx";
+import type { ReadMetrics } from "./metrics.ts";
 import { MigrateDialog } from "./MigrateDialog.tsx";
 import { actionsFor, canChangeMedia, canMoveDisk, canRemoveDisk, canResize, failureKey, failureKind, guestHref, guestStateKey, guestTone, isCloudInit, mediaOf, migrationTargets, moveWaits, osLabel, share, type GuestAction, type GuestDisk, type GuestNic } from "./model.ts";
 import { SnapshotSection } from "./SnapshotSection.tsx";
@@ -88,11 +90,12 @@ interface GuestDetailPageProps {
   load?(connection: string, vmid: string): Promise<ProxmoxGuestData>;
   loadSnapshots?(connection: string, vmid: string): Promise<ProxmoxSnapshotsData>;
   loadBackups?: LoadBackups;
+  loadMetrics?: ReadMetrics;
   /** The read of the nodes and storages the clone, the restore and the migration offer. */
   loadPlaces?(): Promise<ProxmoxData>;
 }
 
-export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, load = api.proxmoxGuest, loadSnapshots, loadBackups, loadPlaces = api.proxmox }: GuestDetailPageProps) {
+export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, load = api.proxmoxGuest, loadSnapshots, loadBackups, loadMetrics, loadPlaces = api.proxmox }: GuestDetailPageProps) {
   const { t, language } = useI18n();
   const [, params] = useRoute<{ connection: string; vmid: string }>("/proxmox/:connection/guests/:vmid");
   const connection = givenConnection ?? decodeURIComponent(params?.connection ?? "");
@@ -437,6 +440,9 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
             </div>
             {/* A service older than spec 0097 does not tell the cloud-init. */}
             {guest.type === "vm" && guest.cloudInit ? <GuestCloudInitSection connection={connection} guest={guest} cloudInit={guest.cloudInit} onChanged={reload} loadPlaces={loadPlaces} /> : null}
+          </div>
+          <div className="min-w-0 empty:hidden xl:order-3 xl:col-span-12">
+            <GuestHistory key={`${connection}/${guest.vmid}`} connection={connection} guest={guest} turn={turn} load={loadMetrics} />
           </div>
           <div className="min-w-0 xl:order-3 xl:col-span-12">
             <SnapshotSection connection={connection} guest={guest} turn={turn} onChanged={reload} load={loadSnapshots} />

@@ -2,8 +2,12 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
 import { ApiError } from "../../lib/api.ts";
-import { proxmox, proxmoxBackups, proxmoxCluster, proxmoxGuest, proxmoxSnapshots } from "../../../tests/modules/fixtures.ts";
+import { proxmox, proxmoxBackups, proxmoxCluster, proxmoxGuest, proxmoxMetricsRead, proxmoxMetricsSample, proxmoxSnapshots } from "../../../tests/modules/fixtures.ts";
 import { GuestDetailPage } from "../../modules/proxmox/GuestDetailPage.tsx";
+import type { ReadMetrics } from "../../modules/proxmox/metrics.ts";
+
+/** The history of use, from the sample of the tests (spec 0107). */
+const loadMetrics = (async (connection: string, resource: string, params: Record<string, string | number> = {}) => proxmoxMetricsRead(proxmoxMetricsSample(), resource, new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)])), connection)) as ReadMetrics;
 
 const meta: Meta<typeof GuestDetailPage> = {
   title: "Proxmox/GuestDetailPage",
@@ -17,7 +21,7 @@ const meta: Meta<typeof GuestDetailPage> = {
     ),
     withMockService({ edition: "server" }),
   ],
-  args: { connection: "casa", vmid: "100", loadSnapshots: async () => proxmoxSnapshots(), loadBackups: async (_connection, vmid) => proxmoxBackups({ backups: proxmoxBackups().backups.filter((backup) => backup.vmid === vmid) }), loadPlaces: async () => proxmox(proxmoxCluster()) },
+  args: { connection: "casa", vmid: "100", loadMetrics, loadSnapshots: async () => proxmoxSnapshots(), loadBackups: async (_connection, vmid) => proxmoxBackups({ backups: proxmoxBackups().backups.filter((backup) => backup.vmid === vmid) }), loadPlaces: async () => proxmox(proxmoxCluster()) },
 };
 
 const guestHardware = () => {

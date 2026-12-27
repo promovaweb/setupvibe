@@ -3,8 +3,9 @@ import type { Decorator, Meta, StoryObj } from "@storybook/react";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
-import { proxmoxNodeCalm, proxmoxNodeRead, proxmoxNodeSample, type ProxmoxNodeSample } from "../../../tests/modules/fixtures.ts";
+import { proxmoxMetricsRead, proxmoxMetricsSample, proxmoxNodeCalm, proxmoxNodeRead, proxmoxNodeSample, type ProxmoxNodeSample } from "../../../tests/modules/fixtures.ts";
 import { ApiError } from "../../lib/api.ts";
+import type { ReadMetrics } from "../../modules/proxmox/metrics.ts";
 import type { ReadNode } from "../../modules/proxmox/node.ts";
 import { NodePage } from "../../modules/proxmox/NodePage.tsx";
 
@@ -16,6 +17,8 @@ const reads = (sample: ProxmoxNodeSample = proxmoxNodeSample(), fails: Record<st
     if (kind) throw failure(kind);
     return proxmoxNodeRead(sample, resource, new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)])), connection);
   }) as ReadNode;
+/** The history of use, from the sample of the tests (spec 0107). */
+const loadMetrics = (async (connection: string, resource: string, params: Record<string, string | number> = {}) => proxmoxMetricsRead(proxmoxMetricsSample(), resource, new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)])), connection)) as ReadMetrics;
 /** The tab and the open task are in the query, which the router of the shared decorator does not give to the page. */
 const at = (searchPath = ""): Decorator[] => {
   const { hook, searchHook } = memoryLocation({ path: "/proxmox/casa/node/pve1", searchPath });
@@ -36,7 +39,7 @@ const meta: Meta<typeof NodePage> = {
   title: "Proxmox/NodePage",
   component: NodePage,
   decorators: at(),
-  args: { connection: "casa", node: "pve1", load: reads() },
+  args: { connection: "casa", node: "pve1", load: reads(), loadMetrics },
 };
 
 export default meta;
@@ -46,6 +49,9 @@ type Story = StoryObj<typeof NodePage>;
 export const Default: Story = {};
 
 export const NothingToDo: Story = { args: { load: reads(proxmoxNodeCalm()) } };
+
+/** The use over time and the top consumers (spec 0107); each state is in the stories of NodeHistory. */
+export const History: Story = { decorators: at("tab=history") };
 
 export const Services: Story = { decorators: at("tab=services") };
 

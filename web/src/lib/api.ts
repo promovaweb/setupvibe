@@ -54,7 +54,7 @@ import type {
   ProxmoxAccessReads, ProxmoxAccessRoleData, ProxmoxAccessUserData, ProxmoxEffectiveData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxTokenCreated, ProxmoxUserCreated,
   ProxmoxClusterReads, ProxmoxDiskData, ProxmoxDiskPool, ProxmoxDiskPoolData, ProxmoxDiskPoolsData, ProxmoxDisksData, ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallQuery, ProxmoxFirewallReads,
   ProxmoxNewConnection,
-  ProxmoxNodeReads,
+  ProxmoxMetricReads, ProxmoxNodeReads,
   ProxmoxSnapshotsData,
   ProxmoxUncoveredData,
   QemuData,
@@ -334,6 +334,9 @@ export const api = {
   /** One read of a node (spec 0106): its state, services, updates, DNS, time, certificates, log and tasks. */
   proxmoxNodeRead: <K extends keyof ProxmoxNodeReads>(connection: string, node: string, resource: K, params: Record<string, string | number> = {}) =>
     request<ProxmoxNodeReads[K]>("GET", `/proxmox/${encodeURIComponent(connection)}/nodes/${encodeURIComponent(node)}/${resource}?${query(params)}`),
+  /** One read of the history of use (spec 0107): of a node, a guest or a storage, the top consumers and the forecast of the storages. */
+  proxmoxMetrics: <K extends keyof ProxmoxMetricReads>(connection: string, resource: K, params: Record<string, string | number> = {}) =>
+    request<ProxmoxMetricReads[K]>("GET", `/proxmox/${encodeURIComponent(connection)}/metrics/${resource}?${query(params)}`),
   proxmoxUncovered: (connection: string) => request<ProxmoxUncoveredData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs/uncovered`),
   /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */
   addProxmoxConnection: (body: ProxmoxNewConnection) =>
