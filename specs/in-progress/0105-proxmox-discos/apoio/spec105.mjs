@@ -94,9 +94,13 @@ const AC = [
     When o operador roda "proxmox disk wipe /dev/sdb --node pve1 --dry-run"
     Then o plano mostra o disco, o número de série, o tamanho, as partições e o que há nelas, e avisa que os dados se perdem
 
-  Scenario: execução
+  Scenario: execução pela conexão local
+    Given uma conexão local
     When o operador confirma com "--confirm /dev/sdb"
     Then a requisição é PUT /nodes/pve1/disks/wipedisk com disk "/dev/sdb"
+
+  Scenario: por token de API
+    Then o plano sai, com o aviso de que a limpeza não parte dali, e a execução é recusada antes de qualquer requisição, com o comando do nó
 
   Scenario: sem o nome digitado
     When o operador passa só "--yes"
@@ -146,6 +150,7 @@ const AC = [
       | raidz  | 2      | recusa: pede pelo menos 3         |
       | raidz2 | 3      | recusa: pede pelo menos 4         |
       | raidz3 | 4      | recusa: pede pelo menos 5         |
+      | single | 2      | recusa: pede o nível              |
 
   Scenario: discos de tamanhos diferentes
     Then o plano avisa que a capacidade segue o menor disco`],

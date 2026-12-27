@@ -352,22 +352,25 @@ async function guestsOf(transport: ProxmoxTransport, definition: StorageDefiniti
 
 const permissionsSchema = z.record(z.string(), z.record(z.string(), z.unknown()));
 
-/**
- * Whether this token is known not to see every machine. Without VM.Audit on /vms Proxmox
- * leaves machines out of the list without an error, and a disk of one of them would look
- * like a leftover. When the permissions cannot be read, the answer is no, as before.
- */
-async function guestsHidden(transport: ProxmoxTransport): Promise<boolean> {
+/** Whether this token is known to lack a privilege on a path. When the permissions cannot be read, the answer is no. */
+export async function lacksPrivilege(transport: ProxmoxTransport, path: string, privilege: string): Promise<boolean> {
   try {
-    const permissions = await read(transport, permissionsSchema, "/access/permissions", { path: "/vms" });
-    return !permissions["/vms"]?.["VM.Audit"];
+    const permissions = await read(transport, permissionsSchema, "/access/permissions", { path });
+    return !permissions[path]?.[privilege];
   } catch (e) {
     if (!(e instanceof ProxmoxError)) throw e;
     return false;
   }
 }
 
-const HIDDEN_GUESTS = "this token does not see every machine (it has no VM.Audit on /vms), so the machines that use them cannot be told";
+/**
+ * Whether this token is known not to see every machine. Without VM.Audit on /vms Proxmox
+ * leaves machines out of the list without an error, and a disk of one of them would look
+ * like a leftover.
+ */
+export const guestsHidden = (transport: ProxmoxTransport): Promise<boolean> => lacksPrivilege(transport, "/vms", "VM.Audit");
+
+export const HIDDEN_GUESTS = "this token does not see every machine (it has no VM.Audit on /vms), so the machines that use them cannot be told";
 
 async function useOf(transport: ProxmoxTransport, definition: StorageDefinition): Promise<{ usedBy: StorageUse; volumes: Volumes }> {
   const [volumes, guests, jobs] = await Promise.all([

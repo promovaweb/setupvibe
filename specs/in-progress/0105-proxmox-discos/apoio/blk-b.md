@@ -22,6 +22,8 @@
 - Remover pool: recusado quando o armazenamento registrado sobre ele guarda
   disco de máquina ou de contêiner; com `--cleanup-disks` os discos ficam
   vazios, e o plano avisa.
+- Limpar disco por token de API: o Proxmox recusa todo token nessa rota; a
+  execução vale só pela conexão local (DEC-009).
 - Nó offline: a lista traz os outros nós e avisa.
 - Token sem `Sys.Audit` para ler ou sem `Sys.Modify` para mudar (e
   `Datastore.Allocate` para registrar o armazenamento): a ação falha com a

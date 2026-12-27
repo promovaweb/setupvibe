@@ -79,6 +79,13 @@
  * plan, result or log; `snippet show` masks the passwords, and `--reveal` only
  * works in a terminal.
  *
+ * `disk` and `disk pool` (spec 0105) read the physical disks, their SMART and the
+ * pools over them; `disk init` and `disk pool create` take `--yes`. What destroys
+ * data asks for more: `disk wipe` needs `--confirm <path>`, only from a local
+ * connection, and `disk pool remove` `--confirm-name <name>`. No option writes to
+ * a disk of the system, takes one in use, or removes a pool with the disk of a
+ * machine, and each run refuses a disk that is not the one of the plan.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -107,6 +114,7 @@ import { clusterOptionDefault, CONSOLE_VIEWERS, getClusterOptions, getClusterSta
 import { asksContainerLogin, attachGuestConsole, attachNodeConsole, containerLoginNote, noTerminalError, requireNode, type ConsoleDeps, type ConsoleEnd, type ConsoleKind, type ConsoleReason, type GuestConsole } from "../proxmox/console.ts";
 import { addConnection, addHint, credentialName, listConnections, openTransport, planConnection, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { listSnippets, listUploadTargets, planImageTemplate, planImageUpload, planSnippetRemoval, planSnippetWrite, readSnippet, requireOverwrite, requireSnippetForce, runImageTemplate, runImageUpload, runSnippetRemoval, runSnippetWrite, snippetsHint, usersText, type ImageTemplateRequest, type ImageUploadRequest, type SnippetRemovalRequest, type SnippetWriteRequest } from "../proxmox/files.ts";
+import { DISK_FILESYSTEMS, DISK_POOL_KINDS, DISK_TIMEOUT_MS, diskLabel, listDiskPools, listDisks, planDiskInit, planDiskPoolCreate, planDiskPoolRemoval, planDiskWipe, poolLabel, readDisk, readDiskPool, requireWipeAllowed, runDiskInit, runDiskPoolCreate, runDiskPoolRemoval, runDiskWipe, ZFS_COMPRESSIONS, ZFS_RAID_LEVELS, type DiskDetail, type DiskIdentity, type DiskInfo, type DiskPlan, type DiskPoolCreatePlan, type DiskPoolDetail, type DiskPoolRemovalPlan, type DiskWipePlan, type ZfsDevice } from "../proxmox/disks.ts";
 import { getGroup, getIpset, getSummary, GUEST_FILTERS, levelText, listAliases, listGroups as listFirewallGroups, listIpsets, listMacros, listRules, planAliasCreate, planAliasRemoval, planAliasSet, planFirewallOptions, planGroupCreate as planFirewallGroupCreate, planGroupRemoval as planFirewallGroupRemoval, planGroupSet as planFirewallGroupSet, planIpsetAdd, planIpsetCreate, planIpsetDelete, planIpsetRemoval, planRuleAdd, planRuleMove, planRuleRemoval, planRuleSet, readLog, requireAllowLockout, requireExpectedRules, requireIpsetRemoval, requireUnused, RULE_ACTIONS, RULE_DIRECTIONS, RULE_LOG_LEVELS, ruleText, runAliasCreate, runAliasRemoval, runAliasSet, runFirewallOptions, runGroupCreate as runFirewallGroupCreate, runGroupRemoval as runFirewallGroupRemoval, runGroupSet as runFirewallGroupSet, runIpsetAdd, runIpsetCreate, runIpsetDelete, runIpsetRemoval, runRuleAdd, runRuleMove, runRuleRemoval, runRuleSet, type FirewallRule, type FirewallScope, type FirewallSummary, type GuestFilterName, type LockoutPlan, type PortExposure, type RuleMovePlan, type RuleRemovalPlan, type RuleScope, type RuleSetPlan, type RuleValues, type UsePlan } from "../proxmox/firewall.ts";
 import { planGuestResize, planGuestSet, runGuestResize, runGuestSet, type GuestResizeRequest, type GuestSetRequest } from "../proxmox/guest-config.ts";
 import { DISK_BUSES, DISK_FORMATS, MOVE_TIMEOUT_MS, NIC_MODELS, planDiskAdd, planDiskMove, planDiskRemove, planNicAdd, planNicRemove, planNicSet, runDiskAdd, runDiskMove, runDiskRemove, runNicAdd, runNicRemove, runNicSet, type DiskAddRequest, type DiskMoveRequest, type DiskRemoveRequest, type NicAddRequest, type NicSetRequest } from "../proxmox/guest-hardware.ts";
@@ -585,6 +593,8 @@ interface Change<P extends ChangePlan, R extends WriteResult> {
   preview?(plan: P): string;
   /** Text that must come in `--confirm`, for what deletes data; without it the action takes `--yes`. */
   typed?: string | ((plan: P) => string | undefined);
+  /** Option that brings it, when it is not `--confirm`. */
+  typedOption?: "--confirm-name";
   /** `shown` is the plan the person accepted at the prompt. */
   run(transport: ProxmoxTransport, connection: string, options: GuestActionOptions, shown?: P): Promise<R>;
   /** Exit code and text of a result where a part failed; undefined when all of it worked. */
@@ -615,7 +625,8 @@ async function runChange<P extends ChangePlan, R extends WriteResult>(ctx: Conte
   change.check?.(plan);
   let shown: P | undefined;
   if (typed !== undefined) {
-    if (textOption(ctx, "confirm") !== typed) throw error.usage(`${description}. ${plan.warning ?? ""} To go on, pass --confirm ${typed}.`, { option: "--confirm" });
+    const option = change.typedOption ?? "--confirm";
+    if (textOption(ctx, option.slice(2)) !== typed) throw error.usage(`${description}. ${plan.warning ?? ""} To go on, pass ${option} ${typed}.`, { option });
   } else if (!ctx.options.yes) {
     if (!ctx.interactive) throw error.usage(`${description} needs confirmation. Pass --yes in non-interactive runs.`, { option: "--yes" });
     if (change.preview) ctx.stderr(change.preview(plan));
@@ -4642,6 +4653,287 @@ function haCommand(deps: ProxmoxDeps): Command {
   };
 }
 
+/* ------------------------------------------------- Physical disks and pools */
+
+const DISK_ARGUMENT = { name: "disk", description: "Path of the whole disk, such as /dev/sdb, as shown by `proxmox disk list`.", required: true } as const;
+const POOL_ARGUMENT = { name: "name", description: "Name of the pool, as shown by `proxmox disk pool list`.", required: true } as const;
+const DISK_NODE_OPTION: OptionDefinition = { name: "--node", description: "Node of the disk; optional when the connection has only one.", argument: { name: "node" } };
+const POOL_KIND_OPTION: OptionDefinition = { name: "--kind", description: "Kind of the pool; needed when two kinds have the same name.", argument: { name: "kind", values: DISK_POOL_KINDS } };
+const VOLUME_GROUP_OPTION: OptionDefinition = { name: "--volume-group", description: "Volume group of an LVM-thin pool; needed when two groups have one with this name.", argument: { name: "group" } };
+const wearText = (used: number | null) => (used === null ? "-" : `${used}% used`);
+const diskUseText = (d: DiskInfo) => `${d.system ? "system: " : ""}${d.unused ? (d.gpt ? "unused, with GPT" : "unused") : (d.used ?? "in use")}${d.pool ? ` (${poolLabel(d.pool)})` : ""}`;
+const diskWarnings = (d: DiskInfo) => d.attention.map((a) => `! ${d.path} of ${d.node} ${a === "health" ? `has bad health: ${d.health}` : `has ${d.wearoutUsedPercent}% of its life used`}. Copy its data and replace it.`);
+const diskLines = (d: DiskInfo): Array<[string, string]> => [["Disk", d.path], ["Model", d.model ?? "-"], ["Serial", d.serial ?? "unknown"], ["Size", bytes(d.sizeBytes)], ["Use", diskUseText(d)]];
+const partitionLines = (d: DiskInfo): Array<[string, string]> => d.partitions.map((p) => ["Partition", `${p.path}, ${bytes(p.sizeBytes)}, ${p.used ?? "no known content"}${p.mounted ? ", mounted" : ""}`]);
+const poolDiskLines = (disks: DiskIdentity[]): Array<[string, string]> => disks.map((d) => ["Disk", diskLabel(d)]);
+const notReadLines = ({ offlineNodes, nodesNotRead }: { offlineNodes: string[]; nodesNotRead: string[] }) => [
+  ...(offlineNodes.length ? [`! Offline, not read: ${offlineNodes.join(", ")}.`] : []),
+  ...(nodesNotRead.length ? [`! Could not be read: ${nodesNotRead.join(", ")}.`] : []),
+];
+const labelled = (lines: Array<[string, string]>) => lines.map(([label, value]) => `${label.padEnd(11)} ${value}`);
+
+function diskText(d: DiskDetail): string {
+  const { smart } = d;
+  const report = smart.attributes.length
+    ? table(["ID", "ATTRIBUTE", "VALUE", "WORST", "LIMIT", "FAILED", "RAW"], smart.attributes.map((a) => [String(a.id ?? "-"), a.name, String(a.value ?? "-"), String(a.worst ?? "-"), String(a.threshold ?? "-"), a.failed ?? "-", a.raw ?? "-"]))
+    : (smart.text ?? "");
+  return [
+    ...labelled([
+      ["Node", d.node], ...diskLines(d), ["Type", d.type], ["Vendor", d.vendor ?? "-"], ["WWN", d.wwn ?? "-"], ["GPT", yesNo(d.gpt)], ["Wear", wearText(d.wearoutUsedPercent)],
+      ["Health", smart.health ?? "this disk does not report its health"],
+    ]),
+    "Partitions",
+    d.partitions.length ? indented(table(["PATH", "SIZE", "USE", "MOUNTED"], d.partitions.map((p) => [p.path, bytes(p.sizeBytes), p.used ?? "-", yesNo(p.mounted)])), "  ") : "  None.",
+    ...(report ? ["SMART", indented(report, "  ")] : []),
+    ...(smart.reason ? [`! SMART could not be read: ${smart.reason}`] : []),
+    ...diskWarnings(d),
+  ].join("\n");
+}
+
+function diskReadCommands(deps: ProxmoxDeps): Command[] {
+  const bin = `${manifest.bin} proxmox disk`;
+  return [
+    readCommand(deps, {
+      name: "list",
+      description: "Physical disks of the nodes with model, serial, size, use, health and wear.",
+      longDescription: "The use is the one Proxmox tells of the disk and of its partitions. A disk of the system is marked, and nothing here writes to it. The wear is what was already used of its life.",
+      options: [NODE_OPTION, { name: "--unused", description: "Show only the disks without any use, the ones a new pool takes." }],
+      examples: [`${bin} list`, `${bin} list --node pve1 --unused`, `${bin} list --json`],
+    }, async (transport, connection, ctx) => {
+      const unused = ctx.options.unused === true;
+      const list = await listDisks(transport, { node: textOption(ctx, "node"), unused });
+      const text = [
+        list.disks.length || !unused
+          ? table(["NODE", "DISK", "MODEL", "SERIAL", "SIZE", "TYPE", "GPT", "HEALTH", "WEAR", "USE"], list.disks.map((d) => [d.node, d.path, d.model ?? "-", d.serial ?? "-", bytes(d.sizeBytes), d.type, yesNo(d.gpt), d.health ?? "-", wearText(d.wearoutUsedPercent), diskUseText(d)]))
+          : "No unused disk.",
+        ...list.disks.flatMap(diskWarnings),
+        ...(list.healthNotRead.length ? [`! SMART took too long, so there is no health and no wear of the disks of ${list.healthNotRead.join(", ")}.`] : []),
+        ...notReadLines(list),
+      ].join("\n");
+      return { data: { connection, ...list }, text };
+    }),
+    readCommand(deps, {
+      name: "show",
+      description: "One physical disk with its partitions and its SMART.",
+      longDescription: "SMART comes as attributes from a SATA disk and as text from an NVMe or SAS one. A disk that does not report it is shown without it.",
+      arguments: [DISK_ARGUMENT],
+      options: [DISK_NODE_OPTION],
+      examples: [`${bin} show /dev/sda --node pve1`, `${bin} show /dev/nvme0n1 --node pve1 --json`],
+    }, async (transport, connection, ctx) => {
+      const disk = await readDisk(transport, { node: textOption(ctx, "node"), path: ctx.args[0] ?? "" });
+      return { data: { connection, disk }, text: diskText(disk) };
+    }),
+  ];
+}
+
+function diskInitCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox disk init /dev/sdb --node pve1`;
+  return {
+    name: "init",
+    description: "Write a GPT, an empty table of partitions, on a disk without any use.",
+    longDescription: "A new pool does not need it. A disk of the system, one in use and one that already has a GPT are refused, and so is one that changed after the plan.",
+    arguments: [DISK_ARGUMENT],
+    options: [CONNECTION_OPTION, DISK_NODE_OPTION, timeoutOption(DISK_TIMEOUT_MS), YES_OPTION, DRY_RUN_OPTION],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --yes`, `${bin} --yes --json`],
+    run: guarded(async (ctx) => {
+      const options = { node: textOption(ctx, "node"), disk: ctx.args[0] ?? "" };
+      let shown: DiskPlan | undefined;
+      return runChange(ctx, deps, {
+        action: "disk init",
+        item: options.disk,
+        timeoutMs: timeoutOf(ctx, DISK_TIMEOUT_MS),
+        plan: async (transport, connection) => (shown = await planDiskInit(transport, { connection, ...options })),
+        describe: (p) => `Write a GPT on ${diskLabel(p.disk)}`,
+        details: (p) => diskLines(p.disk),
+        run: (transport, connection, run) => runDiskInit(transport, { connection, ...options }, run, shown),
+        done: ({ plan }) => `Wrote a GPT on ${diskLabel(plan.disk)} of ${plan.node}.`,
+      });
+    }),
+  };
+}
+
+function diskWipeCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox disk wipe /dev/sdb --node pve1`;
+  return {
+    name: "wipe",
+    description: "Erase what an old use left on a disk, so a new pool can take it.",
+    longDescription: "All its data are lost. A disk of the system is refused, and so is one in a pool, mounted, in a RAID, in Ceph or given to a machine: remove that first. Proxmox lets only root@pam itself do it, so an API token is refused: through the API, only the plan is shown.",
+    arguments: [DISK_ARGUMENT],
+    options: [CONNECTION_OPTION, DISK_NODE_OPTION, { name: "--confirm", description: "The path of the disk again, to confirm; --yes does not replace it.", argument: { name: "path" } }, timeoutOption(DISK_TIMEOUT_MS), IGNORED_YES_OPTION, DRY_RUN_OPTION],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --confirm /dev/sdb`, `${bin} --confirm /dev/sdb --json`],
+    run: guarded(async (ctx) => {
+      const options = { node: textOption(ctx, "node"), disk: ctx.args[0] ?? "" };
+      let shown: DiskWipePlan | undefined;
+      return runChange(ctx, deps, {
+        action: "disk wipe",
+        item: options.disk,
+        timeoutMs: timeoutOf(ctx, DISK_TIMEOUT_MS),
+        plan: async (transport, connection) => (shown = await planDiskWipe(transport, { connection, ...options })),
+        check: requireWipeAllowed,
+        describe: (p) => `Wipe ${diskLabel(p.disk)}`,
+        details: (p) => [...diskLines(p.disk), ...partitionLines(p.disk), ...refusalText(p.refusal)],
+        typed: options.disk,
+        run: (transport, connection, run) => runDiskWipe(transport, { connection, ...options, confirm: textOption(ctx, "confirm") }, run, shown),
+        done: ({ plan }) => `Wiped ${diskLabel(plan.disk)} of ${plan.node}.`,
+      });
+    }),
+  };
+}
+
+const poolStoragesText = (storages: Array<{ name: string }> | null) => (storages === null ? "not read" : storages.map((s) => s.name).join(", ") || "-");
+const zfsRows = (devices: ZfsDevice[], depth = 0): string[][] => devices.flatMap((d) => [[`${"  ".repeat(depth)}${d.name}`, d.state ?? "-", String(d.read ?? "-"), String(d.write ?? "-"), String(d.checksum ?? "-"), d.message ?? ""], ...zfsRows(d.children, depth + 1)]);
+
+function diskPoolText(p: DiskPoolDetail): string {
+  return [
+    ...labelled([
+      ["Pool", p.name], ["Kind", p.kind], ["Node", p.node], ...(p.volumeGroup === null ? [] : [["Group", p.volumeGroup] as [string, string]]),
+      ["Size", `${bytes(p.sizeBytes)}, ${bytes(p.freeBytes)} free`], ...(p.logicalVolumes === null ? [] : [["Volumes", String(p.logicalVolumes)] as [string, string]]),
+      ...(p.kind === "directory" ? [["Mounted on", p.mountPoint ?? "-"], ["File system", p.filesystem ?? "-"]] as Array<[string, string]> : []),
+      ...(p.disks.length ? poolDiskLines(p.disks) : [["Disk", "not told by Proxmox"] as [string, string]]),
+      ["Storages", poolStoragesText(p.storages)], ...(p.system ? [["System", "yes: it is never removed here"] as [string, string]] : []),
+      ...(p.zfs ? [["State", p.zfs.state ?? "-"], ...(p.zfs.status ? [["Status", oneLine(p.zfs.status)]] : []), ...(p.zfs.action ? [["Action", oneLine(p.zfs.action)]] : []), ["Last check", oneLine(p.zfs.scan)], ["Errors", oneLine(p.zfs.errors)]] as Array<[string, string]> : []),
+    ]),
+    ...(p.zfs ? ["Devices", indented(table(["DEVICE", "STATE", "READ", "WRITE", "CKSUM", "MESSAGE"], zfsRows(p.zfs.devices)), "  ")] : []),
+  ].join("\n");
+}
+
+function diskPoolCreateCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox disk pool create`;
+  return {
+    name: "create",
+    description: "Create an LVM group, an LVM-thin pool, a ZFS pool or a directory on disks without any use.",
+    longDescription: "The disks are formatted. A storage of Proxmox with the same name is registered on this node, unless --no-storage is given. Only ZFS takes more than one disk, with --raid.",
+    arguments: [{ name: "name", description: "Name of the new pool: starts with a letter; letters, digits, hyphens, underscores and dots.", required: true }],
+    options: [
+      CONNECTION_OPTION, DISK_NODE_OPTION,
+      { name: "--kind", description: "Kind of the pool.", argument: { name: "kind", values: DISK_POOL_KINDS } },
+      { name: "--device", description: "Path of a whole disk without use, such as /dev/sdb. Repeat it for more disks, only with --kind zfs.", argument: { name: "path" }, repeatable: true },
+      { name: "--raid", description: "How ZFS uses the disks: single takes one, which is the default; mirror 2 or more, raid10 4 or more in pairs, raidz 3, raidz2 4 and raidz3 5 or more.", argument: { name: "level", values: ZFS_RAID_LEVELS } },
+      { name: "--ashift", description: "Size of the sector of ZFS as a power of 2, 9 to 16 (default 12, 4 KiB).", argument: { name: "number" } },
+      { name: "--compression", description: "Compression of ZFS (default on).", argument: { name: "compression", values: ZFS_COMPRESSIONS } },
+      { name: "--filesystem", description: "File system of a directory (default ext4).", argument: { name: "filesystem", values: DISK_FILESYSTEMS } },
+      { name: "--no-storage", description: "Do not register a storage of Proxmox over the pool." },
+      timeoutOption(DISK_TIMEOUT_MS), YES_OPTION, DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [
+      `${bin} data --kind lvmthin --device /dev/sdb --node pve1 --dry-run`,
+      `${bin} tank --kind zfs --device /dev/sdb --device /dev/sdc --raid mirror --node pve1 --yes`,
+      `${bin} backups --kind directory --device /dev/sdb --filesystem xfs --node pve1 --yes --json`,
+    ],
+    run: guarded(async (ctx) => {
+      const options = {
+        node: textOption(ctx, "node"), name: ctx.args[0] ?? "", kind: choice(ctx, "kind", DISK_POOL_KINDS), devices: textOption(ctx, "device")?.split("\n") ?? [], addStorage: ctx.options["no-storage"] !== true,
+        raid: choice(ctx, "raid", ZFS_RAID_LEVELS), ashift: textOption(ctx, "ashift"), compression: choice(ctx, "compression", ZFS_COMPRESSIONS), filesystem: choice(ctx, "filesystem", DISK_FILESYSTEMS),
+      };
+      let shown: DiskPoolCreatePlan | undefined;
+      return runChange(ctx, deps, {
+        action: "disk pool create",
+        item: options.name,
+        timeoutMs: timeoutOf(ctx, DISK_TIMEOUT_MS),
+        plan: async (transport, connection) => (shown = await planDiskPoolCreate(transport, { connection, ...options })),
+        describe: (p) => `Create the ${poolLabel(p)} on ${p.disks.map(diskLabel).join(", ")}`,
+        details: (p) => [
+          ["Pool", p.name], ["Kind", p.kind], ...poolDiskLines(p.disks),
+          ...(p.raid ? [["Raid", p.raid], ["Capacity", `${bytes(p.estimatedBytes)}, an estimate`], ["Compression", p.compression ?? "-"], ["Ashift", String(p.ashift)]] as Array<[string, string]> : []),
+          ...(p.filesystem ? [["File system", p.filesystem], ["Mounted on", p.mountPoint ?? "-"]] as Array<[string, string]> : []),
+          ["Storage", p.addStorage ? `${p.name}, registered on ${p.node}` : "none is registered"],
+        ],
+        run: (transport, connection, run) => runDiskPoolCreate(transport, { connection, ...options }, run, shown),
+        done: ({ plan }) => `Created the ${poolLabel(plan)} on ${plan.node}.${plan.addStorage ? ` See its storage with: ${manifest.bin} ${manifest.edition} proxmox storage show ${plan.name}` : ""}`,
+      });
+    }),
+  };
+}
+
+function diskPoolRemoveCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox disk pool remove data --kind lvmthin --node pve1`;
+  return {
+    name: "remove",
+    description: "Destroy a pool, when no machine has a disk in it.",
+    longDescription: "Its data are lost, except the ones of a directory, which stay on the disk without --cleanup-disks. A pool of the system and one with the disk of a machine are refused with any option.",
+    arguments: [POOL_ARGUMENT],
+    options: [
+      CONNECTION_OPTION, DISK_NODE_OPTION, POOL_KIND_OPTION, VOLUME_GROUP_OPTION,
+      { name: "--cleanup-config", description: "Also take the storage of Proxmox over the pool out of this node." },
+      { name: "--cleanup-disks", description: "Also erase the disks, which become free for another pool." },
+      { name: "--confirm-name", description: "The name of the pool again, to confirm; --yes does not replace it.", argument: { name: "name" } },
+      timeoutOption(DISK_TIMEOUT_MS), IGNORED_YES_OPTION, DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --cleanup-config --cleanup-disks --confirm-name data`, `${bin} --confirm-name data --json`],
+    run: guarded(async (ctx) => {
+      const options = {
+        node: textOption(ctx, "node"), name: ctx.args[0] ?? "", kind: choice(ctx, "kind", DISK_POOL_KINDS), volumeGroup: textOption(ctx, "volume-group"),
+        cleanupConfig: ctx.options["cleanup-config"] === true, cleanupDisks: ctx.options["cleanup-disks"] === true,
+      };
+      let shown: DiskPoolRemovalPlan | undefined;
+      return runChange(ctx, deps, {
+        action: "disk pool remove",
+        item: options.name,
+        timeoutMs: timeoutOf(ctx, DISK_TIMEOUT_MS),
+        plan: async (transport, connection) => (shown = await planDiskPoolRemoval(transport, { connection, ...options })),
+        describe: (p) => `Remove the ${poolLabel(p)} from ${p.disks.map(diskLabel).join(", ") || "its disk"}`,
+        details: (p) => [
+          ["Pool", p.name], ["Kind", p.kind], ...(p.volumeGroup === null ? [] : [["Group", p.volumeGroup] as [string, string]]), ...poolDiskLines(p.disks),
+          ["Storages", poolStoragesText(p.storages)], ["Machines", "none"], ["Storage out", yesNo(p.cleanupConfig)], ["Erase disks", yesNo(p.cleanupDisks)],
+        ],
+        typed: options.name,
+        typedOption: "--confirm-name",
+        run: (transport, connection, run) => runDiskPoolRemoval(transport, { connection, ...options, confirm: textOption(ctx, "confirm-name") }, run, shown),
+        done: ({ plan }) => `Removed the ${poolLabel(plan)} from ${plan.node}.`,
+      });
+    }),
+  };
+}
+
+function diskPoolCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox disk pool`;
+  return {
+    name: "pool",
+    description: "Pools over the physical disks: LVM groups, LVM-thin, ZFS and directories.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "Pools of the nodes with size, free space, health, disks and the storages of Proxmox over them.",
+        options: [NODE_OPTION, { name: "--kind", description: "Show only this kind.", argument: { name: "kind", values: DISK_POOL_KINDS } }],
+        examples: [`${bin} list`, `${bin} list --kind zfs --node pve1`, `${bin} list --json`],
+      }, async (transport, connection, ctx) => {
+        const list = await listDiskPools(transport, { node: textOption(ctx, "node"), kind: choice(ctx, "kind", DISK_POOL_KINDS) });
+        const text = [
+          table(["NODE", "KIND", "NAME", "SIZE", "FREE", "HEALTH", "DISKS", "STORAGES"], list.pools.map((p) => [p.node, p.kind, p.volumeGroup === null ? p.name : `${p.volumeGroup}/${p.name}`, bytes(p.sizeBytes), bytes(p.freeBytes), p.health ?? "-", p.disks.map((d) => d.path).join(", ") || "-", poolStoragesText(p.storages)])),
+          ...list.pools.filter((p) => p.healthy === false).map((p) => `! The ${poolLabel(p)} of ${p.node} is ${p.health}: see it with \`proxmox disk pool show ${p.name} --kind ${p.kind}\`.`),
+          ...list.notes.map((n) => `! ${n}`),
+          ...notReadLines(list),
+        ].join("\n");
+        return { data: { connection, ...list }, text };
+      }),
+      readCommand(deps, {
+        name: "show",
+        description: "One pool with its disks and storages; of ZFS, also the state, the errors of each device and the last check.",
+        arguments: [POOL_ARGUMENT],
+        options: [NODE_OPTION, POOL_KIND_OPTION, VOLUME_GROUP_OPTION],
+        examples: [`${bin} show tank --kind zfs --node pve1`, `${bin} show data --kind lvmthin --json`],
+      }, async (transport, connection, ctx) => {
+        const { pool, notes } = await readDiskPool(transport, { node: textOption(ctx, "node"), name: ctx.args[0] ?? "", kind: choice(ctx, "kind", DISK_POOL_KINDS), volumeGroup: textOption(ctx, "volume-group") });
+        return { data: { connection, pool, notes }, text: [diskPoolText(pool), ...notes.map((n) => `! ${n}`)].join("\n") };
+      }),
+      diskPoolCreateCommand(deps),
+      diskPoolRemoveCommand(deps),
+    ],
+  };
+}
+
+function diskCommand(deps: ProxmoxDeps): Command {
+  return {
+    name: "disk",
+    description: "Physical disks of the nodes: health, use and pools over them, with GPT, wipe, creation and removal.",
+    subcommands: [...diskReadCommands(deps), diskInitCommand(deps), diskWipeCommand(deps), diskPoolCommand(deps)],
+  };
+}
+
 /** Builds the command tree; tests pass a fake server, clock, database and terminal. */
 export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Command {
   const bin = `${manifest.bin} proxmox`;
@@ -4765,6 +5057,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Comm
       }),
       networkCommand(deps),
       storageCommand(deps),
+      diskCommand(deps),
       accessCommand(deps),
       firewallCommand(deps),
       clusterCommand(deps),

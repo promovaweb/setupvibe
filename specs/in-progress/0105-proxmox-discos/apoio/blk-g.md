@@ -65,3 +65,18 @@ T034 fica com o orquestrador, junto do commit e da release.
   (`add_storage`), e `--no-storage` desliga.
 - **DEC-008**: na web os discos ganham uma seção na página do Proxmox, sem
   rota nova.
+- **DEC-009** (27/12/2026, achados do lote 1 nos fontes do `pve-storage`):
+  a rota `wipedisk` não declara permissão, e o Proxmox recusa todo token,
+  inclusive os de `root@pam`. Limpar um disco executa só pela conexão
+  local; por token o plano sai com o aviso e a execução é recusada com o
+  comando do nó. As outras rotas servem a um token com `Sys.Audit` (ler) e
+  `Sys.Modify` (mudar), mais `Datastore.Allocate` em `/storage` para
+  registrar ou tirar o armazenamento. O ZFS reserva nomes (`mirror`,
+  `raidz`, `spare`, `draid` e `log` no começo), e eles são recusados.
+  O nível `single` aceita um disco só. Um nome que já existe como
+  armazenamento é recusado mesmo em outro nó. O pool do sistema (`pve`,
+  `rpool` ou o que divide disco com ele, incluído o `local-lvm` padrão)
+  nunca é removido. Um disco entregue inteiro a uma máquina conta como em
+  uso. O desgaste sai como o que já foi gasto, em porcentagem. O Proxmox
+  não informa o disco de um diretório: ele só aparece quando um único
+  serve, marcado como deduzido.
