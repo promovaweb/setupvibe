@@ -157,3 +157,59 @@ validate` e a cobertura de documentação não foram rodados.
 
 1. A regra com `iface` deve seguir contando como cobertura da gerência?
 2. `reason` deve citar a aceitação automática do conjunto `management`?
+
+## Complemento
+
+Decisões do orquestrador sobre as duas dúvidas acima. Onde esta seção
+diverge do texto anterior (cobertura por regra com `iface`, campo `by.iface`,
+silêncio sobre o conjunto `management` e contagem de casos), vale esta.
+
+### O que mudou
+
+- **Regra com interface**: uma regra ACCEPT com `iface`, direta ou no uso de
+  um grupo, não conta mais como cobertura certa. `by` fica nulo, `reason` cita
+  a regra e a interface, e `coversManagement` vem falso. O campo `by.iface`
+  saiu. Pôr `--iface` na única regra que cobre, ou remover a única regra que
+  talvez deixe o SetupVibe entrar, pede `--allow-lockout`.
+- **O que o Proxmox aceita sozinho**: sem cobertura, `reason` diz que o
+  Proxmox aceita a 8006 e a 22 a partir do conjunto `management` e da rede
+  local do nó, e que quem chega de outra rede, como o Tailscale, precisa de
+  regra. O texto aparece também na recusa e no plano.
+- **Exceção**: quando um DROP ou REJECT vem antes, `reason` diz que ele também
+  vem antes dessa aceitação. No fonte, ela entra depois das regras do nó e do
+  datacenter.
+- **Campo `builtin` no resumo**: `{ exists, entries }` do conjunto
+  `management`, ou `null` quando não dá para ler. `firewall show` traz a linha
+  `Built-in`. A rede local não aparece nas entradas: o Proxmox a calcula no nó
+  e a API não a devolve no conjunto.
+
+Isso não muda a proteção: a aceitação automática continua sem contar como
+cobertura.
+
+### Arquivos alterados
+
+- `shared/proxmox/firewall.ts` e `shared/commands/proxmox.ts`
+- `shared/tests/proxmox-firewall.test.ts`: três casos novos do AC-003
+- `shared/tests/proxmox-firewall-write.test.ts`: dois casos novos do AC-010 e
+  um ajustado (o grupo que cobre deixou de ter interface no cenário)
+
+### RED antes do código
+
+| Arquivo | RED |
+| --- | --- |
+| `proxmox-firewall.test.ts` | 20 pass, 3 fail (os três casos novos) |
+| `proxmox-firewall-write.test.ts` | 43 pass, 2 fail (os dois casos novos) |
+
+### Verificações do complemento, uma por vez
+
+| Comando | Resultado |
+| --- | --- |
+| `proxmox-firewall.test.ts` | 23 pass, 0 fail, 145 `expect` |
+| `proxmox-firewall-write.test.ts` | 45 pass, 0 fail, 407 `expect` |
+| `bun run typecheck` | sem erros |
+| `cli-contracts.test.ts` | 4 pass, 0 fail |
+| `help-examples-edition.test.ts` | 3 pass, 0 fail |
+| `parity.test.ts` | 3 pass, 0 fail |
+
+Os outros arquivos `proxmox-*` não rodaram de novo. A falha de
+`proxmox-mcp-parity.test.ts` segue esperada até o lote do MCP.

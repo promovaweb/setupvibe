@@ -59,6 +59,12 @@
  * connection and root@pam are never removed or turned off, and what else may
  * take the access of the connection away needs `--allow-self`.
  *
+ * `firewall` (spec 0102) reads and changes the rules, the security groups, the
+ * aliases, the IP sets and the options of the datacenter, of a node (`--node`)
+ * or of a machine (`--guest`), with `--yes`. A rule is its position: `--expect`
+ * ties a change to the list that was read, and its digest always goes with it.
+ * What may close the port SetupVibe uses needs `--allow-lockout`.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -85,6 +91,7 @@ import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBa
 import { CLOUDINIT_DUMP_TYPES, dumpCloudInit, planCloudInitDrive, planCloudInitRegenerate, planCloudInitSet, readCloudInit, runCloudInitDrive, runCloudInitRegenerate, runCloudInitSet, type CloudInitChange, type CloudInitDriveRequest, type CloudInitSetRequest, type CloudInitValue } from "../proxmox/cloudinit.ts";
 import { asksContainerLogin, attachGuestConsole, attachNodeConsole, containerLoginNote, noTerminalError, requireNode, type ConsoleDeps, type ConsoleEnd, type ConsoleKind, type ConsoleReason, type GuestConsole } from "../proxmox/console.ts";
 import { addConnection, addHint, credentialName, listConnections, openTransport, planConnection, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
+import { getGroup, getIpset, getSummary, GUEST_FILTERS, levelText, listAliases, listGroups as listFirewallGroups, listIpsets, listMacros, listRules, planAliasCreate, planAliasRemoval, planAliasSet, planFirewallOptions, planGroupCreate as planFirewallGroupCreate, planGroupRemoval as planFirewallGroupRemoval, planGroupSet as planFirewallGroupSet, planIpsetAdd, planIpsetCreate, planIpsetDelete, planIpsetRemoval, planRuleAdd, planRuleMove, planRuleRemoval, planRuleSet, readLog, requireAllowLockout, requireExpectedRules, requireIpsetRemoval, requireUnused, RULE_ACTIONS, RULE_DIRECTIONS, RULE_LOG_LEVELS, ruleText, runAliasCreate, runAliasRemoval, runAliasSet, runFirewallOptions, runGroupCreate as runFirewallGroupCreate, runGroupRemoval as runFirewallGroupRemoval, runGroupSet as runFirewallGroupSet, runIpsetAdd, runIpsetCreate, runIpsetDelete, runIpsetRemoval, runRuleAdd, runRuleMove, runRuleRemoval, runRuleSet, type FirewallRule, type FirewallScope, type FirewallSummary, type GuestFilterName, type LockoutPlan, type PortExposure, type RuleMovePlan, type RuleRemovalPlan, type RuleScope, type RuleSetPlan, type RuleValues, type UsePlan } from "../proxmox/firewall.ts";
 import { planGuestResize, planGuestSet, runGuestResize, runGuestSet, type GuestResizeRequest, type GuestSetRequest } from "../proxmox/guest-config.ts";
 import { DISK_BUSES, DISK_FORMATS, MOVE_TIMEOUT_MS, NIC_MODELS, planDiskAdd, planDiskMove, planDiskRemove, planNicAdd, planNicRemove, planNicSet, runDiskAdd, runDiskMove, runDiskRemove, runNicAdd, runNicRemove, runNicSet, type DiskAddRequest, type DiskMoveRequest, type DiskRemoveRequest, type NicAddRequest, type NicSetRequest } from "../proxmox/guest-hardware.ts";
 import { planBootChange, planMediaChange, readBoot, runBootChange, runMediaChange, type MediaChangeRequest } from "../proxmox/guest-media.ts";
@@ -3246,6 +3253,622 @@ function accessCommand(deps: ProxmoxDeps): Command {
   };
 }
 
+/* ---------------------------------------------------------------- Firewall */
+
+const FIREWALL_NODE_OPTION: OptionDefinition = { name: "--node", description: "The firewall of this node, instead of the one of the datacenter.", argument: { name: "node" } };
+const FIREWALL_GUEST_OPTION: OptionDefinition = { name: "--guest", description: "The firewall of this VM or container, instead of the one of the datacenter.", argument: { name: "vmid" } };
+const FIREWALL_GROUP_OPTION: OptionDefinition = { name: "--group", description: "The rules of this security group.", argument: { name: "group" } };
+const RULE_LEVEL_OPTIONS = [FIREWALL_NODE_OPTION, FIREWALL_GUEST_OPTION, FIREWALL_GROUP_OPTION];
+const ALLOW_LOCKOUT_OPTION: OptionDefinition = { name: "--allow-lockout", description: "Go on also when SetupVibe and the web interface of Proxmox may become unreachable." };
+const RULE_EXPECT_OPTION: OptionDefinition = { name: "--expect", description: "Digest of the list that was read (digest of rule list --json): go on only if the rules are still the same.", argument: { name: "digest" } };
+const POSITION_ARGUMENT = { name: "position", description: "Position of the rule, as shown by `proxmox firewall rule list`.", required: true } as const;
+const FIREWALL_GROUP_ARGUMENT = { name: "group", description: "Name of the security group.", required: true } as const;
+const ALIAS_ARGUMENT = { name: "name", description: "Name of the alias.", required: true } as const;
+const IPSET_ARGUMENT = { name: "name", description: "Name of the IP set.", required: true } as const;
+const CIDR_ARGUMENT = { name: "cidr", description: "Address, network such as 10.0.0.0/24, or name of an alias.", required: true } as const;
+const FIREWALL_LABEL: Record<string, string> = {
+  direction: "Direction", action: "Action", group: "Group", macro: "Macro", proto: "Protocol", source: "Source", dest: "Destination", sport: "Source port", dport: "Port", iface: "Interface", log: "Log",
+  comment: "Comment", enabled: "Enabled", name: "Name", cidr: "Address", policyIn: "Input", policyOut: "Output",
+};
+
+const allowLockoutOf = (ctx: Context) => ctx.options["allow-lockout"] === true;
+const expectRulesOf = (ctx: Context) => {
+  const expect = textOption(ctx, "expect");
+  if (expect === "") throw error.usage("Invalid --expect: give the digest of the list that was read.", { option: "--expect" });
+  return expect;
+};
+
+/** The one level of `--node`, `--guest` and `--group`; the datacenter without any. */
+function ruleScopeOf(ctx: Context): RuleScope {
+  const [node, guest, group] = [textOption(ctx, "node"), textOption(ctx, "guest"), textOption(ctx, "group")];
+  if ([node, guest, group].filter((v) => v !== undefined).length > 1) throw error.usage("Use only one of --node, --guest and --group.", { option: node === undefined ? "--guest" : "--node" });
+  if (node !== undefined) return { kind: "node", node };
+  if (guest !== undefined) return { kind: "guest", vmid: parseVmid(guest) };
+  return group === undefined ? { kind: "cluster" } : { kind: "group", group };
+}
+
+/** For the commands without `--group`. */
+const firewallScopeOf = (ctx: Context) => ruleScopeOf(ctx) as FirewallScope;
+
+function enabledOf(ctx: Context): boolean | undefined {
+  const [on, off] = [ctx.options.enable === true, ctx.options.disable === true];
+  if (on && off) throw error.usage("Use --enable or --disable, not both.", { option: "--enable" });
+  return on || off ? on : undefined;
+}
+
+function wholeOf(raw: string, what: string, details: Record<string, string>, min = 0): number {
+  if (!/^\d{1,6}$/.test(raw) || Number(raw) < min) throw error.usage(`Invalid ${what} "${raw}". Use a whole number, ${min} or higher.`, details);
+  return Number(raw);
+}
+
+const positionOf = (ctx: Context) => wholeOf(ctx.args[0] ?? "", "position", { argument: "position" });
+
+function positionOption(ctx: Context, name: string): number | undefined {
+  const raw = textOption(ctx, name);
+  return raw === undefined ? undefined : wholeOf(raw, `--${name}`, { option: `--${name}` });
+}
+
+const ruleRow = (r: FirewallRule) => [
+  String(r.pos), r.direction, r.group ?? r.action ?? "-", r.macro ?? "-", r.proto ?? "-", r.source ?? "-", r.dest ?? "-", r.sport ?? "-", r.dport ?? "-", r.iface ?? "-", r.log ?? "-", r.enabled ? "on" : "off", oneLine(r.comment),
+];
+const ruleTable = (rules: FirewallRule[]) => table(["POS", "DIR", "ACTION", "MACRO", "PROTO", "SOURCE", "DEST", "SPORT", "DPORT", "IFACE", "LOG", "STATE", "COMMENT"], rules.map(ruleRow));
+const usedText = (plan: Pick<UsePlan, "usedBy">) => plan.usedBy.map((u) => u.place).join(", ") || "-";
+const notReadText = (body: string, notRead: string[]) => (notRead.length ? `${body}\n! Not read, and may use them too: ${notRead.join(", ")}.` : body);
+const firewallChangeLines = (changes: FieldChange[]) => changes.map((c): [string, string] => [FIREWALL_LABEL[c.field] ?? c.field, `${c.current ?? "not set"} → ${c.next ?? "not set"}`]);
+const exposureText = (e: PortExposure) => (e.by ? `accepted by ${e.by.place}, from ${e.by.source ?? "anywhere"}` : `not covered: ${e.reason}`);
+const lockoutLines = (p: LockoutPlan): Array<[string, string]> => [
+  ...(p.management ? [["Port 8006", exposureText(p.management)] as [string, string]] : []),
+  ...(p.needsAllowLockout ? [["Needs", "--allow-lockout"] as [string, string]] : []),
+];
+const ruleLine = (rule: Parameters<typeof ruleText>[0]): [string, string] => ["Rule", ruleText(rule)];
+
+const RULE_VALUE_OPTIONS = (create: boolean): OptionDefinition[] => {
+  const clear = create ? "" : "; an empty value takes it out";
+  return [
+    { name: "--direction", description: "Traffic that comes in or goes out: in or out.", argument: { name: "direction" } },
+    { name: "--action", description: "What is done with it: ACCEPT, DROP or REJECT.", argument: { name: "action" } },
+    { name: "--use-group", description: create ? "Use the rules of this security group, instead of --direction and --action." : "Another security group, in a rule that uses one.", argument: { name: "group" } },
+    { name: "--macro", description: `Service that Proxmox knows, such as SSH or HTTPS${clear}.`, argument: { name: "macro" } },
+    { name: "--proto", description: `Protocol, such as tcp or udp${clear}.`, argument: { name: "protocol" } },
+    { name: "--source", description: `Where it comes from: address, network, range, list, +name of an IP set or name of an alias${clear}.`, argument: { name: "address" } },
+    { name: "--dest", description: `Where it goes to, with the same forms${clear}.`, argument: { name: "address" } },
+    { name: "--sport", description: `Source port, range such as 8000:8100, or list${clear}.`, argument: { name: "port" } },
+    { name: "--dport", description: `Destination port, range such as 8000:8100, or list${clear}.`, argument: { name: "port" } },
+    { name: "--iface", description: `Interface of the node, or card of the machine, such as net0${clear}.`, argument: { name: "interface" } },
+    { name: "--log", description: `Log level: ${RULE_LOG_LEVELS.join(", ")}${clear}.`, argument: { name: "level" } },
+    commentOption(create),
+    { name: "--enable", description: create ? "Create it on, which is the default." : "Turn it on." },
+    { name: "--disable", description: create ? "Create it off." : "Turn it off." },
+  ];
+};
+
+const ruleValuesOf = (ctx: Context): RuleValues => ({
+  direction: choice(ctx, "direction", RULE_DIRECTIONS), action: choice(ctx, "action", RULE_ACTIONS), useGroup: textOption(ctx, "use-group"), macro: textOption(ctx, "macro"), proto: textOption(ctx, "proto"),
+  source: textOption(ctx, "source"), dest: textOption(ctx, "dest"), sport: textOption(ctx, "sport"), dport: textOption(ctx, "dport"), iface: textOption(ctx, "iface"), log: textOption(ctx, "log"),
+  comment: textOption(ctx, "comment"), enabled: enabledOf(ctx),
+});
+
+/** The plan of a real run is refused when the list is not the expected one; a dry run always shows the present one. */
+async function expectedRules<P extends RuleSetPlan | RuleMovePlan | RuleRemovalPlan>(ctx: Context, transport: ProxmoxTransport, reading: Promise<P>, expect: string | undefined): Promise<P> {
+  const plan = await reading;
+  if (!ctx.options["dry-run"]) requireExpectedRules(transport, plan, expect);
+  return plan;
+}
+
+function firewallSummaryText(s: FirewallSummary): string {
+  const count = (value: number | null, one: string, many = `${one}s`) => (value === null ? null : `${value} ${value === 1 ? one : many}`);
+  const lines: Array<[string, string]> = [
+    ["Enabled", yesNo(s.enabled)],
+    ...(s.policyIn === null ? [] : [["Input", s.policyIn], ["Output", s.policyOut ?? "-"]] as Array<[string, string]>),
+    ...(s.filters ? [["Options", GUEST_FILTERS.map((f) => `${f} ${s.filters![f] ? "on" : "off"}`).join(", ")] as [string, string]] : []),
+    ...(Object.keys(s.other).length ? [["Other", Object.entries(s.other).map(([k, v]) => `${k}=${v}`).join(", ")] as [string, string]] : []),
+    ["Has", [count(s.counts.rules, "rule"), count(s.counts.groups, "group"), count(s.counts.aliases, "alias", "aliases"), count(s.counts.ipsets, "IP set")].filter(Boolean).join(", ")],
+    ["Port 8006", exposureText(s.management)],
+    ["Port 22", exposureText(s.ssh)],
+    ["Built-in", `IP set management: ${s.builtin === null ? "could not be read" : !s.builtin.exists ? "not created" : s.builtin.entries.map((e) => `${e.nomatch ? "not " : ""}${e.cidr}`).join(", ") || "empty"}`],
+  ];
+  const datacenterOff = s.effective === false && (s.level.kind === "cluster" || s.enabled);
+  return [
+    `Firewall of the ${levelText(s.level)}`,
+    ...lines.map(([label, value]) => `${label.padEnd(11)} ${value}`),
+    ...(datacenterOff || (s.level.kind !== "cluster" && s.effective === false) ? [datacenterOff ? "! The firewall of the datacenter is off: the rules are not in effect at any level." : "! This firewall is off: its rules are not in effect."] : []),
+    ...(s.cardsWithout.length ? [`! ${s.cardsWithout.join(", ")} ${s.cardsWithout.length === 1 ? "does" : "do"} not have the option firewall: the rules do not reach ${s.cardsWithout.length === 1 ? "it" : "them"}.`] : []),
+  ].join("\n");
+}
+
+function firewallRuleCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox firewall rule`;
+  return {
+    name: "rule",
+    description: "List, add, change, move or remove the rules of a level or of a security group.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "Rules in the order they are checked, with the digest of the list.",
+        options: RULE_LEVEL_OPTIONS,
+        examples: [`${bin} list`, `${bin} list --guest 100`, `${bin} list --group web --json`],
+      }, async (transport, connection, ctx) => {
+        const list = await listRules(transport, connection, ruleScopeOf(ctx));
+        return { data: { connection, ...list }, text: ruleTable(list.rules) };
+      }),
+      {
+        name: "add",
+        description: "Add a rule, on and in the first position unless told otherwise.",
+        longDescription: "Proxmox always puts a new rule first. With --pos above 0, the rule is created off, moved and only then turned on, so it never acts out of its place.",
+        options: [CONNECTION_OPTION, ...RULE_LEVEL_OPTIONS, ...RULE_VALUE_OPTIONS(true), { name: "--pos", description: "Position of the new rule; 0 is the first.", argument: { name: "position" } }, ALLOW_LOCKOUT_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} add --direction in --action ACCEPT --proto tcp --dport 443 --comment HTTPS --dry-run`, `${bin} add --direction in --action ACCEPT --macro SSH --source +office --node pve1 --yes`, `${bin} add --use-group web --guest 100 --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { level: ruleScopeOf(ctx), ...ruleValuesOf(ctx), pos: positionOption(ctx, "pos"), allowLockout: allowLockoutOf(ctx) };
+          return runChange(ctx, deps, {
+            action: "firewall rule add",
+            item: "firewall",
+            plan: (transport, connection) => planRuleAdd(transport, { connection, ...options }),
+            check: (p) => requireAllowLockout(p, options.allowLockout),
+            describe: (p) => `Add a rule to the firewall of the ${levelText(p.level)}`,
+            details: (p) => [["Level", levelText(p.level)], ruleLine(p.rule), ["Position", p.pos === 0 ? "0, the first" : `${p.pos}; it enters first and off, moves and is then ${p.rule.enabled ? "turned on" : "left off"}`], ["Enabled", p.rule.enabled ? "on" : "off"], ...lockoutLines(p)],
+            preview: (p) => previewLines([ruleLine(p.rule), ["Position", String(p.pos)]]),
+            run: (transport, connection) => runRuleAdd(transport, { connection, ...options }),
+            done: ({ plan }) => warned(`Added rule ${plan.pos} to the firewall of the ${levelText(plan.level)}: ${ruleText(plan.rule)}`, plan.warning),
+          });
+        }),
+      },
+      {
+        name: "set",
+        description: "Change the values of a rule, or turn it on or off.",
+        longDescription: "What is not mentioned stays. The change goes with the digest of the list, so Proxmox refuses it when somebody changed the rules in between.",
+        arguments: [POSITION_ARGUMENT],
+        options: [CONNECTION_OPTION, ...RULE_LEVEL_OPTIONS, ...RULE_VALUE_OPTIONS(false), RULE_EXPECT_OPTION, ALLOW_LOCKOUT_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} set 2 --dport 8443 --dry-run`, `${bin} set 2 --source= --yes`, `${bin} set 0 --disable --guest 100 --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { level: ruleScopeOf(ctx), pos: positionOf(ctx), ...ruleValuesOf(ctx), allowLockout: allowLockoutOf(ctx), expect: expectRulesOf(ctx) };
+          return runChange(ctx, deps, {
+            action: "firewall rule set",
+            item: "firewall",
+            plan: (transport, connection) => expectedRules(ctx, transport, planRuleSet(transport, { connection, ...options }), options.expect),
+            unchanged: (p) => (p.changes.length ? null : `Rule ${p.pos} already has these values: nothing to do.`),
+            check: (p) => requireAllowLockout(p, options.allowLockout),
+            describe: (p) => `Change rule ${p.pos} of the firewall of the ${levelText(p.level)}`,
+            details: (p) => [["Level", levelText(p.level)], ruleLine(p.rule), ...firewallChangeLines(p.changes), ...lockoutLines(p)],
+            preview: (p) => previewLines([ruleLine(p.rule), ...firewallChangeLines(p.changes)]),
+            run: (transport, connection, _options, shown) => runRuleSet(transport, { connection, ...options }, shown),
+            done: ({ plan }) => warned(`Changed rule ${plan.pos} of the firewall of the ${levelText(plan.level)}.`, plan.warning),
+          });
+        }),
+      },
+      {
+        name: "move",
+        description: "Move a rule to another position: the first one that matches decides.",
+        arguments: [POSITION_ARGUMENT],
+        options: [CONNECTION_OPTION, ...RULE_LEVEL_OPTIONS, { name: "--to", description: "Position the rule ends in; 0 is the first.", argument: { name: "position" } }, RULE_EXPECT_OPTION, ALLOW_LOCKOUT_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} move 4 --to 0 --dry-run`, `${bin} move 4 --to 0 --yes`, `${bin} move 1 --to 3 --group web --yes --json`],
+        run: guarded(async (ctx) => {
+          const to = positionOption(ctx, "to");
+          if (to === undefined) throw error.usage("Tell where the rule goes, with --to.", { option: "--to" });
+          const options = { level: ruleScopeOf(ctx), pos: positionOf(ctx), to, allowLockout: allowLockoutOf(ctx), expect: expectRulesOf(ctx) };
+          const lines = (p: RuleMovePlan): Array<[string, string]> => [["Order now", p.order.current.join(", ")], ["New order", p.order.next.join(", ")], ...p.order.next.map((from, i): [string, string] => [`${i}${from === i ? "" : ` (was ${from})`}`, ruleText(p.rules[from]!)])];
+          return runChange(ctx, deps, {
+            action: "firewall rule move",
+            item: "firewall",
+            plan: (transport, connection) => expectedRules(ctx, transport, planRuleMove(transport, { connection, ...options }), options.expect),
+            unchanged: (p) => (p.pos === p.to ? `Rule ${p.pos} is already there: nothing to do.` : null),
+            check: (p) => requireAllowLockout(p, options.allowLockout),
+            describe: (p) => `Move rule ${p.pos} of the firewall of the ${levelText(p.level)} to position ${p.to}`,
+            details: (p) => [["Level", levelText(p.level)], ruleLine(p.rule), ...lines(p), ...lockoutLines(p)],
+            preview: (p) => previewLines([ruleLine(p.rule), ...lines(p)]),
+            run: (transport, connection, _options, shown) => runRuleMove(transport, { connection, ...options }, shown),
+            done: ({ plan }) => warned(`Moved rule ${plan.pos} of the firewall of the ${levelText(plan.level)} to position ${plan.to}.`, plan.warning),
+          });
+        }),
+      },
+      {
+        name: "remove",
+        description: "Remove a rule by its position.",
+        longDescription: "The plan shows the whole rule. The positions of the ones after it change.",
+        arguments: [POSITION_ARGUMENT],
+        options: [CONNECTION_OPTION, ...RULE_LEVEL_OPTIONS, RULE_EXPECT_OPTION, ALLOW_LOCKOUT_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} remove 3 --dry-run`, `${bin} remove 3 --yes`, `${bin} remove 0 --guest 100 --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { level: ruleScopeOf(ctx), pos: positionOf(ctx), allowLockout: allowLockoutOf(ctx), expect: expectRulesOf(ctx) };
+          return runChange(ctx, deps, {
+            action: "firewall rule remove",
+            item: "firewall",
+            plan: (transport, connection) => expectedRules(ctx, transport, planRuleRemoval(transport, { connection, ...options }), options.expect),
+            check: (p) => requireAllowLockout(p, options.allowLockout),
+            describe: (p) => `Remove rule ${p.pos} of the firewall of the ${levelText(p.level)}`,
+            details: (p) => [["Level", levelText(p.level)], ruleLine(p.rule), ...lockoutLines(p)],
+            preview: (p) => previewLines([ruleLine(p.rule)]),
+            run: (transport, connection, _options, shown) => runRuleRemoval(transport, { connection, ...options }, shown),
+            done: ({ plan }) => warned(`Removed rule ${plan.pos} of the firewall of the ${levelText(plan.level)}: ${ruleText(plan.rule)}`, plan.warning),
+          });
+        }),
+      },
+    ],
+  };
+}
+
+function firewallGroupCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox firewall group`;
+  return {
+    name: "group",
+    description: "List, show, create, change or remove the security groups, which are sets of rules.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "Security groups with comment, number of rules and where each one is used.",
+        examples: [`${bin} list`, `${bin} list --json`],
+      }, async (transport, connection) => {
+        const { groups, notRead } = await listFirewallGroups(transport);
+        return { data: { connection, groups, notRead }, text: notReadText(table(["GROUP", "RULES", "USED BY", "COMMENT"], groups.map((g) => [g.group, String(g.rules), usedText(g), oneLine(g.comment)])), notRead) };
+      }),
+      readCommand(deps, {
+        name: "show",
+        description: "One security group with its rules and where it is used.",
+        arguments: [FIREWALL_GROUP_ARGUMENT],
+        examples: [`${bin} show web`, `${bin} show web --json`],
+      }, async (transport, connection, ctx) => {
+        const { group, notRead } = await getGroup(transport, ctx.args[0] ?? "");
+        return { data: { connection, group, notRead }, text: notReadText([`Group ${group.group}`, `Comment     ${oneLine(group.comment)}`, `Used by     ${usedText(group)}`, ...section("Rules", group.rules, ruleTable(group.rules))].join("\n"), notRead) };
+      }),
+      {
+        name: "create",
+        description: "Create an empty security group; its rules enter with `rule add --group`.",
+        arguments: [{ name: "group", description: "Name of the new group: starts with a letter; letters, digits, hyphens and underscores, 2 to 18.", required: true }],
+        options: [CONNECTION_OPTION, commentOption(true), YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} create web --comment "Web servers" --dry-run`, `${bin} create web --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { group: ctx.args[0] ?? "", comment: textOption(ctx, "comment") };
+          return runChange(ctx, deps, {
+            action: "firewall group create",
+            item: options.group,
+            plan: (transport, connection) => planFirewallGroupCreate(transport, { connection, ...options }),
+            describe: (p) => `Create the security group ${p.name}`,
+            details: (p) => [["Group", p.name], ["Comment", p.comment ?? "-"]],
+            run: (transport, connection) => runFirewallGroupCreate(transport, { connection, ...options }),
+            done: ({ plan }) => `Created the security group ${plan.name}.`,
+          });
+        }),
+      },
+      {
+        name: "set",
+        description: "Change the comment or the name of a security group.",
+        longDescription: "Proxmox puts the new name in every rule that uses the group.",
+        arguments: [FIREWALL_GROUP_ARGUMENT],
+        options: [CONNECTION_OPTION, commentOption(false), { name: "--rename", description: "New name of the group.", argument: { name: "name" } }, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} set web --comment "Web servers" --dry-run`, `${bin} set web --rename sites --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { group: ctx.args[0] ?? "", comment: textOption(ctx, "comment"), rename: textOption(ctx, "rename") };
+          return runChange(ctx, deps, {
+            action: "firewall group set",
+            item: options.group,
+            plan: (transport, connection) => planFirewallGroupSet(transport, { connection, ...options }),
+            unchanged: (p) => (p.changes.length ? null : `The group ${p.name} already has these values: nothing to do.`),
+            describe: (p) => `Change the security group ${p.name}`,
+            details: (p) => [["Group", p.name], ...firewallChangeLines(p.changes)],
+            preview: (p) => previewLines(firewallChangeLines(p.changes)),
+            run: (transport, connection) => runFirewallGroupSet(transport, { connection, ...options }),
+            done: ({ plan }) => `Changed the security group ${plan.name}.`,
+          });
+        }),
+      },
+      {
+        name: "remove",
+        description: "Remove a security group that no rule uses, with its rules.",
+        longDescription: "Proxmox only removes an empty group, so its rules are removed first, one by one.",
+        arguments: [FIREWALL_GROUP_ARGUMENT],
+        options: [CONNECTION_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} remove web --dry-run`, `${bin} remove web --yes --json`],
+        run: guarded(async (ctx) => {
+          const group = ctx.args[0] ?? "";
+          return runChange(ctx, deps, {
+            action: "firewall group remove",
+            item: group,
+            plan: (transport, connection) => planFirewallGroupRemoval(transport, { connection, group }),
+            check: (p) => requireUnused(p, "group"),
+            describe: (p) => `Remove the security group ${p.name} and its ${p.rules.length} ${p.rules.length === 1 ? "rule" : "rules"}`,
+            details: (p) => [["Group", p.name], ["Used by", usedText(p)], ...(p.notRead.length ? [["Not read", p.notRead.join(", ")] as [string, string]] : []), ...p.rules.map(ruleLine)],
+            preview: (p) => previewLines(p.rules.map(ruleLine)),
+            run: (transport, connection) => runFirewallGroupRemoval(transport, { connection, group }),
+            done: ({ plan }) => `Removed the security group ${plan.name}, with its rules.`,
+          });
+        }),
+      },
+    ],
+  };
+}
+
+/** Lines of a removal that depends on where the object is used. */
+const useLines = (p: UsePlan): Array<[string, string]> => [["Used by", usedText(p)], ...(p.notRead.length ? [["Not read", p.notRead.join(", ")] as [string, string]] : [])];
+
+function firewallAliasCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox firewall alias`;
+  const cidr: OptionDefinition = { name: "--cidr", description: "Address or network, such as 203.0.113.0/24.", argument: { name: "cidr" } };
+  return {
+    name: "alias",
+    description: "List, create, change or remove the aliases, which are names of an address or network.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "Aliases of the datacenter or of a machine, with address and comment.",
+        options: [FIREWALL_GUEST_OPTION],
+        examples: [`${bin} list`, `${bin} list --guest 100 --json`],
+      }, async (transport, connection, ctx) => {
+        const aliases = await listAliases(transport, connection, firewallScopeOf(ctx));
+        return { data: { connection, aliases }, text: table(["NAME", "ADDRESS", "COMMENT"], aliases.map((a) => [a.name, a.cidr, oneLine(a.comment)])) };
+      }),
+      {
+        name: "create",
+        description: "Create an alias.",
+        arguments: [{ name: "name", description: "Name of the new alias: starts with a letter; letters, digits, hyphens and underscores, 2 to 64.", required: true }],
+        options: [CONNECTION_OPTION, FIREWALL_GUEST_OPTION, cidr, commentOption(true), YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} create office --cidr 203.0.113.0/24 --dry-run`, `${bin} create office --cidr 203.0.113.0/24 --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { level: firewallScopeOf(ctx), name: ctx.args[0] ?? "", cidr: textOption(ctx, "cidr"), comment: textOption(ctx, "comment") };
+          return runChange(ctx, deps, {
+            action: "firewall alias create",
+            item: options.name,
+            plan: (transport, connection) => planAliasCreate(transport, { connection, ...options }),
+            describe: (p) => `Create the alias ${p.name} in the ${levelText(p.level)}`,
+            details: (p) => [["Alias", p.name], ["Address", p.cidr], ["Comment", p.comment ?? "-"]],
+            run: (transport, connection) => runAliasCreate(transport, { connection, ...options }),
+            done: ({ plan }) => `Created the alias ${plan.name}, ${plan.cidr}.`,
+          });
+        }),
+      },
+      {
+        name: "set",
+        description: "Change the address or the comment of an alias; the rules that use it follow.",
+        arguments: [ALIAS_ARGUMENT],
+        options: [CONNECTION_OPTION, FIREWALL_GUEST_OPTION, cidr, commentOption(false), ALLOW_LOCKOUT_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} set office --cidr 203.0.113.128/25 --dry-run`, `${bin} set office --comment= --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { level: firewallScopeOf(ctx), name: ctx.args[0] ?? "", cidr: textOption(ctx, "cidr"), comment: textOption(ctx, "comment"), allowLockout: allowLockoutOf(ctx) };
+          return runChange(ctx, deps, {
+            action: "firewall alias set",
+            item: options.name,
+            plan: (transport, connection) => planAliasSet(transport, { connection, ...options }),
+            unchanged: (p) => (p.changes.length ? null : `The alias ${p.name} already has these values: nothing to do.`),
+            check: (p) => requireAllowLockout(p, options.allowLockout),
+            describe: (p) => `Change the alias ${p.name} of the ${levelText(p.level)}`,
+            details: (p) => [["Alias", p.name], ...firewallChangeLines(p.changes), ...lockoutLines(p)],
+            preview: (p) => previewLines(firewallChangeLines(p.changes)),
+            run: (transport, connection) => runAliasSet(transport, { connection, ...options }),
+            done: ({ plan }) => warned(`Changed the alias ${plan.name}.`, plan.warning),
+          });
+        }),
+      },
+      {
+        name: "remove",
+        description: "Remove an alias that nothing uses.",
+        arguments: [ALIAS_ARGUMENT],
+        options: [CONNECTION_OPTION, FIREWALL_GUEST_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} remove office --dry-run`, `${bin} remove office --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { level: firewallScopeOf(ctx), name: ctx.args[0] ?? "" };
+          return runChange(ctx, deps, {
+            action: "firewall alias remove",
+            item: options.name,
+            plan: (transport, connection) => planAliasRemoval(transport, { connection, ...options }),
+            check: (p) => requireUnused(p, "alias"),
+            describe: (p) => `Remove the alias ${p.name} of the ${levelText(p.level)}`,
+            details: (p) => [["Alias", p.name], ["Address", p.cidr], ...useLines(p)],
+            run: (transport, connection) => runAliasRemoval(transport, { connection, ...options }),
+            done: ({ plan }) => `Removed the alias ${plan.name}.`,
+          });
+        }),
+      },
+    ],
+  };
+}
+
+function firewallIpsetCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox firewall ipset`;
+  const entryText = (nomatch: boolean) => (nomatch ? "left out" : "in");
+  return {
+    name: "ipset",
+    description: "List, show, create, fill or remove the IP sets, which are lists of addresses.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "IP sets of the datacenter or of a machine, with comment and number of entries.",
+        options: [FIREWALL_GUEST_OPTION],
+        examples: [`${bin} list`, `${bin} list --guest 100 --json`],
+      }, async (transport, connection, ctx) => {
+        const ipsets = await listIpsets(transport, connection, firewallScopeOf(ctx));
+        return { data: { connection, ipsets }, text: table(["NAME", "ENTRIES", "COMMENT"], ipsets.map((s) => [s.name, String(s.entries), oneLine(s.comment)])) };
+      }),
+      readCommand(deps, {
+        name: "show",
+        description: "The entries of an IP set.",
+        arguments: [IPSET_ARGUMENT],
+        options: [FIREWALL_GUEST_OPTION],
+        examples: [`${bin} show office`, `${bin} show office --json`],
+      }, async (transport, connection, ctx) => {
+        const ipset = await getIpset(transport, connection, firewallScopeOf(ctx), ctx.args[0] ?? "");
+        return { data: { connection, ipset }, text: [`IP set ${ipset.name}`, `Comment     ${oneLine(ipset.comment)}`, table(["ADDRESS", "ENTRY", "COMMENT"], ipset.entries.map((e) => [e.cidr, entryText(e.nomatch), oneLine(e.comment)]))].join("\n") };
+      }),
+      {
+        name: "create",
+        description: "Create an empty IP set.",
+        arguments: [{ name: "name", description: "Name of the new IP set: starts with a letter; letters, digits, hyphens and underscores, 2 to 64.", required: true }],
+        options: [CONNECTION_OPTION, FIREWALL_GUEST_OPTION, commentOption(true), YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} create office --comment "Who manages" --dry-run`, `${bin} create office --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { level: firewallScopeOf(ctx), name: ctx.args[0] ?? "", comment: textOption(ctx, "comment") };
+          return runChange(ctx, deps, {
+            action: "firewall ipset create",
+            item: options.name,
+            plan: (transport, connection) => planIpsetCreate(transport, { connection, ...options }),
+            describe: (p) => `Create the IP set ${p.name} in the ${levelText(p.level)}`,
+            details: (p) => [["IP set", p.name], ["Comment", p.comment ?? "-"]],
+            run: (transport, connection) => runIpsetCreate(transport, { connection, ...options }),
+            done: ({ plan }) => `Created the IP set ${plan.name}.`,
+          });
+        }),
+      },
+      {
+        name: "remove",
+        description: "Remove an IP set that no rule uses.",
+        arguments: [IPSET_ARGUMENT],
+        options: [CONNECTION_OPTION, FIREWALL_GUEST_OPTION, { name: "--force", description: "Remove it with its entries." }, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} remove office --dry-run`, `${bin} remove office --force --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { level: firewallScopeOf(ctx), name: ctx.args[0] ?? "", force: ctx.options.force === true };
+          return runChange(ctx, deps, {
+            action: "firewall ipset remove",
+            item: options.name,
+            plan: (transport, connection) => planIpsetRemoval(transport, { connection, ...options }),
+            check: (p) => requireIpsetRemoval(p, options.force),
+            describe: (p) => `Remove the IP set ${p.name} of the ${levelText(p.level)}`,
+            details: (p) => [["IP set", p.name], ["Entries", p.entries.map((e) => e.cidr).join(", ") || "none"], ...useLines(p), ...(p.needsForce ? [["Needs", "--force"] as [string, string]] : [])],
+            preview: (p) => previewLines([["Entries", p.entries.map((e) => e.cidr).join(", ") || "none"]]),
+            run: (transport, connection, _options, shown) => runIpsetRemoval(transport, { connection, ...options }, shown),
+            done: ({ plan }) => `Removed the IP set ${plan.name}.`,
+          });
+        }),
+      },
+      {
+        name: "add",
+        description: "Put an address, a network or an alias in an IP set.",
+        arguments: [IPSET_ARGUMENT, CIDR_ARGUMENT],
+        options: [CONNECTION_OPTION, FIREWALL_GUEST_OPTION, { name: "--nomatch", description: "Leave this address out of the set, inside a larger network that is in it." }, commentOption(true), ALLOW_LOCKOUT_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} add office 10.0.0.0/24 --dry-run`, `${bin} add office 10.0.0.9 --nomatch --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { level: firewallScopeOf(ctx), name: ctx.args[0] ?? "", cidr: ctx.args[1] ?? "", nomatch: ctx.options.nomatch === true, comment: textOption(ctx, "comment"), allowLockout: allowLockoutOf(ctx) };
+          return runChange(ctx, deps, {
+            action: "firewall ipset add",
+            item: options.name,
+            plan: (transport, connection) => planIpsetAdd(transport, { connection, ...options }),
+            check: (p) => requireAllowLockout(p, options.allowLockout),
+            describe: (p) => `Add ${p.entry.cidr} to the IP set ${p.name} of the ${levelText(p.level)}`,
+            details: (p) => [["IP set", p.name], ["Address", p.entry.cidr], ["Entry", entryText(p.entry.nomatch)], ["Comment", p.entry.comment ?? "-"], ...lockoutLines(p)],
+            run: (transport, connection) => runIpsetAdd(transport, { connection, ...options }),
+            done: ({ plan }) => warned(`Added ${plan.entry.cidr} to the IP set ${plan.name}.`, plan.warning),
+          });
+        }),
+      },
+      {
+        name: "delete",
+        description: "Take an entry out of an IP set.",
+        arguments: [IPSET_ARGUMENT, CIDR_ARGUMENT],
+        options: [CONNECTION_OPTION, FIREWALL_GUEST_OPTION, ALLOW_LOCKOUT_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} delete office 10.0.0.0/24 --dry-run`, `${bin} delete office 10.0.0.0/24 --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { level: firewallScopeOf(ctx), name: ctx.args[0] ?? "", cidr: ctx.args[1] ?? "", allowLockout: allowLockoutOf(ctx) };
+          return runChange(ctx, deps, {
+            action: "firewall ipset delete",
+            item: options.name,
+            plan: (transport, connection) => planIpsetDelete(transport, { connection, ...options }),
+            check: (p) => requireAllowLockout(p, options.allowLockout),
+            describe: (p) => `Take ${p.entry.cidr} out of the IP set ${p.name} of the ${levelText(p.level)}`,
+            details: (p) => [["IP set", p.name], ["Address", p.entry.cidr], ["Entry", entryText(p.entry.nomatch)], ["Comment", p.entry.comment ?? "-"], ...lockoutLines(p)],
+            run: (transport, connection) => runIpsetDelete(transport, { connection, ...options }),
+            done: ({ plan }) => warned(`Took ${plan.entry.cidr} out of the IP set ${plan.name}.`, plan.warning),
+          });
+        }),
+      },
+    ],
+  };
+}
+
+const FILTER_TEXT: Record<GuestFilterName, string> = {
+  dhcp: "Let the machine get its address by DHCP", ipfilter: "Only let the machine use its own addresses", macfilter: "Only let the machine use its own MAC address", ndp: "Let the machine find its neighbors by IPv6 (NDP)", radv: "Let the machine announce itself as an IPv6 router",
+};
+
+function firewallOptionsCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox firewall options set`;
+  return {
+    name: "options",
+    description: "Change the options of the firewall; `firewall show` reads them.",
+    subcommands: [{
+      name: "set",
+      description: "Turn a firewall on or off, and change its policies and the options of a machine.",
+      longDescription: "What is not mentioned stays. No rule is in effect at any level while the firewall of the datacenter is off. A node has no policies: it uses the ones of the datacenter.",
+      options: [
+        CONNECTION_OPTION, FIREWALL_NODE_OPTION, FIREWALL_GUEST_OPTION,
+        { name: "--enable", description: "Turn the firewall on." }, { name: "--disable", description: "Turn the firewall off." },
+        { name: "--policy-in", description: "What is done with what comes in and no rule decides: ACCEPT, DROP or REJECT.", argument: { name: "policy" } },
+        { name: "--policy-out", description: "What is done with what goes out and no rule decides: ACCEPT, DROP or REJECT.", argument: { name: "policy" } },
+        ...GUEST_FILTERS.flatMap((f): OptionDefinition[] => [{ name: `--${f}`, description: `${FILTER_TEXT[f]}; only with --guest.` }, { name: `--no-${f}`, description: `Turn --${f} off.` }]),
+        ALLOW_LOCKOUT_OPTION, YES_OPTION, DRY_RUN_OPTION,
+      ],
+      exitCodes: ACTION_CODES,
+      examples: [`${bin} --policy-in DROP --dry-run`, `${bin} --enable --yes`, `${bin} --guest 100 --enable --ipfilter --yes --json`],
+      run: guarded(async (ctx) => {
+        const filters = Object.fromEntries(GUEST_FILTERS.map((f) => [f, switchOf(ctx, f)])) as Partial<Record<GuestFilterName, boolean>>;
+        const options = { level: firewallScopeOf(ctx), enabled: enabledOf(ctx), policyIn: choice(ctx, "policy-in", RULE_ACTIONS), policyOut: choice(ctx, "policy-out", RULE_ACTIONS), ...filters, allowLockout: allowLockoutOf(ctx) };
+        return runChange(ctx, deps, {
+          action: "firewall options set",
+          item: "firewall",
+          plan: (transport, connection) => planFirewallOptions(transport, { connection, ...options }),
+          unchanged: (p) => (p.changes.length ? null : `The firewall of the ${levelText(p.level)} already has these options: nothing to do.`),
+          check: (p) => requireAllowLockout(p, options.allowLockout),
+          describe: (p) => `Change the firewall options of the ${levelText(p.level)}`,
+          details: (p) => [["Level", levelText(p.level)], ...firewallChangeLines(p.changes), ...lockoutLines(p)],
+          preview: (p) => previewLines(firewallChangeLines(p.changes)),
+          run: (transport, connection) => runFirewallOptions(transport, { connection, ...options }),
+          done: ({ plan }) => warned(`Changed the firewall options of the ${levelText(plan.level)}.`, plan.warning),
+        });
+      }),
+    }],
+  };
+}
+
+function firewallCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox firewall`;
+  return {
+    name: "firewall",
+    description: "Read and change the firewall of the datacenter, of a node or of a VM or container.",
+    subcommands: [
+      readCommand(deps, {
+        name: "show",
+        description: "State, policies and options of a firewall, and whether ports 8006 and 22 are accepted.",
+        options: [FIREWALL_NODE_OPTION, FIREWALL_GUEST_OPTION],
+        examples: [`${bin} show`, `${bin} show --node pve1`, `${bin} show --guest 100 --json`],
+      }, async (transport, connection, ctx) => {
+        const firewall = await getSummary(transport, connection, firewallScopeOf(ctx));
+        return { data: { connection, firewall }, text: firewallSummaryText(firewall) };
+      }),
+      firewallRuleCommand(deps),
+      firewallGroupCommand(deps),
+      firewallAliasCommand(deps),
+      firewallIpsetCommand(deps),
+      firewallOptionsCommand(deps),
+      readCommand(deps, {
+        name: "macros",
+        description: "Services that Proxmox knows, to use in --macro.",
+        examples: [`${bin} macros`, `${bin} macros --json`],
+      }, async (transport, connection) => {
+        const macros = await listMacros(transport);
+        return { data: { connection, macros }, text: table(["MACRO", "DESCRIPTION"], macros.map((m) => [m.macro, oneLine(m.description)])) };
+      }),
+      readCommand(deps, {
+        name: "log",
+        description: "The last lines of the firewall log of a node or of a machine.",
+        options: [FIREWALL_NODE_OPTION, FIREWALL_GUEST_OPTION, { name: "--lines", description: "How many lines (default 50).", argument: { name: "count" } }],
+        examples: [`${bin} log --node pve1`, `${bin} log --guest 100 --lines 200 --json`],
+      }, async (transport, connection, ctx) => {
+        const count = wholeOf(textOption(ctx, "lines") ?? "50", "--lines", { option: "--lines" }, 1);
+        const { level, lines } = await readLog(transport, connection, firewallScopeOf(ctx), { lines: count });
+        return { data: { connection, level, lines }, text: lines.map((l) => l.text).join("\n") || "The log is empty." };
+      }),
+    ],
+  };
+}
+
 /** Builds the command tree; tests pass a fake server, clock, database and terminal. */
 export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Command {
   const bin = `${manifest.bin} proxmox`;
@@ -3366,6 +3989,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Comm
       networkCommand(deps),
       storageCommand(deps),
       accessCommand(deps),
+      firewallCommand(deps),
     ],
   };
 }
