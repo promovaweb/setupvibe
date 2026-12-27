@@ -196,7 +196,7 @@ const pt = {
   "pve.ac.copied": "Segredo copiado.",
   "pve.ac.copyFailed": "Não foi possível copiar. Selecione o texto e copie.",
   "pve.ac.savedAs": "A conexão {name} foi criada com este token.",
-  "pve.ac.noPower": "Este token ainda não pode nada. Dê a ele um papel em um caminho.",
+  "pve.ac.noPower": "Este token ainda não pode nada. Dê um papel em um caminho a ele e ao usuário dele: um token só pode o que o usuário também pode.",
 
   "pve.ac.w.loses": "O SetupVibe pode perder o acesso a este servidor.",
   "pve.ac.w.leaves": "Esta conexão usa {name}, que deixaria {groups} e o que esses grupos podem.",
@@ -358,7 +358,7 @@ const en: Record<keyof typeof pt, string> = {
   "pve.ac.h.path": "What the permission reaches. A slash alone is the whole server.",
   "pve.ac.privsep": "Separate privileges",
   "pve.ac.privsepHelp": "When on, the token can do only what is given to it. When off, it can do everything the user can.",
-  "pve.ac.save": "Keep as a connection",
+  "pve.ac.save": "Keep as connection",
   "pve.ac.saveHelp": "The secret goes to the vault of SetupVibe and is not shown.",
   "pve.ac.saveName": "Name of the connection",
   "pve.ac.propagate": "Propagate",
@@ -416,7 +416,7 @@ const en: Record<keyof typeof pt, string> = {
   "pve.ac.copied": "Secret copied.",
   "pve.ac.copyFailed": "Could not copy. Select the text and copy it.",
   "pve.ac.savedAs": "The connection {name} was created with this token.",
-  "pve.ac.noPower": "This token can do nothing yet. Give it a role on a path.",
+  "pve.ac.noPower": "This token can do nothing yet. Give a role on a path to it and to its user: a token only gets what its user also has.",
 
   "pve.ac.w.loses": "SetupVibe may lose its access to this server.",
   "pve.ac.w.leaves": "This connection uses {name}, which would leave {groups} and what these groups can do.",

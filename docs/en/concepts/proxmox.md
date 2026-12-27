@@ -1,6 +1,6 @@
 # Proxmox
 
-The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads ISOs and templates, creates VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, defines storages, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
+The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads ISOs and templates, creates VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, defines storages, takes care of users, roles, tokens and permissions, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
 
 The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The `macos`, `windows` and `wsl` editions do not register the `proxmox` group.
 
@@ -13,6 +13,7 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 | VMs and containers | list with filters and the full data of one machine | `proxmox guests` and `proxmox guest show` |
 | Storage | use and state on each node | `proxmox storage` |
 | Definition of the storages | list, create, change, turn on, turn off and remove | `proxmox storage list`, `show`, `create`, `set` and `remove` |
+| Access | list, create, change and remove users, groups, roles and API tokens, give and take permissions and show what is in effect | `proxmox access user`, `group`, `role`, `token`, `acl` and `permissions` |
 | Images | list, download and delete ISOs and container templates | `proxmox image list`, `catalog`, `download` and `remove` |
 | Bridges | list the networks of each node | `proxmox bridges` |
 | Network of the node | list, create, change and remove bridges, VLANs and bonds, and apply or discard what is pending | `proxmox network list`, `show`, `create`, `set`, `remove`, `apply` and `revert` |
@@ -388,6 +389,114 @@ The first line reads the password without showing it, and the second, the finger
 - For a `dir` that is a mount point, mount the disk first. Proxmox creates a missing folder on the disk of the system.
 - If Proxmox cannot activate the new storage, it refuses the creation and shows the reason.
 - An inactive storage stays in the list. Check the server, the network or the volume group on that node.
+
+## Access
+
+Proxmox decides who gets in and what each one can do. `proxmox access` reads and changes this control, so you can create the access of a person or of another tool without opening its interface.
+
+| Word | What it is |
+| --- | --- |
+| user | a person or a program with an account, written with its realm: `ana@pve` |
+| realm | where the account comes from. `pve` keeps the password in Proxmox, `pam` uses the users of the system of each node, and the others use an external server |
+| group | a set of users, which gets the permission once: `ops` |
+| privilege | an action Proxmox allows, such as `VM.PowerMgmt` |
+| role | a set of privileges with a name, such as `PVEAuditor` or your `Operador` |
+| token | the access of a program in the name of a user, without its password: `ana@pve!painel` |
+| permission | a role, on a path, for a user, a group or a token |
+| effective permission | what is in effect on a path, after adding everything up |
+
+A new user or token can do nothing. The permission is what opens, and the path says where: `/` is the whole server, `/vms/100`, one machine, and `/storage/local`, one storage. It also applies below the path, unless you use `--no-propagate`.
+
+Three rules of Proxmox explain almost every surprise:
+
+- A deeper path applies in the place of the one above. A role on `/vms/100` replaces there what the same person has on `/vms`.
+- On the same path, what is given to the user applies in the place of what comes from its groups.
+- A token with separate privileges can only do what was given to it **and** what its user can do too.
+
+That is why `proxmox access acl list` shows what was given, and `proxmox access permissions`, what is in effect.
+
+### Give access to another tool
+
+A home dashboard needs to see the machines and start them. Create a role with only that and a user without a password, which only serves the token:
+
+```bash
+setupvibe linux proxmox access role create Operador --privs VM.Audit,VM.PowerMgmt --yes
+setupvibe linux proxmox access user create ana@pve --comment Painel --yes
+setupvibe linux proxmox access token create ana@pve painel --yes
+```
+
+The third command shows `<secret shown once>`. Copy it right away to the configuration of the tool. When the token is for SetupVibe itself, use `--save-connection casa2`: the secret goes straight to the vault and does not show.
+
+Now give the role to the user and to the token on `/vms`. Both need it, because the privileges of the token are separate:
+
+```bash
+setupvibe linux proxmox access acl grant --path /vms --role Operador --user ana@pve --yes
+setupvibe linux proxmox access acl grant --path /vms --role Operador --token 'ana@pve!painel' --yes
+setupvibe linux proxmox access permissions --subject 'ana@pve!painel' --path /vms
+```
+
+The single quotes keep the shell from interpreting the `!`.
+
+### Give access to a person
+
+Ana will only take care of machine 100. Put the password in a variable, without writing it in the command, create the user and give the role on that path:
+
+```bash
+read -rs ANA_PASSWORD
+printf '%s' "$ANA_PASSWORD" | setupvibe linux proxmox access user create ana@pve --firstname Ana --password-stdin --yes
+unset ANA_PASSWORD
+setupvibe linux proxmox access acl grant --path /vms/100 --role Operador --user ana@pve --yes
+setupvibe linux proxmox access permissions --subject ana@pve --path /vms/100
+```
+
+The last line must show `VM.Audit` and `VM.PowerMgmt`. For a temporary access, add `--expire 2027-12-31` at the creation. To suspend it, use `proxmox access user set ana@pve --disable`, which also turns the tokens off.
+
+### Passwords and secrets
+
+- A password goes in through standard input or a variable, only at the creation and only in the realm `pve`. It goes to Proxmox and stays in no log, plan or answer.
+- Proxmox does not take the change of a password from a token. Use its interface or `pveum passwd` on the node.
+- On a local connection, the password is refused: it would show in the process list of the node.
+- The secret of a token shows only once. If it is lost, all you can do is remove the token and create another.
+- The agent sees none of this. The MCP takes no password and creates no token. In the API, both need the web session and do not go through the history of operations.
+
+### What SetupVibe protects in the access
+
+- The user and the token of the connection are never removed or turned off, and neither is `root@pam`.
+- A change that may take the access of SetupVibe to the server away asks for `--allow-self`, the name of the connection typed in the TUI or a switch in the web. The MCP never runs it.
+- A role in use does not go, and the ones that come with Proxmox do not change.
+- When the token cannot see everything, the list warns that it may not be complete.
+
+### Privileges to change the access
+
+The everyday role, of the section [Create the token with the minimum permission](#create-the-token-with-the-minimum-permission), reads the access, but does not change it. Each operation needs:
+
+| Operation | Privilege | Path |
+| --- | --- | --- |
+| see every user, group and token | `Sys.Audit` | `/access/groups` |
+| see every permission and the effective ones of another person | `Sys.Audit` | `/access` |
+| see roles and the access of the connection itself | none | – |
+| create or remove a user | `Realm.AllocateUser` and `User.Modify` | `/access/realm/<realm>` and `/access/groups` |
+| change a user | `User.Modify` | `/access/groups` |
+| create, change or remove a group | `Group.Allocate` | `/access/groups` |
+| create, change or remove a role | `Sys.Modify` | `/access` |
+| create, change or remove a token | `User.Modify` | `/access/groups` |
+| leave a token with every privilege of its user | also `Realm.AllocateUser` and `Permissions.Modify` | `/access/realm/<realm>` and `/` |
+| give or take a permission | `Permissions.Modify` | the path of the permission |
+
+Whoever can give permissions on `/` can do anything, also for itself. Prefer a separate connection, used only for this. On the node, as root, create a token `acesso` and keep it as another connection:
+
+```bash
+pveum role add SetupVibeAcesso --privs "Sys.Audit Sys.Modify User.Modify Group.Allocate Realm.AllocateUser Permissions.Modify"
+pveum user token add root@pam acesso
+pveum acl modify /access --tokens 'root@pam!acesso' --roles SetupVibeAcesso
+pveum acl modify /vms --tokens 'root@pam!acesso' --roles SetupVibeAcesso
+```
+
+With `/vms`, this connection only gives permissions on the machines. A token of `root@pam` does not change `root@pam` itself or its tokens: Proxmox keeps that for someone signed in as `root@pam`.
+
+### Limits of the access
+
+Changing passwords, registering realms, requiring the second factor and replacing the secret of a token that exists stay in the Proxmox interface. Proxmox does not check that the machine of a path exists, so check the number before giving the permission.
 
 ## Console
 
@@ -805,6 +914,8 @@ A token without `VM.Backup` or without `Datastore.AllocateSpace` gets an empty l
 
 In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover creation, resources, disks, boot order, snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Creation, adding, growing, moving and deleting disks, backups, running a job, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Creation, clone, restore and changing network cards need `PVESDNUser` as well, from Proxmox VE 8 on. Downloading a template from the catalog, deleting images, running a job with its own retention and creating, changing or removing storages need `PVEDatastoreAdmin`. The console of a machine fits in `PVEVMUser` or `PVEVMAdmin`, and the shell of a node, in `PVESysAdmin`. Changing the CD media fits in `PVEVMUser`, with `PVEAuditor` to read the ISOs. The cloud-init, with its drive, fits in the same two roles. To download by address, only `Administrator` has `Sys.AccessNetwork`: use your own role. To read the jobs and the network of a node, `PVEAuditor` is enough. To change them, the only built-in role with `Sys.Modify` is `Administrator`, which allows everything: prefer your own role.
 
+This first connection is made with `pveum` or in the Proxmox interface, because SetupVibe has no way in yet. After it, create the tokens of the other tools with [`proxmox access`](#access).
+
 ## Add the server
 
 The secret comes from an environment variable, from standard input or from the credential `proxmox.<name>` already in the vault. It is never accepted as an argument, so it does not stay in the shell history.
@@ -858,7 +969,7 @@ In the TUI, open the module with `tui --tab proxmox`. On the web, the address is
 
 ## What comes later
 
-Uploading an ISO from your computer, making a template from a cloud image, changing the own cloud-init files, preparing disks and pools, creating Ceph and iSCSI storages, changing Open vSwitch and SDN networks, building clusters and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
+Uploading an ISO from your computer, making a template from a cloud image, changing the own cloud-init files, preparing disks and pools, creating Ceph and iSCSI storages, changing Open vSwitch and SDN networks, changing passwords of users, registering realms, building clusters and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
 
 ## Where to go next
 

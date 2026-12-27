@@ -95,6 +95,17 @@ code envolvido.
 | `these machines have disks in it` ou `pass --force` no `proxmox storage` | [Armazenamento com discos de máquinas](#armazenamento-com-discos-de-máquinas) |
 | `does not take` no `proxmox storage create` ou `set` | [Conteúdo que o armazenamento não aceita](#conteúdo-que-o-armazenamento-não-aceita) |
 | `proxmox storage create`, `set` ou `remove` sai com `7`, ou a lista vem incompleta | [Token que não muda os armazenamentos](#token-que-não-muda-os-armazenamentos) |
+| `does not take the change of a password` no `proxmox access user set` | [Senha de usuário do Proxmox que não muda](#senha-de-usuário-do-proxmox-que-não-muda) |
+| `does not keep the password in Proxmox`, `The password must have` ou `pvesh only takes the password as an argument` no `proxmox access user create` | [Usuário do Proxmox que não nasce com senha](#usuário-do-proxmox-que-não-nasce-com-senha) |
+| `A new token has a secret` numa tool, ou `An operation does not create a token` na API | [Token que o agente não cria](#token-que-o-agente-não-cria) |
+| o segredo de um token do Proxmox se perdeu | [Segredo do token perdido](#segredo-do-token-perdido) |
+| um token novo do Proxmox não vê nem faz nada | [Token novo que não pode nada](#token-novo-que-não-pode-nada) |
+| `pass --allow-self`, `of this connection: it is not removed` ou `it is never` no `proxmox access` | [Mudança no acesso da própria conexão](#mudança-no-acesso-da-própria-conexão) |
+| `comes with Proxmox` no `proxmox access role` | [Papel do Proxmox que não muda](#papel-do-proxmox-que-não-muda) |
+| `it is in use on` ou `does not see every permission` no `proxmox access role remove` | [Papel em uso](#papel-em-uso) |
+| `These may not be all` no `proxmox access` | [Lista de acesso incompleta](#lista-de-acesso-incompleta) |
+| mudar `root@pam` ou um token dele sai com `7` | [root@pam que um token não muda](#rootpam-que-um-token-não-muda) |
+| `proxmox access` sai com `7` ao mudar algo | [Token que não muda o acesso](#token-que-não-muda-o-acesso) |
 
 ## Sudo sem senha
 
@@ -590,7 +601,7 @@ algum passo falha.
 
 **Causa.** Nessa ordem: o token foi apagado ou o segredo mudou; falta um privilégio ao token; o servidor usa o certificado que o Proxmox cria sozinho; ou, no modo local, o usuário não é root e não tem regra de sudo para o `pvesh`.
 
-**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Abrir o console de uma máquina pede `VM.Console` nela, e abrir o shell de um nó, `Sys.Console` no nó. Mudar, aplicar ou descartar a rede de um nó pede `Sys.Modify` em `/nodes/<nó>`. Criar, alterar e remover armazenamentos pedem `Datastore.Allocate` em `/storage`, e `VM.Audit` mostra as máquinas que os usam. Trocar a mídia de CD pede `VM.Config.CDROM`. Mudar o cloud-init e refazer a imagem pedem `VM.Config.Cloudinit`, e adicionar ou remover a unidade pede também `VM.Config.CDROM`. Mudar a ordem de boot e mover discos pedem `VM.Config.Disk`, e mover pede também `Datastore.AllocateSpace` no destino. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens pede `Datastore.Allocate`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Rodar um agendamento pede `VM.Backup` e `Datastore.AllocateSpace` e, quando ele tem retenção própria, também `Datastore.Allocate`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
+**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Abrir o console de uma máquina pede `VM.Console` nela, e abrir o shell de um nó, `Sys.Console` no nó. Mudar, aplicar ou descartar a rede de um nó pede `Sys.Modify` em `/nodes/<nó>`. Criar, alterar e remover armazenamentos pedem `Datastore.Allocate` em `/storage`, e `VM.Audit` mostra as máquinas que os usam. Mudar usuários e tokens pede `User.Modify` em `/access/groups`, criar ou remover usuário pede também `Realm.AllocateUser` em `/access/realm/<realm>`, mudar grupos, `Group.Allocate` em `/access/groups`, mudar papéis, `Sys.Modify` em `/access`, e dar ou tirar permissão, `Permissions.Modify` no caminho. Trocar a mídia de CD pede `VM.Config.CDROM`. Mudar o cloud-init e refazer a imagem pedem `VM.Config.Cloudinit`, e adicionar ou remover a unidade pede também `VM.Config.CDROM`. Mudar a ordem de boot e mover discos pedem `VM.Config.Disk`, e mover pede também `Datastore.AllocateSpace` no destino. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens pede `Datastore.Allocate`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Rodar um agendamento pede `VM.Backup` e `Datastore.AllocateSpace` e, quando ele tem retenção própria, também `Datastore.Allocate`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -1713,3 +1724,182 @@ pveum acl modify /storage --tokens 'root@pam!setupvibe' --roles PVEDatastoreAdmi
 O Proxmox esconde sem erro o que o token não pode ver. Sem `VM.Audit`, o SetupVibe não sabe quais máquinas têm disco no armazenamento.
 
 **Exit code.** `7`; a lista incompleta sai com `0`.
+
+## Senha de usuário do Proxmox que não muda
+
+**Sintoma.** `proxmox access user set` com `--password-stdin` termina com `Proxmox does not take the change of a password from an API token`.
+
+**Causa.** O Proxmox só aceita a troca de senha de quem entrou com usuário e senha. O SetupVibe recusa antes de enviar.
+
+**Comando.** Troque na interface do Proxmox ou, no nó, como root:
+
+```bash
+pveum passwd ana@pve
+```
+
+**Exit code.** `2`.
+
+## Usuário do Proxmox que não nasce com senha
+
+**Sintoma.** `proxmox access user create` recusa a senha, ou diz que `--password-stdin` não recebe valor.
+
+**Causa.** A senha não é valor de nenhuma opção e tem de 8 a 64 caracteres. Só o realm `pve` guarda senha no Proxmox. Numa conexão local, o `pvesh` a receberia como argumento, que outros usuários do nó podem ler.
+
+**Comando.** Envie a senha pela entrada padrão, a partir de uma variável. Numa conexão local, crie o usuário sem senha e a defina no nó:
+
+```bash
+printf '%s' "$ANA_PASSWORD" | {{bin}} proxmox access user create ana@pve --password-stdin --yes
+{{bin}} proxmox access user create ana@pve --yes
+pveum passwd ana@pve
+```
+
+No realm `pam`, a senha é a do usuário do sistema, que precisa existir em cada nó.
+
+**Exit code.** `2`.
+
+## Token que o agente não cria
+
+**Sintoma.** `proxmox_access_action` ou `POST /api/v1/operations` recusa criar um token.
+
+**Causa.** A resposta traz o segredo. O agente o leria, e as operações ficam gravadas.
+
+**Comando.** Crie o token você mesmo, pelo CLI, pela TUI ou pela web. Pela API, use a rota `POST /api/v1/proxmox/:connection/access/tokens`, com a sessão da web:
+
+```bash
+{{bin}} proxmox access token create ana@pve painel --yes
+```
+
+**Exit code.** `2` na tool; `400 invalid_argument` na API.
+
+## Segredo do token perdido
+
+**Sintoma.** O token existe, mas ninguém guardou o segredo, ou a criação passou do tempo.
+
+**Causa.** O Proxmox mostra o segredo uma única vez, e o SetupVibe só o grava com `--save-connection`.
+
+**Comando.** Remova o token e crie outro. As permissões dele saem junto, então anote-as antes e dê de novo:
+
+```bash
+{{bin}} proxmox access acl list --subject 'ana@pve!painel'
+{{bin}} proxmox access token remove ana@pve painel --yes
+{{bin}} proxmox access token create ana@pve painel --yes
+```
+
+**Exit code.** Nenhum; o tempo esgotado sai com `5`.
+
+## Token novo que não pode nada
+
+**Sintoma.** O token entra, mas as listas vêm vazias ou tudo termina com falta de permissão.
+
+**Causa.** Com privilégios separados, o token só pode o que foi dado a ele e que o usuário dele também pode.
+
+**Comando.** Dê o papel ao usuário e ao token, no mesmo caminho, e confira o que vale:
+
+```bash
+{{bin}} proxmox access acl grant --path /vms --role Operador --user ana@pve --yes
+{{bin}} proxmox access acl grant --path /vms --role Operador --token 'ana@pve!painel' --yes
+{{bin}} proxmox access permissions --subject 'ana@pve!painel' --path /vms
+```
+
+**Exit code.** `7` no que falta permissão; as listas vazias saem com `0`.
+
+## Mudança no acesso da própria conexão
+
+**Sintoma.** A mudança termina com `SetupVibe may lose its access to this server. To go on, pass --allow-self`, ou diz que o usuário ou o token é o da conexão.
+
+**Causa.** O SetupVibe entra no servidor com esse usuário, token, grupo ou papel, ou não consegue ver se entra.
+
+**Comando.** Leia o plano. Se outra conexão com acesso de administrador funciona, siga com `--allow-self`:
+
+```bash
+{{bin}} proxmox access permissions
+{{bin}} proxmox access group remove ops --dry-run
+{{bin}} proxmox access group remove ops --allow-self
+```
+
+Remover ou desligar o usuário ou o token da conexão é recusado também com `--allow-self`. Use outra conexão. Se o acesso se perdeu, refaça a permissão na interface do Proxmox.
+
+**Exit code.** `2`.
+
+## Papel do Proxmox que não muda
+
+**Sintoma.** `proxmox access role set` ou `remove` termina com `comes with Proxmox: it is neither changed nor removed`.
+
+**Causa.** `Administrator`, `NoAccess` e os papéis que começam com `PVE` são do próprio Proxmox.
+
+**Comando.** Veja os privilégios dele e crie um papel seu, com outro nome:
+
+```bash
+{{bin}} proxmox access role show PVEVMUser
+{{bin}} proxmox access role create Operador --privs VM.Audit,VM.PowerMgmt --dry-run
+```
+
+**Exit code.** `2`.
+
+## Papel em uso
+
+**Sintoma.** `proxmox access role remove` termina com `is not removed: it is in use on`, ou diz que o token não vê todas as permissões.
+
+**Causa.** Alguém tem o papel em um caminho. O Proxmox tiraria essa permissão sem avisar.
+
+**Comando.** Veja onde ele é usado, tire cada permissão e remova:
+
+```bash
+{{bin}} proxmox access role show Operador
+{{bin}} proxmox access acl revoke --path /vms/100 --role Operador --user ana@pve --yes
+{{bin}} proxmox access role remove Operador --yes
+```
+
+Se o token não vê tudo, dê a ele `Sys.Audit` em `/access`, como faz o papel `PVEAuditor`.
+
+**Exit code.** `2`.
+
+## Lista de acesso incompleta
+
+**Sintoma.** A lista avisa `These may not be all: Proxmox only lists what this token can see`.
+
+**Causa.** O Proxmox esconde sem erro o que o token não pode ver.
+
+**Comando.** Dê `Sys.Audit` em `/access` ao token, na interface do Proxmox ou no nó, e leia de novo:
+
+```bash
+pveum acl modify /access --tokens 'root@pam!setupvibe' --roles PVEAuditor
+{{bin}} proxmox access user list
+```
+
+Um papel dado em `/access` vale ali no lugar do que vem de `/`. Se o token também muda o acesso, dê a ele em `/access` um papel com todos os privilégios de que precisa.
+
+**Exit code.** `0`.
+
+## root@pam que um token não muda
+
+**Sintoma.** Alterar o `root@pam`, ou criar, alterar ou remover um token dele, termina com falta de permissão, mesmo com um token do próprio `root@pam`.
+
+**Causa.** O Proxmox reserva essas mudanças a quem entrou como `root@pam`. Um token não conta como o usuário dele.
+
+**Comando.** Faça no nó, como root, ou use tokens de outro usuário para as outras ferramentas:
+
+```bash
+pveum user token list root@pam
+{{bin}} proxmox access token create ana@pve painel --dry-run
+```
+
+**Exit code.** `7`.
+
+## Token que não muda o acesso
+
+**Sintoma.** A lista aparece, mas criar, alterar ou remover termina com falta de permissão, com o nome do privilégio.
+
+**Causa.** Usuários e tokens pedem `User.Modify` em `/access/groups`, e criar ou remover um usuário pede também `Realm.AllocateUser` em `/access/realm/<realm>`. Grupos pedem `Group.Allocate` em `/access/groups`; papéis, `Sys.Modify` em `/access`; permissões, `Permissions.Modify` no caminho. Um token com todos os privilégios do usuário pede ainda `Realm.AllocateUser` no realm e `Permissions.Modify` em `/`.
+
+**Comando.** Veja o que a conexão pode e acrescente o que falta, na interface do Proxmox ou no nó:
+
+```bash
+{{bin}} proxmox access permissions --path /access/groups
+pveum role add SetupVibeAcesso --privs "Sys.Audit Sys.Modify User.Modify Group.Allocate Realm.AllocateUser"
+pveum acl modify /access --tokens 'root@pam!setupvibe' --roles SetupVibeAcesso
+```
+
+Quem tem `Permissions.Modify` em `/` pode dar qualquer permissão, inclusive a si mesmo. Prefira dar só nos caminhos que você vai liberar.
+
+**Exit code.** `7`.

@@ -304,11 +304,11 @@ formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
 endereço, identificador do token, segredo e certificado. O segredo aparece como
 máscara e vai cifrado para o cofre.
 
-Com um servidor conectado, a tela tem onze partes: **Resumo**, com as máquinas
+Com um servidor conectado, a tela tem doze partes: **Resumo**, com as máquinas
 ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
 **Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots**, **Backups**,
-**Agendamentos**, **Imagens**, **Rede** e **Armazenamentos**. Os quatro últimos
-ocupam o lugar das máquinas quando você aperta `h`, `y`, `;` ou `=`. Num
+**Agendamentos**, **Imagens**, **Rede**, **Armazenamentos** e **Acesso**. Os cinco
+últimos ocupam o lugar das máquinas quando você aperta `h`, `y`, `;`, `=` ou `-`. Num
 terminal com menos de 130 colunas, o uso do armazenamento aparece dentro do Resumo. Num
 terminal baixo, os snapshots ou os backups ocupam o lugar dos detalhes quando
 você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
@@ -320,6 +320,7 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `y` | abre as imagens do servidor: ISOs e templates de contêiner |
 | `;` | abre a rede de um nó: bridges, VLANs, bonds e o que falta aplicar |
 | `=` | abre os armazenamentos do servidor: tipo, conteúdo, nós, uso e quem usa |
+| `-` | abre o acesso do servidor: usuários, grupos, papéis, tokens e permissões |
 | `Tab` | alterna o foco entre os cinco painéis; nas imagens, volta aos servidores |
 | `↑` `↓` | escolhe o servidor, a máquina, o snapshot, o backup ou o agendamento |
 | `/` | filtra as máquinas por texto |
@@ -437,6 +438,20 @@ conexão pela rede.
 Remover tira só a definição, e os dados ficam onde estão. O `local` e os que têm
 disco de alguma máquina não podem ser removidos. Desligar um armazenamento que
 máquinas ligadas usam pede o nome dele digitado.
+
+Para liberar o servidor a outra pessoa ou ferramenta, aperte `-`. A tela **Acesso** tem
+cinco listas, e `←` e `→` passam de uma para outra: **Usuários**, **Grupos**,
+**Papéis**, **Tokens** e **Permissões**. `n` cria, `i` altera, `d` remove e `/`
+filtra. Um usuário ou token novo não pode nada até receber um papel em **Permissões**.
+Para conferir o que vale de fato, selecione o usuário ou o token e aperte `p`.
+
+O **Segredo do token** aparece uma única vez, no resultado. Copie antes de sair da
+tela, ou use **Guardar como conexão** para mandá-lo ao cofre. A senha só é pedida ao
+criar um usuário do realm `pve`.
+
+O usuário e o token marcados com **esta conexão** são os do próprio SetupVibe e não
+podem ser removidos. Uma mudança que pode tirar esse acesso pede o nome da conexão
+digitado: se der errado, só dá para refazer o acesso no Proxmox.
 
 Antes de atualizar uma máquina, aperte `n` e crie um snapshot. Numa VM ligada,
 você pode guardar também a memória. Se algo der errado, abra os snapshots com

@@ -119,6 +119,18 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `these machines have disks in it` no `proxmox storage remove` | há máquinas com disco no armazenamento, mesmo desligadas | mover os discos com `proxmox guest disk move` ou remover, e repetir |
 | `does not take` no `proxmox storage` | o tipo não guarda esse conteúdo; LVM e ZFS só guardam discos | usar `dir`, `nfs` ou `cifs` para backups, ISOs e templates |
 | criar, alterar ou remover um armazenamento sai com 7 | o token não tem `Datastore.Allocate` em `/storage` | dar o papel `PVEDatastoreAdmin` em `/storage`; em `/storage/<nome>` não basta |
+| `does not take the change of a password` no `proxmox access user set` | o Proxmox não aceita a troca vinda de um token | trocar na interface do Proxmox ou no nó, com `pveum passwd <usuário>` |
+| `does not keep the password in Proxmox` no `proxmox access user create` | só o realm `pve` guarda senha no Proxmox | criar sem senha; no `pam`, a senha é a do usuário do sistema |
+| `pvesh only takes the password as an argument` | a conexão é local, e outros usuários do nó leriam a senha | criar o usuário sem senha e rodar `pveum passwd` no nó |
+| `A new token has a secret` numa tool do Proxmox | o agente veria o segredo | criar o token você mesmo, pelo CLI, pela TUI ou pela web |
+| o segredo de um token do Proxmox se perdeu | ele só aparece na criação | remover o token, criar outro e dar as permissões de novo |
+| um token novo não vê nem faz nada | falta o papel no token ou no usuário dele | dar o papel aos dois, no mesmo caminho, e conferir com `proxmox access permissions` |
+| `pass --allow-self` no `proxmox access` | a mudança pode tirar o acesso do SetupVibe ao servidor | ler o plano e seguir com `--allow-self` só com outro acesso garantido |
+| `comes with Proxmox` no `proxmox access role` | o papel é do próprio Proxmox | criar outro com `proxmox access role create` |
+| `it is in use on` no `proxmox access role remove` | alguém tem o papel em um caminho | tirar cada permissão com `proxmox access acl revoke` |
+| `These may not be all` no `proxmox access` | o Proxmox esconde o que o token não pode ver | dar `Sys.Audit` em `/access` ao token |
+| mudar o `root@pam` ou um token dele sai com 7 | o Proxmox reserva isso a quem entrou como `root@pam` | fazer no nó, como root |
+| mudar o acesso sai com 7 | falta ao token o privilégio que a mensagem cita | ver a tabela de privilégios em [Proxmox](../conceitos/proxmox.md#privilégios-para-mudar-o-acesso) |
 | a lista de backups vem vazia, mas eles existem | o token não tem `VM.Backup` ou `Datastore.AllocateSpace` | dar os dois privilégios ao token no Proxmox |
 | código 30 numa ação de WSL ou QEMU | outra operação de virtualização segura a trava | espere a outra terminar |
 
@@ -248,6 +260,13 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | datastore | área de um Proxmox Backup Server em que os backups ficam |
 | impressão digital | código que identifica um certificado; o Proxmox a usa para reconhecer um Proxmox Backup Server com certificado próprio |
 | thin pool | área do LVM que ocupa espaço só quando os dados são gravados e permite snapshots |
+| usuário do Proxmox | pessoa ou programa com conta no servidor, escrito com o realm, como `ana@pve` |
+| realm | origem da conta de um usuário do Proxmox: `pve`, `pam` ou um servidor externo |
+| privilégio | uma ação que o Proxmox permite, como `VM.PowerMgmt` |
+| papel | conjunto de privilégios com nome, dado a alguém em um caminho |
+| token de API | acesso de um programa em nome de um usuário, sem a senha dele; o segredo aparece uma única vez |
+| permissão do Proxmox | um papel, num caminho, para um usuário, grupo ou token |
+| permissão efetiva | o que vale de fato num caminho, depois de somar grupos, papéis e caminhos |
 | clone ligado | máquina que usa os discos de um modelo e guarda só as diferenças; depende dele |
 | pack | conjunto de componentes visuais do Omarchy, instalado e removido com `setupvibe omarchy pack` |
 | variante | classificação da máquina: local, remota sem interface ou remota exposta |

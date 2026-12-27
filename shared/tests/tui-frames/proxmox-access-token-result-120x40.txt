@@ -11,10 +11,10 @@
  │ [p] Permissões efetivas                     │ │ aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee                               │
  │   ana@pve!ci                      ● válido  │ │                                                                    │
  │   Privilégios: separados                    │ │ O token ana@pve!deploy foi criado.                                 │
- │   Validade: 2027-12-31 · Pipeline           │ │ Este token ainda não pode nada. Dê a ele um papel em um            │
- │ ▌ ana@pve!deploy                  ● válido  │ │ caminho.                                                           │
- │ ▌ Privilégios: separados                    │ │ [Enter] Voltar                                                     │
- │   ana@pve!full                    ● válido  │ │                                                                    │
+ │   Validade: 2027-12-31 · Pipeline           │ │ Este token ainda não pode nada. Dê um papel em um caminho a ele    │
+ │ ▌ ana@pve!deploy                  ● válido  │ │ e ao usuário dele: um token só pode o que o usuário também         │
+ │ ▌ Privilégios: separados                    │ │ pode.                                                              │
+ │   ana@pve!full                    ● válido  │ │ [Enter] Voltar                                                     │
  │   Privilégios: os do usuário                │ │                                                                    │
  │   root@pam!setupvibe              ● válido  │ │                                                                    │
  │   Privilégios: os do usuário                │ │                                                                    │

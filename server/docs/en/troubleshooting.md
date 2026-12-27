@@ -94,6 +94,17 @@ cause, the command and the exit code involved.
 | `these machines have disks in it` or `pass --force` in `proxmox storage` | [Storage with disks of machines](#storage-with-disks-of-machines) |
 | `does not take` in `proxmox storage create` or `set` | [Content the storage does not take](#content-the-storage-does-not-take) |
 | `proxmox storage create`, `set` or `remove` exits with `7`, or the list comes incomplete | [Token that cannot change the storages](#token-that-cannot-change-the-storages) |
+| `does not take the change of a password` in `proxmox access user set` | [Proxmox user password that does not change](#proxmox-user-password-that-does-not-change) |
+| `does not keep the password in Proxmox`, `The password must have` or `pvesh only takes the password as an argument` in `proxmox access user create` | [Proxmox user that is not created with a password](#proxmox-user-that-is-not-created-with-a-password) |
+| `A new token has a secret` in a tool, or `An operation does not create a token` in the API | [Token the agent does not create](#token-the-agent-does-not-create) |
+| the secret of a Proxmox token is lost | [Lost token secret](#lost-token-secret) |
+| a new Proxmox token sees and does nothing | [New token that can do nothing](#new-token-that-can-do-nothing) |
+| `pass --allow-self`, `of this connection: it is not removed` or `it is never` in `proxmox access` | [Change to the access of the connection itself](#change-to-the-access-of-the-connection-itself) |
+| `comes with Proxmox` in `proxmox access role` | [Proxmox role that does not change](#proxmox-role-that-does-not-change) |
+| `it is in use on` or `does not see every permission` in `proxmox access role remove` | [Role in use](#role-in-use) |
+| `These may not be all` in `proxmox access` | [Access list that is not complete](#access-list-that-is-not-complete) |
+| changing `root@pam` or one of its tokens exits with `7` | [root@pam that a token does not change](#rootpam-that-a-token-does-not-change) |
+| `proxmox access` exits with `7` when it changes something | [Token that cannot change the access](#token-that-cannot-change-the-access) |
 
 ## Sudo without a password
 
@@ -527,7 +538,7 @@ counts in the limit of 5 attempts per address in 15 minutes.
 
 **Cause.** In that order: the token was deleted or its secret changed; the token lacks a privilege; the server uses the certificate Proxmox creates by itself; or, in local mode, the user is not root and has no sudo rule for `pvesh`.
 
-**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing, applying or discarding the network of a node needs `Sys.Modify` on `/nodes/<node>`. Creating, changing and removing storages need `Datastore.Allocate` on `/storage`, and `VM.Audit` shows the machines that use them. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images needs `Datastore.Allocate`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
+**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing, applying or discarding the network of a node needs `Sys.Modify` on `/nodes/<node>`. Creating, changing and removing storages need `Datastore.Allocate` on `/storage`, and `VM.Audit` shows the machines that use them. Changing users and tokens needs `User.Modify` on `/access/groups`, creating or removing a user also needs `Realm.AllocateUser` on `/access/realm/<realm>`, changing groups, `Group.Allocate` on `/access/groups`, changing roles, `Sys.Modify` on `/access`, and giving or taking a permission, `Permissions.Modify` on the path. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images needs `Datastore.Allocate`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -1650,3 +1661,182 @@ pveum acl modify /storage --tokens 'root@pam!setupvibe' --roles PVEDatastoreAdmi
 Proxmox hides with no error what the token may not see. Without `VM.Audit`, SetupVibe does not know which machines have a disk in the storage.
 
 **Exit code.** `7`; the incomplete list exits with `0`.
+
+## Proxmox user password that does not change
+
+**Symptom.** `proxmox access user set` with `--password-stdin` ends with `Proxmox does not take the change of a password from an API token`.
+
+**Cause.** Proxmox only takes the change of a password from someone who signed in with user and password. SetupVibe refuses before sending.
+
+**Command.** Change it in the Proxmox interface or, on the node, as root:
+
+```bash
+pveum passwd ana@pve
+```
+
+**Exit code.** `2`.
+
+## Proxmox user that is not created with a password
+
+**Symptom.** `proxmox access user create` refuses the password, or says that `--password-stdin` takes no value.
+
+**Cause.** The password is not the value of any option and has 8 to 64 characters. Only the realm `pve` keeps a password in Proxmox. On a local connection, `pvesh` would take it as an argument, which other users of the node can read.
+
+**Command.** Send the password through standard input, from a variable. On a local connection, create the user without a password and set it on the node:
+
+```bash
+printf '%s' "$ANA_PASSWORD" | {{bin}} proxmox access user create ana@pve --password-stdin --yes
+{{bin}} proxmox access user create ana@pve --yes
+pveum passwd ana@pve
+```
+
+In the realm `pam`, the password is the one of the user of the system, which must exist on each node.
+
+**Exit code.** `2`.
+
+## Token the agent does not create
+
+**Symptom.** `proxmox_access_action` or `POST /api/v1/operations` refuses to create a token.
+
+**Cause.** The answer has the secret. The agent would read it, and operations are stored.
+
+**Command.** Create the token yourself, in the CLI, the TUI or the web. In the API, use the route `POST /api/v1/proxmox/:connection/access/tokens`, with the web session:
+
+```bash
+{{bin}} proxmox access token create ana@pve painel --yes
+```
+
+**Exit code.** `2` in the tool; `400 invalid_argument` in the API.
+
+## Lost token secret
+
+**Symptom.** The token exists, but nobody kept the secret, or the creation timed out.
+
+**Cause.** Proxmox shows the secret only once, and SetupVibe only saves it with `--save-connection`.
+
+**Command.** Remove the token and create another. Its permissions go with it, so write them down first and give them again:
+
+```bash
+{{bin}} proxmox access acl list --subject 'ana@pve!painel'
+{{bin}} proxmox access token remove ana@pve painel --yes
+{{bin}} proxmox access token create ana@pve painel --yes
+```
+
+**Exit code.** None; the timeout exits with `5`.
+
+## New token that can do nothing
+
+**Symptom.** The token gets in, but the lists are empty or everything ends with a missing permission.
+
+**Cause.** With separate privileges, the token can only do what was given to it and what its user can do too.
+
+**Command.** Give the role to the user and to the token, on the same path, and check what is in effect:
+
+```bash
+{{bin}} proxmox access acl grant --path /vms --role Operador --user ana@pve --yes
+{{bin}} proxmox access acl grant --path /vms --role Operador --token 'ana@pve!painel' --yes
+{{bin}} proxmox access permissions --subject 'ana@pve!painel' --path /vms
+```
+
+**Exit code.** `7` where a permission is missing; the empty lists exit with `0`.
+
+## Change to the access of the connection itself
+
+**Symptom.** The change ends with `SetupVibe may lose its access to this server. To go on, pass --allow-self`, or says that the user or the token is the one of the connection.
+
+**Cause.** SetupVibe gets into the server with this user, token, group or role, or cannot see whether it does.
+
+**Command.** Read the plan. If another connection with administrator access works, go on with `--allow-self`:
+
+```bash
+{{bin}} proxmox access permissions
+{{bin}} proxmox access group remove ops --dry-run
+{{bin}} proxmox access group remove ops --allow-self
+```
+
+Removing or turning off the user or the token of the connection is refused even with `--allow-self`. Use another connection. If the access is lost, give the permission again in the Proxmox interface.
+
+**Exit code.** `2`.
+
+## Proxmox role that does not change
+
+**Symptom.** `proxmox access role set` or `remove` ends with `comes with Proxmox: it is neither changed nor removed`.
+
+**Cause.** `Administrator`, `NoAccess` and the roles that start with `PVE` belong to Proxmox itself.
+
+**Command.** See its privileges and create a role of your own, with another name:
+
+```bash
+{{bin}} proxmox access role show PVEVMUser
+{{bin}} proxmox access role create Operador --privs VM.Audit,VM.PowerMgmt --dry-run
+```
+
+**Exit code.** `2`.
+
+## Role in use
+
+**Symptom.** `proxmox access role remove` ends with `is not removed: it is in use on`, or says that the token does not see every permission.
+
+**Cause.** Someone has the role on a path. Proxmox would drop that permission without a word.
+
+**Command.** See where it is used, take each permission and remove it:
+
+```bash
+{{bin}} proxmox access role show Operador
+{{bin}} proxmox access acl revoke --path /vms/100 --role Operador --user ana@pve --yes
+{{bin}} proxmox access role remove Operador --yes
+```
+
+If the token does not see everything, give it `Sys.Audit` on `/access`, as the role `PVEAuditor` does.
+
+**Exit code.** `2`.
+
+## Access list that is not complete
+
+**Symptom.** The list warns `These may not be all: Proxmox only lists what this token can see`.
+
+**Cause.** Proxmox hides with no error what the token may not see.
+
+**Command.** Give the token `Sys.Audit` on `/access`, in the Proxmox interface or on the node, and read again:
+
+```bash
+pveum acl modify /access --tokens 'root@pam!setupvibe' --roles PVEAuditor
+{{bin}} proxmox access user list
+```
+
+A role given on `/access` applies there in the place of what comes from `/`. If the token also changes the access, give it on `/access` a role with every privilege it needs.
+
+**Exit code.** `0`.
+
+## root@pam that a token does not change
+
+**Symptom.** Changing `root@pam`, or creating, changing or removing one of its tokens, ends with a missing permission, even with a token of `root@pam` itself.
+
+**Cause.** Proxmox keeps these changes for someone signed in as `root@pam`. A token does not count as its user.
+
+**Command.** Do it on the node, as root, or use tokens of another user for the other tools:
+
+```bash
+pveum user token list root@pam
+{{bin}} proxmox access token create ana@pve painel --dry-run
+```
+
+**Exit code.** `7`.
+
+## Token that cannot change the access
+
+**Symptom.** The list shows, but creating, changing or removing ends with a missing permission, with the name of the privilege.
+
+**Cause.** Users and tokens need `User.Modify` on `/access/groups`, and creating or removing a user also needs `Realm.AllocateUser` on `/access/realm/<realm>`. Groups need `Group.Allocate` on `/access/groups`; roles, `Sys.Modify` on `/access`; permissions, `Permissions.Modify` on the path. A token with every privilege of its user also needs `Realm.AllocateUser` on the realm and `Permissions.Modify` on `/`.
+
+**Command.** See what the connection can do and add what is missing, in the Proxmox interface or on the node:
+
+```bash
+{{bin}} proxmox access permissions --path /access/groups
+pveum role add SetupVibeAcesso --privs "Sys.Audit Sys.Modify User.Modify Group.Allocate Realm.AllocateUser"
+pveum acl modify /access --tokens 'root@pam!setupvibe' --roles SetupVibeAcesso
+```
+
+Whoever has `Permissions.Modify` on `/` can give any permission, also to itself. Prefer to give it only on the paths you will open.
+
+**Exit code.** `7`.

@@ -431,7 +431,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console, cuida da rede dos nós e define os armazenamentos |
+| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console, cuida da rede dos nós, define os armazenamentos e cuida de usuários, papéis, tokens e permissões |
 | Docker | `/docker` | `9` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
@@ -651,6 +651,22 @@ web: remova a definição e crie outra.
 `local`, e o plano recusa a remoção quando há disco de alguma máquina. Desligar um
 armazenamento, ou tirá-lo de um nó, com máquinas ligadas que têm disco nele pede a
 chave **Sei que as máquinas ligadas perdem o disco**.
+
+A seção **Acesso** diz quem entra no servidor e o que pode, em cinco abas:
+**Usuários**, **Grupos**, **Papéis**, **Tokens** e **Permissões**. Abra um item para ver
+o detalhe. Num usuário ou token, **Permissões efetivas** mostra o que vale de fato, com
+o que vem de grupos e de caminhos acima. Preencha **Caminho (opcional)**, como
+`/vms/100`, e use **Ver permissões efetivas** para olhar uma máquina só.
+
+Um usuário novo só aceita **Senha** no realm `pve`. O **Segredo do token** aparece uma
+única vez: use **Copiar**, ou ligue **Guardar como conexão** antes de criar, para ele ir
+ao cofre sem aparecer. Criar um token e criar um usuário com senha pedem a sessão da
+web. **Privilégios separados**, ligado por padrão, deixa ao token só o que for dado a
+ele e que o usuário também pode: dê o papel aos dois, em **Dar permissão**.
+
+O usuário e o token com a marca **esta conexão** são os do próprio SetupVibe e não podem
+ser removidos. Uma mudança que pode tirar esse acesso pede a chave **Sei que o SetupVibe
+pode perder o acesso a este servidor**. Os papéis com a marca **do Proxmox** não mudam.
 
 A seção **Snapshots** lista os snapshots do mais novo para o mais antigo.
 **Criar snapshot** pede um nome e uma descrição e, numa VM ligada, oferece
@@ -879,6 +895,17 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/proxmox/:connection/storages/:storage` | sessão ou chave | um armazenamento com `usedBy`: volumes em cada nó, máquinas com disco nele e agendamentos; nome desconhecido devolve 404 |
 | `POST /api/v1/proxmox/:connection/storages` | sessão ou chave; com `password`, só sessão | cria um armazenamento na hora, com `name`, `type`, os campos do tipo, `content`, `nodes`, `enabled` e `password` (201); com `dry_run`, devolve só o plano (200); nome repetido devolve `409 conflict`, campo inválido, `422 invalid_field`, com o nome em `details.field`, e a chave da API com `password`, `403 session_required` |
 | `PUT /api/v1/proxmox/:connection/storages/:storage/secret` | só sessão | troca a senha, em `password`, de um Proxmox Backup Server ou de um CIFS com usuário; não a devolve; a chave da API recebe `403 session_required` |
+| `GET /api/v1/proxmox/:connection/access/users` | sessão ou chave | usuários, com grupos, estado, validade e quantidade de tokens; `self` marca o da conexão, e `complete: false`, uma lista que pode estar incompleta; falta de permissão devolve 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox/:connection/access/users/:userid` | sessão ou chave | um usuário com os tokens e as permissões dele e dos grupos; nome desconhecido devolve 404 |
+| `GET /api/v1/proxmox/:connection/access/groups` | sessão ou chave | grupos, com membros e comentário |
+| `GET /api/v1/proxmox/:connection/access/roles` | sessão ou chave | papéis, com os privilégios e `builtin` nos que vêm com o Proxmox, e `privileges`, com todos os que o servidor conhece |
+| `GET /api/v1/proxmox/:connection/access/roles/:roleid` | sessão ou chave | um papel com `usedBy`: os caminhos e quem o tem; nome desconhecido devolve 404 |
+| `GET /api/v1/proxmox/:connection/access/tokens` | sessão ou chave | tokens de API de todos os usuários, sem os segredos |
+| `GET /api/v1/proxmox/:connection/access/acl` | sessão ou chave | permissões como foram dadas; aceita `path` e `subject` (`usuario@realm`, `@grupo` ou `usuario@realm!token`); filtro inválido devolve 400 |
+| `GET /api/v1/proxmox/:connection/access/permissions` | sessão ou chave | o que vale de fato, por caminho; aceita `subject` e `path`; sem `subject`, o acesso da conexão; um grupo devolve 400 |
+| `GET /api/v1/proxmox/:connection/access/realms` | sessão ou chave | realms do servidor; `storesPassword` diz em quais um usuário novo aceita senha |
+| `POST /api/v1/proxmox/:connection/access/users` | sessão ou chave; com `password`, só sessão | cria um usuário na hora, com `userid`, `email`, `firstname`, `lastname`, `comment`, `groups`, `expire`, `enabled` e `password` (201); com `dry_run`, devolve só o plano (200); usuário repetido devolve `409 conflict`, campo inválido, `422 invalid_field`, e a chave da API com `password`, `403 session_required` |
+| `POST /api/v1/proxmox/:connection/access/tokens` | só sessão, também no plano | cria um token na hora, com `userid`, `name`, `comment`, `expire`, `privsep` e `save_connection` (201); `secret` só existe nessa resposta e vem `null` com `save_connection`; com `dry_run`, devolve só o plano (200); token ou conexão repetidos devolvem `409 conflict` |
 | `POST /api/v1/proxmox/connections` | sessão ou chave; com `tokenSecret`, só sessão | cadastra um servidor com `name`, `mode` (`api` ou `local`), `url`, `tokenId`, `tokenSecret` e `insecure` (201); a chave da API com `tokenSecret` recebe `403 session_required` |
 | `GET /api/v1/stats/live` | sessão ou chave | última leitura: CPU, núcleos, memória, swap, carga, rede, discos, temperaturas e processos |
 | `GET /api/v1/stats/history` | sessão ou chave | histórico de uma métrica com `metric`, `period` (`24h`, `48h`, `72h` ou `7d`), `from`, `to` e `step`, em pontos com média, mínimo e máximo |
@@ -942,6 +969,15 @@ curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/network?node
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/network/vmbr1?node=pve1"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/storages?content=backup"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/storages/nas"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/users"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/users/ana@pve"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/groups"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/roles"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/roles/Operador"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/tokens"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/acl?path=/vms/100"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/permissions?subject=ana@pve&path=/vms/100"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/realms"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/stats/live"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/disks"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/directories"
@@ -1201,6 +1237,23 @@ curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -
 Com `dry_run` em `true`, a rota só devolve o plano. Um armazenamento com senha pede a
 sessão da web, tanto para criar quanto para trocar a senha.
 
+O acesso muda por `proxmox access user`, `group`, `role`, `token` e `acl`. `groups`,
+`privs`, `add-privs` e `remove-privs` aceitam uma lista ou um texto com vírgulas, e um
+texto vazio tira o campo. Quando o plano traz `needsAllowSelf`, a execução pede
+`allow-self` em `true`. O plano de dar um papel numa máquina:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","access","acl","grant"],"options":{"connection":"casa","path":"/vms/100","role":"Operador","user":"ana@pve"}}' "$SV/api/v1/operations"
+```
+
+Nenhuma operação recebe senha nem cria token, porque as operações ficam gravadas. Um
+usuário com senha e um token são criados pelas rotas próprias, com a sessão da web. Um
+usuário sem senha pode ser criado com a chave da API:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"userid":"ana@pve","groups":["ops"],"dry_run":true}' "$SV/api/v1/proxmox/casa/access/users"
+```
+
 O plano de baixar um template do catálogo:
 
 ```bash
@@ -1404,8 +1457,8 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 73 tools com o acesso ao Docker desligado: 67 da
-edição, entre elas as trinta e oito do Proxmox, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 75 tools com o acesso ao Docker desligado: 69 da
+edição, entre elas as quarenta do Proxmox, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
@@ -1419,8 +1472,8 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_image_catalog`, `proxmox_image_manage`, `proxmox_guest_disk`,
 `proxmox_guest_media`, `proxmox_guest_boot`, `proxmox_guest_cloudinit`,
 `proxmox_guest_cloudinit_action`, `proxmox_guest_nic`, `proxmox_console`,
-`proxmox_network`, `proxmox_network_action`, `proxmox_storage_config` e
-`proxmox_storage_action`. O segredo do token e a senha de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
+`proxmox_network`, `proxmox_network_action`, `proxmox_storage_config`,
+`proxmox_storage_action`, `proxmox_access` e `proxmox_access_action`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
 command: a sessão é aberta por uma pessoa.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
@@ -1538,6 +1591,13 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | criar, editar ou remover um armazenamento falha por falta de permissão | o token não tem `Datastore.Allocate` em `/storage` | dê o papel `PVEDatastoreAdmin` em `/storage`; em `/storage/<nome>` não basta |
 | `403 session_required` ao criar um armazenamento pela API | a chave da API não envia senha | crie pela interface web ou pelo terminal |
 | `POST /api/v1/operations` recusa um `pbs` ou um `cifs` | as operações ficam gravadas e não recebem senha | use `POST /api/v1/proxmox/:connection/storages` |
+| `403 session_required` ao criar um token ou um usuário com senha | a chave da API não cria token nem envia senha | entre no painel, ou use o terminal |
+| `POST /api/v1/operations` recusa `proxmox access token create` | as operações ficam gravadas, e o segredo também ficaria | use `POST /api/v1/proxmox/:connection/access/tokens`, com a sessão |
+| o segredo de um token sumiu da tela | ele aparece uma única vez | remova o token e crie outro |
+| um token novo não pode nada | falta o papel no token ou no usuário dele | dê o papel aos dois e confira em **Permissões efetivas** |
+| **Remover** fica desligado num usuário ou token | é o da própria conexão, ou o `root@pam` | use outra conexão, ou a interface do Proxmox |
+| a lista de acesso pode estar incompleta | o token não tem `Sys.Audit` em `/access` | dê a ele um papel com esse privilégio em `/access` |
+| um papel não pode ser removido | alguém o tem em um caminho, ou ele é do Proxmox | tire as permissões mostradas em **Onde é usado** |
 | **Rodar agora** termina com falha em um dos nós | o backup falhou só nele, e os outros terminaram | leia a mensagem no **Resultado por nó**, corrija a causa e rode de novo só nele, pelo terminal, com `proxmox backup job run <id> --node <nó>` |
 | uma criação termina com aviso de tempo esgotado | ela passou de 600 segundos e continua no Proxmox | acompanhe a tarefa pelo UPID e não repita a criação |
 | um backup termina com `job errors` | falta espaço ou o armazenamento chegou ao limite de backups | veja o log da tarefa no Proxmox; apague um backup antigo ou escolha outro armazenamento |

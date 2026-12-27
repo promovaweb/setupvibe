@@ -13758,6 +13758,2127 @@ The plan warns about images, backups, snippets and disks without a guest that st
 {{bin}} proxmox storage remove nas --yes --json   # JSON envelope
 ```
 
+### `{{bin}} proxmox access`
+
+Groups the access control of Proxmox: users, groups, roles, API tokens and permissions.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+| Subcommand | What it handles |
+| --- | --- |
+| `user` | people and programs with an account on the server |
+| `group` | sets of users, which get the permission once |
+| `role` | roles, which are sets of privileges |
+| `token` | access of a program without the password of the user |
+| `acl` | permissions: a role, on a path, for someone |
+| `permissions` | what is in effect, with groups and paths added up |
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+A new user or token can do nothing until it gets a role on a path. SetupVibe never removes or turns off the user and the token of its own connection.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access user list   # users of the server
+```
+
+```bash
+{{bin}} proxmox access role list   # roles and privileges
+```
+
+```bash
+{{bin}} proxmox access token list   # tokens, without the secrets
+```
+
+```bash
+{{bin}} proxmox access permissions   # what this connection can do
+```
+
+```bash
+{{bin}} proxmox access --help   # help of the group
+```
+
+### `{{bin}} proxmox access user`
+
+Groups the reading and the changes of the users of Proxmox: `list`, `show`, `create`, `set` and `remove`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access user <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+A user is always written with its realm: `ana@pve` and `ana@pam` are different accounts. A password only goes in at the creation, in the realm `pve`. It is changed in the interface of Proxmox or on the node, with `pveum passwd`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access user list   # every user
+```
+
+```bash
+{{bin}} proxmox access user show ana@pve   # one user with its permissions
+```
+
+```bash
+{{bin}} proxmox access user create ana@pve --groups ops --dry-run   # plan of the creation
+```
+
+```bash
+{{bin}} proxmox access user set ana@pve --disable --dry-run   # plan of turning it off
+```
+
+```bash
+{{bin}} proxmox access user --help   # help of the group
+```
+
+### `{{bin}} proxmox access user list`
+
+Lists the users with realm, name, e-mail, groups, state, expiration and number of tokens.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access user list [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+Table `USER`, `REALM`, `NAME`, `E-MAIL`, `GROUPS`, `STATE` (`on` or `off`), `EXPIRES`, `TOKENS` and `NOTE`, with `this connection` on the user of the connection. `data` carries `connection`, `users` and `complete`. Each user has `userid`, `user`, `realm`, `email`, `firstname`, `lastname`, `comment`, `groups`, `enabled`, `expire`, `tokens`, `self` and `protected`. When the token cannot see everything, the output warns that the list may not be complete, and `complete` comes `false`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+To see everything, the token needs `Sys.Audit` or `User.Modify` on `/access/groups`. Without it, Proxmox only returns what the token reaches. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+`tokens` is only the number. The names are in `proxmox access token list`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access user list   # every user
+```
+
+```bash
+{{bin}} proxmox access user list --connection casa   # users of one connection
+```
+
+```bash
+{{bin}} proxmox access user list -c casa   # with the alias of the option
+```
+
+```bash
+{{bin}} proxmox access user list --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox access user list --connection casa --json   # chosen connection, as JSON
+```
+
+### `{{bin}} proxmox access user show`
+
+Shows one user with its groups, its tokens and the permissions given to it and to its groups.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access user show <user> [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `user` | – | text | – | yes | R, O, L, S | User with its realm, `user@realm`, such as `ana@pve`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+Lines `Name`, `E-mail`, `Comment`, `Enabled`, `Expires`, `Groups`, `Tokens` and `Permissions`. `data` carries `connection` and `user`, with the fields of `proxmox access user list`, the `tokens` as a list, `permissions` and `complete`. When the token cannot see everything, the output warns that the list may not be complete, and `complete` comes `false`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+To see everything, the token needs `Sys.Audit` or `User.Modify` on `/access/groups`. Without it, Proxmox only returns what the token reaches. To see every permission, the token needs `Sys.Audit` on `/access`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+User without a realm or with an invalid format: `USAGE` (2). Unknown user: `NOT_FOUND` (6).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Shows the permissions as they were given. For what is in effect, use `proxmox access permissions --subject ana@pve`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access user show ana@pve   # one user
+```
+
+```bash
+{{bin}} proxmox access user show root@pam   # the administrator of Proxmox
+```
+
+```bash
+{{bin}} proxmox access user show ana@pve --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox access user show ana@pve --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox access user show ana@pve -c casa --json   # chosen connection, as JSON
+```
+
+### `{{bin}} proxmox access user create`
+
+Creates a user, with or without a password.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access user create <user> [--connection <name>] [--email <address>] [--firstname <name>] [--lastname <name>] [--comment <text>] [--groups <groups>] [--expire <date>] [--password-stdin | --password-env <variable>] [--disable] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `user` | – | text | – | yes | R, O, L, S | User with its realm, `user@realm`, such as `ana@pve`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--email` `<address>` | – | text | – | no | R, O, L, S | E-mail address, up to 254 characters. |
+| `--firstname` `<name>` | – | text | – | no | R, O, L, S | First name. |
+| `--lastname` `<name>` | – | text | – | no | R, O, L, S | Last name. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, seen by everyone who reads the access. Do not write a password or a secret. |
+| `--groups` `<groups>` | – | comma-separated list | – | no | R, O, L, S | Groups of the user, which must exist. |
+| `--expire` `<date>` | – | `YYYY-MM-DD`, `never` | – | no | R, O, L, S | Date it stops working, at the start of the day in UTC. `never` or an empty value means no expiration. |
+| `--password-stdin` | – | flag | `false` | no | R, O, L, S | Reads the password from standard input, only in the realm `pve`. It takes no value and does not go with `--password-env`. |
+| `--password-env` `<variable>` | – | text | – | no | R, O, L, S | Name of the environment variable that holds the password, only in the realm `pve`. Never write the password here. |
+| `--disable` | – | flag | `false` | no | R, O, L, S | Creates the user turned off. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`userid`, `realm`, `email`, `firstname`, `lastname`, `comment`, `groups`, `enabled`, `expire`, `password`, `note`, `warning`, `method`, `path` and `params`) and `steps`. `password` only says `set` or `null`: the password is not in the plan, the result or the log. Without groups, the output reminds you to give a permission.
+
+#### Persistent effects
+
+Creates the user in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Realm.AllocateUser` on `/access/realm/<realm>` and `User.Modify` on `/access/groups`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+User that exists, invalid format, invalid date or e-mail: `USAGE` (2). Unknown realm or group: `NOT_FOUND` (6).
+
+Password with fewer than 8 or more than 64 characters, password outside the realm `pve`, password on a local connection or both password options together: `USAGE` (2). A password written as the value of `--password-stdin` is refused too, and the message does not repeat it.
+
+Text that looks like the secret of a token or a password: `USAGE` (2). The message does not repeat the text.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox access user list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+In the realm `pam`, the user only gets in if it exists in the system of each node, and SetupVibe does not create it there. In the realm `pve` without a password, it cannot use the interface of Proxmox, but its tokens work. On a local connection the password would show in the process list of the node, so create the user without it and run `pveum passwd` on the node.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access user create ana@pve --email ana@exemplo.com --groups ops --dry-run   # plan, without creating
+```
+
+```bash
+{{bin}} proxmox access user create ana@pve --firstname Ana --yes   # without a password, to use with a token
+```
+
+```bash
+printf '%s' "$ANA_PASSWORD" | {{bin}} proxmox access user create ana@pve --password-stdin --yes   # password from standard input
+```
+
+```bash
+{{bin}} proxmox access user create ana@pve --password-env ANA_PASSWORD --yes   # password from an environment variable
+```
+
+```bash
+{{bin}} proxmox access user create ana@pve --expire 2027-12-31 --yes --json   # with an expiration, as JSON
+```
+
+### `{{bin}} proxmox access user set`
+
+Changes the data, the groups, the expiration or the state of a user. What is not mentioned stays.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access user set <user> [--connection <name>] [--email <address>] [--firstname <name>] [--lastname <name>] [--comment <text>] [--groups <groups>] [--expire <date>] [--enable | --disable] [--allow-self] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `user` | – | text | – | yes | R, O, L, S | User with its realm, `user@realm`, such as `ana@pve`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--email` `<address>` | – | text | – | no | R, O, L, S | E-mail address. An empty value takes it out. |
+| `--firstname` `<name>` | – | text | – | no | R, O, L, S | First name. An empty value takes it out. |
+| `--lastname` `<name>` | – | text | – | no | R, O, L, S | Last name. An empty value takes it out. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, without a password or a secret. An empty value takes it out. |
+| `--groups` `<groups>` | – | comma-separated list | – | no | R, O, L, S | Groups of the user. The list replaces the present one, and an empty value takes the user out of all. |
+| `--expire` `<date>` | – | `YYYY-MM-DD`, `never` | – | no | R, O, L, S | Date it stops working, at the start of the day in UTC. `never` or an empty value means no expiration. |
+| `--enable` | – | flag | `false` | no | R, O, L, S | Turns the user on. It does not go with `--disable`. |
+| `--disable` | – | flag | `false` | no | R, O, L, S | Turns the user and its tokens off. |
+| `--allow-self` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe may lose its access to the server. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`userid`, `changes`, `needsAllowSelf`, `warning`, `method`, `path` and `params`) and `steps`. Each item of `changes` has `field`, `current` and `next`. With the values it already has, `changed` comes `false` and nothing is sent.
+
+#### Persistent effects
+
+Changes the user in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `User.Modify` on `/access/groups`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Nothing to change, an invalid value or `--enable` together with `--disable`: `USAGE` (2). Unknown user or group: `NOT_FOUND` (6).
+
+Turning off the user of the connection or `root@pam`, or giving one of them an expiration that has passed: `USAGE` (2), even with `--allow-self`.
+
+A change that may take the access of SetupVibe to the server away, without `--allow-self`: `USAGE` (2). A local connection does not ask for it, because its access is the one of root on the node.
+
+Change of a password: `USAGE` (2), before any request to the server. Proxmox does not take it from a token. Use its interface or, on the node, `pveum passwd` with the user.
+
+Text that looks like the secret of a token or a password: `USAGE` (2). The message does not repeat the text.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox access user show` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+`--allow-self` is only asked for when the user of the connection leaves a group with permissions, or when the token cannot see all of them. Proxmox only lets `root@pam` itself change `root@pam` and its tokens. A token does not count as `root@pam`, not even `root@pam!setupvibe`: make those changes in the interface of Proxmox or on the node. An empty value is written with `=`, as in `--groups=`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access user set ana@pve --groups ops --dry-run   # shows the groups before and after
+```
+
+```bash
+{{bin}} proxmox access user set ana@pve --comment= --expire never --yes   # takes out the comment and the expiration
+```
+
+```bash
+{{bin}} proxmox access user set ana@pve --groups= --yes   # takes it out of every group
+```
+
+```bash
+{{bin}} proxmox access user set ana@pve --disable --yes   # turns off the user and its tokens
+```
+
+```bash
+{{bin}} proxmox access user set ana@pve --enable --yes --json   # turns it on again, as JSON
+```
+
+### `{{bin}} proxmox access user remove`
+
+Removes a user, with its tokens and permissions.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access user remove <user> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `user` | – | text | – | yes | R, O, L, S | User with its realm, `user@realm`, such as `ana@pve`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed`, `removed: true` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`userid`, `user`, `tokens`, `permissions`, `warning`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Takes the user, its tokens and its permissions out of Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Realm.AllocateUser` on `/access/realm/<realm>` and `User.Modify` on `/access/groups`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+The user of the connection and `root@pam` are never removed: `USAGE` (2). Unknown user: `NOT_FOUND` (6).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox access user list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Every program that uses a token of this user stops at once. The plan lists the tokens and the permissions that go. To suspend it without losing anything, use `proxmox access user set ana@pve --disable`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access user remove ana@pve --dry-run   # tokens and permissions that go with it
+```
+
+```bash
+{{bin}} proxmox access user remove ana@pve   # asks before removing
+```
+
+```bash
+{{bin}} proxmox access user remove ana@pve --yes   # removes without asking
+```
+
+```bash
+{{bin}} proxmox access user remove ana@pve --connection casa --yes   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox access user remove ana@pve --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox access group`
+
+Groups the reading and the changes of the groups of users: `list`, `create`, `set` and `remove`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access group <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The members change in the user, with `proxmox access user set` and `--groups`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access group list   # groups and members
+```
+
+```bash
+{{bin}} proxmox access group create ops --dry-run   # plan of a new group
+```
+
+```bash
+{{bin}} proxmox access group set ops --comment Plantao --dry-run   # plan of the comment
+```
+
+```bash
+{{bin}} proxmox access group remove ops --dry-run   # what goes with the group
+```
+
+```bash
+{{bin}} proxmox access group --help   # help of the group
+```
+
+### `{{bin}} proxmox access group list`
+
+Lists the groups with their members and comment.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access group list [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+Table `GROUP`, `MEMBERS` and `COMMENT`. `data` carries `connection`, `groups`, with `groupid`, `comment` and `users`, and `complete`. When the token cannot see everything, the output warns that the list may not be complete, and `complete` comes `false`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+To see all of them, the token needs `Sys.Audit`, `User.Modify` or `Group.Allocate` on `/access/groups`. Without it, Proxmox only returns the ones the token reaches. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Does not show the permissions of the group. They are in `proxmox access acl list --subject @ops`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access group list   # every group
+```
+
+```bash
+{{bin}} proxmox access group list --connection casa   # groups of one connection
+```
+
+```bash
+{{bin}} proxmox access group list -c casa   # with the alias of the option
+```
+
+```bash
+{{bin}} proxmox access group list --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox access group list --connection casa --json   # chosen connection, as JSON
+```
+
+### `{{bin}} proxmox access group create`
+
+Creates an empty group.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access group create <group> [--connection <name>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | text | – | yes | R, O, L, S | Name of the new group: letters, digits, dots, hyphens and underscores. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, seen by everyone who reads the access. Do not write a password or a secret. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`groupid`, `comment`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Creates the group in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Group.Allocate` on `/access/groups`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Group that exists or invalid name: `USAGE` (2).
+
+Text that looks like the secret of a token or a password: `USAGE` (2). The message does not repeat the text.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox access group list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The group starts without members or permissions. Put the members in with `proxmox access user set` and give it a role with `proxmox access acl grant`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access group create ops --dry-run   # plan, without creating
+```
+
+```bash
+{{bin}} proxmox access group create ops --comment Plantao   # asks before creating
+```
+
+```bash
+{{bin}} proxmox access group create ops --yes   # creates without asking
+```
+
+```bash
+{{bin}} proxmox access group create ops --connection casa --yes   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox access group create ops --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox access group set`
+
+Changes the comment of a group.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access group set <group> [--connection <name>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | text | – | yes | R, O, L, S | Name of the group, as in `proxmox access group list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, without a password or a secret. An empty value takes it out. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`groupid`, `changes`, `method`, `path` and `params`) and `steps`. With the comment it already has, `changed` comes `false` and nothing is sent.
+
+#### Persistent effects
+
+Changes the comment in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Group.Allocate` on `/access/groups`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--comment`: `USAGE` (2). Unknown group: `NOT_FOUND` (6).
+
+Text that looks like the secret of a token or a password: `USAGE` (2). The message does not repeat the text.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox access group list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The name does not change: create another group. The members change in `proxmox access user set`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access group set ops --comment Plantao --dry-run   # comment before and after
+```
+
+```bash
+{{bin}} proxmox access group set ops --comment 'Plantao da semana' --yes   # comment with spaces
+```
+
+```bash
+{{bin}} proxmox access group set ops --comment= --yes   # takes the comment out
+```
+
+```bash
+{{bin}} proxmox access group set ops --comment Plantao --connection casa --yes   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox access group set ops --comment Plantao --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox access group remove`
+
+Removes a group and its permissions. The members stay in Proxmox.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access group remove <group> [--connection <name>] [--allow-self] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | text | – | yes | R, O, L, S | Name of the group, as in `proxmox access group list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--allow-self` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe may lose its access to the server. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed`, `removed: true` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`groupid`, `members`, `permissions`, `needsAllowSelf`, `warning`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Takes the group and its permissions out of Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Group.Allocate` on `/access/groups`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Unknown group: `NOT_FOUND` (6).
+
+A change that may take the access of SetupVibe to the server away, without `--allow-self`: `USAGE` (2). A local connection does not ask for it, because its access is the one of root on the node.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox access group list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The members lose at once what only the group gave. `--allow-self` is asked for when the user of the connection is in the group, or when it cannot be known.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access group remove ops --dry-run   # affected members and permissions
+```
+
+```bash
+{{bin}} proxmox access group remove ops   # asks before removing
+```
+
+```bash
+{{bin}} proxmox access group remove ops --yes   # removes without asking
+```
+
+```bash
+{{bin}} proxmox access group remove ops --allow-self --dry-run   # plan of a group of the connection itself
+```
+
+```bash
+{{bin}} proxmox access group remove ops --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox access role`
+
+Groups the reading and the changes of the roles, which are sets of privileges: `list`, `show`, `create`, `set` and `remove`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access role <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The roles that come with Proxmox, such as `PVEAuditor` and `Administrator`, do not change or go. A role only counts after it is given to someone on a path.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access role list   # every role
+```
+
+```bash
+{{bin}} proxmox access role show PVEAuditor   # one role and where it is used
+```
+
+```bash
+{{bin}} proxmox access role create Operador --privs VM.Audit,VM.PowerMgmt --dry-run   # plan of a new role
+```
+
+```bash
+{{bin}} proxmox access role set Operador --add-privs VM.Console --dry-run   # plan of adding a privilege
+```
+
+```bash
+{{bin}} proxmox access role --help   # help of the group
+```
+
+### `{{bin}} proxmox access role list`
+
+Lists the roles with their privileges and says which ones come with Proxmox.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access role list [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+Table `ROLE`, `FROM` (`Proxmox` or `own`) and `PRIVILEGES`. `data` carries `connection`, `roles`, with `roleid`, `privs` and `builtin`, and `privileges`, with every privilege this Proxmox knows.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+Any token the server accepts reads the roles. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The privileges change between versions of Proxmox. Use the names of this output in `proxmox access role create`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access role list   # every role
+```
+
+```bash
+{{bin}} proxmox access role list --connection casa   # roles of one connection
+```
+
+```bash
+{{bin}} proxmox access role list -c casa   # with the alias of the option
+```
+
+```bash
+{{bin}} proxmox access role list --json   # also has the list of privileges
+```
+
+```bash
+{{bin}} proxmox access role list --connection casa --json   # chosen connection, as JSON
+```
+
+### `{{bin}} proxmox access role show`
+
+Shows the privileges of a role and where it is used.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access role show <role> [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `role` | – | text | – | yes | R, O, L, S | Name of the role, as in `proxmox access role list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+Lines `Privileges` and `Used on`, with the path and who has it. `data` carries `connection` and `role`, with `roleid`, `privs`, `builtin`, `usedBy` and `complete`. When the token cannot see everything, the output warns that the list may not be complete, and `complete` comes `false`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+To see every permission, the token needs `Sys.Audit` on `/access`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Unknown role: `NOT_FOUND` (6).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Without `Sys.Audit` on `/access`, `Used on` may leave out permissions that exist.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access role show PVEAuditor   # read-only role of Proxmox
+```
+
+```bash
+{{bin}} proxmox access role show Operador   # a role of your own
+```
+
+```bash
+{{bin}} proxmox access role show Operador --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox access role show Operador --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox access role show Operador -c casa --json   # chosen connection, as JSON
+```
+
+### `{{bin}} proxmox access role create`
+
+Creates a role with the chosen privileges.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access role create <role> --privs <privileges> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `role` | – | text | – | yes | R, O, L, S | Name of the new role: letters, digits, dots, hyphens and underscores. It cannot start with `PVE`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--privs` `<privileges>` | – | comma-separated list | – | yes | R, O, L, S | Privileges of the role, at least one, as in `proxmox access role list --json`. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`roleid`, `privs`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Creates the role in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/access`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Role that exists, name invalid or starting with `PVE`, empty list or a privilege this Proxmox does not know: `USAGE` (2). In the last case, the message has the known ones.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox access role list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The role applies to no one until `proxmox access acl grant`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access role create Operador --privs VM.Audit,VM.PowerMgmt --dry-run   # see, start and stop guests
+```
+
+```bash
+{{bin}} proxmox access role create Operador --privs VM.Audit,VM.PowerMgmt --yes   # creates without asking
+```
+
+```bash
+{{bin}} proxmox access role create Leitor --privs VM.Audit,Datastore.Audit,Sys.Audit --yes   # read-only role
+```
+
+```bash
+{{bin}} proxmox access role create Operador --privs VM.Audit --connection casa --yes   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox access role create Operador --privs VM.Audit --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox access role set`
+
+Changes the privileges of a role, at once, for everyone who has it.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access role set <role> [--connection <name>] [--privs <privileges> | --add-privs <privileges> --remove-privs <privileges>] [--allow-self] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `role` | – | text | – | yes | R, O, L, S | Name of the role, as in `proxmox access role list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--privs` `<privileges>` | – | comma-separated list | – | no | R, O, L, S | New privileges, in the place of all the present ones. |
+| `--add-privs` `<privileges>` | – | comma-separated list | – | no | R, O, L, S | Privileges to add. It does not go with `--privs`. |
+| `--remove-privs` `<privileges>` | – | comma-separated list | – | no | R, O, L, S | Privileges to take out. It does not go with `--privs`. |
+| `--allow-self` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe may lose its access to the server. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`roleid`, `current`, `next`, `added`, `removed`, `usedBy`, `needsAllowSelf`, `warning`, `method`, `path` and `params`) and `steps`. With the privileges it already has, `changed` comes `false`.
+
+#### Persistent effects
+
+Changes the role in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/access`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Role that comes with Proxmox, nothing to change, a role that would be empty, unknown privilege or `--privs` together with the other two: `USAGE` (2). Unknown role: `NOT_FOUND` (6).
+
+A change that may take the access of SetupVibe to the server away, without `--allow-self`: `USAGE` (2). A local connection does not ask for it, because its access is the one of root on the node.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox access role show` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+`--allow-self` is asked for when a privilege leaves a role that reaches the connection, or when the token cannot see whether it does.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access role set Operador --add-privs VM.Console --dry-run   # what goes in and who is affected
+```
+
+```bash
+{{bin}} proxmox access role set Operador --add-privs VM.Console --yes   # adds a privilege
+```
+
+```bash
+{{bin}} proxmox access role set Operador --remove-privs VM.Console --yes   # takes a privilege out
+```
+
+```bash
+{{bin}} proxmox access role set Operador --privs VM.Audit,VM.PowerMgmt --yes   # replaces the whole list
+```
+
+```bash
+{{bin}} proxmox access role set Operador --add-privs VM.Console --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox access role remove`
+
+Removes a role that no permission uses.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access role remove <role> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `role` | – | text | – | yes | R, O, L, S | Name of the role, as in `proxmox access role list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed`, `removed: true` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`roleid`, `privs`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Takes the role out of Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/access`. To see every permission, the token needs `Sys.Audit` on `/access`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Role that comes with Proxmox: `USAGE` (2). Role in use: `USAGE` (2), with the paths and who has it. Token that cannot see every permission: `USAGE` (2), because the role may be in use. Unknown role: `NOT_FOUND` (6).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox access role list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Take each permission out first with `proxmox access acl revoke`. No option forces the removal.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access role remove Operador --dry-run   # checks that it can go
+```
+
+```bash
+{{bin}} proxmox access role remove Operador   # asks before removing
+```
+
+```bash
+{{bin}} proxmox access role remove Operador --yes   # removes without asking
+```
+
+```bash
+{{bin}} proxmox access role remove Operador --connection casa --yes   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox access role remove Operador --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox access token`
+
+Groups the reading and the changes of the API tokens of the users: `list`, `create`, `set` and `remove`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access token <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+A token is written `user@realm!name`. In the shell, use single quotes, because of the `!`. The secret only exists in the answer of the creation.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access token list   # every token
+```
+
+```bash
+{{bin}} proxmox access token create ana@pve painel --dry-run   # plan of a new token
+```
+
+```bash
+{{bin}} proxmox access token set ana@pve painel --expire never --dry-run   # plan of taking the expiration out
+```
+
+```bash
+{{bin}} proxmox access token remove ana@pve painel --dry-run   # what goes with the token
+```
+
+```bash
+{{bin}} proxmox access token --help   # help of the group
+```
+
+### `{{bin}} proxmox access token list`
+
+Lists the API tokens of every user, without the secrets.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access token list [--connection <name>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+Table `TOKEN`, `PRIVILEGES` (`separate` or `the ones of the user`), `EXPIRES`, `NOTE`, with `this connection` on the token of the connection, and `COMMENT`. `data` carries `connection`, `tokens`, with `tokenid`, `userid`, `name`, `comment`, `expire`, `privsep` and `self`, and `complete`. When the token cannot see everything, the output warns that the list may not be complete, and `complete` comes `false`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+To see everything, the token needs `Sys.Audit` or `User.Modify` on `/access/groups`. Without it, Proxmox only returns what the token reaches. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Proxmox does not give the secret of a token that exists.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access token list   # every token
+```
+
+```bash
+{{bin}} proxmox access token list --connection casa   # tokens of one connection
+```
+
+```bash
+{{bin}} proxmox access token list -c casa   # with the alias of the option
+```
+
+```bash
+{{bin}} proxmox access token list --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox access token list --connection casa --json   # chosen connection, as JSON
+```
+
+### `{{bin}} proxmox access token create`
+
+Creates an API token and shows its secret only once, or saves it as a connection.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access token create <user> <token> [--connection <name>] [--comment <text>] [--expire <date>] [--no-privsep] [--save-connection <name>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `user` | – | text | – | yes | R, O, L, S | User with its realm, `user@realm`, such as `ana@pve`. |
+| `token` | – | text | – | yes | R, O, L, S | Name of the new token, the part after the `!`. It starts with a letter and has two or more characters. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, seen by everyone who reads the access. Do not write a password or a secret. |
+| `--expire` `<date>` | – | `YYYY-MM-DD`, `never` | – | no | R, O, L, S | Date it stops working, at the start of the day in UTC. `never` or an empty value means no expiration. |
+| `--no-privsep` | – | flag | `false` | no | R, O, L, S | Gives the token every privilege of the user, instead of only the ones given to it. |
+| `--save-connection` `<name>` | – | text | – | no | R, O, L, S | Saves the secret in the vault, as a new connection to the same server, and does not show it. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with the identifier and, only once, `<secret shown once>`. `data` carries `plan`, `changed`, `tokenid`, `secret`, `savedConnection`, `hint` and `log`. With `--save-connection`, `secret` comes `null` and `savedConnection` has the name of the connection. With `--dry-run`, it carries `dryRun: true`, `plan` (`tokenid`, `userid`, `name`, `comment`, `expire`, `privsep`, `saveConnection`, `warning`, `method`, `path` and `params`) and `steps`, without a secret.
+
+#### Persistent effects
+
+Creates the token in Proxmox. SetupVibe only writes the secret with `--save-connection`, in the encrypted vault, and the log never has it. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `User.Modify` on `/access/groups`. With `--no-privsep`, it also needs `Realm.AllocateUser` on `/access/realm/<realm>` and `Permissions.Modify` on `/`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Token that exists, invalid name or date, name of a connection that exists or `--save-connection` on a local connection: `USAGE` (2). Unknown user: `NOT_FOUND` (6).
+
+Text that looks like the secret of a token or a password: `USAGE` (2). The message does not repeat the text.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The token may have been created, and its secret is lost. Check with `proxmox access token list`, remove the token and create another.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+With separate privileges, the default, the token can do nothing until it gets a role on a path, and only what its user can also do there counts. If the vault fails to save the connection, SetupVibe removes the token or, if it cannot, shows how to remove it. A lost secret does not come back: remove the token and create another. Proxmox only lets `root@pam` itself change `root@pam` and its tokens. A token does not count as `root@pam`, not even `root@pam!setupvibe`: make those changes in the interface of Proxmox or on the node.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access token create ana@pve painel --dry-run   # plan, without creating
+```
+
+```bash
+{{bin}} proxmox access token create ana@pve painel --comment Painel --yes   # shows the secret once
+```
+
+```bash
+{{bin}} proxmox access token create ana@pve painel --save-connection casa2 --yes   # saves in the vault, without showing
+```
+
+```bash
+{{bin}} proxmox access token create ana@pve painel --no-privsep --yes   # with every privilege of the user
+```
+
+```bash
+{{bin}} proxmox access token create ana@pve painel --expire 2027-12-31 --yes --json   # with an expiration, as JSON
+```
+
+### `{{bin}} proxmox access token set`
+
+Changes the comment, the expiration or the separation of privileges of a token. Its secret stays the same.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access token set <user> <token> [--connection <name>] [--comment <text>] [--expire <date>] [--privsep | --no-privsep] [--allow-self] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `user` | – | text | – | yes | R, O, L, S | User with its realm, `user@realm`, such as `ana@pve`. |
+| `token` | – | text | – | yes | R, O, L, S | Name of the token, the part after the `!`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, without a password or a secret. An empty value takes it out. |
+| `--expire` `<date>` | – | `YYYY-MM-DD`, `never` | – | no | R, O, L, S | Date it stops working, at the start of the day in UTC. `never` or an empty value means no expiration. |
+| `--privsep` | – | flag | `false` | no | R, O, L, S | Leaves the token only the privileges given to it. It does not go with `--no-privsep`. |
+| `--no-privsep` | – | flag | `false` | no | R, O, L, S | Gives the token every privilege of the user. |
+| `--allow-self` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe may lose its access to the server. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`tokenid`, `changes`, `privsep`, `needsAllowSelf`, `warning`, `method`, `path` and `params`) and `steps`. With the values it already has, `changed` comes `false`.
+
+#### Persistent effects
+
+Changes the token in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `User.Modify` on `/access/groups`. When the token is left with every privilege of the user, it also needs `Realm.AllocateUser` on `/access/realm/<realm>` and `Permissions.Modify` on `/`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Nothing to change, invalid date or `--privsep` together with `--no-privsep`: `USAGE` (2). Unknown user or token: `NOT_FOUND` (6).
+
+An expiration that has passed on the token of the connection: `USAGE` (2), even with `--allow-self`.
+
+A change that may take the access of SetupVibe to the server away, without `--allow-self`: `USAGE` (2). A local connection does not ask for it, because its access is the one of root on the node.
+
+Text that looks like the secret of a token or a password: `USAGE` (2). The message does not repeat the text.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox access token list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+`--allow-self` is asked for when the privileges of the token of the connection are separated. The secret is not replaced: remove the token and create another. Proxmox only lets `root@pam` itself change `root@pam` and its tokens. A token does not count as `root@pam`, not even `root@pam!setupvibe`: make those changes in the interface of Proxmox or on the node.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access token set ana@pve painel --expire 2027-12-31 --dry-run   # expiration before and after
+```
+
+```bash
+{{bin}} proxmox access token set ana@pve painel --comment= --yes   # takes the comment out
+```
+
+```bash
+{{bin}} proxmox access token set ana@pve painel --privsep --yes   # only what is given to the token
+```
+
+```bash
+{{bin}} proxmox access token set ana@pve painel --no-privsep --yes   # every privilege of the user
+```
+
+```bash
+{{bin}} proxmox access token set ana@pve painel --expire never --yes --json   # without an expiration, as JSON
+```
+
+### `{{bin}} proxmox access token remove`
+
+Removes a token and its permissions. What uses the token stops at once.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access token remove <user> <token> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `user` | – | text | – | yes | R, O, L, S | User with its realm, `user@realm`, such as `ana@pve`. |
+| `token` | – | text | – | yes | R, O, L, S | Name of the token, the part after the `!`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed`, `removed: true` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`tokenid`, `token`, `permissions`, `warning`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Takes the token and its permissions out of Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `User.Modify` on `/access/groups`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+The token of the connection is never removed: `USAGE` (2). Unknown user or token: `NOT_FOUND` (6).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox access token list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Another connection of SetupVibe that uses the token stops working. Its registration goes with `proxmox connection remove`. Proxmox only lets `root@pam` itself change `root@pam` and its tokens. A token does not count as `root@pam`, not even `root@pam!setupvibe`: make those changes in the interface of Proxmox or on the node.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access token remove ana@pve painel --dry-run   # permissions that go with it
+```
+
+```bash
+{{bin}} proxmox access token remove ana@pve painel   # asks before removing
+```
+
+```bash
+{{bin}} proxmox access token remove ana@pve painel --yes   # removes without asking
+```
+
+```bash
+{{bin}} proxmox access token remove ana@pve painel --connection casa --yes   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox access token remove ana@pve painel --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox access acl`
+
+Groups the reading and the changes of the permissions: `list`, `grant` and `revoke`. A permission is a role, on a path, for a user, a group or a token.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access acl <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+`list` shows the permissions as they were given. The sum of groups, roles and paths is in `proxmox access permissions`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access acl list   # every permission
+```
+
+```bash
+{{bin}} proxmox access acl list --subject ana@pve   # the ones of a user
+```
+
+```bash
+{{bin}} proxmox access acl grant --path /vms/100 --role Operador --user ana@pve --dry-run   # plan of giving a role
+```
+
+```bash
+{{bin}} proxmox access acl revoke --path /vms/100 --role Operador --user ana@pve --dry-run   # plan of taking the role
+```
+
+```bash
+{{bin}} proxmox access acl --help   # help of the group
+```
+
+### `{{bin}} proxmox access acl list`
+
+Lists the permissions as they were given, with path, who has it, role and propagation.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access acl list [--connection <name>] [--path <path>] [--subject <subject>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--path` `<path>` | – | text | – | no | R, O, L, S | Only the ones given on this exact path, without the ones above or below. |
+| `--subject` `<subject>` | – | text | – | no | R, O, L, S | Only the ones of this `user@realm`, `@group` or `user@realm!token`. |
+
+#### Output
+
+Table `PATH`, `FOR`, `ROLE`, `PROPAGATES` and `NOTE`, with `this connection` on the ones of the access of the connection. `data` carries `connection`, `acl`, with `path`, `type`, `subject`, `roleid`, `propagate` and `self`, and `complete`. When the token cannot see everything, the output warns that the list may not be complete, and `complete` comes `false`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+To see every permission, the token needs `Sys.Audit` on `/access`. Without it, Proxmox only returns the ones the token could change. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Path or `--subject` with an invalid format: `USAGE` (2).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+`--subject ana@pve` does not bring the permissions of its groups. They are in `proxmox access user show ana@pve`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access acl list   # every permission
+```
+
+```bash
+{{bin}} proxmox access acl list --path /vms/100   # the ones of a path
+```
+
+```bash
+{{bin}} proxmox access acl list --subject @ops   # the ones of a group
+```
+
+```bash
+{{bin}} proxmox access acl list --subject 'root@pam!setupvibe'   # the ones of a token
+```
+
+```bash
+{{bin}} proxmox access acl list --connection casa --json   # chosen connection, as JSON
+```
+
+### `{{bin}} proxmox access acl grant`
+
+Gives a role, on a path, to a user, a group or a token.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access acl grant --path <path> --role <role> (--user <user> | --group <group> | --token <token>) [--connection <name>] [--no-propagate] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--path` `<path>` | – | text | – | yes | R, O, L, S | Path of the permission, such as `/`, `/vms/100`, `/storage/local` or `/pool/web`. |
+| `--role` `<role>` | – | text | – | yes | R, O, L, S | Role, as in `proxmox access role list`. |
+| `--user` `<user>` | – | text | – | no | R, O, L, S | User who gets it. Use only one of `--user`, `--group` and `--token`. |
+| `--group` `<group>` | – | text | – | no | R, O, L, S | Group that gets it, without `@`. |
+| `--token` `<token>` | – | text | – | no | R, O, L, S | Token that gets it, as `user@realm!token`. |
+| `--no-propagate` | – | flag | `false` | no | R, O, L, S | Only on the path, not on what is below it. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`target`, `roleid`, `privs`, `type`, `subject`, `current`, `self`, `propagate`, `warning`, `method`, `path` and `params`) and `steps`. When the permission already exists like that, `changed` comes `false`.
+
+#### Persistent effects
+
+Writes the permission in Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Permissions.Modify` on the path of the permission. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--path` or `--role`, none or more than one of who gets it, or a path where Proxmox has no permissions: `USAGE` (2). Unknown role, user, group or token: `NOT_FOUND` (6).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox access acl list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Proxmox does not check that the guest or the storage of the path exists. On the same path, what is given to the user applies in the place of what comes from the groups, and a deeper path applies in the place of the one above. The role `NoAccess` takes the access away on a path. A token without separate privileges ignores its own permissions, and the plan warns.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access acl grant --path /vms/100 --role Operador --user ana@pve --dry-run   # plan, without writing
+```
+
+```bash
+{{bin}} proxmox access acl grant --path /vms --role Operador --group ops --yes   # a group on every guest
+```
+
+```bash
+{{bin}} proxmox access acl grant --path /vms --role Operador --token 'ana@pve!painel' --yes   # a token, in single quotes
+```
+
+```bash
+{{bin}} proxmox access acl grant --path / --role PVEAuditor --user ana@pve --no-propagate --yes   # only on the root, without propagating
+```
+
+```bash
+{{bin}} proxmox access acl grant --path /storage/local --role PVEDatastoreUser --group ops --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox access acl revoke`
+
+Takes a role, on a path, from a user, a group or a token.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access acl revoke --path <path> --role <role> (--user <user> | --group <group> | --token <token>) [--connection <name>] [--allow-self] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--path` `<path>` | – | text | – | yes | R, O, L, S | Exact path where the permission was given. |
+| `--role` `<role>` | – | text | – | yes | R, O, L, S | Role to take. |
+| `--user` `<user>` | – | text | – | no | R, O, L, S | User who loses it. Use only one of `--user`, `--group` and `--token`. |
+| `--group` `<group>` | – | text | – | no | R, O, L, S | Group that loses it, without `@`. |
+| `--token` `<token>` | – | text | – | no | R, O, L, S | Token that loses it, as `user@realm!token`. |
+| `--allow-self` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe may lose its access to the server. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what changed and the warnings. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`target`, `roleid`, `privs`, `type`, `subject`, `current`, `self`, `absent`, `needsAllowSelf`, `warning`, `method`, `path` and `params`) and `steps`. When the permission does not exist, `changed` comes `false`.
+
+#### Persistent effects
+
+Takes the permission out of Proxmox. The change applies at once, without creating a task in Proxmox, and the log goes to `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Permissions.Modify` on the path of the permission. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--path` or `--role`, or none or more than one of who has it: `USAGE` (2).
+
+A change that may take the access of SetupVibe to the server away, without `--allow-self`: `USAGE` (2). A local connection does not ask for it, because its access is the one of root on the node.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox access acl list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Only takes what was given on this path. What comes from a group or from a path above stays: check with `proxmox access permissions`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access acl revoke --path /vms/100 --role Operador --user ana@pve --dry-run   # plan, without taking
+```
+
+```bash
+{{bin}} proxmox access acl revoke --path /vms/100 --role Operador --user ana@pve --yes   # takes from a user
+```
+
+```bash
+{{bin}} proxmox access acl revoke --path /vms --role Operador --group ops --yes   # takes from a group
+```
+
+```bash
+{{bin}} proxmox access acl revoke --path / --role PVEAuditor --token 'root@pam!setupvibe' --allow-self --dry-run   # plan on the token of the connection itself
+```
+
+```bash
+{{bin}} proxmox access acl revoke --path /vms --role Operador --token 'ana@pve!painel' --yes --json   # JSON envelope
+```
+
+### `{{bin}} proxmox access permissions`
+
+Shows the privileges in effect, as Proxmox adds up groups, roles and paths.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox access permissions [--connection <name>] [--subject <subject>] [--path <path>]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--subject` `<subject>` | – | text | – | no | R, O, L, S | User `user@realm` or token `user@realm!token`. Without it, the access of the connection itself. |
+| `--path` `<path>` | – | text | – | no | R, O, L, S | Only this path, such as `/vms/100`. |
+
+#### Output
+
+Table `PATH`, `PRIVILEGES` and `NOT BELOW IT`, with the privileges that do not go below the path. `data` carries `connection`, `subject` and `paths`, with `path`, `privs` and `notPropagated`. Without any privilege, a sentence says so and `paths` has no privileges.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+None for the access of the connection itself. To see the one of another person or token, `Sys.Audit` on `/access`. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Group in `--subject`, because Proxmox only answers for a user or a token, or an invalid format: `USAGE` (2). The message points to `proxmox access acl list --subject`. Unknown user or token: `NOT_FOUND` (6).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Without `--path`, it has the paths with some permission. For a guest that inherits from `/vms`, give `--path /vms/100`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox access permissions   # what this connection can do
+```
+
+```bash
+{{bin}} proxmox access permissions --subject ana@pve   # what a user can do
+```
+
+```bash
+{{bin}} proxmox access permissions --subject ana@pve --path /vms/100   # a user on one guest
+```
+
+```bash
+{{bin}} proxmox access permissions --subject 'root@pam!setupvibe'   # a token, in single quotes
+```
+
+```bash
+{{bin}} proxmox access permissions --subject ana@pve --connection casa --json   # chosen connection, as JSON
+```
+
 ### `{{bin}} about`
 
 Shows version, executable, runtime, platform and credits.

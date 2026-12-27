@@ -3028,7 +3028,7 @@ const tokenOf = (ctx: Context) => ({ userid: ctx.args[0] ?? "", name: ctx.args[1
 const NO_PRIVSEP_OPTION: OptionDefinition = { name: "--no-privsep", description: "Give the token every privilege of its user, instead of only the ones given to it." };
 
 function tokenCreateCommand(deps: ProxmoxDeps): Command {
-  const bin = `${manifest.bin} proxmox access token create ana@pve setupvibe`;
+  const bin = `${manifest.bin} proxmox access token create ana@pve painel`;
   return {
     name: "create",
     description: "Create an API token and show its secret once, or save it as a connection.",
@@ -3091,7 +3091,7 @@ function accessTokenCommand(deps: ProxmoxDeps): Command {
         arguments: [...TOKEN_ARGUMENTS],
         options: [CONNECTION_OPTION, commentOption(false), EXPIRE_OPTION, { name: "--privsep", description: "Give the token only the privileges given to it." }, NO_PRIVSEP_OPTION, ALLOW_SELF_OPTION, YES_OPTION, DRY_RUN_OPTION],
         exitCodes: ACTION_CODES,
-        examples: [`${bin} set ana@pve setupvibe --expire 2027-12-31 --dry-run`, `${bin} set ana@pve setupvibe --comment= --privsep --yes --json`],
+        examples: [`${bin} set ana@pve painel --expire 2027-12-31 --dry-run`, `${bin} set ana@pve painel --comment= --privsep --yes --json`],
         run: guarded(async (ctx) => {
           const options = tokenOf(ctx);
           return runChange(ctx, deps, {
@@ -3115,7 +3115,7 @@ function accessTokenCommand(deps: ProxmoxDeps): Command {
         arguments: [...TOKEN_ARGUMENTS],
         options: [CONNECTION_OPTION, YES_OPTION, DRY_RUN_OPTION],
         exitCodes: ACTION_CODES,
-        examples: [`${bin} remove ana@pve setupvibe --dry-run`, `${bin} remove ana@pve setupvibe --yes --json`],
+        examples: [`${bin} remove ana@pve painel --dry-run`, `${bin} remove ana@pve painel --yes --json`],
         run: guarded(async (ctx) => {
           const { userid, name } = tokenOf(ctx);
           return runChange(ctx, deps, {

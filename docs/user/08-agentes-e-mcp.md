@@ -218,7 +218,7 @@ O servidor deste capítulo roda por stdio, na máquina do agente ou por SSH. Nas
 edições Remote, Linux, Omarchy e Server, o serviço do SetupVibe também responde
 MCP por HTTP, numa URL com hash gerada por `setupvibe <edição> service mcp-url
 --rotate`, com as tools de estatística e de Docker além das desta lista. Nessas
-quatro edições, as trinta e oito tools `proxmox_*` leem os servidores
+quatro edições, as quarenta tools `proxmox_*` leem os servidores
 [Proxmox](../conceitos/proxmox.md), baixam e apagam imagens, criam VMs e
 contêineres, mudam recursos, discos, mídia de CD, ordem de boot, cloud-init e placas
 de rede, controlam a energia das máquinas, criam snapshots, fazem, agendam e restauram backups, clonam, migram e
@@ -232,6 +232,10 @@ leu, e nada sai se ela mudou.
 `proxmox_storage_config` lê os armazenamentos definidos, e `proxmox_storage_action`
 os cria, altera e remove. Um Proxmox Backup Server, ou um CIFS com usuário, precisa de
 senha: crie você mesmo, pelo CLI, pela TUI ou pela web, e não a escreva na conversa.
+`proxmox_access` lê usuários, grupos, papéis, tokens e permissões, e
+`proxmox_access_action` os muda. O agente não cria token, não define senha e não
+executa o que pode tirar o acesso do SetupVibe ao servidor: ele mostra o plano, e você
+faz a mudança.
 Voltar a um snapshot, apagar um snapshot, um
 backup, um agendamento, uma imagem ou o volume de um disco, tirar a proteção de
 um backup, restaurar por cima de uma máquina e remover uma máquina exigem também

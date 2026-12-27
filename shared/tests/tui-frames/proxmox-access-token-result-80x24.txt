@@ -11,9 +11,9 @@
  │ aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee                                       │
  │                                                                            │
  │ O token ana@pve!deploy foi criado.                                         │
- │ Este token ainda não pode nada. Dê a ele um papel em um caminho.           │
+ │ Este token ainda não pode nada. Dê um papel em um caminho a ele e ao       │
+ │ usuário dele: um token só pode o que o usuário também pode.                │
  │ [Enter] Voltar                                                             │
- │                                                                            │
  │                                                                            │
  │                                                                            │
  │                                                                            │

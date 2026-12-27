@@ -1,6 +1,6 @@
 # Proxmox
 
-O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa ISOs e templates, cria VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
+O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa ISOs e templates, cria VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, cuida de usuários, papéis, tokens e permissões, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
 
 O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As edições `macos`, `windows` e `wsl` não registram o grupo `proxmox`.
 
@@ -13,6 +13,7 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | VMs e contêineres | lista com filtros e os dados completos de uma máquina | `proxmox guests` e `proxmox guest show` |
 | Armazenamento | uso e estado em cada nó | `proxmox storage` |
 | Definição dos armazenamentos | lista, cria, altera, liga, desliga e remove | `proxmox storage list`, `show`, `create`, `set` e `remove` |
+| Acesso | lista, cria, altera e remove usuários, grupos, papéis e tokens de API, dá e tira permissões e mostra o que vale de fato | `proxmox access user`, `group`, `role`, `token`, `acl` e `permissions` |
 | Imagens | lista, baixa e apaga ISOs e templates de contêiner | `proxmox image list`, `catalog`, `download` e `remove` |
 | Bridges | lista as redes de cada nó | `proxmox bridges` |
 | Rede do nó | lista, cria, altera e remove bridges, VLANs e bonds, e aplica ou descarta o que está pendente | `proxmox network list`, `show`, `create`, `set`, `remove`, `apply` e `revert` |
@@ -388,6 +389,114 @@ A primeira linha lê a senha sem mostrá-la, e a segunda, a impressão digital. 
 - Num `dir` que é ponto de montagem, monte o disco antes. O Proxmox cria a pasta que falta no disco do sistema.
 - Se o Proxmox não consegue ativar o armazenamento novo, ele recusa a criação e mostra o motivo.
 - Um armazenamento inativo segue na lista. Confira o servidor, a rede ou o grupo de volumes naquele nó.
+
+## Acesso
+
+O Proxmox decide quem entra e o que cada um pode. `proxmox access` lê e muda esse controle, para você criar o acesso de uma pessoa ou de outra ferramenta sem abrir a interface dele.
+
+| Palavra | O que é |
+| --- | --- |
+| usuário | uma pessoa ou um programa com conta, escrito com o realm: `ana@pve` |
+| realm | de onde vem a conta. `pve` guarda a senha no Proxmox, `pam` usa os usuários do sistema de cada nó, e os outros usam um servidor externo |
+| grupo | um conjunto de usuários, que recebe a permissão uma vez: `ops` |
+| privilégio | uma ação que o Proxmox permite, como `VM.PowerMgmt` |
+| papel | um conjunto de privilégios com nome, como `PVEAuditor` ou o seu `Operador` |
+| token | o acesso de um programa em nome de um usuário, sem a senha dele: `ana@pve!painel` |
+| permissão | um papel, num caminho, para um usuário, grupo ou token |
+| permissão efetiva | o que vale de fato num caminho, depois de somar tudo |
+
+Usuário e token novos não podem nada. É a permissão que libera, e o caminho diz onde: `/` é o servidor inteiro, `/vms/100`, uma máquina, e `/storage/local`, um armazenamento. Ela vale também abaixo do caminho, a menos que você use `--no-propagate`.
+
+Três regras do Proxmox explicam quase toda surpresa:
+
+- Um caminho mais fundo vale no lugar do de cima. Um papel em `/vms/100` substitui ali o que a mesma pessoa tem em `/vms`.
+- No mesmo caminho, o que é dado ao usuário vale no lugar do que vem dos grupos dele.
+- Um token com privilégios separados só pode o que foi dado a ele **e** que o usuário dele também pode.
+
+Por isso `proxmox access acl list` mostra o que foi dado, e `proxmox access permissions`, o que vale.
+
+### Dar acesso a outra ferramenta
+
+Um painel de casa precisa ver as máquinas e ligá-las. Crie um papel só com isso e um usuário sem senha, que serve apenas ao token:
+
+```bash
+setupvibe linux proxmox access role create Operador --privs VM.Audit,VM.PowerMgmt --yes
+setupvibe linux proxmox access user create ana@pve --comment Painel --yes
+setupvibe linux proxmox access token create ana@pve painel --yes
+```
+
+O terceiro command mostra `<segredo mostrado uma vez>`. Copie na hora para a configuração da ferramenta. Quando o token é para o próprio SetupVibe, use `--save-connection casa2`: o segredo vai direto para o cofre e não aparece.
+
+Agora dê o papel ao usuário e ao token em `/vms`. Os dois precisam dele, porque os privilégios do token são separados:
+
+```bash
+setupvibe linux proxmox access acl grant --path /vms --role Operador --user ana@pve --yes
+setupvibe linux proxmox access acl grant --path /vms --role Operador --token 'ana@pve!painel' --yes
+setupvibe linux proxmox access permissions --subject 'ana@pve!painel' --path /vms
+```
+
+As aspas simples evitam que o shell interprete o `!`.
+
+### Dar acesso a uma pessoa
+
+Ana vai cuidar só da máquina 100. Ponha a senha numa variável, sem escrevê-la no command, crie o usuário e dê o papel nesse caminho:
+
+```bash
+read -rs ANA_PASSWORD
+printf '%s' "$ANA_PASSWORD" | setupvibe linux proxmox access user create ana@pve --firstname Ana --password-stdin --yes
+unset ANA_PASSWORD
+setupvibe linux proxmox access acl grant --path /vms/100 --role Operador --user ana@pve --yes
+setupvibe linux proxmox access permissions --subject ana@pve --path /vms/100
+```
+
+A última linha precisa mostrar `VM.Audit` e `VM.PowerMgmt`. Para um acesso temporário, acrescente `--expire 2027-12-31` na criação. Para suspender, use `proxmox access user set ana@pve --disable`, que desliga também os tokens.
+
+### Senhas e segredos
+
+- A senha entra pela entrada padrão ou por uma variável, só na criação e só no realm `pve`. Ela vai para o Proxmox e não fica em log, plano nem resposta.
+- O Proxmox não aceita a troca de senha vinda de um token. Use a interface dele ou `pveum passwd` no nó.
+- Numa conexão local, a senha é recusada: ela apareceria na lista de processos do nó.
+- O segredo de um token aparece uma única vez. Perdido, só resta remover o token e criar outro.
+- O agente não vê nada disso. O MCP não recebe senha e não cria token. Na API, os dois pedem a sessão da web e não passam pelo histórico de operações.
+
+### O que o SetupVibe protege
+
+- O usuário e o token da conexão nunca são removidos nem desligados, e o `root@pam` também não.
+- Uma mudança que pode tirar o acesso do SetupVibe ao servidor pede `--allow-self`, o nome da conexão digitado na TUI ou uma chave na web. O MCP nunca a executa.
+- Um papel em uso não sai, e os que vêm com o Proxmox não mudam.
+- Quando o token não enxerga tudo, a lista avisa que pode estar incompleta.
+
+### Privilégios para mudar o acesso
+
+O papel do dia a dia, da seção [Criar o token com a permissão mínima](#criar-o-token-com-a-permissão-mínima), lê o acesso, mas não o muda. Cada operação pede:
+
+| Operação | Privilégio | Caminho |
+| --- | --- | --- |
+| ver todos os usuários, grupos e tokens | `Sys.Audit` | `/access/groups` |
+| ver todas as permissões e as efetivas de outra pessoa | `Sys.Audit` | `/access` |
+| ver papéis e o acesso da própria conexão | nenhum | – |
+| criar ou remover um usuário | `Realm.AllocateUser` e `User.Modify` | `/access/realm/<realm>` e `/access/groups` |
+| alterar um usuário | `User.Modify` | `/access/groups` |
+| criar, alterar ou remover um grupo | `Group.Allocate` | `/access/groups` |
+| criar, alterar ou remover um papel | `Sys.Modify` | `/access` |
+| criar, alterar ou remover um token | `User.Modify` | `/access/groups` |
+| deixar um token com todos os privilégios do usuário | também `Realm.AllocateUser` e `Permissions.Modify` | `/access/realm/<realm>` e `/` |
+| dar ou tirar uma permissão | `Permissions.Modify` | o caminho da permissão |
+
+Quem pode dar permissões em `/` pode tudo, inclusive para si. Prefira uma conexão separada, usada só para isso. No nó, como root, crie um token `acesso` e guarde-o como outra conexão:
+
+```bash
+pveum role add SetupVibeAcesso --privs "Sys.Audit Sys.Modify User.Modify Group.Allocate Realm.AllocateUser Permissions.Modify"
+pveum user token add root@pam acesso
+pveum acl modify /access --tokens 'root@pam!acesso' --roles SetupVibeAcesso
+pveum acl modify /vms --tokens 'root@pam!acesso' --roles SetupVibeAcesso
+```
+
+Com `/vms`, essa conexão dá permissões só nas máquinas. Um token do `root@pam` não muda o próprio `root@pam` nem os tokens dele: o Proxmox guarda isso para quem entrou como `root@pam`.
+
+### Limites do acesso
+
+Mudar senhas, cadastrar realms, exigir o segundo fator e trocar o segredo de um token que já existe ficam na interface do Proxmox. O Proxmox não confere se a máquina de um caminho existe, então confira o número antes de dar a permissão.
 
 ## Console
 
@@ -805,6 +914,8 @@ Um token sem `VM.Backup` ou sem `Datastore.AllocateSpace` recebe a lista de back
 
 Pela interface do Proxmox, o caminho é **Datacenter**, **Permissions**, **API Tokens**, **Add**. Os papéis prontos `PVEAuditor` e `PVEVMUser`, sugeridos nas telas do SetupVibe, também funcionam, mas `PVEVMUser` libera mais do que a energia e não cobre criação, recursos, discos, ordem de boot, snapshots, clone, restauração, migração nem remoção. Para essas ações, use `PVEVMAdmin`. Criação, adição, aumento, mudança de armazenamento e exclusão de discos, backups, rodar um agendamento, clone e migração com `--target-storage` pedem também `PVEDatastoreUser`. Criar, clonar, restaurar e mudar placas de rede pedem ainda `PVESDNUser`, a partir do Proxmox VE 8. Baixar um template do catálogo, apagar imagens, rodar um agendamento com retenção própria e criar, alterar ou remover armazenamentos pedem `PVEDatastoreAdmin`. O console de uma máquina cabe em `PVEVMUser` ou `PVEVMAdmin`, e o shell de um nó, em `PVESysAdmin`. Trocar a mídia de CD cabe em `PVEVMUser`, com `PVEAuditor` para ler as ISOs. O cloud-init, com a unidade, cabe nos mesmos dois papéis. Para baixar por endereço, só `Administrator` tem `Sys.AccessNetwork`: use o papel próprio. Para ler os agendamentos e a rede de um nó, `PVEAuditor` serve. Para mudá-los, o único papel pronto com `Sys.Modify` é `Administrator`, que libera tudo: prefira o papel próprio.
 
+Essa primeira conexão nasce no `pveum` ou na interface do Proxmox, porque o SetupVibe ainda não tem como entrar. Depois dela, crie os tokens das outras ferramentas por [`proxmox access`](#acesso).
+
 ## Cadastrar o servidor
 
 O segredo entra por uma variável de ambiente, pela entrada padrão ou pela credencial `proxmox.<nome>` que já está no cofre. Ele nunca é aceito como argumento, para não ficar no histórico do shell.
@@ -858,7 +969,7 @@ Na TUI, abra o módulo com `tui --tab proxmox`. Na web, o endereço é `/proxmox
 
 ## O que fica para depois
 
-Enviar uma ISO do seu computador, criar um modelo a partir de uma imagem de nuvem, mudar os arquivos próprios de cloud-init, preparar discos e pools, criar armazenamentos Ceph e iSCSI, mudar redes de Open vSwitch e SDN, montar clusters e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
+Enviar uma ISO do seu computador, criar um modelo a partir de uma imagem de nuvem, mudar os arquivos próprios de cloud-init, preparar discos e pools, criar armazenamentos Ceph e iSCSI, mudar redes de Open vSwitch e SDN, trocar senhas de usuários, cadastrar realms, montar clusters e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
 
 ## Para onde ir agora
 

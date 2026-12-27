@@ -1059,7 +1059,7 @@ export async function runTokenCreate(transport: ProxmoxTransport, request: Token
     const grant = `${manifest.bin} ${manifest.edition} proxmox access acl grant --path / --role PVEAuditor --token '${tokenid}'${transport.origin?.only === false ? ` --connection ${plan.connection}` : ""}`;
     return {
       plan, changed: true, tokenid, secret: request.saver ? null : secret, savedConnection: request.saver?.name ?? null,
-      hint: privsep ? `Its privileges are separate and it has none, so it can do nothing yet. Give it a role on a path, such as: ${grant}` : null,
+      hint: privsep ? `Its privileges are separate and it has none, so it can do nothing yet. Give it a role on a path, such as: ${grant}${userid === "root@pam" ? "" : ` A token only gets what its user ${userid} also has there, so the user needs the role too.`}` : null,
     };
   });
 }

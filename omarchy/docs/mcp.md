@@ -16,7 +16,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-Na Omarchy, o servidor expõe 96 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
+Na Omarchy, o servidor expõe 98 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
 
 ## Como o servidor responde
 
@@ -129,6 +129,8 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_network_action` | cria, altera ou remove bridge, VLAN ou bond de um nó, e aplica ou descarta as pendências | sim |
 | `proxmox_storage_config` | armazenamentos definidos, com tipo, conteúdo, nós e uso; com `storage`, um deles e quem o usa | não |
 | `proxmox_storage_action` | cria, altera ou remove a definição de um armazenamento, sem receber senha | sim |
+| `proxmox_access` | lê usuários, grupos, papéis, tokens, permissões e realms, sem segredos | não |
+| `proxmox_access_action` | muda usuários, grupos, papéis, tokens e permissões, sem receber senha nem criar token | sim |
 | `proxmox_guest_cloudinit` | mostra o cloud-init de uma VM ou a configuração gerada por ele | não |
 | `proxmox_guest_cloudinit_action` | muda o cloud-init de uma VM, cuida da unidade ou refaz a imagem | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
@@ -2845,6 +2847,79 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Limitar a um nó:** `proxmox_storage_action { "action": "set", "storage": "nas", "nodes": ["pve1"] }` mostra o plano e as máquinas afetadas.
 - **Desligar:** `proxmox_storage_action { "action": "set", "storage": "nas", "enabled": false, "dry_run": false, "confirm": true }` desliga, se nenhuma máquina ligada o usa.
 - **Remover a definição:** `proxmox_storage_action { "action": "remove", "storage": "nas", "dry_run": false, "confirm": true }` tira a definição e deixa os dados.
+
+### Tool `proxmox_access`
+
+**Finalidade.** Lê usuários, grupos, papéis, tokens de API, permissões e realms do Proxmox, ou o que vale de fato para alguém num caminho. Nunca traz um segredo.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `resource`: `users`, `groups`, `roles`, `tokens`, `acl`, `permissions` ou `realms`; obrigatório: sim; padrão: nenhum. O que ler: `acl` traz as permissões como foram dadas, e `permissions`, o que vale de fato.
+- `id`: string; obrigatório: não; padrão: nenhum. Só em `users` e `roles`: lê este usuário, `usuario@realm`, ou este papel, com as permissões.
+- `path`: string; obrigatório: não; padrão: nenhum. Só em `acl` e `permissions`: só este caminho, como `/vms/100`.
+- `subject`: string; obrigatório: não; padrão: nenhum. Só em `acl` e `permissions`: `usuario@realm`, `usuario@realm!token` ou, em `acl`, `@grupo`. Sem ele, `permissions` traz o acesso da conexão.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection` e a lista pedida: `users`, `groups`, `roles` (com `privileges`), `tokens`, `acl`, `paths` (em `permissions`, com `subject`) ou `realms`. Com `id`, `data.user` ou `data.role`. `self` marca o que é do acesso da conexão. `complete: false` diz que o Proxmox pode ter escondido o que o token não vê.
+
+**Efeitos e permissões.** Só leitura. Para ver tudo, o token precisa de `Sys.Audit` em `/access`, que também vale em `/access/groups` quando propaga. Os papéis e o acesso da própria conexão não pedem privilégio. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Um campo que o `resource` não aceita devolve `2`, assim como um grupo em `permissions`. Usuário ou papel inexistente em `id` devolve `6`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver os usuários:** `proxmox_access { "resource": "users" }` traz grupos, estado e validade.
+- **Ver um usuário:** `proxmox_access { "resource": "users", "id": "ana@pve" }` traz também tokens e permissões.
+- **Listar privilégios:** `proxmox_access { "resource": "roles", "connection": "casa" }` traz os papéis e os privilégios que o servidor conhece.
+- **Ver quem alcança uma máquina:** `proxmox_access { "resource": "acl", "path": "/vms/100" }` traz as permissões dadas nesse caminho.
+- **Conferir o que vale:** `proxmox_access { "resource": "permissions", "subject": "ana@pve", "path": "/vms/100" }` soma grupos, papéis e caminhos.
+
+### Tool `proxmox_access_action`
+
+**Finalidade.** Cria, altera ou remove usuários, grupos, papéis e tokens, e dá ou tira permissões. Não recebe senha nem segredo e não cria token.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `resource`: `user`, `group`, `role`, `token` ou `acl`; obrigatório: sim; padrão: nenhum. O que mudar; `acl` são as permissões.
+- `action`: `create`, `set`, `remove`, `grant` ou `revoke`; obrigatório: sim; padrão: nenhum. `create`, `set` e `remove` valem para `user`, `group` e `role`; `token` aceita `set` e `remove`; `acl`, `grant` e `revoke`.
+- `user`: string; obrigatório: não; padrão: nenhum. Usuário `usuario@realm`: o de `user` e `token`, ou quem recebe em `acl`.
+- `group`: string; obrigatório: não; padrão: nenhum. Grupo: o de `group`, ou quem recebe em `acl`.
+- `role`: string; obrigatório: não; padrão: nenhum. Papel: o de `role`, ou o que `acl` dá ou tira.
+- `token`: string; obrigatório: não; padrão: nenhum. Em `token`, só o nome, a parte depois do `!`; em `acl`, `usuario@realm!token`. Nunca o segredo.
+- `path`: string; obrigatório: não; padrão: nenhum. Só em `acl`: caminho da permissão, como `/vms/100`.
+- `email`: string; obrigatório: não; padrão: nenhum. Só em `user`: e-mail; vazio tira.
+- `firstname`: string; obrigatório: não; padrão: nenhum. Só em `user`: nome; vazio tira.
+- `lastname`: string; obrigatório: não; padrão: nenhum. Só em `user`: sobrenome; vazio tira.
+- `comment`: string; obrigatório: não; padrão: nenhum. Em `user`, `group` e `token`: comentário, sem senha; vazio tira.
+- `groups`: lista de string; obrigatório: não; padrão: nenhum. Só em `user`: os grupos dele. Em `set`, substitui os atuais, e uma lista vazia tira de todos.
+- `expire`: string; obrigatório: não; padrão: nenhum. Em `user` e `token`: data em que para de funcionar, `AAAA-MM-DD` em UTC, ou `never`.
+- `enabled`: boolean; obrigatório: não; padrão: nenhum. Só em `user`: se está ligado; um novo nasce ligado.
+- `privs`: lista de string; obrigatório: não; padrão: nenhum. Só em `role`: os privilégios. `create` exige; em `set`, substitui todos os atuais.
+- `add_privs`: lista de string; obrigatório: não; padrão: nenhum. Só no `set` de `role`: privilégios que entram.
+- `remove_privs`: lista de string; obrigatório: não; padrão: nenhum. Só no `set` de `role`: privilégios que saem.
+- `privsep`: boolean; obrigatório: não; padrão: nenhum. Só em `token`: `true` deixa só o que for dado ao token; `false`, tudo o que o usuário pode.
+- `propagate`: boolean; obrigatório: não; padrão: nenhum. Só no `grant`: se vale também abaixo do caminho; sem ele, vale.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. O usuário leu o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** No plano, envelope com `data.dryRun`, `data.plan` e `data.steps`. Na execução, `data.plan`, `data.changed` e `data.log` e, em `remove`, `data.removed`. `needsAllowSelf: true` no plano diz que a mudança pode tirar o acesso do SetupVibe ao servidor.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê. A execução muda o Proxmox na hora, sem criar tarefa, e grava o log em `~/.setupvibe/logs/`. O token precisa de `User.Modify` em `/access/groups` para usuários e tokens, e de `Realm.AllocateUser` em `/access/realm/<realm>` para criar ou remover um usuário; de `Group.Allocate` em `/access/groups` para grupos; de `Sys.Modify` em `/access` para papéis; e de `Permissions.Modify` no caminho para permissões. Um token que fica com todos os privilégios do usuário pede também `Realm.AllocateUser` no realm e `Permissions.Modify` em `/`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Sem `confirm: true` quando `dry_run: false`, recusa com `exitCode: 2`. Também devolvem `2`: senha ou segredo em qualquer campo, `create` de `token`, campo de outra ação, campo obrigatório que falta, `set` sem mudança, papel do Proxmox, papel em uso, e remover ou desligar o `root@pam` ou o usuário da conexão, e remover o token dela. A tool mostra o plano de uma mudança com `needsAllowSelf`, mas nunca a executa. Uma pessoa faz isso, cria tokens e cria usuários com senha pelo CLI, pela TUI ou pela web: não peça a senha nem o segredo na conversa. Nome inexistente devolve `6`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano de um usuário:** `proxmox_access_action { "resource": "user", "action": "create", "user": "ana@pve", "groups": ["ops"] }` mostra os campos, sem criar.
+- **Criar um papel:** `proxmox_access_action { "resource": "role", "action": "create", "role": "Operador", "privs": ["VM.Audit", "VM.PowerMgmt"], "dry_run": false, "confirm": true }` cria o papel.
+- **Dar uma permissão:** `proxmox_access_action { "resource": "acl", "action": "grant", "path": "/vms/100", "role": "Operador", "user": "ana@pve", "dry_run": false, "confirm": true }` libera só a máquina 100.
+- **Desligar um usuário:** `proxmox_access_action { "resource": "user", "action": "set", "user": "ana@pve", "enabled": false, "dry_run": false, "confirm": true }` desliga também os tokens dele.
+- **Ver o que sai com um token:** `proxmox_access_action { "resource": "token", "action": "remove", "user": "ana@pve", "token": "painel" }` mostra as permissões do token.
 
 ### Resource `setupvibe://inventory`
 

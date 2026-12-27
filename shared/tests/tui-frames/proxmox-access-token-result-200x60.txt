@@ -11,9 +11,9 @@
  │   Privilégios: separados · Validade: 2027-12-31 · Pipeline           │ │ aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee                                                                                      │
  │ ▌ ana@pve!deploy                                           ● válido  │ │                                                                                                                           │
  │ ▌ Privilégios: separados                                             │ │ O token ana@pve!deploy foi criado.                                                                                        │
- │   ana@pve!full                                             ● válido  │ │ Este token ainda não pode nada. Dê a ele um papel em um caminho.                                                          │
- │   Privilégios: os do usuário                                         │ │ [Enter] Voltar                                                                                                            │
- │   root@pam!setupvibe                                       ● válido  │ │                                                                                                                           │
+ │   ana@pve!full                                             ● válido  │ │ Este token ainda não pode nada. Dê um papel em um caminho a ele e ao usuário dele: um token só pode o que o usuário       │
+ │   Privilégios: os do usuário                                         │ │ também pode.                                                                                                              │
+ │   root@pam!setupvibe                                       ● válido  │ │ [Enter] Voltar                                                                                                            │
  │   Privilégios: os do usuário                                         │ │                                                                                                                           │
  │   ◆ esta conexão                                                     │ │                                                                                                                           │
  │                                                                      │ │                                                                                                                           │

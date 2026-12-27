@@ -293,6 +293,34 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox storage create`](#proxmox-storage-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox storage set`](#proxmox-storage-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox storage remove`](#proxmox-storage-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access`](#proxmox-access) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access user`](#proxmox-access-user) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access user list`](#proxmox-access-user-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access user show`](#proxmox-access-user-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access user create`](#proxmox-access-user-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access user set`](#proxmox-access-user-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access user remove`](#proxmox-access-user-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access group`](#proxmox-access-group) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access group list`](#proxmox-access-group-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access group create`](#proxmox-access-group-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access group set`](#proxmox-access-group-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access group remove`](#proxmox-access-group-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access role`](#proxmox-access-role) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access role list`](#proxmox-access-role-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access role show`](#proxmox-access-role-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access role create`](#proxmox-access-role-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access role set`](#proxmox-access-role-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access role remove`](#proxmox-access-role-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access token`](#proxmox-access-token) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access token list`](#proxmox-access-token-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access token create`](#proxmox-access-token-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access token set`](#proxmox-access-token-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access token remove`](#proxmox-access-token-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access acl`](#proxmox-access-acl) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access acl list`](#proxmox-access-acl-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access acl grant`](#proxmox-access-acl-grant) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access acl revoke`](#proxmox-access-acl-revoke) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox access permissions`](#proxmox-access-permissions) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
 | [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
@@ -5953,6 +5981,677 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server proxmox storage remove nas --dry-run
+```
+
+### `proxmox access`
+
+Read or change the users, groups, roles, tokens and permissions of Proxmox.
+
+```bash
+setupvibe server proxmox access <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access user list
+```
+
+### `proxmox access user`
+
+Read, create, change or remove the users of Proxmox.
+
+```bash
+setupvibe server proxmox access user <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access user list
+```
+
+### `proxmox access user list`
+
+List the users of Proxmox.
+
+```bash
+setupvibe server proxmox access user list [--connection <name>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access user list
+```
+
+### `proxmox access user show`
+
+See one user of Proxmox with its groups, tokens and permissions.
+
+```bash
+setupvibe server proxmox access user show <user> [--connection <name>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access user show ana@pve
+```
+
+### `proxmox access user create`
+
+Create a user of Proxmox, with or without a password.
+
+```bash
+setupvibe server proxmox access user create <user> [--connection <name>] [--email <address>] [--firstname <name>] [--lastname <name>] [--comment <text>] [--groups <groups>] [--expire <date>] [--password-stdin | --password-env <variable>] [--disable] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--email` `<address>` | – | text | – | no | R, O, L, S | E-mail address, up to 254 characters. |
+| `--firstname` `<name>` | – | text | – | no | R, O, L, S | First name. |
+| `--lastname` `<name>` | – | text | – | no | R, O, L, S | Last name. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, seen by everyone who reads the access. Do not write a password or a secret. |
+| `--groups` `<groups>` | – | comma-separated list | – | no | R, O, L, S | Groups of the user, which must exist. |
+| `--expire` `<date>` | – | `YYYY-MM-DD`, `never` | – | no | R, O, L, S | Date it stops working, at the start of the day in UTC. `never` or an empty value means no expiration. |
+| `--password-stdin` | – | flag | `false` | no | R, O, L, S | Reads the password from standard input, only in the realm `pve`. It takes no value and does not go with `--password-env`. |
+| `--password-env` `<variable>` | – | text | – | no | R, O, L, S | Name of the environment variable that holds the password, only in the realm `pve`. Never write the password here. |
+| `--disable` | – | flag | `false` | no | R, O, L, S | Creates the user turned off. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access user create ana@pve --email ana@exemplo.com --groups ops --dry-run
+```
+
+### `proxmox access user set`
+
+Change the data, the groups, the expiration or the state of a user.
+
+```bash
+setupvibe server proxmox access user set <user> [--connection <name>] [--email <address>] [--firstname <name>] [--lastname <name>] [--comment <text>] [--groups <groups>] [--expire <date>] [--enable | --disable] [--allow-self] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--email` `<address>` | – | text | – | no | R, O, L, S | E-mail address. An empty value takes it out. |
+| `--firstname` `<name>` | – | text | – | no | R, O, L, S | First name. An empty value takes it out. |
+| `--lastname` `<name>` | – | text | – | no | R, O, L, S | Last name. An empty value takes it out. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, without a password or a secret. An empty value takes it out. |
+| `--groups` `<groups>` | – | comma-separated list | – | no | R, O, L, S | Groups of the user. The list replaces the present one, and an empty value takes the user out of all. |
+| `--expire` `<date>` | – | `YYYY-MM-DD`, `never` | – | no | R, O, L, S | Date it stops working, at the start of the day in UTC. `never` or an empty value means no expiration. |
+| `--enable` | – | flag | `false` | no | R, O, L, S | Turns the user on. It does not go with `--disable`. |
+| `--disable` | – | flag | `false` | no | R, O, L, S | Turns the user and its tokens off. |
+| `--allow-self` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe may lose its access to the server. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access user set ana@pve --groups ops --dry-run
+```
+
+### `proxmox access user remove`
+
+Remove a user of Proxmox, with its tokens and permissions.
+
+```bash
+setupvibe server proxmox access user remove <user> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access user remove ana@pve --dry-run
+```
+
+### `proxmox access group`
+
+Read, create, change or remove the groups of users of Proxmox.
+
+```bash
+setupvibe server proxmox access group <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access group list
+```
+
+### `proxmox access group list`
+
+List the groups of users of Proxmox.
+
+```bash
+setupvibe server proxmox access group list [--connection <name>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access group list
+```
+
+### `proxmox access group create`
+
+Create an empty group of users.
+
+```bash
+setupvibe server proxmox access group create <group> [--connection <name>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, seen by everyone who reads the access. Do not write a password or a secret. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access group create ops --dry-run
+```
+
+### `proxmox access group set`
+
+Change the comment of a group.
+
+```bash
+setupvibe server proxmox access group set <group> [--connection <name>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, without a password or a secret. An empty value takes it out. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access group set ops --comment Plantao --dry-run
+```
+
+### `proxmox access group remove`
+
+Remove a group and its permissions. The members stay.
+
+```bash
+setupvibe server proxmox access group remove <group> [--connection <name>] [--allow-self] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--allow-self` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe may lose its access to the server. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access group remove ops --dry-run
+```
+
+### `proxmox access role`
+
+Read, create, change or remove the roles of Proxmox.
+
+```bash
+setupvibe server proxmox access role <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access role list
+```
+
+### `proxmox access role list`
+
+List the roles of Proxmox and the privileges of each one.
+
+```bash
+setupvibe server proxmox access role list [--connection <name>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access role list
+```
+
+### `proxmox access role show`
+
+See the privileges of a role and where it is used.
+
+```bash
+setupvibe server proxmox access role show <role> [--connection <name>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access role show PVEAuditor
+```
+
+### `proxmox access role create`
+
+Create a role with the chosen privileges.
+
+```bash
+setupvibe server proxmox access role create <role> --privs <privileges> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--privs` `<privileges>` | – | comma-separated list | – | yes | R, O, L, S | Privileges of the role, at least one, as in `proxmox access role list --json`. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access role create Operador --privs VM.Audit,VM.PowerMgmt --dry-run
+```
+
+### `proxmox access role set`
+
+Change the privileges of a role, for everyone who has it.
+
+```bash
+setupvibe server proxmox access role set <role> [--connection <name>] [--privs <privileges> | --add-privs <privileges> --remove-privs <privileges>] [--allow-self] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--privs` `<privileges>` | – | comma-separated list | – | no | R, O, L, S | New privileges, in the place of all the present ones. |
+| `--add-privs` `<privileges>` | – | comma-separated list | – | no | R, O, L, S | Privileges to add. It does not go with `--privs`. |
+| `--remove-privs` `<privileges>` | – | comma-separated list | – | no | R, O, L, S | Privileges to take out. It does not go with `--privs`. |
+| `--allow-self` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe may lose its access to the server. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access role set Operador --add-privs VM.Console --dry-run
+```
+
+### `proxmox access role remove`
+
+Remove a role that no permission uses.
+
+```bash
+setupvibe server proxmox access role remove <role> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access role remove Operador --dry-run
+```
+
+### `proxmox access token`
+
+Read, create, change or remove the API tokens of Proxmox.
+
+```bash
+setupvibe server proxmox access token <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access token list
+```
+
+### `proxmox access token list`
+
+List the API tokens of Proxmox, without the secrets.
+
+```bash
+setupvibe server proxmox access token list [--connection <name>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access token list
+```
+
+### `proxmox access token create`
+
+Create an API token and see its secret only once, or save it as a connection.
+
+```bash
+setupvibe server proxmox access token create <user> <token> [--connection <name>] [--comment <text>] [--expire <date>] [--no-privsep] [--save-connection <name>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, seen by everyone who reads the access. Do not write a password or a secret. |
+| `--expire` `<date>` | – | `YYYY-MM-DD`, `never` | – | no | R, O, L, S | Date it stops working, at the start of the day in UTC. `never` or an empty value means no expiration. |
+| `--no-privsep` | – | flag | `false` | no | R, O, L, S | Gives the token every privilege of the user, instead of only the ones given to it. |
+| `--save-connection` `<name>` | – | text | – | no | R, O, L, S | Saves the secret in the vault, as a new connection to the same server, and does not show it. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access token create ana@pve painel --dry-run
+```
+
+### `proxmox access token set`
+
+Change the comment, the expiration or the separation of privileges of a token.
+
+```bash
+setupvibe server proxmox access token set <user> <token> [--connection <name>] [--comment <text>] [--expire <date>] [--privsep | --no-privsep] [--allow-self] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, without a password or a secret. An empty value takes it out. |
+| `--expire` `<date>` | – | `YYYY-MM-DD`, `never` | – | no | R, O, L, S | Date it stops working, at the start of the day in UTC. `never` or an empty value means no expiration. |
+| `--privsep` | – | flag | `false` | no | R, O, L, S | Leaves the token only the privileges given to it. It does not go with `--no-privsep`. |
+| `--no-privsep` | – | flag | `false` | no | R, O, L, S | Gives the token every privilege of the user. |
+| `--allow-self` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe may lose its access to the server. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access token set ana@pve painel --expire 2027-12-31 --dry-run
+```
+
+### `proxmox access token remove`
+
+Remove an API token and its permissions.
+
+```bash
+setupvibe server proxmox access token remove <user> <token> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access token remove ana@pve painel --dry-run
+```
+
+### `proxmox access acl`
+
+Read, give or take the permissions of Proxmox.
+
+```bash
+setupvibe server proxmox access acl <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access acl list
+```
+
+### `proxmox access acl list`
+
+List the permissions of Proxmox as they were given.
+
+```bash
+setupvibe server proxmox access acl list [--connection <name>] [--path <path>] [--subject <subject>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--path` `<path>` | – | text | – | no | R, O, L, S | Only the ones given on this exact path, without the ones above or below. |
+| `--subject` `<subject>` | – | text | – | no | R, O, L, S | Only the ones of this `user@realm`, `@group` or `user@realm!token`. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access acl list
+```
+
+### `proxmox access acl grant`
+
+Give a role, on a path, to a user, a group or a token.
+
+```bash
+setupvibe server proxmox access acl grant --path <path> --role <role> (--user <user> | --group <group> | --token <token>) [--connection <name>] [--no-propagate] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--path` `<path>` | – | text | – | yes | R, O, L, S | Path of the permission, such as `/`, `/vms/100`, `/storage/local` or `/pool/web`. |
+| `--role` `<role>` | – | text | – | yes | R, O, L, S | Role, as in `proxmox access role list`. |
+| `--user` `<user>` | – | text | – | no | R, O, L, S | User who gets it. Use only one of `--user`, `--group` and `--token`. |
+| `--group` `<group>` | – | text | – | no | R, O, L, S | Group that gets it, without `@`. |
+| `--token` `<token>` | – | text | – | no | R, O, L, S | Token that gets it, as `user@realm!token`. |
+| `--no-propagate` | – | flag | `false` | no | R, O, L, S | Only on the path, not on what is below it. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access acl grant --path /vms/100 --role Operador --user ana@pve --dry-run
+```
+
+### `proxmox access acl revoke`
+
+Take a role, on a path, from a user, a group or a token.
+
+```bash
+setupvibe server proxmox access acl revoke --path <path> --role <role> (--user <user> | --group <group> | --token <token>) [--connection <name>] [--allow-self] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--path` `<path>` | – | text | – | yes | R, O, L, S | Exact path where the permission was given. |
+| `--role` `<role>` | – | text | – | yes | R, O, L, S | Role to take. |
+| `--user` `<user>` | – | text | – | no | R, O, L, S | User who loses it. Use only one of `--user`, `--group` and `--token`. |
+| `--group` `<group>` | – | text | – | no | R, O, L, S | Group that loses it, without `@`. |
+| `--token` `<token>` | – | text | – | no | R, O, L, S | Token that loses it, as `user@realm!token`. |
+| `--allow-self` | – | flag | `false` | no | R, O, L, S | Goes on even when SetupVibe may lose its access to the server. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access acl revoke --path /vms/100 --role Operador --user ana@pve --dry-run
+```
+
+### `proxmox access permissions`
+
+See the privileges in effect for a user or a token.
+
+```bash
+setupvibe server proxmox access permissions [--connection <name>] [--subject <subject>] [--path <path>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--subject` `<subject>` | – | text | – | no | R, O, L, S | User `user@realm` or token `user@realm!token`. Without it, the access of the connection itself. |
+| `--path` `<path>` | – | text | – | no | R, O, L, S | Only this path, such as `/vms/100`. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox access permissions
 ```
 
 ### `swarm`
