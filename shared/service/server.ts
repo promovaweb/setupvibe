@@ -49,8 +49,8 @@ import { dockerAccessEnabled } from "./auth/index.ts";
 export const DEFAULT_SERVICE_HOST = "0.0.0.0";
 export const DEFAULT_SERVICE_PORT = 7373;
 
-/** Body limit given to Bun; the router refuses anything above 1 MiB first, with the security headers. */
-const BUN_BODY_LIMIT = 8 * 1024 * 1024;
+/** Bun has no limit of its own: the router compares the Content-Length with the limit of the route, and `readBody` counts the bytes of a body without one. An upload is passed on in pieces (spec 0104). */
+const BUN_BODY_LIMIT = Number.MAX_SAFE_INTEGER;
 
 export interface ServiceAddress {
   host: string;

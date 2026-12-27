@@ -92,6 +92,10 @@ export interface ApiRoute {
   query?: z.ZodObject;
   /** Request body, for the OpenAPI document (the handler reads and checks it). */
   body?: z.ZodType;
+  /** The body is a file, `application/octet-stream`, that the handler reads in pieces (spec 0104). */
+  binaryBody?: boolean;
+  /** Largest body, 1 MiB by default. */
+  maxBody?: number;
   /** Shape of `data` in the success envelope, for the OpenAPI document. */
   data?: z.ZodType;
   /** Success status. Default 200. */

@@ -137,8 +137,11 @@ export interface CloudInitCustomFile {
   exists: boolean | null;
 }
 
+/** Each own file apart. */
+export type CloudInitCustomFiles = Record<CloudInitCustomPart, CloudInitCustomFile | null>;
+
 /** The cloud-init with each own file apart; `custom` is null without any. */
-export type CloudInitWithFiles = Omit<CloudInit, "custom"> & { custom: Record<CloudInitCustomPart, CloudInitCustomFile | null> | null };
+export type CloudInitWithFiles = Omit<CloudInit, "custom"> & { custom: CloudInitCustomFiles | null };
 
 const storageOf = (volume: string) => volume.slice(0, volume.indexOf(":"));
 
@@ -149,14 +152,20 @@ async function snippetExists(transport: ProxmoxTransport, node: string, volume: 
   return found.files.some((f) => f.volume === volume);
 }
 
+/** The own files of a `cicustom`, with whether each one is on the node; null without any. */
+export async function customFilesOf(transport: ProxmoxTransport, node: string, raw: string | null): Promise<CloudInitCustomFiles | null> {
+  const parts = customPartsOf(raw);
+  if (!parts.length) return null;
+  const files = await Promise.all(parts.map(async ({ part, volume }) => [part, { volume, exists: await snippetExists(transport, node, volume) }] as const));
+  return { user: null, network: null, meta: null, vendor: null, ...Object.fromEntries(files) };
+}
+
 /** Cloud-init of a VM, with whether its own files exist. */
 export async function readCloudInitWithFiles(transport: ProxmoxTransport, connection: string, vmid: number): Promise<CloudInitWithFiles> {
   const cloudInit = await readCloudInit(transport, connection, vmid);
-  const parts = customPartsOf(cloudInit.custom);
-  if (!parts.length) return { ...cloudInit, custom: null };
+  if (!customPartsOf(cloudInit.custom).length) return { ...cloudInit, custom: null };
   const { node } = await findGuest(transport, connection, vmid);
-  const files = await Promise.all(parts.map(async ({ part, volume }) => [part, { volume, exists: await snippetExists(transport, node, volume) }] as const));
-  return { ...cloudInit, custom: { user: null, network: null, meta: null, vendor: null, ...Object.fromEntries(files) } };
+  return { ...cloudInit, custom: await customFilesOf(transport, node, cloudInit.custom) };
 }
 
 /** The VM with its configuration; refuses a container. */

@@ -46,7 +46,7 @@
  */
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { z } from "zod";
 import type { Registrar } from "../core/mcp/server.ts";
 import { manifest } from "../core/app/manifest.ts";
@@ -86,7 +86,7 @@ import { DISK_BUSES, DISK_FORMATS, NIC_MODELS } from "../proxmox/guest-hardware.
 import { CHECKSUM_ALGORITHMS } from "../proxmox/images.ts";
 import { GUEST_NAME_PATTERN } from "../proxmox/lifecycle.ts";
 import { BOND_MODES, EDITABLE_NETWORK_TYPES, NETWORK_TYPES } from "../proxmox/network.ts";
-import { IMAGE_KINDS, OS_TYPES, VM_FIRMWARES } from "../proxmox/provision.ts";
+import { ALL_IMAGE_KINDS, IMAGE_KINDS, OS_TYPES, VM_FIRMWARES } from "../proxmox/provision.ts";
 import { GUEST_STATUSES, GUEST_TYPES, parseSshKey } from "../proxmox/resources.ts";
 import { SNAPSHOT_ACTIONS, SNAPSHOT_NAME_PATTERN } from "../proxmox/snapshots.ts";
 import { carriesSecret, EDITABLE_STORAGE_TYPES, SMB_VERSIONS, STORAGE_CONTENTS, STORAGE_TYPES } from "../proxmox/storage.ts";
@@ -2219,6 +2219,116 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
         dry_run !== false ? "--dry-run" : "--yes",
       ];
     },
+  });
+
+  // The files of the storages. The content of a file never goes through an agent: it comes from a path of this machine, and no snippet is read.
+  const PVE_FILE_REPLACED = `Replacing a file that exists and deleting a snippet in use are never done here. ${PVE_ACCESS_PERSON}`;
+  const pveFilesClosed = `No content of a file goes through this tool: send the path of the file on the machine of SetupVibe, in path. It does not replace a file, does not delete a snippet in use and does not show the content of one. ${PVE_ACCESS_PERSON}`;
+  const pveFileReads: Record<string, { path: string[]; filters: string[] }> = {
+    images: { path: ["image", "list"], filters: ["kind", "storage", "node"] }, targets: { path: ["image", "targets"], filters: ["node"] }, snippets: { path: ["snippet", "list"], filters: ["storage", "node"] },
+  };
+  command({
+    name: "proxmox_files", path: ["proxmox", "image"], title: "Files of the Proxmox storages", strict: pveFilesClosed,
+    summary: "Images of the storages, with the disk images that become templates, the storages that take files and the cloud-init snippets with the VMs that use each one. Never the content of a file.",
+    description: "Runs proxmox image list (images), proxmox image targets (targets) or proxmox snippet list (snippets). A disk image is what proxmox_files_action makes a template from. targets has the free space, and only one with folderBased true receives a file. An API token only sees snippets with the privilege Datastore.Allocate. The content of a snippet is not read here, because it may have a password. Read-only.",
+    input: {
+      connection: pveConnection,
+      resource: z.enum(["images", "targets", "snippets"]).describe("What to read."),
+      kind: z.enum(ALL_IMAGE_KINDS).optional().describe("Only with images: only ISOs, container templates or disk images."),
+      storage: pveStorage.describe("Only with images and snippets: only this storage."),
+      node: pveNode,
+    },
+    annotations: { readOnlyHint: true },
+    guard: (input) => {
+      const { filters } = pveFileReads[String(input.resource)]!;
+      const wrong = ["kind", "storage", "node"].filter((field) => input[field] !== undefined && !filters.includes(field));
+      return wrong.length ? pveRefuse(`${String(input.resource)} does not take ${wrong.join(", ")}.`) : undefined;
+    },
+    args: ({ connection, resource, kind, storage, node }) => ["proxmox", ...pveFileReads[String(resource)]!.path, ...pveOptions({ connection, kind, storage, node })],
+  });
+  const pveSnippet = z.string().regex(/^(?:[A-Za-z][\w.-]*:snippets\/[^\s,/]+)?$/, "use storage:snippets/file").optional();
+  const pveFilesFields = {
+    path: z.string().regex(/^[^\r\n\0]+$/, "use one line").optional().describe("For upload and write, which need it: whole path of the file on the machine where SetupVibe runs. Its content is never sent here."),
+    url: z.string().optional().describe("Only for download, which needs it: address of the file, http:// or https://, without a user or a password."),
+    volume: pveVolume.optional().describe("For create (a disk image) and for remove of an image or of a snippet, which need it: the volume, as listed by proxmox_files."),
+    name: z.string().regex(/^[^\s-]\S*$/, "use a name without spaces").optional().describe("For create, which needs it, name of the template; for write, which needs it, name of the snippet, ending in .yaml, .yml or .json."),
+    node: pveNode.describe("Node of the storage; upload and download need it, and create and remove only when more than one node has the volume."),
+    storage: pveStorage.describe("For upload, download and write, which need it, storage that receives the file, as listed by proxmox_files with targets; for create, which needs it, storage of the disk of the template."),
+    filename: z.string().optional().describe("Only for upload and download: name of the file on the storage, with its extension; the one of the path or of the address by default."),
+    kind: z.enum(ALL_IMAGE_KINDS).optional().describe("Only for upload and download: kind of image; the extension tells it by default. An .img is an ISO unless this is disk."),
+    checksum: z.string().optional().describe("Only for upload and download: checksum that the file must have; goes with checksum_algorithm."),
+    checksum_algorithm: z.enum(CHECKSUM_ALGORITHMS).optional().describe("Only for upload and download: algorithm of the checksum."),
+    timeout: pveTimeout(1800).describe("Only for upload, download and create: seconds to wait for Proxmox."),
+    vmid: pveVmid.optional().describe("For set, which needs it, id of the VM; for create, id of the template, the next free one by default."),
+    memory: pveMiB(16).describe("Only for create: memory in MiB (2048 by default)."),
+    cores: pveCores.describe("Only for create: CPU cores (2 by default)."),
+    bridge: z.string().regex(/^[A-Za-z][\w.-]*$/).optional().describe("Only for create: network bridge, as listed by proxmox_bridges (vmbr0 by default)."),
+    disk_size: z.number().int().min(1).max(999_999_999).optional().describe("Only for create: size of the disk in GiB, which only grows; the one of the image by default."),
+    no_agent: z.boolean().optional().describe("Only for create: do not turn the QEMU guest agent on."),
+    no_template: z.boolean().optional().describe("Only for create: leave it as a VM, without converting it into a template."),
+    custom_user: pveSnippet.describe("Only for set: snippet with the user part of the cloud-init; empty takes it out, as in the next ones."),
+    custom_network: pveSnippet.describe("Only for set: snippet with the network part."),
+    custom_meta: pveSnippet.describe("Only for set: snippet with the meta part."),
+    custom_vendor: pveSnippet.describe("Only for set: snippet with the vendor part."),
+    no_regenerate: z.boolean().optional().describe("Only for set: do not make the cloud-init image again."),
+    confirm_name: z.string().optional().describe("Only for remove of an image: the volume again, typed by the user."),
+  };
+  const pveCustomParts = ["custom_user", "custom_network", "custom_meta", "custom_vendor"];
+  const pveFileOptions = ["filename", "kind", "checksum", "checksum_algorithm", "timeout"];
+  /** Per action of a resource: the command, the field of its argument, what else it needs and what it may take. */
+  const pveFilesTakes: Record<string, Record<string, { path: string[]; positional: string; needed?: string[]; extra?: string[] }>> = {
+    image: {
+      upload: { path: ["image", "upload"], positional: "path", needed: ["node", "storage"], extra: pveFileOptions },
+      download: { path: ["image", "download"], positional: "", needed: ["url", "node", "storage"], extra: pveFileOptions },
+      remove: { path: ["image", "remove"], positional: "volume", extra: ["node", "confirm_name"] },
+    },
+    template: { create: { path: ["image", "template"], positional: "volume", needed: ["name", "storage"], extra: ["node", "vmid", "memory", "cores", "bridge", "disk_size", "no_agent", "no_template", "timeout"] } },
+    snippet: { write: { path: ["snippet", "write"], positional: "name", needed: ["storage", "path"], extra: ["node"] }, remove: { path: ["snippet", "remove"], positional: "volume", extra: ["node"] } },
+    cloudinit: { set: { path: ["guest", "cloudinit", "set"], positional: "vmid", extra: [...pveCustomParts, "no_regenerate"] } },
+  };
+  command({
+    name: "proxmox_files_action", path: ["proxmox", "image"], title: "Change the files of the Proxmox storages", strict: pveFilesClosed,
+    summary: "Sends an image from this machine, downloads or deletes one, makes a VM template from a disk image, saves or deletes a cloud-init snippet and chooses the ones of a VM; dry run by default and needs confirm: true.",
+    description: "Runs proxmox image upload, image download, image remove, image template, snippet write, snippet remove or guest cloudinit set. image takes upload, download and remove; template, create; snippet, write and remove; cloudinit, set. upload and write read the file from path, on the machine where SetupVibe runs: there is no field for the content of a file, and never ask the user for it, because a snippet may have a password. Saving a snippet needs a local connection, on the node; by a token, the refusal tells where the file goes. create makes a VM with the disk of the image and converts it into a template, which is cloned with proxmox_guest_clone. remove of an image cannot be undone and also needs confirm_name with the volume. A file that exists is not replaced and a snippet in use is not deleted here: a person does it. A field of another action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      resource: z.enum(["image", "template", "snippet", "cloudinit"]).describe("What to change; cloudinit has the snippets that a VM uses."),
+      action: z.enum(["upload", "download", "create", "write", "remove", "set"]).describe("What to do with it."),
+      ...pveFilesFields,
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const [resource, action] = [String(input.resource), String(input.action)];
+      const takes = pveFilesTakes[resource]![action];
+      if (!takes) return pveRefuse(`${resource} takes ${Object.keys(pveFilesTakes[resource]!).join(", ")}, not ${action}.`);
+      const needed = [...(takes.positional ? [takes.positional] : []), ...(takes.needed ?? [])];
+      const wrong = Object.keys(pveFilesFields).filter((field) => input[field] !== undefined && ![...needed, ...(takes.extra ?? [])].includes(field));
+      if (wrong.length) return pveRefuse(`${resource} ${action} does not take ${wrong.join(", ")}.`);
+      const missing = needed.filter((field) => input[field] === undefined);
+      if (missing.length) return pveRefuse(`${resource} ${action} needs ${missing.join(" and ")}.`);
+      if (input.path !== undefined && !isAbsolute(String(input.path))) return pveRefuse("Send the whole path of the file on the machine of SetupVibe, from the root.");
+      if (resource === "cloudinit" && pveCustomParts.every((field) => input[field] === undefined)) return pveRefuse(`Nothing to change: send ${pveCustomParts.join(", ")}.`);
+      return (resource === "image" && action === "remove" ? pveTyped(input, String(input.volume), "A removed image cannot be recovered") : undefined) ?? pveGuard("Changing the files")(input);
+    },
+    args: (input) => {
+      const { path, positional } = pveFilesTakes[String(input.resource)]![String(input.action)]!;
+      const { connection, node, storage, kind, checksum_algorithm, timeout, memory, cores, bridge, disk_size, no_agent, no_template, no_regenerate, url, filename, checksum, dry_run } = input;
+      const removesImage = input.resource === "image" && input.action === "remove";
+      return [
+        "proxmox", ...path, ...(positional ? [String(input[positional])] : []),
+        ...pveOptions({ connection, node, storage, kind, "checksum-algorithm": checksum_algorithm, timeout, vmid: positional === "vmid" ? undefined : input.vmid, memory, cores, bridge, "disk-size": disk_size }),
+        ...pveTexts({ url, filename, checksum, name: positional === "name" ? undefined : input.name, from: positional === "path" ? undefined : input.path, ...Object.fromEntries(pveCustomParts.map((field) => [field.replaceAll("_", "-"), input[field]])) }),
+        ...Object.entries({ "no-agent": no_agent, "no-template": no_template, "no-regenerate": no_regenerate }).flatMap(([flag, on]) => (on === true ? [`--${flag}`] : [])),
+        ...(dry_run !== false ? ["--dry-run"] : removesImage ? ["--confirm", String(input.volume)] : ["--yes"]),
+      ];
+    },
+    note: (data) => {
+      const { dryRun, plan } = (data ?? {}) as { dryRun?: boolean; plan?: { exists?: boolean; force?: boolean; usedBy?: unknown[] } };
+      return dryRun && (plan?.exists === true || (plan?.force === false && plan.usedBy?.length)) ? PVE_FILE_REPLACED : undefined;
+    },
+    failureNote: (failure) => (["--overwrite", "--force"].includes(String((failure as { details?: { option?: unknown } } | undefined)?.details?.option)) ? PVE_FILE_REPLACED : undefined),
   });
 
   catalog.resources.push({ uri: `${scheme}://inventory`, name: "inventory", description: "The edition inventory (items, versions, install methods) as JSON." });

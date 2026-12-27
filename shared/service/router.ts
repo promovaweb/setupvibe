@@ -11,7 +11,8 @@
  * same rules.
  *
  * The router answers 404 for an unknown path and 405 for a known path with
- * another method, refuses a body above 1 MiB with 413 before reading it,
+ * another method, refuses a body above 1 MiB with 413 before reading it (a
+ * route may declare another limit in `maxBody`, spec 0104),
  * turns errors into the envelope `{ ok: false, error: { code, message } }`
  * and adds the security headers to every response. Paths accept `:name`
  * segments, handed to the handler in `params`.
@@ -61,6 +62,8 @@ export interface RouteContext {
   principal?: unknown;
   /** Server that took the request, for streams that turn its idle timeout off (spec 0031). */
   server?: Server<WebSocketData>;
+  /** The route takes a file as `application/octet-stream` (spec 0104); every other one only takes JSON. */
+  binaryBody?: boolean;
 }
 
 export type RouteHandler = (ctx: RouteContext) => Response | Promise<Response>;
@@ -71,6 +74,10 @@ export interface RouteDefinition {
   path: string;
   auth: AuthRule;
   handler: RouteHandler;
+  /** Largest `Content-Length`, MAX_BODY_BYTES by default. A handler with a larger one reads in pieces, or with its own limit. */
+  maxBody?: number;
+  /** Takes a file as `application/octet-stream` instead of JSON. */
+  binaryBody?: boolean;
 }
 
 /** Answer of the guard: allow (with an optional principal) or refuse with a status. */
@@ -106,6 +113,8 @@ interface Compiled {
   auth: AuthRule;
   parts: string[];
   handler?: RouteHandler;
+  maxBody?: number;
+  binaryBody?: boolean;
   ws?: WebSocketRouteHandlers;
 }
 
@@ -206,13 +215,13 @@ export class Router {
    * @throws when `auth` is missing or invalid, the method is unknown or the route already exists
    */
   registerRoute(definition: RouteDefinition): void {
-    const { method, path, auth, handler } = definition ?? ({} as RouteDefinition);
+    const { method, path, auth, handler, maxBody, binaryBody } = definition ?? ({} as RouteDefinition);
     validatePath(path);
     validateAuth(path, auth);
     if (!HTTP_METHODS.includes(method)) throw new Error(`Route ${path} has an unknown method: ${String(method)}.`);
     if (typeof handler !== "function") throw new Error(`Route ${method} ${path} needs a handler.`);
     if (this.table.some((r) => r.method === method && r.path === path)) throw new Error(`Route ${method} ${path} is already registered.`);
-    this.table.push({ method, path, auth, parts: split(path), handler });
+    this.table.push({ method, path, auth, parts: split(path), handler, maxBody, binaryBody });
   }
 
   /** Adds a WebSocket route with the same authentication rules. */
@@ -267,7 +276,7 @@ export class Router {
       const url = new URL(request.url);
       const target = split(url.pathname);
       const declared = Number(request.headers.get("content-length") ?? "");
-      if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return secure(jsonError(413, "payload_too_large", `The body is larger than ${MAX_BODY_BYTES} bytes.`));
+      const tooLarge = (limit: number) => (Number.isFinite(declared) && declared > limit ? secure(jsonError(413, "payload_too_large", `The body is larger than ${limit} bytes.`)) : undefined);
       const wantsSocket = request.headers.get("upgrade")?.toLowerCase() === "websocket";
       let pathMatched = false;
       for (const route of this.table) {
@@ -275,7 +284,9 @@ export class Router {
         if (!params) continue;
         pathMatched = true;
         if (route.method === "WS" ? !wantsSocket || request.method !== "GET" : route.method !== request.method) continue;
-        const ctx: RouteContext = { request, url, params, ip, auth: route.auth, ...(server ? { server } : {}) };
+        const large = tooLarge(route.maxBody ?? MAX_BODY_BYTES);
+        if (large) return large;
+        const ctx: RouteContext = { request, url, params, ip, auth: route.auth, ...(server ? { server } : {}), ...(route.binaryBody ? { binaryBody: true } : {}) };
         const refused = await this.authorize(route, ctx);
         if (refused) return secure(refused);
         if (route.method === "WS") {
@@ -292,7 +303,7 @@ export class Router {
         }
         return secure(await route.handler!(ctx));
       }
-      return secure(pathMatched ? jsonError(405, "method_not_allowed", "Method not allowed.") : jsonError(404, "not_found", "Not found."));
+      return tooLarge(MAX_BODY_BYTES) ?? secure(pathMatched ? jsonError(405, "method_not_allowed", "Method not allowed.") : jsonError(404, "not_found", "Not found."));
     } catch (error) {
       if (error instanceof HttpError) return secure(jsonError(error.status, error.code, error.message, error.headers));
       return secure(jsonError(500, "internal_error", "Internal error."));

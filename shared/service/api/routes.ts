@@ -175,7 +175,7 @@ export function installApi(options: InstallApiOptions): ApiHandle {
   const routes = editionRoutes(edition, () => hub);
   for (const route of routes) {
     if (router.has(route.method, route.path)) continue;
-    router.registerRoute({ method: route.method, path: route.path, auth: "session-or-key", handler: handlerOf(route, runtime) });
+    router.registerRoute({ method: route.method, path: route.path, auth: "session-or-key", handler: handlerOf(route, runtime), maxBody: route.maxBody, binaryBody: route.binaryBody });
   }
   if (!router.has("GET", "/api/v1/openapi.json")) {
     let document: unknown;

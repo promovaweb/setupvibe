@@ -32,14 +32,17 @@
  * commands do, with the same run log, and the password goes only to Proxmox. And
  * `POST .../access/users` creates a user with its password, and `POST
  * .../access/tokens` a token, whose secret is only in that answer, or in the
- * vault. The
+ * vault. The files (spec 0104, FR-005) have two routes: `POST .../images/upload`
+ * passes the body on to Proxmox piece by piece, neither kept in memory nor
+ * written to the disk, as an operation of this process; and `PUT
+ * .../snippets/content` saves a snippet, whose content is in no record. The
  * test, the removal, the power actions, the snapshot, backup and job actions, the
  * creation, the resources, the disks, the network cards, the media, the boot order, the cloud-init,
  * the network of the node, with what applies and discards its changes,
  * the storages without a password, the changes of the access control without a
  * secret, the changes of the firewall, the ones of the cluster and of the high
  * availability, with the plan of the entry in a cluster,
- * the download and removal of images, the clone, the migration and the guest removal go through
+ * the download and removal of images, the template made from one, the removal of a snippet, the clone, the migration and the guest removal go through
  * `POST /api/v1/operations` (shared/parity.ts).
  */
 import { z } from "zod";
@@ -49,7 +52,7 @@ import { AppError } from "../../../core/app/errors.ts";
 import { ExitCode, exitCodeName } from "../../../core/app/exit-codes.ts";
 import { connectionSaver, effectivePermissions, getRole, getUser, listAcl, listGroups, listRealms, listRoles, listTokens, listUsers, planTokenCreate, planUserCreate, runTokenCreate, runUserCreate, type TokenCreatePlan, type TokenCreateRequest, type TokenCreateResult, type UserCreatePlan, type UserCreateRequest } from "../../../proxmox/access.ts";
 import { getBackupJob, KEEP_RULES, listBackupJobs, listUncoveredGuests, type KeepRule } from "../../../proxmox/backup-jobs.ts";
-import { CLOUDINIT_DUMP_TYPES, dumpCloudInit, type CloudInitDump, type CloudInitDumpType } from "../../../proxmox/cloudinit.ts";
+import { CLOUDINIT_DUMP_TYPES, customFilesOf, dumpCloudInit, type CloudInitDump, type CloudInitDumpType } from "../../../proxmox/cloudinit.ts";
 import { CLUSTER_OPTION_NAMES, getClusterOptions, getClusterStatus, getHaGroup, getHaResource, getHaStatus, getJoinInfo, HA_STATES, listHaGroups, listHaResources, type HaResource } from "../../../proxmox/cluster.ts";
 import { CONSOLE_KINDS, CONSOLE_MODES, CONSOLE_REASONS } from "../../../proxmox/console.ts";
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
@@ -57,13 +60,16 @@ import { addConnection, getConnection, listConnections, openTransport, planConne
 import { getGroup, getIpset, getSummary, GUEST_FILTERS, listAliases, listGroups as listFirewallGroups, listIpsets, listMacros, listRules, readLog, type FirewallScope, type RuleScope } from "../../../proxmox/firewall.ts";
 import { BOOT_KINDS, getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
 import { getNetworkInterface, listNetwork, NETWORK_TYPES, type NetworkInterfaceDetail, type NetworkList, type NetworkType } from "../../../proxmox/network.ts";
-import { IMAGE_KINDS, listBridges, listImages } from "../../../proxmox/provision.ts";
-import { listCatalog } from "../../../proxmox/images.ts";
+import { ALL_IMAGE_KINDS, listBridges, listImages, type AnyImageKind } from "../../../proxmox/provision.ts";
+import { CHECKSUM_ALGORITHMS, listCatalog, type ChecksumAlgorithm } from "../../../proxmox/images.ts";
+import { FILE_CONTENTS, listSnippets, listUploadTargets, planImageUpload, planSnippetWrite, readSnippet, requireOverwrite, runImageUpload, runSnippetWrite, SNIPPET_MAX_BYTES, type ImageUploadPlan, type ImageUploadRequest, type SnippetContent, type SnippetWritePlan, type SnippetWriteRequest } from "../../../proxmox/files.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../../../proxmox/snapshots.ts";
 import { EDITABLE_STORAGE_TYPES, getStorage, listStorages, PASSWORD_WAYS, planStorageCreate, planStorageSet, runStorageCreate, runStorageSet, SMB_VERSIONS, STORAGE_CONTENTS, STORAGE_TYPES, type StorageCreatePlan, type StorageCreateRequest, type StorageList, type StorageType } from "../../../proxmox/storage.ts";
 import { ProxmoxError, type ProxmoxTransport } from "../../../proxmox/transport.ts";
-import { readJson } from "../../router.ts";
+import { clientIp } from "../../auth/rate-limit.ts";
+import { HttpError, readJson } from "../../router.ts";
 import { ApiError, apiError } from "../errors.ts";
+import { actorFor, operationSchema, runInService } from "../operations/index.ts";
 import { Answer, type ApiInput, type ApiRoute, type ApiRuntime } from "../runtime.ts";
 
 /** Way to the servers, replaceable in tests; the database is the one of the service. */
@@ -167,7 +173,7 @@ const connectionRead = <T extends object>(read: (transport: ProxmoxTransport, in
 };
 
 const imagesQuery = z.object({
-  kind: z.enum(IMAGE_KINDS).optional().describe("Only ISOs or only container templates."),
+  kind: z.enum(ALL_IMAGE_KINDS).optional().describe("Only ISOs, only container templates or only disk images."),
   storage: z.string().optional().describe("Only this storage."),
   node: z.string().optional().describe("Only what this node can use."),
 });
@@ -381,6 +387,206 @@ async function changeStorageSecret(input: ApiInput): Promise<{ connection: strin
   }
 }
 
+/* ------------------------------------------------------------------- Files */
+
+/** Limit of the whole upload: the file may be large and the way of the client slow. */
+const UPLOAD_TIMEOUT_MS = 6 * 60 * 60 * 1000;
+
+/** Largest JSON of a snippet: the escapes take up to six bytes for each one of the content. */
+const SNIPPET_BODY_LIMIT = SNIPPET_MAX_BYTES * 6 + 16 * 1024;
+
+const targetsQuery = z.object({ node: z.string().optional().describe("Only this node.") });
+const snippetsQuery = z.object({ storage: z.string().optional().describe("Only this storage."), node: z.string().optional().describe("Only what this node can use.") });
+/** Strict: there is no way to ask for the passwords here. The handler checks the values, to answer `invalid_argument`. */
+const contentQuery = z.strictObject({
+  volume: z.string().optional().describe("Needed: volume of the snippet, storage:snippets/file."),
+  node: z.string().optional().describe("Node of the snippet, the one that SetupVibe runs on."),
+});
+const uploadQuery = z.strictObject({
+  node: z.string().optional().describe("Needed: node of the storage."),
+  storage: z.string().optional().describe("Needed: storage that receives the file, a folder of the node, as listed by `image-targets`."),
+  filename: z.string().optional().describe("Needed: name of the file on the storage, with its extension: letters, digits, dots, hyphens and underscores."),
+  kind: z.string().optional().meta({ enum: [...ALL_IMAGE_KINDS] }).describe("Kind of image; the extension tells it by default. A disk image ends in .qcow2, .raw or .vmdk."),
+  checksum: z.string().optional().describe("Checksum that the file must have; goes with checksum_algorithm."),
+  checksum_algorithm: z.string().optional().meta({ enum: [...CHECKSUM_ALGORITHMS] }).describe("Algorithm of the checksum."),
+  overwrite: z.string().optional().meta({ enum: ["true", "false"] }).describe("true replaces the file with the same name."),
+  dry_run: z.string().optional().meta({ enum: ["true", "false"] }).describe("true answers the plan, by the Content-Length, without reading the body."),
+});
+const snippetBody = z.strictObject({
+  name: z.string().describe("Name of the snippet, ending in .yaml, .yml or .json."),
+  storage: z.string().describe("Storage that receives it, one that takes snippets."),
+  node: z.string().optional().describe("Node of the snippet, the one that SetupVibe runs on."),
+  content: z.string().meta({ writeOnly: true }).describe("Content, up to 1 MiB. It goes only to the file on the node, readable by root, and is never stored or returned."),
+  overwrite: z.boolean().optional().describe("True replaces the snippet with the same name."),
+  dry_run: z.boolean().optional().describe("Answer the plan without saving anything."),
+});
+
+/** The refusals of the commands of files: 409 for what exists and for the content by a token, 413 for the size and 400 with the field for the rest. */
+function filesError(e: unknown): unknown {
+  if (!(e instanceof AppError) || e.code !== ExitCode.USAGE) return readError(e);
+  const { option, argument, volume, path, reason } = e.details ?? {};
+  const field = String(option ?? argument ?? "query").replace(/^--/, "").replaceAll("-", "_");
+  const message = e.message.replace(/--([a-z][a-z-]*)/g, (_match, name: string) => name.replaceAll("-", "_"));
+  if (option === "--overwrite" || path !== undefined) {
+    return new ApiError("conflict", message, { field, ...(volume === undefined ? {} : { volume }), ...(path === undefined ? {} : { path }) }, {}, 409);
+  }
+  return apiError(reason === "too-large" ? "too_large" : "invalid_argument", message, { field });
+}
+
+const filesRead = <T extends object>(read: (transport: ProxmoxTransport, input: ApiInput) => Promise<T>) => connectionRead(async (transport, input) => {
+  try {
+    return await read(transport, input);
+  } catch (e) {
+    throw filesError(e);
+  }
+});
+
+function requireSessionFor({ ctx }: ApiInput): void {
+  if (!signedIn(ctx)) throw apiError("session_required", "A snippet may have a password in it: its content is only for a signed-in session, not for the API key.");
+}
+
+async function readSnippetContent(input: ApiInput): Promise<{ connection: string; snippet: SnippetContent }> {
+  requireSessionFor(input);
+  const { volume = "", node } = input.query as z.infer<typeof contentQuery>;
+  return filesRead(async (transport) => ({ snippet: await readSnippet(transport, volume, { node }) }))(input);
+}
+
+async function writeSnippet(input: ApiInput): Promise<{ connection: string; dryRun: boolean; changed: boolean; plan: SnippetWritePlan }> {
+  waitForServer(input);
+  requireSessionFor(input);
+  const connection = requireNamed(input);
+  let raw: unknown;
+  try {
+    raw = await readJson(input.ctx.request, SNIPPET_BODY_LIMIT);
+  } catch (e) {
+    if (!(e instanceof HttpError)) throw e;
+    throw e.status === 413 ? apiError("too_large", "The content is too large: Proxmox reads a snippet of up to 1 MiB.", { field: "content" }) : apiError("invalid_argument", "Send a JSON object.", { field: "body" });
+  }
+  const parsed = snippetBody.safeParse(raw);
+  if (!parsed.success) {
+    // Only the name of a known field goes back: a pasted value or key may be the content.
+    const field = String(parsed.error.issues[0]?.path[0] ?? "body");
+    throw apiError("invalid_argument", field === "body" ? "The body is an object with name, storage, node, content, overwrite and dry_run." : `Invalid or missing field: ${field}.`, { field });
+  }
+  const { dry_run: dryRun = false, ...fields } = parsed.data;
+  const request: SnippetWriteRequest = { ...fields, connection: connection.name };
+  try {
+    const transport = openTransport(connection, depsOf(input.runtime));
+    const plan = await planSnippetWrite(transport, request);
+    if (dryRun) return { connection: connection.name, dryRun, changed: false, plan };
+    requireOverwrite(plan);
+    const { value } = await logged({ json: false }, "snippet write", `${connection.name}/${plan.volume}`, () => runSnippetWrite(transport, request));
+    return { connection: connection.name, dryRun, changed: true, plan: value.plan };
+  } catch (e) {
+    throw filesError(e);
+  }
+}
+
+/** The body of a request, piece by piece, until `signal` cuts it; `onWhole` is called with the last byte. */
+function bodyStream(body: ReadableStream<Uint8Array>, size: number, signal: AbortSignal, onWhole: () => void): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  const cut = new Promise<never>((_, reject) => {
+    const stop = () => reject(new Error("the upload was cancelled"));
+    if (signal.aborted) stop();
+    else signal.addEventListener("abort", stop, { once: true });
+  });
+  cut.catch(() => undefined);
+  let received = 0;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { done, value } = await Promise.race([reader.read(), cut]);
+        if (done) return controller.close();
+        received += value.length;
+        if (received >= size) onWhole();
+        controller.enqueue(value);
+      } catch (e) {
+        void reader.cancel().catch(() => undefined);
+        controller.error(e);
+      }
+    },
+    cancel: () => void reader.cancel().catch(() => undefined),
+  }, { highWaterMark: 0 });
+}
+
+/** One of the values of a field of the query. */
+function oneOf<T extends string>(query: Record<string, unknown>, field: string, values: readonly T[]): T | undefined {
+  const value = query[field];
+  if (value === undefined || (values as readonly unknown[]).includes(value)) return value as T | undefined;
+  throw apiError("invalid_argument", `${field} takes ${values.join(", ")}.`, { field });
+}
+
+async function uploadImage(input: ApiInput): Promise<Answer> {
+  waitForServer(input);
+  const { ctx, runtime, query } = input;
+  const { node, storage, filename, checksum } = query as z.infer<typeof uploadQuery>;
+  const connection = requireNamed(input);
+  const kind = oneOf<AnyImageKind>(query, "kind", ALL_IMAGE_KINDS);
+  const checksumAlgorithm = oneOf<ChecksumAlgorithm>(query, "checksum_algorithm", CHECKSUM_ALGORITHMS);
+  const overwrite = oneOf(query, "overwrite", ["true", "false"]) === "true";
+  const dryRun = oneOf(query, "dry_run", ["true", "false"]) === "true";
+  const length = ctx.request.headers.get("content-length");
+  if (length === null || !/^\d+$/.test(length)) throw apiError("length_required", "Send the size of the file in Content-Length: Proxmox takes no upload without it.", { field: "content-length" });
+  const size = Number(length);
+  const { body } = ctx.request;
+  if (!size || !body) throw apiError("invalid_argument", "Send the file as the body of the request.", { field: "body" });
+  const request: ImageUploadRequest = { connection: connection.name, node, storage, filename, kind, checksum, checksumAlgorithm, overwrite, source: { size, stream: () => body } };
+  const deps = depsOf(runtime);
+  let plan: ImageUploadPlan;
+  try {
+    plan = await planImageUpload(openTransport(connection, deps), request);
+    if (dryRun) return new Answer(200, { connection: connection.name, dryRun, changed: false, plan });
+    requireOverwrite(plan);
+  } catch (e) {
+    throw filesError(e);
+  }
+  const options: Record<string, string | true> = {
+    ...(checksum && checksumAlgorithm ? { "--checksum": checksum, "--checksum-algorithm": checksumAlgorithm } : {}),
+    "--connection": connection.name, "--kind": plan.kind, "--node": plan.node, ...(overwrite ? { "--overwrite": true as const } : {}), "--storage": plan.storage,
+  };
+  return runInService(runtime, { command: ["proxmox", "image", "upload"], args: [plan.filename], options }, { actor: actorFor(ctx, runtime), ip: clientIp(ctx.request, ctx.ip) }, async ({ signal, cancel, event }) => {
+    const item = plan.volume;
+    let whole = false;
+    // Without the client there are no more bytes; with all of them here, the upload goes on without it.
+    const left = () => {
+      if (!whole) cancel();
+    };
+    ctx.request.signal.addEventListener("abort", left, { once: true });
+    if (ctx.request.signal.aborted) left();
+    let shown = -1;
+    const pause = deps.sleep ?? ((ms: number) => Bun.sleep(ms));
+    try {
+      const { value } = await logged({ json: false }, "image upload", `${connection.name}/${item}`, (info) => runImageUpload(
+        openTransport(connection, deps, { writeTimeoutMs: UPLOAD_TIMEOUT_MS }),
+        { ...request, source: { size, stream: () => bodyStream(body, size, signal, () => (whole = true)) } },
+        {
+          timeoutMs: UPLOAD_TIMEOUT_MS, signal, now: deps.clock,
+          sleep: async (ms) => {
+            await pause(ms);
+            signal.throwIfAborted();
+          },
+          onProgress(sentBytes, totalBytes) {
+            const percent = Math.floor((sentBytes / totalBytes) * 100);
+            if (percent <= shown) return;
+            shown = percent;
+            event({ id: "proxmox-image-upload", item, status: "progress", percent, sentBytes, totalBytes });
+          },
+          onTask(upid) {
+            const message = `Proxmox task ${upid}`;
+            info(message);
+            event({ id: "proxmox-image-upload", item, status: "info", message });
+          },
+        },
+      ));
+      return value;
+    } catch (e) {
+      throw asAppError(e);
+    } finally {
+      ctx.request.signal.removeEventListener("abort", left);
+    }
+  });
+}
+
 /* ---------------------------------------------------------- Access control */
 
 /** Field of the address or of the body for each `argument` of the refusals of the commands. */
@@ -539,6 +745,7 @@ async function readHaResource(input: ApiInput): Promise<{ connection: string; re
 
 const count = z.number().nullable();
 const word = z.string().nullable();
+const customFile = z.object({ volume: z.string(), exists: z.boolean().nullable().describe("Null when the token cannot tell.") }).nullable();
 const usage = { cpu: count.describe("Used fraction of the CPU, 0 to 1."), cores: count, memUsedBytes: count, memTotalBytes: count, diskUsedBytes: count, diskTotalBytes: count, uptimeSeconds: count };
 const consoleUrl = word.meta({ examples: ["https://pve.example.com:8006/?console=shell&xtermjs=1&node=pve1"] }).describe("Address in the web interface of Proxmox, which asks for its login; null when a local connection does not know the address of the node.");
 const nodeSchema = z.object({
@@ -589,6 +796,7 @@ const detailSchema = z.object({
       upgrade: z.boolean().describe("Whether the packages are upgraded at the first start."),
       type: word.describe("Format of the configuration (`citype`); null leaves it to Proxmox."),
       custom: word.describe("Files of the node that replace the generated configuration (`cicustom`)."),
+      customFiles: z.object({ user: customFile, network: customFile, meta: customFile, vendor: customFile }).optional().describe("Only with files in `custom`: the same ones by part, each one with whether it exists."),
       pending: z.array(z.string()).nullable().describe("Fields that changed after the last image; null when they could not be read."),
       warning: word.describe("Why `pending` is null."),
     }).nullable().describe("Cloud-init of a VM; null on a container."),
@@ -665,13 +873,91 @@ const uncoveredSchema = z.object({ connection: z.string(), guests: z.array(z.obj
 const imagesSchema = z.object({
   connection: z.string(),
   images: z.array(z.object({
-    volume: z.string().describe("Volume, storage:iso/file or storage:vztmpl/file: what a creation takes."),
+    volume: z.string().describe("Volume, storage:iso/file, storage:vztmpl/file or storage:import/file: what a creation takes."),
     name: z.string().describe("Name of the file."),
-    kind: z.enum(IMAGE_KINDS),
+    kind: z.enum(ALL_IMAGE_KINDS).describe("iso, template (of a container) or disk, a disk image that becomes a template of a VM."),
+    format: z.string().optional().describe("Only in a disk image: qcow2, raw or vmdk."),
     storage: z.string(),
     node: z.string().describe("Node it was read from; a shared storage is read from one node only."),
     sizeBytes: count,
   })).describe("By kind and name."),
+});
+const targetsSchema = z.object({
+  connection: z.string(),
+  targets: z.array(z.object({
+    node: z.string().describe("Node of the storage; a shared one has a line per node."),
+    storage: z.string().describe("Name of the storage."),
+    type: z.string().describe("Type of the storage, as Proxmox writes it."),
+    contents: z.array(z.enum(FILE_CONTENTS)).describe("What it takes: iso, vztmpl (container templates), import (disk images) and snippets."),
+    folderBased: z.boolean().describe("Whether it is a folder of the node; only these receive a file."),
+    active: z.boolean().describe("Whether the node reaches it now."),
+    availableBytes: count.describe("Free space."),
+    totalBytes: count.describe("Size of the storage."),
+  })).describe("By node and storage."),
+  offlineNodes: z.array(z.string()).describe("Nodes that are off, not read."),
+  nodesNotRead: z.array(z.string()).describe("Nodes that are on and did not answer."),
+});
+const snippetUsers = z.array(z.object({
+  vmid: z.number().describe("Id of the VM."),
+  name: z.string().describe("Name of the VM."),
+  node: z.string().describe("Node of the VM."),
+  parts: z.array(z.string()).describe("Parts of the cloud-init that come from it: user, network, meta or vendor."),
+}));
+const snippetFields = {
+  volume: z.string().describe("Volume, storage:snippets/file."),
+  name: z.string().describe("Name of the file."),
+  storage: z.string().describe("Storage of the file."),
+  node: z.string().describe("Node it was read from; a shared storage is read from one node only."),
+  sizeBytes: count.describe("Size of the file."),
+};
+const snippetsSchema = z.object({
+  connection: z.string(),
+  snippets: z.array(z.object({ ...snippetFields, usedBy: snippetUsers.describe("VMs that have it in their cloud-init.") })).describe("By volume. An API token only sees them with the privilege Datastore.Allocate on the storage."),
+  offlineNodes: z.array(z.string()).describe("Nodes that are off, not read."),
+  unchecked: z.array(z.number()).describe("VMs whose configuration could not be read, so they may use one too."),
+});
+const snippetContentSchema = z.object({
+  connection: z.string(),
+  snippet: z.object({
+    ...snippetFields,
+    path: z.string().describe("Path of the file on the node."),
+    content: z.string().describe("Content, with the passwords and the private keys masked."),
+    masked: z.boolean().describe("Always true here."),
+  }).describe("The snippet and its content."),
+});
+const planned = { connection: z.string(), dryRun: z.boolean().describe("Whether it is only the plan."), changed: z.boolean().describe("Whether the file was saved.") };
+const snippetSavedSchema = z.object({
+  ...planned,
+  plan: z.object({
+    connection: z.string(), node: z.string(), storage: z.string(), name: z.string(), volume: z.string(),
+    path: z.string().describe("Path of the file on the node."),
+    from: word.describe("Always null here: the content came with the request."),
+    sizeBytes: z.number().describe("Size of the content."),
+    exists: z.boolean().describe("The snippet is there already: saving it needs `overwrite`."),
+    overwrite: z.boolean(),
+    usedBy: snippetUsers.describe("VMs that have it in their cloud-init."),
+    unchecked: z.array(z.number()).describe("VMs whose configuration could not be read, so they may use it too."),
+    warning: word,
+    runs: z.array(z.unknown()).describe("Always empty: the file is saved on the node, without a request."),
+  }).describe("Everything about the file, except its content."),
+});
+const uploadPlanSchema = z.object({
+  ...planned,
+  plan: z.object({
+    connection: z.string(), node: z.string(), storage: z.string(), kind: z.enum(ALL_IMAGE_KINDS),
+    file: word.describe("Always null here: the file comes in the body."),
+    filename: z.string(),
+    volume: z.string().describe("Volume that the file will have."),
+    sizeBytes: z.number().describe("Size of the file, by the Content-Length."),
+    availableBytes: count.describe("Free space of the storage."),
+    exists: z.boolean().describe("The volume is there already: the upload needs `overwrite`."),
+    overwrite: z.boolean(),
+    checksum: word,
+    checksumAlgorithm: z.enum(CHECKSUM_ALGORITHMS).nullable(),
+    folder: word.describe("Folder of the node, on a local connection."),
+    warning: word,
+    runs: z.array(z.unknown()).describe("Request that takes the file to Proxmox; empty on a local connection."),
+  }),
 });
 const catalogSchema = z.object({
   connection: z.string(),
@@ -1099,7 +1385,10 @@ export const proxmoxRoutes: ApiRoute[] = [
       try {
         const vmid = parseVmid(input.params.vmid ?? "");
         const connection = requireConnection(input.params.connection ?? "", deps);
-        return { connection: connection.name, guest: await getGuest(openTransport(connection, deps), connection.name, vmid) };
+        const transport = openTransport(connection, deps);
+        const guest = await getGuest(transport, connection.name, vmid);
+        const { cloudInit } = guest;
+        return { connection: connection.name, guest: cloudInit?.custom ? { ...guest, cloudInit: { ...cloudInit, customFiles: await customFilesOf(transport, guest.node, cloudInit.custom) } } : guest };
       } catch (e) {
         throw asAppError(e);
       }
@@ -1171,13 +1460,77 @@ export const proxmoxRoutes: ApiRoute[] = [
   {
     method: "GET",
     path: "/api/v1/proxmox/:connection/images",
-    summary: "ISOs and container templates of a connection, by kind and name.",
+    summary: "ISOs, container templates and disk images of a connection, by kind and name.",
     tag: "proxmox",
     available,
     query: imagesQuery,
     data: imagesSchema,
     errors: [400, 404, 502],
-    handler: connectionRead(async (transport, { query }) => ({ images: await listImages(transport, query as z.infer<typeof imagesQuery>) })),
+    handler: connectionRead(async (transport, { query }) => ({ images: await listImages(transport, { ...(query as z.infer<typeof imagesQuery>), kinds: ALL_IMAGE_KINDS }) })),
+  },
+  {
+    method: "POST",
+    path: "/api/v1/proxmox/:connection/images/upload",
+    summary: "Send an image, in the body of the request, to a storage.",
+    tag: "proxmox",
+    available,
+    query: uploadQuery,
+    binaryBody: true,
+    // The limit is the free space of the storage, which the plan compares.
+    maxBody: Number.MAX_SAFE_INTEGER,
+    data: z.union([uploadPlanSchema, operationSchema]),
+    success: 201,
+    errors: [400, 403, 404, 409, 411, 415, 502],
+    handler: uploadImage,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/image-targets",
+    summary: "Storages of each node that take files, with the free space.",
+    tag: "proxmox",
+    available,
+    query: targetsQuery,
+    data: targetsSchema,
+    errors: [400, 404, 502],
+    handler: filesRead((transport, { query }) => listUploadTargets(transport, query as z.infer<typeof targetsQuery>)),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/snippets",
+    summary: "Snippets of cloud-init, with the VMs that use each one.",
+    tag: "proxmox",
+    available,
+    query: snippetsQuery,
+    data: snippetsSchema,
+    errors: [400, 404, 502],
+    handler: filesRead(async (transport, { query }) => {
+      const { snippets, offlineNodes, unchecked } = await listSnippets(transport, query as z.infer<typeof snippetsQuery>);
+      return { snippets, offlineNodes, unchecked };
+    }),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/snippets/content",
+    summary: "Content of one snippet, with the passwords masked.",
+    tag: "proxmox",
+    available,
+    query: contentQuery,
+    data: snippetContentSchema,
+    errors: [400, 403, 404, 409, 413, 502],
+    handler: readSnippetContent,
+  },
+  {
+    method: "PUT",
+    path: "/api/v1/proxmox/:connection/snippets/content",
+    summary: "Save the content of a snippet.",
+    tag: "proxmox",
+    available,
+    body: snippetBody,
+    // The handler has the limit, to answer `too_large`.
+    maxBody: Number.MAX_SAFE_INTEGER,
+    data: snippetSavedSchema,
+    errors: [400, 403, 404, 409, 413, 502],
+    handler: writeSnippet,
   },
   {
     method: "GET",

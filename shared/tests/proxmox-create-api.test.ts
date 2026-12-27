@@ -192,7 +192,7 @@ describe("reads of the images and bridges", () => {
       expect(parameters(images)).toEqual(["path connection", "query kind", "query node", "query storage"]);
       expect(parameters(bridges)).toEqual(["path connection", "query node"]);
       const data = (route: any) => route.responses["200"].content["application/json"].schema.properties.data.properties;
-      expect(Object.keys(data(images).images.items.properties).sort()).toEqual(["kind", "name", "node", "sizeBytes", "storage", "volume"]);
+      expect(Object.keys(data(images).images.items.properties).sort()).toEqual(["format", "kind", "name", "node", "sizeBytes", "storage", "volume"]);
       expect(Object.keys(data(bridges).bridges.items.properties).sort()).toEqual(["active", "address", "comment", "name", "node"]);
       expect(data(bridges).offlineNodes).toBeDefined();
     }

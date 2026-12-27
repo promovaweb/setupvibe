@@ -29,6 +29,8 @@ export const API_ERROR_STATUS: Readonly<Record<string, number>> = Object.freeze(
   unknown_option: 400,
   invalid_argument: 400,
   body_too_large: 413,
+  length_required: 411,
+  too_large: 413,
   docker_disabled: 403,
   docker_unavailable: 503,
   no_reading: 503,

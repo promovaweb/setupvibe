@@ -73,8 +73,11 @@ export interface ProxmoxTransport {
    */
   upload?(path: string, fields: Record<string, string>, filename: string, source: UploadSource, options: UploadOptions): Promise<unknown>;
   /** Runs a program on the node, as root (spec 0104). Only the local transport has it. */
-  nodeCommand?(argv: string[], options?: { timeoutMs?: number }): Promise<string>;
+  nodeCommand?(argv: string[], options?: { timeoutMs?: number; input?: CommandInput }): Promise<string>;
 }
+
+/** What a program reads from its standard input: never an argument, which every user of the node could see. */
+export type CommandInput = ReadableStream<Uint8Array> | string;
 
 /** A file to send: its size and its bytes, read as they are sent. */
 export interface UploadSource {
@@ -87,6 +90,8 @@ export interface UploadOptions {
   timeoutMs: number;
   /** Bytes of the file sent so far, and its size. */
   onProgress?: (sent: number, total: number) => void;
+  /** Cuts the upload. */
+  signal?: AbortSignal;
 }
 
 export interface NetworkAnswer {
@@ -271,12 +276,13 @@ export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
       const { data, changes } = await exchange("GET", path);
       return { data, changes: typeof changes === "string" && changes ? changes : null };
     },
-    async upload(path, fields, filename, source, { timeoutMs: limit, onProgress }) {
+    async upload(path, fields, filename, source, { timeoutMs: limit, onProgress, signal }) {
+      const timeout = AbortSignal.timeout(limit);
       const { body, state, headers } = multipart(fields, filename, source, onProgress);
       try {
         const answer = await answerOf(path, limit, () => sendFile(targetOf(path), {
           method: "POST", headers: { Accept: "application/json", ...apiHeaders({ tokenId, secret }), ...headers },
-          redirect: "manual", signal: AbortSignal.timeout(limit), body, ...apiTls(tlsVerify),
+          redirect: "manual", signal: signal ? AbortSignal.any([timeout, signal]) : timeout, body, ...apiTls(tlsVerify),
         }));
         return answer.data;
       } catch (e) {
@@ -289,10 +295,47 @@ export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
 }
 
 /** Runs one program without a shell; code 124 is the time limit and 127 a missing program. */
-export type PveshRun = (argv: string[], options: { timeoutMs: number }) => Promise<CmdResult>;
+export type PveshRun = (argv: string[], options: { timeoutMs: number; input?: CommandInput }) => Promise<CmdResult>;
 
-const spawnPvesh: PveshRun = async (argv, { timeoutMs }) => {
+/** Runs a program that reads its standard input, one piece at a time: the next one is only asked for when this one went through. */
+async function spawnWithInput(argv: string[], input: CommandInput, timeoutMs: number): Promise<CmdResult> {
+  const child = Bun.spawn(argv, { stdin: "pipe", stdout: "pipe", stderr: "pipe", env: { ...process.env, LC_ALL: "C" } });
+  let late = false;
+  const timer = setTimeout(() => {
+    late = true;
+    child.kill();
+  }, timeoutMs);
+  const output = Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+  let failure: unknown;
+  const source = typeof input === "string" ? new Blob([input]).stream() : input;
+  const reader = source.getReader();
   try {
+    while (child.exitCode === null) {
+      const { done, value } = await Promise.race([reader.read(), child.exited.then(() => ({ done: true, value: undefined }))]);
+      if (done || !value) break;
+      try {
+        child.stdin.write(value);
+        await child.stdin.flush();
+      } catch {
+        // The program ended before reading it all: its code tells why.
+        break;
+      }
+    }
+  } catch (e) {
+    failure = e ?? new Error("the input failed");
+    child.kill();
+  }
+  await Promise.resolve(child.stdin.end()).catch(() => undefined);
+  const [stdout, stderr, code] = await output;
+  clearTimeout(timer);
+  void reader.cancel().catch(() => undefined);
+  if (failure !== undefined) throw failure;
+  return { code: late ? 124 : code, stdout, stderr };
+}
+
+const spawnPvesh: PveshRun = async (argv, { timeoutMs, input }) => {
+  try {
+    if (input !== undefined) return await spawnWithInput(argv, input, timeoutMs);
     // sudo and pvesh answer in English, which is what the messages below look for.
     return await realRunner().exec({ argv, timeoutMs, env: { LC_ALL: "C" } });
   } catch (e) {
@@ -355,9 +398,9 @@ export function localTransport(options: LocalTransportOptions = {}): ProxmoxTran
       if (code === 1 && stdout) return { data, changes: stdout };
       return { data, changes: code === 0 || /interfaces\.new: No such file/.test(stderr) ? null : undefined };
     },
-    async nodeCommand(argv, { timeoutMs: limit = timeoutMs } = {}) {
+    async nodeCommand(argv, { timeoutMs: limit = timeoutMs, input } = {}) {
       const [program = ""] = argv;
-      const { code, stdout, stderr } = await run([...(isRoot() ? [] : ["sudo", "-n"]), ...argv], { timeoutMs: limit });
+      const { code, stdout, stderr } = await run([...(isRoot() ? [] : ["sudo", "-n"]), ...argv], { timeoutMs: limit, ...(input === undefined ? {} : { input }) });
       if (code === 0) return stdout;
       const reason = stderr.trim().split("\n").filter(Boolean).slice(-3).join(" ");
       const details = { program, code };

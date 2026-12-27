@@ -1735,7 +1735,7 @@ function imageUploadCommand(deps: ProxmoxDeps): Command {
         check: (p) => requireOverwrite(p),
         describe: (p) => `Upload ${p.filename} to ${p.storage}`,
         details: (p) => [
-          ["Storage", p.storage], ["Kind", p.kind], ["File", p.file], ["Size", bytes(p.sizeBytes)], ["Volume", p.volume], ["Free", bytes(p.availableBytes)],
+          ["Storage", p.storage], ["Kind", p.kind], ["File", p.file ?? p.filename], ["Size", bytes(p.sizeBytes)], ["Volume", p.volume], ["Free", bytes(p.availableBytes)],
           ...(p.checksum === null ? [] : [["Checksum", `${p.checksumAlgorithm} ${p.checksum}`] as [string, string]]),
           ...(p.folder === null ? [] : [["Copied to", `${p.folder}/${p.filename}`] as [string, string]]),
         ],
@@ -1907,7 +1907,7 @@ function snippetWriteCommand(deps: ProxmoxDeps): Command {
         plan: (transport, connection) => planSnippetWrite(transport, request(connection)),
         check: (p) => requireOverwrite(p),
         describe: (p) => `Write the snippet ${p.volume}`,
-        details: (p) => [["File", p.from], ["Size", bytes(p.sizeBytes)], ["Copied to", p.path], ["Exists", p.exists ? "yes" : "no"], ["Used by", usersText(p.usedBy) || "no VM"]],
+        details: (p) => [["File", p.from ?? "-"], ["Size", bytes(p.sizeBytes)], ["Copied to", p.path], ["Exists", p.exists ? "yes" : "no"], ["Used by", usersText(p.usedBy) || "no VM"]],
         run: (transport, connection) => runSnippetWrite(transport, request(connection)),
         done: ({ plan }) => `Wrote the snippet ${plan.volume} on node ${plan.node}.`,
       });

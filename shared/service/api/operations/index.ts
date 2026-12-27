@@ -38,9 +38,15 @@
  * the running one with SIGINT. Each step writes an operation event in the
  * service log and each run event is published on the `operations` topic.
  * `submitOperation` is the same path for the MCP tools of spec 0032.
+ *
+ * `runInService` is an operation of a route that gets a file in its body (spec
+ * 0104): the service itself does the work, because no command can receive it,
+ * in the same turn, with the same record, events, audit and cancellation.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
+import { AppError } from "../../../core/app/errors.ts";
+import { ExitCode } from "../../../core/app/exit-codes.ts";
 import { processAlive } from "../../../state/lock.ts";
 import { statePath } from "../../../state/store.ts";
 import { getCredential } from "../../auth/store.ts";
@@ -188,49 +194,109 @@ function runningRow(runtime: ApiRuntime): string | undefined {
   return (runtime.db().query("SELECT id FROM operations WHERE mode = 'run' AND status = 'running' ORDER BY created_at LIMIT 1").get() as { id: string } | null)?.id;
 }
 
+/** Refuses a run while another one goes on. */
+function requireFree(runtime: ApiRuntime): void {
+  const running = slotOf(runtime).running()?.id ?? runningRow(runtime);
+  if (running) throw apiError("locked", "Another operation is running; wait for it or cancel it.", { running });
+  if (terminalRun()) throw apiError("locked", "A SetupVibe run started in the terminal holds the run lock.", { running: "terminal" });
+}
+
+/** Records a run, and gives what registers its events and its end. */
+function beginRun(runtime: ApiRuntime, op: Pick<ValidOperation, "command" | "args" | "options">, who: SubmitContext, planId: string | null) {
+  const db = runtime.db();
+  const record = startRun(db, { edition: runtime.edition, command: op.command, args: op.args, options: op.options, actor: who.actor, planId }, runtime.now());
+  auditOperation(runtime.log, "operation_started", { id: record.id, command: op.command, status: "running", actor: who.actor, ip: who.ip });
+  let seq = 0;
+  return {
+    record,
+    event(data: Record<string, unknown>) {
+      seq += 1;
+      try {
+        appendEvent(db, record.id, seq, data, runtime.now());
+      } catch {
+        // The database closed under a stopping service.
+      }
+      runtime.hub.publish("operations", { id: record.id, seq, status: "running", event: data });
+    },
+    finish(status: "cancelled" | "succeeded" | "failed", exitCode: number, result: unknown) {
+      try {
+        finishRun(db, record.id, { status, exitCode, result }, runtime.now());
+      } catch {
+        // The database closed under a stopping service.
+      }
+      auditOperation(runtime.log, "operation_finished", { id: record.id, command: op.command, status, actor: who.actor, ip: who.ip, code: exitCode });
+      runtime.hub.publish("operations", { id: record.id, seq: seq + 1, status, exit_code: exitCode, result });
+    },
+  };
+}
+
+/** What the work of `runInService` receives. */
+export interface ServiceRun {
+  /** Aborted by DELETE, by the end of the service or by `cancel`. */
+  signal: AbortSignal;
+  cancel(): void;
+  event(data: Record<string, unknown>): void;
+}
+
+/**
+ * Does the work of an operation in this process and answers with the operation
+ * already ended: the request has the body, so there is no answer before it.
+ * A failure of the work is the one of the operation, as in a command.
+ *
+ * @throws ApiError `locked`, before the work starts
+ */
+export async function runInService(runtime: ApiRuntime, op: Pick<ValidOperation, "command" | "args" | "options">, who: SubmitContext, work: (run: ServiceRun) => Promise<unknown>): Promise<Answer> {
+  try {
+    requireFree(runtime);
+  } catch (error) {
+    if (error instanceof ApiError) auditOperation(runtime.log, "operation_refused", { command: op.command, status: error.code, actor: who.actor, ip: who.ip, code: error.status });
+    throw error;
+  }
+  const { record, event, finish } = beginRun(runtime, op, who, null);
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  const done = (async () => {
+    try {
+      const data = await work({ signal: controller.signal, cancel, event });
+      finish("succeeded", ExitCode.SUCCESS, { ok: true, data });
+      return { exitCode: ExitCode.SUCCESS, stdout: "" };
+    } catch (e) {
+      const failure = controller.signal.aborted
+        ? new AppError(ExitCode.INTERRUPTED, "The operation was cancelled.")
+        : e instanceof AppError ? e : new AppError(ExitCode.GENERIC_ERROR, "Internal error.");
+      finish(controller.signal.aborted ? "cancelled" : "failed", failure.code, { ok: false, error: failure.toJSON() });
+      return { exitCode: failure.code, stdout: "" };
+    }
+  })();
+  slotOf(runtime).take(record.id, op.command.join(" "), { done, kill: cancel }, done);
+  await done;
+  return new Answer(201, view(getOperation(runtime.db(), record.id) ?? record));
+}
+
 /**
  * Starts a confirmed run; `secret` goes to the stdin of the command and
  * `sudoSecret` to its sudo channel, and nowhere else.
  */
 function runOperation(runtime: ApiRuntime, op: ValidOperation, who: SubmitContext, planId: string | null, secret?: string, sudoSecret?: string, notices: string[] = []) {
-  const slot = slotOf(runtime);
-  const running = slot.running()?.id ?? runningRow(runtime);
-  if (running) throw apiError("locked", "Another operation is running; wait for it or cancel it.", { running });
-  const pid = terminalRun();
-  if (pid) throw apiError("locked", "A SetupVibe run started in the terminal holds the run lock.", { running: "terminal" });
+  requireFree(runtime);
   if (planId && !closePlan(runtime.db(), planId, "consumed")) throw apiError("plan_mismatch", "This plan was already used.", { field: "plan_id" });
-  const db = runtime.db();
-  const record = startRun(db, { edition: runtime.edition, command: op.command, args: op.args, options: op.options, actor: who.actor, planId }, runtime.now());
-  auditOperation(runtime.log, "operation_started", { id: record.id, command: op.command, status: "running", actor: who.actor, ip: who.ip });
-  let seq = 0;
+  const { record, event, finish } = beginRun(runtime, op, who, planId);
   let cancelled = false;
   const handle = runtime.executor(op.argv(false), (line) => {
     const parsed = parseLine(line);
     // Lines of the indented envelope are not events; an empty object is not one either.
     if (!parsed || isEnvelope(parsed) || !Object.keys(parsed).length) return;
-    seq += 1;
-    try {
-      appendEvent(db, record.id, seq, parsed, runtime.now());
-    } catch {
-      // The database closed under a stopping service.
-    }
-    runtime.hub.publish("operations", { id: record.id, seq, status: "running", event: parsed });
+    event(parsed);
   }, secret === undefined ? undefined : `${secret}\n`, sudoSecret);
   const done = handle.done.then((end) => {
     // The password is not kept between operations: close any sudo timestamp of the service user.
     if (sudoSecret !== undefined) sudoDeps.forget();
     const envelope = lastEnvelope(end.stdout) ?? null;
     const status = cancelled || end.exitCode === 130 ? "cancelled" : end.exitCode === 0 ? "succeeded" : "failed";
-    try {
-      finishRun(db, record.id, { status, exitCode: end.exitCode, result: envelope }, runtime.now());
-    } catch {
-      // The database closed under a stopping service.
-    }
-    auditOperation(runtime.log, "operation_finished", { id: record.id, command: op.command, status, actor: who.actor, ip: who.ip, code: end.exitCode });
+    finish(status, end.exitCode, envelope);
     if (op.command[0] === "upgrade" && status === "succeeded") void refreshInstalled(runtime.edition);
-    runtime.hub.publish("operations", { id: record.id, seq: seq + 1, status, exit_code: end.exitCode, result: envelope });
   });
-  slot.take(record.id, op.command.join(" "), { done: handle.done, kill: (signal) => ((cancelled = true), handle.kill(signal)) }, done);
+  slotOf(runtime).take(record.id, op.command.join(" "), { done: handle.done, kill: (signal) => ((cancelled = true), handle.kill(signal)) }, done);
   return { status: 202 as const, data: { ...view(record), ...(notices.length ? { notices } : {}) } };
 }
 
@@ -326,7 +392,7 @@ async function readOperationBody(ctx: RouteContext): Promise<SubmitInput> {
   return body as SubmitInput;
 }
 
-const operationSchema = z.object({
+export const operationSchema = z.object({
   id: z.string(),
   mode: z.enum(["plan", "run"]),
   status: z.string(),

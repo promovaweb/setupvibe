@@ -83,6 +83,9 @@ export const MACHINE_COMMANDS: readonly CatalogEntry[] = Object.freeze([
   { path: ["shell", "remove"] },
   { path: ["migrate"] },
   { path: ["security", "apply"] },
+  // Spec 0104: over the API they have routes of their own; the MCP sends the path of a file, and the record only has the path.
+  { path: ["proxmox", "image", "upload"], fixed: ["--yes"], tui: ["proxmox"] },
+  { path: ["proxmox", "snippet", "write"], fixed: ["--yes"], tui: ["proxmox"] },
   { path: ["security", "remove"] },
   { path: ["tailscale", "serve", "add"] },
   { path: ["proxmox", "connection", "add"] },
@@ -193,7 +196,7 @@ const RULE_EMPTY = ["--macro", "--proto", "--source", "--dest", "--sport", "--dp
 const DATACENTER_EMPTY = ["--keyboard", "--language", "--console", "--migration-type", "--migration-network", "--bwlimit", "--mac-prefix", "--email-from", "--http-proxy", "--ha-shutdown-policy", "--description", "--max-workers"] as const;
 
 /** Options whose empty text means something: it erases the notes of the backup or the description of the guest, or takes a value out of a network interface, a storage, the access control, the firewall, the datacenter or the high availability. */
-const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"], "proxmox guest cloudinit set": ["--user", "--nameserver", "--searchdomain"], "proxmox network create": NETWORK_EMPTY, "proxmox network set": NETWORK_EMPTY, "proxmox storage create": STORAGE_EMPTY, "proxmox storage set": STORAGE_EMPTY, "proxmox access user create": USER_EMPTY, "proxmox access user set": USER_EMPTY, "proxmox access group create": ["--comment"], "proxmox access group set": ["--comment"], "proxmox access role set": ["--add-privs", "--remove-privs"], "proxmox access token set": ["--comment", "--expire"], "proxmox firewall rule add": RULE_EMPTY, "proxmox firewall rule set": RULE_EMPTY, "proxmox firewall group create": ["--comment"], "proxmox firewall group set": ["--comment"], "proxmox firewall alias create": ["--comment"], "proxmox firewall alias set": ["--comment"], "proxmox firewall ipset create": ["--comment"], "proxmox firewall ipset add": ["--comment"], "proxmox cluster options set": DATACENTER_EMPTY, "proxmox ha resource add": ["--group", "--comment"], "proxmox ha resource set": ["--group", "--comment"], "proxmox ha group create": ["--comment"], "proxmox ha group set": ["--comment"] });
+const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"], "proxmox guest cloudinit set": ["--user", "--nameserver", "--searchdomain", "--custom-user", "--custom-network", "--custom-meta", "--custom-vendor"], "proxmox network create": NETWORK_EMPTY, "proxmox network set": NETWORK_EMPTY, "proxmox storage create": STORAGE_EMPTY, "proxmox storage set": STORAGE_EMPTY, "proxmox access user create": USER_EMPTY, "proxmox access user set": USER_EMPTY, "proxmox access group create": ["--comment"], "proxmox access group set": ["--comment"], "proxmox access role set": ["--add-privs", "--remove-privs"], "proxmox access token set": ["--comment", "--expire"], "proxmox firewall rule add": RULE_EMPTY, "proxmox firewall rule set": RULE_EMPTY, "proxmox firewall group create": ["--comment"], "proxmox firewall group set": ["--comment"], "proxmox firewall alias create": ["--comment"], "proxmox firewall alias set": ["--comment"], "proxmox firewall ipset create": ["--comment"], "proxmox firewall ipset add": ["--comment"], "proxmox cluster options set": DATACENTER_EMPTY, "proxmox ha resource add": ["--group", "--comment"], "proxmox ha resource set": ["--group", "--comment"], "proxmox ha group create": ["--comment"], "proxmox ha group set": ["--comment"] });
 
 /** Options that take `on` or `off`: a boolean is that word, not a flag. */
 const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--upgrade"] });
@@ -236,6 +239,12 @@ function refuseAccessSecret(key: string, option: string, value: unknown): void {
   }
   if ([value].flat().some((text) => typeof text === "string" && carriesAccessSecret(text))) throw refuse(TOKEN_SECRET_PASTED);
 }
+
+/** Commands that read a file of this machine: over the API the file comes in the body of a route of its own, and never in an operation, which is stored (spec 0104). */
+const FILE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
+  "proxmox image upload": "An operation does not take a file: send it in the body of POST /api/v1/proxmox/:connection/images/upload.",
+  "proxmox snippet write": "An operation does not take the content of a snippet, because it may have a password and operations are stored: send it to PUT /api/v1/proxmox/:connection/snippets/content.",
+});
 
 /** The command refuses the credential of the proxy too, but after the operation is stored (spec 0103, NFR-002): the refusal never has the value. */
 function refuseProxyCredential(option: string, value: unknown): void {
@@ -330,6 +339,8 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   if (path.join(" ") === TOKEN_CREATE && commandShape(edition, path)) {
     throw apiError("invalid_argument", "An operation does not create a token, because operations are stored and its secret would be too: send it to POST /api/v1/proxmox/:connection/access/tokens, which answers the secret once.", { field: "command" });
   }
+  const fileRoute = FILE_ROUTES[path.join(" ")];
+  if (fileRoute !== undefined && commandShape(edition, path)) throw apiError("invalid_argument", fileRoute, { field: "command" });
   if (FORBIDDEN_ROOTS.includes(path[0]!) || !webOperations(edition).some((a) => a.command!.join(" ") === path.join(" "))) {
     throw apiError("command_not_allowed", "This command is not one the web may run: it is outside the parity table of this edition.", { field: "command" });
   }

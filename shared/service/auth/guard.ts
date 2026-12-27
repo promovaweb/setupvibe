@@ -105,6 +105,11 @@ export function checkMutation(ctx: RouteContext): void {
   const type = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   const length = Number(request.headers.get("content-length") ?? "0");
   const bodyless = request.method === "DELETE" && !type && (!Number.isFinite(length) || length === 0);
+  // Neither type is one that a form of another page can send without asking this service first.
+  if (ctx.binaryBody) {
+    if (type !== "application/octet-stream") throw new HttpError(415, "unsupported_media_type", "Send the file as application/octet-stream.");
+    return;
+  }
   if (type !== "application/json" && !bodyless) throw new HttpError(415, "unsupported_media_type", "Send the body as application/json.");
 }
 

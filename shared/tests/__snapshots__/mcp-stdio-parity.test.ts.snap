@@ -438,6 +438,14 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Changes the options of the datacenter, and the machines and groups of the high availability; dry run by default and needs confirm: true. Creates and joins no cluster and removes no node.",
       "name": "proxmox_cluster_action",
     },
+    {
+      "description": "Images of the storages, with the disk images that become templates, the storages that take files and the cloud-init snippets with the VMs that use each one. Never the content of a file.",
+      "name": "proxmox_files",
+    },
+    {
+      "description": "Sends an image from this machine, downloads or deletes one, makes a VM template from a disk image, saves or deletes a cloud-init snippet and chooses the ones of a VM; dry run by default and needs confirm: true.",
+      "name": "proxmox_files_action",
+    },
   ],
 }
 `;

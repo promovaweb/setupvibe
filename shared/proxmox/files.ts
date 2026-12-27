@@ -4,7 +4,9 @@
  *
  * An upload by the API is the multipart form of `upload`, sent in pieces. A
  * local connection has no such form, because `pvesh` takes no file: there the
- * file is copied into the folder of the content, on the node itself.
+ * file is copied into the folder of the content, on the node itself. The file may
+ * also come as a stream, from a request to the service: it is read once, never
+ * kept, and on a local connection it goes through the standard input of `dd`.
  *
  * The API neither reads nor writes a snippet, so its content only goes through
  * a local connection. A snippet may have a password in it: no plan, result,
@@ -28,7 +30,7 @@ import { checkTarget } from "./lifecycle.ts";
 import { checkBridge, checkGuestName, checkId, chooseId, CREATE_TIMEOUT_MS, DISK_IMAGE_FILE, HIDDEN_SNIPPETS, IMAGE_CONTENT, listImages, listSnippetFiles, requireContent, wholeNumber, type AnyImageKind, type SnippetFile } from "./provision.ts";
 import { configSchema, guestPath, listGuests, listNodeAddresses, listStorage, num, read, text } from "./resources.ts";
 import { clean, listStorages } from "./storage.ts";
-import { ProxmoxError, type ProxmoxTransport, type UploadSource } from "./transport.ts";
+import { ProxmoxError, type CommandInput, type ProxmoxTransport, type UploadSource } from "./transport.ts";
 
 /** Largest snippet that Proxmox reads: 1 MiB. */
 export const SNIPPET_MAX_BYTES = 1024 * 1024;
@@ -121,18 +123,57 @@ async function folderOf(transport: ProxmoxTransport, storage: string, content: F
 
 const notFolder = (storage: string, type: string) => error.usage(`Storage "${storage}" (${type}) is not a folder of the node, so it takes no files from here.`, { option: "--storage" });
 
-/** Copies a file into a folder of the node, under another name until it is whole. The system does it in pieces. */
-async function copyOnNode(transport: ProxmoxTransport, source: string, folder: string, name: string, mode: "0644" | "0600", timeoutMs: number): Promise<void> {
+/** Puts a file in a folder of the node, under another name until `fill` made it whole. */
+async function placeOnNode(transport: ProxmoxTransport, folder: string, name: string, timeoutMs: number, fill: (part: string) => Promise<void>): Promise<void> {
   const run = transport.nodeCommand!;
   const part = `${folder}/.setupvibe-${crypto.randomUUID()}.part`;
   await run(["mkdir", "-p", "--", folder]);
   try {
-    await run(["install", "-m", mode, "--", source, part], { timeoutMs });
+    await fill(part);
     await run(["mv", "-fT", "--", part, `${folder}/${name}`], { timeoutMs });
   } catch (e) {
     await run(["rm", "-f", "--", part]).catch(() => undefined);
     throw e;
   }
+}
+
+type FileMode = "0644" | "0600";
+
+/** Copies a file of this machine. The system does it in pieces. */
+const copyOnNode = (transport: ProxmoxTransport, source: string, folder: string, name: string, mode: FileMode, timeoutMs: number) =>
+  placeOnNode(transport, folder, name, timeoutMs, async (part) => void (await transport.nodeCommand!(["install", "-m", mode, "--", source, part], { timeoutMs })));
+
+/** Writes what comes in `input`, into a file that has its mode before it has any content. `check` refuses it before it takes its name. */
+const writeOnNode = (transport: ProxmoxTransport, input: CommandInput, folder: string, name: string, mode: FileMode, timeoutMs: number, check?: () => void) =>
+  placeOnNode(transport, folder, name, timeoutMs, async (part) => {
+    await transport.nodeCommand!(["install", "-m", mode, "--", "/dev/null", part], { timeoutMs });
+    await transport.nodeCommand!(["dd", `of=${part}`, "bs=1M", "iflag=fullblock", "status=none"], { timeoutMs, input });
+    check?.();
+  });
+
+/** The stream of a source, that fails when it does not have its size and tells `onChunk` each piece. */
+function measured(source: UploadSource, onChunk: (chunk: Uint8Array, sent: number) => void) {
+  const state: { failure?: string } = {};
+  const reader = source.stream().getReader();
+  let sent = 0;
+  const stream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read();
+        if (value) sent += value.length;
+        if (sent > source.size || (done && sent !== source.size)) throw new Error("it does not have the size that was told");
+        if (done) return controller.close();
+        onChunk(value, sent);
+        controller.enqueue(value);
+      } catch (e) {
+        state.failure = e instanceof Error ? e.message : String(e);
+        void reader.cancel().catch(() => undefined);
+        controller.error(e);
+      }
+    },
+    cancel: (reason) => reader.cancel(reason),
+  }, { highWaterMark: 0 });
+  return { stream, state };
 }
 
 /* ----------------------------------------------------------------- Targets */
@@ -174,6 +215,8 @@ export interface ImageUploadRequest {
   connection: string;
   /** Path of the file on this machine. */
   file?: string;
+  /** The file itself, when it is not on this machine: read once, by the run. It needs `filename`. */
+  source?: UploadSource;
   node?: string;
   storage?: string;
   /** The name of the file when omitted. */
@@ -190,8 +233,8 @@ export interface ImageUploadPlan {
   node: string;
   storage: string;
   kind: AnyImageKind;
-  /** Path of the file on this machine. */
-  file: string;
+  /** Path of the file on this machine; null when it comes as a stream. */
+  file: string | null;
   filename: string;
   /** Volume the file will have. */
   volume: string;
@@ -217,8 +260,10 @@ export interface ImageUploadResult extends FollowedTask {
 }
 
 export interface UploadRunOptions extends GuestActionOptions {
-  /** Bytes sent so far, and the size of the file. A local copy tells nothing. */
+  /** Bytes sent so far, and the size of the file. The local copy of a file of this machine tells nothing. */
   onProgress?: (sent: number, total: number) => void;
+  /** Cuts the upload. */
+  signal?: AbortSignal;
 }
 
 const freeSchema = z.array(z.object({ storage: z.string(), avail: num }));
@@ -234,9 +279,10 @@ export async function planImageUpload(transport: ProxmoxTransport, request: Imag
   if (checksum !== null && algorithm === null) throw error.usage(`--checksum needs --checksum-algorithm: ${CHECKSUM_ALGORITHMS.join(", ")}.`, { option: "--checksum-algorithm" });
   if (checksum === null && algorithm !== null) throw error.usage("--checksum-algorithm needs the value to compare in --checksum.", { option: "--checksum" });
   if (checksum !== null && !/^[0-9a-f]+$/i.test(checksum)) throw error.usage("Invalid --checksum: use only the hexadecimal digits of the checksum.", { option: "--checksum" });
-  const { path, name, source } = await openFile(request.file, { argument: "file" });
-
   const asked = request.filename?.trim();
+  if (request.source && !asked) throw error.usage("Give the name of the file with --filename.", { option: "--filename" });
+  const { path, name, source } = request.source ? { path: null, name: "", source: request.source } : await openFile(request.file, { argument: "file" });
+
   let filename = asked ?? name;
   if (!IMAGE_FILENAME.test(filename)) {
     throw error.usage(asked === undefined
@@ -245,7 +291,8 @@ export async function planImageUpload(transport: ProxmoxTransport, request: Imag
   }
   const { kind, renamed } = fileKind(filename, request.kind, asked === undefined ? "file" : "--filename");
   // Proxmox reads the format from the extension and takes no `.img` as a disk.
-  if (renamed) filename = filename.replace(/\.img$/i, `.${await diskFormat(path)}`);
+  if (renamed && path === null) throw error.usage(`Proxmox takes no .img as a disk image: give "${filename}" the extension of its format, .qcow2, .raw or .vmdk.`, { option: "--filename" });
+  if (renamed && path !== null) filename = filename.replace(/\.img$/i, `.${await diskFormat(path)}`);
   const { content } = IMAGE_CONTENT[kind];
 
   return guarded("the privileges Datastore.AllocateTemplate and Datastore.Audit on the storage", async () => {
@@ -279,24 +326,39 @@ export function requireOverwrite({ exists, overwrite, volume, node }: Pick<Image
 
 /** Sends the file and follows the task of Proxmox, or copies it on the node. */
 export async function runImageUpload(transport: ProxmoxTransport, request: ImageUploadRequest, options: UploadRunOptions = {}): Promise<ImageUploadResult> {
-  const { timeoutMs = IMAGE_TIMEOUT_MS, onProgress } = options;
+  const { timeoutMs = IMAGE_TIMEOUT_MS, onProgress, signal } = options;
   return withConnectionLock(request.connection, () => guarded("the privilege Datastore.AllocateTemplate on the storage", async () => {
     const plan = await planImageUpload(transport, request);
     requireOverwrite(plan);
-    const { source } = await openFile(plan.file, { argument: "file" });
+    const source = request.source ?? (await openFile(plan.file ?? undefined, { argument: "file" })).source;
     const [sent] = plan.runs;
     if (sent) {
       if (!transport.upload) throw new ProxmoxError("unexpected-response", "This connection cannot send a file.");
       const { filename: _, ...fields } = sent.params;
-      const answer = await transport.upload(sent.path, fields as Record<string, string>, plan.filename, source, { timeoutMs, onProgress });
+      const answer = await transport.upload(sent.path, fields as Record<string, string>, plan.filename, source, { timeoutMs, onProgress, signal });
       return { plan, changed: true, volume: plan.volume, ...(await followAnswer(transport, answer, { ...options, timeoutMs })) };
     }
-    if (plan.checksum !== null && plan.checksumAlgorithm !== null) {
-      const hash = new Bun.CryptoHasher(plan.checksumAlgorithm);
-      for await (const chunk of source.stream()) hash.update(chunk);
-      const got = hash.digest("hex");
-      if (got !== plan.checksum.toLowerCase()) throw error.usage(`The checksum of the file does not match: it has ${got}. Nothing was copied.`, { option: "--checksum" });
+    const hash = plan.checksumAlgorithm === null ? null : new Bun.CryptoHasher(plan.checksumAlgorithm);
+    const compare = () => {
+      const got = hash?.digest("hex");
+      if (got !== undefined && got !== plan.checksum?.toLowerCase()) throw error.usage(`The checksum of the file does not match: it has ${got}. Nothing was copied.`, { option: "--checksum" });
+    };
+    if (plan.file === null) {
+      // It is read only once: the checksum is made on the way, and compared before the file takes its name.
+      const { stream, state } = measured(source, (chunk, sent) => {
+        hash?.update(chunk);
+        onProgress?.(sent, source.size);
+      });
+      try {
+        await writeOnNode(transport, stream, plan.folder!, plan.filename, "0644", timeoutMs, compare);
+      } catch (e) {
+        if (state.failure === undefined) throw e;
+        throw new ProxmoxError("unexpected-response", `The upload of ${plan.filename} stopped, because the file could not be read to the end: ${state.failure}.`);
+      }
+      return { plan, changed: true, volume: plan.volume };
     }
+    if (hash) for await (const chunk of source.stream()) hash.update(chunk);
+    compare();
     await copyOnNode(transport, plan.file, plan.folder!, plan.filename, "0644", timeoutMs);
     return { plan, changed: true, volume: plan.volume };
   }));
@@ -559,7 +621,7 @@ export async function readSnippet(transport: ProxmoxTransport, volume: string, {
   }
   return guarded("the privilege Datastore.Allocate on the storage", async () => {
     const file = await requireSnippet(transport, volume, storage, await requireHere(transport, node?.trim() || undefined));
-    if ((file.sizeBytes ?? 0) > SNIPPET_MAX_BYTES) throw error.usage(`The snippet "${volume}" has more than 1 MiB, which Proxmox does not read either.`, { argument: "volume" });
+    if ((file.sizeBytes ?? 0) > SNIPPET_MAX_BYTES) throw error.usage(`The snippet "${volume}" has more than 1 MiB, which Proxmox does not read either.`, { argument: "volume", reason: "too-large" });
     const path = `${await folderOf(transport, storage, "snippets")}/${name}`;
     const content = await transport.nodeCommand!(["cat", "--", path]);
     return { ...file, path, content: reveal ? content : maskSecrets(content.replace(PRIVATE_KEY, "(private key hidden)")), masked: !reveal };
@@ -574,6 +636,8 @@ export interface SnippetWriteRequest {
   node?: string;
   /** Path of the file with the content, on this machine. */
   from?: string;
+  /** The content itself, instead of `from`. No plan, result, message or argument has it. */
+  content?: string;
   overwrite?: boolean;
 }
 
@@ -586,8 +650,8 @@ export interface SnippetWritePlan {
   volume: string;
   /** Path on the node. */
   path: string;
-  /** Path of the file with the content. */
-  from: string;
+  /** Path of the file with the content; null when the content came with the request. */
+  from: string | null;
   sizeBytes: number;
   exists: boolean;
   overwrite: boolean;
@@ -618,9 +682,13 @@ export async function planSnippetWrite(transport: ProxmoxTransport, request: Sni
     const path = pathHint(storage, name);
     throw error.usage(`The API of Proxmox does not take snippets. Write it on the node, in ${path}, or run SetupVibe there with a local connection.`, { argument: "name", path });
   }
-  if (!request.from?.trim()) throw error.usage("Give the file with the content in --from.", { option: "--from" });
-  const { path: from, source } = await openFile(request.from, { option: "--from" });
-  if (source.size > SNIPPET_MAX_BYTES) throw error.usage(`The file has ${mebibytes(source.size)}: Proxmox reads a snippet of up to 1 MiB.`, { option: "--from" });
+  const { content } = request;
+  if (content === "") throw error.usage("The content is empty.", { argument: "content" });
+  if (content === undefined && !request.from?.trim()) throw error.usage("Give the file with the content in --from.", { option: "--from" });
+  const file = content === undefined ? await openFile(request.from, { option: "--from" }) : null;
+  const from = file?.path ?? null;
+  const sizeBytes = file?.source.size ?? Buffer.byteLength(content!);
+  if (sizeBytes > SNIPPET_MAX_BYTES) throw error.usage(`The ${file ? "file" : "content"} has ${mebibytes(sizeBytes)}: Proxmox reads a snippet of up to 1 MiB.`, { ...(file ? { option: "--from" } : { argument: "content" }), reason: "too-large" });
 
   return guarded("the privilege Datastore.Allocate on the storage", async () => {
     const node = await requireHere(transport, request.node?.trim() || undefined);
@@ -632,7 +700,7 @@ export async function planSnippetWrite(transport: ProxmoxTransport, request: Sni
     const usedBy = snippets[0]?.usedBy ?? [];
     const exists = present.length > 0;
     return {
-      connection, node, storage, name, volume, path: `${await folderOf(transport, storage, "snippets")}/${name}`, from, sizeBytes: source.size, exists, overwrite, usedBy, unchecked,
+      connection, node, storage, name, volume, path: `${await folderOf(transport, storage, "snippets")}/${name}`, from, sizeBytes, exists, overwrite, usedBy, unchecked,
       warning: [
         ...(exists ? [`${volume} already exists${overwrite ? " and is replaced" : ": the write needs --overwrite"}.`] : []),
         ...(usedBy.length ? [`In use by ${usersText(usedBy)}: the new content goes to a machine when its cloud-init image is made again.`] : []),
@@ -648,7 +716,9 @@ export async function runSnippetWrite(transport: ProxmoxTransport, request: Snip
   return withConnectionLock(request.connection, () => guarded("the privilege Datastore.Allocate on the storage", async () => {
     const plan = await planSnippetWrite(transport, request);
     requireOverwrite(plan);
-    await copyOnNode(transport, plan.from, plan.path.slice(0, -plan.name.length - 1), plan.name, "0600", timeoutMs);
+    const folder = plan.path.slice(0, -plan.name.length - 1);
+    if (plan.from === null) await writeOnNode(transport, request.content!, folder, plan.name, "0600", timeoutMs);
+    else await copyOnNode(transport, plan.from, folder, plan.name, "0600", timeoutMs);
     return { plan, changed: true, volume: plan.volume };
   }));
 }
