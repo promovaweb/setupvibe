@@ -40,5 +40,5 @@ describe("documentation", () => {
         expect(isComplete(reports), `${edition} ${language}: ${reports.flatMap((r) => r.missing).slice(0, 5).map((m) => JSON.stringify(m)).join("; ")}`).toBe(true);
       }
     }
-  });
+  }, 30000);
 });

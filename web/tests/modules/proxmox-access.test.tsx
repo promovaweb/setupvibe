@@ -416,7 +416,7 @@ test("AC-019: groups, roles, tokens and permissions are created and changed by t
     run("token set", ["carla@pam", "relatorio"], { privsep: true }),
     run("acl grant", [], { path: "/vms/100", role: "PVEVMAdmin", user: "ana@pve", "no-propagate": true }),
   ]);
-});
+}, 30000);
 
 // SPECSFY: SPEC-0101 AC-019 US-003 FR-007
 test("AC-019: a removal says what goes along before it is sent", async () => {

@@ -1036,8 +1036,12 @@ describe("Keys, states, protection, parity and frames of the firewall", () => {
 
   // SPECSFY: AC-023
   test("AC-023 without a privilege in the answer, the advice names each one with its path, and the ones of the log", () => {
-    const { fix } = wallFailure({ kind: "forbidden", message: "Permission check failed" });
-    for (const part of ["Sys.Audit", "Sys.Modify", "em / para o datacenter", "/nodes/<nó>", "VM.Audit e VM.Config.Network em /vms/<número>", "Sys.Syslog em /nodes/<nó>", "VM.Console em /vms/<número>"]) expect(fix).toContain(part);
+    // The language is the one of the process: the advice is the text of the key, checked in the two languages.
+    expect(wallFailure({ kind: "forbidden", message: "Permission check failed" }).fix).toBe(tr("px.fw.needs"));
+    const pt = tr("px.fw.needs", {}, "pt-BR");
+    for (const part of ["Sys.Audit", "Sys.Modify", "em / para o datacenter", "/nodes/<nó>", "VM.Audit e VM.Config.Network em /vms/<número>", "Sys.Syslog em /nodes/<nó>", "VM.Console em /vms/<número>"]) expect(pt).toContain(part);
+    const en = tr("px.fw.needs", {}, "en");
+    for (const part of ["Sys.Audit", "Sys.Modify", "on / for the datacenter", "/nodes/<node>", "VM.Audit and VM.Config.Network on /vms/<number>", "Sys.Syslog on /nodes/<node>", "VM.Console on /vms/<number>"]) expect(en).toContain(part);
   });
 
   // SPECSFY: AC-023
