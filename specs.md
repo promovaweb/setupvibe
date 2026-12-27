@@ -106,7 +106,8 @@
 | 99 | 0100-proxmox-armazenamentos | Complete | — |
 | 100 | 0101-proxmox-acesso | Complete | — |
 | 101 | 0102-proxmox-firewall | Complete | — |
-| 102 | 0103-proxmox-cluster | Implementing | — |
+| 102 | 0103-proxmox-cluster | Complete | — |
+| 103 | 0104-proxmox-arquivos | Draft | — |
 
 ## Marcos
 
