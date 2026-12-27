@@ -78,10 +78,10 @@ export function isIpv6(text: string): boolean {
   return halves.length === 2 ? size < 8 : size === 8;
 }
 
-const isAddress = (family: Family, text: string) => (family === "v4" ? ADDRESS.test(text) : isIpv6(text));
+export const isAddress = (family: Family, text: string) => (family === "v4" ? ADDRESS.test(text) : isIpv6(text));
 
 /** An address with the size of its network, in the limits of Proxmox. */
-function isNetwork(family: Family, text: string): boolean {
+export function isNetwork(family: Family, text: string): boolean {
   const [host = "", size = "", ...more] = text.trim().split("/");
   return !more.length && isAddress(family, host) && /^\d{1,3}$/.test(size) && Number(size) >= 8 && Number(size) <= (family === "v4" ? 32 : 128);
 }

@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInit, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxJobNodeResult, ProxmoxJobRunPlan, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestConsole, ProxmoxGuestData, ProxmoxNodeConsole, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInit, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxInterface, ProxmoxInterfaceData, ProxmoxJobNodeResult, ProxmoxNetworkData, ProxmoxJobRunPlan, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestConsole, ProxmoxGuestData, ProxmoxNodeConsole, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -559,6 +559,89 @@ export function proxmoxBridges(extra: Partial<ProxmoxBridgesData> = {}): Proxmox
     ],
     offlineNodes: ["pve2"],
     ...extra,
+  };
+}
+
+const pveInterface = (name: string, type: ProxmoxInterface["type"], extra: Partial<ProxmoxInterface> = {}): ProxmoxInterface => ({
+  node: "pve1", name, type, rawType: type === "other" ? "OVSBridge" : type, active: true, autostart: type !== "eth", method: "manual", method6: "manual", cidr: null, gateway: null, cidr6: null, gateway6: null,
+  ports: [], vlanAware: false, members: [], bondMode: null, bondPrimary: null, vlanDevice: null, vlanId: null, mtu: null, comment: null, management: false, pending: false, editable: type !== "other", ...extra,
+});
+
+/** What waits on pve1 in `proxmoxNetwork`: a new address and comment of vmbr1. */
+export const PVE_PENDING = [
+  "--- /etc/network/interfaces\t2026-12-20 09:12:44.000000000 -0300",
+  "+++ /etc/network/interfaces.new\t2026-12-26 18:40:02.000000000 -0300",
+  "@@ -21,9 +21,10 @@",
+  " auto vmbr1",
+  " iface vmbr1 inet static",
+  "-\taddress 10.0.1.1/24",
+  "+\taddress 10.0.2.1/24",
+  " \tbridge-ports bond0",
+  " \tbridge-stp off",
+  " \tbridge-fd 0",
+  "+#Rede interna",
+].join("\n");
+export const PVE_DIGEST = "5f1d".repeat(16);
+
+/** GET /api/v1/proxmox/:connection/network (spec 0099): pve1 with every type and a pending change, pve3 without any, and pve2 offline. */
+export function proxmoxNetwork(extra: Partial<ProxmoxNetworkData> = {}): ProxmoxNetworkData {
+  return {
+    connection: "casa",
+    interfaces: [
+      pveInterface("bond0", "bond", { members: ["eno2", "eno3"], bondMode: "active-backup", bondPrimary: "eno2" }),
+      pveInterface("eno1", "eth", { management: true }),
+      pveInterface("eno2", "eth"),
+      pveInterface("eno3", "eth"),
+      pveInterface("eno4", "eth", { active: false }),
+      pveInterface("eno5", "eth", { active: false }),
+      pveInterface("ovsbr0", "other", { active: false }),
+      pveInterface("vmbr0", "bridge", { method: "static", cidr: "192.168.1.10/24", gateway: "192.168.1.1", ports: ["eno1"], vlanAware: true, management: true }),
+      pveInterface("vmbr0.20", "vlan", { method: "static", cidr: "10.0.20.2/24", method6: "static", cidr6: "2001:db8:20::2/64", vlanDevice: "vmbr0", vlanId: 20 }),
+      pveInterface("vmbr1", "bridge", { method: "static", cidr: "10.0.2.1/24", ports: ["bond0"], mtu: 9000, comment: "Rede interna", pending: true }),
+      pveInterface("eno1", "eth", { node: "pve3", management: true }),
+      pveInterface("eno2", "eth", { node: "pve3", method: "dhcp" }),
+      pveInterface("vmbr0", "bridge", { node: "pve3", method: "static", cidr: "192.168.1.13/24", gateway: "192.168.1.1", ports: ["eno1"], management: true }),
+      pveInterface("vmbr9", "bridge", { node: "pve3", method: "dhcp" }),
+    ],
+    nodes: [
+      { node: "pve1", pending: PVE_PENDING, pendingKnown: true, management: ["vmbr0"] },
+      { node: "pve3", pending: null, pendingKnown: true, management: ["vmbr0"] },
+    ],
+    offlineNodes: ["pve2"],
+    ...extra,
+  };
+}
+
+/** GET /api/v1/proxmox/:connection/network/:iface: the interface and what uses it, from the same sample. */
+export function proxmoxInterface(row: ProxmoxInterface, usedBy: Partial<ProxmoxInterfaceData["interface"]["usedBy"]> = {}, rows: readonly ProxmoxInterface[] = proxmoxNetwork().interfaces): ProxmoxInterfaceData {
+  const near = rows.filter((entry) => entry.node === row.node);
+  const guests: ProxmoxInterfaceData["interface"]["usedBy"]["guests"] = row.node === "pve1" && row.name === "vmbr1" ? [{ vmid: 100, name: "web", type: "vm", nic: "net1" }, { vmid: 101, name: "banco", type: "lxc", nic: "net0" }] : [];
+  return {
+    connection: "casa",
+    interface: {
+      ...row,
+      usedBy: {
+        guests,
+        guestsNotRead: [],
+        parent: near.find((entry) => [...entry.ports, ...entry.members].includes(row.name))?.name ?? null,
+        vlans: near.filter((entry) => entry.vlanDevice === row.name).map((entry) => entry.name),
+        ...usedBy,
+      },
+    },
+  };
+}
+
+/** What the plan of each network command answers, over the sample (spec 0099); the mockup, the preview and the stories show it. */
+export function proxmoxNetworkPlans(): Record<string, Record<string, unknown>> {
+  const vmbr1 = proxmoxNetwork().interfaces.find((row) => row.node === "pve1" && row.name === "vmbr1")!;
+  const { usedBy, ...own } = proxmoxInterface(vmbr1).interface;
+  const pending = { connection: "casa", node: "pve1", pending: PVE_PENDING, pendingDigest: PVE_DIGEST, touchesManagement: false, warning: "The network of node pve1 is reloaded." };
+  return {
+    "proxmox network create": { connection: "casa", node: "pve1", type: "bridge", name: "vmbr2", values: [{ field: "ports", value: "eno4" }, { field: "vlanAware", value: "yes" }, { field: "address", value: "10.0.3.1/24" }, { field: "autostart", value: "yes" }], touchesManagement: false, warning: null },
+    "proxmox network set": { connection: "casa", node: "pve1", type: "bridge", name: "vmbr1", changes: [{ field: "comment", current: "Rede interna", next: "Laboratório" }, { field: "mtu", current: "9000", next: null }], touchesManagement: false, warning: null },
+    "proxmox network remove": { connection: "casa", node: "pve1", name: "vmbr1", interface: own, usedBy, touchesManagement: false, warning: "Without network on this bridge: vm 100 (web), lxc 101 (banco)." },
+    "proxmox network apply": pending,
+    "proxmox network revert": { ...pending, warning: null },
   };
 }
 

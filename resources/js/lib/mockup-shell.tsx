@@ -21,8 +21,8 @@ import {
   THEME_KEY,
   themeFromTui,
 } from "../../../web/src/lib/theme.ts";
-import type { ItemInfo, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxImagesData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
-import { proxmoxJob, proxmoxJobRun, proxmoxSettings } from "../../../web/tests/modules/fixtures.ts";
+import type { ItemInfo, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxImagesData, ProxmoxNetworkData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
+import { proxmoxInterface, proxmoxJob, proxmoxJobRun, proxmoxNetworkPlans, proxmoxSettings } from "../../../web/tests/modules/fixtures.ts";
 import type { MockupWorldData } from "../../../mockup/lib/world.ts";
 
 interface Originals {
@@ -54,6 +54,8 @@ let activeUncovered: ProxmoxUncoveredData | null = null;
 /** Images and bridges the creation of a guest offers (spec 0094), from the page props. */
 let activeImages: ProxmoxImagesData | null = null;
 let activeBridges: ProxmoxBridgesData | null = null;
+/** Network of the nodes of the server (spec 0099), from the page props. */
+let activeNetwork: ProxmoxNetworkData | null = null;
 /** Templates of the catalog (spec 0095), from the page props. */
 let activeCatalog: ProxmoxCatalogData | null = null;
 /** Generated configuration of the cloud-init, by part (spec 0097), from the page props. */
@@ -70,6 +72,7 @@ const PROXMOX_PLANS: Record<string, Record<string, unknown>> = {
   "proxmox guest cloudinit set": { changes: [{ field: "user", from: "debian", to: "admin" }], regenerates: true, warning: null },
   "proxmox guest cloudinit drive": { action: "create", drive: "ide2", storage: "local-lvm", volume: null, warning: null },
   "proxmox guest cloudinit regenerate": { drive: "ide0", pending: [], warning: null },
+  ...proxmoxNetworkPlans(),
 };
 let activeOverrides: { theme?: "night" | "day" | "terminal"; lang?: Language } = {};
 
@@ -264,6 +267,14 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
     if (!activeImages) return fail(404, "connection_not_found");
     return ok({ ...activeImages, images: activeImages.images.filter((image) => here(image) && (kind === null || image.kind === kind)) });
   }
+  const network = method === "GET" ? /^\/api\/v1\/proxmox\/[^/]+\/network(?:\/([^/]+))?$/.exec(pathname) : null;
+  if (network) {
+    if (!activeNetwork) return fail(404, "connection_not_found");
+    if (network[1] === undefined) return ok(activeNetwork);
+    const name = decodeURIComponent(network[1]);
+    const row = activeNetwork.interfaces.find((entry) => entry.name === name && entry.node === query.get("node"));
+    return row ? ok(proxmoxInterface(row, {}, activeNetwork.interfaces)) : fail(404, "not_found");
+  }
   const jobs = method === "GET" ? /^\/api\/v1\/proxmox\/[^/]+\/backup-jobs(?:\/([^/]+))?$/.exec(pathname) : null;
   if (jobs) {
     if (!activeJobs) return fail(404, "connection_not_found");
@@ -436,7 +447,7 @@ export function MockupScreen({
   chrome?: "shell" | "auth";
   children: ReactNode;
 }) {
-  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
+  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; network?: ProxmoxNetworkData | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
   const world = page.props.world;
 
   if (!world) {
@@ -453,6 +464,7 @@ export function MockupScreen({
   activeUncovered = page.props.uncovered ?? null;
   activeImages = page.props.images ?? null;
   activeBridges = page.props.bridges ?? null;
+  activeNetwork = page.props.network ?? null;
   activeCatalog = page.props.catalog ?? null;
   activeDumps = page.props.dumps ?? null;
   if (typeof window !== "undefined" && overrides.theme) {

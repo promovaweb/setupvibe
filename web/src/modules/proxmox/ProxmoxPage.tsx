@@ -2,7 +2,7 @@
  * Proxmox of the web (spec 0090, T031): the servers that were added, the
  * nodes with their use, the VMs and containers with filters kept in the
  * address (`?conn=`, `?q=`, `?node=`, `?type=`, `?state=`), the storage and, for each server that answers, its
- * images (spec 0095), its backups (spec 0092) and its backup jobs (spec 0093). The header of the VMs
+ * network (spec 0099), its images (spec 0095), its backups (spec 0092) and its backup jobs (spec 0093). The header of the VMs
  * and containers creates a new one (spec 0094). Each online node offers its
  * shell (spec 0098).
  * With more than one server a selector at the top narrows everything under
@@ -42,6 +42,7 @@ import { ImageSection } from "./ImageSection.tsx";
 import { guestRows, guestStateKey, share, type CreateKind } from "./model.ts";
 import { JobSection, type LoadJobs } from "./JobSection.tsx";
 import { Meta } from "./Meta.tsx";
+import { NetworkSection, type LoadNetwork } from "./NetworkSection.tsx";
 
 const STATES = ["running", "stopped", "paused", "suspended", "unknown"] as const;
 const CARDS = "grid gap-gutter sm:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]";
@@ -117,12 +118,13 @@ function StorageItem({ storage, server }: { storage: ProxmoxStorage; server?: st
 interface ProxmoxPageProps {
   /** The read of the page; the mockup gives its own sample. */
   load?(): Promise<ProxmoxData>;
+  loadNetwork?: LoadNetwork;
   loadBackups?: LoadBackups;
   loadImages?(connection: string): Promise<ProxmoxImagesData>;
   loadJobs?: LoadJobs;
 }
 
-export function ProxmoxPage({ load = api.proxmox, loadBackups, loadImages, loadJobs }: ProxmoxPageProps) {
+export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadBackups, loadImages, loadJobs }: ProxmoxPageProps) {
   const { t } = useI18n();
   const url = useUrlState();
   const data = useResource(load, []);
@@ -323,9 +325,10 @@ export function ProxmoxPage({ load = api.proxmox, loadBackups, loadImages, loadJ
         {shown.map((connection) =>
           connection.error ? null : (
             <Fragment key={connection.name}>
-              <ImageSection connection={connection.name} places={connection} several={several} turn={turn} order={6} onChanged={reload} load={loadImages} />
-              <BackupSection connection={connection.name} places={connection} several={several} turn={turn} order={7} onChanged={reload} load={loadBackups} />
-              <JobSection connection={connection.name} places={connection} several={several} turn={turn} order={8} onChanged={reload} load={loadJobs} />
+              <NetworkSection connection={connection.name} several={several} turn={turn} order={6} onChanged={reload} load={loadNetwork} />
+              <ImageSection connection={connection.name} places={connection} several={several} turn={turn} order={7} onChanged={reload} load={loadImages} />
+              <BackupSection connection={connection.name} places={connection} several={several} turn={turn} order={8} onChanged={reload} load={loadBackups} />
+              <JobSection connection={connection.name} places={connection} several={several} turn={turn} order={9} onChanged={reload} load={loadJobs} />
             </Fragment>
           ),
         )}

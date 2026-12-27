@@ -120,6 +120,9 @@ const CLOUDINIT_PLANS: Record<string, Record<string, unknown>> = {
   "proxmox guest cloudinit regenerate": { drive: "ide0", pending: [], warning: null },
 };
 
+/** Plans of the network commands (spec 0099). */
+const NETWORK_PLANS = sample.proxmoxNetworkPlans();
+
 async function api(request: Request, url: URL): Promise<Response> {
   const route = `${request.method} ${url.pathname.replace("/api/v1", "")}`;
   const body = request.method === "GET" || request.method === "DELETE" ? {} : ((await request.json().catch(() => ({}))) as Record<string, any>);
@@ -330,7 +333,7 @@ async function api(request: Request, url: URL): Promise<Response> {
     }
     case "POST /operations": {
       const what = `${body.command.join(" ")} ${(body.args ?? []).join(" ")}`.trim();
-      if (body.dry_run) return json({ id: "op-preview", status: "planned", plan: { preview: true, data: { dryRun: true, steps: [{ id: "check", description: `Check the machine for: ${what}` }, { id: "apply", description: `Apply: ${what}` }], ...(body.command.join(" ") === "proxmox guest set" ? { plan: { config: { cores: 2, memoryMiB: 2048, swapMiB: null, name: "web-01", description: null, onBoot: false } } } : body.command.join(" ") === "proxmox backup job run" ? { plan: sample.proxmoxJobRun() } : CLOUDINIT_PLANS[body.command.join(" ")] ? { plan: CLOUDINIT_PLANS[body.command.join(" ")] } : {}) }, ...(process.argv.includes("--sudo") ? { sudo: { required: true, passwordless: false } } : {}) }, expires_at: new Date(Date.now() + 300_000).toISOString() }, 201);
+      if (body.dry_run) return json({ id: "op-preview", status: "planned", plan: { preview: true, data: { dryRun: true, steps: [{ id: "check", description: `Check the machine for: ${what}` }, { id: "apply", description: `Apply: ${what}` }], ...(body.command.join(" ") === "proxmox guest set" ? { plan: { config: { cores: 2, memoryMiB: 2048, swapMiB: null, name: "web-01", description: null, onBoot: false } } } : body.command.join(" ") === "proxmox backup job run" ? { plan: sample.proxmoxJobRun() } : CLOUDINIT_PLANS[body.command.join(" ")] ? { plan: CLOUDINIT_PLANS[body.command.join(" ")] } : NETWORK_PLANS[body.command.join(" ")] ? { plan: NETWORK_PLANS[body.command.join(" ")] } : {}) }, ...(process.argv.includes("--sudo") ? { sudo: { required: true, passwordless: false } } : {}) }, expires_at: new Date(Date.now() + 300_000).toISOString() }, 201);
       // `--sudo`: the plan asks the sudo password; "sudo-preview" is accepted, and the fifth wrong one answers 429.
       if (process.argv.includes("--sudo") && body.sudo_secret !== "sudo-preview") {
         sudoErrors += 1;
@@ -397,6 +400,15 @@ async function api(request: Request, url: URL): Promise<Response> {
         if (creation[1] === "bridges") return json({ ...network, bridges: bridges.filter(here) });
         const all = sample.proxmoxImages(empty ? { images: [] } : {});
         return json({ ...all, images: all.images.filter((image) => here(image) && (kind === null || image.kind === kind)) });
+      }
+      // Spec 0099: the network of the nodes, or one interface with what uses it.
+      const network = /^GET \/proxmox\/[^/]+\/network(?:\/([^/]+))?$/.exec(route);
+      if (network) {
+        const all = sample.proxmoxNetwork(empty ? { interfaces: [] } : {});
+        if (network[1] === undefined) return json(all);
+        const name = decodeURIComponent(network[1]);
+        const row = all.interfaces.find((entry) => entry.name === name && entry.node === url.searchParams.get("node"));
+        return row ? json(sample.proxmoxInterface(row)) : fail(404, "not_found");
       }
       // Spec 0093: the backup jobs, one of them with its machines, and the machines in none.
       const jobs = /^GET \/proxmox\/[^/]+\/backup-jobs(?:\/([^/]+))?$/.exec(route);

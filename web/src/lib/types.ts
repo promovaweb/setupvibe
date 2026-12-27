@@ -1037,6 +1037,74 @@ export interface ProxmoxBridgesData {
   offlineNodes: string[];
 }
 
+/** A network interface of a node (spec 0099), already with the pending changes in. */
+export interface ProxmoxInterface {
+  node: string;
+  name: string;
+  /** `other` is what is only read, such as Open vSwitch. */
+  type: "eth" | "bridge" | "bond" | "vlan" | "other";
+  /** As Proxmox writes it. */
+  rawType: string | null;
+  active: boolean;
+  autostart: boolean;
+  /** `static`, `dhcp` or `manual`. */
+  method: string | null;
+  /** The same for IPv6, also `auto`. */
+  method6: string | null;
+  cidr: string | null;
+  gateway: string | null;
+  cidr6: string | null;
+  gateway6: string | null;
+  ports: string[];
+  vlanAware: boolean;
+  members: string[];
+  bondMode: string | null;
+  bondPrimary: string | null;
+  vlanDevice: string | null;
+  vlanId: number | null;
+  /** Null is the default. */
+  mtu: number | null;
+  comment: string | null;
+  /** The node is reached by it, or by an interface that is on it. */
+  management: boolean;
+  /** Always false when `pendingKnown` of its node is false. */
+  pending: boolean;
+  editable: boolean;
+}
+
+/** What waits to be applied on a node (spec 0099). */
+export interface ProxmoxNodeNetwork {
+  node: string;
+  /** Difference between the network in use and the saved one; null also when it is not known. */
+  pending: string | null;
+  pendingKnown: boolean;
+  /** Interfaces the node is reached by; empty when they were not identified. */
+  management: string[];
+}
+
+/** GET /api/v1/proxmox/:connection/network (spec 0099). */
+export interface ProxmoxNetworkData {
+  connection: string;
+  interfaces: ProxmoxInterface[];
+  nodes: ProxmoxNodeNetwork[];
+  offlineNodes: string[];
+}
+
+/** GET /api/v1/proxmox/:connection/network/:iface (spec 0099). */
+export interface ProxmoxInterfaceData {
+  connection: string;
+  interface: ProxmoxInterface & {
+    usedBy: {
+      guests: { vmid: number; name: string; type: "vm" | "lxc"; nic: string }[];
+      /** Guests whose configuration could not be read. */
+      guestsNotRead: number[];
+      /** Bridge or bond that has it. */
+      parent: string | null;
+      vlans: string[];
+    };
+  };
+}
+
 /** The configuration that `proxmox guest set` changes, as its plan brings it (spec 0094). */
 export interface ProxmoxGuestSettings {
   /** Per socket in a VM; null in a container without a limit. */

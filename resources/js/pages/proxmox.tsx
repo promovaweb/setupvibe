@@ -1,6 +1,6 @@
 /**
- * Mockup Inertia page for the Proxmox screen (specs 0090 and 0092 to 0095).
- * The backups, the backup jobs, the images, the catalog and the bridges come from the mockup shell, which answers their routes.
+ * Mockup Inertia page for the Proxmox screen (specs 0090, 0092 to 0095 and 0099).
+ * The backups, the backup jobs, the images, the catalog, the bridges and the network come from the mockup shell, which answers their routes.
  */
 import { usePage } from "@inertiajs/react";
 import type { ProxmoxData } from "../../../web/src/lib/types.ts";

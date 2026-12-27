@@ -49,7 +49,7 @@ import type {
   ProxmoxConnection,
   ProxmoxData,
   ProxmoxGuestData,
-  ProxmoxImagesData,
+  ProxmoxImagesData, ProxmoxInterfaceData, ProxmoxNetworkData,
   ProxmoxNewConnection,
   ProxmoxSnapshotsData,
   ProxmoxUncoveredData,
@@ -231,6 +231,10 @@ export const api = {
   /** The container templates a node offers to download (spec 0095). */
   proxmoxImageCatalog: (connection: string, node: string) => request<ProxmoxCatalogData>("GET", `/proxmox/${encodeURIComponent(connection)}/image-catalog?${query({ node })}`),
   proxmoxBridges: (connection: string, node: string) => request<ProxmoxBridgesData>("GET", `/proxmox/${encodeURIComponent(connection)}/bridges?${query({ node })}`),
+  /** Network of the nodes, with what waits to be applied (spec 0099). */
+  proxmoxNetwork: (connection: string) => request<ProxmoxNetworkData>("GET", `/proxmox/${encodeURIComponent(connection)}/network`),
+  proxmoxInterface: (connection: string, node: string, name: string) =>
+    request<ProxmoxInterfaceData>("GET", `/proxmox/${encodeURIComponent(connection)}/network/${encodeURIComponent(name)}?${query({ node })}`),
   proxmoxUncovered: (connection: string) => request<ProxmoxUncoveredData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs/uncovered`),
   /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */
   addProxmoxConnection: (body: ProxmoxNewConnection) =>

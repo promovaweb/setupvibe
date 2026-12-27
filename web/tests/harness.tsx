@@ -7,7 +7,7 @@ import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
 import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "../src/lib/theme.ts";
-import { proxmoxCloudInitDump, proxmoxJob } from "./modules/fixtures.ts";
+import { proxmoxCloudInitDump, proxmoxInterface, proxmoxJob } from "./modules/fixtures.ts";
 import type {
   ItemInfo,
   BundlesData,
@@ -48,6 +48,7 @@ import type {
   MigrationStatus,
   RunEvent,
   SecretInfo,
+  ProxmoxInterfaceData, ProxmoxNetworkData,
   TailscaleData, TailscalePanel, TailscalePrefs,
   UsersData,
 } from "../src/lib/types.ts";
@@ -57,7 +58,7 @@ export interface OpsWorld {
   /** Steps of the plan the dry run answers. */
   steps: PlanStep[];
   /** Optional extra `plan` payload merged into `plan.data.plan` (e.g. DeployPlan / RemovePlan warnings). */
-  planPayload?: Record<string, unknown>;
+  planPayload?: Record<string, unknown> | ((body: any) => Record<string, unknown>);
   /** A plan the command refused carries this envelope. */
   refuse?: CliEnvelope;
   /** argv of a command without a preview: the plan answers `preview: false` with it (spec 0042). */
@@ -156,6 +157,10 @@ export interface World {
   proxmoxBridges?: Record<string, ProxmoxBridgesData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** Container templates of GET /api/v1/proxmox/:connection/image-catalog (spec 0095), the same for every node. */
   proxmoxCatalog?: Record<string, ProxmoxCatalogData | { status: number; code: string; details?: Record<string, unknown> }>;
+  /** Network of the nodes of a connection (spec 0099), by its name, or how the read fails; a connection without an entry has no node. */
+  proxmoxNetwork?: Record<string, ProxmoxNetworkData | { status: number; code: string; details?: Record<string, unknown> }>;
+  /** One interface with what uses it, by "node/name"; without an entry it comes from the row of `proxmoxNetwork`. */
+  proxmoxInterfaces?: Record<string, ProxmoxInterfaceData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** Error of GET /api/v1/proxmox/:connection/guests/:vmid/cloudinit-dump (spec 0097); absent, the texts of the fixture. */
   proxmoxDumpError?: { status: number; code: string; details?: Record<string, unknown> };
   /** Answer of POST /api/v1/proxmox/connections; without it every addition is refused. */
@@ -266,7 +271,7 @@ function operate(w: World, body: any): Response {
     ops.count += 1;
     if (ops.refuse) return ok({ id: `plan-${ops.count}`, status: "failed", plan: null, result: ops.refuse, expires_at: null }, 201);
     if (ops.noPreview) return ok({ id: `plan-${ops.count}`, status: "planned", plan: { preview: false, argv: ops.noPreview }, expires_at: "2026-12-06T12:10:00.000Z" }, 201);
-    return ok({ id: `plan-${ops.count}`, status: "planned", plan: { preview: true, data: { dryRun: true, steps: ops.steps, ...(ops.planPayload ? { plan: ops.planPayload } : {}) }, ...(ops.sudo ? { sudo: ops.sudo } : {}) }, expires_at: "2026-12-06T12:10:00.000Z" }, 201);
+    return ok({ id: `plan-${ops.count}`, status: "planned", plan: { preview: true, data: { dryRun: true, steps: ops.steps, ...(ops.planPayload ? { plan: typeof ops.planPayload === "function" ? ops.planPayload(body) : ops.planPayload } : {}) }, ...(ops.sudo ? { sudo: ops.sudo } : {}) }, expires_at: "2026-12-06T12:10:00.000Z" }, 201);
   }
   // The service keeps every plan until it expires: any id it gave is good (spec 0091 reads a plan before the dialog does).
   const planned = Number(/^plan-(\d+)$/.exec(String(body.plan_id))?.[1]);
@@ -539,6 +544,18 @@ function answer(w: World, call: Call): Response {
     if (jobs[2] === undefined) return ok(given);
     const job = given.jobs.find((entry) => entry.id === decodeURIComponent(jobs[2]!));
     return job ? ok(proxmoxJob(job, w.proxmox?.connections.find((entry) => entry.name === connection)?.guests)) : fail(404, "not_found");
+  }
+  const network = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/network(?:\/([^/]+))?$/) : null;
+  if (network) {
+    const connection = decodeURIComponent(network[1]!);
+    const given = w.proxmoxNetwork?.[connection] ?? { connection, interfaces: [], nodes: [], offlineNodes: [] };
+    if ("status" in given) return fail(given.status, given.code, {}, given.details);
+    if (network[2] === undefined) return ok(given);
+    const name = decodeURIComponent(network[2]);
+    const own = w.proxmoxInterfaces?.[`${call.query.get("node")}/${name}`];
+    if (own) return "status" in own ? fail(own.status, own.code, {}, own.details) : ok(own);
+    const row = given.interfaces.find((entry) => entry.node === call.query.get("node") && entry.name === name);
+    return row ? ok(proxmoxInterface(row, {}, given.interfaces)) : fail(404, "not_found");
   }
   const snapshots = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/guests\/([^/]+)\/snapshots$/) : null;
   if (snapshots) {
