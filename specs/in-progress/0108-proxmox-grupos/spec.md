@@ -5,16 +5,16 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0108 |
 | Slug | 0108-proxmox-grupos |
-| Status | Draft |
+| Status | Implementing |
 | Effort | 8 |
 | Effort updated at | 2026-12-27 |
 | Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0107 com pools de recursos, etiquetas e ações em grupo: um módulo de lógica novo, uns vinte commands, cinco rotas de leitura, as operações de escrita com andamento por guest, duas tools no MCP, uma seção nova e a seleção múltipla na lista de guests da web com mockup e Storybook, uma tela e a seleção múltipla na TUI, e manuais de quatro edições em dois idiomas. Desligar um grupo ou um nó inteiro derruba várias máquinas de uma vez. Sem tabela nova. |
 | ClickUp Task | 17tr6jhmr0d |
 | Milestones | |
 | Especialistas | |
-| Definition Gate | Pending |
-| Plan Gate | Pending |
-| Delivery Gate | Pending |
+| Definition Gate | Passed |
+| Plan Gate | Passed |
+| Delivery Gate | In Progress |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (seção Grupos e seleção múltipla na página do Proxmox da web, ações de nó inteiro na página do nó, e a tela de grupos na aba Proxmox da TUI) |
 | Atualizada em | 2026-12-27 |
