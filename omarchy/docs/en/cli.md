@@ -14467,7 +14467,7 @@ Shows the content of a cloud-init file, with the passwords and the private keys 
 
 #### Output
 
-Text of the file. A password shows as `(oculta)`, and a private key, as `(private key hidden)`. `data.snippet` carries `volume`, `name`, `storage`, `node`, `sizeBytes`, `path`, `content` and `masked`, which tells whether something was hidden.
+Text of the file. A password shows as `(oculta)`, and a private key, as `(chave privada oculta)`, Portuguese for hidden private key. `data.snippet` carries `volume`, `name`, `storage`, `node`, `sizeBytes`, `path`, `content` and `masked`, which tells whether something was hidden.
 
 #### Persistent effects
 

@@ -119,6 +119,7 @@ function cluster() {
       const [, , volume = ""] = rest.match(/^storage\/([^/]+)\/content\/(.+)$/) ?? [];
       if (method === "GET" && volume) return ok({ size: 3 * GB, format: "qcow2", path: "/var/lib/vz/import/x" });
       if (method === "DELETE") { self.volumes = self.volumes.filter((v) => v.volid !== volume); return upid("imgdel"); }
+      if (rest === "storage/local/download-url") { self.volumes.push({ volid: `local:${form.content}/${form.filename}`, content: form.content, size: 400 * MB }); return upid("download"); }
       if (rest === "storage/local/upload") { self.volumes.push({ volid: `local:${form.content}/${form.filename}`, content: form.content, size: self.received }); return upid("imgcopy"); }
       if (method === "POST" && rest === "qemu") { self.guests.push({ vmid: Number(form.vmid), type: "qemu", node: "pve1", name: form.name, status: "stopped" }); self.configs[Number(form.vmid)] = { name: form.name }; return upid("qmcreate"); }
       const [, vmid = "", what] = rest.match(/^qemu\/(\d+)\/([\w/]+)$/) ?? [];
@@ -302,6 +303,24 @@ async function sending(h: Harness, path: string) {
   await h.key("RETURN");
   await h.see("Tecle e de novo");
   await h.key("e");
+}
+const CLOUD_IMAGE = "https://cloud.debian.org/images/debian-13-genericcloud.qcow2";
+const NOBLE_IMG = "https://cloud-images.ubuntu.com/noble-minimal.img";
+/** The words of the download form alone, without the panels around it, for a text that wraps. */
+function downloadForm(h: Harness): string {
+  const lines = h.frame().split("\n");
+  const from = lines.findIndex((line) => line.includes("╭─ Baixar imagem em"));
+  const left = lines[from]!.indexOf("╭─ Baixar");
+  const right = lines[from]!.indexOf("╮", left);
+  return lines.slice(from, lines.findIndex((line) => line.includes("Esc cancela"))).map((line) => line.slice(left + 1, right)).join(" ").replace(/\s+/g, " ");
+}
+/** Opens the download and fills the address. */
+async function downloading(h: Harness, url: string) {
+  await h.images();
+  await h.key("n");
+  await h.see("Baixar imagem em casa");
+  await h.field("Endereço");
+  await h.type(url);
 }
 const held = () => { let free = () => {}; const promise = new Promise<void>((resolve) => { free = resolve; }); return { promise, free: () => free() }; };
 const logsOf = (dir: string) => readdirSync(join(dir, "logs")).map((name) => readFileSync(join(dir, "logs", name), "utf8")).join("\n");
@@ -521,6 +540,64 @@ describe("Disk images, the upload and the template in the TUI", () => {
     expect(text).not.toContain("(on node");
     // The same form would ask for the id of the VM that is there.
     expect(h.bar()).not.toContain("formulário");
+  }, LONG);
+});
+
+describe("The download of a disk image in the TUI", () => {
+  for (const [width, height] of SIZES) {
+    // SPECSFY: AC-021
+    test(`AC-021 ${width}×${height}: an address of a disk image offers only the storages that take it, and is downloaded as one`, async () => {
+      const h = await fixture({ width, height, before: (server) => server.definitions.push({ storage: "vmware", type: "esxi", content: "import" }) });
+      await downloading(h, CLOUD_IMAGE);
+      await h.field("Tipo");
+      expect(h.frame()).toContain("Pelo final do nome: Disco.");
+      expect(h.frame()).toMatch(/◉ local/);
+      for (const other of ["isos", "vmware"]) expect(h.frame()).not.toMatch(new RegExp(`[○◉] ${other}`));
+      await h.key("RETURN");
+      await h.see("Plano · Baixar imagem");
+      await h.see("Tecle n de novo");
+      expect((await h.pages(3)).replaceAll(" ", "")).toContain("local:import/debian-13-genericcloud.qcow2");
+      expect(h.server.changes()).toEqual([]);
+      await h.key("n");
+      await h.see("✓ Baixar imagem");
+      expect(h.server.sent()).toEqual([["POST /nodes/pve1/storage/local/download-url", { content: "import", filename: "debian-13-genericcloud.qcow2", url: CLOUD_IMAGE }]]);
+    }, LONG);
+  }
+
+  // SPECSFY: AC-021
+  test("AC-021 an .img downloaded as a disk asks for the name with the extension of its format, on that field", async () => {
+    const h = await fixture();
+    await downloading(h, NOBLE_IMG);
+    await h.field("Tipo");
+    expect(downloadForm(h)).toContain("Um .img é ISO, a não ser que você escolha Disco.");
+    await h.option("Tipo", "Disco");
+    await h.field("Nome do arquivo");
+    expect(downloadForm(h)).toContain("O Proxmox não aceita disco com .img.");
+    await h.field("Armazenamento");
+    await h.key("RETURN");
+    expect(downloadForm(h)).toContain("O Proxmox não aceita disco com .img. Dê um nome que termine em .qcow2, .raw ou .vmdk.");
+    expect(h.frame()).not.toContain("Plano · Baixar imagem");
+    expect(h.run).not.toHaveBeenCalled();
+    // The refusal leaves the focus on the name: typing goes there.
+    await h.type("noble.qcow2");
+    await h.key("RETURN");
+    await h.see("Plano · Baixar imagem");
+    await h.see("Tecle n de novo");
+    expect(h.asked()).toMatchObject({ path: ["image", "download"], options: { url: NOBLE_IMG, filename: "noble.qcow2", kind: "disk", storage: "local" } });
+  }, LONG);
+
+  // SPECSFY: AC-021
+  test("AC-021 without a storage that takes disk images the download says which content is missing and keeps the form", async () => {
+    const h = await fixture({ before: (server) => { server.definitions[1]!.content = "iso,vztmpl,snippets"; server.volumes = server.volumes.filter((v) => v.content !== "import"); } });
+    await downloading(h, CLOUD_IMAGE);
+    await h.field("Armazenamento");
+    const missing = "Nenhum armazenamento ativo de pve1 guarda Imagens de disco. Ligue o conteúdo com a tecla =.";
+    expect(downloadForm(h)).toContain(missing);
+    await h.field("Tipo");
+    await h.key("RETURN");
+    expect(downloadForm(h)).toContain(missing);
+    expect(h.frame()).toContain("Baixar imagem em casa");
+    expect(h.run).not.toHaveBeenCalled();
   }, LONG);
 });
 

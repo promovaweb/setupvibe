@@ -1,7 +1,7 @@
 /** Files of Proxmox on the web (spec 0104, US-003): the disk images, the upload with its progress, the template made from an image and the files of cloud-init. */
 import { afterEach, expect, test } from "bun:test";
 import { browserLeftovers, callsTo, FakeUpload, fireEvent, mount, reset, waitFor, within, world, type World } from "../harness.tsx";
-import { proxmox, proxmoxBridges, proxmoxCloudInit, proxmoxConnection, proxmoxDiskImages, proxmoxFiles, proxmoxFilesAnswer, proxmoxGuest, proxmoxImages, proxmoxTemplateMade, proxmoxTemplateStopped, PVE_SNIPPET, type ProxmoxFilesSample } from "./fixtures.ts";
+import { proxmox, proxmoxBridges, proxmoxCloudInit, proxmoxCluster, proxmoxConnection, proxmoxDiskImages, proxmoxFiles, proxmoxFilesAnswer, proxmoxGuest, proxmoxImages, proxmoxTemplateMade, proxmoxTemplateStopped, PVE_SNIPPET, type ProxmoxFilesSample } from "./fixtures.ts";
 
 const SLOW = { timeout: 4000 };
 const LONG = 30_000;
@@ -178,6 +178,82 @@ test("AC-018: on a phone both lists are cards, and the card of a file is a link 
   const list = within(await (await images(ui)).findByRole("list", { name: "Imagens de casa" }, SLOW));
   list.getByRole("button", { name: "Criar modelo de noble-server-cloudimg-amd64.qcow2" });
   expect((await snippets(ui)).queryByRole("grid") === null).toBe(true);
+}, LONG);
+
+const CLOUD_IMAGE = "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-arm64.qcow2";
+const NOBLE_IMG = "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-arm64.img";
+/** A server whose `local` of pve1 also takes disk images, beside one that only takes ISOs and an ESXi, which is only read. */
+const importing = (content = ["iso", "vztmpl", "import"]) => {
+  const cluster = proxmoxCluster();
+  const [local, ...others] = cluster.storage;
+  return linux({}, { proxmox: proxmox({ ...cluster, storage: [{ ...local!, content }, { ...local!, name: "isos", content: ["iso"] }, { ...local!, name: "vmware", type: "esxi", content: ["import"] }, ...others] }) });
+};
+const openDownload = async (ui: Scope) => {
+  await imageGrid(ui);
+  await click(await images(ui), "Baixar imagem");
+  return dialog("Baixar imagem");
+};
+
+// SPECSFY: SPEC-0104 AC-018 US-003 FR-007
+test("AC-018: the download offers the disk image, and an address that ends in .qcow2 picks it and only the storages that take it", async () => {
+  const ui = mount("/proxmox", importing());
+  const form = await openDownload(ui);
+  expect(optionsOf(form.getByLabelText("Tipo"))).toEqual(["Escolha", "ISO", "Template", "Imagem de disco"]);
+  type(form.getByLabelText("Endereço da imagem"), "https://example.org/debian-13.iso");
+  expect(optionsOf(form.getByLabelText("Armazenamento"))).toEqual(["Escolha", "local", "isos"]);
+  for (const extension of ["qcow2", "raw", "vmdk"]) {
+    type(form.getByLabelText("Endereço da imagem"), CLOUD_IMAGE.replace("qcow2", extension));
+    expect([extension, valueOf(form.getByLabelText("Tipo")), valueOf(form.getByLabelText("Nome do arquivo"))]).toEqual([extension, "disk", `debian-13-genericcloud-arm64.${extension}`]);
+    expect(optionsOf(form.getByLabelText("Armazenamento"))).toEqual(["local"]);
+  }
+}, LONG);
+
+// SPECSFY: SPEC-0104 AC-018 US-003 FR-007
+test("AC-018: the download of a disk image goes to the plan and to the run with its kind", async () => {
+  const w = importing();
+  const ui = mount("/proxmox", w);
+  const form = await openDownload(ui);
+  type(form.getByLabelText("Endereço da imagem"), CLOUD_IMAGE);
+  await click(form, "Ver o plano");
+  await click(await dialog("Baixar debian-13-genericcloud-arm64.qcow2"), "Confirmar");
+  await waitFor(() => expect(runs(w).length).toBe(1), SLOW);
+  const body = { command: ["proxmox", "image", "download"], options: { connection: "casa", node: "pve1", storage: "local", url: CLOUD_IMAGE, filename: "debian-13-genericcloud-arm64.qcow2", kind: "disk" } };
+  expect(sent(w)[0]).toMatchObject({ ...body, dry_run: true });
+  expect(runs(w)[0]).toMatchObject({ ...body, confirm: true });
+}, LONG);
+
+// SPECSFY: SPEC-0104 AC-018 US-003 FR-007
+test("AC-018: an .img downloaded as a disk asks for the name with the extension of its format, on the field of the name", async () => {
+  const w = importing();
+  const ui = mount("/proxmox", w);
+  const form = await openDownload(ui);
+  const name = () => form.getByLabelText("Nome do arquivo");
+  type(form.getByLabelText("Endereço da imagem"), NOBLE_IMG);
+  expect(valueOf(form.getByLabelText("Tipo"))).toBe("iso");
+  expect(describedBy(form.getByLabelText("Tipo"))).toContain("Um .img pode ser ISO ou disco");
+  type(form.getByLabelText("Tipo"), "disk");
+  expect(optionsOf(form.getByLabelText("Armazenamento"))).toEqual(["local"]);
+  await click(form, "Ver o plano");
+  await waitFor(() => expect(name().getAttribute("aria-invalid")).toBe("true"), SLOW);
+  expect(describedBy(name())).toMatch(/\.qcow2, \.raw ou \.vmdk/);
+  expect(document.activeElement === name()).toBe(true);
+  expect(sent(w)).toEqual([]);
+  type(name(), "noble.qcow2");
+  expect([name().getAttribute("aria-invalid") === "true", valueOf(form.getByLabelText("Tipo"))]).toEqual([false, "disk"]);
+  await click(form, "Ver o plano");
+  await dialog("Baixar noble.qcow2");
+  expect(sent(w)[0]!.options).toMatchObject({ url: NOBLE_IMG, filename: "noble.qcow2", kind: "disk" });
+}, LONG);
+
+// SPECSFY: SPEC-0104 AC-018 US-003 FR-007
+test("AC-018: without a storage that takes disk images the download says so on the field and offers no plan", async () => {
+  const ui = mount("/proxmox", importing(["iso", "vztmpl"]));
+  const form = await openDownload(ui);
+  type(form.getByLabelText("Endereço da imagem"), CLOUD_IMAGE);
+  expect(describedBy(form.getByLabelText("Armazenamento"))).toContain("Nenhum armazenamento ligado aceita este tipo de arquivo");
+  expect(disabled(form.getByRole("button", { name: "Ver o plano" }))).toBe(true);
+  type(form.getByLabelText("Endereço da imagem"), "https://example.org/debian-13.iso");
+  expect(disabled(form.getByRole("button", { name: "Ver o plano" }))).toBe(false);
 }, LONG);
 
 /* ------------------------------------------------------------------ AC-019 */

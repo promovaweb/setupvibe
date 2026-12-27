@@ -199,9 +199,12 @@ async function api(request: Request, url: URL): Promise<Response> {
     }
     case "GET /qemu":
       return json(sample.qemu());
-    case "GET /proxmox":
+    case "GET /proxmox": {
       // Spec 0090: one server read whole and one that failed, as the tests draw them.
-      return json(sample.proxmox(sample.proxmoxConnection(local ? { mode: "local", url: null, tokenId: null } : {}), sample.proxmoxFailing()));
+      const base = sample.proxmoxConnection(local ? { mode: "local", url: null, tokenId: null } : {});
+      // The `local` takes disk images, as the reads of the files say.
+      return json(sample.proxmox({ ...base, storage: base.storage.map((entry) => (entry.name === "local" ? { ...entry, content: [...entry.content, "import"] } : entry)) }, sample.proxmoxFailing()));
+    }
     case "GET /docker/containers":
     case "GET /docker/services":
     case "GET /docker/networks":

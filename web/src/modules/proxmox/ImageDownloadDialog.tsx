@@ -1,6 +1,6 @@
 /**
- * Download of an ISO or a container template (spec 0095, T038), made by the
- * node itself: from an address, whose file name and type are deduced and may
+ * Download of an ISO, a container template or a disk image (specs 0095, T038,
+ * and 0104, FR-007), made by the node itself: from an address, whose file name and type are deduced and may
  * be changed, or from the catalog of templates of Proxmox, which is read only
  * when it is chosen. A template that already is on the node is shown and not
  * offered. The form leads to the plan; leaving the plan without running it
@@ -18,7 +18,8 @@ import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { ProxmoxCatalogData } from "../../lib/types.ts";
 import { Meta } from "./Meta.tsx";
-import { CHECKSUM_ALGORITHMS, DOWNLOAD_FIELDS, downloadRequest, failureKey, failureKind, fileOfUrl, focusField, imageStorages, kindOfFile, taskData, taskLines, validateDownload, type DownloadErrors, type DownloadValues, type ImageKind, type Places } from "./model.ts";
+import { FILE_KINDS } from "./files.ts";
+import { CHECKSUM_ALGORITHMS, DOWNLOAD_FIELDS, downloadRequest, failureKey, failureKind, fileOfUrl, focusField, imageStorages, isImg, kindOfFile, taskData, taskLines, validateDownload, type DownloadErrors, type DownloadValues, type ImageKind, type Places } from "./model.ts";
 import { RadioCards } from "./RadioCards.tsx";
 import { useNodeRead } from "./useNodeRead.ts";
 
@@ -33,8 +34,6 @@ interface ImageDownloadDialogProps {
 
 /** What the person gave; the name and the type stay undefined while they come from the address. */
 type Typed = Omit<DownloadValues, "filename" | "kind"> & { filename?: string; kind?: DownloadValues["kind"] };
-
-const KINDS = ["iso", "template"] as const;
 
 export function ImageDownloadDialog({ connection, places, onClose, initial, loadCatalog = api.proxmoxImageCatalog }: ImageDownloadDialogProps) {
   const { t } = useI18n();
@@ -58,7 +57,10 @@ export function ImageDownloadDialog({ connection, places, onClose, initial, load
   const storage = storages.find((name) => name === typed.storage) ?? (storages.length === 1 ? storages[0]! : "");
   const template = listed.find((entry) => entry.template === typed.template && entry.volume === null)?.template ?? "";
   const values: DownloadValues = { ...typed, filename, kind, storage, template };
-  const stuck = fromCatalog && (catalog.reading || catalog.failed || !catalog.value?.total);
+  const img = isImg(filename.trim());
+  // No storage of the node takes disk images: only another node or another address gets out of it.
+  const noDisk = !fromCatalog && kind === "disk" && typed.node !== "" && !storages.length;
+  const stuck = noDisk || (fromCatalog && (catalog.reading || catalog.failed || !catalog.value?.total));
 
   const set = (change: Partial<Typed>) => {
     setTyped((current) => ({ ...current, ...change }));
@@ -118,14 +120,14 @@ export function ImageDownloadDialog({ connection, places, onClose, initial, load
         {(tie) => <Input {...tie} {...plain} name="url" inputMode="url" placeholder="https://" value={typed.url} onChange={(event) => set({ url: event.target.value })} />}
       </Field>
       <div className="grid gap-x-4 gap-y-3 sm:grid-cols-[2fr_1fr]">
-        <Field label={t("pve.im.filename")} help={t("pve.im.filenameHelp")} error={message("filename")}>
+        <Field label={t("pve.im.filename")} help={t(kind === "disk" && img ? "pve.fl.downloadImg" : "pve.im.filenameHelp")} error={message("filename")}>
           {(tie) => <Input {...tie} {...plain} name="filename" value={filename} onChange={(event) => set({ filename: event.target.value, kind: undefined })} />}
         </Field>
-        <Field label={t("pve.im.kind")} help={t("pve.im.kindHelp")} error={message("kind")}>
+        <Field label={t("pve.im.kind")} help={t(img ? "pve.fl.kindEither" : "pve.im.kindHelp")} error={message("kind")}>
           {(tie) => (
             <Select {...tie} name="kind" value={kind} onChange={(event) => set({ kind: event.target.value as ImageKind })}>
               {kind ? null : <option value="">{t("pve.choose")}</option>}
-              {KINDS.map((entry) => (
+              {FILE_KINDS.map((entry) => (
                 <option key={entry} value={entry}>
                   {t(`pve.im.kind.${entry}`)}
                 </option>
@@ -260,7 +262,7 @@ export function ImageDownloadDialog({ connection, places, onClose, initial, load
               </Select>
             )}
           </Field>
-          <Field label={t("pve.storage")} help={t(storages.length || !typed.node ? "pve.im.storageHelp" : "pve.im.noStorage")} error={message("storage")}>
+          <Field label={t("pve.storage")} help={t(storages.length || !typed.node ? "pve.im.storageHelp" : "pve.im.noStorage")} error={noDisk ? t("pve.fl.noTarget") : message("storage")}>
             {(tie) => (
               <Select {...tie} name="storage" value={storage} onChange={(event) => set({ storage: event.target.value })}>
                 {storage ? null : <option value="">{t("pve.choose")}</option>}

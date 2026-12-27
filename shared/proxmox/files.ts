@@ -614,7 +614,7 @@ export interface SnippetContent extends SnippetFile {
 
 const PRIVATE_KEY = /-----BEGIN ([A-Z0-9 ]*PRIVATE KEY)-----[\s\S]*?(?:-----END \1-----|$)/g;
 
-const HIDDEN_KEY = "(private key hidden)";
+const HIDDEN_KEY = "(chave privada oculta)";
 /** What the masked read leaves in the place of a password or of a private key. */
 const MASK_LEFT = [HIDDEN_KEY, maskSecrets("password: x").split(": ")[1]!].map((text) => new RegExp(`:\\s*["']?${text.replace(/[()]/g, "\\$&")}`));
 /** Only the blanks of the line: `\s` would cross the empty ones and take minutes in a file full of them. */

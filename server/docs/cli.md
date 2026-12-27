@@ -13175,7 +13175,7 @@ Mostra o conteúdo de um arquivo de cloud-init, com as senhas e as chaves privad
 
 #### Saída
 
-Texto do arquivo. Uma senha aparece como `(oculta)`, e uma chave privada, como `(private key hidden)`. `data.snippet` traz `volume`, `name`, `storage`, `node`, `sizeBytes`, `path`, `content` e `masked`, que diz se algo foi oculto.
+Texto do arquivo. Uma senha aparece como `(oculta)`, e uma chave privada, como `(chave privada oculta)`. `data.snippet` traz `volume`, `name`, `storage`, `node`, `sizeBytes`, `path`, `content` e `masked`, que diz se algo foi oculto.
 
 #### Efeitos persistentes
 

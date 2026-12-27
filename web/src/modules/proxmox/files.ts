@@ -168,7 +168,7 @@ export const isSnippetName = (name: string) => SNIPPET_NAME.test(name) && /.\.(?
 export const contentSize = (content: string) => new TextEncoder().encode(content).length;
 
 /** Lines whose value the service hid: saving them would put the mask in the place of the real value. */
-export const maskedLines = (content: string): number[] => content.split("\n").flatMap((line, index) => (/\(oculta\)|\(private key hidden\)/.test(line) ? [index + 1] : []));
+export const maskedLines = (content: string): number[] => content.split("\n").flatMap((line, index) => (/\(oculta\)|\(chave privada oculta\)/.test(line) ? [index + 1] : []));
 
 export function contentError(content: string): FieldError | undefined {
   if (!content.trim()) return { key: "pve.fl.e.content" };

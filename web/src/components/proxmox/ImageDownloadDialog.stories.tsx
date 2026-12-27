@@ -1,4 +1,4 @@
-/** Storybook stories for ImageDownloadDialog (spec 0095). The component lives in web/src/modules/proxmox/. */
+/** Storybook stories for ImageDownloadDialog (specs 0095 and 0104). The component lives in web/src/modules/proxmox/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
 import { proxmoxCatalog, proxmoxCluster, proxmoxIsoUrl as url } from "../../../tests/modules/fixtures.ts";
@@ -20,6 +20,22 @@ export const Default: Story = {};
 
 /** The name and the type come from the address; the checksum is open. */
 export const Filled: Story = { args: { initial: { url, checksum: "677c4d57aa034dc192b5191870141057574c1b05df2b9569c0ee08aa4e32125d" } } };
+
+const cluster = proxmoxCluster();
+/** The server with the disk images turned on in its storages of files. */
+const importing = { ...cluster, storage: cluster.storage.map((entry) => (entry.type === "dir" ? { ...entry, content: [...entry.content, "import"] } : entry)) };
+/** The address of the fixtures with another file in the end. */
+const urlOf = (file: string) => url.replace(/[^/]+$/, file);
+const diskUrl = urlOf("debian-13-genericcloud-amd64.qcow2");
+
+/** The extension of the address picks the disk image. */
+export const DiskImage: Story = { args: { places: importing, initial: { url: diskUrl } } };
+
+/** An .img chosen as a disk: the plan asks for the name with the extension of its format. */
+export const DiskImg: Story = { args: { places: importing, initial: { url: urlOf("noble-server-cloudimg-amd64.img"), kind: "disk" } } };
+
+/** No storage of the node takes disk images. */
+export const NoDiskStorage: Story = { args: { initial: { url: diskUrl } } };
 
 export const Catalog: Story = { args: { initial: { source: "catalog" } } };
 

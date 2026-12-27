@@ -553,7 +553,10 @@ atualiza os templates. Um plano recusado volta ao formulário com o que você di
 
 A seção **Imagens** lista as ISOs, os templates e as imagens de disco do servidor. **Baixar imagem**
 manda o nó baixar o arquivo pela rede dele. Em **Origem**, **URL** pede o
-**Endereço da imagem**, e o nome e o tipo vêm dele. **Conferir a soma do
+**Endereço da imagem**, e o nome e o tipo vêm dele: ISO, template ou
+**Imagem de disco**, que termina em `.qcow2`, `.raw` ou `.vmdk`. Um `.img` entra
+como ISO. Se ele for um disco, escolha **Imagem de disco** e troque o final do nome
+pela extensão do formato. A lista só mostra os armazenamentos que aceitam o tipo. **Conferir a soma do
 arquivo** é opcional: o Proxmox recusa o arquivo se ela não bater. **Catálogo**
 mostra os templates que o Proxmox oferece, com filtro por **Seção**, e marca com
 **Já baixado** os que o nó tem. Quando o catálogo está vazio, a tela mostra o
@@ -567,8 +570,7 @@ cancelar. Deixe a aba aberta até o fim: fechar a aba também cancela.
 
 **Criar modelo**, numa imagem de disco, cria uma VM com o disco da imagem e a converte em
 modelo. O resultado mostra cada um dos **Passos**. Se um deles falha, a janela traz o que
-rodar para terminar ou para apagar a VM. Para baixar uma imagem de disco por endereço,
-use o CLI, a TUI ou o MCP.
+rodar para terminar ou para apagar a VM.
 
 **Apagar** remove uma imagem. A janela cita as VMs que têm a ISO no CD e pede o
 volume digitado.

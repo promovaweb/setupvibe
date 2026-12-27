@@ -766,24 +766,27 @@ export const resizeRequest = (connection: string, vmid: number, disk: string, si
 
 /* --------------------------------------- Images, disks and network cards (spec 0095) */
 
-/** The images that a node downloads by itself; a disk image has its own ways (`files.ts`). */
-export type ImageKind = Exclude<ProxmoxImage["kind"], "disk">;
-export const IMAGE_CONTENT: Record<ImageKind, string> = { iso: "iso", template: "vztmpl" };
+/** The images that a node downloads by itself. */
+export type ImageKind = ProxmoxImage["kind"];
+export const IMAGE_CONTENT: Record<ImageKind, string> = { iso: "iso", template: "vztmpl", disk: "import" };
 export const CHECKSUM_ALGORITHMS = ["sha256", "sha512", "sha384", "sha224", "sha1", "md5"] as const;
 
 /** Id of an image on the page: the storage of the same name on two nodes may have the same file. */
 export const imageId = (image: Pick<ProxmoxImage, "node" | "volume">) => `${image.node}/${image.volume}`;
 
-/** Names of the active storages of a node that take images of a kind or, without it, of any. */
+/** Names of the active storages of a node that take images of a kind or, without it, of any. An ESXi has disk images, but nothing is written on it. */
 export function imageStorages(storages: readonly ProxmoxStorage[], node: string, kind?: ImageKind): string[] {
   const contents = kind ? [IMAGE_CONTENT[kind]] : Object.values(IMAGE_CONTENT);
-  return [...new Set(storages.filter((entry) => entry.active && entry.node === node && contents.some((content) => entry.content.includes(content))).map((entry) => entry.name))];
+  return [...new Set(storages.filter((entry) => entry.active && entry.node === node && entry.type !== "esxi" && contents.some((content) => entry.content.includes(content))).map((entry) => entry.name))];
 }
 
 const FILE_NAME = /^[\w.-]{1,255}$/;
 
-/** The kind of an image by the extension of its file. */
-export const kindOfFile = (name: string): ImageKind | undefined => (/.\.(?:iso|img)$/i.test(name) ? "iso" : /.\.tar\.(?:gz|xz|zst)$/i.test(name) ? "template" : undefined);
+/** An `.img` is an ISO unless the person says that it is a disk. */
+export const isImg = (name: string) => /.\.img$/i.test(name);
+
+/** The kind of an image by the extension of its file. Proxmox takes the one of a disk only in lower case. */
+export const kindOfFile = (name: string): ImageKind | undefined => (/.\.(?:iso|img)$/i.test(name) ? "iso" : /.\.tar\.(?:gz|xz|zst)$/i.test(name) ? "template" : /.\.(?:qcow2|raw|vmdk)$/.test(name) ? "disk" : undefined);
 
 /** The file name at the end of an address, or empty when it has none that Proxmox takes. */
 export function fileOfUrl(address: string): string {
@@ -833,7 +836,9 @@ export function validateDownload(values: DownloadValues): DownloadErrors {
   else if (address.length > OPTION_LIMIT) errors.url = "pve.e.imageUrlLong";
   if (!name) errors.filename = "pve.e.imageNoName";
   else if (!FILE_NAME.test(name)) errors.filename = "pve.e.imageName";
-  else if (!kindOfFile(name)) errors.filename = "pve.e.imageExtension";
+  else if (!kindOfFile(name)) errors.filename = "pve.fl.e.downloadExtension";
+  // The name of a disk image on the storage says its format, which an .img does not.
+  else if (values.kind === "disk" && isImg(name)) errors.filename = "pve.fl.e.img";
   else if (values.kind && values.kind !== kindOfFile(name)) errors.kind = "pve.e.imageKind";
   if (values.checksum.trim().length > OPTION_LIMIT) errors.checksum = "pve.e.imageChecksum";
   return errors;

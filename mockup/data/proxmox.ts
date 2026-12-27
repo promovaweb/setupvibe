@@ -105,11 +105,11 @@ const consoles: GuestSample["consoles"] = {
   "no-address": consoleOf({ address: false }),
 };
 
-/** The cluster with a second storage for disks on pve1, so that a disk has where to go (spec 0096). */
+/** The cluster with a second storage for disks on pve1, so that a disk has where to go (spec 0096), and with disk images turned on in the `local` of pve1 (spec 0104). */
 function movable(): ProxmoxData {
   const base = proxmoxCluster();
   const lvm = base.storage.find((entry) => entry.name === "local-lvm")!;
-  return proxmox({ ...base, storage: [...base.storage, { ...lvm, name: "ssd" }] });
+  return proxmox({ ...base, storage: [...base.storage.map((entry) => (entry.name === "local" && entry.node === "pve1" ? { ...entry, content: [...entry.content, "import"] } : entry)), { ...lvm, name: "ssd" }] });
 }
 
 export function guest(rawVariant = "default", context: MockupDataContext = {}): GuestSample {

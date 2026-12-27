@@ -2258,7 +2258,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     kind: z.enum(ALL_IMAGE_KINDS).optional().describe("Only for upload and download: kind of image; the extension tells it by default. An .img is an ISO unless this is disk."),
     checksum: z.string().optional().describe("Only for upload and download: checksum that the file must have; goes with checksum_algorithm."),
     checksum_algorithm: z.enum(CHECKSUM_ALGORITHMS).optional().describe("Only for upload and download: algorithm of the checksum."),
-    timeout: pveTimeout(1800).describe("Only for upload, download and create: seconds to wait for Proxmox."),
+    timeout: pveTimeout(1800).describe("Only for upload, download and create: seconds to wait for Proxmox (by default 1800 for upload and download, 600 for create)."),
     vmid: pveVmid.optional().describe("For set, which needs it, id of the VM; for create, id of the template, the next free one by default."),
     memory: pveMiB(16).describe("Only for create: memory in MiB (2048 by default)."),
     cores: pveCores.describe("Only for create: CPU cores (2 by default)."),

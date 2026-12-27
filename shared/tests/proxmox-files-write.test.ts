@@ -392,7 +392,7 @@ describe("proxmox snippet write and remove", () => {
     const masked = [
       maskSecrets(SOURCE),
       '#cloud-config\npassword: "(oculta)"\n',
-      `#cloud-config\nkey: ${key.replace(/[\s\S]+/, "(private key hidden)")}\n`,
+      `#cloud-config\nkey: ${key.replace(/[\s\S]+/, "(chave privada oculta)")}\n`,
     ];
     for (const content of masked) {
       await refused(["snippet", "write", "novo.yaml", "--storage", "local", "--from", file("masked.yaml", content), "--yes"], /hidden.*true value/i, ExitCode.USAGE, "no");

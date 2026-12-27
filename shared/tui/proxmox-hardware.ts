@@ -191,7 +191,8 @@ export function hardwareResult(job: HardwareJob, data: unknown): Line[] {
 
 /* -------------------------------------------------------------- Download */
 
-const imageStorages = (view: ConnectionView | undefined, node: string, kind: AnyImageKind): string[] => [...new Set((view?.storage ?? []).filter((s) => s.active && s.node === node && s.content.includes(IMAGE_CONTENT[kind].content)).map((s) => s.name))].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+/** An ESXi has disk images, but nothing is written on it. */
+const imageStorages = (view: ConnectionView | undefined, node: string, kind: AnyImageKind): string[] => [...new Set((view?.storage ?? []).filter((s) => s.active && s.node === node && s.type !== "esxi" && s.content.includes(IMAGE_CONTENT[kind].content)).map((s) => s.name))].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
 
 /** Gives the catalog of a node, or nothing while it is being read. */
 export type Catalogs = (node: string) => CatalogRead | undefined;
@@ -223,6 +224,11 @@ function kindByName(name: string, asked?: string): AnyImageKind | undefined {
 /** Kind of the image, which says what storages take it. */
 const kindOf = (values: FormValues): AnyImageKind => (fromCatalog(values) ? "template" : ((values.kind || kindByName(fileOf(values))) as AnyImageKind | undefined) ?? "iso");
 
+const isImg = (name: string) => /.\.img$/i.test(name);
+/** A disk image says its format in the name, which an `.img` does not. */
+const unnamedDisk = (values: FormValues) => values.kind === "disk" && isImg(fileOf(values));
+const noStorage = (values: FormValues) => (kindOf(values) === "disk" ? tr("px.fl.noStorage", { node: clean(values.node ?? ""), kind: tr("px.im.group.disk") }) : tr("px.e.imStorage"));
+
 /** Why the catalog of the chosen node has nothing to pick. */
 export function noCatalog(values: FormValues, catalogs: Catalogs): { title: string; body: string; failed: boolean } | undefined {
   if (!fromCatalog(values)) return undefined;
@@ -247,14 +253,15 @@ export function downloadFields(view: ConnectionView | undefined, catalogs: Catal
     { id: "url", label: "px.f.url", help: () => tr("px.im.urlHelp"), maxLength: 2048, when: byUrl },
     {
       id: "filename", label: "px.im.filename", maxLength: 255, when: byUrl,
-      help: ({ url }) => {
-        const name = fileOf({ url: url ?? "" });
+      help: (values) => {
+        if (unnamedDisk(values)) return tr("px.fl.e.img");
+        const name = fileOf({ url: values.url ?? "" });
         return name && kindByName(name) ? tr("px.im.filenameUses", { name: clean(name) }) : tr("px.im.filenameHelp");
       },
     },
     {
       id: "kind", label: "px.d.type", when: byUrl,
-      help: (values) => { const kind = kindByName(fileOf(values)); return kind ? tr("px.im.kindReads", { kind: kindText(kind) }) : tr("px.im.kindHelp"); },
+      help: (values) => { const file = fileOf(values); const kind = kindByName(file); return isImg(file) ? tr("px.fl.kindHelp") : kind ? tr("px.im.kindReads", { kind: kindText(kind) }) : tr("px.im.kindHelp"); },
       options: () => [{ value: "", label: tr("px.im.kindAuto") }, ...ALL_IMAGE_KINDS.map((value) => ({ value, label: kindText(value) }))],
     },
     {
@@ -273,7 +280,7 @@ export function downloadFields(view: ConnectionView | undefined, catalogs: Catal
     },
     {
       id: "storage", label: "px.cl.storage", when: (values) => byUrl(values) || ready(values),
-      help: (values) => tr(imageStorages(view, values.node ?? "", kindOf(values)).length ? "px.im.storageHelp" : "px.e.imStorage"),
+      help: (values) => (imageStorages(view, values.node ?? "", kindOf(values)).length ? tr("px.im.storageHelp") : noStorage(values)),
       options: (values) => {
         const names = imageStorages(view, values.node ?? "", kindOf(values));
         return names.length ? names.map((name) => ({ value: name, label: clean(name) })) : [{ value: "", label: tr("px.bk.noStorage") }];
@@ -295,9 +302,10 @@ export function checkDownload(values: FormValues, catalogs: Catalogs, images: Re
     if (address.username || address.password) return problem("url", "px.e.imSecret");
     const file = fileOf(values);
     if (!IMAGE_FILENAME.test(file) || !kindByName(file)) return problem("filename", "px.e.imName");
+    if (unnamedDisk(values)) return problem("filename", "px.fl.e.img");
     if (kind && !kindByName(file, kind)) return problem("kind", "px.e.imKind");
   }
-  if (!storage) return problem("storage", "px.e.imStorage");
+  if (!storage) return { field: "storage", message: noStorage(values) };
   const volume = `${storage}:${IMAGE_CONTENT[kindOf(values)].content}/${downloadName(values)}`;
   return images.some((i) => i.node === node && i.volume === volume) ? problem(fromCatalog(values) ? "template" : "filename", "px.e.imExists", { storage: clean(storage) }) : undefined;
 }

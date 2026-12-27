@@ -16,6 +16,7 @@ const pt = {
   "pve.fl.filenameHelp": "Como a imagem fica no armazenamento.",
   "pve.fl.filenameImg": "O Proxmox não aceita disco com .img. Use .raw se a imagem não for qcow2.",
   "pve.fl.free": "{name}, {size} livres",
+  "pve.fl.downloadImg": "O nome de um disco diz o formato. O .img de uma imagem de nuvem costuma ser qcow2.",
   "pve.fl.noTarget": "Nenhum armazenamento ligado aceita este tipo de arquivo. Ligue o conteúdo num armazenamento de pasta.",
   "pve.fl.targetsError": "Não foi possível ler os armazenamentos que recebem arquivos.",
   "pve.fl.volume": "Volume",
@@ -128,6 +129,8 @@ const pt = {
   "pve.fl.ownEmpty": "Este nó não tem arquivos de cloud-init.",
 
   "pve.fl.e.extension": "Este arquivo não é de uma imagem que o Proxmox aceita.",
+  "pve.fl.e.downloadExtension": "O nome precisa terminar em .iso, .img, .tar.gz, .tar.xz, .tar.zst, .qcow2, .raw ou .vmdk.",
+  "pve.fl.e.img": "O Proxmox não aceita disco com .img. Termine o nome em .qcow2, .raw ou .vmdk.",
   "pve.fl.e.empty": "O arquivo está vazio.",
   "pve.fl.e.space": "Não cabe: o arquivo tem {size} e há {free} livres.",
   "pve.fl.e.name": "Use só letras, números, ponto, hífen e sublinhado.",
@@ -157,6 +160,7 @@ const en: typeof pt = {
   "pve.fl.filenameHelp": "How the image is called on the storage.",
   "pve.fl.filenameImg": "Proxmox takes no disk with .img. Use .raw if the image is not qcow2.",
   "pve.fl.free": "{name}, {size} free",
+  "pve.fl.downloadImg": "The name of a disk tells its format. The .img of a cloud image is often a qcow2.",
   "pve.fl.noTarget": "No active storage takes this kind of file. Turn the content on in a folder storage.",
   "pve.fl.targetsError": "The storages that take files could not be read.",
   "pve.fl.volume": "Volume",
@@ -269,6 +273,8 @@ const en: typeof pt = {
   "pve.fl.ownEmpty": "This node has no cloud-init file.",
 
   "pve.fl.e.extension": "This is not the file of an image that Proxmox takes.",
+  "pve.fl.e.downloadExtension": "The name must end in .iso, .img, .tar.gz, .tar.xz, .tar.zst, .qcow2, .raw or .vmdk.",
+  "pve.fl.e.img": "Proxmox does not take a disk as .img. End the name in .qcow2, .raw or .vmdk.",
   "pve.fl.e.empty": "The file is empty.",
   "pve.fl.e.space": "It does not fit: the file has {size} and {free} are free.",
   "pve.fl.e.name": "Use only letters, digits, dots, hyphens and underscores.",
