@@ -4,6 +4,14 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.119] - 2026-12-27
+
+Proxmox: discos do nó, SMART e pools de armazenamento (spec 0105)
+
+### Adicionado
+
+- Proxmox: discos físicos do nó com saúde SMART e desgaste, inicializar com GPT, limpar pela conexão local com o caminho digitado, e criar e remover grupos LVM, pools LVM-thin, pools ZFS e diretórios já registrados como armazenamento, pela CLI, API, MCP, web e TUI. O disco do sistema nunca é tocado e o MCP não limpa disco nem remove pool.
+
 ## [2.0.0-dev.118] - 2026-12-27
 
 Proxmox: envio de arquivos em fluxo, modelo a partir de imagem de nuvem e arquivos próprios de cloud-init.

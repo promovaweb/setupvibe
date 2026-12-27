@@ -12,6 +12,27 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.119",
+      "status": "released",
+      "date": "2026-12-27",
+      "target": null,
+      "summary": "Proxmox: discos do nó, SMART e pools de armazenamento (spec 0105)",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0105-01",
+          "type": "added",
+          "text": "Proxmox: discos físicos do nó com saúde SMART e desgaste, inicializar com GPT, limpar pela conexão local com o caminho digitado, e criar e remover grupos LVM, pools LVM-thin, pools ZFS e diretórios já registrados como armazenamento, pela CLI, API, MCP, web e TUI. O disco do sistema nunca é tocado e o MCP não limpa disco nem remove pool.",
+          "spec": "0105",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T18:49:53Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-27T18:49:53Z"
+    },
+    {
       "version": "2.0.0-dev.118",
       "status": "released",
       "date": "2026-12-27",
