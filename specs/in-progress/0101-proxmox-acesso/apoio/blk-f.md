@@ -26,7 +26,8 @@ confirmação → progresso → resultado.
 
 - Novo usuário: nome, realm (lista dos que existem), senha quando o realm a
   guarda no Proxmox, e-mail, nome e sobrenome, grupos, validade, ligado e
-  comentário. Editar: os mesmos menos nome e realm, com "Nova senha" vazia.
+  comentário. Editar: os mesmos menos nome, realm e senha, com a nota de que a senha de um
+  usuário existente é trocada no nó, com `pveum passwd`.
 - Novo grupo: nome e comentário. Editar: comentário.
 - Novo papel: nome e privilégios, em caixas agrupadas por área. Editar: os
   privilégios.

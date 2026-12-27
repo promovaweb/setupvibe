@@ -1,10 +1,9 @@
 #### Controllers e casos de uso
 
 Rotas de leitura sob `/access` (`users`, `users/:userid`, `groups`,
-`roles`, `roles/:roleid`, `tokens`, `acl`, `permissions`) e três rotas com
-segredo, com sessão: `POST /access/users` (cria, com ou sem senha),
-`PUT /access/users/:userid/password` e `POST /access/tokens` (devolve o
-segredo uma vez). As escritas sem segredo são operações em
+`roles`, `roles/:roleid`, `tokens`, `acl`, `permissions`) e duas rotas com
+segredo, com sessão: `POST /access/users` (cria, com ou sem senha) e
+`POST /access/tokens` (devolve o segredo uma vez). As escritas sem segredo são operações em
 `POST /api/v1/operations`, como as outras do Proxmox.
 
 #### Views e experiência

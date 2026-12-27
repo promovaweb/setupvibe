@@ -91,7 +91,8 @@ const AC = [
 
   Scenario: trocar a senha
     When o operador roda "proxmox access user set ana@pve --password-env ANA_PASS --yes"
-    Then a requisição é PUT /access/password com userid e a senha lida da variável
+    Then o command recusa antes de enviar: o Proxmox não aceita troca de senha por token de API
+    And indica "pveum passwd ana@pve" no nó, sem repetir valor
 
   Scenario: senha como valor de opção
     Then o command recusa sem repetir o valor`],
@@ -187,6 +188,10 @@ const AC = [
     When o operador tira uma permissão dada ao token ou ao usuário da conexão
     Then o command recusa e indica "--allow-self", com o aviso de que o SetupVibe pode perder o acesso
 
+  Scenario: outros caminhos para perder o acesso
+    When o operador tira o usuário da conexão de um grupo, remove um grupo dele, reduz ou remove um papel que alcança a conexão, ou separa os privilégios do token da conexão
+    Then o command recusa e indica "--allow-self"
+
   Scenario: root
     Then "root@pam" não é removido`],
   ["Valores recusados antes de enviar", "US-002, FR-002, FR-003, FR-004, NFR-001", "wr", `Feature: Validação do acesso
@@ -244,9 +249,9 @@ const AC = [
     When o cliente envia "password" numa operação, ou pede "proxmox access token create"
     Then a resposta é 400 e nenhum valor é repetido
 
-  Scenario: criar usuário com senha e trocar senha
-    When o cliente envia POST /api/v1/proxmox/casa/access/users com a senha, ou PUT /access/users/:userid/password
-    Then o usuário é criado ou a senha é trocada, e a senha não entra no histórico nem no registro
+  Scenario: criar usuário com senha
+    When o cliente envia POST /api/v1/proxmox/casa/access/users com a senha
+    Then o usuário é criado, e a senha não entra no histórico nem no registro
 
   Scenario: criar token
     When o cliente envia POST /api/v1/proxmox/casa/access/tokens com sessão

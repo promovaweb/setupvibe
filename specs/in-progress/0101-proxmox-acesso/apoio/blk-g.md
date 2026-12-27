@@ -63,6 +63,11 @@ T034 fica com o orquestrador, junto do commit e da release.
   na TUI), que o MCP não tem.
 - **DEC-005**: papéis que vêm com o Proxmox são só para leitura; papel em
   uso não é removido.
+- **DEC-008**: a troca de senha de um usuário existente fica fora. O
+  Proxmox não aceita `PUT /access/password` por token de API (achado do
+  lote 1 nos fontes), e a conexão local só passaria a senha como argumento.
+  `user set` com opção de senha é recusado antes do envio e indica
+  `pveum passwd <usuário>` no nó. Criar usuário já com senha segue valendo.
 - **DEC-006**: os commands ficam sob `proxmox access`, em cinco grupos
   (`user`, `group`, `role`, `token`, `acl`) mais `permissions`. No MCP há
   duas tools: `proxmox_access` (leitura, com `resource`) e
