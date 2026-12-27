@@ -1,6 +1,6 @@
 # Proxmox
 
-O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa e envia ISOs, templates e imagens de disco, cria modelos, VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, cuida de usuários, papéis, tokens e permissões, cuida do firewall, monta clusters e cuida da alta disponibilidade, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
+O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa e envia ISOs, templates e imagens de disco, cria modelos, VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, mostra os discos dos nós e cria pools sobre eles, cuida de usuários, papéis, tokens e permissões, cuida do firewall, monta clusters e cuida da alta disponibilidade, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
 
 O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As edições `macos`, `windows` e `wsl` não registram o grupo `proxmox`.
 
@@ -16,6 +16,8 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | Acesso | lista, cria, altera e remove usuários, grupos, papéis e tokens de API, dá e tira permissões e mostra o que vale de fato | `proxmox access user`, `group`, `role`, `token`, `acl` e `permissions` |
 | Firewall | mostra o estado, lista, cria, altera, move e remove regras, cuida de grupos, aliases e conjuntos de IP, liga, desliga e lê o log | `proxmox firewall show`, `rule`, `group`, `alias`, `ipset`, `options`, `macros` e `log` |
 | Cluster | mostra o quórum, os votos e os nós, muda as opções do datacenter, cria um cluster, mostra como entrar em um e remove um nó | `proxmox cluster status`, `options`, `create`, `join-info`, `join` e `node remove` |
+| Discos físicos | mostra uso, saúde, desgaste e SMART, grava uma GPT e limpa um disco | `proxmox disk list`, `show`, `init` e `wipe` |
+| Pools | mostra, cria e remove grupos LVM, pools LVM-thin, pools ZFS e diretórios | `proxmox disk pool list`, `show`, `create` e `remove` |
 | Alta disponibilidade | mostra o estado, põe, altera, migra, realoca e tira máquinas, e cuida dos grupos de nós | `proxmox ha status`, `resource` e `group` |
 | Imagens | lista, baixa, envia e apaga ISOs, templates de contêiner e imagens de disco, e mostra onde cada uma cabe | `proxmox image list`, `targets`, `catalog`, `download`, `upload` e `remove` |
 | Modelos de VM | cria um modelo a partir de uma imagem de disco | `proxmox image template` |
@@ -529,10 +531,170 @@ A primeira linha lê a senha sem mostrá-la, e a segunda, a impressão digital. 
 
 ### Limites dos armazenamentos
 
-- O SetupVibe não cria grupo de volumes, thin pool, pool ZFS, exportação nem datastore. Eles precisam existir antes.
+- `proxmox storage create` não cria grupo de volumes, thin pool nem pool ZFS: para isso, use [`proxmox disk pool create`](#discos-e-pools-do-nó). Uma exportação e um datastore precisam existir antes.
 - Num `dir` que é ponto de montagem, monte o disco antes. O Proxmox cria a pasta que falta no disco do sistema.
 - Se o Proxmox não consegue ativar o armazenamento novo, ele recusa a criação e mostra o motivo.
 - Um armazenamento inativo segue na lista. Confira o servidor, a rede ou o grupo de volumes naquele nó.
+
+## Discos e pools do nó
+
+Um armazenamento de máquinas precisa de um lugar no nó. Esta parte vai do disco instalado no servidor até esse lugar, sem abrir o terminal do Proxmox. O módulo só foi testado contra um servidor simulado, não contra um Proxmox real: na primeira vez, comece por um disco sem dados e leia o plano.
+
+```bash
+setupvibe linux proxmox disk list
+setupvibe linux proxmox disk list --node pve1 --unused
+setupvibe linux proxmox disk show /dev/sdb --node pve1
+setupvibe linux proxmox disk pool list
+setupvibe linux proxmox disk pool show tank --kind zfs --node pve1
+```
+
+### O que é cada coisa
+
+| Termo | O que é |
+| --- | --- |
+| Disco físico | a peça instalada no servidor, como `/dev/sdb` ou `/dev/nvme0n1` |
+| Partição | um pedaço do disco, como `/dev/sdb1` |
+| GPT | o índice que diz onde começa e termina cada partição |
+| SMART | o relatório que o disco faz das próprias falhas e do próprio uso |
+| Saúde | o resumo do SMART: se o disco se considera bom |
+| Desgaste | quanto da vida de um SSD já foi gasto; em 90%, troque o disco |
+| Pool | o espaço que o nó monta sobre um ou mais discos |
+| Grupo de volumes LVM | um disco dividido em volumes, um para cada disco de máquina |
+| Pool LVM-thin | um LVM em que cada volume só ocupa o que foi gravado |
+| Pool ZFS | um ou mais discos com verificação dos dados e, conforme o nível, cópia contra falhas |
+| Diretório | um disco formatado e montado como pasta, em `/mnt/pve/<nome>` |
+| `ashift` | o tamanho do setor que o ZFS usa; `12`, o padrão, são 4 KiB, e não muda depois |
+| Compressão | o ZFS grava os dados comprimidos e os abre na leitura; vem ligada |
+
+O pool e o armazenamento são coisas diferentes. O pool é o espaço no disco. O armazenamento é o registro que diz ao Proxmox para usar esse espaço. `disk pool create` faz os dois, com o mesmo nome. Com `--no-storage`, faz só o pool.
+
+### Qual pool escolher
+
+| Tipo | Bom para | O que guarda | Snapshots | Segue com um disco a menos |
+| --- | --- | --- | --- | --- |
+| `lvmthin` | máquinas num só disco | discos de máquinas | sim | não |
+| `zfs` | máquinas em dois discos ou mais | discos de máquinas | sim | sim, menos em `single` |
+| `directory` | backups, ISOs e templates | arquivos e discos de máquinas | só em discos `qcow2` de VM | não |
+| `lvm` | máquinas com o espaço todo reservado | discos de máquinas | não | não |
+
+Na dúvida, use `lvmthin` com um disco e `zfs` em `mirror` com dois. Nenhum deles substitui o backup.
+
+### Níveis do ZFS
+
+| Nível | Mínimo de discos | Quantos podem falhar | Capacidade útil |
+| --- | --- | --- | --- |
+| `single` | 1 | nenhum | o disco inteiro |
+| `mirror` | 2 | todos menos um | a do menor disco |
+| `raid10` | 4, em número par | um de cada par | metade do total |
+| `raidz` | 3 | um | o total menos um disco |
+| `raidz2` | 4 | dois | o total menos dois discos |
+| `raidz3` | 5 | três | o total menos três discos |
+
+O nível não muda depois. No `raid10`, os pares seguem a ordem de `--device`. Com discos de tamanhos diferentes, conta o menor de cada grupo. O plano mostra a capacidade estimada.
+
+### O que o SetupVibe protege nos discos
+
+| Proteção | Motivo |
+| --- | --- |
+| O disco e o pool do sistema nunca são alterados. | Sem eles, o nó não inicia. |
+| Só um disco sem nenhum uso vira pool ou recebe uma GPT. | Criar o pool apaga tudo o que há nele. |
+| Um disco entregue inteiro a uma máquina é recusado. | O Proxmox o mostra como livre, mas os dados são dela. |
+| `--expect-serial` confere o número de série antes de gravar. | `/dev/sdb` pode ser outro disco depois de um reinício. |
+| Um pool com disco de máquina não é removido, mesmo com ela desligada ou com o disco só num snapshot. | A máquina perderia os dados. |
+| Sem permissão para ver os armazenamentos ou as máquinas, a remoção pode ser recusada. | O SetupVibe não saberia quem usa o pool. |
+| Limpar pede o caminho digitado, e remover, o nome. `--yes` não os substitui. | Os dados não voltam. |
+
+O plano traz em `expectSerial` o número de cada disco. Repita-o na execução, na ordem dos discos. Um disco que não informa a série não pode ser conferido: olhe o modelo e o tamanho. Dois discos que informam a mesma série também não se distinguem.
+
+### Preparar, limpar e remover
+
+```bash
+setupvibe linux proxmox disk init /dev/sdb --node pve1 --dry-run
+setupvibe linux proxmox disk wipe /dev/sdd --node pve1 --dry-run
+setupvibe linux proxmox disk wipe /dev/sdd --node pve1 --confirm /dev/sdd
+setupvibe linux proxmox disk pool remove dados --kind lvmthin --node pve1 --dry-run
+setupvibe linux proxmox disk pool remove dados --kind lvmthin --node pve1 --cleanup-config --cleanup-disks --confirm-name dados
+```
+
+Um pool novo não precisa de `disk init`. `disk wipe` apaga o que um uso antigo deixou, para o disco voltar a ficar livre.
+
+A limpeza só funciona numa conexão local, no próprio nó. O Proxmox a aceita apenas do `root@pam` e recusa todo token, inclusive os dele. Com uma conexão por token, você vê o plano, o aviso e o comando para rodar no nó.
+
+Em `disk pool remove`, `--cleanup-config` tira também o armazenamento, e `--cleanup-disks` libera os discos. Sem a segunda, os dados de um diretório ficam no disco.
+
+### Dos discos livres aos pools
+
+Este exemplo usa três discos sem uso do nó `pve1`. Dois viram um ZFS em espelho para as máquinas, e o terceiro, um diretório para os backups.
+
+**Etapa 1.** Veja os discos sem uso e anote o caminho, o tamanho e o número de série de cada um:
+
+```bash
+setupvibe linux proxmox disk list --node pve1 --unused
+```
+
+**Etapa 2.** Veja o plano do espelho e, se os discos são os certos, execute. Os números de série vão na mesma ordem dos discos:
+
+```bash
+setupvibe linux proxmox disk pool create tank --kind zfs --device /dev/sdb --device /dev/sdc --raid mirror --expect-serial WD-WCC7K1111111 --expect-serial WD-WCC7K2222222 --node pve1 --dry-run
+setupvibe linux proxmox disk pool create tank --kind zfs --device /dev/sdb --device /dev/sdc --raid mirror --expect-serial WD-WCC7K1111111 --expect-serial WD-WCC7K2222222 --node pve1 --yes
+```
+
+**Etapa 3.** Confira o pool, que deve estar `ONLINE`, e o armazenamento registrado sobre ele:
+
+```bash
+setupvibe linux proxmox disk pool show tank --kind zfs --node pve1
+setupvibe linux proxmox storage show tank
+```
+
+**Etapa 4.** Crie o diretório no terceiro disco e confira o armazenamento dele:
+
+```bash
+setupvibe linux proxmox disk pool create backups --kind directory --device /dev/nvme0n1 --expect-serial S7DNNJ0W900001 --node pve1 --dry-run
+setupvibe linux proxmox disk pool create backups --kind directory --device /dev/nvme0n1 --expect-serial S7DNNJ0W900001 --node pve1 --yes
+setupvibe linux proxmox storage show backups
+```
+
+**Etapa 5.** Use os dois. O disco novo da VM `100` vai para o espelho, e o backup dela, para o diretório:
+
+```bash
+setupvibe linux proxmox guest disk add 100 --storage tank --size 32 --dry-run
+setupvibe linux proxmox backup create 100 --storage backups --dry-run
+```
+
+Os backups ficam em outro disco, mas no mesmo servidor. Guarde uma cópia fora dele.
+
+### Privilégios para os discos
+
+| O que fazer | Privilégio | Caminho |
+| --- | --- | --- |
+| listar os discos | `Sys.Audit` | `/` ou `/nodes/<nó>` |
+| ler o SMART e os pools | `Sys.Audit` | `/` |
+| gravar uma GPT, criar e remover um pool | `Sys.Modify` | `/` |
+| registrar ou tirar o armazenamento do pool | `Datastore.Allocate` | `/storage` |
+| ver os armazenamentos sobre o pool | `Datastore.Audit` | `/storage` |
+| conferir as máquinas que usam o disco ou o pool | `VM.Audit` | `/vms` |
+| limpar um disco | só o `root@pam`, sem token | – |
+
+`Sys.Modify` em `/` também muda a rede e o firewall dos nós. Crie um papel à parte, dê ao token e retire quando terminar:
+
+```bash
+pveum role add SetupVibeDiscos --privs "Sys.Audit Sys.Modify Datastore.Audit Datastore.Allocate VM.Audit"
+pveum acl modify / --tokens 'root@pam!setupvibe' --roles SetupVibeDiscos
+pveum acl delete / --tokens 'root@pam!setupvibe' --roles SetupVibeDiscos
+```
+
+### Pela TUI, pela web e por agentes
+
+Na TUI, a tecla `'` abre os **Discos**. Na web, a seção **Discos** de `/proxmox` tem **Novo pool**, **Inicializar**, **Limpar** e **Remover**. As duas pedem o mesmo texto digitado que o CLI.
+
+No MCP, `proxmox_disks` lê, e `proxmox_disks_action` inicializa um disco vazio e cria pools. Um agente não limpa um disco nem remove um pool: ele mostra o comando, e uma pessoa decide.
+
+### Limites dos discos
+
+- Ficam de fora dRAID, cache e log do ZFS, trocar um disco, ampliar um pool, iniciar um scrub e rodar testes de SMART.
+- Discos do Ceph e armazenamentos iSCSI não são preparados aqui.
+- O Proxmox não informa em que disco está um diretório. O SetupVibe só o mostra quando um único disco serve.
+- `--cleanup-config` só tira o armazenamento do pool inteiro. Um sobre uma parte dele, como `tank/vm`, sai com `proxmox storage remove`.
 
 ## Acesso
 
@@ -1294,10 +1456,10 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 | `VM.Config.HWType` | criar VMs |
 | `VM.Config.Options` | criar máquinas e mudar a descrição, o início automático e o nome de uma VM |
 | `Datastore.AllocateSpace` | gravar, mover e apagar discos e gravar backups no armazenamento, e também listar e apagar backups e mudar notas e proteção, importar uma imagem de disco e usar um arquivo próprio de cloud-init numa VM |
-| `Sys.Modify` | mudar, aplicar e descartar a rede de um nó, criar, alterar e apagar agendamentos de backup, e rodar um que tenha limite de banda, prioridade de disco ou ajuste de desempenho, e mudar o firewall, em `/` ou em `/nodes/<nó>`, e as opções do datacenter, em `/` |
+| `Sys.Modify` | mudar, aplicar e descartar a rede de um nó, criar, alterar e apagar agendamentos de backup, e rodar um que tenha limite de banda, prioridade de disco ou ajuste de desempenho, e mudar o firewall, em `/` ou em `/nodes/<nó>`, e, em `/`, as opções do datacenter, inicializar discos e criar e remover pools |
 | `Sys.Syslog` | ler o log do firewall de um nó, em `/nodes/<nó>` |
 | `Datastore.AllocateTemplate` | baixar e enviar ISOs, templates e imagens de disco |
-| `Datastore.Allocate` | criar, alterar e remover armazenamentos, em `/storage`, apagar imagens, ver e apagar os arquivos de cloud-init, criar e alterar agendamentos no armazenamento deles e rodar um que tenha retenção própria |
+| `Datastore.Allocate` | criar, alterar e remover armazenamentos, também os dos pools, em `/storage`, apagar imagens, ver e apagar os arquivos de cloud-init, criar e alterar agendamentos no armazenamento deles e rodar um que tenha retenção própria |
 | `Sys.AccessNetwork` | baixar uma imagem por endereço, no nó que baixa |
 | `Pool.Audit` | ver as máquinas de um agendamento por pool |
 | `SDN.Use` | ver as bridges e criar, clonar ou restaurar uma máquina com placa de rede, e mudar as placas dela, a partir do Proxmox VE 8 |
@@ -1421,7 +1583,7 @@ Na TUI, abra o módulo com `tui --tab proxmox`. Na web, o endereço é `/proxmox
 
 ## O que fica para depois
 
-Importar arquivos OVA e OVF, preparar discos e pools, criar armazenamentos Ceph e iSCSI, mudar redes de Open vSwitch e SDN e o firewall delas, usar o firewall por `nftables`, mudar os ajustes finos do firewall de um nó, acompanhar o log dele ao vivo, trocar senhas de usuários, cadastrar realms, mudar as regras de afinidade da alta disponibilidade, acrescentar um QDevice, replicar discos entre nós, montar o Ceph, fazer um nó voltar a ser um servidor sozinho sem reinstalar e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
+Importar arquivos OVA e OVF, trocar um disco de um pool, ampliar um pool, usar dRAID, cache e log do ZFS, iniciar um scrub e testes de SMART, criar armazenamentos Ceph e iSCSI, mudar redes de Open vSwitch e SDN e o firewall delas, usar o firewall por `nftables`, mudar os ajustes finos do firewall de um nó, acompanhar o log dele ao vivo, trocar senhas de usuários, cadastrar realms, mudar as regras de afinidade da alta disponibilidade, acrescentar um QDevice, replicar discos entre nós, montar o Ceph, fazer um nó voltar a ser um servidor sozinho sem reinstalar e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
 
 ## Para onde ir agora
 

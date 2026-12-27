@@ -135,6 +135,15 @@ cause, the command and the exit code involved.
 | `is in use by` in `proxmox snippet remove` | [Cloud-init file in use](#cloud-init-file-in-use) |
 | `which the files of the node need` on a local connection | [Local connection without permission for the files](#local-connection-without-permission-for-the-files) |
 | `Replacing a file that exists` in `proxmox_files_action` | [File replacement refused by the MCP](#file-replacement-refused-by-the-mcp) |
+| `is in use` or `is a disk of the system` in `proxmox disk` | [Physical disk in use](#physical-disk-in-use) |
+| `Proxmox lets only root@pam itself wipe a disk` in `proxmox disk wipe` | [Disk wipe refused with a token](#disk-wipe-refused-with-a-token) |
+| `is not the disk of the plan` or `changed after the plan` in `proxmox disk` | [Disk other than the one of the plan](#disk-other-than-the-one-of-the-plan) |
+| `does not report a serial number` in `proxmox disk` | [Disk without a serial number](#disk-without-a-serial-number) |
+| `The name is already in use` or `ZFS keeps the names` in `proxmox disk pool create` | [Pool name refused](#pool-name-refused) |
+| `these machines have disks in it` in `proxmox disk pool remove` | [Pool with disks of machines](#pool-with-disks-of-machines) |
+| `does not see every storage` or `Give the token VM.Audit` in `proxmox disk pool remove` | [Pool removal without permission to see everything](#pool-removal-without-permission-to-see-everything) |
+| `SMART took too long` in `proxmox disk list` | [Disk without health and wear](#disk-without-health-and-wear) |
+| `This tool erases no data` in `proxmox_disks_action` | [Wipe or removal refused by the MCP](#wipe-or-removal-refused-by-the-mcp) |
 
 ## Sudo without a password
 
@@ -630,7 +639,7 @@ ahead of the generic footer.
 
 **Cause.** In that order: the token was deleted or its secret changed; the token lacks a privilege; the server uses the certificate Proxmox creates by itself; or, in local mode, the user is not root and has no sudo rule for `pvesh`.
 
-**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing, applying or discarding the network of a node needs `Sys.Modify` on `/nodes/<node>`. Creating, changing and removing storages need `Datastore.Allocate` on `/storage`, and `VM.Audit` shows the machines that use them. Changing users and tokens needs `User.Modify` on `/access/groups`, creating or removing a user also needs `Realm.AllocateUser` on `/access/realm/<realm>`, changing groups, `Group.Allocate` on `/access/groups`, changing roles, `Sys.Modify` on `/access`, and giving or taking a permission, `Permissions.Modify` on the path. Reading the firewall of the datacenter needs `Sys.Audit` on `/`, and changing it, `Sys.Modify` on `/`; on a node, the same ones on `/nodes/<node>`, with `Sys.Syslog` for the log; on a machine, `VM.Audit` to read, `VM.Config.Network` to change and `VM.Console` for the log. Reading the cluster and the high availability needs `Sys.Audit` on `/`; changing the options of the datacenter also needs `Sys.Modify` on `/`, and changing the high availability, `Sys.Console` on `/`. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images and seeing or deleting cloud-init files need `Datastore.Allocate`. Sending an image needs `Datastore.AllocateTemplate`. Creating a template needs `VM.Allocate`, `VM.Config.*`, `Datastore.AllocateSpace` and `SDN.Use`, and choosing the own files of a VM, `VM.Config.Cloudinit` and `Datastore.AllocateSpace` on their storage. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
+**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing, applying or discarding the network of a node needs `Sys.Modify` on `/nodes/<node>`. Creating, changing and removing storages need `Datastore.Allocate` on `/storage`, and `VM.Audit` shows the machines that use them. Changing users and tokens needs `User.Modify` on `/access/groups`, creating or removing a user also needs `Realm.AllocateUser` on `/access/realm/<realm>`, changing groups, `Group.Allocate` on `/access/groups`, changing roles, `Sys.Modify` on `/access`, and giving or taking a permission, `Permissions.Modify` on the path. Reading the firewall of the datacenter needs `Sys.Audit` on `/`, and changing it, `Sys.Modify` on `/`; on a node, the same ones on `/nodes/<node>`, with `Sys.Syslog` for the log; on a machine, `VM.Audit` to read, `VM.Config.Network` to change and `VM.Console` for the log. Reading the cluster and the high availability needs `Sys.Audit` on `/`; changing the options of the datacenter also needs `Sys.Modify` on `/`, and changing the high availability, `Sys.Console` on `/`. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images and seeing or deleting cloud-init files need `Datastore.Allocate`. Sending an image needs `Datastore.AllocateTemplate`. Creating a template needs `VM.Allocate`, `VM.Config.*`, `Datastore.AllocateSpace` and `SDN.Use`, and choosing the own files of a VM, `VM.Config.Cloudinit` and `Datastore.AllocateSpace` on their storage. Seeing the disks, the SMART and the pools of a node needs `Sys.Audit` on `/`. Initializing a disk and creating or removing a pool also need `Sys.Modify` on `/`, and registering or taking out its storage, `Datastore.Allocate` on `/storage`. Wiping a disk does not work with a token. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -2419,6 +2428,149 @@ This rule is the same as giving root to the user, because these programs write t
 ```bash
 {{bin}} proxmox image upload ~/Downloads/debian-13.iso --node pve1 --storage local --overwrite --dry-run
 {{bin}} proxmox snippet remove local:snippets/base-user.yaml --force --dry-run
+```
+
+**Exit code.** `2`.
+
+## Physical disk in use
+
+**Symptom.** `disk init` or `disk pool create` ends with `is in use` or with `is a disk of the system`.
+
+**Cause.** The disk has data, an owner or the system of the node itself. Only a disk without any use is accepted, and the one of the system is never changed.
+
+**Command.** See what it has and which ones are free:
+
+```bash
+{{bin}} proxmox disk show /dev/sdb --node pve1
+{{bin}} proxmox disk list --node pve1 --unused
+```
+
+If the disk only has what an old use left, wipe it with `disk wipe`, on a local connection. If it is in a pool, remove the pool first.
+
+**Exit code.** `2`.
+
+## Disk wipe refused with a token
+
+**Symptom.** `disk wipe` shows the plan, but the run ends with `Proxmox lets only root@pam itself wipe a disk`.
+
+**Cause.** Proxmox refuses the wipe with any API token, the ones of `root@pam` included.
+
+**Command.** Run SetupVibe on the node, as root, with a local connection:
+
+```bash
+{{bin}} proxmox connection add pve1 --local
+{{bin}} proxmox disk wipe /dev/sdb --node pve1 --connection pve1 --dry-run
+```
+
+After the plan, repeat it with `--confirm /dev/sdb`. The Proxmox interface also wipes the disk, in **Disks** and **Wipe Disk**.
+
+**Exit code.** `2`.
+
+## Disk other than the one of the plan
+
+**Symptom.** The run ends with `is not the disk of the plan` or with `changed after the plan`. Nothing was sent.
+
+**Cause.** The `/dev/sdX` path is now of another disk. That happens when the node restarts or when a disk is replaced.
+
+**Command.** Find the disk by its serial number and make the plan again:
+
+```bash
+{{bin}} proxmox disk list --node pve1
+{{bin}} proxmox disk pool create tank --kind zfs --device /dev/sdb --device /dev/sdc --raid mirror --node pve1 --dry-run
+```
+
+In the run, repeat the numbers the plan has in `expectSerial`, in the same order as the disks.
+
+**Exit code.** `2`.
+
+## Disk without a serial number
+
+**Symptom.** With `--expect-serial`, the command ends with `does not report a serial number`.
+
+**Cause.** The disk does not report its serial, as with virtual disks and some controllers. There is nothing to compare.
+
+**Command.** Check the model, the size and the partitions:
+
+```bash
+{{bin}} proxmox disk show /dev/sdb --node pve1
+```
+
+Leave `--expect-serial` out only if you are sure it is the right disk.
+
+**Exit code.** `2`.
+
+## Pool name refused
+
+**Symptom.** `disk pool create` ends with `The name is already in use` or with `ZFS keeps the names`.
+
+**Cause.** A pool of the node or a storage of the server, even of another node, already has the name. ZFS also keeps the ones that start with `mirror`, `raidz`, `draid` or `spare`, and the name `log`.
+
+**Command.** See the names in use and choose another one:
+
+```bash
+{{bin}} proxmox disk pool list --node pve1
+{{bin}} proxmox storage list
+```
+
+**Exit code.** `2`.
+
+## Pool with disks of machines
+
+**Symptom.** `disk pool remove` ends with `is not removed: these machines have disks in it`, and the list of the machines.
+
+**Cause.** A machine has a disk in the pool, even when off or only in a snapshot. No option goes over this.
+
+**Command.** Move or remove the disks of each machine and see the plan again:
+
+```bash
+{{bin}} proxmox guest disk move 100 --disk scsi0 --storage local-lvm --delete-source --dry-run
+{{bin}} proxmox disk pool remove tank --kind zfs --node pve1 --dry-run
+```
+
+Also delete the snapshots that have a disk in it, with `proxmox snapshot remove`.
+
+**Exit code.** `2`.
+
+## Pool removal without permission to see everything
+
+**Symptom.** `disk pool remove` tells that the token does not see every storage or every machine.
+
+**Cause.** Proxmox hides what the token may not see. Without that reading, SetupVibe does not know what uses the pool and refuses.
+
+**Command.** In Proxmox, give the token `Datastore.Audit` on `/storage` and `VM.Audit` on `/vms`. Check it and repeat the plan:
+
+```bash
+{{bin}} proxmox access permissions --path /storage
+{{bin}} proxmox disk pool remove tank --kind zfs --node pve1 --dry-run
+```
+
+**Exit code.** `2`.
+
+## Disk without health and wear
+
+**Symptom.** `disk list` has `SMART took too long`, and the health and the wear come empty.
+
+**Cause.** A disk of the node takes long to answer SMART, sometimes because it is asleep or failing. The list was read again without these data.
+
+**Command.** Read one disk at a time to find the slow one:
+
+```bash
+{{bin}} proxmox disk show /dev/sdb --node pve1
+```
+
+**Exit code.** `0`.
+
+## Wipe or removal refused by the MCP
+
+**Symptom.** The agent answers that it does not wipe a disk or remove a pool.
+
+**Cause.** The data do not come back. The tool does not have these actions, so that a person checks what will be lost.
+
+**Command.** Run it yourself in the CLI, the TUI or the web, and read the plan first:
+
+```bash
+{{bin}} proxmox disk wipe /dev/sdb --node pve1 --dry-run
+{{bin}} proxmox disk pool remove tank --kind zfs --node pve1 --dry-run
 ```
 
 **Exit code.** `2`.

@@ -17,7 +17,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-O servidor expõe 101 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
+O servidor expõe 103 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
 
 ## Como o servidor responde
 
@@ -139,6 +139,8 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_cluster_action` | muda as opções do datacenter e as máquinas e os grupos da alta disponibilidade; não cria cluster, não entra em um nem remove nó | sim |
 | `proxmox_files` | imagens, armazenamentos que recebem arquivos e arquivos de cloud-init, com as VMs que os usam | não |
 | `proxmox_files_action` | envia, baixa ou apaga uma imagem, cria um modelo de VM, grava ou apaga um arquivo de cloud-init e escolhe os de uma VM | só com `dry_run: false` e `confirm: true` |
+| `proxmox_disks` | discos físicos dos nós, com uso, saúde e desgaste, o SMART de um deles e os pools LVM, LVM-thin, ZFS e diretórios | não |
+| `proxmox_disks_action` | grava uma GPT num disco sem uso ou cria um pool; não limpa disco nem remove pool | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_cloudinit` | mostra o cloud-init de uma VM ou a configuração gerada por ele | não |
 | `proxmox_guest_cloudinit_action` | muda o cloud-init de uma VM, cuida da unidade ou refaz a imagem | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
@@ -3056,6 +3058,77 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Criar o modelo:** `proxmox_files_action { "resource": "template", "action": "create", "volume": "local:import/debian-13-genericcloud-amd64.qcow2", "name": "debian-13", "storage": "local-lvm", "vmid": 9000, "disk_size": 20, "dry_run": false, "confirm": true }` cria o modelo `9000`.
 - **Gravar um arquivo de cloud-init:** `proxmox_files_action { "resource": "snippet", "action": "write", "name": "base-user.yaml", "path": "/root/base-user.yaml", "storage": "local", "dry_run": false, "confirm": true }` copia o arquivo na conexão local.
 - **Usar o arquivo numa VM:** `proxmox_files_action { "resource": "cloudinit", "action": "set", "vmid": 110, "custom_user": "local:snippets/base-user.yaml" }` mostra o plano, com o aviso de que o usuário e as chaves são trocados.
+
+### Tool `proxmox_disks`
+
+**Finalidade.** Lê os discos físicos dos nós, um disco com o SMART, os pools sobre eles ou um pool.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `resource`: `disks`, `disk`, `pools` ou `pool`; obrigatório: sim; padrão: nenhum. O que ler: os discos, um disco com o SMART, os pools ou um pool.
+- `node`: string; obrigatório: não; padrão: nenhum. Só este nó. Em `disk`, necessário quando a conexão tem mais de um, porque o mesmo caminho é outro disco em cada nó. Em `pool`, quando mais de um nó tem o nome.
+- `unused`: boolean; obrigatório: não; padrão: nenhum. Só em `disks`: só os discos sem nenhum uso, que um pool novo aceita.
+- `disk`: string; obrigatório: não; padrão: nenhum. Só em `disk`, e obrigatório nele: caminho do disco inteiro, como `/dev/sdb`.
+- `kind`: `lvm`, `lvmthin`, `zfs` ou `directory`; obrigatório: não; padrão: nenhum. Só em `pools` e `pool`: tipo do pool.
+- `name`: string; obrigatório: não; padrão: nenhum. Só em `pool`, e obrigatório nele: nome do pool.
+- `volume_group`: string; obrigatório: não; padrão: nenhum. Só em `pool`: grupo de volumes de um pool LVM-thin, necessário quando dois grupos têm um com o nome.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection` e o que foi lido. `disks` traz `data.disks`, `data.offlineNodes`, `data.nodesNotRead` e `data.healthNotRead`, os nós em que o SMART demorou. Em cada disco, `unused: true` diz que um pool novo o aceita, `system: true`, que ele é do sistema, `wearoutUsedPercent`, a vida já gasta, e `attention`, o que está errado. `disk` traz `data.disk`, com `smart`. `pools` traz `data.pools` e `data.notes`. `pool` traz `data.pool`, com `zfs` num pool ZFS, e `data.notes`.
+
+**Efeitos e permissões.** Só leitura. O token precisa de `Sys.Audit` em `/`. Para ver os armazenamentos sobre cada pool, usa `Datastore.Audit` em `/storage`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Campo que o `resource` não aceita, campo obrigatório que falta, partição no lugar do disco e nome de pool repetido devolvem `2`. Disco, pool ou nó inexistente devolve `6`; nó offline, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. O caminho `/dev/sdX` pode ser de outro disco depois de um reinício: identifique cada um pelo número de série.
+
+**Exemplos.**
+
+- **Ver os discos livres:** `proxmox_disks { "resource": "disks", "node": "pve1", "unused": true }` traz os que um pool novo aceita.
+- **Conferir a saúde de um disco:** `proxmox_disks { "resource": "disk", "disk": "/dev/sdb", "node": "pve1" }` traz as partições e o SMART.
+- **Ver os pools:** `proxmox_disks { "resource": "pools" }` traz os pools de todos os nós e os armazenamentos sobre cada um.
+- **Ver o estado de um ZFS:** `proxmox_disks { "resource": "pool", "name": "tank", "kind": "zfs" }` traz o estado e os erros de cada disco.
+- **Escolher o servidor:** `proxmox_disks { "connection": "casa", "resource": "disks" }` lê os discos de `casa`.
+
+### Tool `proxmox_disks_action`
+
+**Finalidade.** Grava uma tabela GPT num disco sem uso ou cria um grupo LVM, um pool LVM-thin, um pool ZFS ou um diretório em discos sem uso.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `resource`: `disk` ou `pool`; obrigatório: sim; padrão: nenhum. O que preparar: um disco ou um pool sobre discos.
+- `action`: `init` ou `create`; obrigatório: sim; padrão: nenhum. `disk` aceita `init`, e `pool`, `create`.
+- `node`: string; obrigatório: não; padrão: nenhum. Nó do disco. Necessário quando a conexão tem mais de um.
+- `disk`: string; obrigatório: não; padrão: nenhum. Só em `init`, e obrigatório nele: caminho do disco inteiro, como aparece em `proxmox_disks`.
+- `name`: string; obrigatório: não; padrão: nenhum. Só em `create`, e obrigatório nele: nome do pool e do armazenamento dele. Começa com letra.
+- `kind`: `lvm`, `lvmthin`, `zfs` ou `directory`; obrigatório: não; padrão: nenhum. Só em `create`, e obrigatório nele: tipo do pool.
+- `device`: array; obrigatório: não; padrão: nenhum. Só em `create`, e obrigatório nele: caminhos de discos inteiros sem uso. Só `zfs` aceita mais de um.
+- `no_storage`: boolean; obrigatório: não; padrão: nenhum. Só em `create`: não registra um armazenamento do Proxmox sobre o pool.
+- `raid`: `single`, `mirror`, `raid10`, `raidz`, `raidz2` ou `raidz3`; obrigatório: não; padrão: nenhum. Só em `create` com `zfs`: como ele usa os discos. Com um disco, vale `single`; com dois ou mais, é preciso escolher.
+- `ashift`: integer; obrigatório: não; padrão: nenhum. Só em `create` com `zfs`: tamanho do setor, em potência de 2, de 9 a 16; sem ele, 12.
+- `compression`: `on`, `off`, `lz4`, `zstd`, `gzip`, `lzjb` ou `zle`; obrigatório: não; padrão: nenhum. Só em `create` com `zfs`: compressão; sem ele, `on`.
+- `filesystem`: `ext4` ou `xfs`; obrigatório: não; padrão: nenhum. Só em `create` com `directory`: sistema de arquivos; sem ele, `ext4`.
+- `expect_serial`: string ou array; obrigatório: não; padrão: nenhum. O `expectSerial` do plano que a pessoa revisou: o número de série do disco ou, em `create`, a lista na ordem de `device`. Deixe de fora só quando o plano traz `null`.
+- `timeout`: integer; obrigatório: não; padrão: nenhum. Segundos de espera pela tarefa do Proxmox, de 1 a 99999; sem ele, 600.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** No plano, envelope com `data.dryRun`, `data.plan` e `data.steps`. O plano traz o disco ou os discos, com modelo, série e tamanho, e `expectSerial`. Em `create`, traz também `estimatedBytes`, a capacidade útil estimada de um ZFS, e `mountPoint`, num diretório. Na execução, `data.plan`, `data.changed`, `data.upid`, `data.exitStatus` e `data.log`.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê. A execução formata os discos escolhidos e grava o log em `~/.setupvibe/logs/`. O token precisa de `Sys.Modify` em `/` e, para registrar o armazenamento, de `Datastore.Allocate` em `/storage`. Com `VM.Audit` em `/vms`, confere se um disco foi entregue inteiro a uma máquina.
+
+**Recusas e limites.** Sem `confirm: true` quando `dry_run: false`, recusa com `exitCode: 2`. Também devolvem `2`: disco do sistema ou em uso, nome inválido ou já usado, discos a menos para o nível, campo da outra ação, campo obrigatório que falta e número de série diferente do esperado. A tool não limpa um disco, não remove um pool e não aceita `confirm_name`, `cleanup_disks`, `cleanup_config` nem `force`: a recusa manda uma pessoa usar o CLI, a TUI ou a web, porque os dados não voltam. Mostre à pessoa o modelo, a série e o tamanho de cada disco, não só o caminho. Disco ou nó inexistente devolve `6`; nó offline, tarefa com erro ou tempo esgotado, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano de um espelho:** `proxmox_disks_action { "resource": "pool", "action": "create", "name": "tank", "kind": "zfs", "device": ["/dev/sdb", "/dev/sdc"], "raid": "mirror", "node": "pve1" }` traz os discos, a capacidade e `expectSerial`.
+- **Criar o espelho:** `proxmox_disks_action { "resource": "pool", "action": "create", "name": "tank", "kind": "zfs", "device": ["/dev/sdb", "/dev/sdc"], "raid": "mirror", "node": "pve1", "expect_serial": ["WD-WCC7K1111111", "WD-WCC7K2222222"], "dry_run": false, "confirm": true }` só cria se as séries forem as do plano.
+- **Planejar um diretório para backups:** `proxmox_disks_action { "resource": "pool", "action": "create", "name": "backups", "kind": "directory", "device": ["/dev/nvme0n1"], "filesystem": "xfs", "node": "pve1" }` mostra o caminho em que ele será montado.
+- **Planejar uma GPT:** `proxmox_disks_action { "resource": "disk", "action": "init", "disk": "/dev/sdb", "node": "pve1" }` mostra o disco. Um pool novo não precisa disso.
+- **Planejar um grupo LVM sem armazenamento:** `proxmox_disks_action { "resource": "pool", "action": "create", "name": "vmdata", "kind": "lvm", "device": ["/dev/sdc"], "no_storage": true, "node": "pve1" }` cria só o grupo.
 
 ### Resource `setupvibe://inventory`
 

@@ -431,7 +431,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa, envia e apaga ISOs, templates e imagens de disco, cria modelos, VMs e contêineres, cuida dos arquivos de cloud-init, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console, cuida da rede dos nós, define os armazenamentos e cuida de usuários, papéis, tokens, permissões e do firewall |
+| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa, envia e apaga ISOs, templates e imagens de disco, cria modelos, VMs e contêineres, cuida dos arquivos de cloud-init, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console, cuida da rede dos nós, define os armazenamentos, mostra os discos físicos e cria pools sobre eles e cuida de usuários, papéis, tokens, permissões e do firewall |
 | Docker | `/docker` | `9` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
@@ -673,6 +673,25 @@ web: remova a definição e crie outra.
 `local`, e o plano recusa a remoção quando há disco de alguma máquina. Desligar um
 armazenamento, ou tirá-lo de um nó, com máquinas ligadas que têm disco nele pede a
 chave **Sei que as máquinas ligadas perdem o disco**.
+
+A seção **Discos** mostra os **Discos físicos** de cada nó, com uso, saúde e desgaste, e os
+**Pools** sobre eles. **Só sem uso** deixa na lista os que estão livres. Abra um disco para
+ver o número de série, as partições e o SMART. O desgaste avisa a partir de 75% e vira erro
+em 90%: copie os dados e troque o disco.
+
+**Novo pool** pede o nó, o tipo, em cartões, e os discos. Nenhum vem escolhido, e só os
+livres aparecem. Num ZFS, escolha o **Nível do ZFS** e veja a **Capacidade útil estimada**.
+**Registrar o armazenamento** já deixa o pool pronto para as máquinas. O plano mostra o
+modelo e a série de cada disco, e nada é enviado se um deles mudar até a execução. Um disco
+que não informa a série traz um aviso: confira o modelo e o tamanho.
+
+**Inicializar** grava uma tabela GPT num disco livre. Um pool novo não precisa disso.
+**Limpar** apaga o que um uso antigo deixou e pede o caminho do disco digitado. Por token, a
+janela mostra o aviso e o comando para rodar no nó, porque o Proxmox só aceita a limpeza do
+próprio `root@pam`. **Remover**, num pool, pede o nome digitado. **Tirar o armazenamento** já
+vem ligado, e **Limpar os discos**, desligado. O disco e o pool do sistema não têm ações, e um
+pool com disco de alguma máquina não é removido. O passo a passo está em
+[Proxmox](../conceitos/proxmox.md#discos-e-pools-do-nó).
 
 A seção **Acesso** diz quem entra no servidor e o que pode, em cinco abas:
 **Usuários**, **Grupos**, **Papéis**, **Tokens** e **Permissões**. Abra um item para ver
@@ -954,6 +973,10 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/proxmox/:connection/network/:iface` | sessão ou chave | uma interface com `usedBy`: máquinas, bridge ou bond e VLANs que a usam; aceita `node`, obrigatório quando a conexão tem mais de um (sem ele, 400); interface desconhecida devolve 404 |
 | `GET /api/v1/proxmox/:connection/storages` | sessão ou chave | armazenamentos definidos, com tipo, conteúdo, nós, estado, campos e uso em cada nó; `hasPassword` só diz se há senha, e `offlineNodes` e `nodesNotRead` trazem os nós sem leitura; aceita `type`, `content` e `node`; filtro inválido devolve 400, conexão ou nó desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/storages/:storage` | sessão ou chave | um armazenamento com `usedBy`: volumes em cada nó, máquinas com disco nele e agendamentos; nome desconhecido devolve 404 |
+| `GET /api/v1/proxmox/:connection/disks` | sessão ou chave | discos físicos dos nós, com modelo, série, tamanho, uso, saúde e desgaste; aceita `node` e `unused` (`true` ou `false`); `healthNotRead` traz os nós em que o SMART demorou; filtro inválido devolve 400, conexão ou nó desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox/:connection/disks/detail` | sessão ou chave | um disco com as partições e o `smart`; pede `disk`, o caminho, e aceita `node`, necessário quando há mais de um; disco desconhecido devolve 404 |
+| `GET /api/v1/proxmox/:connection/disk-pools` | sessão ou chave | pools LVM, LVM-thin e ZFS e diretórios, com espaço, saúde, discos e armazenamentos; aceita `node` e `kind` (`lvm`, `lvmthin`, `zfs` ou `directory`) |
+| `GET /api/v1/proxmox/:connection/disk-pools/detail` | sessão ou chave | um pool; num ZFS, `zfs` traz o estado e os erros de cada disco; pede `name` e aceita `node`, `kind` e `volume_group`; nome que se repete devolve 400, e desconhecido, 404 |
 | `POST /api/v1/proxmox/:connection/storages` | sessão ou chave; com `password`, só sessão | cria um armazenamento na hora, com `name`, `type`, os campos do tipo, `content`, `nodes`, `enabled` e `password` (201); com `dry_run`, devolve só o plano (200); nome repetido devolve `409 conflict`, campo inválido, `422 invalid_field`, com o nome em `details.field`, e a chave da API com `password`, `403 session_required` |
 | `PUT /api/v1/proxmox/:connection/storages/:storage/secret` | só sessão | troca a senha, em `password`, de um Proxmox Backup Server ou de um CIFS com usuário; não a devolve; a chave da API recebe `403 session_required` |
 | `GET /api/v1/proxmox/:connection/access/users` | sessão ou chave | usuários, com grupos, estado, validade e quantidade de tokens; `self` marca o da conexão, e `complete: false`, uma lista que pode estar incompleta; falta de permissão devolve 403, e servidor sem resposta, 502 |
@@ -1050,6 +1073,10 @@ curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/network?node
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/network/vmbr1?node=pve1"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/storages?content=backup"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/storages/nas"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/disks?node=pve1&unused=true"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/disks/detail?node=pve1&disk=/dev/sdb"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/disk-pools?kind=zfs"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/disk-pools/detail?node=pve1&name=tank&kind=zfs"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/users"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/users/ana@pve"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/groups"
@@ -1181,6 +1208,7 @@ Estas operações exigem a option `confirm`, no plano e na execução:
 | `proxmox backup remove` | volume do backup |
 | `proxmox backup update` com `protected` em `false` | volume do backup |
 | `proxmox backup job remove` | ID do agendamento |
+| `proxmox disk wipe` | caminho do disco |
 
 Sem ela, a API responde `400 invalid_argument`. A descrição de um snapshot, as
 notas de um backup, a descrição de uma máquina e os textos de um agendamento
@@ -1378,6 +1406,29 @@ curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -
 no nó, e a execução termina em `failed`. `proxmox cluster join` só tem plano: a execução
 sempre termina em `failed`, com o `pvecm add`. Um campo `password` é recusado com
 `400 unknown_option`.
+
+Os discos mudam por `proxmox disk init`, `disk wipe`, `disk pool create` e `disk pool remove`.
+Primeiro leia o disco e envie o número de série em `expect-serial` já no pedido do plano,
+porque a execução só aceita as mesmas opções. `device` e `expect-serial` aceitam um texto ou
+uma lista, na mesma ordem. O plano de um espelho, o de um diretório e o de uma GPT:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","disk","pool","create"],"args":["tank"],"options":{"connection":"casa","node":"pve1","kind":"zfs","device":["/dev/sdb","/dev/sdc"],"raid":"mirror","expect-serial":["WD-WCC7K1111111","WD-WCC7K2222222"]}}' "$SV/api/v1/operations"
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","disk","pool","create"],"args":["backups"],"options":{"connection":"casa","node":"pve1","kind":"directory","device":"/dev/nvme0n1","filesystem":"xfs","expect-serial":"S7DNNJ0W900001"}}' "$SV/api/v1/operations"
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","disk","init"],"args":["/dev/sdb"],"options":{"connection":"casa","node":"pve1","expect-serial":"WD-WCC7K1111111"}}' "$SV/api/v1/operations"
+```
+
+Remover um pool pede `confirm-name` com o nome, e limpar um disco, `confirm` com o caminho:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","disk","pool","remove"],"args":["tank"],"options":{"connection":"casa","node":"pve1","kind":"zfs","cleanup-config":true,"cleanup-disks":true,"confirm-name":"tank"}}' "$SV/api/v1/operations"
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","disk","wipe"],"args":["/dev/sdd"],"options":{"connection":"casa","node":"pve1","confirm":"/dev/sdd"}}' "$SV/api/v1/operations"
+```
+
+Um `expect-serial` vazio, `null` ou `false` recebe 400: deixe o campo de fora quando o disco não
+informa a série. Uma recusa, como disco em uso ou série diferente, termina a operação em
+`failed`, com o motivo em `result.error`. Por token, o plano da limpeza traz o motivo em
+`refusal`, e a execução termina em `failed`.
 
 O plano de baixar um template do catálogo:
 
@@ -1610,8 +1661,8 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 81 tools com o acesso ao Docker desligado: 75 da
-edição, entre elas as quarenta e seis do Proxmox, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 83 tools com o acesso ao Docker desligado: 77 da
+edição, entre elas as quarenta e oito do Proxmox, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
@@ -1628,7 +1679,8 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_network`, `proxmox_network_action`, `proxmox_storage_config`,
 `proxmox_storage_action`, `proxmox_access`, `proxmox_access_action`,
 `proxmox_firewall`, `proxmox_firewall_action`, `proxmox_cluster`,
-`proxmox_cluster_action`, `proxmox_files` e `proxmox_files_action`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
+`proxmox_cluster_action`, `proxmox_files`, `proxmox_files_action`,
+`proxmox_disks` e `proxmox_disks_action`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
 command: a sessão é aberta por uma pessoa.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
@@ -1728,6 +1780,11 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | **Enviar** diz que o arquivo já existe | o armazenamento tem um arquivo com esse nome | ligue **Substituir o arquivo que existe** ou mude o nome |
 | **Criar modelo** para no meio | a VM foi criada, e um passo seguinte falhou | rode o comando que a janela mostra; não repita a criação |
 | **Arquivos de cloud-init** aparece vazia, mas os arquivos existem | o token não tem `Datastore.Allocate` no armazenamento | dê ao token o papel `PVEDatastoreAdmin` |
+| **Novo pool** não mostra um disco | ele tem dados, um dono ou é do sistema | abra o disco para ver o uso; restos de um uso antigo saem com **Limpar**, numa conexão local |
+| **Limpar** mostra só um comando | a conexão usa um token, e o Proxmox o recusa | rode o comando no nó, com uma conexão criada com `--local` |
+| **Remover** é recusado num pool | uma máquina tem disco nele, mesmo desligada ou num snapshot, ou o token não vê tudo | mova os discos, apague os snapshots ou dê `Datastore.Audit` e `VM.Audit` ao token |
+| os discos vêm sem saúde e sem desgaste | um deles demora a responder ao SMART | abra um disco por vez para achar o que demora |
+| criar um pool falha por falta de permissão | o token não tem `Sys.Modify` em `/` ou `Datastore.Allocate` em `/storage` | dê os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md#privilégios-para-os-discos) |
 | um arquivo de cloud-init não mostra o conteúdo | a conexão usa um token, e a API do Proxmox não o entrega | leia o arquivo no nó ou use uma conexão local |
 | **Trocar mídia** não mostra uma ISO que existe | ela está em outro nó, e a VM usa só as do nó dela | baixe a imagem no nó da VM, na seção **Imagens** |
 | uma VM volta ao instalador a cada início | a ISO continua no CD, que vem antes do disco | use **Trocar mídia** com **Sem mídia** ou ponha o disco em primeiro em **Ordem de boot** |

@@ -19,7 +19,7 @@ const pt = {
   "pve.dk.offline": "Sem leitura, por estarem offline: {names}",
   "pve.dk.notRead": "Não responderam à leitura: {names}",
   "pve.dk.healthNotRead": "O SMART demorou demais em {names}. Os discos vêm sem saúde e sem desgaste.",
-  "pve.dk.forbidden.fix": "No Proxmox, dê ao token o papel PVEAuditor, que tem o Sys.Audit em /nodes, para ler os discos. Criar, inicializar e remover pedem também o Sys.Modify, e registrar o armazenamento pede o Datastore.Allocate em /storage.",
+  "pve.dk.forbidden.fix": "No Proxmox, dê ao token o papel PVEAuditor, em /, que tem o Sys.Audit, para ler os discos. Criar, inicializar e remover pedem também o Sys.Modify em /, e registrar o armazenamento pede o Datastore.Allocate em /storage.",
 
   "pve.dk.modelSerial": "Modelo e série",
   "pve.dk.model": "Modelo",
@@ -228,7 +228,7 @@ const en: typeof pt = {
   "pve.dk.offline": "Not read, as they are offline: {names}",
   "pve.dk.notRead": "Did not answer the read: {names}",
   "pve.dk.healthNotRead": "SMART took too long on {names}. The disks come without health and wear.",
-  "pve.dk.forbidden.fix": "In Proxmox, give the token the role PVEAuditor, which has Sys.Audit on /nodes, to read the disks. Creating, initializing and removing also ask for Sys.Modify, and registering the storage asks for Datastore.Allocate on /storage.",
+  "pve.dk.forbidden.fix": "In Proxmox, give the token the role PVEAuditor, on /, which has Sys.Audit, to read the disks. Creating, initializing and removing also ask for Sys.Modify on /, and registering the storage asks for Datastore.Allocate on /storage.",
 
   "pve.dk.modelSerial": "Model and serial",
   "pve.dk.model": "Model",

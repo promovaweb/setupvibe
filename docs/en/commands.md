@@ -385,6 +385,16 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox ha group create`](#proxmox-ha-group-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox ha group set`](#proxmox-ha-group-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox ha group remove`](#proxmox-ha-group-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk`](#proxmox-disk) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk list`](#proxmox-disk-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk show`](#proxmox-disk-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk init`](#proxmox-disk-init) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk wipe`](#proxmox-disk-wipe) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk pool`](#proxmox-disk-pool) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk pool list`](#proxmox-disk-pool-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk pool show`](#proxmox-disk-pool-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk pool create`](#proxmox-disk-pool-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk pool remove`](#proxmox-disk-pool-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
 | [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
@@ -8308,6 +8318,256 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server proxmox ha group remove principal --dry-run
+```
+
+### `proxmox disk`
+
+See the physical disks of the nodes and take care of the pools over them.
+
+```bash
+setupvibe server proxmox disk <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox disk list
+```
+
+### `proxmox disk list`
+
+List the physical disks, with use, health and wear.
+
+```bash
+setupvibe server proxmox disk list [--connection <name>] [--node <node>] [--unused]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Shows only this node. |
+| `--unused` | – | flag | `false` | no | R, O, L, S | Shows only the disks without any use, which a new pool takes. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox disk list
+```
+
+### `proxmox disk show`
+
+Read a disk, with its partitions and its SMART.
+
+```bash
+setupvibe server proxmox disk show <disk> [--connection <name>] [--node <node>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the disk. Not needed when the connection has only one. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox disk show /dev/sdb --node pve1
+```
+
+### `proxmox disk init`
+
+Write a GPT partition table on an unused disk.
+
+```bash
+setupvibe server proxmox disk init <disk> [--connection <name>] [--node <node>] [--expect-serial <serial>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the disk. Not needed when the connection has only one. |
+| `--expect-serial` `<serial>` | – | text | – | no | R, O, L, S | Serial number the disk must have, as the plan showed it. If it is another, nothing is sent. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `600` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox disk init /dev/sdb --node pve1 --dry-run
+```
+
+### `proxmox disk wipe`
+
+Erase what an old use left on a disk. Only on a local connection.
+
+```bash
+setupvibe server proxmox disk wipe <disk> [--connection <name>] [--node <node>] [--confirm <path>] [--expect-serial <serial>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the disk. Not needed when the connection has only one. |
+| `--confirm` `<path>` | – | text | – | no | R, O, L, S | The path of the disk again, to confirm. Needed to erase, and `--yes` does not replace it. |
+| `--expect-serial` `<serial>` | – | text | – | no | R, O, L, S | Serial number the disk must have, as the plan showed it. If it is another, nothing is sent. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `600` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox disk wipe /dev/sdd --node pve1 --dry-run
+```
+
+### `proxmox disk pool`
+
+Read, create or remove the pools of the nodes.
+
+```bash
+setupvibe server proxmox disk pool <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox disk pool list
+```
+
+### `proxmox disk pool list`
+
+List the pools, with space, health, disks and storages.
+
+```bash
+setupvibe server proxmox disk pool list [--connection <name>] [--node <node>] [--kind <kind>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Shows only this node. |
+| `--kind` `<kind>` | – | `lvm`, `lvmthin`, `zfs`, `directory` | – | no | R, O, L, S | Shows only this kind. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox disk pool list
+```
+
+### `proxmox disk pool show`
+
+Read a pool and, for ZFS, the state of each disk.
+
+```bash
+setupvibe server proxmox disk pool show <name> [--connection <name>] [--node <node>] [--kind <kind>] [--volume-group <group>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Shows only this node. |
+| `--kind` `<kind>` | – | `lvm`, `lvmthin`, `zfs`, `directory` | – | no | R, O, L, S | Kind of the pool. Needed when two kinds have the same name. |
+| `--volume-group` `<group>` | – | text | – | no | R, O, L, S | Volume group of an LVM-thin pool. Needed when two groups have a pool with this name. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox disk pool show tank
+```
+
+### `proxmox disk pool create`
+
+Create an LVM group, an LVM-thin pool, a ZFS pool or a directory on unused disks.
+
+```bash
+setupvibe server proxmox disk pool create <name> --kind <kind> --device <path>... [--connection <name>] [--node <node>] [--expect-serial <serial>]... [--raid <level>] [--ashift <number>] [--compression <compression>] [--filesystem <filesystem>] [--no-storage] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the disk. Not needed when the connection has only one. |
+| `--kind` `<kind>` | – | `lvm`, `lvmthin`, `zfs`, `directory` | – | no | R, O, L, S | Kind of the pool. Needed: without it, the command refuses. |
+| `--device` `<path>` | – | text, repeatable | – | no | R, O, L, S | Path of a whole disk without use, such as `/dev/sdb`. Needed. Repeat it for more disks, only with `--kind zfs`. |
+| `--expect-serial` `<serial>` | – | text, repeatable | – | no | R, O, L, S | Serial number each disk must have. Repeat it in the order of `--device`, once for each disk. |
+| `--raid` `<level>` | – | `single`, `mirror`, `raid10`, `raidz`, `raidz2`, `raidz3` | `single` with one disk | no | R, O, L, S | How ZFS uses the disks. Needed with two disks or more. Only with `--kind zfs`. |
+| `--ashift` `<number>` | – | integer from 9 to 16 | `12` | no | R, O, L, S | Sector size of ZFS, as a power of 2: `12` is 4 KiB. It does not change later. Only with `--kind zfs`. |
+| `--compression` `<compression>` | – | `on`, `off`, `lz4`, `zstd`, `gzip`, `lzjb`, `zle` | `on` | no | R, O, L, S | Compression of the data in ZFS. Only with `--kind zfs`. |
+| `--filesystem` `<filesystem>` | – | `ext4`, `xfs` | `ext4` | no | R, O, L, S | File system of the directory. Only with `--kind directory`. |
+| `--no-storage` | – | flag | `false` | no | R, O, L, S | Creates only the pool, without registering a storage of Proxmox over it. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `600` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask before running. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox disk pool create dados --kind lvmthin --device /dev/sdb --node pve1 --dry-run
+```
+
+### `proxmox disk pool remove`
+
+Remove a pool in which no machine has a disk.
+
+```bash
+setupvibe server proxmox disk pool remove <name> [--connection <name>] [--node <node>] [--kind <kind>] [--volume-group <group>] [--cleanup-config] [--cleanup-disks] [--confirm-name <name>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the disk. Not needed when the connection has only one. |
+| `--kind` `<kind>` | – | `lvm`, `lvmthin`, `zfs`, `directory` | – | no | R, O, L, S | Kind of the pool. Needed when two kinds have the same name. |
+| `--volume-group` `<group>` | – | text | – | no | R, O, L, S | Volume group of an LVM-thin pool. Needed when two groups have a pool with this name. |
+| `--cleanup-config` | – | flag | `false` | no | R, O, L, S | Also takes the storage of Proxmox over the pool out of this node. |
+| `--cleanup-disks` | – | flag | `false` | no | R, O, L, S | Also erases the disks, which become free for another pool. |
+| `--confirm-name` `<name>` | – | text | – | no | R, O, L, S | The name of the pool again, to confirm. Needed to remove, and `--yes` does not replace it. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `600` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox disk pool remove dados --kind lvmthin --node pve1 --dry-run
 ```
 
 ### `swarm`

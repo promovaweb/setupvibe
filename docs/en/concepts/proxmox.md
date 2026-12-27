@@ -1,6 +1,6 @@
 # Proxmox
 
-The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads and sends ISOs, templates and disk images, creates templates, VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, defines storages, takes care of users, roles, tokens and permissions, takes care of the firewall, builds clusters and takes care of the high availability, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
+The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads and sends ISOs, templates and disk images, creates templates, VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, defines storages, shows the disks of the nodes and creates pools over them, takes care of users, roles, tokens and permissions, takes care of the firewall, builds clusters and takes care of the high availability, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
 
 The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The `macos`, `windows` and `wsl` editions do not register the `proxmox` group.
 
@@ -16,6 +16,8 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 | Access | list, create, change and remove users, groups, roles and API tokens, give and take permissions and show what is in effect | `proxmox access user`, `group`, `role`, `token`, `acl` and `permissions` |
 | Firewall | show the state, list, create, change, move and remove rules, take care of groups, aliases and IP sets, turn it on and off and read the log | `proxmox firewall show`, `rule`, `group`, `alias`, `ipset`, `options`, `macros` and `log` |
 | Cluster | show the quorum, the votes and the nodes, change the options of the datacenter, create a cluster, show how to join one and remove a node | `proxmox cluster status`, `options`, `create`, `join-info`, `join` and `node remove` |
+| Physical disks | show use, health, wear and SMART, write a GPT and wipe a disk | `proxmox disk list`, `show`, `init` and `wipe` |
+| Pools | show, create and remove LVM groups, LVM-thin pools, ZFS pools and directories | `proxmox disk pool list`, `show`, `create` and `remove` |
 | High availability | show the state, add, change, migrate, relocate and take out machines, and take care of the groups of nodes | `proxmox ha status`, `resource` and `group` |
 | Images | list, download, send and delete ISOs, container templates and disk images, and show where each one fits | `proxmox image list`, `targets`, `catalog`, `download`, `upload` and `remove` |
 | VM templates | create a template from a disk image | `proxmox image template` |
@@ -529,10 +531,170 @@ The first line reads the password without showing it, and the second, the finger
 
 ### Limits of the storages
 
-- SetupVibe does not create a volume group, a thin pool, a ZFS pool, an export or a datastore. They must exist first.
+- `proxmox storage create` does not create a volume group, a thin pool or a ZFS pool: for that, use [`proxmox disk pool create`](#disks-and-pools-of-the-node). An export and a datastore must exist first.
 - For a `dir` that is a mount point, mount the disk first. Proxmox creates a missing folder on the disk of the system.
 - If Proxmox cannot activate the new storage, it refuses the creation and shows the reason.
 - An inactive storage stays in the list. Check the server, the network or the volume group on that node.
+
+## Disks and pools of the node
+
+A storage for machines needs a place on the node. This part goes from the disk installed in the server to that place, without opening the terminal of Proxmox. The module was only tested against a simulated server, not against a real Proxmox: the first time, start with a disk without data and read the plan.
+
+```bash
+setupvibe linux proxmox disk list
+setupvibe linux proxmox disk list --node pve1 --unused
+setupvibe linux proxmox disk show /dev/sdb --node pve1
+setupvibe linux proxmox disk pool list
+setupvibe linux proxmox disk pool show tank --kind zfs --node pve1
+```
+
+### What each thing is
+
+| Term | What it is |
+| --- | --- |
+| Physical disk | the part installed in the server, such as `/dev/sdb` or `/dev/nvme0n1` |
+| Partition | a piece of the disk, such as `/dev/sdb1` |
+| GPT | the index that tells where each partition starts and ends |
+| SMART | the report the disk makes of its own failures and use |
+| Health | the summary of SMART: whether the disk considers itself good |
+| Wear | how much of the life of an SSD was already spent; at 90%, replace the disk |
+| Pool | the space the node builds over one or more disks |
+| LVM volume group | a disk divided into volumes, one for each disk of a machine |
+| LVM-thin pool | an LVM where each volume only takes what was written |
+| ZFS pool | one or more disks with a check of the data and, depending on the level, a copy against failures |
+| Directory | a disk formatted and mounted as a folder, in `/mnt/pve/<name>` |
+| `ashift` | the sector size ZFS uses; `12`, the default, is 4 KiB, and it does not change later |
+| Compression | ZFS writes the data compressed and opens them when reading; it comes on |
+
+The pool and the storage are different things. The pool is the space on the disk. The storage is the record that tells Proxmox to use that space. `disk pool create` makes both, with the same name. With `--no-storage`, it makes only the pool.
+
+### Which pool to choose
+
+| Kind | Good for | What it keeps | Snapshots | Goes on with one disk less |
+| --- | --- | --- | --- | --- |
+| `lvmthin` | machines on a single disk | disks of machines | yes | no |
+| `zfs` | machines on two disks or more | disks of machines | yes | yes, except in `single` |
+| `directory` | backups, ISOs and templates | files and disks of machines | only on `qcow2` disks of a VM | no |
+| `lvm` | machines with all the space set aside | disks of machines | no | no |
+
+When in doubt, use `lvmthin` with one disk and `zfs` in `mirror` with two. None of them replaces a backup.
+
+### ZFS levels
+
+| Level | Least disks | How many can fail | Usable capacity |
+| --- | --- | --- | --- |
+| `single` | 1 | none | the whole disk |
+| `mirror` | 2 | all but one | the one of the smallest disk |
+| `raid10` | 4, in an even number | one of each pair | half of the total |
+| `raidz` | 3 | one | the total less one disk |
+| `raidz2` | 4 | two | the total less two disks |
+| `raidz3` | 5 | three | the total less three disks |
+
+The level does not change later. In `raid10`, the pairs follow the order of `--device`. With disks of different sizes, the smallest one of each group counts. The plan shows the estimated capacity.
+
+### What SetupVibe protects on the disks
+
+| Protection | Reason |
+| --- | --- |
+| The disk and the pool of the system are never changed. | Without them, the node does not start. |
+| Only a disk without any use becomes a pool or gets a GPT. | Creating the pool erases everything on it. |
+| A disk given whole to a machine is refused. | Proxmox shows it as free, but the data belong to the machine. |
+| `--expect-serial` checks the serial number before writing. | `/dev/sdb` can be another disk after a restart. |
+| A pool with a disk of a machine is not removed, even when it is off or the disk is only in a snapshot. | The machine would lose its data. |
+| Without permission to see the storages or the machines, the removal can be refused. | SetupVibe would not know what uses the pool. |
+| Wiping asks for the path typed, and removing, for the name. `--yes` does not replace them. | The data do not come back. |
+
+The plan has the number of each disk in `expectSerial`. Repeat it in the run, in the order of the disks. A disk that does not report its serial cannot be checked: look at the model and the size. Two disks that report the same serial cannot be told apart either.
+
+### Prepare, wipe and remove
+
+```bash
+setupvibe linux proxmox disk init /dev/sdb --node pve1 --dry-run
+setupvibe linux proxmox disk wipe /dev/sdd --node pve1 --dry-run
+setupvibe linux proxmox disk wipe /dev/sdd --node pve1 --confirm /dev/sdd
+setupvibe linux proxmox disk pool remove dados --kind lvmthin --node pve1 --dry-run
+setupvibe linux proxmox disk pool remove dados --kind lvmthin --node pve1 --cleanup-config --cleanup-disks --confirm-name dados
+```
+
+A new pool does not need `disk init`. `disk wipe` erases what an old use left, so the disk becomes free again.
+
+The wipe only works on a local connection, on the node itself. Proxmox takes it only from `root@pam` and refuses every token, its own included. With a connection by token, you see the plan, the warning and the command to run on the node.
+
+In `disk pool remove`, `--cleanup-config` also takes the storage out, and `--cleanup-disks` frees the disks. Without the second one, the data of a directory stay on the disk.
+
+### From the free disks to the pools
+
+This example uses three unused disks of the `pve1` node. Two become a ZFS mirror for the machines, and the third, a directory for the backups.
+
+**Step 1.** See the unused disks and write down the path, the size and the serial number of each one:
+
+```bash
+setupvibe linux proxmox disk list --node pve1 --unused
+```
+
+**Step 2.** See the plan of the mirror and, if the disks are the right ones, run it. The serial numbers go in the same order as the disks:
+
+```bash
+setupvibe linux proxmox disk pool create tank --kind zfs --device /dev/sdb --device /dev/sdc --raid mirror --expect-serial WD-WCC7K1111111 --expect-serial WD-WCC7K2222222 --node pve1 --dry-run
+setupvibe linux proxmox disk pool create tank --kind zfs --device /dev/sdb --device /dev/sdc --raid mirror --expect-serial WD-WCC7K1111111 --expect-serial WD-WCC7K2222222 --node pve1 --yes
+```
+
+**Step 3.** Check the pool, which should be `ONLINE`, and the storage registered over it:
+
+```bash
+setupvibe linux proxmox disk pool show tank --kind zfs --node pve1
+setupvibe linux proxmox storage show tank
+```
+
+**Step 4.** Create the directory on the third disk and check its storage:
+
+```bash
+setupvibe linux proxmox disk pool create backups --kind directory --device /dev/nvme0n1 --expect-serial S7DNNJ0W900001 --node pve1 --dry-run
+setupvibe linux proxmox disk pool create backups --kind directory --device /dev/nvme0n1 --expect-serial S7DNNJ0W900001 --node pve1 --yes
+setupvibe linux proxmox storage show backups
+```
+
+**Step 5.** Use both. The new disk of VM `100` goes to the mirror, and its backup, to the directory:
+
+```bash
+setupvibe linux proxmox guest disk add 100 --storage tank --size 32 --dry-run
+setupvibe linux proxmox backup create 100 --storage backups --dry-run
+```
+
+The backups are on another disk, but on the same server. Keep a copy outside it.
+
+### Privileges for the disks
+
+| What to do | Privilege | Path |
+| --- | --- | --- |
+| list the disks | `Sys.Audit` | `/` or `/nodes/<node>` |
+| read the SMART and the pools | `Sys.Audit` | `/` |
+| write a GPT, create and remove a pool | `Sys.Modify` | `/` |
+| register or take out the storage of the pool | `Datastore.Allocate` | `/storage` |
+| see the storages over the pool | `Datastore.Audit` | `/storage` |
+| check the machines that use the disk or the pool | `VM.Audit` | `/vms` |
+| wipe a disk | only `root@pam`, without a token | – |
+
+`Sys.Modify` on `/` also changes the network and the firewall of the nodes. Create a separate role, give it to the token and take it back when you are done:
+
+```bash
+pveum role add SetupVibeDiscos --privs "Sys.Audit Sys.Modify Datastore.Audit Datastore.Allocate VM.Audit"
+pveum acl modify / --tokens 'root@pam!setupvibe' --roles SetupVibeDiscos
+pveum acl delete / --tokens 'root@pam!setupvibe' --roles SetupVibeDiscos
+```
+
+### From the TUI, the web and agents
+
+In the TUI, the `'` key opens the **Disks**. On the web, the **Disks** section of `/proxmox` has **New pool**, **Initialize**, **Wipe** and **Remove**. Both ask for the same typed text as the CLI.
+
+In MCP, `proxmox_disks` reads, and `proxmox_disks_action` initializes an empty disk and creates pools. An agent does not wipe a disk or remove a pool: it shows the command, and a person decides.
+
+### Limits of the disks
+
+- dRAID, the cache and log of ZFS, replacing a disk, growing a pool, starting a scrub and running SMART tests are left out.
+- Disks of Ceph and iSCSI storages are not prepared here.
+- Proxmox does not tell which disk a directory is on. SetupVibe only shows it when a single disk fits.
+- `--cleanup-config` only takes out the storage of the whole pool. One over a part of it, such as `tank/vm`, leaves with `proxmox storage remove`.
 
 ## Access
 
@@ -1294,10 +1456,10 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 | `VM.Config.HWType` | create VMs |
 | `VM.Config.Options` | create machines and change the description, the automatic start and the name of a VM |
 | `Datastore.AllocateSpace` | write, move and delete disks and write backups on the storage, and also list and delete backups and change notes and protection, import a disk image and use an own cloud-init file on a VM |
-| `Sys.Modify` | change, apply and discard the network of a node, create, change and delete backup jobs, and run one that has a bandwidth limit, disk priority or performance setting, and change the firewall, on `/` or on `/nodes/<node>`, and the options of the datacenter, on `/` |
+| `Sys.Modify` | change, apply and discard the network of a node, create, change and delete backup jobs, and run one that has a bandwidth limit, disk priority or performance setting, and change the firewall, on `/` or on `/nodes/<node>`, and, on `/`, the options of the datacenter, initialize disks and create and remove pools |
 | `Sys.Syslog` | read the log of the firewall of a node, on `/nodes/<node>` |
 | `Datastore.AllocateTemplate` | download and send ISOs, templates and disk images |
-| `Datastore.Allocate` | create, change and remove storages, on `/storage`, delete images, see and delete the cloud-init files, create and change jobs on their storage and run one that has its own retention |
+| `Datastore.Allocate` | create, change and remove storages, the ones of the pools too, on `/storage`, delete images, see and delete the cloud-init files, create and change jobs on their storage and run one that has its own retention |
 | `Sys.AccessNetwork` | download an image by address, on the node that downloads |
 | `Pool.Audit` | see the machines of a job by pool |
 | `SDN.Use` | see the bridges and create, clone or restore a machine with a network card, and change its cards, from Proxmox VE 8 on |
@@ -1421,7 +1583,7 @@ In the TUI, open the module with `tui --tab proxmox`. On the web, the address is
 
 ## What comes later
 
-Importing OVA and OVF files, preparing disks and pools, creating Ceph and iSCSI storages, changing Open vSwitch and SDN networks and their firewall, using the `nftables` firewall, changing the fine settings of the firewall of a node, following its log live, changing passwords of users, registering realms, changing the affinity rules of the high availability, adding a QDevice, replicating disks between nodes, building Ceph, turning a node back into a server on its own without reinstalling and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
+Importing OVA and OVF files, replacing a disk of a pool, growing a pool, using dRAID, cache and log of ZFS, starting a scrub and SMART tests, creating Ceph and iSCSI storages, changing Open vSwitch and SDN networks and their firewall, using the `nftables` firewall, changing the fine settings of the firewall of a node, following its log live, changing passwords of users, registering realms, changing the affinity rules of the high availability, adding a QDevice, replicating disks between nodes, building Ceph, turning a node back into a server on its own without reinstalling and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
 
 ## Where to go next
 

@@ -304,12 +304,12 @@ formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
 endereço, identificador do token, segredo e certificado. O segredo aparece como
 máscara e vai cifrado para o cofre.
 
-Com um servidor conectado, a tela tem quinze partes: **Resumo**, com as máquinas
+Com um servidor conectado, a tela tem dezesseis partes: **Resumo**, com as máquinas
 ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
 **Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots**, **Backups**,
 **Agendamentos**, **Imagens**, **Rede**, **Armazenamentos**, **Acesso**, **Firewall**,
-**Cluster** e **Arquivos de cloud-init**. Os oito últimos ocupam o lugar das máquinas
-quando você aperta `h`, `y`, `;`, `=`, `-`, `[`, `]` ou `\`. Num
+**Cluster**, **Arquivos de cloud-init** e **Discos**. Os nove últimos ocupam o lugar das máquinas
+quando você aperta `h`, `y`, `;`, `=`, `-`, `[`, `]`, `\` ou `'`. Num
 terminal com menos de 130 colunas, o uso do armazenamento aparece dentro do Resumo. Num
 terminal baixo, os snapshots ou os backups ocupam o lugar dos detalhes quando
 você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
@@ -320,6 +320,7 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `h` | leva o foco aos agendamentos de backup do servidor |
 | `y` | abre as imagens do servidor: ISOs, templates de contêiner e imagens de disco |
 | `\` | abre os arquivos de cloud-init do servidor |
+| `'` | abre os discos físicos e os pools dos nós |
 | `;` | abre a rede de um nó: bridges, VLANs, bonds e o que falta aplicar |
 | `=` | abre os armazenamentos do servidor: tipo, conteúdo, nós, uso e quem usa |
 | `-` | abre o acesso do servidor: usuários, grupos, papéis, tokens e permissões |
@@ -383,6 +384,17 @@ remove. O conteúdo aparece com as senhas ocultas e só numa conexão local, por
 do Proxmox não o entrega. Para uma VM usar o arquivo, escolha-o no fim do formulário de
 cloud-init dela, na tecla `,`. O passo a passo está em
 [Proxmox](../conceitos/proxmox.md#do-download-à-primeira-máquina).
+
+A tecla `'` abre os **Discos** dos nós. `←` e `→` trocam entre os **Discos físicos**, com
+uso, saúde e desgaste, e os **Pools**, o espaço montado sobre eles. Para preparar um
+disco novo, aperte `f` para ver só os livres e `n` para abrir **Novo pool**. Tudo o que
+houver nos discos escolhidos é apagado, então confira o modelo e o número de série no
+plano. O disco do sistema aparece com `◆` e não tem ações.
+
+`d` limpa um disco com restos de um uso antigo, ou remove um pool, e pede o caminho ou o
+nome digitado. Um pool com disco de alguma máquina não é removido. Limpar só funciona
+numa conexão local: por token, a tela mostra o comando para rodar no nó. O passo a passo
+está em [Proxmox](../conceitos/proxmox.md#dos-discos-livres-aos-pools).
 
 O SetupVibe não define senha para o contêiner. Cole em **Chave pública** a linha
 do seu arquivo `.pub` para entrar por SSH. Sem ela, a entrada é pelo console do

@@ -135,6 +135,15 @@ code envolvido.
 | `is in use by` no `proxmox snippet remove` | [Arquivo de cloud-init em uso](#arquivo-de-cloud-init-em-uso) |
 | `which the files of the node need` numa conexão local | [Conexão local sem permissão para os arquivos](#conexão-local-sem-permissão-para-os-arquivos) |
 | `Replacing a file that exists` no `proxmox_files_action` | [Troca de arquivo recusada pelo MCP](#troca-de-arquivo-recusada-pelo-mcp) |
+| `is in use` ou `is a disk of the system` no `proxmox disk` | [Disco físico em uso](#disco-físico-em-uso) |
+| `Proxmox lets only root@pam itself wipe a disk` no `proxmox disk wipe` | [Limpeza de disco recusada por token](#limpeza-de-disco-recusada-por-token) |
+| `is not the disk of the plan` ou `changed after the plan` no `proxmox disk` | [Disco diferente do plano](#disco-diferente-do-plano) |
+| `does not report a serial number` no `proxmox disk` | [Disco sem número de série](#disco-sem-número-de-série) |
+| `The name is already in use` ou `ZFS keeps the names` no `proxmox disk pool create` | [Nome de pool recusado](#nome-de-pool-recusado) |
+| `these machines have disks in it` no `proxmox disk pool remove` | [Pool com discos de máquinas](#pool-com-discos-de-máquinas) |
+| `does not see every storage` ou `Give the token VM.Audit` no `proxmox disk pool remove` | [Remoção de pool sem permissão de ver tudo](#remoção-de-pool-sem-permissão-de-ver-tudo) |
+| `SMART took too long` no `proxmox disk list` | [Disco sem saúde nem desgaste](#disco-sem-saúde-nem-desgaste) |
+| `This tool erases no data` no `proxmox_disks_action` | [Limpeza ou remoção recusada pelo MCP](#limpeza-ou-remoção-recusada-pelo-mcp) |
 
 ## Sudo sem senha
 
@@ -563,7 +572,7 @@ conta no limite de 5 tentativas por endereço em 15 minutos.
 
 **Causa.** Nessa ordem: o token foi apagado ou o segredo mudou; falta um privilégio ao token; o servidor usa o certificado que o Proxmox cria sozinho; ou, no modo local, o usuário não é root e não tem regra de sudo para o `pvesh`.
 
-**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Abrir o console de uma máquina pede `VM.Console` nela, e abrir o shell de um nó, `Sys.Console` no nó. Mudar, aplicar ou descartar a rede de um nó pede `Sys.Modify` em `/nodes/<nó>`. Criar, alterar e remover armazenamentos pedem `Datastore.Allocate` em `/storage`, e `VM.Audit` mostra as máquinas que os usam. Mudar usuários e tokens pede `User.Modify` em `/access/groups`, criar ou remover usuário pede também `Realm.AllocateUser` em `/access/realm/<realm>`, mudar grupos, `Group.Allocate` em `/access/groups`, mudar papéis, `Sys.Modify` em `/access`, e dar ou tirar permissão, `Permissions.Modify` no caminho. Ler o firewall do datacenter pede `Sys.Audit` em `/`, e mudá-lo, `Sys.Modify` em `/`; num nó, os mesmos em `/nodes/<nó>`, com `Sys.Syslog` para o log; numa máquina, `VM.Audit` para ler, `VM.Config.Network` para mudar e `VM.Console` para o log. Ler o cluster e a alta disponibilidade pede `Sys.Audit` em `/`; mudar as opções do datacenter, também `Sys.Modify` em `/`, e mudar a alta disponibilidade, `Sys.Console` em `/`. Trocar a mídia de CD pede `VM.Config.CDROM`. Mudar o cloud-init e refazer a imagem pedem `VM.Config.Cloudinit`, e adicionar ou remover a unidade pede também `VM.Config.CDROM`. Mudar a ordem de boot e mover discos pedem `VM.Config.Disk`, e mover pede também `Datastore.AllocateSpace` no destino. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens e ver ou apagar arquivos de cloud-init pedem `Datastore.Allocate`. Enviar uma imagem pede `Datastore.AllocateTemplate`. Criar um modelo pede `VM.Allocate`, `VM.Config.*`, `Datastore.AllocateSpace` e `SDN.Use`, e escolher os arquivos próprios de uma VM, `VM.Config.Cloudinit` e `Datastore.AllocateSpace` no armazenamento deles. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Rodar um agendamento pede `VM.Backup` e `Datastore.AllocateSpace` e, quando ele tem retenção própria, também `Datastore.Allocate`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
+**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Abrir o console de uma máquina pede `VM.Console` nela, e abrir o shell de um nó, `Sys.Console` no nó. Mudar, aplicar ou descartar a rede de um nó pede `Sys.Modify` em `/nodes/<nó>`. Criar, alterar e remover armazenamentos pedem `Datastore.Allocate` em `/storage`, e `VM.Audit` mostra as máquinas que os usam. Mudar usuários e tokens pede `User.Modify` em `/access/groups`, criar ou remover usuário pede também `Realm.AllocateUser` em `/access/realm/<realm>`, mudar grupos, `Group.Allocate` em `/access/groups`, mudar papéis, `Sys.Modify` em `/access`, e dar ou tirar permissão, `Permissions.Modify` no caminho. Ler o firewall do datacenter pede `Sys.Audit` em `/`, e mudá-lo, `Sys.Modify` em `/`; num nó, os mesmos em `/nodes/<nó>`, com `Sys.Syslog` para o log; numa máquina, `VM.Audit` para ler, `VM.Config.Network` para mudar e `VM.Console` para o log. Ler o cluster e a alta disponibilidade pede `Sys.Audit` em `/`; mudar as opções do datacenter, também `Sys.Modify` em `/`, e mudar a alta disponibilidade, `Sys.Console` em `/`. Trocar a mídia de CD pede `VM.Config.CDROM`. Mudar o cloud-init e refazer a imagem pedem `VM.Config.Cloudinit`, e adicionar ou remover a unidade pede também `VM.Config.CDROM`. Mudar a ordem de boot e mover discos pedem `VM.Config.Disk`, e mover pede também `Datastore.AllocateSpace` no destino. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens e ver ou apagar arquivos de cloud-init pedem `Datastore.Allocate`. Enviar uma imagem pede `Datastore.AllocateTemplate`. Criar um modelo pede `VM.Allocate`, `VM.Config.*`, `Datastore.AllocateSpace` e `SDN.Use`, e escolher os arquivos próprios de uma VM, `VM.Config.Cloudinit` e `Datastore.AllocateSpace` no armazenamento deles. Ver os discos, o SMART e os pools de um nó pede `Sys.Audit` em `/`. Inicializar um disco, criar e remover um pool pedem também `Sys.Modify` em `/`, e registrar ou tirar o armazenamento dele, `Datastore.Allocate` em `/storage`. Limpar um disco não funciona por token. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Rodar um agendamento pede `VM.Backup` e `Datastore.AllocateSpace` e, quando ele tem retenção própria, também `Datastore.Allocate`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -2352,6 +2361,149 @@ Essa regra equivale a dar root ao usuário, porque esses programas gravam em qua
 ```bash
 {{bin}} proxmox image upload ~/Downloads/debian-13.iso --node pve1 --storage local --overwrite --dry-run
 {{bin}} proxmox snippet remove local:snippets/base-user.yaml --force --dry-run
+```
+
+**Exit code.** `2`.
+
+## Disco físico em uso
+
+**Sintoma.** `disk init` ou `disk pool create` termina com `is in use` ou com `is a disk of the system`.
+
+**Causa.** O disco tem dados, um dono ou o próprio sistema do nó. Só um disco sem nenhum uso é aceito, e o do sistema nunca é alterado.
+
+**Comando.** Veja o que há nele e quais estão livres:
+
+```bash
+{{bin}} proxmox disk show /dev/sdb --node pve1
+{{bin}} proxmox disk list --node pve1 --unused
+```
+
+Se o disco só tem restos de um uso antigo, limpe com `disk wipe`, numa conexão local. Se ele é de um pool, remova o pool antes.
+
+**Exit code.** `2`.
+
+## Limpeza de disco recusada por token
+
+**Sintoma.** `disk wipe` mostra o plano, mas a execução termina com `Proxmox lets only root@pam itself wipe a disk`.
+
+**Causa.** O Proxmox recusa a limpeza por qualquer token de API, inclusive os do `root@pam`.
+
+**Comando.** Rode o SetupVibe no nó, como root, com uma conexão local:
+
+```bash
+{{bin}} proxmox connection add pve1 --local
+{{bin}} proxmox disk wipe /dev/sdb --node pve1 --connection pve1 --dry-run
+```
+
+Depois do plano, repita com `--confirm /dev/sdb`. A interface do Proxmox também limpa o disco, em **Disks** e **Wipe Disk**.
+
+**Exit code.** `2`.
+
+## Disco diferente do plano
+
+**Sintoma.** A execução termina com `is not the disk of the plan` ou com `changed after the plan`. Nada foi enviado.
+
+**Causa.** O caminho `/dev/sdX` agora é de outro disco. Isso acontece quando o nó reinicia ou quando um disco é trocado.
+
+**Comando.** Ache o disco pelo número de série e faça o plano de novo:
+
+```bash
+{{bin}} proxmox disk list --node pve1
+{{bin}} proxmox disk pool create tank --kind zfs --device /dev/sdb --device /dev/sdc --raid mirror --node pve1 --dry-run
+```
+
+Repita na execução os números que o plano traz em `expectSerial`, na mesma ordem dos discos.
+
+**Exit code.** `2`.
+
+## Disco sem número de série
+
+**Sintoma.** Com `--expect-serial`, o comando termina com `does not report a serial number`.
+
+**Causa.** O disco não informa a série, como acontece com discos virtuais e algumas controladoras. Não há o que comparar.
+
+**Comando.** Confira o modelo, o tamanho e as partições:
+
+```bash
+{{bin}} proxmox disk show /dev/sdb --node pve1
+```
+
+Deixe `--expect-serial` de fora só se tiver certeza de que é o disco certo.
+
+**Exit code.** `2`.
+
+## Nome de pool recusado
+
+**Sintoma.** `disk pool create` termina com `The name is already in use` ou com `ZFS keeps the names`.
+
+**Causa.** Um pool do nó ou um armazenamento do servidor, mesmo de outro nó, já tem o nome. O ZFS também reserva os que começam com `mirror`, `raidz`, `draid` ou `spare`, e o nome `log`.
+
+**Comando.** Veja os nomes em uso e escolha outro:
+
+```bash
+{{bin}} proxmox disk pool list --node pve1
+{{bin}} proxmox storage list
+```
+
+**Exit code.** `2`.
+
+## Pool com discos de máquinas
+
+**Sintoma.** `disk pool remove` termina com `is not removed: these machines have disks in it`, e a lista das máquinas.
+
+**Causa.** Uma máquina tem disco no pool, mesmo desligada ou só num snapshot. Nenhuma option passa por cima disso.
+
+**Comando.** Mova ou remova os discos de cada máquina e veja o plano de novo:
+
+```bash
+{{bin}} proxmox guest disk move 100 --disk scsi0 --storage local-lvm --delete-source --dry-run
+{{bin}} proxmox disk pool remove tank --kind zfs --node pve1 --dry-run
+```
+
+Apague também os snapshots que têm disco nele, com `proxmox snapshot remove`.
+
+**Exit code.** `2`.
+
+## Remoção de pool sem permissão de ver tudo
+
+**Sintoma.** `disk pool remove` diz que o token não vê todos os armazenamentos ou todas as máquinas.
+
+**Causa.** O Proxmox esconde o que o token não pode ver. Sem essa leitura, o SetupVibe não sabe quem usa o pool e recusa.
+
+**Comando.** No Proxmox, dê ao token `Datastore.Audit` em `/storage` e `VM.Audit` em `/vms`. Confira e repita o plano:
+
+```bash
+{{bin}} proxmox access permissions --path /storage
+{{bin}} proxmox disk pool remove tank --kind zfs --node pve1 --dry-run
+```
+
+**Exit code.** `2`.
+
+## Disco sem saúde nem desgaste
+
+**Sintoma.** `disk list` traz `SMART took too long`, e a saúde e o desgaste vêm vazios.
+
+**Causa.** Um disco do nó demora a responder ao SMART, às vezes porque está parado ou com defeito. A lista foi lida de novo sem esses dados.
+
+**Comando.** Leia um disco por vez para achar o que demora:
+
+```bash
+{{bin}} proxmox disk show /dev/sdb --node pve1
+```
+
+**Exit code.** `0`.
+
+## Limpeza ou remoção recusada pelo MCP
+
+**Sintoma.** O agente responde que não limpa um disco nem remove um pool.
+
+**Causa.** Os dados não voltam. A tool não tem essas ações, para que uma pessoa confira o que será perdido.
+
+**Comando.** Rode você mesmo no CLI, na TUI ou na web, e leia o plano antes:
+
+```bash
+{{bin}} proxmox disk wipe /dev/sdb --node pve1 --dry-run
+{{bin}} proxmox disk pool remove tank --kind zfs --node pve1 --dry-run
 ```
 
 **Exit code.** `2`.

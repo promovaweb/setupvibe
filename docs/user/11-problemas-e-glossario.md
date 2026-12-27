@@ -67,6 +67,13 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `The API of Proxmox does not take snippets` no `proxmox snippet write` | a conexão usa um token, e a API não grava esses arquivos | rodar no nó, com uma conexão local, ou gravar o arquivo no caminho da mensagem |
 | `is in use by` no `proxmox snippet remove` | uma VM usa o arquivo | tirar com `setupvibe linux proxmox guest cloudinit set <vmid> --custom-user=` e repetir |
 | `which the files of the node need` numa conexão local do `proxmox` | a regra de sudo libera só o `pvesh` | rodar a edição Server como root no nó ou enviar por uma conexão por token |
+| `is in use` no `proxmox disk init` ou no `disk pool create` | o disco tem dados ou um dono | ver os livres com `setupvibe linux proxmox disk list --unused`; restos de um uso antigo saem com `disk wipe`, no nó |
+| `Proxmox lets only root@pam itself wipe a disk` no `proxmox disk wipe` | o Proxmox recusa a limpeza por token | rodar no nó, com uma conexão criada com `--local` |
+| `is not the disk of the plan` no `proxmox disk` | o caminho agora é de outro disco | achar o disco pela série em `setupvibe linux proxmox disk list` e refazer o plano |
+| `does not report a serial number` no `proxmox disk` | o disco não informa a série | conferir o modelo e o tamanho com `disk show` e, se for o certo, tirar `--expect-serial` |
+| `these machines have disks in it` no `proxmox disk pool remove` | uma máquina tem disco no pool, mesmo desligada ou num snapshot | mover os discos com `setupvibe linux proxmox guest disk move` e repetir |
+| `SMART took too long` no `proxmox disk list` | um disco demora a responder | ler um por vez com `setupvibe linux proxmox disk show <disco> --node <nó>` |
+| criar um pool ou inicializar um disco sai com 7 | o token não tem `Sys.Modify` em `/` ou, para o armazenamento, `Datastore.Allocate` em `/storage` | dar os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md#privilégios-para-os-discos) |
 | a VM ignora o usuário e as chaves do `proxmox guest cloudinit set` | um arquivo próprio na parte `user` os troca | pôr a chave no arquivo ou tirar com `--custom-user=` |
 | uma VM não liga depois que uma ISO foi apagada | a ISO ainda está no CD da VM | `setupvibe linux proxmox guest media <vmid> --eject` |
 | baixar ou apagar uma imagem sai com 7 | o token não tem os privilégios do armazenamento ou, por endereço, `Sys.AccessNetwork` no nó | dar os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md) |
@@ -287,7 +294,18 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | Proxmox Backup Server | servidor da Proxmox que guarda só backups e não repete os dados iguais |
 | datastore | área de um Proxmox Backup Server em que os backups ficam |
 | impressão digital | código que identifica um certificado; o Proxmox a usa para reconhecer um Proxmox Backup Server com certificado próprio |
-| thin pool | área do LVM que ocupa espaço só quando os dados são gravados e permite snapshots |
+| disco físico | a peça instalada no servidor, como `/dev/sdb`; `proxmox disk` cuida dela |
+| partição | pedaço de um disco físico, como `/dev/sdb1` |
+| GPT | índice que diz onde começa e termina cada partição de um disco |
+| SMART | relatório que o disco faz das próprias falhas e do próprio uso |
+| desgaste | parte da vida de um SSD que já foi gasta, em porcentagem |
+| pool | espaço que um nó monta sobre um ou mais discos, para guardar máquinas ou arquivos |
+| grupo de volumes | disco que o LVM divide em volumes, um para cada disco de máquina |
+| thin pool | área do LVM que ocupa espaço só quando os dados são gravados e permite snapshots; também chamado de LVM-thin |
+| ZFS | sistema que junta discos num pool, confere os dados e pode guardar cópias contra falhas |
+| espelho | nível do ZFS em que todos os discos guardam a mesma cópia; em `--raid`, é `mirror` |
+| RAID-Z | nível do ZFS que aguenta a falha de um disco; o RAID-Z2 aguenta dois, e o RAID-Z3, três |
+| `ashift` | tamanho do setor que o ZFS usa, em potência de 2; `12` são 4 KiB |
 | usuário do Proxmox | pessoa ou programa com conta no servidor, escrito com o realm, como `ana@pve` |
 | realm | origem da conta de um usuário do Proxmox: `pve`, `pam` ou um servidor externo |
 | privilégio | uma ação que o Proxmox permite, como `VM.PowerMgmt` |

@@ -385,6 +385,16 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox ha group create`](#proxmox-ha-group-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox ha group set`](#proxmox-ha-group-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox ha group remove`](#proxmox-ha-group-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk`](#proxmox-disk) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk list`](#proxmox-disk-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk show`](#proxmox-disk-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk init`](#proxmox-disk-init) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk wipe`](#proxmox-disk-wipe) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk pool`](#proxmox-disk-pool) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk pool list`](#proxmox-disk-pool-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk pool show`](#proxmox-disk-pool-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk pool create`](#proxmox-disk-pool-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox disk pool remove`](#proxmox-disk-pool-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
 | [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
@@ -8308,6 +8318,256 @@ Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server proxmox ha group remove principal --dry-run
+```
+
+### `proxmox disk`
+
+Veja os discos físicos dos nós e cuide dos pools sobre eles.
+
+```bash
+setupvibe server proxmox disk <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox disk list
+```
+
+### `proxmox disk list`
+
+Liste os discos físicos, com uso, saúde e desgaste.
+
+```bash
+setupvibe server proxmox disk list [--connection <name>] [--node <node>] [--unused]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Mostra só este nó. |
+| `--unused` | – | flag | `false` | não | R, O, L, S | Mostra só os discos sem nenhum uso, que um pool novo aceita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox disk list
+```
+
+### `proxmox disk show`
+
+Leia um disco, com as partições e o SMART.
+
+```bash
+setupvibe server proxmox disk show <disk> [--connection <name>] [--node <node>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó do disco. Dispensável quando a conexão só tem um. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox disk show /dev/sdb --node pve1
+```
+
+### `proxmox disk init`
+
+Grave uma tabela de partições GPT num disco sem uso.
+
+```bash
+setupvibe server proxmox disk init <disk> [--connection <name>] [--node <node>] [--expect-serial <serial>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó do disco. Dispensável quando a conexão só tem um. |
+| `--expect-serial` `<serial>` | – | texto | – | não | R, O, L, S | Número de série que o disco precisa ter, como o plano mostrou. Se for outro, nada é enviado. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pergunta antes de executar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox disk init /dev/sdb --node pve1 --dry-run
+```
+
+### `proxmox disk wipe`
+
+Apague o que um uso antigo deixou num disco. Só por uma conexão local.
+
+```bash
+setupvibe server proxmox disk wipe <disk> [--connection <name>] [--node <node>] [--confirm <path>] [--expect-serial <serial>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó do disco. Dispensável quando a conexão só tem um. |
+| `--confirm` `<path>` | – | texto | – | não | R, O, L, S | O caminho do disco de novo, para confirmar. Necessário para apagar, e `--yes` não o substitui. |
+| `--expect-serial` `<serial>` | – | texto | – | não | R, O, L, S | Número de série que o disco precisa ter, como o plano mostrou. Se for outro, nada é enviado. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox disk wipe /dev/sdd --node pve1 --dry-run
+```
+
+### `proxmox disk pool`
+
+Leia, crie ou remova os pools dos nós.
+
+```bash
+setupvibe server proxmox disk pool <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox disk pool list
+```
+
+### `proxmox disk pool list`
+
+Liste os pools, com espaço, saúde, discos e armazenamentos.
+
+```bash
+setupvibe server proxmox disk pool list [--connection <name>] [--node <node>] [--kind <kind>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Mostra só este nó. |
+| `--kind` `<kind>` | – | `lvm`, `lvmthin`, `zfs`, `directory` | – | não | R, O, L, S | Mostra só este tipo. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox disk pool list
+```
+
+### `proxmox disk pool show`
+
+Leia um pool e, num ZFS, o estado de cada disco.
+
+```bash
+setupvibe server proxmox disk pool show <name> [--connection <name>] [--node <node>] [--kind <kind>] [--volume-group <group>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Mostra só este nó. |
+| `--kind` `<kind>` | – | `lvm`, `lvmthin`, `zfs`, `directory` | – | não | R, O, L, S | Tipo do pool. Necessário quando dois tipos têm o mesmo nome. |
+| `--volume-group` `<group>` | – | texto | – | não | R, O, L, S | Grupo de volumes de um pool LVM-thin. Necessário quando dois grupos têm um pool com este nome. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox disk pool show tank
+```
+
+### `proxmox disk pool create`
+
+Crie um grupo LVM, um pool LVM-thin, um pool ZFS ou um diretório em discos sem uso.
+
+```bash
+setupvibe server proxmox disk pool create <name> --kind <kind> --device <path>... [--connection <name>] [--node <node>] [--expect-serial <serial>]... [--raid <level>] [--ashift <number>] [--compression <compression>] [--filesystem <filesystem>] [--no-storage] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó do disco. Dispensável quando a conexão só tem um. |
+| `--kind` `<kind>` | – | `lvm`, `lvmthin`, `zfs`, `directory` | – | não | R, O, L, S | Tipo do pool. Necessário: sem ele, o comando recusa. |
+| `--device` `<path>` | – | texto, repetível | – | não | R, O, L, S | Caminho de um disco inteiro sem uso, como `/dev/sdb`. Necessário. Repita para mais discos, só com `--kind zfs`. |
+| `--expect-serial` `<serial>` | – | texto, repetível | – | não | R, O, L, S | Número de série que cada disco precisa ter. Repita na ordem de `--device`, uma vez por disco. |
+| `--raid` `<level>` | – | `single`, `mirror`, `raid10`, `raidz`, `raidz2`, `raidz3` | `single` com um disco | não | R, O, L, S | Como o ZFS usa os discos. Necessário com dois discos ou mais. Só com `--kind zfs`. |
+| `--ashift` `<number>` | – | inteiro de 9 a 16 | `12` | não | R, O, L, S | Tamanho do setor do ZFS, em potência de 2: `12` é 4 KiB. Não muda depois. Só com `--kind zfs`. |
+| `--compression` `<compression>` | – | `on`, `off`, `lz4`, `zstd`, `gzip`, `lzjb`, `zle` | `on` | não | R, O, L, S | Compressão dos dados no ZFS. Só com `--kind zfs`. |
+| `--filesystem` `<filesystem>` | – | `ext4`, `xfs` | `ext4` | não | R, O, L, S | Sistema de arquivos do diretório. Só com `--kind directory`. |
+| `--no-storage` | – | flag | `false` | não | R, O, L, S | Cria só o pool, sem registrar um armazenamento do Proxmox sobre ele. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pergunta antes de executar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox disk pool create dados --kind lvmthin --device /dev/sdb --node pve1 --dry-run
+```
+
+### `proxmox disk pool remove`
+
+Remova um pool em que nenhuma máquina tem disco.
+
+```bash
+setupvibe server proxmox disk pool remove <name> [--connection <name>] [--node <node>] [--kind <kind>] [--volume-group <group>] [--cleanup-config] [--cleanup-disks] [--confirm-name <name>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó do disco. Dispensável quando a conexão só tem um. |
+| `--kind` `<kind>` | – | `lvm`, `lvmthin`, `zfs`, `directory` | – | não | R, O, L, S | Tipo do pool. Necessário quando dois tipos têm o mesmo nome. |
+| `--volume-group` `<group>` | – | texto | – | não | R, O, L, S | Grupo de volumes de um pool LVM-thin. Necessário quando dois grupos têm um pool com este nome. |
+| `--cleanup-config` | – | flag | `false` | não | R, O, L, S | Tira também, deste nó, o armazenamento do Proxmox sobre o pool. |
+| `--cleanup-disks` | – | flag | `false` | não | R, O, L, S | Apaga também os discos, que ficam livres para outro pool. |
+| `--confirm-name` `<name>` | – | texto | – | não | R, O, L, S | O nome do pool de novo, para confirmar. Necessário para remover, e `--yes` não o substitui. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox disk pool remove dados --kind lvmthin --node pve1 --dry-run
 ```
 
 ### `swarm`

@@ -3419,9 +3419,9 @@ const ptTui = {
   "px.dk.err.unread": "Não foi possível ler a configuração de {ids}, que pode usar o disco ou o pool. Nada foi enviado.",
   "px.dk.err.system": "Este pool é do sistema de {node} ou divide um disco com ele. O SetupVibe nunca o remove.",
   "px.dk.err.storages": "O token não vê todos os armazenamentos, e um deles pode usar o pool. Dê Datastore.Audit em /storage e tente de novo.",
-  "px.dk.fix.read": "No Proxmox, dê ao token o papel PVEAuditor em /nodes, que tem o privilégio Sys.Audit.",
-  "px.dk.fix.disk": "No Proxmox, dê ao token os privilégios Sys.Audit e Sys.Modify em /nodes.",
-  "px.dk.fix.pool": "No Proxmox, dê ao token Sys.Audit e Sys.Modify em /nodes, e Datastore.Allocate em /storage para o armazenamento.",
+  "px.dk.fix.read": "No Proxmox, dê ao token o papel PVEAuditor em /, que tem o privilégio Sys.Audit.",
+  "px.dk.fix.disk": "No Proxmox, dê ao token os privilégios Sys.Audit e Sys.Modify em /.",
+  "px.dk.fix.pool": "No Proxmox, dê ao token Sys.Audit e Sys.Modify em /, e Datastore.Allocate em /storage para o armazenamento.",
 } as const;
 
 type WebTextKey = keyof typeof pt;
@@ -6831,9 +6831,9 @@ const enTui: Record<TuiTextKey, string> = {
   "px.dk.err.unread": "Could not read the configuration of {ids}, which may use the disk or the pool. Nothing was sent.",
   "px.dk.err.system": "This pool is of the system of {node}, or shares a disk with it. SetupVibe never removes it.",
   "px.dk.err.storages": "The token does not see every storage, and one of them may use the pool. Give it Datastore.Audit on /storage and try again.",
-  "px.dk.fix.read": "In Proxmox, give the token the role PVEAuditor on /nodes, which has the privilege Sys.Audit.",
-  "px.dk.fix.disk": "In Proxmox, give the token the privileges Sys.Audit and Sys.Modify on /nodes.",
-  "px.dk.fix.pool": "In Proxmox, give the token Sys.Audit and Sys.Modify on /nodes, and Datastore.Allocate on /storage for the storage.",
+  "px.dk.fix.read": "In Proxmox, give the token the role PVEAuditor on /, which has the privilege Sys.Audit.",
+  "px.dk.fix.disk": "In Proxmox, give the token the privileges Sys.Audit and Sys.Modify on /.",
+  "px.dk.fix.pool": "In Proxmox, give the token Sys.Audit and Sys.Modify on /, and Datastore.Allocate on /storage for the storage.",
 };
 
 const tables: Record<DocsLanguage, Record<TextKey, string>> = { "pt-BR": { ...pt, ...ptTui }, en: { ...en, ...enTui } };

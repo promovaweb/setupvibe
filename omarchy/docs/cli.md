@@ -22273,6 +22273,805 @@ Antes de remover, tire cada máquina do grupo com `proxmox ha resource set <vmid
 {{bin}} proxmox ha group remove principal --yes --json   # envelope JSON
 ```
 
+### `{{bin}} proxmox disk`
+
+Reúne os discos físicos dos nós e os pools sobre eles: `list`, `show`, `init`, `wipe` e `pool`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox disk <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um disco físico é a peça instalada no servidor, como `/dev/sdb`. Uma partição é um pedaço dele, como `/dev/sdb1`, e estes comandos só recebem o disco inteiro. Para os discos virtuais de uma máquina, use `proxmox guest disk`. O disco do sistema aparece marcado e nunca é alterado.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox disk list   # discos dos nós, com uso e saúde
+```
+
+```bash
+{{bin}} proxmox disk show /dev/sdb --node pve1   # partições e SMART de um disco
+```
+
+```bash
+{{bin}} proxmox disk init /dev/sdb --node pve1 --dry-run   # plano da GPT
+```
+
+```bash
+{{bin}} proxmox disk pool list   # pools dos nós
+```
+
+```bash
+{{bin}} proxmox disk --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox disk list`
+
+Lista os discos físicos dos nós, com modelo, número de série, tamanho, tipo, uso, saúde e desgaste.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox disk list [--connection <name>] [--node <node>] [--unused]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Mostra só este nó. |
+| `--unused` | – | flag | `false` | não | R, O, L, S | Mostra só os discos sem nenhum uso, que um pool novo aceita. |
+
+#### Saída
+
+Uma tabela com `NODE`, `DISK`, `MODEL`, `SERIAL`, `SIZE`, `TYPE`, `GPT`, `HEALTH`, `WEAR` e `USE`. O disco do sistema traz `system:` no uso. `WEAR` é a parte da vida do SSD que já foi gasta, como `12% used`. Uma linha com `!` avisa de saúde ruim, de desgaste a partir de 90% e de nó que não pôde ser lido. Com `--unused` e nenhum disco livre, sai `No unused disk.`.
+
+`data` traz `connection`, `disks`, `offlineNodes`, `nodesNotRead` e `healthNotRead`. Cada disco tem `node`, `path`, `model`, `vendor`, `serial`, `wwn`, `sizeBytes`, `type` (`hdd`, `ssd`, `nvme`, `usb` ou `unknown`), `byId`, `used`, `unused`, `system`, `gpt`, `mounted`, `pool`, `partitions`, `health`, `healthy`, `wearoutUsedPercent` e `attention` (`health`, `wearout`).
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/` ou no nó. Para dizer de qual pool cada disco é, lê também os grupos de volumes e os pools, com `Sys.Audit` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nó inexistente em `--node`: `NOT_FOUND` (6). Nó de `--node` offline: `NETWORK_OR_API` (5). Sem `--node`, um nó offline não derruba a lista e aparece em `offlineNodes`.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um disco que demora a responder ao SMART não segura a lista: ela é lida de novo sem saúde nem desgaste, e o nó aparece em `healthNotRead`. O nome `/dev/sdX` pode mudar quando o nó reinicia, então confira o número de série.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox disk list   # todos os nós de uma só conexão
+```
+
+```bash
+{{bin}} proxmox disk list --node pve1   # um nó
+```
+
+```bash
+{{bin}} proxmox disk list --node pve1 --unused   # discos livres para um pool
+```
+
+```bash
+{{bin}} proxmox disk list --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox disk list --json | jq '.data.disks[] | select(.attention != []) | {node, path, serial}'   # discos que pedem troca
+```
+
+### `{{bin}} proxmox disk show`
+
+Mostra um disco físico, com as partições e o relatório SMART.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox disk show <disk> [--connection <name>] [--node <node>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `disk` | – | texto | – | sim | R, O, L, S | Caminho do disco inteiro, como `/dev/sdb`. Veja com `proxmox disk list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó do disco. Dispensável quando a conexão só tem um. |
+
+#### Saída
+
+Os dados do disco, a parte `Partitions` (`PATH`, `SIZE`, `USE`, `MOUNTED`) e a parte `SMART`. Um disco SATA traz os atributos (`ID`, `ATTRIBUTE`, `VALUE`, `WORST`, `LIMIT`, `FAILED`, `RAW`). Um NVMe ou SAS traz o texto do relatório.
+
+`data` traz `connection` e `disk`, com os campos de `disk list` e `smart` (`available`, `health`, `healthy`, `type`, `attributes`, `text` e `reason`).
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Disco ou nó inexistente: `NOT_FOUND` (6), com os que existem. Partição, caminho sem `/dev/` ou falta de `--node` numa conexão com mais de um nó: `USAGE` (2). Nó offline: `NETWORK_OR_API` (5).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+SMART é o relatório que o próprio disco faz das suas falhas e do seu uso. Um disco que não o informa, como o de muitas controladoras RAID, aparece sem ele, e o comando sai com 0. O SetupVibe não inicia testes de SMART.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox disk show /dev/sdb --node pve1   # um disco SATA, com os atributos
+```
+
+```bash
+{{bin}} proxmox disk show /dev/nvme0n1 --node pve1   # um NVMe, com o relatório em texto
+```
+
+```bash
+{{bin}} proxmox disk show /dev/sdb   # numa conexão com um só nó
+```
+
+```bash
+{{bin}} proxmox disk show /dev/sdb --node pve1 --connection casa --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox disk show /dev/sdb --node pve1 --json | jq '.data.disk.smart.healthy'   # se o disco se diz saudável
+```
+
+### `{{bin}} proxmox disk init`
+
+Grava uma tabela de partições GPT, vazia, num disco sem nenhum uso.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox disk init <disk> [--connection <name>] [--node <node>] [--expect-serial <serial>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `disk` | – | texto | – | sim | R, O, L, S | Caminho do disco inteiro, como `/dev/sdb`. Veja com `proxmox disk list --unused`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó do disco. Dispensável quando a conexão só tem um. |
+| `--expect-serial` `<serial>` | – | texto | – | não | R, O, L, S | Número de série que o disco precisa ter, como o plano mostrou. Se for outro, nada é enviado. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pergunta antes de executar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, o disco e o nó. `data` traz `plan`, `changed`, `upid`, `exitStatus` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`connection`, `node`, `disk`, `expectSerial`, `warning`, `method`, `path` e `params`) e `steps`. `expectSerial` é o número para repetir em `--expect-serial`, ou `null` quando o disco não informa a série.
+
+#### Efeitos persistentes
+
+A tabela de partições do disco, no nó, e um log em `~/.setupvibe/logs/`.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` em `/`, além de `Sys.Audit`. Com `VM.Audit` em `/vms`, o SetupVibe confere se o disco foi entregue inteiro a uma máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Disco do sistema, em uso, que já tem GPT ou entregue inteiro a uma máquina: `USAGE` (2). Também `USAGE` (2): partição no lugar do disco, série diferente da de `--expect-serial`, disco sem série com essa option e disco que mudou depois do plano. Disco ou nó inexistente: `NOT_FOUND` (6). Nó offline: `NETWORK_OR_API` (5).
+
+Tarefa do Proxmox com erro ou tempo de `--timeout` esgotado: `NETWORK_OR_API` (5). A mudança pode ter sido feita: leia os discos de novo antes de repetir. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A GPT é o índice que diz onde começa cada partição. Um pool novo não precisa deste comando: `disk pool create` prepara o disco sozinho. Num disco com dados, use antes `disk wipe`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox disk init /dev/sdb --node pve1 --dry-run   # plano, com o número de série
+```
+
+```bash
+{{bin}} proxmox disk init /dev/sdb --node pve1 --expect-serial WD-WCC7K1111111   # pergunta antes de gravar
+```
+
+```bash
+{{bin}} proxmox disk init /dev/sdb --node pve1 --expect-serial WD-WCC7K1111111 --yes   # sem pergunta, só se a série for esta
+```
+
+```bash
+{{bin}} proxmox disk init /dev/sdc --node pve1 --expect-serial WD-WCC7K2222222 --timeout 120 --yes   # espera até 2 minutos
+```
+
+```bash
+{{bin}} proxmox disk init /dev/sdb --node pve1 --dry-run --json | jq -r '.data.plan.expectSerial'   # só o número de série
+```
+
+### `{{bin}} proxmox disk wipe`
+
+Apaga o que um uso antigo deixou num disco, para um pool novo poder usá-lo. Todos os dados dele são perdidos.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox disk wipe <disk> [--connection <name>] [--node <node>] [--confirm <path>] [--expect-serial <serial>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `disk` | – | texto | – | sim | R, O, L, S | Caminho do disco inteiro, como `/dev/sdb`. Veja com `proxmox disk list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó do disco. Dispensável quando a conexão só tem um. |
+| `--confirm` `<path>` | – | texto | – | não | R, O, L, S | O caminho do disco de novo, para confirmar. Necessário para apagar, e `--yes` não o substitui. |
+| `--expect-serial` `<serial>` | – | texto | – | não | R, O, L, S | Número de série que o disco precisa ter, como o plano mostrou. Se for outro, nada é enviado. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, o disco e o nó. `data` traz `plan`, `changed`, `upid`, `exitStatus` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` e `steps`. O plano tem os campos do `disk init` e `refusal`, que diz por que esta conexão não pode apagar e vem `null` quando ela pode.
+
+#### Efeitos persistentes
+
+O disco fica vazio, sem partições nem dados, e um log em `~/.setupvibe/logs/`.
+
+#### Permissões
+
+O Proxmox só deixa o próprio `root@pam` apagar um disco e recusa qualquer token, inclusive os do `root@pam`. Para executar, rode o SetupVibe no nó, com uma conexão criada com `--local`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha. Para o plano por token, bastam `Sys.Audit` em `/` e `VM.Audit` em `/vms`.
+
+#### Recusas e exit codes
+
+Conexão por token: `USAGE` (2) na execução. O plano sai com 0 e traz o motivo em `refusal`.
+
+Disco do sistema, de um pool, montado, num RAID do Linux, no Ceph, em uso pelo device mapper, entregue inteiro a uma máquina ou com outro uso, como swap, LUKS ou Btrfs: `USAGE` (2). Restos de LVM ou ZFS só são aceitos quando todos os grupos e pools do nó puderam ser lidos. Falta de `--confirm` fora de um terminal, caminho diferente do disco ou série diferente da de `--expect-serial`: `USAGE` (2). Pergunta cancelada: `INTERRUPTED` (130). Disco ou nó inexistente: `NOT_FOUND` (6). Nó offline: `NETWORK_OR_API` (5).
+
+Tarefa do Proxmox com erro ou tempo de `--timeout` esgotado: `NETWORK_OR_API` (5). A mudança pode ter sido feita: leia os discos de novo antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não há como desfazer. O comando apaga as marcas que o sistema reconhece e não serve para destruir dados antes de descartar um disco. Se o disco está num pool, remova o pool com `disk pool remove`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox disk wipe /dev/sdd --node pve1 --dry-run   # plano, com o que há no disco
+```
+
+```bash
+{{bin}} proxmox disk wipe /dev/sdd --node pve1 --confirm /dev/sdd   # apaga, numa conexão local
+```
+
+```bash
+{{bin}} proxmox disk wipe /dev/sdb --node pve1 --expect-serial WD-WCC7K1111111 --confirm /dev/sdb   # só se a série for esta
+```
+
+```bash
+{{bin}} proxmox disk wipe /dev/sdd --node pve1 --confirm /dev/sdd --json   # devolve o resultado em JSON
+```
+
+```bash
+{{bin}} proxmox disk wipe /dev/sdd --node pve1 --dry-run --json | jq -r '.data.plan.refusal'   # por que esta conexão não pode
+```
+
+### `{{bin}} proxmox disk pool`
+
+Reúne os pools sobre os discos físicos: `list`, `show`, `create` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox disk pool <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um pool é o espaço que o nó monta sobre um ou mais discos: um grupo LVM, um pool LVM-thin, um pool ZFS ou um diretório. O armazenamento do Proxmox é o registro que deixa as máquinas usarem esse espaço. `create` faz os dois, e `proxmox storage` cuida só do registro.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox disk pool list   # pools dos nós
+```
+
+```bash
+{{bin}} proxmox disk pool show tank --kind zfs --node pve1   # um pool ZFS e os discos dele
+```
+
+```bash
+{{bin}} proxmox disk pool create dados --kind lvmthin --device /dev/sdb --node pve1 --dry-run   # plano de um pool
+```
+
+```bash
+{{bin}} proxmox disk pool remove dados --kind lvmthin --node pve1 --dry-run   # plano da remoção
+```
+
+```bash
+{{bin}} proxmox disk pool --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox disk pool list`
+
+Lista os pools dos nós, com tamanho, espaço livre, saúde, discos e os armazenamentos do Proxmox sobre cada um.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox disk pool list [--connection <name>] [--node <node>] [--kind <kind>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Mostra só este nó. |
+| `--kind` `<kind>` | – | `lvm`, `lvmthin`, `zfs`, `directory` | – | não | R, O, L, S | Mostra só este tipo. |
+
+#### Saída
+
+Uma tabela com `NODE`, `KIND`, `NAME`, `SIZE`, `FREE`, `HEALTH`, `DISKS` e `STORAGES`. Um pool LVM-thin aparece como `grupo/nome`. Uma linha com `!` avisa de um pool que não está saudável e do que não pôde ser lido.
+
+`data` traz `connection`, `pools`, `notes`, `offlineNodes` e `nodesNotRead`. Cada pool tem `node`, `kind`, `name`, `volumeGroup`, `sizeBytes`, `freeBytes`, `disks`, `disksInferred`, `health`, `healthy`, `mountPoint`, `filesystem`, `logicalVolumes`, `system` e `storages`, que é `null` quando os armazenamentos não puderam ser lidos.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`. Para ver os armazenamentos sobre cada pool, usa `Datastore.Audit` em `/storage`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nó inexistente em `--node`: `NOT_FOUND` (6). Nó de `--node` offline: `NETWORK_OR_API` (5). Valor desconhecido em `--kind`: `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O Proxmox não informa em que disco está um diretório. O disco só aparece quando um único serve, e `disksInferred` vem `true`. Pools criados à mão fora desses quatro tipos não aparecem.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox disk pool list   # pools de todos os nós
+```
+
+```bash
+{{bin}} proxmox disk pool list --node pve1   # um nó
+```
+
+```bash
+{{bin}} proxmox disk pool list --kind zfs   # só os pools ZFS
+```
+
+```bash
+{{bin}} proxmox disk pool list --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox disk pool list --json | jq '.data.pools[] | select(.healthy == false) | {node, name, health}'   # pools com problema
+```
+
+### `{{bin}} proxmox disk pool show`
+
+Mostra um pool, com os discos e os armazenamentos dele. Num ZFS, mostra também o estado, os erros de cada disco e a última verificação.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox disk pool show <name> [--connection <name>] [--node <node>] [--kind <kind>] [--volume-group <group>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do pool, sem o grupo. Veja com `proxmox disk pool list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Mostra só este nó. |
+| `--kind` `<kind>` | – | `lvm`, `lvmthin`, `zfs`, `directory` | – | não | R, O, L, S | Tipo do pool. Necessário quando dois tipos têm o mesmo nome. |
+| `--volume-group` `<group>` | – | texto | – | não | R, O, L, S | Grupo de volumes de um pool LVM-thin. Necessário quando dois grupos têm um pool com este nome. |
+
+#### Saída
+
+Os dados do pool em linhas e, num ZFS, a parte `Devices` com `DEVICE`, `STATE`, `READ`, `WRITE`, `CKSUM` e `MESSAGE`.
+
+`data` traz `connection`, `pool` e `notes`. `pool` tem os campos de `disk pool list` e `zfs`, com `state`, `status`, `action`, `scan`, `errors` e `devices`, ou `null` nos outros tipos.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`. Para ver os armazenamentos sobre o pool, usa `Datastore.Audit` em `/storage`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Pool ou nó inexistente: `NOT_FOUND` (6), com os que existem. Nome que se repete em tipos, nós ou grupos: `USAGE` (2), com a option que escolhe um. `--volume-group` com outro tipo que não `lvmthin`: `USAGE` (2). Nó offline: `NETWORK_OR_API` (5).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um ZFS em `DEGRADED` segue funcionando sem um dos discos. Trocar o disco e iniciar a verificação (scrub) ficam para o `zpool`, no nó.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox disk pool show tank   # um pool com nome único
+```
+
+```bash
+{{bin}} proxmox disk pool show tank --kind zfs --node pve1   # escolhe o tipo e o nó
+```
+
+```bash
+{{bin}} proxmox disk pool show data --kind lvmthin --volume-group pve   # o pool `data` do grupo `pve`
+```
+
+```bash
+{{bin}} proxmox disk pool show tank --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox disk pool show tank --kind zfs --json | jq '.data.pool.zfs.state'   # estado de um ZFS
+```
+
+### `{{bin}} proxmox disk pool create`
+
+Cria um grupo LVM, um pool LVM-thin, um pool ZFS ou um diretório em discos sem nenhum uso. Os discos são formatados.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox disk pool create <name> --kind <kind> --device <path>... [--connection <name>] [--node <node>] [--expect-serial <serial>]... [--raid <level>] [--ashift <number>] [--compression <compression>] [--filesystem <filesystem>] [--no-storage] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do pool novo, com dois caracteres ou mais: começa com letra, termina com letra ou número e aceita hífen, sublinhado e ponto no meio. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó do disco. Dispensável quando a conexão só tem um. |
+| `--kind` `<kind>` | – | `lvm`, `lvmthin`, `zfs`, `directory` | – | não | R, O, L, S | Tipo do pool. Necessário: sem ele, o comando recusa. |
+| `--device` `<path>` | – | texto, repetível | – | não | R, O, L, S | Caminho de um disco inteiro sem uso, como `/dev/sdb`. Necessário. Repita para mais discos, só com `--kind zfs`. |
+| `--expect-serial` `<serial>` | – | texto, repetível | – | não | R, O, L, S | Número de série que cada disco precisa ter. Repita na ordem de `--device`, uma vez por disco. |
+| `--raid` `<level>` | – | `single`, `mirror`, `raid10`, `raidz`, `raidz2`, `raidz3` | `single` com um disco | não | R, O, L, S | Como o ZFS usa os discos. Necessário com dois discos ou mais. Só com `--kind zfs`. |
+| `--ashift` `<number>` | – | inteiro de 9 a 16 | `12` | não | R, O, L, S | Tamanho do setor do ZFS, em potência de 2: `12` é 4 KiB. Não muda depois. Só com `--kind zfs`. |
+| `--compression` `<compression>` | – | `on`, `off`, `lz4`, `zstd`, `gzip`, `lzjb`, `zle` | `on` | não | R, O, L, S | Compressão dos dados no ZFS. Só com `--kind zfs`. |
+| `--filesystem` `<filesystem>` | – | `ext4`, `xfs` | `ext4` | não | R, O, L, S | Sistema de arquivos do diretório. Só com `--kind directory`. |
+| `--no-storage` | – | flag | `false` | não | R, O, L, S | Cria só o pool, sem registrar um armazenamento do Proxmox sobre ele. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pergunta antes de executar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, o pool, o nó e o comando que mostra o armazenamento. `data` traz `plan`, `changed`, `upid`, `exitStatus` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` e `steps`.
+
+O plano tem `connection`, `node`, `kind`, `name`, `disks`, `addStorage`, `expectSerial`, `raid`, `ashift`, `compression`, `estimatedBytes`, `filesystem`, `mountPoint`, `warning`, `method`, `path` e `params`. `expectSerial` é a lista para repetir em `--expect-serial`, ou `null` quando algum disco não informa a série. `estimatedBytes` é a capacidade útil estimada de um ZFS.
+
+#### Efeitos persistentes
+
+O pool, no nó, e um armazenamento do Proxmox com o mesmo nome, limitado a esse nó, a não ser com `--no-storage`. Um diretório é montado em `/mnt/pve/<name>`. O SetupVibe grava um log em `~/.setupvibe/logs/`.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` em `/`, além de `Sys.Audit`. Para registrar o armazenamento, precisa também de `Datastore.Allocate` em `/storage`. Com `VM.Audit` em `/vms`, o SetupVibe confere se um disco foi entregue inteiro a uma máquina. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Falta de `--kind` ou de `--device`, disco do sistema, em uso ou entregue inteiro a uma máquina: `USAGE` (2). Também `USAGE` (2): nome inválido, em uso por um pool do nó ou por um armazenamento, disco repetido, mais de um disco fora do ZFS, discos a menos para o nível, número ímpar em `raid10`, option de outro tipo, série diferente da de `--expect-serial`, disco sem série com essa option e disco que mudou depois do plano. O ZFS também reserva os nomes que começam com `mirror`, `raidz`, `draid` ou `spare`, e o nome `log`.
+
+Disco ou nó inexistente: `NOT_FOUND` (6). Nó offline: `NETWORK_OR_API` (5). Tarefa do Proxmox com erro ou tempo de `--timeout` esgotado: `NETWORK_OR_API` (5). A mudança pode ter sido feita: leia os discos de novo antes de repetir. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O nível do ZFS não muda depois, e o SetupVibe não amplia um pool nem troca um disco dele. dRAID, cache e log do ZFS ficam de fora. Com discos de tamanhos diferentes, vale o menor de cada grupo. Dois discos que informam a mesma série não se distinguem por `--expect-serial`: confira o modelo e o tamanho. Um pool não substitui o backup.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox disk pool create dados --kind lvmthin --device /dev/sdb --node pve1 --dry-run   # plano de um LVM-thin
+```
+
+```bash
+{{bin}} proxmox disk pool create tank --kind zfs --device /dev/sdb --device /dev/sdc --raid mirror --expect-serial WD-WCC7K1111111 --expect-serial WD-WCC7K2222222 --node pve1 --yes   # ZFS em espelho, com as séries conferidas
+```
+
+```bash
+{{bin}} proxmox disk pool create backups --kind directory --device /dev/nvme0n1 --filesystem xfs --node pve1 --expect-serial S7DNNJ0W900001 --yes   # diretório em XFS
+```
+
+```bash
+{{bin}} proxmox disk pool create vmdata --kind lvm --device /dev/sdc --no-storage --node pve1 --yes   # grupo LVM, sem armazenamento
+```
+
+```bash
+{{bin}} proxmox disk pool create tank --kind zfs --device /dev/sdb --device /dev/sdc --raid mirror --compression zstd --node pve1 --dry-run --json | jq '.data.plan.expectSerial'   # séries para repetir na execução
+```
+
+#### Dos discos livres aos pools
+
+Este exemplo usa três discos sem uso do nó `pve1`. Dois viram um ZFS em espelho para as máquinas, e o terceiro, um diretório para os backups.
+
+**Etapa 1.** Veja os discos sem uso e anote o caminho, o tamanho e o número de série de cada um:
+
+```bash
+{{bin}} proxmox disk list --node pve1 --unused
+```
+
+**Etapa 2.** Veja o plano do espelho e, se os discos são os certos, execute. Os números de série vão na mesma ordem dos discos:
+
+```bash
+{{bin}} proxmox disk pool create tank --kind zfs --device /dev/sdb --device /dev/sdc --raid mirror --expect-serial WD-WCC7K1111111 --expect-serial WD-WCC7K2222222 --node pve1 --dry-run
+{{bin}} proxmox disk pool create tank --kind zfs --device /dev/sdb --device /dev/sdc --raid mirror --expect-serial WD-WCC7K1111111 --expect-serial WD-WCC7K2222222 --node pve1 --yes
+```
+
+**Etapa 3.** Confira o pool, que deve estar `ONLINE`, e o armazenamento registrado sobre ele:
+
+```bash
+{{bin}} proxmox disk pool show tank --kind zfs --node pve1
+{{bin}} proxmox storage show tank
+```
+
+**Etapa 4.** Crie o diretório no terceiro disco e confira o armazenamento dele:
+
+```bash
+{{bin}} proxmox disk pool create backups --kind directory --device /dev/nvme0n1 --expect-serial S7DNNJ0W900001 --node pve1 --dry-run
+{{bin}} proxmox disk pool create backups --kind directory --device /dev/nvme0n1 --expect-serial S7DNNJ0W900001 --node pve1 --yes
+{{bin}} proxmox storage show backups
+```
+
+**Etapa 5.** Use os dois. O disco novo da VM `100` vai para o espelho, e o backup dela, para o diretório:
+
+```bash
+{{bin}} proxmox guest disk add 100 --storage tank --size 32 --dry-run
+{{bin}} proxmox backup create 100 --storage backups --dry-run
+```
+
+Os backups ficam em outro disco, mas no mesmo servidor. Guarde uma cópia fora dele.
+
+### `{{bin}} proxmox disk pool remove`
+
+Remove um pool em que nenhuma máquina tem disco.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox disk pool remove <name> [--connection <name>] [--node <node>] [--kind <kind>] [--volume-group <group>] [--cleanup-config] [--cleanup-disks] [--confirm-name <name>] [--timeout <seconds>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do pool, sem o grupo. Veja com `proxmox disk pool list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó do disco. Dispensável quando a conexão só tem um. |
+| `--kind` `<kind>` | – | `lvm`, `lvmthin`, `zfs`, `directory` | – | não | R, O, L, S | Tipo do pool. Necessário quando dois tipos têm o mesmo nome. |
+| `--volume-group` `<group>` | – | texto | – | não | R, O, L, S | Grupo de volumes de um pool LVM-thin. Necessário quando dois grupos têm um pool com este nome. |
+| `--cleanup-config` | – | flag | `false` | não | R, O, L, S | Tira também, deste nó, o armazenamento do Proxmox sobre o pool. |
+| `--cleanup-disks` | – | flag | `false` | não | R, O, L, S | Apaga também os discos, que ficam livres para outro pool. |
+| `--confirm-name` `<name>` | – | texto | – | não | R, O, L, S | O nome do pool de novo, para confirmar. Necessário para remover, e `--yes` não o substitui. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, o pool e o nó. `data` traz `plan`, `changed`, `upid`, `exitStatus` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`connection`, `node`, `kind`, `name`, `volumeGroup`, `disks`, `storages`, `guests`, `cleanupConfig`, `cleanupDisks`, `warning`, `method`, `path` e `params`) e `steps`. `guests` vem sempre vazio, porque uma máquina já basta para a recusa.
+
+#### Efeitos persistentes
+
+O pool e os dados dele deixam de existir, e um log em `~/.setupvibe/logs/`. Um diretório é só desmontado, e os dados ficam no disco, a não ser com `--cleanup-disks`. Com `--cleanup-config`, o armazenamento sai deste nó.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` em `/` e, com `--cleanup-config`, de `Datastore.Allocate` em `/storage`. Para conferir quem usa o pool, precisa de `Sys.Audit` em `/`, `Datastore.Audit` em `/storage` e `VM.Audit` em `/vms`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Pool do sistema, que divide um disco com o sistema ou em que uma máquina tem disco, mesmo desligada ou num snapshot: `USAGE` (2), com qualquer option. Também `USAGE` (2): configuração de máquina que não pôde ser lida, token sem `Datastore.Audit` em `/storage`, pool com discos de máquinas e token sem `VM.Audit`, nome repetido sem a option que escolhe um, `--confirm-name` ausente fora de um terminal ou diferente do nome, e disco que mudou depois do plano.
+
+Pool ou nó inexistente: `NOT_FOUND` (6). Nó offline: `NETWORK_OR_API` (5). Pergunta cancelada: `INTERRUPTED` (130). Tarefa do Proxmox com erro ou tempo de `--timeout` esgotado: `NETWORK_OR_API` (5). A mudança pode ter sido feita: leia os discos de novo antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não há como desfazer. Backups e imagens guardados no pool vão junto, e o plano diz quantos são. `--cleanup-config` só tira o armazenamento do pool inteiro: um sobre uma parte dele, como `tank/vm`, fica definido, e o plano manda usar `proxmox storage remove`. Este comando não tem `--expect-serial`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox disk pool remove dados --kind lvmthin --node pve1 --dry-run   # plano, com discos e armazenamentos
+```
+
+```bash
+{{bin}} proxmox disk pool remove dados --kind lvmthin --node pve1 --cleanup-config --cleanup-disks --confirm-name dados   # tira tudo e libera o disco
+```
+
+```bash
+{{bin}} proxmox disk pool remove backups --kind directory --node pve1 --confirm-name backups   # desmonta e mantém os dados no disco
+```
+
+```bash
+{{bin}} proxmox disk pool remove dados --kind lvmthin --volume-group dados --node pve1 --cleanup-config --confirm-name dados --json   # escolhe o grupo e devolve JSON
+```
+
+```bash
+{{bin}} proxmox disk pool remove tank --kind zfs --node pve1 --dry-run --json | jq -r '.data.plan.warning'   # só o aviso do plano
+```
+
 ### `{{bin}} about`
 
 Mostra versão, executável, runtime, plataforma e credits.
