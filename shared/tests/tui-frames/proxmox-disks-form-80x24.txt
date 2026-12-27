@@ -1,0 +1,20 @@
+ A╭─ Novo pool em casa ──────────────────────────────────────────────────────╮
+ ╭│  Nó                     ◉ pve1   ○ pve2                                  │╮
+ ││  Tipo                   ○ LVM   ○ LVM-thin   ◉ ZFS   ○ Diretório         ││
+ ││  Nome                   rapido                                           ││
+ ││  Discos · 2/3                                                            ││
+ ││   □ /dev/nvme0n1 · Samsung SSD 990 PRO … · S7DNNJ0W900001 · 2.0 TB       ││
+ ╰│   ■ /dev/sdb · WDC_WD40EFRX-68N32N0 · WD-WCC7K1111111 · 4.0 TB           │╯
+ ╭│   ■ /dev/sdc · WDC_WD40EFRX-68N32N0 · WD-WCC7K2222222 · 4.0 TB           │╮
+ ││  Nível do ZFS           ‹ Espelho ›  2/6                                 ││
+ ││  Compressão             ‹ on ›  1/7                                      ││
+ ││  Setor (ashift)         ‹ 12 ›  4/8                                      ││
+ ││  Armazenamento          ◉ sim   ○ não                                    ││
+ ││  Capacidade estimada: 4.0 TB de 8.0 TB. A partir de 2 discos. Todos      ││
+ ││  guardam a mesma cópia.                                                  ││
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
+ │╰──────────────────────────────────────────────────────────────────────────╯│
+ │   Série          S7DNNJ0W900001                                            │
+ ╰────────────────────────────────────────────────────────────────────────────╯

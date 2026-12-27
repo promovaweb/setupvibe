@@ -1,0 +1,56 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0         │ │ antigo pve1     ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · lvm · images                                  │ │ ▌ 192.0.2.10:8006                    │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │ pve3  ✗ offline                                                                    │ │   200 GB de 400 GB · dir · backup, iso                             │ │                                      │
+ │                                                                                    │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · lvmthin · images, rootdir                     │ │                                      │
+ │                                                                                    │ │ vms pve1        ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · zfspool · images                              │ │                                      │
+ ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
+ ╭─   ' · Discos · 10 · casa ──────────────────────────────────────────╮ ╭─   Detalhes · /dev/nvme0n1 ──────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ ◉ Discos físicos  ○ Pools                              ╭─ Novo pool em casa ──────────────────────────────────────────────────────────────╮                                                        │
+ │ [n] Novo pool  [f] Só sem uso  [i] Inicializar  [d] Lim│                                                                                  │                                                        │
+ │ ○ Sem leitura, por estarem offline: pve3               │  Nó                     ◉ pve1   ○ pve2                                          │                                                        │
+ │ Pools · 4  ✗ 1 com problema                            │                         O nó que tem os discos.                                  │                                                        │
+ │   tank                                     ✗ com proble│  Tipo                   ○ LVM   ○ LVM-thin   ◉ ZFS   ○ Diretório                 │                                                        │
+ │   ZFS · pve1 · armazenamento vms                       │                         Um ou mais discos, com cópia contra falhas e             │                                                        │
+ │   ━━━━━━━━━━━━━━━━━━  25%  768 GB livres de 1.0 TB     │                         verificação dos dados.                                   │                                                        │
+ │   antigo                                               │  Nome                   rapido                                                   │                                                        │
+ │   LVM · pve1 · armazenamento antigo                    │                         Vale também para o armazenamento. Não muda depois.       │                                                        │
+ │   ━━━━━━━━━━━━━━━━━━  25%  3.0 TB livres de 4.0 TB     │  Discos · 2/3                                                                    │                                                        │
+ │   pve                                                  │   □ /dev/nvme0n1 · Samsung SSD 990 PRO … · S7DNNJ0W900001 · 2.0 TB               │                                                        │
+ │   LVM · pve1 · armazenamento local-lvm                 │   ■ /dev/sdb · WDC_WD40EFRX-68N32N0 · WD-WCC7K1111111 · 4.0 TB                   │                                                        │
+ │   ━━━━━━━━━━━━━━━━━━  98%  16 GB livres de 930 GB      │   ■ /dev/sdc · WDC_WD40EFRX-68N32N0 · WD-WCC7K2222222 · 4.0 TB                   │                                                        │
+ │   data                                                 │                         Só os discos sem uso aparecem. Tudo o que houver neles   │                                                        │
+ │   LVM-thin · pve1 · armazenamento local-lvm            │                         é apagado.                                               │                                                        │
+ │   ━━━━━━━━━━━━━━━━━━  25%  600 GB livres de 800 GB     │  Nível do ZFS           ‹ Espelho ›  2/6                                         │                                                        │
+ │                                                        │                         Capacidade estimada: 4.0 TB de 8.0 TB. A partir de 2     │                                                        │
+ │ pve1 · 8                                               │                         discos. Todos guardam a mesma cópia.                     │                                                        │
+ │ ▌ /dev/nvme0n1                                         │  Compressão             ‹ on ›  1/7                                              │                                                        │
+ │ ▌ Samsung SSD 990 PRO 2TB · S7DNNJ0W900001 · 2.0 TB · N│                         on usa o padrão do ZFS, que serve para quase tudo.       │                                                        │
+ │ ▌ ✓ saúde boa · ✓ desgaste 1%                          │  Setor (ashift)         ‹ 12 ›  4/8                                              │                                                        │
+ │   /dev/sda                                             │                         12 vale para quase todo disco.                           │                                                        │
+ │   Samsung_SSD_870_EVO_1TB · S6PTNS0R100001 · 1.0 TB · S│  Armazenamento          ◉ sim   ○ não                                            │                                                        │
+ │   ✓ saúde boa · ✓ desgaste 12% · grupo de volumes pve  │                         Registra o pool no Proxmox com o mesmo nome, para        │                                                        │
+ │   /dev/sdb                                             │                         máquinas e arquivos.                                     │                                                        │
+ │   WDC_WD40EFRX-68N32N0 · WD-WCC7K1111111 · 4.0 TB · HDD│                                                                                  │                                                        │
+ │   ✓ saúde boa                                          │   Ver o plano    Cancelar                                                        │                                                        │
+ │   /dev/sdc                                             │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                                                        │
+ │   WDC_WD40EFRX-68N32N0 · WD-WCC7K2222222 · 4.0 TB · HDD│                                                                                  │                                                        │
+ │   ✓ saúde boa                                          ╰──────────────────────────────────────────────────────────────────────────────────╯                                                        │
+ │   /dev/sdd                                                 ● em uso █│ │                                                                                                                           │
+ │   Samsung_SSD_870_EVO_1TB · S6PTNS0R100002 · 1.0 TB · SSD           █│ │                                                                                                                           │
+ │   ✓ saúde boa · ! desgaste 78% · pool ZFS tank                      █│ │                                                                                                                           │
+ │   /dev/sde                                                 ● em uso █│ │                                                                                                                           │
+ │   Samsung_SSD_870_EVO_1TB · S6PTNS0R100003 · 1.0 TB · SSD           █│ │                                                                                                                           │
+ │   ✗ saúde ruim · ✗ desgaste 96% · pool ZFS tank                     █│ │                                                                                                                           │
+ │   /dev/sdf                                                 ● em uso █│ │                                                                                                                           │
+ │   Cruzer_Blade · sem número de série · 32 GB · USB                  ▀│ │                                                                                                                           │
+ │   ○ saúde não informada · vfat                                       │ │                                                                                                                           │
+ │   /dev/sdg                                                 ● em uso  │ │                                                                                                                           │
+ │   WDC_WD40EFRX-68N32N0 · WD-WCC7K3333333 · 4.0 TB · HDD              │ │                                                                                                                           │
+ │   ✓ saúde boa · grupo de volumes antigo                              │ │                                                                                                                           │
+ │ pve2 · 2                                                             │ │                                                                                                                           │
+ ╰──────────────────────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -743,7 +743,7 @@ describe("Limits of the cloud-init in the TUI", () => {
     const own = ["proxmox guest cloudinit", "proxmox guest cloudinit dump", "update cloud-init", "change cloud-init drive", "regenerate cloud-init image"];
     for (const label of own) expect(keys[label]).toBe(",");
     for (const [label, key] of Object.entries(keys)) if (!own.includes(label)) expect(key).not.toBe(",");
-    const h = await fixture({ width: 360, height: 60 });
+    const h = await fixture({ width: 400, height: 60 });
     expect(h.frame().split("\n")[59]!).toMatch(/, +cloud-init/);
     await h.key("?");
     expect(h.frame()).toMatch(/, +cloud-init/);

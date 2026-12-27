@@ -1,0 +1,26 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━╭─ Novo pool em casa ──────────────────────────────────────────────────────────────╮tado  │
+ │ pve1 │                                                                                  │      │
+ │ pve2 │  Nó                     ◉ pve1   ○ pve2                                          │      │
+ │ pve3 │  Tipo                   ○ LVM   ○ LVM-thin   ◉ ZFS   ○ Diretório                 │      │
+ │ antig│  Nome                   rapido                                                   │      │
+ │ local│  Discos · 2/3                                                                    │      │
+ │ local│   □ /dev/nvme0n1 · Samsung SSD 990 PRO … · S7DNNJ0W900001 · 2.0 TB               │      │
+ ╰──────│   ■ /dev/sdb · WDC_WD40EFRX-68N32N0 · WD-WCC7K1111111 · 4.0 TB                   │──────╯
+ ╭─   '│   ■ /dev/sdc · WDC_WD40EFRX-68N32N0 · WD-WCC7K2222222 · 4.0 TB                   │──────╮
+ │ ◉ Dis│  Nível do ZFS           ‹ Espelho ›  2/6                                         │     █│
+ │ [n] N│  Compressão             ‹ on ›  1/7                                              │     █│
+ │ ○ Sem│  Setor (ashift)         ‹ 12 ›  4/8                                              │     █│
+ │ Pools│  Armazenamento          ◉ sim   ○ não                                            │     ▀│
+ │ pve1 │  Capacidade estimada: 4.0 TB de 8.0 TB. A partir de 2 discos. Todos guardam a    │      │
+ │ ▌ /de│  mesma cópia.                                                                    │ uso  │
+ │ ▌ Sam│                                                                                  │      │
+ │ ▌ ✓ s│   Ver o plano    Cancelar                                                        │      │
+ │   Est│  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │      │
+ │   Mod│                                                                                  │      │
+ │   Sér╰──────────────────────────────────────────────────────────────────────────────────╯      │
+ │   Tamanho        2.0 TB                                                                        │
+ │   Tipo           NVMe                                                                          │
+ │   Nó             pve1                                                                          │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

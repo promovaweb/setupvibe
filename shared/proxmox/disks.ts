@@ -808,7 +808,8 @@ export interface DiskPoolCreatePlan extends InstantRequest {
   warning: string | null;
 }
 
-const RAID_MINIMUM: Record<ZfsRaidLevel, number> = { single: 1, mirror: 2, raid10: 4, raidz: 3, raidz2: 4, raidz3: 5 };
+/** Least disks of each level. */
+export const RAID_MINIMUM: Record<ZfsRaidLevel, number> = { single: 1, mirror: 2, raid10: 4, raidz: 3, raidz2: 4, raidz3: 5 };
 
 /** Usable size of a ZFS pool, by the smallest disk of each group. */
 export function estimateZfs(raid: ZfsRaidLevel, sizes: number[]): number {

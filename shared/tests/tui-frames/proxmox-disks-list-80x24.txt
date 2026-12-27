@@ -1,0 +1,20 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/2  Contêineres ━━━━━━━━ 0/0 █│ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%  █│ │ ▌ 192.0.2.10:8006          │
+ │ pve2  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │                            │
+ │ pve3  ✗ offline                             │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   ' · Discos · 10 · casa ────────────────────────────────────────────────╮
+ │ ◉ Discos físicos  ○ Pools                                                 █│
+ │ [n] Novo pool  [f] Só sem uso  [i] Inicializar  [d] Limpar                █│
+ │ ○ Sem leitura, por estarem offline: pve3                                   │
+ │ Pools · 4  ✗ 1 com problema                                                │
+ │ pve1 · 8                                                                   │
+ │ ▌ /dev/nvme0n1                                                  ○ sem uso  │
+ │ ▌ Samsung SSD 990 PRO 2TB · S7DNNJ0W900001 · 2.0 TB · NVMe                 │
+ │ ▌ ✓ saúde boa · ✓ desgaste 1%                                              │
+ │   Estado         ○ sem uso                                                 │
+ │   Modelo         Samsung SSD 990 PRO 2TB                                   │
+ │   Série          S7DNNJ0W900001                                            │
+ ╰────────────────────────────────────────────────────────────────────────────╯

@@ -1,0 +1,36 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.0.2.10:8006                │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
+ │ pve3  ✗ offline                                                               │ │                                  │
+ │ antigo pve1     ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ vms pve1        ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ' · Pools · 4 · casa ───────────────────╮ ╭─   Detalhes · tank ───────────────────────────────────────────────╮
+ │ ○ Discos físicos  ◉ Pools                   │ │ Estado         ✗ com problema: DEGRADED                            │
+ │ [n] Novo pool  [d] Remover                  │ │ Tipo           ZFS                                                 │
+ │ ○ Sem leitura, por estarem offline: pve3    │ │ Nó             pve1                                                │
+ │ pve1 · 4                                    │ │ Livre          768 GB livres de 1.0 TB                             │
+ │   antigo                           ● ativo  │ │ Armazenamento  vms                                                 │
+ │   LVM · pve1 · armazenamento antigo         │ │ Discos         /dev/sdd · Samsung_SSD_870_EVO_1TB ·                │
+ │   ━━━━━━━━━━  25%  3.0 TB livres de 4.0 TB  │ │                S6PTNS0R100002 · 1.0 TB                             │
+ │   pve                            ◆ sistema  │ │                /dev/sde · Samsung_SSD_870_EVO_1TB ·                │
+ │   LVM · pve1 · armazenamento local-lvm      │ │                S6PTNS0R100003 · 1.0 TB                             │
+ │   ━━━━━━━━━━━  98%  16 GB livres de 930 GB  │ │                                                                    │
+ │   data                           ◆ sistema  │ │ Discos do ZFS, com os erros de leitura, gravação e soma            │
+ │   LVM-thin · pve1                           │ │ ! tank DEGRADED · 0 · 0 · 0                                        │
+ │   armazenamento local-lvm                   │ │   ! mirror-0 DEGRADED · 0 · 0 · 0                                  │
+ │   ━━━━━━━━━━  25%  600 GB livres de 800 GB  │ │     ✓ /dev/sdd ONLINE · 0 · 0 · 0                                  │
+ │ ▌ tank            ✗ com problema: DEGRADED  │ │     ✗ /dev/sde FAULTED · 3 · 7 · 12 · too many errors              │
+ │ ▌ ZFS · pve1 · armazenamento vms            │ │                                                                    │
+ │ ▌ ━━━━━━━━━━  25%  768 GB livres de 1.0 TB  │ │ Verificação    scrub repaired 0B in 00:10:00 with 0 errors on      │
+ │                                             │ │                Sun Dec 13 00:34:00 2026                            │
+ │                                             │ │ Aviso          One or more devices has errors.                     │
+ │                                             │ │ Conselho       Replace the device.                                 │
+ │                                             │ │ Erros          No known data errors                                │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

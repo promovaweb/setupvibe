@@ -1,0 +1,36 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.0.2.10:8006                │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
+ │ pve3  ✗ offline                                                               │ │                                  │
+ │ antigo pve1     ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ vms pve1        ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ' · Discos · 10 · casa ─────────────────╮ ╭─   Detalhes · /dev/nvme0n1 ───────────────────────────────────────╮
+ │ ◉ Discos físicos  ○ Pools                  █│ │ Estado         ○ sem uso                                           │
+ │ [n] Novo pool  [f] Só sem uso              █│ │ Modelo         Samsung SSD 990 PRO 2TB                             │
+ │ [i] Inicializar  [d] Limpar                █│ │ Série          S7DNNJ0W900001                                      │
+ │ ○ Sem leitura, por estarem offline: pve3   █│ │ Tamanho        2.0 TB                                              │
+ │ Pools · 4  ✗ 1 com problema                █│ │ Tipo           NVMe                                                │
+ │   tank            ✗ com problema: DEGRADED █│ │ Nó             pve1                                                │
+ │   ZFS · pve1 · armazenamento vms           █│ │ Fabricante     ATA                                                 │
+ │   ━━━━━━━━━━  25%  768 GB livres de 1.0 TB █│ │ Tabela GPT     não                                                 │
+ │   antigo                           ● ativo  │ │ Saúde          ✓ boa · PASSED                                      │
+ │   LVM · pve1 · armazenamento antigo         │ │ Desgaste       ✓ ━━━━━━━━━━━━━━ 1%                                 │
+ │   ━━━━━━━━━━  25%  3.0 TB livres de 4.0 TB  │ │ Partições      nenhuma                                             │
+ │   pve                            ◆ sistema  │ │                                                                    │
+ │   LVM · pve1 · armazenamento local-lvm      │ │ SMART                                                              │
+ │   ━━━━━━━━━━━  98%  16 GB livres de 930 GB  │ │ Critical Warning: 0x00                                             │
+ │   data                           ◆ sistema  │ │ Percentage Used: 1%                                                │
+ │   LVM-thin · pve1                           │ │                                                                    │
+ │   armazenamento local-lvm                   │ │                                                                    │
+ │   ━━━━━━━━━━  25%  600 GB livres de 800 GB  │ │                                                                    │
+ │                                             │ │                                                                    │
+ │ pve1 · 8                                    │ │                                                                    │
+ │ ▌ /dev/nvme0n1                   ○ sem uso  │ │                                                                    │
+ │ ▌ Samsung SSD 990 PRO 2TB · S7DNNJ0W900001  │ │                                                                    │
+ │ ▌ 2.0 TB · NVMe                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

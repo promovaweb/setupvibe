@@ -1,0 +1,56 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0         │ │ antigo pve1     ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · lvm · images                                  │ │ ▌ 192.0.2.10:8006                    │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │ pve3  ✗ offline                                                                    │ │   200 GB de 400 GB · dir · backup, iso                             │ │                                      │
+ │                                                                                    │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · lvmthin · images, rootdir                     │ │                                      │
+ │                                                                                    │ │ vms pve1        ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · zfspool · images                              │ │                                      │
+ ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
+ ╭─   ' · Pools · 4 · casa ────────────────────────────────────────────╮ ╭─   Detalhes · tank ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ ○ Discos físicos  ◉ Pools                                            │ │ Estado         ✗ com problema: DEGRADED                                                                                   │
+ │ [n] Novo pool  [d] Remover                                           │ │ Tipo           ZFS                                                                                                        │
+ │ ○ Sem leitura, por estarem offline: pve3                             │ │ Nó             pve1                                                                                                       │
+ │ pve1 · 4                                                             │ │ Livre          768 GB livres de 1.0 TB                                                                                    │
+ │   antigo                                                    ● ativo  │ │ Armazenamento  vms                                                                                                        │
+ │   LVM · pve1 · armazenamento antigo                                  │ │ Discos         /dev/sdd · Samsung_SSD_870_EVO_1TB · S6PTNS0R100002 · 1.0 TB                                               │
+ │   ━━━━━━━━━━━━━━━━━━  25%  3.0 TB livres de 4.0 TB                   │ │                /dev/sde · Samsung_SSD_870_EVO_1TB · S6PTNS0R100003 · 1.0 TB                                               │
+ │   pve                                                     ◆ sistema  │ │                                                                                                                           │
+ │   LVM · pve1 · armazenamento local-lvm                               │ │ Discos do ZFS, com os erros de leitura, gravação e soma                                                                   │
+ │   ━━━━━━━━━━━━━━━━━━  98%  16 GB livres de 930 GB                    │ │ ! tank DEGRADED · 0 · 0 · 0                                                                                               │
+ │   data                                                    ◆ sistema  │ │   ! mirror-0 DEGRADED · 0 · 0 · 0                                                                                         │
+ │   LVM-thin · pve1 · armazenamento local-lvm                          │ │     ✓ /dev/sdd ONLINE · 0 · 0 · 0                                                                                         │
+ │   ━━━━━━━━━━━━━━━━━━  25%  600 GB livres de 800 GB                   │ │     ✗ /dev/sde FAULTED · 3 · 7 · 12 · too many errors                                                                     │
+ │ ▌ tank                                     ✗ com problema: DEGRADED  │ │                                                                                                                           │
+ │ ▌ ZFS · pve1 · armazenamento vms                                     │ │ Verificação    scrub repaired 0B in 00:10:00 with 0 errors on Sun Dec 13 00:34:00 2026                                    │
+ │ ▌ ━━━━━━━━━━━━━━━━━━  25%  768 GB livres de 1.0 TB                   │ │ Aviso          One or more devices has errors.                                                                            │
+ │                                                                      │ │ Conselho       Replace the device.                                                                                        │
+ │                                                                      │ │ Erros          No known data errors                                                                                       │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ ╰──────────────────────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

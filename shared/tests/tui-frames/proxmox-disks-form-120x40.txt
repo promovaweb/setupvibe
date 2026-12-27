@@ -1,0 +1,36 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.0.2.10:8006                │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
+ │ pve3  ✗ offline                                                               │ │                                  │
+ │ antigo pve1     ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local pve1     ╭─ Novo pool em casa ──────────────────────────────────────────────────────────────╮                │
+ │ local-lvm pve1 │                                                                                  │                │
+ │ vms pve1       │  Nó                     ◉ pve1   ○ pve2                                          │                │
+ ╰────────────────│  Tipo                   ○ LVM   ○ LVM-thin   ◉ ZFS   ○ Diretório                 │────────────────╯
+ ╭─   ' · Discos │  Nome                   rapido                                                   │────────────────╮
+ │ ◉ Discos físico│  Discos · 2/3                                                                    │                │
+ │ [n] Novo pool  │   □ /dev/nvme0n1 · Samsung SSD 990 PRO … · S7DNNJ0W900001 · 2.0 TB               │                │
+ │ [i] Inicializar│   ■ /dev/sdb · WDC_WD40EFRX-68N32N0 · WD-WCC7K1111111 · 4.0 TB                   │                │
+ │ ○ Sem leitura, │   ■ /dev/sdc · WDC_WD40EFRX-68N32N0 · WD-WCC7K2222222 · 4.0 TB                   │                │
+ │ Pools · 4  ✗ 1 │  Nível do ZFS           ‹ Espelho ›  2/6                                         │                │
+ │   tank         │  Compressão             ‹ on ›  1/7                                              │                │
+ │   ZFS · pve1 · │  Setor (ashift)         ‹ 12 ›  4/8                                              │                │
+ │   ━━━━━━━━━━  2│  Armazenamento          ◉ sim   ○ não                                            │                │
+ │   antigo       │  Capacidade estimada: 4.0 TB de 8.0 TB. A partir de 2 discos. Todos guardam a    │                │
+ │   LVM · pve1 · │  mesma cópia.                                                                    │                │
+ │   ━━━━━━━━━━  2│                                                                                  │                │
+ │   pve          │   Ver o plano    Cancelar                                                        │                │
+ │   LVM · pve1 · │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
+ │   ━━━━━━━━━━━  │                                                                                  │                │
+ │   data         ╰──────────────────────────────────────────────────────────────────────────────────╯                │
+ │   LVM-thin · pve1                           │ │                                                                    │
+ │   armazenamento local-lvm                   │ │                                                                    │
+ │   ━━━━━━━━━━  25%  600 GB livres de 800 GB  │ │                                                                    │
+ │                                             │ │                                                                    │
+ │ pve1 · 8                                    │ │                                                                    │
+ │ ▌ /dev/nvme0n1                   ○ sem uso  │ │                                                                    │
+ │ ▌ Samsung SSD 990 PRO 2TB · S7DNNJ0W900001  │ │                                                                    │
+ │ ▌ 2.0 TB · NVMe                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

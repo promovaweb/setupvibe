@@ -83,6 +83,11 @@
  * same place as the cluster. Their content always comes masked, only on a local connection, and there is no key to
  * see it whole: by token the detail has the path on the node. What replaces or deletes a file asks for its name.
  *
+ * The physical disks of the nodes and the pools over them, on `'`, take the same place as the cluster: the arrows
+ * change between the two lists, and the pools are summed up over the disks. Where the path of a disk is, its model,
+ * serial number and size are too, and every write takes the serial number along. A disk of the system has no
+ * action. A wipe asks for the path, typed, and by token only shows the command to run on the node.
+ *
  * Every server is read on its own, on entry, on `u`, after an action and
  * every 15 s while the screen is open. An action goes on when the person
  * leaves the screen, and its progress or result is there on the way back.
@@ -115,7 +120,7 @@ import {
   scheduleTyped, selectionWords, storageTypeOf, updateOptions, type PlannedChange, type ScheduleJob,
 } from "./proxmox-jobs.ts";
 import {
-  commandText, connectionExists, connectionsOf, connectionState, emptyView, failureOf, failureText, guestActions, guestGroups, guestRequest, guestState, osLabel, percentOf, readAccess, readAccessChoices, readAccessMore, readEffective, readBackups, readBridges, readCatalog, readGuest, readImages, readIsos, readJobGuests, readJobs, readNetwork, readNetworkUse, readPlaces, readSnapshots, readStorage, readStorages, readClusterChoices, readClusterList, readClusterState, readJoinInfo, readSnippetChoices, readSnippetContent, readSnippets, readUploadTargets, readView, readWall, readWallChoices, readWallLog, readWallMore, readWallState, rowKey,
+  commandText, connectionExists, connectionsOf, connectionState, emptyView, failureOf, failureText, guestActions, guestGroups, guestRequest, guestState, osLabel, percentOf, readAccess, readAccessChoices, readAccessMore, readEffective, readBackups, readBridges, readCatalog, readGuest, readImages, readIsos, readJobGuests, readJobs, readNetwork, readNetworkUse, readPlaces, readSnapshots, readStorage, readStorages, readClusterChoices, readClusterList, readClusterState, readJoinInfo, readSnippetChoices, readSnippetContent, readSnippets, readUploadTargets, readDisks, readDiskMore, readPoolMore, readView, readWall, readWallChoices, readWallLog, readWallMore, readWallState, rowKey,
   runProxmox, storageRows, totalsOf, type AccessChoices, type BridgesRead, type CatalogRead, type CommandRequest, type ConnectionView, type ConsoleTarget, type Failure, type GuestFilters, type GuestRow, type JobsRead, type NodePlaces, type SnippetsRead,
 } from "./proxmox-data.ts";
 import {
@@ -124,6 +129,12 @@ import {
 } from "./proxmox-files.ts";
 import { checkSnippet, checkTemplate, checkUpload, snippetFields, snippetJob, snippetStorages, templateFields, templateJob, templateValues, uploadFields, uploadJob } from "./proxmox-files-forms.ts";
 import type { ImageTemplateResult } from "../proxmox/files.ts";
+import type { DiskInfo, DiskPool } from "../proxmox/disks.ts";
+import {
+  deviceRows, DISK_KEYS, DISK_TABS, diskAdvice, diskId, diskLines, diskMarks, diskMatches, diskParts, disksFailure, disksKeyOf, disksManual, disksNotes, disksPlanLines, disksRequest, disksResult, disksSteps, diskState, disksTitle, disksTyped, disksTypedText, freeText, initRefusal, isDisksJob,
+  partitionText, poolFree, poolId, poolLines, poolMade, poolMatches, poolParts, poolRefusal, poolState, smartTable, wearTone, wipeRefusal, type DisksJob, type DisksMore, type DisksRead, type DiskTab,
+} from "./proxmox-disks.ts";
+import { checkPool, poolFields, poolJob, poolValues, removalFields, removalJob, removalValues, type PoolForm } from "./proxmox-disks-forms.ts";
 import {
   checkCreate, checkResize, checkSettings, createDefaults, createFields, creationRefusal, isProvisionJob, kindFields, noTemplate, PROVISION_KEYS, provisionAbout, provisionFailure, provisionKeyOf, provisionLines, provisionRequest, provisionResult, provisionTitle,
   resizeFields, resizeRefusal, resizeSize, settingsFields, settingsOptions, settingsReadRequest, settingsValues, type CreateKind, type Line, type ProvisionJob,
@@ -206,7 +217,7 @@ const JOBS_TOP = 6;
 /** Key of each power action; `x` also removes a server when the servers have the focus. */
 const ACTION_KEYS: Record<GuestAction, string> = { start: "S", shutdown: "s", reboot: "R", suspend: "z", resume: "v", stop: "x" };
 
-type Job = { kind: "guest"; action: GuestAction; row: GuestRow } | { kind: "test" | "remove"; name: string } | LifecycleJob | BackupJob | ScheduleJob | ProvisionJob | HardwareJob | MediaJob | CloudJob | NetworkJob | StorageJob | AccessJob | WallJob | ClusterJob | FilesJob;
+type Job = { kind: "guest"; action: GuestAction; row: GuestRow } | { kind: "test" | "remove"; name: string } | LifecycleJob | BackupJob | ScheduleJob | ProvisionJob | HardwareJob | MediaJob | CloudJob | NetworkJob | StorageJob | AccessJob | WallJob | ClusterJob | FilesJob | DisksJob;
 /** What the screen reads of the plan of any action. */
 type Plan = Pick<GuestActionPlan, "node" | "status" | "method" | "path" | "connection"> & NetworkPlanData & StoragePlanData & {
   noop?: boolean;
@@ -258,7 +269,7 @@ type Outcome = { ok: true; data: unknown } | { ok: false; failure: Failure };
 export function createProxmoxScreen(): Screen {
   let ctx: ScreenContext;
   let top: BoxRenderable, body: BoxRenderable, empty: ScrollBoxRenderable;
-  let summary: ScrollBoxRenderable, storage: ScrollBoxRenderable, servers: ScrollBoxRenderable, list: ScrollBoxRenderable, right: BoxRenderable, detail: ScrollBoxRenderable, snaps: ScrollBoxRenderable, backs: ScrollBoxRenderable, schedules: ScrollBoxRenderable, pictures: ScrollBoxRenderable, clouds: ScrollBoxRenderable, wires: ScrollBoxRenderable, waits: ScrollBoxRenderable, shelves: ScrollBoxRenderable, people: ScrollBoxRenderable, walls: ScrollBoxRenderable, quorum: ScrollBoxRenderable, papers: ScrollBoxRenderable;
+  let summary: ScrollBoxRenderable, storage: ScrollBoxRenderable, servers: ScrollBoxRenderable, list: ScrollBoxRenderable, right: BoxRenderable, detail: ScrollBoxRenderable, snaps: ScrollBoxRenderable, backs: ScrollBoxRenderable, schedules: ScrollBoxRenderable, pictures: ScrollBoxRenderable, clouds: ScrollBoxRenderable, wires: ScrollBoxRenderable, waits: ScrollBoxRenderable, shelves: ScrollBoxRenderable, people: ScrollBoxRenderable, walls: ScrollBoxRenderable, quorum: ScrollBoxRenderable, papers: ScrollBoxRenderable, platters: ScrollBoxRenderable;
   let status: TextRenderable, filterRow: BoxRenderable, filterInput: InputRenderable;
   let progressLine: TextRenderable | undefined;
   let editor: InputRenderable | undefined;
@@ -266,7 +277,7 @@ export function createProxmoxScreen(): Screen {
   let dialog: { close: () => void } | undefined;
 
   let mode: Mode = "browse";
-  let focus: "servers" | "guests" | "snapshots" | "backups" | "jobs" | "images" | "cloud" | "network" | "stores" | "access" | "firewall" | "cluster" | "files" = "guests";
+  let focus: "servers" | "guests" | "snapshots" | "backups" | "jobs" | "images" | "cloud" | "network" | "stores" | "access" | "firewall" | "cluster" | "files" | "disks" = "guests";
   /** Which of the two is under the detail when only one fits. */
   let lower: "snapshots" | "backups" = "snapshots";
   let views: ConnectionView[] | undefined;
@@ -388,6 +399,21 @@ export function createProxmoxScreen(): Screen {
   let snippetBody: { key: string; path?: string; content?: string; failure?: Failure } = { key: "" };
   let snippetBodyVersion = 0;
   let snippetBodyTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Disks and pools of the server `key`, the open list, the line with the selection of each one and what was typed to filter them. */
+  let platter: { key: string; read?: DisksRead; failure?: Failure } = { key: "" };
+  let diskTab: DiskTab = "disks";
+  let diskPicks: Record<DiskTab, string> = { disks: "", pools: "" };
+  let diskText = "";
+  let diskFree = false;
+  /** Line the list last scrolled to, as `netAt`. */
+  let diskAt = "";
+  let disksAt = 0;
+  let disksStale = false;
+  let disksVersion = 0;
+  /** SMART of the selected disk or the devices of the selected pool. */
+  let diskMore: { key: string; found?: DisksMore; failure?: Failure } = { key: "" };
+  let diskMoreVersion = 0;
+  let diskMoreTimer: ReturnType<typeof setTimeout> | undefined;
   /** The file on its way to the server: how much went, what cuts it and whether the screen is asking about it. */
   let upload: { sent: number; total: number; drawn: number; cut: AbortController; asking: boolean } | undefined;
   /** Password that goes with the change on the screen. Nothing draws it, and it does not outlive the change. */
@@ -503,17 +529,27 @@ export function createProxmoxScreen(): Screen {
   const snippetRows = () => (snippetsRead()?.snippets ?? []).filter((item) => !snippetText.trim() || snippetMatches(item, snippetText));
   const snippetRow = () => snippetRows().find((item) => snippetId(item) === snippetPick);
   const snippetKey = (item: Snippet) => `${serverName}/${snippetId(item)}`;
+  const disksRead = () => (platter.key === serverName ? platter.read : undefined);
+  const diskRows = () => (disksRead()?.disks.disks ?? []).filter((item) => (!diskFree || item.unused) && (!diskText.trim() || diskMatches(item, diskText)));
+  const poolRows = () => (disksRead()?.pools?.pools ?? []).filter((item) => !diskText.trim() || poolMatches(item, diskText));
+  const diskRow = () => (diskTab === "disks" ? diskRows().find((item) => diskId(item) === diskPicks.disks) : undefined);
+  const poolRow = () => (diskTab === "pools" ? poolRows().find((item) => poolId(item) === diskPicks.pools) : undefined);
+  const diskKeys = () => (diskTab === "disks" ? diskRows().map(diskId) : poolRows().map(poolId));
+  const diskMoreKey = () => `${serverName}/${diskTab}/${diskPicks[diskTab]}`;
+  /** Without a disk to show, what is wrong takes the whole width. */
+  const diskLost = () => focus === "disks" && platter.key === serverName && platter.failure !== undefined;
   /** Only SetupVibe on the node itself reads and writes the content of these files. */
   const onNode = (name = serverName) => views?.find((view) => view.connection.name === name)?.connection.url === null;
   /** Proxmox does not have the whole file yet, so it can still be given up. */
   const cuttable = () => mode === "running" && upload !== undefined && !upload.cut.signal.aborted && !upid && upload.sent < upload.total;
   /** What the person has to run on the node, when the plan on the screen is not confirmed here. */
-  const manual = () => (job && mode === "plan" && !plan.loading && !plan.failure ? clusterManual(job, plan.data) : undefined);
+  const manual = () => (job && mode === "plan" && !plan.loading && !plan.failure ? manualOf(job, plan.data) : undefined);
+  const manualOf = (current: Job, data: unknown) => clusterManual(current, data as Plan | undefined) ?? disksManual(current, data);
   /** The jobs, the images and the storages belong to the server and take the place of the guests. */
-  const ofServer = () => focus === "jobs" || focus === "images" || focus === "stores" || focus === "access" || focus === "firewall" || focus === "cluster" || focus === "files";
+  const ofServer = () => focus === "jobs" || focus === "images" || focus === "stores" || focus === "access" || focus === "firewall" || focus === "cluster" || focus === "files" || focus === "disks";
   /** These take the place of the guests. */
   const covering = () => ofServer() || focus === "cloud" || focus === "network";
-  const coveringPanel = () => (focus === "jobs" ? schedules : focus === "images" ? pictures : focus === "network" ? wires : focus === "stores" ? shelves : focus === "access" ? people : focus === "firewall" ? walls : focus === "cluster" ? quorum : focus === "files" ? papers : clouds);
+  const coveringPanel = () => (focus === "jobs" ? schedules : focus === "images" ? pictures : focus === "network" ? wires : focus === "stores" ? shelves : focus === "access" ? people : focus === "firewall" ? walls : focus === "cluster" ? quorum : focus === "files" ? papers : focus === "disks" ? platters : clouds);
   const netKey = () => `${serverName}/${netNode}`;
   const netList = () => (network.key === netKey() ? network.list : undefined);
   /** Every interface of the node, and the ones the filter lets through. */
@@ -545,14 +581,14 @@ export function createProxmoxScreen(): Screen {
   const actionTitle = (id: GuestAction | "test" | "remove") => tr(`px.a.${id}` as TextKey);
   const isLifecycle = (current: Job): current is LifecycleJob => current.kind === "snapshot" || current.kind === "clone" || current.kind === "erase";
   const guestLabel = (row: GuestRow) => `${clean(row.name) || "-"} (${row.vmid})`;
-  const jobTitle = (current: Job) => isFilesJob(current) ? filesTitle(current) : isClusterJob(current) ? clusterTitle(current) : isWallJob(current) ? wallTitle(current) : isAccessJob(current) ? accessTitle(current) : isStorageJob(current) ? storageTitle(current) : isNetworkJob(current) ? networkTitle(current) : isCloudJob(current) ? cloudTitle(current) : isMediaJob(current) ? mediaTitle(current) : isHardwareJob(current) ? hardwareTitle(current) : isProvisionJob(current) ? provisionTitle(current) : isScheduleJob(current) ? scheduleTitle(current) : isBackupJob(current) ? backupTitle(current) : isLifecycle(current) ? lifecycleTitle(current) : actionTitle(current.kind === "guest" ? current.action : current.kind);
+  const jobTitle = (current: Job) => isDisksJob(current) ? disksTitle(current) : isFilesJob(current) ? filesTitle(current) : isClusterJob(current) ? clusterTitle(current) : isWallJob(current) ? wallTitle(current) : isAccessJob(current) ? accessTitle(current) : isStorageJob(current) ? storageTitle(current) : isNetworkJob(current) ? networkTitle(current) : isCloudJob(current) ? cloudTitle(current) : isMediaJob(current) ? mediaTitle(current) : isHardwareJob(current) ? hardwareTitle(current) : isProvisionJob(current) ? provisionTitle(current) : isScheduleJob(current) ? scheduleTitle(current) : isBackupJob(current) ? backupTitle(current) : isLifecycle(current) ? lifecycleTitle(current) : actionTitle(current.kind === "guest" ? current.action : current.kind);
   const jobTarget = (current: Job) => !("row" in current) ? clean(current.name) : `${current.kind === "snapshot" ? `${current.name} · ` : ""}${guestLabel(current.row)}`;
-  const jobKey = (current: Job) => isFilesJob(current) ? filesKeyOf(current) : isClusterJob(current) ? clusterKeyOf(current) : isWallJob(current) ? wallKeyOf(current) : isAccessJob(current) ? accessKeyOf(current) : isStorageJob(current) ? storageKeyOf(current) : isNetworkJob(current) ? networkKeyOf(current) : isCloudJob(current) ? CLOUD_KEY : isMediaJob(current) ? mediaKeyOf(current) : isHardwareJob(current) ? hardwareKeyOf(current) : isProvisionJob(current) ? provisionKeyOf(current) : isScheduleJob(current) ? scheduleKeyOf(current) : isBackupJob(current) ? backupKeyOf(current) : isLifecycle(current) ? lifecycleKey(current) : current.kind === "guest" ? ACTION_KEYS[current.action] : "x";
+  const jobKey = (current: Job) => isDisksJob(current) ? disksKeyOf(current) : isFilesJob(current) ? filesKeyOf(current) : isClusterJob(current) ? clusterKeyOf(current) : isWallJob(current) ? wallKeyOf(current) : isAccessJob(current) ? accessKeyOf(current) : isStorageJob(current) ? storageKeyOf(current) : isNetworkJob(current) ? networkKeyOf(current) : isCloudJob(current) ? CLOUD_KEY : isMediaJob(current) ? mediaKeyOf(current) : isHardwareJob(current) ? hardwareKeyOf(current) : isProvisionJob(current) ? provisionKeyOf(current) : isScheduleJob(current) ? scheduleKeyOf(current) : isBackupJob(current) ? backupKeyOf(current) : isLifecycle(current) ? lifecycleKey(current) : current.kind === "guest" ? ACTION_KEYS[current.action] : "x";
   /** Text the person types to confirm: a vmid, a name or a volume, for what deletes data or cuts the power. */
-  const typed = (current: Job) => isFilesJob(current) ? filesTyped(current, plan.data) : isClusterJob(current) ? clusterTyped(current, plan.data) : isWallJob(current) ? wallTyped(current, plan.data) : isAccessJob(current) ? accessTyped(current, plan.data) : isStorageJob(current) ? storageTyped(current, plan.data) : isNetworkJob(current) ? networkTyped(current, plan.data) : isHardwareJob(current) ? hardwareTyped(current) : isCloudJob(current) || isMediaJob(current) || isProvisionJob(current) ? undefined : isScheduleJob(current) ? scheduleTyped(current) : isBackupJob(current) ? backupTyped(current) : isLifecycle(current) ? lifecycleTyped(current) : current.kind === "remove" ? current.name : current.kind === "guest" && current.action === "stop" ? String(current.row.vmid) : undefined;
+  const typed = (current: Job) => isDisksJob(current) ? disksTyped(current, plan.data) : isFilesJob(current) ? filesTyped(current, plan.data) : isClusterJob(current) ? clusterTyped(current, plan.data) : isWallJob(current) ? wallTyped(current, plan.data) : isAccessJob(current) ? accessTyped(current, plan.data) : isStorageJob(current) ? storageTyped(current, plan.data) : isNetworkJob(current) ? networkTyped(current, plan.data) : isHardwareJob(current) ? hardwareTyped(current) : isCloudJob(current) || isMediaJob(current) || isProvisionJob(current) ? undefined : isScheduleJob(current) ? scheduleTyped(current) : isBackupJob(current) ? backupTyped(current) : isLifecycle(current) ? lifecycleTyped(current) : current.kind === "remove" ? current.name : current.kind === "guest" && current.action === "stop" ? String(current.row.vmid) : undefined;
   /** Proxmox answers these at once: there is no task to follow. */
   const instant = (current: Job) => (isScheduleJob(current) && current.kind !== "jobRun") || current.kind === "editBackup";
-  const request = (current: Job): CommandRequest => isFilesJob(current) ? filesRequest(current, plan.data) : isClusterJob(current) ? clusterRequest(current) : isWallJob(current) ? wallRequest(current, plan.data) : isAccessJob(current) ? accessRequest(current, plan.data) : isStorageJob(current) ? storageRequest(current, plan.data) : isNetworkJob(current) ? networkRequest(current, plan.data) : isCloudJob(current) ? cloudRequest(current) : isMediaJob(current) ? mediaRequest(current) : isHardwareJob(current) ? hardwareRequest(current) : isProvisionJob(current) ? provisionRequest(current) : isScheduleJob(current) ? scheduleRequest(current) : isBackupJob(current) ? backupRequest(current) : isLifecycle(current) ? lifecycleRequest(current) : current.kind === "guest" ? guestRequest(current.row.connection, current.row.vmid, current.action)
+  const request = (current: Job): CommandRequest => isDisksJob(current) ? disksRequest(current) : isFilesJob(current) ? filesRequest(current, plan.data) : isClusterJob(current) ? clusterRequest(current) : isWallJob(current) ? wallRequest(current, plan.data) : isAccessJob(current) ? accessRequest(current, plan.data) : isStorageJob(current) ? storageRequest(current, plan.data) : isNetworkJob(current) ? networkRequest(current, plan.data) : isCloudJob(current) ? cloudRequest(current) : isMediaJob(current) ? mediaRequest(current) : isHardwareJob(current) ? hardwareRequest(current) : isProvisionJob(current) ? provisionRequest(current) : isScheduleJob(current) ? scheduleRequest(current) : isBackupJob(current) ? backupRequest(current) : isLifecycle(current) ? lifecycleRequest(current) : current.kind === "guest" ? guestRequest(current.row.connection, current.row.vmid, current.action)
     : { path: ["connection", current.kind], args: [current.name], options: current.kind === "remove" ? { confirm: current.name } : {} };
 
   /** What Enter brings after a failure: the form or, for what has none, the plan of now. */
@@ -707,13 +743,14 @@ export function createProxmoxScreen(): Screen {
       walls.visible = focus === "firewall" && (split || browsing);
       quorum.visible = focus === "cluster" && (split || browsing);
       papers.visible = focus === "files" && (split || browsing);
+      platters.visible = focus === "disks" && (split || browsing);
       const onNetwork = focus === "network";
-      const lost = browsing && (onNetwork ? netLost() : storeLost() || accessWide() || wallWide() || clusterWide());
+      const lost = browsing && (onNetwork ? netLost() : storeLost() || diskLost() || accessWide() || wallWide() || clusterWide());
       wires.visible = onNetwork && (lost || split || (browsing && !netWaits));
       if (onNetwork && browsing) right.visible = !lost && (split || netWaits);
-      if ((storeLost() || accessWide() || wallWide() || clusterWide()) && browsing) right.visible = false;
+      if ((storeLost() || diskLost() || accessWide() || wallWide() || clusterWide()) && browsing) right.visible = false;
       if (reads || lost) size.listWidth = ctx.renderer.width - 2;
-      list.width = schedules.width = pictures.width = clouds.width = wires.width = shelves.width = people.width = walls.width = quorum.width = papers.width = size.listWidth;
+      list.width = schedules.width = pictures.width = clouds.width = wires.width = shelves.width = people.width = walls.width = quorum.width = papers.width = platters.width = size.listWidth;
       right.width = detail.width = snaps.width = backs.width = waits.width = detailWidth = size.detailWidth;
       const alone = !size.tall && browsing && (focus === "snapshots" || focus === "backups");
       // The notice of a console has the whole height: its address goes last and has to be seen.
@@ -744,6 +781,7 @@ export function createProxmoxScreen(): Screen {
       else if (focus === "firewall") paintWall(size, !split);
       else if (focus === "cluster") paintCluster(size, !split);
       else if (focus === "files") paintSnippets(size, !split);
+      else if (focus === "disks") paintDisks(size, !split);
       else if (reads) paintDump(size);
       else if (focus === "cloud") paintCloud(size, !split);
       else paintList(size);
@@ -1645,6 +1683,203 @@ export function createProxmoxScreen(): Screen {
     panel.add(new TextRenderable(ctx.renderer, { content: read.content.trimEnd().split("\n").map(clean).join("\n"), fg: theme.text, bg: theme.surface, wrapMode: "char", flexShrink: 0 }));
   }
 
+  /** What can be done with the selected line. What is off comes apart, with the reason. */
+  function diskButtons(): { on: Array<[string, () => void]>; off?: string } {
+    const button = (key: string, text: string, click: () => void): [string, () => void] => [`[${key}] ${text}`, click];
+    const [disk, pool] = [diskRow(), poolRow()];
+    const on = [button(DISK_KEYS.create, tr("px.dk.new"), () => openPoolForm()), ...(diskTab === "disks" ? [button(DISK_KEYS.unused, tr(diskFree ? "px.dk.showAll" : "px.dk.onlyFree"), toggleFree)] : [])];
+    const why = pool ? poolRefusal(pool) : disk?.system ? wipeRefusal(disk) : undefined;
+    if (why) return { on, off: `◆ ${why}` };
+    if (pool) return { on: [...on, button(DISK_KEYS.remove, tr("px.a.remove"), () => openPoolRemoval())] };
+    if (!disk) return { on };
+    const [init, wipe] = [button(DISK_KEYS.init, tr("px.dk.init"), () => beginDisk("diskInit")), button(DISK_KEYS.remove, tr("px.dk.wipe"), () => beginDisk("diskWipe"))];
+    const [noInit, noWipe] = [initRefusal(disk), wipeRefusal(disk)];
+    const off = [...(noInit ? [init[0]] : []), ...(noWipe ? [wipe[0]] : [])];
+    return { on: [...on, ...(noInit ? [] : [init]), ...(noWipe ? [] : [wipe])], ...(off.length ? { off: `○ ${off.join(" · ")} · ${noWipe ?? noInit}` } : {}) };
+  }
+
+  /** Why the selected line has actions off. */
+  const paintOff = (off: string | undefined, panel: BoxRenderable, width: number) => { if (off) line(panel, off, off.startsWith("◆") ? ctx.theme.warn : ctx.theme.textDim, undefined, false, width); };
+
+  /** Parts that only break between two of them, so that no serial number is cut. */
+  const packedParts = (parts: string[], width: number): string[] => parts.reduce<string[]>((lines, part) => {
+    const longer = lines.length ? `${lines.at(-1)} · ${part}` : part;
+    return lines.length && longer.length <= width ? [...lines.slice(0, -1), longer] : [...lines, part];
+  }, []);
+
+  /** Pools over the disks: one line of each, and what is free; a short terminal only has how many there are. */
+  function paintPoolSummary(pools: DiskPool[], width: number) {
+    const { theme } = ctx;
+    const sick = pools.filter((pool) => pool.healthy === false);
+    const head = [bold(fg(theme.textStrong)(`${tr("px.dk.pools")} · ${pools.length}`)), ...(sick.length ? [fg(theme.error)(`  ✗ ${tr("px.dk.sickCount", { n: sick.length })}`)] : [])];
+    line(platters, new StyledText(head), undefined, () => showDiskTab("pools"));
+    if (ctx.renderer.height < 40) return;
+    // The ones with a problem come first: they are what has to be seen.
+    const shown = [...sick, ...pools.filter((pool) => !sick.includes(pool))].slice(0, 6);
+    for (const pool of shown) line(platters, poolText(pool, width, false), undefined, () => pickDisk(poolId(pool), "pools"));
+    if (pools.length > shown.length) line(platters, tr("px.dk.morePools", { n: pools.length - shown.length }), theme.textDim, () => showDiskTab("pools"));
+    line(platters, " ");
+  }
+
+  /** A pool in the list: how it is, what is free on a meter, and where it is. */
+  function poolText(pool: DiskPool, width: number, picked: boolean): StyledText {
+    const { theme } = ctx;
+    const { symbol, word, tone } = poolState(pool);
+    const label = ` ${symbol} ${word}`;
+    const mark = fg(picked ? theme.accent : theme.border)(picked ? "▌ " : "  ");
+    const next = fg(theme.textDim)("\n");
+    const free = poolFree(pool);
+    const text = freeText(pool);
+    const cells = Math.max(4, Math.min(18, width - text.length - 9));
+    return new StyledText([
+      mark, bold(fg(picked ? theme.accent : theme.textStrong)(fit(clean(pool.name), Math.max(4, width - 2 - label.length)))), fg(color(tone))(label),
+      ...packedParts(poolParts(pool), width - 2).flatMap((part) => [next, mark, fg(theme.textDim)(fit(part, width - 2))]),
+      next, mark, ...(free ? [...bar(free.size - free.free, free.size, cells), fg(theme.textDim)(`  ${text}`)] : [fg(theme.textDim)(text)]),
+    ]);
+  }
+
+  /** A disk in the list: what tells it from another one, and its health, wear and owner. */
+  function diskLook(item: DiskInfo, width: number, picked: boolean): StyledText {
+    const { theme } = ctx;
+    const { symbol, word, tone } = diskState(item);
+    const label = ` ${symbol} ${word}`;
+    const mark = fg(picked ? theme.accent : theme.border)(picked ? "▌ " : "  ");
+    const next = fg(theme.textDim)("\n");
+    let used = 0;
+    const marks = diskMarks(item).flatMap(({ text, tone: of }) => {
+      const breaks = used > 0 && used + text.length + 3 > width - 2;
+      const before = breaks ? [next, mark] : used ? [fg(theme.textDim)(" · ")] : [];
+      used = breaks || !used ? text.length : used + text.length + 3;
+      return [...before, fg(color(of))(text)];
+    });
+    return new StyledText([
+      mark, bold(fg(picked ? theme.accent : theme.textStrong)(fit(clean(item.path), Math.max(4, width - 2 - label.length)))), fg(color(tone))(label),
+      ...packedParts(diskParts(item), width - 2).flatMap((part) => [next, mark, fg(theme.text)(fit(part, width - 2))]), next, mark, ...marks,
+    ]);
+  }
+
+  /** The disks of the nodes, under a summary of the pools, or the pools. `alone` puts under the selected line what the detail would say beside it. */
+  function paintDisks({ listWidth }: ReturnType<typeof layout>, alone: boolean) {
+    const { theme, renderer } = ctx;
+    const width = listWidth - 7;
+    const inner = listWidth - 5;
+    const found = disksRead();
+    const onDisks = diskTab === "disks";
+    const items: Array<DiskInfo | DiskPool> = onDisks ? diskRows() : poolRows();
+    const total = (onDisks ? found?.disks.disks : found?.pools?.pools)?.length ?? 0;
+    clear(platters);
+    look(platters, theme.accent, mode === "browse" || mode === "filter");
+    const count = !found ? "" : diskText.trim() || (onDisks && diskFree) ? `${items.length}/${total}` : String(total);
+    title(platters, listWidth, "details", [DISK_KEYS.panel, tr(onDisks ? "px.dk.title" : "px.dk.pools"), count, clean(serverName)]);
+    if (platter.key === serverName && platter.failure) {
+      line(platters, `✗ ${tr("px.c.failed")}`, theme.error);
+      return paintFailure(platter.failure, platters, width);
+    }
+    chips(DISK_TABS.map((tab) => ({ label: tr(`px.dk.${tab}`), on: tab === diskTab, click: () => showDiskTab(tab) })), platters);
+    if (!found) return void line(platters, tr("px.dk.reading"), theme.accent);
+    const { on, off } = diskButtons();
+    buttons(on, platters);
+    const { offlineNodes, nodesNotRead, healthNotRead } = found.disks;
+    for (const [names, key] of [[nodesNotRead, "px.dk.nodesUnread"], [healthNotRead, "px.dk.slow"]] as const) if (names.length) line(platters, `! ${tr(key, { names: names.map(clean).join(", ") })}`, theme.warn, undefined, false, width);
+    if (offlineNodes.length) line(platters, `○ ${tr("px.dk.offline", { names: offlineNodes.map(clean).join(", ") })}`, theme.textDim, undefined, false, width);
+    if (found.poolsFailure) {
+      const { cause, fix } = failureText(disksFailure(found.poolsFailure));
+      line(platters, `! ${tr("px.dk.poolsUnread")}: ${cause}`, theme.warn, undefined, false, width);
+      if (fix) line(platters, `→ ${fix}`, theme.text, undefined, false, width);
+    }
+    for (const note of onDisks ? [] : found.pools?.notes ?? []) line(platters, `! ${clean(note)}`, theme.warn, undefined, false, width);
+    if (onDisks && found.pools?.pools.length) paintPoolSummary(found.pools.pools, inner);
+    if (diskText.trim()) line(platters, `/${clean(diskText)}`, theme.textDim);
+    if (!items.length) {
+      const none = diskText.trim() && total ? undefined : onDisks ? (total ? ["px.dk.noFree", "px.dk.noFreeBody"] as const : ["px.dk.none", "px.dk.noneBody"] as const) : ["px.dk.noPools", "px.dk.noPoolsBody"] as const;
+      if (!none) return void line(platters, tr("px.noMatch"), theme.textDim, undefined, false, width);
+      if (!onDisks && !found.pools) return;
+      line(platters, tr(none[0]), theme.textStrong, undefined, false, width);
+      return void line(platters, tr(none[1]), theme.textDim, undefined, false, width);
+    }
+    let node = "";
+    for (const item of items) {
+      const isPool = "kind" in item;
+      if (item.node !== node) {
+        node = item.node;
+        line(platters, new StyledText([bold(fg(theme.textStrong)(`${clean(node)} · ${items.filter((other) => other.node === node).length}`))]));
+      }
+      const id = isPool ? poolId(item) : diskId(item);
+      const picked = id === diskPicks[diskTab];
+      const row = new BoxRenderable(renderer, { flexDirection: "column", flexShrink: 0 });
+      platters.add(row);
+      line(row, isPool ? poolText(item, inner, picked) : diskLook(item, inner, picked), undefined, () => pickDisk(id), picked);
+      // The reason goes with the line, and not with the buttons: in a long list they may be out of sight.
+      const more = picked && (alone || off) ? new BoxRenderable(renderer, { flexDirection: "column", flexShrink: 0, paddingLeft: 2 }) : undefined;
+      if (more) {
+        row.add(more);
+        paintOff(off, more, width - 2);
+        if (alone) paintDiskItem(more, width - 2);
+      }
+      const at = `${serverName}/${diskTab}/${id}/${alone}`;
+      if (!picked || !platters.visible || at === diskAt) continue;
+      diskAt = at;
+      if (item === items[0]) platters.scrollTop = 0;
+      else platters.scrollChildIntoView(row, { align: alone ? "start" : "nearest" });
+    }
+  }
+
+  /** The selected disk or pool, whole. */
+  function paintDiskItem(panel: BoxRenderable, width: number) {
+    const [disk, pool] = [diskRow(), poolRow()];
+    const more = diskMore.key === diskMoreKey() ? diskMore : undefined;
+    if (disk) return paintDisk(disk, more, panel, width);
+    if (pool) return paintPool(pool, more, panel, width);
+    line(panel, disksRead() ? "-" : tr("px.dk.reading"), ctx.theme.textDim);
+  }
+
+  function paintDisk(item: DiskInfo, more: typeof diskMore | undefined, panel: BoxRenderable, width: number) {
+    const { theme } = ctx;
+    for (const text of diskAdvice(item)) line(panel, `✗ ${text}`, theme.error, undefined, false, width);
+    const wear = item.wearoutUsedPercent;
+    const tone = wearTone(item);
+    const lines = diskLines(item);
+    const column = clusterFields(lines, panel, width);
+    field("px.dk.wearLabel", wear === null ? `○ ${tr("px.dk.wearNone")}` : [fg(color(tone))(tone === "ok" ? "✓ " : tone === "warn" ? "! " : "✗ "), ...meter(theme, wear, 100, 14, color(tone)), fg(theme.text)(` ${wear}%`)], wear === null ? "dim" : undefined, panel, column);
+    if (!item.partitions.length) field("px.dk.partitions", tr("px.dk.noPartitions"), "dim", panel, column);
+    item.partitions.forEach((partition, i) => field(i ? (" " as TextKey) : "px.dk.partitions", wrapped(partitionText(partition), width - column).join("\n"), undefined, panel, column));
+    line(panel, " ");
+    line(panel, tr("px.dk.smart"), theme.textDim);
+    if (more?.failure) return paintFailure(more.failure, panel, width);
+    const smart = more?.found?.disk?.smart;
+    if (!smart) return void line(panel, tr("px.dk.readingMore"), theme.accent);
+    if (smart.reason) return void line(panel, `! ${tr("px.dk.smartFailed")}: ${clean(smart.reason)}`, theme.warn, undefined, false, width);
+    const plain = (text: string, of: Theme["text"], wrapMode: "none" | "char") => panel.add(new TextRenderable(ctx.renderer, { content: text, fg: of, bg: theme.surface, wrapMode, flexShrink: 0 }));
+    if (smart.attributes.length) {
+      const { head, rows } = smartTable(smart.attributes, width);
+      plain(head, theme.textDim, "none");
+      for (const { text, tone: of } of rows) plain(text, color(of), "none");
+    }
+    // As it is: the columns of the text are part of it.
+    if (smart.text?.trim()) plain(smart.text.trimEnd().split("\n").map(clean).join("\n"), theme.text, "char");
+    if (!smart.attributes.length && !smart.text?.trim()) line(panel, `○ ${tr("px.dk.smartNone")}`, theme.textDim, undefined, false, width);
+  }
+
+  function paintPool(item: DiskPool, more: typeof diskMore | undefined, panel: BoxRenderable, width: number) {
+    const { theme } = ctx;
+    const column = clusterFields(poolLines(item), panel, width);
+    if (item.disksInferred) line(panel, `○ ${tr(item.disks.length ? "px.dk.inferred" : "px.dk.diskUnknown")}`, theme.textDim, undefined, false, width);
+    else if (!item.disks.length) line(panel, `○ ${tr("px.dk.diskUnknown")}`, theme.textDim, undefined, false, width);
+    if (more?.failure) return paintFailure(more.failure, panel, width);
+    for (const note of more?.found?.notes ?? []) line(panel, `! ${clean(note)}`, theme.warn, undefined, false, width);
+    if (item.kind !== "zfs") return;
+    line(panel, " ");
+    const pool = more?.found?.pool;
+    if (!pool) return void line(panel, tr("px.dk.readingPool"), theme.accent);
+    const { zfs } = pool;
+    if (!zfs) return;
+    line(panel, tr("px.dk.devices"), theme.textDim, undefined, false, width);
+    for (const { text, tone } of deviceRows(zfs.devices)) line(panel, new StyledText([fg(color(tone))(text)]));
+    line(panel, " ");
+    const said: Line[] = [{ label: "px.dk.scan", value: clean(zfs.scan ?? tr("px.dk.noScan")) }, ...(zfs.status ? [{ label: "px.dk.notice" as const, value: clean(zfs.status), tone: "warn" as const }] : []), ...(zfs.action ? [{ label: "px.dk.advice" as const, value: clean(zfs.action) }] : []), ...(zfs.errors ? [{ label: "px.dk.errors" as const, value: clean(zfs.errors) }] : [])];
+    for (const { label, value, tone } of said) field(label, wrapped(value, width - column).join("\n"), tone, panel, column);
+  }
+
   /** One list of the cluster, under its state. `alone` puts under the selected line what the detail would say beside it. */
   function paintCluster({ listWidth }: ReturnType<typeof layout>, alone: boolean) {
     const { theme, renderer } = ctx;
@@ -1760,20 +1995,20 @@ export function createProxmoxScreen(): Screen {
   const paintNodeCommand = (command: string, panel: BoxRenderable) => panel.add(new TextRenderable(ctx.renderer, { content: clean(command), fg: ctx.theme.accentSecondary, bg: ctx.theme.surface, wrapMode: "char", flexShrink: 0 }));
 
   /** The plan of what does not run from here: why, the command to run on the node and what it costs. There is nothing to confirm. */
-  function paintManual(current: ClusterJob, { why, node, command }: NonNullable<ReturnType<typeof clusterManual>>) {
+  function paintManual(current: ClusterJob | DisksJob, { why, node, command }: NonNullable<ReturnType<typeof manualOf>>) {
     const { theme } = ctx;
     const width = detailWidth - 7;
-    if (current.kind !== "clusterJoin") line(detail, tr("px.refused"), theme.error);
-    line(detail, why, theme.text, undefined, false, width);
+    if (isClusterJob(current) && current.kind !== "clusterJoin") line(detail, tr("px.refused"), theme.error);
+    line(detail, isDisksJob(current) ? `! ${why}` : why, isDisksJob(current) ? theme.warn : theme.text, undefined, false, width);
     line(detail, node, theme.textStrong, undefined, false, width);
     paintNodeCommand(command, detail);
     buttons([...(again ? [[againText(), reopen] as [string, () => void]] : []), [tr("px.b.cancel"), cancel]]);
     paintNotes(current, width);
-    clusterFields(clusterPlanLines(current, plan.data, () => ""), detail, width);
+    clusterFields(isDisksJob(current) ? disksPlanLines(current, plan.data) : clusterPlanLines(current, plan.data, () => ""), detail, width);
   }
 
-  function paintNotes(current: ClusterJob, width: number) {
-    for (const note of clusterNotes(current, plan.data, clusterNameOf)) line(detail, note, note.startsWith("!") ? ctx.theme.warn : ctx.theme.text, undefined, false, width);
+  function paintNotes(current: ClusterJob | DisksJob, width: number) {
+    for (const note of isDisksJob(current) ? disksNotes(current, plan.data) : clusterNotes(current, plan.data, clusterNameOf)) line(detail, note, note.startsWith("!") ? ctx.theme.warn : ctx.theme.text, undefined, false, width);
   }
 
   /** What waits to be applied in the node, as the difference of the two network files. */
@@ -1930,7 +2165,7 @@ export function createProxmoxScreen(): Screen {
     progressLine = mismatch = purgeBox = commandLine = undefined;
     if (talk && (mode === "console" || mode === "session")) return paintConsole(talk);
     const working = job && mode !== "browse" && mode !== "filter" ? job : undefined;
-    const now = working ? `${mode === "type" ? "plan" : mode}:${jobTitle(working)}:${jobTarget(working)}` : focus === "servers" ? `server:${serverName}` : focus === "jobs" ? `job:${jobPick}` : focus === "images" ? `image:${imagePick}` : focus === "network" ? `network:${netKey()}/${netPick}` : focus === "stores" ? `storage:${storeKey()}` : focus === "access" ? `access:${accessKey()}/${accessPick[accessTab]}` : focus === "firewall" ? `firewall:${wallKey()}/${wallPicks[wallKey()]}` : focus === "cluster" ? `cluster:${clusterKey()}/${clusterPicks[clusterKey()]}` : focus === "files" ? `files:${serverName}/${snippetPick}` : `${focus === "cloud" ? "cloud" : "guest"}:${guestKey}`;
+    const now = working ? `${mode === "type" ? "plan" : mode}:${jobTitle(working)}:${jobTarget(working)}` : focus === "servers" ? `server:${serverName}` : focus === "jobs" ? `job:${jobPick}` : focus === "images" ? `image:${imagePick}` : focus === "network" ? `network:${netKey()}/${netPick}` : focus === "stores" ? `storage:${storeKey()}` : focus === "access" ? `access:${accessKey()}/${accessPick[accessTab]}` : focus === "firewall" ? `firewall:${wallKey()}/${wallPicks[wallKey()]}` : focus === "cluster" ? `cluster:${clusterKey()}/${clusterPicks[clusterKey()]}` : focus === "files" ? `files:${serverName}/${snippetPick}` : focus === "disks" ? `disks:${diskMoreKey()}` : `${focus === "cloud" ? "cloud" : "guest"}:${guestKey}`;
     if (now !== subject) detail.scrollTop = 0;
     subject = now;
     if (working) {
@@ -1945,7 +2180,7 @@ export function createProxmoxScreen(): Screen {
       return;
     }
     const row = guest();
-    title(detail, detailWidth, "details", [tr("px.details"), focus === "servers" ? serverName : focus === "jobs" ? clean(jobPick) : focus === "images" ? clean(image()?.name ?? "") : focus === "network" ? clean(netRow()?.name ?? "") : focus === "stores" ? clean(storePick) : focus === "access" ? [accessRow()].map((item) => (item ? clean(accessName(item)) : ""))[0]! : focus === "firewall" ? [wallRow()].map((item) => (item ? clean(wallName(item)) : ""))[0]! : focus === "cluster" ? [clusterRow()].map((item) => (item ? clusterName(item) : ""))[0]! : focus === "files" ? clean(snippetRow()?.name ?? "") : row ? clean(row.name) : ""]);
+    title(detail, detailWidth, "details", [tr("px.details"), focus === "servers" ? serverName : focus === "jobs" ? clean(jobPick) : focus === "images" ? clean(image()?.name ?? "") : focus === "network" ? clean(netRow()?.name ?? "") : focus === "stores" ? clean(storePick) : focus === "access" ? [accessRow()].map((item) => (item ? clean(accessName(item)) : ""))[0]! : focus === "firewall" ? [wallRow()].map((item) => (item ? clean(wallName(item)) : ""))[0]! : focus === "cluster" ? [clusterRow()].map((item) => (item ? clusterName(item) : ""))[0]! : focus === "files" ? clean(snippetRow()?.name ?? "") : focus === "disks" ? clean(diskRow()?.path ?? poolRow()?.name ?? "") : row ? clean(row.name) : ""]);
     look(detail, theme.accent, false);
     if (focus === "servers") paintServerDetail();
     else if (focus === "jobs") paintJobDetail();
@@ -1961,6 +2196,7 @@ export function createProxmoxScreen(): Screen {
       else if (snippets.key === serverName && snippets.failure) line(detail, `✗ ${tr("px.c.failed")}`, theme.error);
       else line(detail, tr(snippetsRead() ? (snippetsRead()!.configured ? "px.fl.none" : "px.fl.off") : "px.fl.reading"), theme.textDim, undefined, false, detailWidth - 7);
     }
+    else if (focus === "disks") paintDiskItem(detail, detailWidth - 7);
     else if (row && focus === "cloud") paintCloudFields(detail, detailWidth);
     else if (row) paintGuestDetail(row, detailWidth);
     else line(detail, views === undefined || views.some((view) => view.loading) ? tr("px.reading") : tr("px.pick"), theme.textDim);
@@ -2130,7 +2366,7 @@ export function createProxmoxScreen(): Screen {
     }
     if (plan.failure) {
       line(detail, tr("px.refused"), theme.error);
-      paintFailure(plan.failure, detail, isAccessJob(current) || isWallJob(current) || isClusterJob(current) || isFilesJob(current) ? detailWidth - 7 : 0);
+      paintFailure(plan.failure, detail, isAccessJob(current) || isWallJob(current) || isClusterJob(current) || isFilesJob(current) || isDisksJob(current) ? detailWidth - 7 : 0);
       buttons([...(again ? [[againText(), reopen] as [string, () => void]] : []), [tr("px.b.cancel"), cancel]]);
       return;
     }
@@ -2140,9 +2376,9 @@ export function createProxmoxScreen(): Screen {
       return;
     }
     const own = manual();
-    if (own && isClusterJob(current)) return paintManual(current, own);
-    const about = isClusterJob(current) || isFilesJob(current) ? "" : isWallJob(current) ? wallAbout(current, plan.data) : isAccessJob(current) ? accessAbout(current, plan.data) : isStorageJob(current) ? storageAbout(current, plan.data, plannedStorage()) : isNetworkJob(current) ? networkAbout(current, plan.data, netState()) : isCloudJob(current) ? cloudAbout(current, plan.data) : isMediaJob(current) ? mediaAbout(current, plan.data) : isHardwareJob(current) ? hardwareAbout(current, plan.data, server()?.connection.name === plan.data?.connection ? server() : undefined) : isProvisionJob(current) ? provisionAbout(current, plan.data) : isScheduleJob(current) ? scheduleAbout(current, plan.data, server()?.guests) : isBackupJob(current) ? backupAbout(current, plan.data) : isLifecycle(current) ? aboutText(current, plan.data?.warning) : tr(`px.about.${current.kind === "guest" ? current.action : "remove"}` as TextKey);
-    if (isClusterJob(current)) paintNotes(current, detailWidth - 7);
+    if (own && (isClusterJob(current) || isDisksJob(current))) return paintManual(current, own);
+    const about = isClusterJob(current) || isFilesJob(current) || isDisksJob(current) ? "" : isWallJob(current) ? wallAbout(current, plan.data) : isAccessJob(current) ? accessAbout(current, plan.data) : isStorageJob(current) ? storageAbout(current, plan.data, plannedStorage()) : isNetworkJob(current) ? networkAbout(current, plan.data, netState()) : isCloudJob(current) ? cloudAbout(current, plan.data) : isMediaJob(current) ? mediaAbout(current, plan.data) : isHardwareJob(current) ? hardwareAbout(current, plan.data, server()?.connection.name === plan.data?.connection ? server() : undefined) : isProvisionJob(current) ? provisionAbout(current, plan.data) : isScheduleJob(current) ? scheduleAbout(current, plan.data, server()?.guests) : isBackupJob(current) ? backupAbout(current, plan.data) : isLifecycle(current) ? aboutText(current, plan.data?.warning) : tr(`px.about.${current.kind === "guest" ? current.action : "remove"}` as TextKey);
+    if (isClusterJob(current) || isDisksJob(current)) paintNotes(current, detailWidth - 7);
     else if (isFilesJob(current)) for (const text of filesNotes(current, plan.data)) line(detail, text, text.startsWith("✗") ? theme.error : text.startsWith("!") ? theme.warn : theme.text, undefined, false, detailWidth - 7);
     else line(detail, about, typed(current) === undefined && !about.startsWith("!") ? theme.text : theme.warn, undefined, false, detailWidth - 7);
     // The confirmation comes first: in a short terminal the details are the part that scrolls.
@@ -2164,7 +2400,7 @@ export function createProxmoxScreen(): Screen {
       line(detail, tr("px.typeVolume"), theme.warn);
       // Broken anywhere, so that no part of what has to be typed is cut.
       detail.add(new TextRenderable(ctx.renderer, { content: clean(value), fg: theme.textStrong, bg: theme.surface, wrapMode: "char", flexShrink: 0 }));
-    } else line(detail, tr(isWallJob(current) ? wallTypedText(plan.data) : isAccessJob(current) ? "px.ac.typeConnection" : isNetworkJob(current) ? "px.typeNode" : current.kind === "remove" || current.kind === "snapshot" || isStorageJob(current) || isClusterJob(current) || isFilesJob(current) ? "px.typeName" : "px.typeId", { value }), theme.warn);
+    } else line(detail, tr(isDisksJob(current) ? disksTypedText(current) : isWallJob(current) ? wallTypedText(plan.data) : isAccessJob(current) ? "px.ac.typeConnection" : isNetworkJob(current) ? "px.typeNode" : current.kind === "remove" || current.kind === "snapshot" || isStorageJob(current) || isClusterJob(current) || isFilesJob(current) ? "px.typeName" : "px.typeId", { value }), theme.warn);
     const input = new InputRenderable(ctx.renderer, { backgroundColor: theme.surfaceHigh, textColor: theme.textStrong, focusedBackgroundColor: theme.surfaceHigh, focusedTextColor: theme.textStrong, maxLength: Math.max(64, value.length + 16) });
     input.on(InputRenderableEvents.ENTER, confirmTyped);
     // The field has the keyboard: Tab does not reach the screen on its own.
@@ -2211,6 +2447,8 @@ export function createProxmoxScreen(): Screen {
       paintLines(filesPlanLines(current, plan.data).map((entry) => ({ ...entry, value: whole(entry.value) })));
       field("px.d.target", clean(`${current.name} · ${current.connection}`));
       field("px.d.request", filesRequests(plan.data));
+    } else if (plan.data && isDisksJob(current)) {
+      column = clusterFields([...disksPlanLines(current, plan.data), { label: "px.d.target", value: clean(`${current.name} · ${current.connection}`) }, { label: "px.d.request", value: `${plan.data.method} ${plan.data.path}` }], detail, detailWidth - 7);
     } else if (plan.data && isClusterJob(current)) {
       column = clusterFields([...clusterPlanLines(current, plan.data, (name) => clusterOptionDefault(name) ?? ""), { label: "px.d.target", value: clean(`${current.name} · ${current.connection}`) }, { label: "px.d.request", value: `${plan.data.method} ${plan.data.path}` }], detail, detailWidth - 7);
     } else if (plan.data && isWallJob(current)) {
@@ -2260,7 +2498,7 @@ export function createProxmoxScreen(): Screen {
     }
     // Without its own breaks, the line may end between the two dashes and the name of an option.
     const command = commandText(request(current));
-    commandLine = field("px.d.command", isFilesJob(current) || isAccessJob(current) || isWallJob(current) || isClusterJob(current) ? wrapped(command, detailWidth - 7 - column).join("\n") : command, undefined, detail, column);
+    commandLine = field("px.d.command", isFilesJob(current) || isAccessJob(current) || isWallJob(current) || isClusterJob(current) || isDisksJob(current) ? wrapped(command, detailWidth - 7 - column).join("\n") : command, undefined, detail, column);
   }
 
   const guestText = (row: { vmid: number; name: string }, type: GuestRow["type"]) => `${tr(`px.type.${type}`)} ${row.vmid} · ${clean(row.name) || "-"}`;
@@ -2359,6 +2597,7 @@ export function createProxmoxScreen(): Screen {
   const elapsed = () => tr("px.elapsed", { s: Math.floor((Date.now() - since) / 1000) });
   const steps = (current: Job): TextKey[] => {
     if (isFilesJob(current)) return filesSteps(current);
+    if (isDisksJob(current)) return disksSteps();
     if (isClusterJob(current)) return clusterSteps(current);
     if (isWallJob(current)) return wallSteps(current);
     if (isAccessJob(current)) return accessSteps(current);
@@ -2478,8 +2717,15 @@ export function createProxmoxScreen(): Screen {
     const some = partial();
     const ok = outcome.ok && !some;
     marked(detail, ok ? "✓" : "✗", t`${bold(fg(ok ? theme.ok : theme.error)(jobTitle(current)))}${fg(theme.textDim)(` · ${jobTarget(current)} · ${some ?? tr(ok ? "px.done" : "px.failed")}`)}`, ok ? theme.ok : theme.error);
-    if (!outcome.ok) paintFailure(outcome.failure, detail, isAccessJob(current) || isWallJob(current) || isClusterJob(current) || isFilesJob(current) ? detailWidth - 7 : 0);
+    if (!outcome.ok) paintFailure(outcome.failure, detail, isAccessJob(current) || isWallJob(current) || isClusterJob(current) || isFilesJob(current) || isDisksJob(current) ? detailWidth - 7 : 0);
     else if (isFilesJob(current)) paintFilesResult(current, outcome.data as { upid?: string; exitStatus?: string; log?: string });
+    else if (isDisksJob(current)) {
+      const { upid: task, exitStatus, log } = outcome.data as { upid?: string; exitStatus?: string; log?: string };
+      line(detail, disksResult(current), theme.text, undefined, false, detailWidth - 7);
+      if (exitStatus) field("px.d.task", clean(exitStatus), exitStatus.startsWith("WARN") ? "warn" : "ok");
+      if (task) field("UPID" as TextKey, clean(task));
+      if (log) field("px.d.log", log, "dim");
+    }
     else if (isClusterJob(current)) {
       const result = outcome.data as { changed?: boolean; comigrated?: string[]; upid?: string; log?: string };
       for (const said of clusterResult(current, result, clusterNameOf)) line(detail, said, theme.text, undefined, false, detailWidth - 7);
@@ -2657,6 +2903,7 @@ export function createProxmoxScreen(): Screen {
     if (focus === "cluster") refreshCluster();
     if (focus === "cluster" && joinData) readJoin();
     if (focus === "files" && (snippetsStale || snippets.key !== serverName || Date.now() - snippetsAt >= BACKUPS_MS)) refreshSnippets();
+    if (focus === "disks" && (disksStale || platter.key !== serverName || Date.now() - disksAt >= BACKUPS_MS)) refreshDisks();
     if (focus === "images" && (imagesStale || images.key !== serverName || Date.now() - imagesAt >= BACKUPS_MS)) refreshImages();
     paint();
     for (const { connection } of views) {
@@ -2924,6 +3171,46 @@ export function createProxmoxScreen(): Screen {
       });
     }, DETAIL_DELAY_MS);
     snippetBodyTimer.unref?.();
+  }
+
+  /** Reads the disks and the pools of every node; what is on the screen stays until the answer comes. */
+  function refreshDisks() {
+    const key = serverName;
+    const version = ++disksVersion;
+    if (!key) return;
+    disksStale = false;
+    disksAt = Date.now();
+    void readDisks(key).then((read) => ({ key, read }), (e: unknown) => ({ key, failure: disksFailure(failureOf(e)) })).then((next) => {
+      if (version !== disksVersion) return;
+      platter = next;
+      if (!("read" in next)) { platters.scrollTop = 0; diskAt = ""; }
+      settleDisks();
+      paint();
+    });
+  }
+
+  /** Keeps the selection on a line that is on the list, and reads what its detail needs. */
+  function settleDisks() {
+    const keys = diskKeys();
+    if (!keys.includes(diskPicks[diskTab])) diskPicks[diskTab] = keys[0] ?? "";
+    readDiskItem();
+  }
+
+  /** Reads SMART of the selected disk, or the devices of the pool, after a short pause: SMART is slow, and wakes a disk. */
+  function readDiskItem() {
+    if (diskMoreTimer) clearTimeout(diskMoreTimer);
+    diskMoreTimer = undefined;
+    const version = ++diskMoreVersion;
+    const [disk, pool, connection, key] = [diskRow(), poolRow(), serverName, diskMoreKey()];
+    if (!live || (!disk && !pool)) return;
+    diskMoreTimer = setTimeout(() => {
+      void (disk ? readDiskMore(connection, disk) : readPoolMore(connection, pool!)).then((found) => ({ key, found }), (e: unknown) => ({ key, failure: disksFailure(failureOf(e)) })).then((next) => {
+        if (version !== diskMoreVersion) return;
+        diskMore = next;
+        if (mode === "browse" && focus === "disks") paint();
+      });
+    }, DETAIL_DELAY_MS);
+    diskMoreTimer.unref?.();
   }
 
   /** Reads the jobs of the server; what is on the screen stays until the answer comes. */
@@ -3947,6 +4234,104 @@ export function createProxmoxScreen(): Screen {
     paint();
   }
 
+  /** Gives the place of the guests to the disks of the nodes. */
+  function openDisks() {
+    if (busy() || !views?.length) return;
+    followServer();
+    beforeForm();
+    if (platter.key !== serverName) { diskPicks = { disks: "", pools: "" }; diskText = ""; diskFree = false; diskTab = "disks"; }
+    focus = "disks";
+    diskAt = "";
+    platters.scrollTop = 0;
+    refreshDisks();
+    paint();
+  }
+
+  /** Changes between the disks and the pools. The filter belongs to the list that it was typed for. */
+  function showDiskTab(tab: DiskTab) {
+    if (busy()) return;
+    beforeForm();
+    if (tab !== diskTab) diskText = "";
+    diskTab = tab;
+    diskAt = "";
+    platters.scrollTop = 0;
+    settleDisks();
+    paint();
+  }
+
+  function pickDisk(id: string, tab: DiskTab = diskTab) {
+    if (busy()) return;
+    if (mode !== "browse") beforeForm();
+    notice = "";
+    const changed = id !== diskPicks[tab] || tab !== diskTab;
+    if (tab !== diskTab) { diskText = ""; diskAt = ""; }
+    diskTab = tab;
+    diskPicks[tab] = id;
+    if (changed) readDiskItem();
+    paint();
+  }
+
+  function filterDisks(text: string) {
+    diskText = text;
+    diskAt = "";
+    settleDisks();
+    paint();
+  }
+
+  /** Every disk, or only the ones that a new pool takes. */
+  function toggleFree() {
+    if (busy() || diskTab !== "disks") return;
+    if (mode !== "browse") beforeForm();
+    notice = "";
+    diskFree = !diskFree;
+    diskAt = "";
+    platters.scrollTop = 0;
+    settleDisks();
+    paint();
+  }
+
+  /** The plan of a GPT or of a wipe of the selected disk. One that takes none says why, and asks the server for nothing. */
+  function beginDisk(kind: "diskInit" | "diskWipe") {
+    const disk = diskRow();
+    if (!disk || busy()) return;
+    const why = kind === "diskInit" ? initRefusal(disk) : wipeRefusal(disk);
+    if (!why) return begin({ kind, connection: serverName, name: disk.path, disk });
+    notice = `! ${clean(disk.path)}: ${why}`;
+    paint();
+  }
+
+  /** `filled` is what the form had when its plan was refused or its change failed. */
+  function openPoolForm(filled?: FormValues) {
+    const read = disksRead();
+    if (dialog || busy() || !read) return;
+    beforeForm();
+    const form: PoolForm = { connection: serverName, read, storages: (server()?.storage ?? []).map((item) => item.name) };
+    const selected = diskRow()?.node ?? poolRow()?.node ?? "";
+    showDisksForm({ title: tr("px.dk.f.new", { name: clean(serverName) }), fields: poolFields(form), initial: filled ?? poolValues(form, selected), long: true }, (values) => checkPool(form, values), (values) => poolJob(form, values), openPoolForm);
+  }
+
+  /** What goes with the selected pool, before its plan. */
+  function openPoolRemoval(filled?: FormValues, chosen: DiskPool | undefined = poolRow()) {
+    if (dialog || busy() || !chosen) return;
+    const why = poolRefusal(chosen);
+    if (why) {
+      notice = `! ${clean(chosen.name)}: ${why}`;
+      return paint();
+    }
+    beforeForm();
+    const connection = serverName;
+    showDisksForm({ title: tr("px.dk.f.remove", { name: clean(chosen.name) }), fields: removalFields(chosen), initial: filled ?? removalValues() }, () => undefined, (values) => removalJob(connection, chosen, values), (values) => openPoolRemoval(values, chosen));
+  }
+
+  function showDisksForm(options: { title: string; fields: FormField[]; initial: FormValues; long?: boolean }, check: (values: FormValues) => FormProblem | undefined, make: (values: FormValues) => DisksJob, reopened: (values: FormValues) => void) {
+    dialog = proxmoxForm(ctx.renderer, ctx.theme, options, (values) => {
+      const problem = check(values);
+      if (problem) return problem;
+      begin(make(values), () => reopened(values));
+      return undefined;
+    }, () => { dialog = undefined; });
+  }
+
   /** Reads what the server offers before a form opens; if the person goes somewhere else in the meantime, nothing opens. */
   function readForFiles<T>(read: () => Promise<T>, refused: FilesJob, open: (value: T) => void) {
     const [place, name] = [focus, serverName];
@@ -4082,7 +4467,7 @@ export function createProxmoxScreen(): Screen {
     editor = undefined;
   }
 
-  const jobFailure = (current: Job, e: unknown) => (isFilesJob(current) ? filesFailure(failureOf(e), current) : isClusterJob(current) ? clusterFailure(failureOf(e)) : isWallJob(current) ? wallFailure(failureOf(e), current.name) : isAccessJob(current) ? accessFailure(failureOf(e), current.name) : isStorageJob(current) ? storageFailure(failureOf(e), current.name) : isNetworkJob(current) ? networkFailure(failureOf(e)) : isCloudJob(current) ? cloudFailure(failureOf(e)) : isMediaJob(current) ? mediaFailure(failureOf(e)) : isHardwareJob(current) ? hardwareFailure(current, failureOf(e)) : isProvisionJob(current) ? provisionFailure(current, failureOf(e)) : isScheduleJob(current) ? scheduleFailure(failureOf(e)) : isBackupJob(current) ? backupFailure(current, failureOf(e)) : isLifecycle(current) ? lifecycleFailure(current, failureOf(e)) : failureOf(e));
+  const jobFailure = (current: Job, e: unknown) => (isDisksJob(current) ? disksFailure(failureOf(e), current) : isFilesJob(current) ? filesFailure(failureOf(e), current) : isClusterJob(current) ? clusterFailure(failureOf(e)) : isWallJob(current) ? wallFailure(failureOf(e), current.name) : isAccessJob(current) ? accessFailure(failureOf(e), current.name) : isStorageJob(current) ? storageFailure(failureOf(e), current.name) : isNetworkJob(current) ? networkFailure(failureOf(e)) : isCloudJob(current) ? cloudFailure(failureOf(e)) : isMediaJob(current) ? mediaFailure(failureOf(e)) : isHardwareJob(current) ? hardwareFailure(current, failureOf(e)) : isProvisionJob(current) ? provisionFailure(current, failureOf(e)) : isScheduleJob(current) ? scheduleFailure(failureOf(e)) : isBackupJob(current) ? backupFailure(current, failureOf(e)) : isLifecycle(current) ? lifecycleFailure(current, failureOf(e)) : failureOf(e));
 
   /** `form` opens again the form the action came from; `password` answers the input of its command. */
   function begin(next: Job, form?: () => void, password?: string) {
@@ -4119,6 +4504,8 @@ export function createProxmoxScreen(): Screen {
     }).then(() => {
       if (version !== planVersion || mode !== "plan") return;
       // The form would go back over a rule that is not there any more, and the list is already being read again.
+      // The disk of the form may be another one by now: the list has to say so before the form comes back.
+      if (plan.failure && isDisksJob(next)) refreshDisks();
       if (plan.failure && isStaleFailure(plan.failure)) { again = undefined; refreshWall(); }
       if (!plan.failure && !plan.data?.noop && typed(next) !== undefined) mode = "type";
       paint();
@@ -4160,7 +4547,7 @@ export function createProxmoxScreen(): Screen {
 
   async function perform() {
     if (!job || mode === "running" || plan.loading) return;
-    if (job.kind !== "test" && (plan.failure || plan.data?.noop || plan.data?.needsLocalDisks || clusterManual(job, plan.data))) return;
+    if (job.kind !== "test" && (plan.failure || plan.data?.noop || plan.data?.needsLocalDisks || manualOf(job, plan.data))) return;
     const current = job;
     // It is forgotten here, whatever the answer is.
     const extra = secret === undefined ? {} : { secret };
@@ -4239,6 +4626,8 @@ export function createProxmoxScreen(): Screen {
       if (placed && isWallJob(current)) { wallSet = wallKeyIn(current.scope, placed.tab); wallPicks[wallSet] = placed.id; wallText = wallAt = ""; }
       const joined = isClusterJob(current) ? clusterMade(current) : undefined;
       if (joined && isClusterJob(current)) { clusterPicks[`${current.connection}/${joined.tab}`] = joined.id; clusterText = clusterAt = ""; }
+      const pooled = isDisksJob(current) ? poolMade(current) : undefined;
+      if (pooled) { diskTab = "pools"; diskPicks.pools = pooled; diskText = diskAt = ""; }
       if (current.kind === "storeCreate") { storePick = current.name; storeType = undefined; }
       if (isLifecycle(current) || isBackupJob(current)) drafts.delete(draftKey(current.kind, current.row));
     } catch (e) {
@@ -4254,7 +4643,7 @@ export function createProxmoxScreen(): Screen {
     }
     upload = undefined;
     mode = "result";
-    backupsStale = imagesStale = snippetsStale = true;
+    backupsStale = imagesStale = snippetsStale = disksStale = true;
     if (live) load();
   }
 
@@ -4813,9 +5202,9 @@ export function createProxmoxScreen(): Screen {
   /** The guests, the access, the firewall, the cluster and the files of cloud-init have a text filter each, typed in the same field. */
   function openFilter() {
     mode = "filter";
-    if (focus !== "access" && focus !== "firewall" && focus !== "cluster" && focus !== "files") focus = "guests";
+    if (focus !== "access" && focus !== "firewall" && focus !== "cluster" && focus !== "files" && focus !== "disks") focus = "guests";
     notice = "";
-    filterInput.value = focus === "access" ? accessText : focus === "firewall" ? wallText : focus === "cluster" ? clusterText : focus === "files" ? snippetText : filters.text;
+    filterInput.value = focus === "access" ? accessText : focus === "firewall" ? wallText : focus === "cluster" ? clusterText : focus === "files" ? snippetText : focus === "disks" ? diskText : filters.text;
     paint();
     queueMicrotask(() => { if (live && mode === "filter" && !filterInput.isDestroyed) filterInput.focus(); });
   }
@@ -4828,6 +5217,7 @@ export function createProxmoxScreen(): Screen {
     else if (clearText && focus === "firewall") wallText = "";
     else if (clearText && focus === "cluster") clusterText = "";
     else if (clearText && focus === "files") snippetText = "";
+    else if (clearText && focus === "disks") diskText = "";
     else if (clearText) filters.text = "";
   }
 
@@ -4836,6 +5226,7 @@ export function createProxmoxScreen(): Screen {
     if (focus === "firewall") return filterWall(wallText);
     if (focus === "cluster") return filterCluster(clusterText);
     if (focus === "files") return filterSnippets(snippetText);
+    if (focus === "disks") return filterDisks(diskText);
     const before = guestKey;
     settle();
     if (guestKey !== before) readInfo();
@@ -4846,11 +5237,11 @@ export function createProxmoxScreen(): Screen {
   const cycle = <T>(values: readonly T[], current: T | undefined): T | undefined => values[current === undefined ? 0 : values.indexOf(current) + 1];
 
   function move(delta: number) {
-    const keys = focus === "servers" ? (views ?? []).map((view) => view.connection.name) : focus === "snapshots" ? (snapshotList() ?? []).map((s) => s.name) : focus === "backups" ? (backupList() ?? []).map(backupId) : focus === "jobs" ? (jobList() ?? []).map((j) => j.id) : focus === "images" ? imageRows().map(imageId) : focus === "network" ? netRows().map((row) => row.name) : focus === "stores" ? storeRows().map((row) => row.name) : focus === "access" ? accessRows().map(accessId) : focus === "firewall" ? wallRows().map(wallId) : focus === "cluster" ? clusterRows().map(clusterId) : focus === "files" ? snippetRows().map(snippetId) : focus === "cloud" ? cloudChoices() : rows().map(rowKey);
-    const at = keys.indexOf(focus === "servers" ? serverName : focus === "snapshots" ? snapName : focus === "backups" ? backupPick : focus === "jobs" ? jobPick : focus === "images" ? imagePick : focus === "network" ? netPick : focus === "stores" ? storePick : focus === "access" ? accessPick[accessTab]! : focus === "firewall" ? wallPicks[wallKey()]! : focus === "cluster" ? clusterPicks[clusterKey()]! : focus === "files" ? snippetPick : focus === "cloud" ? cloudPick : guestKey);
+    const keys = focus === "disks" ? diskKeys() : focus === "servers" ? (views ?? []).map((view) => view.connection.name) : focus === "snapshots" ? (snapshotList() ?? []).map((s) => s.name) : focus === "backups" ? (backupList() ?? []).map(backupId) : focus === "jobs" ? (jobList() ?? []).map((j) => j.id) : focus === "images" ? imageRows().map(imageId) : focus === "network" ? netRows().map((row) => row.name) : focus === "stores" ? storeRows().map((row) => row.name) : focus === "access" ? accessRows().map(accessId) : focus === "firewall" ? wallRows().map(wallId) : focus === "cluster" ? clusterRows().map(clusterId) : focus === "files" ? snippetRows().map(snippetId) : focus === "cloud" ? cloudChoices() : rows().map(rowKey);
+    const at = keys.indexOf(focus === "disks" ? diskPicks[diskTab] : focus === "servers" ? serverName : focus === "snapshots" ? snapName : focus === "backups" ? backupPick : focus === "jobs" ? jobPick : focus === "images" ? imagePick : focus === "network" ? netPick : focus === "stores" ? storePick : focus === "access" ? accessPick[accessTab]! : focus === "firewall" ? wallPicks[wallKey()]! : focus === "cluster" ? clusterPicks[clusterKey()]! : focus === "files" ? snippetPick : focus === "cloud" ? cloudPick : guestKey);
     const next = keys[Math.max(0, Math.min(keys.length - 1, at + delta))];
     if (next === undefined) return;
-    if (focus === "servers") pickServer(next); else if (focus === "snapshots") pickSnapshot(next); else if (focus === "backups") pickBackup(next); else if (focus === "jobs") pickJob(next); else if (focus === "images") pickImage(next); else if (focus === "network") pickInterface(next); else if (focus === "stores") pickStorage(next); else if (focus === "access") pickAccess(next); else if (focus === "firewall") pickWall(next); else if (focus === "cluster") pickCluster(next); else if (focus === "files") pickSnippet(next); else if (focus === "cloud") { cloudPick = next as CloudAction; clouds.scrollTop = 0; paint(); } else pickGuest(next);
+    if (focus === "disks") pickDisk(next); else if (focus === "servers") pickServer(next); else if (focus === "snapshots") pickSnapshot(next); else if (focus === "backups") pickBackup(next); else if (focus === "jobs") pickJob(next); else if (focus === "images") pickImage(next); else if (focus === "network") pickInterface(next); else if (focus === "stores") pickStorage(next); else if (focus === "access") pickAccess(next); else if (focus === "firewall") pickWall(next); else if (focus === "cluster") pickCluster(next); else if (focus === "files") pickSnippet(next); else if (focus === "cloud") { cloudPick = next as CloudAction; clouds.scrollTop = 0; paint(); } else pickGuest(next);
   }
 
   function filterNetwork(type: NetworkType | undefined) {
@@ -4903,7 +5294,7 @@ export function createProxmoxScreen(): Screen {
       if (views && !views.length) return [hint("a", "px.key.add", "a"), hint("u", "key.refresh", "u")];
       const fresh = creationRefusal(creationView()) ? [] : [hint(PROVISION_KEYS.create, "px.key.new", PROVISION_KEYS.create)];
       if (focus === "servers") {
-        return [hint("a", "px.key.add", "a"), hint("t", "px.key.test", "t"), hint("x", "px.key.remove", "x"), ...(server()?.nodes.length ? [hint(CONSOLE_KEY, "px.key.shell", CONSOLE_KEY)] : []), ...fresh, hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images), ...(server()?.nodes.length ? [hint(NETWORK_KEYS.panel, "px.key.network", NETWORK_KEYS.panel)] : []), hint(STORAGE_KEYS.panel, "px.key.storages", STORAGE_KEYS.panel), hint(ACCESS_KEYS.panel, "px.key.access", ACCESS_KEYS.panel), hint(WALL_KEYS.panel, "px.key.firewall", WALL_KEYS.panel), hint(CLUSTER_KEYS.panel, "px.clu.key.panel", CLUSTER_KEYS.panel), hint(FILE_KEYS.panel, "px.fl.key.panel", FILE_KEYS.panel), hint("g", "px.key.guests", "g"), hint("u", "key.refresh", "u"), hint("↑↓", "px.key.select"), hint("PgUp/Dn", "px.key.scroll")];
+        return [hint("a", "px.key.add", "a"), hint("t", "px.key.test", "t"), hint("x", "px.key.remove", "x"), ...(server()?.nodes.length ? [hint(CONSOLE_KEY, "px.key.shell", CONSOLE_KEY)] : []), ...fresh, hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images), ...(server()?.nodes.length ? [hint(NETWORK_KEYS.panel, "px.key.network", NETWORK_KEYS.panel)] : []), hint(STORAGE_KEYS.panel, "px.key.storages", STORAGE_KEYS.panel), hint(ACCESS_KEYS.panel, "px.key.access", ACCESS_KEYS.panel), hint(WALL_KEYS.panel, "px.key.firewall", WALL_KEYS.panel), hint(CLUSTER_KEYS.panel, "px.clu.key.panel", CLUSTER_KEYS.panel), hint(FILE_KEYS.panel, "px.fl.key.panel", FILE_KEYS.panel), hint(DISK_KEYS.panel, "px.dk.key.panel", DISK_KEYS.panel), hint("g", "px.key.guests", "g"), hint("u", "key.refresh", "u"), hint("↑↓", "px.key.select"), hint("PgUp/Dn", "px.key.scroll")];
       }
       const row = guest();
       const { panel, create, rollback, remove, clone, erase } = LIFECYCLE_KEYS;
@@ -5015,6 +5406,15 @@ export function createProxmoxScreen(): Screen {
           hint("Esc", snippetText ? "px.key.clear" : "px.key.guests", "escape"), hint("u", "key.refresh", "u"), hint("Tab", "px.key.panel", "tab"), ...(read ? [hint("↑↓", "px.key.select")] : []), hint("PgUp/Dn", "px.key.scroll"),
         ];
       }
+      if (focus === "disks") {
+        const [read, disk, pool] = [disksRead(), diskRow(), poolRow()];
+        return [
+          ...(read ? [hint(DISK_KEYS.create, "px.key.create", DISK_KEYS.create)] : []),
+          ...(disk && !initRefusal(disk) ? [hint(DISK_KEYS.init, "px.dk.key.init", DISK_KEYS.init)] : []), ...(disk && !wipeRefusal(disk) ? [hint(DISK_KEYS.remove, "px.dk.key.wipe", DISK_KEYS.remove)] : []), ...(pool && !poolRefusal(pool) ? [hint(DISK_KEYS.remove, "px.key.remove", DISK_KEYS.remove)] : []),
+          ...(read ? [hint("←→", "px.key.list", "right"), ...(diskTab === "disks" ? [hint(DISK_KEYS.unused, diskFree ? "px.dk.key.all" : "px.dk.key.unused", DISK_KEYS.unused)] : []), hint(DISK_KEYS.filter, "key.filter", DISK_KEYS.filter)] : []),
+          hint("Esc", diskText || diskFree ? "px.key.clear" : "px.key.guests", "escape"), hint("u", "key.refresh", "u"), hint("Tab", "px.key.panel", "tab"), ...(read ? [hint("↑↓", "px.key.select")] : []), hint("PgUp/Dn", "px.key.scroll"),
+        ];
+      }
       if (focus === "cloud" && dump) {
         return [hint("←→", "px.key.parts", "right"), hint("Esc", "dk.logs.key.back", "escape"), hint("u", "key.refresh", "u"), hint("↑↓", "px.key.scroll"), hint("PgUp/Dn", "px.key.scroll")];
       }
@@ -5026,7 +5426,7 @@ export function createProxmoxScreen(): Screen {
         ...(row ? guestActions(row) : []).map((action): ScreenKey => ({ key: ACTION_KEYS[action], action: actionTitle(action).toLowerCase(), press: ACTION_KEYS[action] })),
         ...(row ? [hint(CONSOLE_KEY, "px.key.console", CONSOLE_KEY)] : []),
         ...(row ? [hint(panel, "px.key.snapshots", panel), hint(BACKUP_KEYS.panel, "px.key.backups", BACKUP_KEYS.panel)] : []),
-        hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images), hint(NETWORK_KEYS.panel, "px.key.network", NETWORK_KEYS.panel), hint(STORAGE_KEYS.panel, "px.key.storages", STORAGE_KEYS.panel), hint(ACCESS_KEYS.panel, "px.key.access", ACCESS_KEYS.panel), hint(WALL_KEYS.panel, "px.key.firewall", WALL_KEYS.panel), hint(CLUSTER_KEYS.panel, "px.clu.key.panel", CLUSTER_KEYS.panel), hint(FILE_KEYS.panel, "px.fl.key.panel", FILE_KEYS.panel),
+        hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images), hint(NETWORK_KEYS.panel, "px.key.network", NETWORK_KEYS.panel), hint(STORAGE_KEYS.panel, "px.key.storages", STORAGE_KEYS.panel), hint(ACCESS_KEYS.panel, "px.key.access", ACCESS_KEYS.panel), hint(WALL_KEYS.panel, "px.key.firewall", WALL_KEYS.panel), hint(CLUSTER_KEYS.panel, "px.clu.key.panel", CLUSTER_KEYS.panel), hint(FILE_KEYS.panel, "px.fl.key.panel", FILE_KEYS.panel), hint(DISK_KEYS.panel, "px.dk.key.panel", DISK_KEYS.panel),
         ...(takesSnapshots(row) ? [hint(create, "px.a.snap.create", create)] : []).map((entry) => ({ ...entry, action: entry.action.toLowerCase() })),
         ...(row && row.status !== "unknown" ? [hint(clone, "px.key.clone", clone), hint(BACKUP_KEYS.migrate, "px.key.migrate", BACKUP_KEYS.migrate), hint(PROVISION_KEYS.settings, "px.key.edit", PROVISION_KEYS.settings), ...(row.template ? [] : [hint(PROVISION_KEYS.resize, "px.key.disk", PROVISION_KEYS.resize), hint(HARDWARE_KEYS.disks, "px.key.disks", HARDWARE_KEYS.disks), hint(HARDWARE_KEYS.nics, "px.key.nics", HARDWARE_KEYS.nics), ...(row.type === "vm" ? [hint(MEDIA_KEYS.media, "px.key.media", MEDIA_KEYS.media), hint(MEDIA_KEYS.boot, "px.key.boot", MEDIA_KEYS.boot)] : [])]), ...(row.type === "vm" ? [hint(CLOUD_KEY, "px.key.cloud", CLOUD_KEY)] : []), hint(erase, "px.key.remove", erase)] : []),
         hint("/", "key.filter", "/"), hint("f", "px.key.type", "f"), hint("e", "px.key.state", "e"),
@@ -5045,7 +5445,7 @@ export function createProxmoxScreen(): Screen {
       filterRow = new BoxRenderable(renderer, { flexDirection: "row", height: 1, flexShrink: 0, visible: false });
       filterRow.add(new TextRenderable(renderer, { content: ` / ${tr("key.filter")} `, fg: theme.keyText, bg: theme.keyBackground, flexShrink: 0, selectable: false }));
       filterInput = new InputRenderable(renderer, { flexGrow: 1, maxLength: 64, backgroundColor: theme.surfaceHigh, textColor: theme.textStrong, focusedBackgroundColor: theme.surfaceHigh, focusedTextColor: theme.textStrong });
-      filterInput.on(InputRenderableEvents.INPUT, () => { if (focus === "access") accessText = filterInput.value; else if (focus === "firewall") wallText = filterInput.value; else if (focus === "cluster") clusterText = filterInput.value; else if (focus === "files") snippetText = filterInput.value; else filters.text = filterInput.value; filtered(); });
+      filterInput.on(InputRenderableEvents.INPUT, () => { if (focus === "access") accessText = filterInput.value; else if (focus === "firewall") wallText = filterInput.value; else if (focus === "cluster") clusterText = filterInput.value; else if (focus === "files") snippetText = filterInput.value; else if (focus === "disks") diskText = filterInput.value; else filters.text = filterInput.value; filtered(); });
       filterInput.on(InputRenderableEvents.ENTER, () => { closeFilter(); paint(); });
       filterRow.add(filterInput);
       root.add(filterRow);
@@ -5057,7 +5457,7 @@ export function createProxmoxScreen(): Screen {
       [summary, storage, servers] = [box(), box(), box()];
       for (const node of [summary, storage, servers]) top.add(node);
       body = new BoxRenderable(renderer, { flexDirection: "row", gap: 1, flexGrow: 1, minHeight: 0 });
-      [list, detail, snaps, backs, schedules, pictures, clouds, wires, waits, shelves, people, walls, quorum, papers] = [box(), box(), box(), box(), box(), box(), box(), box(), box(), box(), box(), box(), box(), box()];
+      [list, detail, snaps, backs, schedules, pictures, clouds, wires, waits, shelves, people, walls, quorum, papers, platters] = [box(), box(), box(), box(), box(), box(), box(), box(), box(), box(), box(), box(), box(), box(), box()];
       body.add(list);
       body.add(schedules);
       body.add(pictures);
@@ -5068,6 +5468,7 @@ export function createProxmoxScreen(): Screen {
       body.add(walls);
       body.add(quorum);
       body.add(papers);
+      body.add(platters);
       right = new BoxRenderable(renderer, { flexDirection: "column", flexShrink: 0, minHeight: 0 });
       right.add(detail);
       right.add(snaps);
@@ -5103,12 +5504,13 @@ export function createProxmoxScreen(): Screen {
       leaveEditor();
       closeFilter();
       for (const timer of [ticker, refresher]) if (timer) clearInterval(timer);
-      for (const timer of [detailTimer, netUseTimer, storeUseTimer, accessMoreTimer, wallMoreTimer, snippetBodyTimer]) if (timer) clearTimeout(timer);
+      for (const timer of [detailTimer, netUseTimer, storeUseTimer, accessMoreTimer, wallMoreTimer, snippetBodyTimer, diskMoreTimer]) if (timer) clearTimeout(timer);
       ++netUseVersion;
       ++storeUseVersion;
       ++accessMoreVersion;
       ++wallMoreVersion;
       ++snippetBodyVersion;
+      ++diskMoreVersion;
       secret = undefined;
       // The secret of a new token is shown once: the result is not there on the way back.
       if (mode === "result" && carriesSecret(job)) { outcome = undefined; mode = "browse"; }
@@ -5206,6 +5608,7 @@ export function createProxmoxScreen(): Screen {
         else if (key === WALL_KEYS.panel) openWall();
         else if (key === CLUSTER_KEYS.panel) openCluster();
         else if (key === FILE_KEYS.panel) openSnippets();
+        else if (key === DISK_KEYS.panel) openDisks();
         else if (key === "left" || key === "right") stepNode(key === "left" ? -1 : 1);
         else if (["up", "down", "j", "k"].includes(key)) { const step = key === "up" || key === "k" ? -1 : 1; if (netWaits) waits.scrollBy(step); else move(step); }
         else if (key === NETWORK_KEYS.create) openNetworkKindForm();
@@ -5232,6 +5635,7 @@ export function createProxmoxScreen(): Screen {
         else if (key === WALL_KEYS.panel) openWall();
         else if (key === CLUSTER_KEYS.panel) openCluster();
         else if (key === FILE_KEYS.panel) openSnippets();
+        else if (key === DISK_KEYS.panel) openDisks();
         else if (["up", "down", "j", "k"].includes(key)) move(key === "up" || key === "k" ? -1 : 1);
         else if (key === STORAGE_KEYS.create) openStorageKindForm();
         else if (key === STORAGE_KEYS.type) filterStores(cycle(storageTypesOf(storeAll()), storeType));
@@ -5263,6 +5667,7 @@ export function createProxmoxScreen(): Screen {
         else if (key === WALL_KEYS.panel) openWall();
         else if (key === CLUSTER_KEYS.panel) openCluster();
         else if (key === FILE_KEYS.panel) openSnippets();
+        else if (key === DISK_KEYS.panel) openDisks();
         else if (key === "left" || key === "right") showAccess(ACCESS_TABS[(ACCESS_TABS.indexOf(accessTab) + (key === "right" ? 1 : ACCESS_TABS.length - 1)) % ACCESS_TABS.length]!);
         else if (["up", "down", "j", "k"].includes(key)) move(key === "up" || key === "k" ? -1 : 1);
         else if (key === ACCESS_KEYS.filter && accessRead()) openFilter();
@@ -5295,6 +5700,7 @@ export function createProxmoxScreen(): Screen {
         else if (key === ACCESS_KEYS.panel) openAccess();
         else if (key === CLUSTER_KEYS.panel) openCluster();
         else if (key === FILE_KEYS.panel) openSnippets();
+        else if (key === DISK_KEYS.panel) openDisks();
         else if (key === "left" || key === "right") stepWallTab(key === "left" ? -1 : 1);
         else if (key === WALL_KEYS.level) stepWallLevel();
         else if (key === WALL_KEYS.node) stepWallNode();
@@ -5314,6 +5720,32 @@ export function createProxmoxScreen(): Screen {
         else return false;
         return true;
       }
+      if (focus === "disks") {
+        if (global) return false;
+        if (key === "g") pickGuest(guestKey);
+        else if (key === "escape" || key === "backspace") { if (diskText) filterDisks(""); else if (diskFree) toggleFree(); else pickGuest(guestKey); }
+        else if (key === "u") { notice = ""; disksStale = true; load(); }
+        else if (key === "c" || key === "tab") pickServer(serverName);
+        else if (key === JOB_KEYS.panel) openJobs();
+        else if (key === HARDWARE_KEYS.images) openImages();
+        else if (key === NETWORK_KEYS.panel) openNetwork();
+        else if (key === STORAGE_KEYS.panel) openStores();
+        else if (key === ACCESS_KEYS.panel) openAccess();
+        else if (key === WALL_KEYS.panel) openWall();
+        else if (key === CLUSTER_KEYS.panel) openCluster();
+        else if (key === FILE_KEYS.panel) openSnippets();
+        else if (["up", "down", "j", "k"].includes(key)) move(key === "up" || key === "k" ? -1 : 1);
+        else if (!disksRead()) return false;
+        else if (key === "left" || key === "right") showDiskTab(diskTab === "disks" ? "pools" : "disks");
+        else if (key === DISK_KEYS.filter) openFilter();
+        else if (key === DISK_KEYS.unused && diskTab === "disks") toggleFree();
+        else if (key === DISK_KEYS.create) openPoolForm();
+        else if (key === DISK_KEYS.init && diskRow()) beginDisk("diskInit");
+        else if (key === DISK_KEYS.remove && diskRow()) beginDisk("diskWipe");
+        else if (key === DISK_KEYS.remove && poolRow()) openPoolRemoval();
+        else return false;
+        return true;
+      }
       if (focus === "files") {
         if (global) return false;
         if (key === "g") pickGuest(guestKey);
@@ -5329,6 +5761,7 @@ export function createProxmoxScreen(): Screen {
         else if (key === CLUSTER_KEYS.panel) openCluster();
         else if (["up", "down", "j", "k"].includes(key)) move(key === "up" || key === "k" ? -1 : 1);
         else if (key === FILE_KEYS.filter && snippetsRead()) openFilter();
+        else if (key === DISK_KEYS.panel) openDisks();
         else if (key === FILE_KEYS.create) openSnippetForm();
         else if (key === FILE_KEYS.edit && snippetRow()) openSnippetForm(snippetRow());
         else if (key === FILE_KEYS.remove && snippetRow()) beginSnippetRemoval();
@@ -5357,6 +5790,7 @@ export function createProxmoxScreen(): Screen {
         else if (key === ACCESS_KEYS.panel) openAccess();
         else if (key === WALL_KEYS.panel) openWall();
         else if (key === FILE_KEYS.panel) openSnippets();
+        else if (key === DISK_KEYS.panel) openDisks();
         else if (key === "left" || key === "right") stepClusterTab(key === "left" ? -1 : 1);
         else if (["up", "down", "j", "k"].includes(key)) move(key === "up" || key === "k" ? -1 : 1);
         else if (key === CLUSTER_KEYS.filter && clusterRead()) openFilter();
@@ -5384,6 +5818,7 @@ export function createProxmoxScreen(): Screen {
       else if (key === WALL_KEYS.panel) openWall();
       else if (key === CLUSTER_KEYS.panel) openCluster();
       else if (key === FILE_KEYS.panel) openSnippets();
+      else if (key === DISK_KEYS.panel) openDisks();
       else if (key === "escape" && focus === "images" && imageType) filterImages(undefined);
       else if (key === CONSOLE_KEY && focus === "servers") openShell();
       else if (key === "c" || (key === "tab" && focus !== "servers")) pickServer(serverName);

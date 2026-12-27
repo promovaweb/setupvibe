@@ -23,11 +23,13 @@ import { getBackupJob, listBackupJobs, listUncoveredGuests, type BackupJob, type
 import { listBackups, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { getConnection, listConnections, openTransport, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import type { ConsoleDeps, ConsoleEnd } from "../proxmox/console.ts";
+import { listDiskPools, listDisks, readDisk, readDiskPool, type DiskInfo, type DiskPool } from "../proxmox/disks.ts";
 import { getClusterOptions, getClusterStatus, getHaStatus, getJoinInfo, listHaGroups, listHaResources, type ClusterStatus, type HaGroup, type JoinInfo } from "../proxmox/cluster.ts";
 import { listCatalog, type CatalogTemplate } from "../proxmox/images.ts";
 import { ALL_IMAGE_KINDS, listBridges, listImages, listSnippetFiles, type AnyImageKind, type ImageKind, type ProxmoxBridge, type ProxmoxImage } from "../proxmox/provision.ts";
 import { listSnippets, listUploadTargets, readSnippet, snippetsHint, type SnippetList, type UploadTarget } from "../proxmox/files.ts";
 import type { UploadOptions } from "../proxmox/transport.ts";
+import type { DisksMore, DisksRead } from "./proxmox-disks.ts";
 import type { SnippetChoices } from "./proxmox-files.ts";
 import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
 import { getNetworkInterface, listNetwork, type NetworkList, type NetworkUse } from "../proxmox/network.ts";
@@ -385,6 +387,20 @@ export async function readClusterChoices(connection: string, { adding }: { addin
   return { guests: guests.filter(({ template, vmid }) => !template && !taken.has(vmid)).sort((a, b) => a.vmid - b.vmid), groups: supported ? groups : null };
 }
 
+/** Disks and pools of every node of a server (spec 0105). Pools that are not read leave the disks on the screen. */
+export async function readDisks(connection: string): Promise<DisksRead> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  const [disks, pools] = await Promise.all([listDisks(transport), listDiskPools(transport).then((found) => ({ pools: found }), (e: unknown) => ({ poolsFailure: failureOf(e) }))]);
+  return { disks, ...pools };
+}
+
+/** One disk with its SMART. */
+export const readDiskMore = async (connection: string, { node, path }: Pick<DiskInfo, "node" | "path">): Promise<DisksMore> => ({ disk: await readDisk(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), { node, path }) });
+
+/** One pool with the devices of ZFS and what could not be read of it. */
+export const readPoolMore = async (connection: string, { node, name, kind, volumeGroup }: Pick<DiskPool, "node" | "name" | "kind" | "volumeGroup">): Promise<DisksMore> =>
+  readDiskPool(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), { node, name, kind, ...(volumeGroup ? { volumeGroup } : {}) });
+
 export const connectionExists = (name: string): boolean => getConnection(name, proxmoxTuiDeps) !== undefined;
 
 /* --------------------------------------------------------------- Commands */
@@ -410,9 +426,13 @@ export async function runProxmox(request: CommandRequest, extra: { onProgress?: 
 /** A value as the shell takes it. */
 const quoted = (value: string) => (/^[\w@%+:,./-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`);
 
+/** Options that a command takes many times: their values come together, one in each line. */
+const REPEATED = ["device", "expect-serial"];
+
 /** The CLI command of a request, shown in the plan. */
 export function commandText({ path, args, options }: CommandRequest): string {
-  const flags = Object.entries(options).flatMap(([name, value]) => (value === true ? [`--${name}`] : typeof value !== "string" ? [] : value.startsWith("-") ? [`--${name}=${quoted(value)}`] : [`--${name}`, quoted(value)]));
+  const entries = Object.entries(options).flatMap(([name, value]) => (REPEATED.includes(name) && typeof value === "string" ? value.split("\n").map((one): [string, typeof value] => [name, one]) : [[name, value] as [string, typeof value]]));
+  const flags = entries.flatMap(([name, value]) => (value === true ? [`--${name}`] : typeof value !== "string" ? [] : value.startsWith("-") ? [`--${name}=${quoted(value)}`] : [`--${name}`, quoted(value)]));
   return [manifest.bin, manifest.edition, "proxmox", ...path, ...args.map((arg) => (/\s/.test(arg) ? quoted(arg) : arg)), ...flags].join(" ");
 }
 

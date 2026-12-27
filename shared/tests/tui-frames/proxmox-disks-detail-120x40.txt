@@ -1,0 +1,36 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.0.2.10:8006                │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
+ │ pve3  ✗ offline                                                               │ │                                  │
+ │ antigo pve1     ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ vms pve1        ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ' · Discos · 10 · casa ─────────────────╮ ╭─   Detalhes · /dev/sdd ───────────────────────────────────────────╮
+ │   Samsung SSD 990 PRO 2TB · S7DNNJ0W900001  │ │ Estado         ● em uso                                            │
+ │   2.0 TB · NVMe                             │ │ Usado por      pool ZFS tank                                       │
+ │   ✓ saúde boa · ✓ desgaste 1%               │ │ Modelo         Samsung_SSD_870_EVO_1TB                             │
+ │   /dev/sda                       ◆ sistema  │ │ Série          S6PTNS0R100002                                      │
+ │   Samsung_SSD_870_EVO_1TB · S6PTNS0R100001  │ │ Tamanho        1.0 TB                                              │
+ │   1.0 TB · SSD                              │ │ Tipo           SSD                                                 │
+ │   ✓ saúde boa · ✓ desgaste 12%              │ │ Nó             pve1                                                │
+ │   grupo de volumes pve                     █│ │ Fabricante     ATA                                                 │
+ │   /dev/sdb                       ○ sem uso █│ │ Tabela GPT     não                                                 │
+ │   WDC_WD40EFRX-68N32N0 · WD-WCC7K1111111   █│ │ Saúde          ✓ boa · PASSED                                      │
+ │   4.0 TB · HDD                             █│ │ Desgaste       ! ━━━━━━━━━━━━━━ 78%                                │
+ │   ✓ saúde boa                              █│ │ Partições      nenhuma                                             │
+ │   /dev/sdc                       ○ sem uso █│ │                                                                    │
+ │   WDC_WD40EFRX-68N32N0 · WD-WCC7K2222222   █│ │ SMART                                                              │
+ │   4.0 TB · HDD                             █│ │   Atributo              Valor Pior Limite Bruto                    │
+ │   ✓ saúde boa                               │ │ ✓ Reallocated_Sector_Ct   100   99     10 0                        │
+ │ ▌ /dev/sdd                        ● em uso  │ │ ✓ Wear_Leveling_Count      22   22      0 1410                     │
+ │ ▌ Samsung_SSD_870_EVO_1TB · S6PTNS0R100002  │ │                                                                    │
+ │ ▌ 1.0 TB · SSD                              │ │                                                                    │
+ │ ▌ ✓ saúde boa · ! desgaste 78%              │ │                                                                    │
+ │ ▌ pool ZFS tank                             │ │                                                                    │
+ │   ○ [i] Inicializar · [d] Limpar · Está     │ │                                                                    │
+ │     em uso: pool ZFS tank.                  │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

@@ -1,0 +1,26 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━ 0/0 █│ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │ ▌ 192.0.2.10:8006                │
+ │ pve2  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │                                  │
+ │ pve3  ✗ offline                                          █│ │                                  │
+ │ antigo pve1     ━━━━━━━━━━━━━━━━━━━━━━━━  50%            █│ │                                  │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%            █│ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%             │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ' · Pools · 4 · casa ──────────────────────────────────────────────────────────────────────╮
+ │   LVM-thin · pve1 · armazenamento local-lvm                                                    │
+ │   ━━━━━━━━━━━━━━━━━━  25%  600 GB livres de 800 GB                                             │
+ │ ▌ tank                                                               ✗ com problema: DEGRADED  │
+ │ ▌ ZFS · pve1 · armazenamento vms                                                               │
+ │ ▌ ━━━━━━━━━━━━━━━━━━  25%  768 GB livres de 1.0 TB                                            ▄│
+ │   Estado         ✗ com problema: DEGRADED                                                     █│
+ │   Tipo           ZFS                                                                          █│
+ │   Nó             pve1                                                                         █│
+ │   Livre          768 GB livres de 1.0 TB                                                      █│
+ │   Armazenamento  vms                                                                          █│
+ │   Discos         /dev/sdd · Samsung_SSD_870_EVO_1TB · S6PTNS0R100002 · 1.0 TB                  │
+ │                  /dev/sde · Samsung_SSD_870_EVO_1TB · S6PTNS0R100003 · 1.0 TB                  │
+ │                                                                                                │
+ │   Discos do ZFS, com os erros de leitura, gravação e soma                                      │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

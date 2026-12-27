@@ -1,0 +1,20 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/2  Contêineres ━━━━━━━━ 0/0 █│ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%  █│ │ ▌ 192.0.2.10:8006          │
+ │ pve2  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │                            │
+ │ pve3  ✗ offline                             │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   ' · Discos · 10 · casa ────────────────────────────────────────────────╮
+ │   Nó             pve1                                                      │
+ │   Fabricante     ATA                                                       │
+ │   Tabela GPT     não                                                       │
+ │   Saúde          ✓ boa · PASSED                                            │
+ │   Desgaste       ! ━━━━━━━━━━━━━━ 78%                                      │
+ │   Partições      nenhuma                                                  ▄│
+ │                                                                           █│
+ │   SMART                                                                   ▀│
+ │     Atributo              Valor Pior Limite Bruto                          │
+ │   ✓ Reallocated_Sector_Ct   100   99     10 0                              │
+ │   ✓ Wear_Leveling_Count      22   22      0 1410                           │
+ ╰────────────────────────────────────────────────────────────────────────────╯

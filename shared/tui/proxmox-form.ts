@@ -64,6 +64,8 @@ export interface FormField {
   examples?: readonly string[];
   /** Text that is not shown nor among the values: `submit` gets it apart. A form has at most one. */
   secret?: true;
+  /** The items of a `list` or of a `multi` take the whole width, under the label: for what has to be read whole. A marked item that leaves the list is not marked any more. */
+  wide?: true;
   /** Shows the field only with these values; it is always there when omitted. */
   when?: (values: FormValues) => boolean;
 }
@@ -166,6 +168,7 @@ export function proxmoxForm(
       for (const counter of field.counters ?? []) chosen[counter.id] = initial[counter.id] ?? "";
       cursors[id] = 0;
       choices[id] = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1 });
+      if (field.wide) line.flexDirection = "column";
       line.height = "auto";
       line.add(choices[id]);
     } else if (field.secret) {
@@ -287,6 +290,7 @@ export function proxmoxForm(
       cursors[field.id] = Math.max(0, items.findIndex((item) => item.value === chosen[field.id]));
       chosen[field.id] = items[cursors[field.id]!]?.value ?? "";
     }
+    if (field.wide && field.multi) chosen[field.id] = marked(field.id).filter((value) => items.some((item) => item.value === value)).join(",");
     const now = field.list ? [chosen[field.id]!] : marked(field.id);
     const at = cursors[field.id] = Math.max(0, Math.min(items.length - 1, cursors[field.id]!));
     const rows = Math.min(listRows, items.length);
@@ -296,7 +300,7 @@ export function proxmoxForm(
     if (field.search && sought && active) labels[field.id]!.content = `${tr(field.label)} /${sought.slice(-(LABEL_WIDTH - tr(field.label).length - 4))}▏`;
     /** Room of a name of a `list`: the label, the cursor and the mark take the rest. */
     const groups = Math.max(0, ...items.map((item) => (item.group ? item.group.length + 1 : 0)));
-    const widest = columns - LABEL_WIDTH - 3 - (field.order ? 8 : 0) - groups;
+    const widest = columns - (field.wide ? 0 : LABEL_WIDTH) - 3 - (field.order ? 8 : 0) - groups;
     /** In an order the arrows of the rows stand in one column. */
     const longest = field.order ? Math.min(widest, Math.max(0, ...items.map((item) => item.label.length))) : 0;
     if (!items.length) text(box, tr(field.search && sought && active ? "px.noMatch" : field.none ?? "px.f.noItems"), theme.textDim);
@@ -311,7 +315,7 @@ export function proxmoxForm(
       if (field.order) text(row, on ? `${String(from + i + 1).padStart(2)} ` : "   ", theme.textDim);
       const most = widest - (item.note && !field.multi ? item.note.length + 2 : 0) - (!field.order && items.length > rows ? 3 : 0);
       // A note of a `multi` gives its room away; without one the name is cut with a sign.
-      const cut = (!field.multi || (long && !item.note)) && item.label.length > most;
+      const cut = (!field.multi || ((long || field.wide) && !item.note)) && item.label.length > most;
       row.add(new TextRenderable(renderer, { content: `${field.list ? (on ? "◉" : "○") : on ? "■" : "□"} ${cut ? `${item.label.slice(0, most - 1)}…` : item.label.padEnd(longest)}`, fg: on ? theme.accent : theme.text, selectable: false, wrapMode: "none", flexShrink: 1, minWidth: 0 }));
       if (item.note) text(row, `  ${item.note}`, theme.textDim);
       if (field.order && on) for (const [symbol, step] of [["▲", -1], ["▼", 1]] as const) text(row, ` ${symbol}`, lit ? theme.accent : theme.textDim, {}, () => shift(field, item.value, step));
@@ -337,7 +341,7 @@ export function proxmoxForm(
   }
 
   /** Lines the fields take in a form that scrolls: one each, and one for each item on the screen of a list. */
-  const linesOf = (ids: string[]) => ids.reduce((sum, id) => sum + Math.max(1, Math.min(listRows, [fields.find((field) => field.id === id)].map((field) => (field?.multi || field?.list ? itemsOf(field).length : 1))[0]!)), 0);
+  const linesOf = (ids: string[]) => ids.reduce((sum, id) => sum + Math.max(1, Math.min(listRows, [fields.find((field) => field.id === id)].map((field) => (field?.multi || field?.list ? itemsOf(field).length : 1))[0]!)) + (fields.find((field) => field.id === id)?.wide ? 1 : 0), 0);
 
   function paint() {
     // The field with the focus may have left the screen: a read that ended may take it away.
