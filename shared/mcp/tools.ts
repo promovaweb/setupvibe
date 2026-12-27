@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | fifty tools over `proxmox` (specs 0090 to 0106), the same on stdio and HTTP |
+ * | proxmox_* | fifty-one tools over `proxmox` (specs 0090 to 0107), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -86,6 +86,7 @@ import { GUEST_FILTERS, RULE_ACTIONS, RULE_DIRECTIONS, RULE_LOG_LEVELS } from ".
 import { DISK_BUSES, DISK_FORMATS, NIC_MODELS } from "../proxmox/guest-hardware.ts";
 import { CHECKSUM_ALGORITHMS } from "../proxmox/images.ts";
 import { GUEST_NAME_PATTERN } from "../proxmox/lifecycle.ts";
+import { FORECAST_THRESHOLD, GUEST_METRICS, METRIC_CONSOLIDATIONS, METRIC_TIMEFRAMES, NODE_METRICS, STORAGE_METRICS, TOP_LIMIT, TOP_LIMIT_MAX, TOP_METRICS, type MetricHistory } from "../proxmox/metrics.ts";
 import { BOND_MODES, EDITABLE_NETWORK_TYPES, NETWORK_TYPES } from "../proxmox/network.ts";
 import { isEssential, LOG_LINES, LOG_LINES_MAX, REFRESH_TIMEOUT_MS, SERVICE_ACTIONS, TASK_LIMIT, TASK_LIMIT_MAX } from "../proxmox/node.ts";
 import { ALL_IMAGE_KINDS, IMAGE_KINDS, OS_TYPES, VM_FIRMWARES } from "../proxmox/provision.ts";
@@ -202,6 +203,8 @@ interface CommandTool {
   guard?: (input: Record<string, unknown>) => ReturnType<typeof json> | undefined;
   /** Data read in this process, for what no command has; undefined runs the command. */
   local?: (input: Record<string, unknown>) => Promise<unknown> | undefined;
+  /** What the answer keeps of the data of a successful command, when all of it is too much. */
+  view?: (data: unknown, input: Record<string, unknown>) => unknown;
   /** Short text that goes in `note`, beside the data of a successful answer. */
   note?: (data: unknown) => string | undefined;
   /** Short text that goes in `note`, beside the error of the command. */
@@ -278,7 +281,8 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
             }
             return reply(await runCli([id, ...args, ...elevationArgs(tool.path, true, id)]));
           }
-          const answer = reply(await runCli([id, ...args]));
+          const ran = await runCli([id, ...args]);
+          const answer = reply(tool.view && ran.exitCode === 0 && ran.envelope?.ok ? { ...ran, envelope: { ...ran.envelope, data: tool.view(ran.envelope.data, raw) } } : ran);
           const { data, error: failure } = answer.structuredContent as { data?: unknown; error?: unknown };
           const note = answer.isError ? tool.failureNote?.(failure) : tool.note?.(data);
           return note === undefined ? answer : json({ ...answer.structuredContent, note }, answer.isError);
@@ -2524,6 +2528,65 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
         "proxmox", "node", path, String(input.action), String(input[positional]), ...pveOptions({ connection, node: positional === "node" ? undefined : node }),
         ...(server as string[]).flatMap((address) => ["--server", address]), ...pveOptions({ search, timezone, timeout }), dry_run !== false ? "--dry-run" : "--yes",
       ];
+    },
+  });
+
+  // The history of use only reads. The series is what grows, so it comes only when asked for (spec 0107, DEC-004).
+  const PVE_POINTS_MAX = 120;
+  /** The command of each read has the name of its resource: its argument and the fields it takes. */
+  const pveSeries = ["timeframe", "cf", "metrics", "points"];
+  const pveMetricReads: Record<string, { positional?: string; filters: string[] }> = {
+    node: { positional: "node", filters: pveSeries },
+    guest: { positional: "vmid", filters: pveSeries },
+    storage: { positional: "storage", filters: ["node", ...pveSeries] },
+    top: { filters: ["metric", "by", "node", "limit", "timeframe"] },
+    forecast: { filters: ["storage", "node", "threshold", "timeframe"] },
+  };
+  const pveMetricFields = {
+    node: pveNode.describe("Name of the node, as listed by proxmox_nodes. node needs it; in storage, it is needed when each node has its own storage with the name; in top and forecast, only what is on this node."),
+    vmid: pveVmid.optional().describe("Only with guest, which needs it: id of the VM or container."),
+    storage: pveStorage.describe("Only with storage, which needs it, and forecast: name of the storage, as listed by proxmox_storage."),
+    timeframe: z.enum(METRIC_TIMEFRAMES).optional().describe("Period: day by default, and month in forecast, which needs a week of data."),
+    cf: z.enum(METRIC_CONSOLIDATIONS).optional().describe("Only with node, guest and storage: whether each point is the average (default) or the maximum of its time."),
+    metrics: z.array(z.enum([...new Set([...NODE_METRICS, ...GUEST_METRICS, ...STORAGE_METRICS])])).min(1).optional().describe(`Only with node, guest and storage: only these metrics. node has ${NODE_METRICS.join(", ")}; guest, ${GUEST_METRICS.join(", ")}, with rootfs only in a container; storage, ${STORAGE_METRICS.join(", ")}.`),
+    points: z.number().int().min(1).max(PVE_POINTS_MAX, `points takes ${PVE_POINTS_MAX} at most`).optional().describe(`Only with node, guest and storage: also bring the series of each metric, with at most this many points, 1 to ${PVE_POINTS_MAX}. Without it, only the summary and the trend come.`),
+    metric: z.enum(TOP_METRICS).optional().describe("Only with top: what to compare (cpu by default)."),
+    by: z.enum(METRIC_CONSOLIDATIONS).optional().describe("Only with top: order by the average (default) or by the highest point."),
+    limit: z.number().int().min(1).max(TOP_LIMIT_MAX).optional().describe(`Only with top: how many (${TOP_LIMIT} by default).`),
+    threshold: z.number().int().min(1).max(100).optional().describe(`Only with forecast: percentage of the size that counts as full (${FORECAST_THRESHOLD} by default).`),
+  };
+  command({
+    name: "proxmox_metrics", path: ["proxmox", "metrics"], title: "Proxmox history of use", strict: true,
+    summary: "History of use of a Proxmox node, guest or storage with the summary and the trend of each metric, the guests that used the most and an estimate of when each storage fills. The points come only when asked for.",
+    description: "Runs proxmox metrics node, guest, storage, top or forecast. node, guest and storage bring, for each metric, the lowest, average, highest and last value, the part of the period with data and the trend; send points to also get the series. ratio is a fraction, 0 to 1, of all the cores of the target, and network and disk are bytes per second. A time without data is a gap, never zero, and reason tells why there is no summary. top may take long on a large connection; warnings tells what was left out. forecast is a straight line over the history: an estimate, which may be wrong. A field of another resource is refused. Read-only.",
+    input: {
+      connection: pveConnection,
+      resource: z.enum(["node", "guest", "storage", "top", "forecast"]).describe("What to read: the history of a node, a guest or a storage, the guests that used the most, or when each storage fills."),
+      ...pveMetricFields,
+    },
+    annotations: { readOnlyHint: true },
+    guard: (input) => {
+      const resource = String(input.resource);
+      const { positional, filters } = pveMetricReads[resource]!;
+      const wrong = Object.keys(pveMetricFields).filter((field) => input[field] !== undefined && field !== positional && !filters.includes(field));
+      if (wrong.length) return pveRefuse(`${resource} does not take ${wrong.join(", ")}.`);
+      return positional && input[positional] === undefined ? pveRefuse(`${resource} needs ${positional}.`) : undefined;
+    },
+    args: (input) => {
+      const resource = String(input.resource);
+      const { positional } = pveMetricReads[resource]!;
+      const { connection, node, storage, timeframe, cf, metrics = [], points, metric, by, limit, threshold } = input;
+      return [
+        "proxmox", "metrics", resource, ...(positional ? [String(input[positional])] : []),
+        ...pveOptions({ connection, node: positional === "node" ? undefined : node, storage: positional === "storage" ? undefined : storage, timeframe, cf, points, metric, by, limit, threshold }),
+        ...(metrics as string[]).flatMap((name) => ["--metric", name]),
+      ];
+    },
+    view: (data, { points }) => {
+      const { metrics, ...rest } = data as { metrics?: MetricHistory };
+      if (!metrics || points !== undefined) return data;
+      const { target, timeframe, cf, series, warnings } = metrics;
+      return { ...rest, metrics: { target, timeframe, cf, series: series.map(({ metric, unit, total, summary, reason, trend }) => ({ metric, unit, total, summary, reason, trend })), warnings } };
     },
   });
 

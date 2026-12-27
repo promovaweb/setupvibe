@@ -26,7 +26,9 @@
  * the pool of the detail in the query, because a path has slashes. One node
  * (spec 0106, FR-005) has the reads of `proxmox node`: `updates` also brings
  * the guide of `update plan` with `plan`, and `log` and `tasks/detail` only the
- * last lines, masked, in the limit of the command.
+ * last lines, masked, in the limit of the command. The history of use (spec
+ * 0107, FR-005) has the reads of `proxmox metrics`, with what to read in the
+ * query, and no operation.
  *
  * `POST /api/v1/proxmox/connections` is not an operation because it takes the
  * token secret in the body, and the operations are stored. It runs the same
@@ -64,6 +66,7 @@ import { CLUSTER_OPTION_NAMES, getClusterOptions, getClusterStatus, getHaGroup, 
 import { DISK_POOL_KINDS, listDiskPools, listDisks, readDisk, readDiskPool, type DiskDetail, type DiskList, type DiskPoolDetail, type DiskPoolList } from "../../../proxmox/disks.ts";
 import { CONSOLE_KINDS, CONSOLE_MODES, CONSOLE_REASONS } from "../../../proxmox/console.ts";
 import { LOG_LINES, LOG_LINES_MAX, listNodeCertificates, listNodeServices, listNodeTasks, listNodeUpdates, readNode, readNodeDns, readNodeLog, readNodeTask, readNodeTime, readPackageChangelog, readUpdateGuide, TASK_LIMIT, TASK_LIMIT_MAX } from "../../../proxmox/node.ts";
+import { FORECAST_THRESHOLD, forecastStorage, GUEST_METRICS, METRIC_CONSOLIDATIONS, METRIC_POINTS, METRIC_POINTS_MAX, METRIC_TIMEFRAMES, NODE_METRICS, readGuestMetrics, readNodeMetrics, readStorageMetrics, STORAGE_METRICS, TOP_LIMIT, TOP_LIMIT_MAX, TOP_METRICS, topConsumers, type HistoryRequest, type MetricHistory, type MetricName } from "../../../proxmox/metrics.ts";
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
 import { getGroup, getIpset, getSummary, GUEST_FILTERS, listAliases, listGroups as listFirewallGroups, listIpsets, listMacros, listRules, readLog, type FirewallScope, type RuleScope } from "../../../proxmox/firewall.ts";
@@ -859,6 +862,60 @@ const readTask = nodeRead(async (transport, _node, { upid, lines }) => ({ task: 
   const own = query.upid!.match(/^UPID:([^:]+):/)?.[1];
   if (own !== undefined && own !== node) throw apiError("invalid_argument", `This task is of the node ${own}, not of ${node}.`, { field: "upid" });
 });
+
+/* ----------------------------------------------------------------- History */
+
+/** Strict, as the others. The core checks the values, to answer `invalid_argument`. */
+const timeframe = (fallback: string) => z.string().optional().meta({ enum: [...METRIC_TIMEFRAMES] }).describe(`Period of the history; ${fallback} by default.`);
+const historyFields = (metrics: MetricName[]) => ({
+  timeframe: timeframe("day"),
+  cf: z.string().optional().meta({ enum: [...METRIC_CONSOLIDATIONS] }).describe("Whether each point is the average or the maximum of its time; average by default."),
+  metric: z.string().optional().describe(`Only these metrics, with commas or repeated: ${metrics.join(", ")}.`),
+  points: z.string().optional().describe(`Points of each metric at most, 1 to ${METRIC_POINTS_MAX}; ${METRIC_POINTS} by default.`),
+});
+const nodeMetricsQuery = z.strictObject({ node: z.string().optional().describe("Needed: name of the node."), ...historyFields(NODE_METRICS) });
+const guestMetricsQuery = z.strictObject({ vmid: z.string().optional().describe("Needed: id of the VM or container."), ...historyFields(GUEST_METRICS) });
+const storageMetricsQuery = z.strictObject({
+  storage: z.string().optional().describe("Needed: name of the storage."),
+  node: z.string().optional().describe("Node to read it from; needed when each node has its own storage with this name."),
+  ...historyFields(STORAGE_METRICS),
+});
+const topQuery = z.strictObject({
+  metric: z.string().optional().meta({ enum: [...TOP_METRICS] }).describe("What to compare; cpu by default."),
+  by: z.string().optional().meta({ enum: [...METRIC_CONSOLIDATIONS] }).describe("Order by the average or by the highest point of the period; average by default."),
+  node: z.string().optional().describe("Only the guests of this node."),
+  limit: z.string().optional().describe(`How many to answer, 1 to ${TOP_LIMIT_MAX}; ${TOP_LIMIT} by default.`),
+  timeframe: timeframe("day"),
+});
+const forecastQuery = z.strictObject({
+  storage: z.string().optional().describe("Only this storage."),
+  node: z.string().optional().describe("Only the storages of this node."),
+  threshold: z.string().optional().describe(`Percentage of the size that counts as full, 1 to 100; ${FORECAST_THRESHOLD} by default.`),
+  timeframe: timeframe("month"),
+});
+
+/** A read of the history. What is needed is asked for before the server is called. */
+const metricsRead = <T extends object>(needed: string | undefined, read: (transport: ProxmoxTransport, query: NodeQuery, input: ApiInput) => Promise<T>) => (input: ApiInput) => {
+  const query = input.query as NodeQuery;
+  if (needed !== undefined) needs(query, needed);
+  if (query.vmid !== undefined) vmidFilter(query.vmid);
+  return connectionRead(async (transport) => {
+    try {
+      return await read(transport, query, input);
+    } catch (e) {
+      throw usageError(e);
+    }
+  })(input);
+};
+
+/** The query keeps only the last of a repeated parameter, so the metrics come from the address. */
+const historyOf = ({ timeframe, cf, points }: NodeQuery, { ctx }: ApiInput): HistoryRequest => ({ timeframe, cf, points, metrics: ctx.url.searchParams.getAll("metric").flatMap((list) => list.split(",")) });
+
+const readNodeHistory = metricsRead("node", async (transport, query, input): Promise<{ metrics: MetricHistory }> => ({ metrics: await readNodeMetrics(transport, query.node!, historyOf(query, input)) }));
+const readGuestHistory = metricsRead("vmid", async (transport, query, input): Promise<{ metrics: MetricHistory }> => ({ metrics: await readGuestMetrics(transport, input.params.connection!, vmidFilter(query.vmid!), historyOf(query, input)) }));
+const readStorageHistory = metricsRead("storage", async (transport, query, input): Promise<{ metrics: MetricHistory }> => ({ metrics: await readStorageMetrics(transport, query.storage!, { node: query.node, ...historyOf(query, input) }) }));
+const readTop = metricsRead(undefined, async (transport, query) => ({ top: await topConsumers(transport, query) }));
+const readForecast = metricsRead(undefined, async (transport, query) => ({ forecast: await forecastStorage(transport, query, proxmoxDeps.now?.()) }));
 
 /* ---------------------------------------------------------------- Schemas */
 
@@ -1718,6 +1775,104 @@ const nodeTaskSchema = z.object({
     log: z.object({ lines: z.array(z.string()).describe("The last lines, with the secrets masked."), total: z.number().describe("Lines of the whole log.") }).describe("Log of the task."),
   }).describe("The task."),
 });
+const metricUnit = z.enum(["ratio", "bytes", "bytes-per-second", "count"]).describe("Unit of the values. ratio is a fraction, 0 to 1, of all the cores of the target.");
+const metricWarnings = z.array(z.string()).describe("What was left out or could not be read, in sentences.");
+const metricTimeframe = z.enum(METRIC_TIMEFRAMES).describe("Period that was read.");
+const guestStatus = z.enum(GUEST_STATUSES).describe("State now.");
+const metricHistorySchema = (target: z.ZodObject) => z.object({
+  connection: z.string(),
+  metrics: z.object({
+    target: target.describe("What the history is of."),
+    timeframe: metricTimeframe,
+    cf: z.enum(METRIC_CONSOLIDATIONS).describe("Whether each point is the average or the maximum of its time."),
+    stepSeconds: count.describe("Usual time between two points; null with less than two."),
+    times: z.array(z.string()).describe("Start of each point, in UTC."),
+    epochs: z.array(z.number()).describe("The same, in seconds since 1970."),
+    series: z.array(z.object({
+      metric: z.enum([...new Set([...NODE_METRICS, ...GUEST_METRICS, ...STORAGE_METRICS])]).describe("Metric."),
+      unit: metricUnit,
+      total: count.describe("Latest total, such as the size of the memory; null on a metric without one."),
+      totals: z.array(count).nullable().describe("Total at each point, when it changed in the period; null when total holds for all."),
+      values: z.array(count).describe("One for each time; null where there is no data."),
+      summary: z.object({
+        min: z.number().describe("Lowest value."),
+        average: z.number().describe("Average, by time."),
+        max: z.number().describe("Highest value."),
+        last: z.number().describe("Last value with data."),
+        maxAt: z.string().describe("When the highest was, in UTC."),
+        maxEpoch: z.number().describe("The same, in seconds since 1970."),
+        lastAt: z.string().describe("When the last was, in UTC."),
+        lastEpoch: z.number().describe("The same, in seconds since 1970."),
+        coveragePercent: z.number().describe("Part of the period that has data."),
+        percent: z.object({ min: z.number().describe("Lowest."), average: z.number().describe("Average."), max: z.number().describe("Highest."), last: z.number().describe("Last.") }).nullable().describe("The same values as a percentage of the total; null without one."),
+        transferredBytes: count.describe("What went through in the period; null when it is not a rate or the points are maximums."),
+      }).nullable().describe("Numbers of the whole period, from before the points were reduced; null without data."),
+      reason: word.describe("Why there is no summary."),
+      trend: z.object({
+        direction: z.enum(["rising", "falling", "stable", "unknown"]).describe("unknown has too few points."),
+        perDay: count.describe("Change in a day, in the unit of the metric; null when unknown."),
+      }).describe("Where it is going."),
+    })).describe("One for each metric."),
+    warnings: metricWarnings,
+  }).describe("The history."),
+});
+const nodeMetricsSchema = metricHistorySchema(z.object({ kind: z.literal("node").describe("A node."), name: nodeName }));
+const guestMetricsSchema = metricHistorySchema(z.object({ kind: z.literal("guest").describe("A VM or container."), vmid: z.number().describe("Id."), name: z.string().describe("Name."), type: z.enum(GUEST_TYPES).describe("VM or container."), node: z.string().describe("Node where it is now."), status: guestStatus }));
+const storageMetricsSchema = metricHistorySchema(z.object({ kind: z.literal("storage").describe("A storage."), name: z.string().describe("Name."), node: z.string().describe("Node it was read from."), type: z.string().describe("Type, such as lvmthin."), shared: z.boolean().describe("Whether it is the same on every node.") }));
+const topSchema = z.object({
+  connection: z.string(),
+  top: z.object({
+    metric: z.enum(TOP_METRICS).describe("What was compared. network is what came in and went out, and disk-io what was read and written."),
+    unit: metricUnit,
+    by: z.enum(METRIC_CONSOLIDATIONS).describe("What orders the list."),
+    timeframe: metricTimeframe,
+    node: word.describe("Node of the guests; null is every node."),
+    limit: z.number().describe("How many at most."),
+    consumers: z.array(z.object({
+      vmid: z.number().describe("Id."),
+      name: z.string().describe("Name."),
+      type: z.enum(GUEST_TYPES).describe("VM or container."),
+      node: z.string().describe("Node where it is now."),
+      status: guestStatus,
+      cores: count.describe("Its cores; its processor is a fraction of them."),
+      average: z.number().describe("Average of the period."),
+      max: z.number().describe("Highest point, itself the average of some minutes or hours."),
+      maxAt: z.string().describe("When the highest was, in UTC."),
+      total: count.describe("Size of its memory; null on the other metrics."),
+      percent: z.object({ average: z.number().describe("Average."), max: z.number().describe("Highest.") }).nullable().describe("Percentage of the total; null without one."),
+      coveragePercent: z.number().describe("Part of the period that has data."),
+    })).describe("The one that used the most first."),
+    guestsRead: z.number().describe("Guests whose history was read."),
+    guestsWithoutData: z.number().describe("The ones without data in the period, left out."),
+    warnings: metricWarnings,
+  }).describe("Guests that used the most."),
+});
+const forecastSchema = z.object({
+  connection: z.string(),
+  forecast: z.object({
+    timeframe: metricTimeframe,
+    threshold: z.number().describe("Percentage of the size that counts as full."),
+    estimate: z.literal(true).describe("Always true: the numbers are not a promise."),
+    note: z.string().describe("The same, in a sentence."),
+    storages: z.array(z.object({
+      storage: z.string().describe("Name of the storage."),
+      node: z.string().describe("Node it was read from; a shared one comes only once."),
+      type: z.string().describe("Type, such as lvmthin."),
+      shared: z.boolean().describe("Whether it is the same on every node."),
+      usedBytes: z.number().describe("In use now."),
+      totalBytes: z.number().describe("Size."),
+      usedPercent: z.number().describe("Percentage in use now."),
+      state: z.enum(["filling", "stable", "shrinking", "insufficient"]).describe("insufficient has less than a week of data."),
+      perDayBytes: count.describe("Growth in a day, negative when it shrinks; null without enough history."),
+      daysLeft: count.describe("Days to the threshold; null when it does not grow, cannot be told or takes more than ten years."),
+      reachesAt: word.describe("About when it gets there, in UTC; null as in daysLeft."),
+      overTenYears: z.boolean().describe("Whether it grows but takes more than ten years."),
+      reached: z.boolean().describe("Whether the use is already at the threshold."),
+      historyDays: z.number().describe("Days with data."),
+    })).describe("The first one to fill first."),
+    warnings: metricWarnings,
+  }).describe("When each storage fills, by a straight line over its history."),
+});
 const createdSchema = z.object({ connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }) });
 
 const available = (edition: EditionId) => EDITION_CAPABILITIES[edition].includes("proxmox");
@@ -2440,6 +2595,61 @@ export const proxmoxRoutes: ApiRoute[] = [
     data: nodeTaskSchema,
     errors: [400, 403, 404, 502],
     handler: readTask,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/metrics/node",
+    summary: "History of use of one node, with the summary and the trend of each metric.",
+    tag: "proxmox",
+    available,
+    query: nodeMetricsQuery,
+    data: nodeMetricsSchema,
+    errors: [400, 403, 404, 502],
+    handler: readNodeHistory,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/metrics/guest",
+    summary: "History of use of one VM or container, with the summary and the trend of each metric.",
+    tag: "proxmox",
+    available,
+    query: guestMetricsQuery,
+    data: guestMetricsSchema,
+    errors: [400, 403, 404, 502],
+    handler: readGuestHistory,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/metrics/storage",
+    summary: "History of the used space of one storage, with its summary and trend.",
+    tag: "proxmox",
+    available,
+    query: storageMetricsQuery,
+    data: storageMetricsSchema,
+    errors: [400, 403, 404, 502],
+    handler: readStorageHistory,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/metrics/top",
+    summary: "VMs and containers that used the most processor, memory, network or disk.",
+    tag: "proxmox",
+    available,
+    query: topQuery,
+    data: topSchema,
+    errors: [400, 403, 404, 502],
+    handler: readTop,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/metrics/forecast",
+    summary: "Estimate of the days until each storage fills.",
+    tag: "proxmox",
+    available,
+    query: forecastQuery,
+    data: forecastSchema,
+    errors: [400, 403, 404, 502],
+    handler: readForecast,
   },
   {
     method: "POST",

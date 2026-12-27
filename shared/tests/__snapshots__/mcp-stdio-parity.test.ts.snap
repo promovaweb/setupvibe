@@ -462,6 +462,10 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Starts, stops, restarts or reloads a service of a Proxmox node, reads its list of packages again, or changes its DNS or time zone; dry run by default and needs confirm: true. Never restarts or turns off a node, nor touches an essential service.",
       "name": "proxmox_node_action",
     },
+    {
+      "description": "History of use of a Proxmox node, guest or storage with the summary and the trend of each metric, the guests that used the most and an estimate of when each storage fills. The points come only when asked for.",
+      "name": "proxmox_metrics",
+    },
   ],
 }
 `;

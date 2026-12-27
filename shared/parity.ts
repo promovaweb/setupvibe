@@ -326,6 +326,12 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("update node time zone", "z", ["proxmox", "node", "time", "set"], { required: ["--yes"] }),
       op("reboot node", "b", ["proxmox", "node", "power", "reboot"], { required: ["--yes"] }),
       op("shut down node", "d", ["proxmox", "node", "power", "shutdown"], { required: ["--yes"] }),
+      // Spec 0107: the history of use only reads, so none of them is an operation.
+      read("proxmox metrics node", undefined, "GET /api/v1/proxmox/:connection/metrics/node"),
+      read("proxmox metrics guest", undefined, "GET /api/v1/proxmox/:connection/metrics/guest"),
+      read("proxmox metrics storage", undefined, "GET /api/v1/proxmox/:connection/metrics/storage"),
+      read("proxmox metrics top", undefined, "GET /api/v1/proxmox/:connection/metrics/top"),
+      read("proxmox metrics forecast", undefined, "GET /api/v1/proxmox/:connection/metrics/forecast"),
       // Not an operation: the operations are stored and this one carries the token secret.
       { label: "add connection", key: "a", command: ["proxmox", "connection", "add"], route: "POST /api/v1/proxmox/connections", changes: true },
       op("test connection", "t", ["proxmox", "connection", "test"], { changes: false }),
