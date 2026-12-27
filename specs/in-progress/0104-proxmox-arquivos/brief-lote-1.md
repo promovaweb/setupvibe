@@ -180,7 +180,7 @@ temporários fora da lista do brief.
 ## Arquivos que você pode criar ou alterar
 
 - `setupvibe/shared/proxmox/files.ts` (novo)
-- `setupvibe/shared/proxmox/resources.ts`, `connections.ts`, `storage.ts` e `transport.ts`,
+- `setupvibe/shared/proxmox/resources.ts`, `connections.ts`, `storage.ts`, `images.ts`, `provision.ts`, `cloudinit.ts` e `transport.ts`,
   para exportar, reaproveitar e ampliar o que já existe (o envio em fluxo no transporte, o tipo `disk` nas imagens, o `cicustom` no cloud-init); liste cada mudança
 - `setupvibe/shared/commands/proxmox.ts`
 - `setupvibe/shared/tests/proxmox-files.test.ts` e
