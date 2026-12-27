@@ -348,7 +348,7 @@ const operationSchema = z.object({
 export const operationBodySchema = z.object({
   command: z.array(z.string()).describe("Command path of the catalog, such as [\"install\"]."),
   args: z.array(z.string()).optional(),
-  options: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string()).describe("Only for an option that the command takes more than once, such as ssh-key, ip and ip6 of proxmox guest cloudinit set.")])).optional(),
+  options: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string()).describe("Only for an option that takes several values, such as ssh-key, ip and ip6 of proxmox guest cloudinit set, or ports and members of proxmox network create and set.")])).optional(),
   dry_run: z.boolean().optional().describe("Plan only (the default without confirm)."),
   confirm: z.boolean().optional().describe("Run the plan named by plan_id."),
   plan_id: z.string().optional(),

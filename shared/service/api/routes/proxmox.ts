@@ -13,7 +13,8 @@
  * `proxmox bridges`, and the catalog of container templates (spec 0095, FR-007)
  * the one of `proxmox image catalog`. The configuration that cloud-init gives to
  * a VM (spec 0097, FR-005) is the one of `proxmox guest cloudinit dump`, with
- * the password masked.
+ * the password masked. The network of the nodes and one interface (spec 0099,
+ * FR-004) are the ones of `proxmox network list` and `network show`.
  *
  * `POST /api/v1/proxmox/connections` is not an operation because it takes the
  * token secret in the body, and the operations are stored. It runs the same
@@ -21,6 +22,7 @@
  * secret goes only to the vault and no answer, message or log carries it. The
  * test, the removal, the power actions, the snapshot, backup and job actions, the
  * creation, the resources, the disks, the network cards, the media, the boot order, the cloud-init,
+ * the network of the node, with what applies and discards its changes,
  * the download and removal of images, the clone, the migration and the guest removal go through
  * `POST /api/v1/operations` (shared/parity.ts).
  */
@@ -35,6 +37,7 @@ import { CONSOLE_KINDS, CONSOLE_MODES, CONSOLE_REASONS } from "../../../proxmox/
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
 import { BOOT_KINDS, getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
+import { getNetworkInterface, listNetwork, NETWORK_TYPES, type NetworkInterfaceDetail, type NetworkList, type NetworkType } from "../../../proxmox/network.ts";
 import { IMAGE_KINDS, listBridges, listImages } from "../../../proxmox/provision.ts";
 import { listCatalog } from "../../../proxmox/images.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../../../proxmox/snapshots.ts";
@@ -179,6 +182,28 @@ async function readDump(input: ApiInput): Promise<{ connection: string; vmid: nu
     }
   })(input);
 }
+
+/** The handler checks the type, to answer `invalid_argument`. */
+const networkQuery = z.strictObject({
+  node: z.string().optional().describe("Only this node; without it, every node that is online."),
+  type: z.string().optional().meta({ enum: [...NETWORK_TYPES] }).describe("Only the interfaces of this type; other is what is only read, such as Open vSwitch. The pending changes and the management interface stay whole."),
+});
+const interfaceQuery = z.strictObject({ node: z.string().optional().describe("Node of the interface; optional when the connection has only one.") });
+
+async function readNetwork(input: ApiInput): Promise<{ connection: string } & NetworkList> {
+  const { node, type } = input.query as z.infer<typeof networkQuery>;
+  if (type !== undefined && !(NETWORK_TYPES as readonly string[]).includes(type)) throw apiError("invalid_argument", `type takes ${NETWORK_TYPES.join(", ")}.`, { field: "type" });
+  return connectionRead((transport) => listNetwork(transport, { node, type: type as NetworkType | undefined }))(input);
+}
+
+const readInterface = connectionRead(async (transport, { params, query }): Promise<{ interface: NetworkInterfaceDetail }> => {
+  try {
+    return { interface: await getNetworkInterface(transport, (query as z.infer<typeof interfaceQuery>).node, params.iface ?? "") };
+  } catch (e) {
+    // Several nodes and none given.
+    throw e instanceof AppError && e.code === ExitCode.USAGE ? apiError("invalid_argument", e.message, { field: "node" }) : e;
+  }
+});
 
 /* --------------------------------------------------------------- Addition */
 
@@ -386,6 +411,55 @@ const bridgesSchema = z.object({
   bridges: z.array(z.object({ name: z.string(), node: z.string(), active: z.boolean(), address: word.describe("With the mask when Proxmox sends it."), comment: word })).describe("By node and name."),
   offlineNodes: z.array(z.string()).describe("Nodes that were not read because they are not online."),
 });
+const interfaceFields = {
+  node: z.string().describe("Node it belongs to."),
+  name: z.string().describe("Name, such as vmbr0, bond0, vmbr0.20 or eno1."),
+  type: z.enum(NETWORK_TYPES).describe("eth is a physical interface; other is what is only read, such as Open vSwitch and SDN."),
+  rawType: word.describe("Type as Proxmox writes it, such as OVSBridge."),
+  active: z.boolean().describe("Whether it is up now."),
+  autostart: z.boolean().describe("Whether it starts with the node."),
+  method: word.describe("How it gets its IPv4: static, dhcp or manual."),
+  method6: word.describe("How it gets its IPv6: static, dhcp, auto or manual."),
+  cidr: word.describe("IPv4 address with its mask."),
+  gateway: word.describe("IPv4 gateway."),
+  cidr6: word.describe("IPv6 address with its size."),
+  gateway6: word.describe("IPv6 gateway."),
+  ports: z.array(z.string()).describe("Ports of a bridge."),
+  vlanAware: z.boolean().describe("Whether a bridge carries the VLANs of the guests."),
+  members: z.array(z.string()).describe("Members of a bond."),
+  bondMode: word.describe("Mode of a bond."),
+  bondPrimary: word.describe("Member that an active-backup bond prefers."),
+  vlanDevice: word.describe("Interface a VLAN is on."),
+  vlanId: count.describe("Number of a VLAN."),
+  mtu: count.describe("MTU; null is the default."),
+  comment: word.describe("Comment of the interface."),
+  management: z.boolean().describe("Whether the node is reached by it or by an interface that is on it: it is never removed, and changing it needs `allow-management`."),
+  pending: z.boolean().describe("Whether it has a change that was saved and not applied; always false when `pendingKnown` of its node is false."),
+  editable: z.boolean().describe("False on an interface that is only read."),
+};
+const networkSchema = z.object({
+  connection: z.string(),
+  interfaces: z.array(z.object(interfaceFields)).describe("By node and name, already with the pending changes in."),
+  nodes: z.array(z.object({
+    node: z.string().describe("Node that was read."),
+    pending: word.describe("Difference between the network in use and the saved one, as text; null when nothing is pending or when it is not known."),
+    pendingKnown: z.boolean().describe("False when this connection cannot tell what is pending on the node: then `pending` null does not mean that nothing is."),
+    management: z.array(z.string()).describe("Interfaces the node is reached by; empty when they were not identified, and then every change counts as one of them."),
+  })).describe("State of each node that was read."),
+  offlineNodes: z.array(z.string()).describe("Nodes that were not read because they are not online."),
+});
+const interfaceSchema = z.object({
+  connection: z.string(),
+  interface: z.object({
+    ...interfaceFields,
+    usedBy: z.object({
+      guests: z.array(z.object({ vmid: z.number(), name: z.string(), type: z.enum(GUEST_TYPES), nic: z.string().describe("Network card, such as net0.") })).describe("Guests of the node with a card in this bridge."),
+      guestsNotRead: z.array(z.number()).describe("Guests whose configuration could not be read, and may use it too."),
+      parent: word.describe("Bridge or bond that has it."),
+      vlans: z.array(z.string()).describe("VLANs on it."),
+    }).describe("What uses the interface."),
+  }),
+});
 const createdSchema = z.object({ connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }) });
 
 const available = (edition: EditionId) => EDITION_CAPABILITIES[edition].includes("proxmox");
@@ -518,6 +592,28 @@ export const proxmoxRoutes: ApiRoute[] = [
     data: bridgesSchema,
     errors: [400, 404, 502],
     handler: connectionRead((transport, { query }) => listBridges(transport, query as z.infer<typeof bridgesQuery>)),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/network",
+    summary: "Network interfaces of the nodes, with the pending changes and the management interface.",
+    tag: "proxmox",
+    available,
+    query: networkQuery,
+    data: networkSchema,
+    errors: [400, 403, 404, 502],
+    handler: readNetwork,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/network/:iface",
+    summary: "One network interface of a node, with the guests, bridges and VLANs that use it.",
+    tag: "proxmox",
+    available,
+    query: interfaceQuery,
+    data: interfaceSchema,
+    errors: [400, 403, 404, 502],
+    handler: readInterface,
   },
   {
     method: "POST",

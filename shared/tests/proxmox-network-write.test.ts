@@ -4,6 +4,7 @@
  * 0099, AC-005 to AC-011).
  */
 import "../../main.ts";
+import { createHash } from "node:crypto";
 import type { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -31,6 +32,8 @@ let pve: ReturnType<typeof cluster>;
 const diff = (...lines: string[]) => ["--- /etc/network/interfaces\t2026-12-20", "+++ /etc/network/interfaces.new\t2026-12-26", ...lines, ""].join("\n");
 const NEW_BRIDGE = diff("@@ -20,3 +20,8 @@", " \tbridge-stp off", " \tbridge-fd 0", " ", "+auto vmbr1", "+iface vmbr1 inet static", "+\taddress 10.0.1.1/24", "+\tbridge-ports none", "+");
 const MANAGEMENT_CHANGE = diff("@@ -10,7 +10,7 @@", " auto vmbr0", " iface vmbr0 inet static", "-\taddress 192.168.1.10/24", "+\taddress 192.168.1.99/24", " \tgateway 192.168.1.1");
+
+const digest = (difference: string) => createHash("sha256").update(difference).digest("hex");
 
 /** One node with `vmbr0` for management, `vmbr1` with a VM, and three free network ports. */
 function cluster(task: { exitstatus?: string } = {}) {
@@ -400,6 +403,60 @@ describe("proxmox network apply and revert", () => {
     await expect(runNetworkApply(transport, request, {}, shown)).rejects.toThrow(/no longer the ones shown/);
     await expect(runNetworkRevert(transport, request, shown)).rejects.toThrow(/no longer the ones shown/);
     expect(pve.writes()).toEqual([]);
+  });
+
+  // SPECSFY: AC-009
+  test("AC-009 the plan brings the digest of the difference, null when nothing is pending", async () => {
+    for (const action of ["apply", "revert"]) {
+      pve.changes = NEW_BRIDGE;
+      const plan = await network(action, "--node", "pve1", "--dry-run");
+      expect(plan.data.plan.pendingDigest, action).toBe(digest(NEW_BRIDGE));
+      expect(plan.text).toContain(digest(NEW_BRIDGE));
+      pve.changes = null;
+      expect((await network(action, "--node", "pve1", "--dry-run")).data.plan.pendingDigest, action).toBeNull();
+    }
+  });
+
+  // SPECSFY: AC-009
+  test("AC-009 --expect goes on with the difference of the plan", async () => {
+    for (const [action, method] of [["apply", "PUT"], ["revert", "DELETE"]] as const) {
+      pve = cluster();
+      pve.changes = NEW_BRIDGE;
+      const { pendingDigest } = (await network(action, "--node", "pve1", "--dry-run")).data.plan;
+      expect((await network(action, "--node", "pve1", "--expect", pendingDigest, "--yes")).data.changed, action).toBe(true);
+      expect(pve.sent()).toEqual([[`${method} ${NET}`, {}]]);
+    }
+  });
+
+  // SPECSFY: AC-009
+  test("AC-009 --expect refuses another difference, one that is gone and what is not a digest, and the plan stays readable", async () => {
+    for (const action of ["apply", "revert"]) {
+      for (const now of [MANAGEMENT_CHANGE, null]) {
+        pve.changes = now;
+        await refused(network(action, "--node", "pve1", "--expect", digest(NEW_BRIDGE), "--yes"), /pending changes of node pve1 changed since the plan.*plan again/);
+        expect((await network(action, "--node", "pve1", "--expect", digest(NEW_BRIDGE), "--dry-run")).data.plan.pending).toBe(now);
+      }
+      pve.changes = NEW_BRIDGE;
+      for (const wrong of ["abc", digest(NEW_BRIDGE).toUpperCase()]) await refused(network(action, "--node", "pve1", "--expect", wrong, "--yes"), /Invalid --expect/);
+      await refused(network(action, "--node", "pve1", "--expect=", "--yes"), /Invalid --expect/);
+    }
+  });
+
+  // SPECSFY: AC-009
+  test("AC-009 --expect is checked again inside the lock, when the difference changes after the first read", async () => {
+    for (const action of ["apply", "revert"]) {
+      pve = cluster();
+      pve.changes = NEW_BRIDGE;
+      const handle = pve.handle;
+      let reads = 0;
+      pve.handle = (method, path, params) => {
+        // The second plan of the run finds the change of another person.
+        if (method === "GET" && path === NET && params.type === undefined && ++reads === 2) pve.changes = MANAGEMENT_CHANGE;
+        return handle(method, path, params);
+      };
+      await refused(network(action, "--node", "pve1", ...(action === "apply" ? ["--allow-management"] : []), "--expect", digest(NEW_BRIDGE), "--yes"), /changed since the plan/);
+      expect(reads, action).toBe(2);
+    }
   });
 
   // SPECSFY: AC-009

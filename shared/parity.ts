@@ -226,7 +226,7 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   },
   {
     tui: "proxmox", kind: "module", web: "/proxmox", editions: ALL,
-    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, boot order, disks, unused disks, networks and cloud-init", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "backup jobs with schedule, state, storage, guests, retention and next run", "guests in no backup job", "storage with type, content, use and state", "ISOs and container templates with volume, storage, node and size", "catalog of container templates with version, section, system and volume", "bridges with node, state, address and comment"],
+    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, boot order, disks, unused disks, networks and cloud-init", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "backup jobs with schedule, state, storage, guests, retention and next run", "guests in no backup job", "storage with type, content, use and state", "ISOs and container templates with volume, storage, node and size", "catalog of container templates with version, section, system and volume", "bridges with node, state, address and comment", "network interfaces of each node with type, state, address, ports and start, the pending changes and the management interface"],
     actions: [
       read("proxmox connection list", "c", "GET /api/v1/proxmox"),
       read("proxmox nodes", "u", "GET /api/v1/proxmox"),
@@ -251,6 +251,9 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       // Spec 0095: the panel of images. The forms of the creation (0094) read them too.
       read("proxmox image list", "y", "GET /api/v1/proxmox/:connection/images"),
       read("proxmox bridges", "M", "GET /api/v1/proxmox/:connection/bridges"),
+      // Spec 0099: the keys of the network come with its screen of the TUI.
+      read("proxmox network list", undefined, "GET /api/v1/proxmox/:connection/network"),
+      read("proxmox network show", undefined, "GET /api/v1/proxmox/:connection/network/:iface"),
       // Spec 0095: the download, inside the images panel, reads the catalog.
       read("proxmox image catalog", "n", "GET /api/v1/proxmox/:connection/image-catalog"),
       // Not an operation: the operations are stored and this one carries the token secret.
@@ -299,6 +302,12 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("change cloud-init drive", ",", ["proxmox", "guest", "cloudinit", "drive"], { required: ["--yes"] }),
       op("regenerate cloud-init image", ",", ["proxmox", "guest", "cloudinit", "regenerate"], { required: ["--yes"] }),
       op("run backup job", "r", ["proxmox", "backup", "job", "run"], { required: ["--yes"] }),
+      // Spec 0099: the first three only save the change; what touches the management interface also asks for `--allow-management`, which comes from the request.
+      op("create network interface", undefined, ["proxmox", "network", "create"], { required: ["--yes"] }),
+      op("update network interface", undefined, ["proxmox", "network", "set"], { required: ["--yes"] }),
+      op("remove network interface", undefined, ["proxmox", "network", "remove"], { required: ["--yes"] }),
+      op("apply network changes", undefined, ["proxmox", "network", "apply"], { required: ["--yes"] }),
+      op("discard network changes", undefined, ["proxmox", "network", "revert"], { required: ["--yes"] }),
     ],
   },
   {

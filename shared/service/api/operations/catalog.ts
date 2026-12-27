@@ -25,6 +25,7 @@
  * (spec 0096): `proxmox guest boot` alone is a read, not an operation.
  * `REPEATABLE_OPTIONS` take a list, which goes to the command one value per
  * line, and the cloud-init operations refuse a password (spec 0097).
+ * `COMMA_OPTIONS` take a list too, which goes with commas (spec 0099).
  *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
@@ -163,14 +164,20 @@ export const TYPED_CONFIRMATION: Readonly<Record<string, TypedConfirmation>> = O
 /** Options that take `true` or `false` as text: a false sent as a boolean is a value there, not an option left out. */
 const STATE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--protected"], "proxmox guest set": ["--onboot"], "proxmox guest nic add": ["--firewall"], "proxmox guest nic set": ["--firewall"] });
 
-/** Options whose empty text means something: it erases the notes of the backup or the description of the guest. */
-const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"], "proxmox guest cloudinit set": ["--user", "--nameserver", "--searchdomain"] });
+/** Values of a network interface that may be taken out (spec 0099). */
+const NETWORK_EMPTY = ["--address", "--gateway", "--address6", "--gateway6", "--comment", "--mtu", "--ports", "--bond-primary"] as const;
+
+/** Options whose empty text means something: it erases the notes of the backup or the description of the guest, or takes a value out of a network interface. */
+const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"], "proxmox guest cloudinit set": ["--user", "--nameserver", "--searchdomain"], "proxmox network create": NETWORK_EMPTY, "proxmox network set": NETWORK_EMPTY });
 
 /** Options that take `on` or `off`: a boolean is that word, not a flag. */
 const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--upgrade"] });
 
 /** Options that take a text or a list of texts; the command reads one value per line. */
 const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"] });
+
+/** Options that take a text with commas or a list of names, which goes to the command with commas. */
+const COMMA_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox network create": ["--ports", "--members"], "proxmox network set": ["--ports", "--members"] });
 
 /** The password of cloud-init goes through no operation (spec 0097, DEC-003): the refusal names the option, never the value. */
 const PASSWORD_OPTIONS: readonly string[] = Object.freeze(["--password", "--cipassword"]);
@@ -284,7 +291,12 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     if (!/^--[a-z][a-z0-9-]{0,40}$/.test(option) || BLOCKED_OPTIONS.includes(option) || !entry.options.includes(option)) {
       throw apiError("unknown_option", "This option is not accepted for this command through the API.", { field: "options", option: /^--[a-z][a-z0-9-]{0,40}$/.test(option) ? option : "invalid" });
     }
-    const value = typeof sent !== "boolean" ? sent : STATE_OPTIONS[key]?.includes(option) ? String(sent) : SWITCH_OPTIONS[key]?.includes(option) ? (sent ? "on" : "off") : sent;
+    const takesList = COMMA_OPTIONS[key]?.includes(option) === true;
+    const listed = takesList && Array.isArray(sent) ? sent : undefined;
+    if ((takesList && sent === true) || (listed && !listed.every((item) => typeof item === "string" && VALUE.test(item) && !item.includes(",")))) {
+      throw apiError("invalid_argument", "This option takes a text with commas or a list of names.", { field: "options", option });
+    }
+    const value = listed ? listed.join(",") : typeof sent !== "boolean" ? sent : STATE_OPTIONS[key]?.includes(option) ? String(sent) : SWITCH_OPTIONS[key]?.includes(option) ? (sent ? "on" : "off") : sent;
     if (value === false || value === undefined || value === null) continue;
     if (REPEATABLE_OPTIONS[key]?.includes(option)) {
       const lines: unknown[] = Array.isArray(value) ? value : typeof value === "string" ? value.split("\n") : [];

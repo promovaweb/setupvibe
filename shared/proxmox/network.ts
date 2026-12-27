@@ -16,6 +16,7 @@
  * As in the other writes, the plan never writes, and the run plans again inside
  * the lock of the connection.
  */
+import { createHash } from "node:crypto";
 import { isIPv4, isIPv6 } from "node:net";
 import { z } from "zod";
 import { manifest } from "../core/app/manifest.ts";
@@ -740,11 +741,15 @@ export interface NetworkApplyRequest {
   connection: string;
   node?: string;
   allowManagement?: boolean;
+  /** `pendingDigest` of the plan that was read: with another difference, nothing is sent. */
+  expect?: string;
 }
 
 export interface NetworkPendingPlan extends NetworkPlan {
   /** The whole difference, also of changes made elsewhere; null when nothing waits, and nothing would be sent. */
   pending: string | null;
+  /** SHA-256 of `pending` in hexadecimal, for `--expect`; null when nothing waits. */
+  pendingDigest: string | null;
 }
 
 export interface NetworkApplyResult {
@@ -767,7 +772,7 @@ async function readPending(transport: ProxmoxTransport, request: NetworkApplyReq
   if (!network.pendingKnown) {
     throw error.usage(`The pending changes of node ${node} cannot be read through this connection, so they are neither applied nor discarded. Use a connection through the API of Proxmox, or run it on that node.`, { node });
   }
-  return { network, plan: { connection: request.connection, node, pending, touchesManagement: false, warning: null, method: "PUT", path: `/nodes/${node}/network`, params: {} } };
+  return { network, plan: { connection: request.connection, node, pending, pendingDigest: pending === null ? null : createHash("sha256").update(pending).digest("hex"), touchesManagement: false, warning: null, method: "PUT", path: `/nodes/${node}/network`, params: {} } };
 }
 
 /** What would be applied. Never writes. */
@@ -785,10 +790,16 @@ function requireSame(plan: NetworkPendingPlan, shown: NetworkPendingPlan | undef
   if (shown && shown.pending !== plan.pending) throw error.usage(`The pending changes of node ${plan.node} are no longer the ones shown. Run the command again to see them.`, { node: plan.node });
 }
 
+/** Refuses to go on when what waits is not what the plan with this digest had, also when nothing waits any more. */
+export function requireExpected(plan: NetworkPendingPlan, expect: string | undefined): void {
+  if (expect !== undefined && expect !== plan.pendingDigest) throw error.usage(`The pending changes of node ${plan.node} changed since the plan, so nothing was sent. Read the plan again, with --dry-run, before going on.`, { option: "--expect", node: plan.node });
+}
+
 /** Applies what waits on the node, follows the task and reads the network again. */
 export async function runNetworkApply(transport: ProxmoxTransport, request: NetworkApplyRequest, options: GuestActionOptions = {}, shown?: NetworkPendingPlan): Promise<NetworkApplyResult> {
   return withConnectionLock(request.connection, async () => {
     const plan = await planNetworkApply(transport, request);
+    requireExpected(plan, request.expect);
     requireSame(plan, shown);
     if (plan.pending === null) return { plan, changed: false, network: null };
     requireManagementPermission(plan, request.allowManagement);
@@ -819,6 +830,7 @@ export async function planNetworkRevert(transport: ProxmoxTransport, request: Ne
 export async function runNetworkRevert(transport: ProxmoxTransport, request: NetworkApplyRequest, shown?: NetworkPendingPlan): Promise<NetworkRevertResult> {
   return withConnectionLock(request.connection, async () => {
     const plan = await planNetworkRevert(transport, request);
+    requireExpected(plan, request.expect);
     requireSame(plan, shown);
     if (plan.pending === null) return { plan, changed: false };
     await sendInstant(transport, plan);

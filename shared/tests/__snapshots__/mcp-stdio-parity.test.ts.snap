@@ -398,6 +398,14 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Adds, changes or removes a network card of a VM or container; dry run by default and needs confirm: true.",
       "name": "proxmox_guest_nic",
     },
+    {
+      "description": "Network interfaces of the nodes, the changes not applied yet and the management interface; with iface, one of them and what uses it.",
+      "name": "proxmox_network",
+    },
+    {
+      "description": "Creates, changes or removes a bridge, a VLAN or a bond of a node, and applies or discards the pending changes; dry run by default and needs confirm: true.",
+      "name": "proxmox_network_action",
+    },
   ],
 }
 `;

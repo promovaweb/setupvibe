@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | thirty-four tools over `proxmox` (specs 0090 to 0098), the same on stdio and HTTP |
+ * | proxmox_* | thirty-six tools over `proxmox` (specs 0090 to 0099), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -81,6 +81,7 @@ import { CONNECTION_NAME_PATTERN } from "../proxmox/connections.ts";
 import { DISK_BUSES, DISK_FORMATS, NIC_MODELS } from "../proxmox/guest-hardware.ts";
 import { CHECKSUM_ALGORITHMS } from "../proxmox/images.ts";
 import { GUEST_NAME_PATTERN } from "../proxmox/lifecycle.ts";
+import { BOND_MODES, EDITABLE_NETWORK_TYPES, NETWORK_TYPES } from "../proxmox/network.ts";
 import { IMAGE_KINDS, OS_TYPES, VM_FIRMWARES } from "../proxmox/provision.ts";
 import { GUEST_STATUSES, GUEST_TYPES, parseSshKey } from "../proxmox/resources.ts";
 import { SNAPSHOT_ACTIONS, SNAPSHOT_NAME_PATTERN } from "../proxmox/snapshots.ts";
@@ -854,7 +855,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
-  // Specs 0090 to 0098: the thirty-four Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  // Specs 0090 to 0099: the thirty-six Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
   const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
   const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
   const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
@@ -1650,6 +1651,90 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     },
     args: ({ connection, action, vmid, nic, bridge, vlan, firewall, model, ip, gateway, dry_run }) => [
       "proxmox", "guest", "nic", String(action), String(vmid), ...pveOptions({ connection, nic, bridge, vlan, firewall, model }), ...pveTexts({ ip, gateway }),
+      dry_run !== false ? "--dry-run" : "--yes",
+    ],
+  });
+
+  // The network of a node. Both are strict: a mistyped field of a change that may take the node off the network is refused, not left out.
+  const pveIface = z.string().regex(/^[A-Za-z0-9][\w.:@-]*$/, "use the name of one interface, such as vmbr0");
+  command({
+    name: "proxmox_network", path: ["proxmox", "network"], title: "Network of the Proxmox nodes", strict: true,
+    summary: "Network interfaces of the nodes, the changes not applied yet and the management interface; with iface, one of them and what uses it.",
+    description: "Runs proxmox network list, or proxmox network show <iface> with iface. The interfaces already come with the pending changes in, and pending of each node has the difference to the network in use; with pendingKnown false, this connection cannot tell what is pending. management lists the interfaces the node is reached by. Read-only.",
+    input: {
+      connection: pveConnection,
+      node: pveNode.describe("Only this node, as listed by proxmox_nodes; with iface, optional when the connection has only one."),
+      type: z.enum(NETWORK_TYPES).optional().describe("Only interfaces of this type, without iface; other is what is only read, such as Open vSwitch."),
+      iface: pveIface.optional().describe("Read this interface, with the guests, bridges and VLANs that use it."),
+    },
+    annotations: { readOnlyHint: true },
+    guard: ({ type, iface }) => (type !== undefined && iface !== undefined ? pveRefuse("type only filters the list: leave it out with iface.") : undefined),
+    args: ({ connection, node, type, iface }) => ["proxmox", "network", ...(iface === undefined ? ["list"] : ["show", String(iface)]), ...pveOptions({ connection, node, type })],
+  });
+  const pveLine = z.string().regex(/^[^\r\n]*$/, "use one line").optional();
+  /** Values that create and set take; the other actions refuse them. */
+  const pveNetworkValues = {
+    ports: z.array(pveIface).optional().describe("Only in a bridge: its ports; in set they replace the present ones, and an empty list takes all out."),
+    members: z.array(pveIface).min(1).optional().describe("Only in a bond: its members, two or more; in set they replace the present ones."),
+    vlan_aware: z.boolean().optional().describe("Only in a bridge: whether it carries the VLANs of the guests (false on a new one)."),
+    bond_mode: z.enum(BOND_MODES).optional().describe("Only in a bond: its mode (balance-rr on a new one)."),
+    bond_primary: z.union([pveIface, z.literal("")]).optional().describe("Only in an active-backup bond: member it prefers; empty takes it out."),
+    vlan_device: pveIface.optional().describe("Only in a VLAN with its own name, such as vlan30: interface it goes on. A name such as vmbr0.30 already tells it."),
+    vlan_id: z.number().int().min(1).max(4094).optional().describe("Only in a VLAN with its own name: its number."),
+    address: pveLine.describe("IPv4 with its mask, such as 10.0.1.1/24; empty takes it out."),
+    gateway: pveLine.describe("IPv4 gateway; a node has only one. Empty takes it out."),
+    address6: pveLine.describe("IPv6 with its size, such as fd00::1/64; empty takes it out."),
+    gateway6: pveLine.describe("IPv6 gateway; a node has only one. Empty takes it out."),
+    mtu: z.union([z.number().int().min(1280).max(65_520), z.literal("")]).optional().describe("MTU, 1280 to 65520; empty takes it out."),
+    autostart: z.boolean().optional().describe("Whether it starts with the node (true on a new one)."),
+    comment: pveLine.describe("Comment; empty takes it out."),
+  };
+  /** Fields of each action besides connection and node, and the ones it needs; the others are refused. */
+  const pveNetworkTakes: Record<string, { fields: string[]; needed: string[] }> = {
+    create: { fields: ["type", "name", ...Object.keys(pveNetworkValues)], needed: ["type", "name"] },
+    set: { fields: ["iface", "allow_management", ...Object.keys(pveNetworkValues)], needed: ["iface"] },
+    remove: { fields: ["iface"], needed: ["iface"] },
+    apply: { fields: ["allow_management", "expect"], needed: [] },
+    revert: { fields: ["expect"], needed: [] },
+  };
+  const pveNetworkFields = {
+    type: z.enum(EDITABLE_NETWORK_TYPES).optional().describe("Only for create, which needs it: type of the new interface."),
+    name: pveIface.optional().describe("Only for create, which needs it: vmbr1 for a bridge, bond0 for a bond, vmbr0.30 or vlan30 for a VLAN."),
+    iface: pveIface.optional().describe("Only for set and remove, which need it: interface, as listed by proxmox_network."),
+    ...pveNetworkValues,
+    allow_management: z.boolean().optional().describe("Only for set and apply: allow a change of the interface the node is reached by, which may take it off the network. Send it only when the user saw that warning in the plan and accepted it."),
+    expect: z.string().regex(/^[0-9a-f]{64}$/, "use the pendingDigest of the plan").optional().describe("Only for apply and revert, which need it when dry_run is false: pendingDigest of the plan the user reviewed. If the pending changes are others by then, nothing is sent."),
+  };
+  command({
+    name: "proxmox_network_action", path: ["proxmox", "network"], title: "Change the network of a Proxmox node", strict: true,
+    summary: "Creates, changes or removes a bridge, a VLAN or a bond of a node, and applies or discards the pending changes; dry run by default and needs confirm: true.",
+    description: "Runs proxmox network <action>. create, set and remove only save the change, which stays pending: nothing is in use until a separate call with the action apply, which reloads the network of the node with everything that is pending on it, also what was changed elsewhere. revert discards what is pending. Both need expect with the pendingDigest of their plan when dry_run is false, so that only what the user saw is applied or discarded. A mistake may take the node off the network: show the plan to the user before each step. The management interface is never removed; changing it, or applying what touches it, needs allow_management: true. A physical interface only takes comment, mtu and autostart. A field of another action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      node: pveNode.describe("Node to change, as listed by proxmox_nodes; optional when the connection has only one."),
+      action: z.enum(["create", "set", "remove", "apply", "revert"]).describe("create, set and remove save a change of one interface; apply puts what is pending in use; revert discards it."),
+      ...pveNetworkFields,
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const { fields, needed } = pveNetworkTakes[String(input.action)]!;
+      const refused = pveFields(input, Object.keys(pveNetworkFields).filter((field) => !fields.includes(field)), needed);
+      if (refused) return refused;
+      if (input.action === "set" && Object.keys(pveNetworkValues).every((field) => input[field] === undefined)) return pveRefuse(`Nothing to change: send ${Object.keys(pveNetworkValues).join(", ")}.`);
+      const unconfirmed = pveGuard("Changing the network")(input);
+      if (unconfirmed) return unconfirmed;
+      if (input.dry_run === false && (input.action === "apply" || input.action === "revert") && input.expect === undefined) {
+        return pveRefuse(`${input.action} needs expect: run the plan first, with dry_run true, show it to the user and send its pendingDigest.`);
+      }
+      return undefined;
+    },
+    args: ({ connection, node, action, type, name, iface, ports, members, vlan_aware, bond_mode, bond_primary, vlan_device, vlan_id, address, gateway, address6, gateway6, mtu, autostart, comment, allow_management, expect, dry_run }) => [
+      "proxmox", "network", String(action), ...(iface === undefined ? [] : [String(iface)]), ...pveOptions({ connection, node, type, name, "bond-mode": bond_mode, "vlan-device": vlan_device, "vlan-id": vlan_id, expect }),
+      ...pveTexts({ ports, members, "bond-primary": bond_primary, address, gateway, address6, gateway6, mtu, comment }),
+      // A new interface has no option for what it already is by default.
+      ...Object.entries({ "vlan-aware": vlan_aware, "no-vlan-aware": action === "set" && vlan_aware === false, autostart: action === "set" && autostart, "no-autostart": autostart === false, "allow-management": allow_management }).flatMap(([flag, on]) => (on === true ? [`--${flag}`] : [])),
       dry_run !== false ? "--dry-run" : "--yes",
     ],
   });

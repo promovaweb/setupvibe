@@ -77,7 +77,7 @@ import { planBootChange, planMediaChange, readBoot, runBootChange, runMediaChang
 import { CHECKSUM_ALGORITHMS, IMAGE_TIMEOUT_MS, listCatalog, planImageDownload, planImageRemoval, runImageDownload, runImageRemoval, type ImageDownloadRequest, type ImageRemovalRequest } from "../proxmox/images.ts";
 import { CLONE_TIMEOUT_MS, planClone, planGuestRemoval, runClone, runGuestRemoval, type CloneRequest } from "../proxmox/lifecycle.ts";
 import { planMigration, requireLocalDisksOption, runMigration, type MigrationRequest } from "../proxmox/migrate.ts";
-import { BOND_MODES, EDITABLE_NETWORK_TYPES, getNetworkInterface, listNetwork, NETWORK_TYPES, planNetworkApply, planNetworkCreate, planNetworkRemoval, planNetworkRevert, planNetworkSet, requireManagementPermission, runNetworkApply, runNetworkCreate, runNetworkRemoval, runNetworkRevert, runNetworkSet, type NetworkApplyRequest, type NetworkCreateRequest, type NetworkInterface, type NetworkInterfaceDetail, type NetworkPendingPlan, type NetworkSetRequest, type NetworkUse, type NetworkValues, type NodeNetworkState } from "../proxmox/network.ts";
+import { BOND_MODES, EDITABLE_NETWORK_TYPES, getNetworkInterface, listNetwork, NETWORK_TYPES, planNetworkApply, planNetworkCreate, planNetworkRemoval, planNetworkRevert, planNetworkSet, requireExpected, requireManagementPermission, runNetworkApply, runNetworkCreate, runNetworkRemoval, runNetworkRevert, runNetworkSet, type NetworkApplyRequest, type NetworkCreateRequest, type NetworkInterface, type NetworkInterfaceDetail, type NetworkPendingPlan, type NetworkSetRequest, type NetworkUse, type NetworkValues, type NodeNetworkState } from "../proxmox/network.ts";
 import { CREATE_TIMEOUT_MS, IMAGE_KINDS, listBridges, listImages, OS_TYPES, planCtCreate, planVmCreate, runCtCreate, runVmCreate, VM_FIRMWARES, type CreateOptions, type CtCreateRequest, type GuestCreatePlan, type GuestCreateResult, type VmCreateRequest } from "../proxmox/provision.ts";
 import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type CloudInit, type CloudInitNetwork, type GuestFilter, type ProxmoxGuestDetail } from "../proxmox/resources.ts";
 import { listSnapshots, planSnapshotAction, runSnapshotAction, type SnapshotAction, type SnapshotActionRequest } from "../proxmox/snapshots.ts";
@@ -2091,6 +2091,7 @@ function backupCommand(deps: ProxmoxDeps): Command {
 const INTERFACE_ARGUMENT = { name: "interface", description: "Name of the interface, as shown by `proxmox network list`.", required: true } as const;
 const NETWORK_NODE_OPTION: OptionDefinition = { name: "--node", description: "Node of the interface; optional when the connection has only one.", argument: { name: "node" } };
 const ALLOW_MANAGEMENT_OPTION: OptionDefinition = { name: "--allow-management", description: "Allow a change of the interface the node is reached by, which may take it off the network." };
+const EXPECT_OPTION: OptionDefinition = { name: "--expect", description: "Digest of the plan that was read (pendingDigest of --dry-run --json): go on only if the pending changes are still the same.", argument: { name: "digest" } };
 const PENDING_NOTE = "pending until `proxmox network apply`";
 
 const indented = (block: string, by: string) => block.trimEnd().split("\n").map((l) => `${by}${l}`.trimEnd()).join("\n");
@@ -2312,8 +2313,21 @@ function networkRemoveCommand(deps: ProxmoxDeps): Command {
 }
 
 const nothingPending = (p: NetworkPendingPlan) => (p.pending === null ? `Node ${p.node} has no pending changes: nothing to do.` : null);
-const pendingDetails = (p: NetworkPendingPlan): Array<[string, string]> => [["Changes", `\n${indented(p.pending ?? "", "    ")}`]];
+const pendingDetails = (p: NetworkPendingPlan): Array<[string, string]> => [["Changes", `\n${indented(p.pending ?? "", "    ")}`], ["Digest", p.pendingDigest ?? "-"]];
 const pendingPreview = (p: NetworkPendingPlan) => indented(p.pending ?? "", "  ");
+
+function expectOf(ctx: Context): string | undefined {
+  const value = textOption(ctx, "expect");
+  if (value !== undefined && !/^[0-9a-f]{64}$/.test(value)) throw error.usage(`Invalid --expect "${value}". Use the pendingDigest of the plan, 64 hexadecimal digits.`, { option: "--expect" });
+  return value;
+}
+
+/** The plan of a real run is refused when it is not the expected one; a dry run always shows what is pending now. */
+async function expectedPlan(ctx: Context, reading: Promise<NetworkPendingPlan>, expect: string | undefined): Promise<NetworkPendingPlan> {
+  const plan = await reading;
+  if (!ctx.options["dry-run"]) requireExpected(plan, expect);
+  return plan;
+}
 
 function networkApplyCommand(deps: ProxmoxDeps): Command {
   const bin = `${manifest.bin} proxmox network apply --node pve1`;
@@ -2321,17 +2335,18 @@ function networkApplyCommand(deps: ProxmoxDeps): Command {
     name: "apply",
     description: "Put the pending network changes of a node in use, reloading its network.",
     longDescription: "Applies everything that is pending on the node, also what was changed in Proxmox itself: the plan shows the whole difference. The node needs ifupdown2; without it, the changes take effect at its next restart.",
-    options: [CONNECTION_OPTION, NETWORK_NODE_OPTION, ALLOW_MANAGEMENT_OPTION, YES_OPTION, DRY_RUN_OPTION],
+    options: [CONNECTION_OPTION, NETWORK_NODE_OPTION, ALLOW_MANAGEMENT_OPTION, EXPECT_OPTION, YES_OPTION, DRY_RUN_OPTION],
     exitCodes: ACTION_CODES,
     examples: [`${bin} --dry-run`, `${bin} --yes`, `${bin} --allow-management --yes --json`],
     run: guarded(async (ctx) => {
       const allowManagement = ctx.options["allow-management"] === true;
-      const request = (connection: string): NetworkApplyRequest => ({ connection, node: textOption(ctx, "node"), allowManagement });
+      const expect = expectOf(ctx);
+      const request = (connection: string): NetworkApplyRequest => ({ connection, node: textOption(ctx, "node"), allowManagement, expect });
       return runChange(ctx, deps, {
         action: "network apply",
         item: textOption(ctx, "node") ?? "network",
         timeoutMs: ACTION_TIMEOUT_MS,
-        plan: (transport, connection) => planNetworkApply(transport, request(connection)),
+        plan: (transport, connection) => expectedPlan(ctx, planNetworkApply(transport, request(connection)), expect),
         unchanged: nothingPending,
         check: (p) => requireManagementPermission(p, allowManagement),
         describe: (p) => `Apply the pending network changes of node ${p.node}`,
@@ -2350,15 +2365,16 @@ function networkRevertCommand(deps: ProxmoxDeps): Command {
     name: "revert",
     description: "Discard the pending network changes of a node; the network in use stays as it is.",
     longDescription: "Discards everything that is pending on the node, also what was changed in Proxmox itself: the plan shows the whole difference.",
-    options: [CONNECTION_OPTION, NETWORK_NODE_OPTION, YES_OPTION, DRY_RUN_OPTION],
+    options: [CONNECTION_OPTION, NETWORK_NODE_OPTION, EXPECT_OPTION, YES_OPTION, DRY_RUN_OPTION],
     exitCodes: ACTION_CODES,
     examples: [`${bin} --dry-run`, `${bin} --yes --json`],
     run: guarded(async (ctx) => {
-      const request = (connection: string): NetworkApplyRequest => ({ connection, node: textOption(ctx, "node") });
+      const expect = expectOf(ctx);
+      const request = (connection: string): NetworkApplyRequest => ({ connection, node: textOption(ctx, "node"), expect });
       return runChange(ctx, deps, {
         action: "network revert",
         item: textOption(ctx, "node") ?? "network",
-        plan: (transport, connection) => planNetworkRevert(transport, request(connection)),
+        plan: (transport, connection) => expectedPlan(ctx, planNetworkRevert(transport, request(connection)), expect),
         unchanged: nothingPending,
         describe: (p) => `Discard the pending network changes of node ${p.node}`,
         details: pendingDetails,

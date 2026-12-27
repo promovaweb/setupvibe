@@ -27,6 +27,8 @@ import { openServiceDb } from "../service/db";
 import { startMcpFixture } from "./fixtures/service-mcp";
 
 const TOOL = "proxmox_console";
+/** Tools of spec 0099, counted in proxmox-network-mcp.test.ts. */
+const AFTER = ["proxmox_network", "proxmox_network_action"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const SECRET = "test-secret-0000";
@@ -119,13 +121,13 @@ describe("tool", () => {
       for (const dockerTools of ["all", "actions", "none"] as const) {
         const listed = buildServer({ defaultEdition: edition, dockerTools }).catalog.tools.map((t) => t.name).filter((n) => n.startsWith("proxmox_"));
         expect(listed, `${edition} ${dockerTools}`).toContain(TOOL);
-        expect(listed).toHaveLength(34);
+        expect(listed.filter((n) => !AFTER.includes(n))).toHaveLength(34);
       }
     }
     // Without the tools of the base of the server (skill, config), as in mcp-tools.test.ts.
     const catalog = { tools: [], resources: [] };
     registerSetupVibeTools({ server: { registerTool: () => {}, registerResource: () => {} }, catalog, defaultEdition: "server" } as never);
-    expect(catalog.tools).toHaveLength(83);
+    expect((catalog.tools as Array<{ name: string }>).filter((t) => !AFTER.includes(t.name))).toHaveLength(83);
   });
 
   // SPECSFY: AC-013

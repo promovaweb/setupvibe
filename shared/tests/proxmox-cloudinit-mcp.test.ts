@@ -29,8 +29,8 @@ import { startMcpFixture } from "./fixtures/service-mcp";
 const READ = "proxmox_guest_cloudinit";
 const ACTION = "proxmox_guest_cloudinit_action";
 const TOOLS = [READ, ACTION];
-/** Tool of spec 0098, counted in proxmox-console-mcp.test.ts. */
-const AFTER = ["proxmox_console"];
+/** Tools of specs 0098 and 0099, counted in their own tests. */
+const AFTER = ["proxmox_console", "proxmox_network", "proxmox_network_action"];
 const WRITES = ["drive", "regenerate", "set"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
