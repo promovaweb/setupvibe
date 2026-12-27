@@ -411,6 +411,10 @@ async function api(request: Request, url: URL): Promise<Response> {
       const access = /^(GET|POST) \/proxmox\/([^/]+)\/access\/([a-z]+)(?:\/([^/]+))?$/.exec(route);
       if (access) {
         if (access[1] === "POST") return json(access[3] === "users" ? sample.proxmoxUserCreated(body as Parameters<typeof sample.proxmoxUserCreated>[0]) : sample.proxmoxTokenCreated(body as Parameters<typeof sample.proxmoxTokenCreated>[0]), body.dry_run ? 200 : 201);
+        if (access[3] === "permissions") {
+          const held = sample.proxmoxEffective(sample.proxmoxAccess(), url.searchParams.get("subject") ?? "", url.searchParams.get("path"), decodeURIComponent(access[2]!));
+          return held ? json(held) : fail(404, "not_found");
+        }
         const found = sample.proxmoxAccessRead(empty ? sample.proxmoxAccessEmpty() : sample.proxmoxAccess(), access[3]!, access[4] === undefined ? undefined : decodeURIComponent(access[4]), decodeURIComponent(access[2]!));
         return found ? json(found) : fail(404, "not_found");
       }

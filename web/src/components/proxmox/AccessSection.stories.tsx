@@ -1,7 +1,7 @@
 /** Storybook stories for AccessSection (spec 0101). The component lives in web/src/modules/proxmox/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
-import { proxmoxAccess, proxmoxAccessEmpty, proxmoxAccessRead, proxmoxConnection, type ProxmoxAccessSample } from "../../../tests/modules/fixtures.ts";
+import { proxmoxAccess, proxmoxAccessEmpty, proxmoxAccessRead, proxmoxConnection, proxmoxEffective, type ProxmoxAccessSample } from "../../../tests/modules/fixtures.ts";
 import { ApiError } from "../../lib/api.ts";
 import type { ProxmoxAccessRoleData, ProxmoxAccessUserData } from "../../lib/types.ts";
 import type { ReadAccess } from "../../modules/proxmox/access.ts";
@@ -11,6 +11,7 @@ const reads = (sample: ProxmoxAccessSample = proxmoxAccess()): LoadAccess => ({
   list: (async (_connection, resource) => proxmoxAccessRead(sample, resource)) as ReadAccess,
   user: async (_connection, userid) => proxmoxAccessRead(sample, "users", userid) as ProxmoxAccessUserData,
   role: async (_connection, roleid) => proxmoxAccessRead(sample, "roles", roleid) as ProxmoxAccessRoleData,
+  effective: async (_connection, subject, path) => proxmoxEffective(sample, subject, path)!,
 });
 const failing = (kind: string): LoadAccess => ({
   ...reads(),
@@ -35,6 +36,9 @@ export const Default: Story = {};
 
 /** A user with a group, a token and permissions of both. */
 export const OpenUser: Story = { decorators: at("/?tab=users&access=casa%2Fana%40pve") };
+
+/** A token, whose effective permissions are read on demand. */
+export const OpenToken: Story = { decorators: at("/?tab=tokens&access=casa%2Fana%40pve!deploy") };
 
 export const Groups: Story = { decorators: at("/?tab=groups") };
 

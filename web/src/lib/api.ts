@@ -51,7 +51,7 @@ import type {
   ProxmoxGuestData,
   ProxmoxImagesData, ProxmoxInterfaceData, ProxmoxNetworkData,
   ProxmoxNewStorage, ProxmoxStorageCreated, ProxmoxStorageData, ProxmoxStoragesData,
-  ProxmoxAccessReads, ProxmoxAccessRoleData, ProxmoxAccessUserData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxTokenCreated, ProxmoxUserCreated,
+  ProxmoxAccessReads, ProxmoxAccessRoleData, ProxmoxAccessUserData, ProxmoxEffectiveData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxTokenCreated, ProxmoxUserCreated,
   ProxmoxNewConnection,
   ProxmoxSnapshotsData,
   ProxmoxUncoveredData,
@@ -248,6 +248,8 @@ export const api = {
   proxmoxAccess: <K extends keyof ProxmoxAccessReads>(connection: string, resource: K) => request<ProxmoxAccessReads[K]>("GET", `/proxmox/${encodeURIComponent(connection)}/access/${resource}`),
   proxmoxAccessUser: (connection: string, userid: string) => request<ProxmoxAccessUserData>("GET", `/proxmox/${encodeURIComponent(connection)}/access/users/${encodeURIComponent(userid)}`),
   proxmoxAccessRole: (connection: string, roleid: string) => request<ProxmoxAccessRoleData>("GET", `/proxmox/${encodeURIComponent(connection)}/access/roles/${encodeURIComponent(roleid)}`),
+  /** What a user or a token can do, on one path or on every path with a permission. */
+  proxmoxEffective: (connection: string, subject: string, path?: string) => request<ProxmoxEffectiveData>("GET", `/proxmox/${encodeURIComponent(connection)}/access/permissions?${query({ subject, ...(path ? { path } : {}) })}`),
   /** A new user, or its plan with `dry_run`: the only call that takes its password. */
   createProxmoxUser: (connection: string, body: ProxmoxNewUser) => request<ProxmoxUserCreated>("POST", `/proxmox/${encodeURIComponent(connection)}/access/users`, { body }),
   /** A new API token, or its plan with `dry_run`: the only answer that has its secret. */

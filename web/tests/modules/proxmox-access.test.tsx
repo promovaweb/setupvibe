@@ -171,6 +171,79 @@ test("AC-018: on a phone the tabs are a select and the table is a list of cards"
   access.getByRole("button", { name: "Dar permissão" });
 });
 
+const EFFECTIVE = "Permissões efetivas";
+const SEE = "Ver permissões efetivas";
+const asked = (w: World) => callsTo(w, "GET", `${ROUTE}/permissions`).map((call) => Object.fromEntries(call.query));
+/** The paths of the answer, each with its lines. */
+const held = async (scope: Scope) => within(await scope.findByRole("list", { name: EFFECTIVE }, SLOW)).getAllByRole("listitem").map((item) => [item.querySelector("h4")!.textContent, ...[...item.querySelectorAll("dl > div")].map((line) => line.textContent)]);
+
+// SPECSFY: SPEC-0101 AC-018 US-003 FR-007
+test("AC-018: what is in effect of a user is read on demand, by path and by area, with what comes from its groups", async () => {
+  const w = linux();
+  const ui = mount(at("users", "ana@pve"), w);
+  const ana = await detail(ui, "ana@pve");
+  await ana.findByRole("list", { name: "Permissões" }, SLOW);
+  expect(asked(w)).toEqual([]);
+  await click(ana, SEE);
+  const vmUser = "VMAuditBackupConfig.CDROMConfig.CloudinitConsolePowerMgmt";
+  const found = await held(ana);
+  expect(found.slice(0, 2)).toEqual([["/storage/local", "DatastoreAllocateSpaceAudit"], ["/vms", vmUser]]);
+  expect([found.length, found[2]![0], found[2]![1]!.includes("Snapshot.Rollback")]).toEqual([3, "/vms/100", true]);
+  expect(asked(w)).toEqual([{ subject: "ana@pve" }]);
+  // Another user starts without an answer.
+  fireEvent.click(row(await grid(ui, "Usuários"), "bruno@pve").cells[0]!);
+  const bruno = await detail(ui, "bruno@pve");
+  bruno.getByRole("button", { name: SEE });
+  expect([gone(bruno.queryByRole("list", { name: EFFECTIVE })), asked(w).length]).toEqual([true, 1]);
+});
+
+// SPECSFY: SPEC-0101 AC-018 US-003 FR-007
+test("AC-018: what is in effect of a token is asked for one path, and says what does not go below it", async () => {
+  const w = linux();
+  const token = await detail(mount(at("tokens", "ana@pve!deploy"), w), "ana@pve!deploy");
+  const field = token.getByLabelText("Caminho (opcional)");
+  expect(options(document.getElementById(field.getAttribute("list")!)!).length > 0).toBe(true);
+  type(field, " /vms/100 ");
+  await click(token, SEE);
+  expect(await held(token)).toEqual([["/vms/100", "VMAuditBackupConfig.CDROMConfig.CloudinitConsolePowerMgmt", "Alcancesó neste caminho"]]);
+  expect(asked(w)).toEqual([{ subject: "ana@pve!deploy", path: "/vms/100" }]);
+});
+
+// SPECSFY: SPEC-0101 AC-018 US-003 FR-007
+test("AC-018: nothing in effect says so, on every path and on one, and a wrong path is not asked", async () => {
+  const w = linux();
+  const bruno = await detail(mount(at("users", "bruno@pve"), w), "bruno@pve");
+  await click(bruno, SEE);
+  await bruno.findByText("Nada vale para bruno@pve.", undefined, SLOW);
+  const field = bruno.getByLabelText("Caminho (opcional)");
+  type(field, "vms 100");
+  await click(bruno, SEE);
+  expect([field.getAttribute("aria-invalid"), describedBy(field).startsWith("Comece com /")]).toEqual(["true", true]);
+  expect(asked(w).length).toBe(1);
+  type(field, "/nodes/pve1");
+  await click(bruno, SEE);
+  await bruno.findByText("Nada vale para bruno@pve em /nodes/pve1.", undefined, SLOW);
+  expect(asked(w).at(-1)).toEqual({ subject: "bruno@pve", path: "/nodes/pve1" });
+});
+
+// SPECSFY: SPEC-0101 AC-018 US-003 FR-007
+test("AC-018: a failure of what is in effect is tried again, the lack of permission says which one, and a group has none", async () => {
+  const w = linux({ proxmoxAccessError: { permissions: { status: 502, code: "proxmox_error", details: { kind: "timeout" } } } });
+  const ui = mount(at("users", "ana@pve"), w);
+  const ana = await detail(ui, "ana@pve");
+  await click(ana, SEE);
+  await ana.findByText("O servidor demorou demais para responder.", undefined, SLOW);
+  w.proxmoxAccessError = { permissions: { status: 502, code: "proxmox_error", details: { kind: "forbidden" } } };
+  await click(ana, "Tentar de novo");
+  await ana.findByText(/precisa de Sys\.Audit em \/access/, undefined, SLOW);
+  w.proxmoxAccessError = {};
+  await click(ana, "Tentar de novo");
+  expect((await held(ana)).length).toBe(3);
+  reset();
+  const group = await detail(mount(at("groups", "operadores"), linux()), "operadores");
+  expect(gone(group.queryByText(EFFECTIVE))).toBe(true);
+});
+
 /* ------------------------------------------------------------------ AC-019 */
 
 // SPECSFY: SPEC-0101 AC-019 US-003 FR-007 NFR-002

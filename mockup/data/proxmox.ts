@@ -29,7 +29,7 @@ interface IndexSample {
   network: ProxmoxNetworkData | null;
   /** Defined storages (spec 0100): the one of the system, one with disks of machines, an NFS a backup job uses, a Proxmox Backup Server with a password, one inactive on a node, one off and one only read. */
   storages: ProxmoxStoragesData | null;
-  /** Access (spec 0101): root@pam with the token of the connection, a user with a group, a token and a permission, one off and one that expired. */
+  /** Access (spec 0101): root@pam with the token of the connection, a user with a group, a token and a permission, one off and one that expired. What is in effect of each one is worked out from it. */
   access: ProxmoxAccessSample | null;
 }
 

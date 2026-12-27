@@ -2,7 +2,8 @@
  * One line of the access of Proxmox beside its list (spec 0101, T029), with
  * the actions it takes; one that is off says why. A user and a role are read
  * apart, for what the list does not have: the tokens and the permissions of
- * the user and of its groups, and where the role is used.
+ * the user and of its groups, and where the role is used. What is in effect of a
+ * user or of a token is read only when asked.
  */
 import { useId, type ReactNode } from "react";
 import { Pencil, Trash2 } from "lucide-react";
@@ -14,16 +15,11 @@ import { useResource } from "../../features/dashboard/useResource.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import type { ProxmoxAccessRoleData, ProxmoxAccessUserData, ProxmoxAclEntry } from "../../lib/types.ts";
+import { AccessEffective, type LoadEffective } from "./AccessEffective.tsx";
 import { Enabled, Expires, isMarked, Marks } from "./AccessList.tsx";
+import { Part, PrivilegeFacts } from "./AccessParts.tsx";
 import { Meta } from "./Meta.tsx";
-import { byArea, fullName, itemId, itemKey, itemName, removeBlock, TABS, type AccessItem, type AccessTab } from "./access.ts";
-
-/** Privileges as one line for each area, without repeating it. */
-export function PrivilegeFacts({ privileges }: { privileges: readonly string[] }) {
-  const { t } = useI18n();
-  if (!privileges.length) return <p className="text-sm text-ink-2">{t("pve.ac.noPrivileges")}</p>;
-  return <Facts short rows={byArea(privileges).map(({ area, privileges: list }) => [area, <Meta items={list.map((privilege) => privilege.slice(area.length + 1))} />] as const)} />;
-}
+import { fullName, itemId, itemKey, itemName, removeBlock, TABS, type AccessItem, type AccessPlaces, type AccessTab } from "./access.ts";
 
 /** What the list knows of a line; the removal shows the same. */
 export function ItemFacts({ item }: { item: AccessItem }) {
@@ -64,26 +60,19 @@ function Lines({ items }: { items: readonly string[] }) {
   );
 }
 
-function Part({ title, empty, children }: { title: string; empty?: string; children(labelledBy: string): ReactNode }) {
-  const id = useId();
-  return (
-    <section className="flex flex-col gap-2 border-t border-rule pt-4">
-      <h3 id={id} className="text-sm font-medium">{title}</h3>
-      {empty ? <p className="text-sm text-ink-2">{empty}</p> : children(id)}
-    </section>
-  );
-}
-
 const LINK = "min-w-0 wrap-anywhere text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink";
 
 export interface LoadAccessItem {
   user(connection: string, userid: string): Promise<ProxmoxAccessUserData>;
   role(connection: string, roleid: string): Promise<ProxmoxAccessRoleData>;
+  effective: LoadEffective;
 }
 
 interface AccessDetailProps {
   connection: string;
   item: AccessItem;
+  /** What the server has, to suggest a path. */
+  places: AccessPlaces;
   closeHref: string;
   /** Address of a line of another list. */
   hrefOf(tab: AccessTab, id: string): string;
@@ -92,7 +81,7 @@ interface AccessDetailProps {
   load: LoadAccessItem;
 }
 
-export function AccessDetail({ connection, item, closeHref, hrefOf, onEdit, onRemove, load }: AccessDetailProps) {
+export function AccessDetail({ connection, item, places, closeHref, hrefOf, onEdit, onRemove, load }: AccessDetailProps) {
   const { t } = useI18n();
   const whyId = useId();
   const block = removeBlock(item);
@@ -130,6 +119,7 @@ export function AccessDetail({ connection, item, closeHref, hrefOf, onEdit, onRe
         {isMarked(item) ? <Marks item={item} /> : null}
         <ItemFacts item={item} />
         {item.kind === "user" || item.kind === "role" ? <More key={itemKey(connection, item)} connection={connection} item={item} hrefOf={hrefOf} load={load} /> : null}
+        {item.kind === "user" || item.kind === "token" ? <AccessEffective key={`effective ${itemKey(connection, item)}`} connection={connection} subject={itemId(item)} places={places} version={item.row} load={load.effective} /> : null}
       </div>
     </DetailPanel>
   );

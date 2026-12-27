@@ -2,9 +2,9 @@
 import { Facts } from "../../components/data/DetailPanel.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import { byArea, groupCreateRequest, groupSetRequest, roleCreateRequest, roleSetRequest, validateGroup, validateRole, type AccessPlan } from "./access.ts";
-import { PrivilegeFacts } from "./AccessDetail.tsx";
 import { ChangeTable, FormDialog, Section, TextField, useAccessForm, useChoices, type AccessFormProps } from "./AccessForm.tsx";
 import { AccessOperation } from "./AccessOperation.tsx";
+import { PrivilegeFacts } from "./AccessParts.tsx";
 import { ToggleList } from "./ToggleList.tsx";
 
 export interface GroupValues {

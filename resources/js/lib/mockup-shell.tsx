@@ -22,7 +22,7 @@ import {
   themeFromTui,
 } from "../../../web/src/lib/theme.ts";
 import type { ItemInfo, ProxmoxNewStorage, ProxmoxNewToken, ProxmoxNewUser, ProxmoxStoragesData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxImagesData, ProxmoxNetworkData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
-import { proxmoxAccessAnswer, proxmoxAccessRead, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxInterface, proxmoxJob, proxmoxJobRun, proxmoxNetworkPlans, proxmoxSettings, proxmoxStorage, proxmoxStorageAnswer, proxmoxStorageCreated } from "../../../web/tests/modules/fixtures.ts";
+import { proxmoxAccessAnswer, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxInterface, proxmoxJob, proxmoxJobRun, proxmoxNetworkPlans, proxmoxSettings, proxmoxStorage, proxmoxStorageAnswer, proxmoxStorageCreated } from "../../../web/tests/modules/fixtures.ts";
 import type { MockupWorldData } from "../../../mockup/lib/world.ts";
 
 interface Originals {
@@ -281,6 +281,10 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
   if (access) {
     if (!activeAccess) return fail(404, "connection_not_found");
     if (method === "POST") return ok(access[2] === "users" ? proxmoxUserCreated(body as unknown as ProxmoxNewUser) : proxmoxTokenCreated(body as unknown as ProxmoxNewToken), body.dry_run ? 200 : 201);
+    if (access[2] === "permissions") {
+      const held = proxmoxEffective(activeAccess, query.get("subject") ?? "", query.get("path"), decodeURIComponent(access[1]!));
+      return held ? ok(held) : fail(404, "not_found");
+    }
     const found = proxmoxAccessRead(activeAccess, access[2]!, access[3] === undefined ? undefined : decodeURIComponent(access[3]), decodeURIComponent(access[1]!));
     return found ? ok(found) : fail(404, "not_found");
   }

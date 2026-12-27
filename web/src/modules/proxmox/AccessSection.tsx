@@ -29,7 +29,7 @@ import { failureKey, failureKind } from "./model.ts";
 export interface LoadAccess extends LoadAccessItem {
   list: ReadAccess;
 }
-const READS: LoadAccess = { list: api.proxmoxAccess, user: api.proxmoxAccessUser, role: api.proxmoxAccessRole };
+const READS: LoadAccess = { list: api.proxmoxAccess, user: api.proxmoxAccessUser, role: api.proxmoxAccessRole, effective: api.proxmoxEffective };
 
 interface AccessSectionProps {
   connection: string;
@@ -160,6 +160,7 @@ export function AccessSection({ connection, places, several, turn = 0, order = 6
         <AccessDetail
           connection={connection}
           item={open}
+          places={places}
           closeHref={url.href({ access: null })}
           hrefOf={(id, item) => url.href({ tab: id, access: `${connection}/${item}` })}
           load={load}

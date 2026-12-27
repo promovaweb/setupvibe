@@ -1266,6 +1266,14 @@ export interface ProxmoxAccessRoleData {
   role: ProxmoxAccessRole & { usedBy: ProxmoxAclEntry[]; complete: boolean };
 }
 
+/** GET /api/v1/proxmox/:connection/access/permissions: what a user or a token can do, without the paths where it can do nothing. */
+export interface ProxmoxEffectiveData {
+  connection: string;
+  subject: string;
+  /** `notPropagated` are the ones that do not go to what is below the path. */
+  paths: Array<{ path: string; privs: string[]; notPropagated: string[] }>;
+}
+
 /** Body of POST /api/v1/proxmox/:connection/access/users; with `dry_run` it only answers the plan. */
 export interface ProxmoxNewUser {
   userid: string;

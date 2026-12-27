@@ -1,6 +1,6 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
 import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInit, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxInterface, ProxmoxInterfaceData, ProxmoxJobNodeResult, ProxmoxNetworkData, ProxmoxJobRunPlan, ProxmoxNewStorage, ProxmoxStorageCreated, ProxmoxStorageData, ProxmoxStorageDefinition, ProxmoxStoragesData, ProxmoxStorageUse, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestConsole, ProxmoxGuestData, ProxmoxNodeConsole, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
-import type { ProxmoxAccessGroup, ProxmoxAccessReads, ProxmoxAccessRole, ProxmoxAccessRoleData, ProxmoxAccessToken, ProxmoxAccessUser, ProxmoxAccessUserData, ProxmoxAclEntry, ProxmoxNewToken, ProxmoxNewUser, ProxmoxRealm, ProxmoxTokenCreated, ProxmoxUserCreated } from "../../src/lib/types.ts";
+import type { ProxmoxAccessGroup, ProxmoxAccessReads, ProxmoxAccessRole, ProxmoxAccessRoleData, ProxmoxAccessToken, ProxmoxAccessUser, ProxmoxAccessUserData, ProxmoxAclEntry, ProxmoxEffectiveData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxRealm, ProxmoxTokenCreated, ProxmoxUserCreated } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -808,6 +808,35 @@ export function proxmoxAccessRead(sample: ProxmoxAccessSample, resource: string,
   }
   const lists: Record<string, AccessAnswer> = { users: { connection, users, complete }, groups: { connection, groups, complete }, roles: { connection, roles, privileges: PVE_PRIVILEGES }, tokens: { connection, tokens, complete }, acl: { connection, acl, complete }, realms: { connection, realms } };
   return lists[resource];
+}
+
+/** What a user or a token can do, worked out as Proxmox does: the deepest path with a permission counts, the one of the user before the ones of its groups, and a separated token has no more than its user. */
+export function proxmoxEffective(sample: ProxmoxAccessSample, subject: string, only?: string | null, connection = "casa"): ProxmoxEffectiveData | undefined {
+  const token = sample.tokens.find((row) => row.tokenid === subject);
+  const user = sample.users.find((row) => row.userid === (token?.userid ?? subject));
+  if (!user) return undefined;
+  type Held = Map<string, boolean>;
+  const given = (path: string, levels: Array<(row: ProxmoxAclEntry) => boolean>): Held => {
+    let held: Held = new Map();
+    const parts = path.split("/").filter(Boolean);
+    for (let depth = 0; depth <= parts.length; depth++) {
+      const at = `/${parts.slice(0, depth).join("/")}`;
+      const here = sample.acl.filter((row) => row.path === at && (row.propagate || at === path));
+      const rows = levels.map((level) => here.filter(level)).find((found) => found.length);
+      if (rows) held = new Map(rows.flatMap((row) => sample.roles.find((role) => role.roleid === row.roleid)!.privs.map((privilege) => [privilege, row.propagate] as const)));
+    }
+    return held;
+  };
+  const ofUser = (path: string): Held => user.userid === "root@pam" ? new Map(PVE_PRIVILEGES.map((privilege) => [privilege, true])) : given(path, [(row) => row.type === "user" && row.subject === user.userid, (row) => row.type === "group" && user.groups.includes(row.subject)]);
+  const heldOn = (path: string): Held => {
+    const all = ofUser(path);
+    return token?.privsep ? new Map([...given(path, [(row) => row.type === "token" && row.subject === subject])].filter(([privilege]) => all.has(privilege))) : all;
+  };
+  const paths = (only ? [only] : [...new Set(["/", "/access", "/nodes", "/storage", "/vms", ...sample.acl.map((row) => row.path)])].sort()).map((path) => {
+    const held = [...heldOn(path)].sort(([a], [b]) => a.localeCompare(b));
+    return { path, privs: held.map(([privilege]) => privilege), notPropagated: held.filter(([, propagates]) => !propagates).map(([privilege]) => privilege) };
+  });
+  return { connection, subject, paths: paths.filter((entry) => entry.privs.length) };
 }
 
 /** Answer of POST /api/v1/proxmox/:connection/access/users; the password is never in it. */

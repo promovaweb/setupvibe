@@ -7,7 +7,7 @@ import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
 import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "../src/lib/theme.ts";
-import { proxmoxAccessEmpty, proxmoxAccessRead, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
+import { proxmoxAccessEmpty, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
 import type {
   ItemInfo,
   BundlesData,
@@ -579,7 +579,8 @@ function answer(w: World, call: Call): Response {
     }
     const failure = w.proxmoxAccessError?.[resource];
     if (failure) return fail(failure.status, failure.code, {}, failure.details);
-    const found = proxmoxAccessRead(w.proxmoxAccess?.[connection] ?? proxmoxAccessEmpty(), resource, name, connection);
+    const sample = w.proxmoxAccess?.[connection] ?? proxmoxAccessEmpty();
+    const found = resource === "permissions" ? proxmoxEffective(sample, call.query.get("subject") ?? "", call.query.get("path"), connection) : proxmoxAccessRead(sample, resource, name, connection);
     return found ? ok(found) : fail(404, "not_found");
   }
   const storages = call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/storages(?:\/([^/]+?)(\/secret)?)?$/);

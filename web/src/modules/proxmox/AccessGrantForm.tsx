@@ -5,9 +5,10 @@ import { SwitchRow } from "../../components/ui/switch.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { ProxmoxAclEntry, ProxmoxSubjectType } from "../../lib/types.ts";
 import { grantRequest, newGrant, pathOptions, validateGrant, type AccessPlan, type GrantValues } from "./access.ts";
-import { ItemFacts, PrivilegeFacts } from "./AccessDetail.tsx";
+import { ItemFacts } from "./AccessDetail.tsx";
 import { FormDialog, Section, useAccessForm, useChoices, type AccessFormProps } from "./AccessForm.tsx";
 import { AccessOperation } from "./AccessOperation.tsx";
+import { PrivilegeFacts } from "./AccessParts.tsx";
 import { RadioCards } from "./RadioCards.tsx";
 
 const TYPES: readonly ProxmoxSubjectType[] = ["user", "group", "token"];

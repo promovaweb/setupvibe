@@ -87,6 +87,8 @@ const TOKEN_NAME = /^[A-Za-z][\w.-]+$/;
 const CONNECTION = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+$/;
 const ACL_PATH = /^\/(?:access(?:\/groups(?:\/[\w.-]+)?|\/realm(?:\/[\w.-]+)?)?|nodes(?:\/[\w.-]+(?:\/certificates)?)?|pool(?:\/[\w.-]+){0,3}|sdn(?:\/[\w.-]+){0,5}|storage(?:\/[\w.-]+)?|vms(?:\/[1-9]\d{2,})?|mapping(?:\/[\w.-]+){0,2})?$/;
+/** A path that can be asked about, also one below which no permission is given. */
+export const isPath = (path: string) => /^\/[\w./-]*$/.test(path);
 const SECRET = /\bpass(?:word|wd)?\d?["']?\s*[=:]\s*\S/i;
 
 const note = (comment: string): AccessErrors => (SECRET.test(comment) ? { comment: "pve.ac.e.secret" } : {});
