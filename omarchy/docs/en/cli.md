@@ -14742,7 +14742,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-A shared storage shows once for each node that mounts it. The command does not list the volumes kept in it.
+A shared storage shows once for each node that mounts it. The command does not list the volumes kept in it. To see the definitions, with the fields of each type, use `proxmox storage list`; to create, change and remove, `proxmox storage create`, `set` and `remove`.
 
 #### Examples
 
@@ -14764,6 +14764,434 @@ A shared storage shows once for each node that mounts it. The command does not l
 
 ```bash
 {{bin}} proxmox storage --json | jq -r '.data.storage[] | select(.active == false) | .name'   # inactive storage
+```
+
+### `{{bin}} proxmox storage list`
+
+Lists the storages defined on the server, with type, content, nodes and state, and the use on each node.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox storage list [--connection <name>] [--type <type>] [--content <content>] [--node <node>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--type` `<type>` | – | `dir`, `nfs`, `cifs`, `pbs`, `lvm`, `lvmthin`, `zfspool`, `other` | – | no | R, O, L, S | Only this type. `other` holds what is only read, such as Ceph and iSCSI. |
+| `--content` `<content>` | – | `images`, `rootdir`, `iso`, `vztmpl`, `backup`, `snippets`, `import`, `none` | – | no | R, O, L, S | Only the ones that take this content. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Only the ones that apply to this node, with the use on it. |
+
+#### Output
+
+Table with `NAME`, `TYPE`, `STATE` (`on` or `off`), `CONTENT`, `NODES`, `SHARED` and `USAGE`, which carries the use on each node or `inactive`. Lines with `!` name the offline nodes and the ones that could not be read.
+
+`data` carries `connection`, `storages`, `offlineNodes` and `nodesNotRead`. Each storage has `name`, `type`, `rawType` (the type in Proxmox), `content`, `nodes` (`null` when it applies to all), `shared`, `enabled`, `editable`, `system`, `hasPassword`, `hasEncryptionKey`, `fields`, with the fields of the type, and `usage`, with `node`, `active`, `total`, `used` and `available` in bytes.
+
+#### Persistent effects
+
+None. The command only reads the server.
+
+#### Permissions
+
+The token needs `Datastore.Audit` on `/storage` and `Sys.Audit` to read the nodes. The `PVEAuditor` role covers the reading. Proxmox hides, with no error, the storages the token may not see. On a local connection, `pvesh` runs as root: a non-root user needs a passwordless `sudo` rule for `/usr/bin/pvesh`.
+
+#### Refusals and exit codes
+
+Unknown node in `--node`: `NOT_FOUND` (6), with the existing nodes. Offline node in `--node`: `NETWORK_OR_API` (5). Type or content outside the list: `USAGE` (2). No storage the token may see: `PERMISSION` (7).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+`hasPassword` is worked out: Proxmox does not say whether there is a password, and every `pbs` and every `cifs` with a user need one. A storage that is turned off shows as `off`. For the use of each node on its own line, use `proxmox storage`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox storage list   # storages defined on the server
+```
+
+```bash
+{{bin}} proxmox storage list --type nfs --content backup   # only the NFS ones that take backups
+```
+
+```bash
+{{bin}} proxmox storage list --node pve1   # only the ones of one node
+```
+
+```bash
+{{bin}} proxmox storage list -c casa --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox storage list --json | jq -r '.data.storages[] | select(any(.usage[]; .active == false)) | .name'   # inactive on some node
+```
+
+### `{{bin}} proxmox storage show`
+
+Shows one defined storage, with the fields of its type, the use on each node and what uses it.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox storage show <storage> [--connection <name>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `storage` | – | text | – | yes | R, O, L, S | Name of the storage, as in `proxmox storage list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+#### Output
+
+Text with type, content, nodes, state and the fields of the type, followed by `Usage` and `Used by`: disks, images, backups and snippets on each node, guests with a disk in it and backup jobs. A password and an encryption key only show as `set, never shown`. Lines with `!` say what could not be read.
+
+`data` carries `connection` and `storage`, with the fields of `proxmox storage list` and `usedBy`: `nodes` (`node`, `disks`, `images`, `backups` and `snippets`), `nodesNotRead`, `guests` (`vmid`, `name`, `type`, `node`, `status` and `running`), `guestsNotRead` and `jobs` (`id`, `schedule` and `enabled`), which comes `null` when the backup jobs could not be read.
+
+#### Persistent effects
+
+None. The command only reads the server.
+
+#### Permissions
+
+The token needs `Datastore.Audit` on `/storage`, `VM.Audit` to see the guests and `Sys.Audit` to read nodes and backup jobs. The `PVEAuditor` role covers the three, but Proxmox only shows it the disks and backups it may use: the counts can come lower, with no error. With `Datastore.Allocate`, they come complete. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without the name of the storage: `USAGE` (2). A storage that does not exist or that the token may not see: `NOT_FOUND` (6), with the existing ones.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The password and the encryption key never show: Proxmox does not return the value. The command counts the volumes but does not list them: use `proxmox images` and `proxmox backup list`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox storage show local   # storage of the system
+```
+
+```bash
+{{bin}} proxmox storage show nas   # fields, use and what uses it
+```
+
+```bash
+{{bin}} proxmox storage show nas --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox storage show nas --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox storage show nas --json | jq -r '.data.storage.usage[] | select(.active) | .node'   # nodes that reach the storage
+```
+
+### `{{bin}} proxmox storage create`
+
+Defines a storage over a folder, an NFS or CIFS server, a Proxmox Backup Server, LVM, LVM-thin or ZFS that already exists. Nothing is formatted.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox storage create <storage> --type <type> [--connection <name>] [--content <list>] [--nodes <nodes>] [--path <path>] [--server <host>] [--export <path>] [--mount-options <options>] [--share <share>] [--username <user>] [--domain <domain>] [--smb-version <version>] [--datastore <datastore>] [--namespace <namespace>] [--fingerprint <fingerprint>] [--vgname <group>] [--thinpool <pool>] [--pool <pool>] [--prune-backups <rules>] [--password-stdin | --password-env <variable>] [--disable] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `storage` | – | text | – | yes | R, O, L, S | Name of the new storage. It starts with a letter, has two characters or more and does not change later. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--type` `<type>` | – | `dir`, `nfs`, `cifs`, `pbs`, `lvm`, `lvmthin`, `zfspool` | – | yes | R, O, L, S | Type of the storage. |
+| `--content` `<list>` | – | comma-separated list | – | no | R, O, L, S | What it takes: `images`, `rootdir`, `iso`, `vztmpl`, `backup`, `snippets`, `import`, `none`. Without it, the default of the type applies, under Limits. |
+| `--nodes` `<nodes>` | – | comma-separated list | – | no | R, O, L, S | Only these nodes. Without it, it applies to all. |
+| `--path` `<path>` | – | absolute path | – | no | R, O, L, S | Folder of a `dir`. Required for it. |
+| `--server` `<host>` | – | text | – | no | R, O, L, S | Address or name of the server of an `nfs`, `cifs` or `pbs`, without a protocol. Required for the three. |
+| `--export` `<path>` | – | absolute path | – | no | R, O, L, S | Path the NFS server exports. Required for an `nfs`. |
+| `--mount-options` `<options>` | – | comma-separated list | – | no | R, O, L, S | Mount options of an `nfs` or `cifs`. It takes no password. |
+| `--share` `<share>` | – | text | – | no | R, O, L, S | Share of the CIFS server. Required for a `cifs`. |
+| `--username` `<user>` | – | text | – | no | R, O, L, S | User of a `cifs`, which then needs a password, or `user@realm` of a `pbs`. |
+| `--domain` `<domain>` | – | text | – | no | R, O, L, S | Domain of the user of a `cifs`. |
+| `--smb-version` `<version>` | – | `default`, `2.0`, `2.1`, `3`, `3.0`, `3.11` | – | no | R, O, L, S | Version of the SMB protocol of a `cifs`. |
+| `--datastore` `<datastore>` | – | text | – | no | R, O, L, S | Datastore of the Proxmox Backup Server. Required for a `pbs`. |
+| `--namespace` `<namespace>` | – | text | – | no | R, O, L, S | Namespace of the datastore, such as `lab/web`. |
+| `--fingerprint` `<fingerprint>` | – | text | – | no | R, O, L, S | SHA-256 fingerprint of the certificate of a `pbs`, with 32 hexadecimal pairs. Needed when the certificate is not from a trusted authority. |
+| `--vgname` `<group>` | – | text | – | no | R, O, L, S | Volume group of an `lvm` or `lvmthin`. Required for both. |
+| `--thinpool` `<pool>` | – | text | – | no | R, O, L, S | Thin pool of an `lvmthin`. Required for it. |
+| `--pool` `<pool>` | – | text | – | no | R, O, L, S | Pool or dataset of a `zfspool`. Required for it. |
+| `--prune-backups` `<rules>` | – | text | – | no | R, O, L, S | Backups to keep, such as `keep-last=3,keep-daily=7`, or `keep-all=1` alone. For `dir`, `nfs`, `cifs` and `pbs`. |
+| `--password-stdin` | – | flag | `false` | no | R, O, L, S | Reads the password of a `cifs` or `pbs` from standard input. It takes no value and does not go with `--password-env`. |
+| `--password-env` `<variable>` | – | text | – | no | R, O, L, S | Name of the environment variable that holds the password of a `cifs` or `pbs`. Never write the password here. |
+| `--disable` | – | flag | `false` | no | R, O, L, S | Creates it turned off. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with the storage that was created and the command that checks that the nodes reach it. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`connection`, `name`, `type`, `content`, `contentDefault`, `nodes`, `enabled`, `fields`, `password`, `note`, `warning`, `method`, `path` and `params`) and `steps`. `password` only carries `set` or `null`, and `params` leaves the password out.
+
+#### Persistent effects
+
+Saves the definition in Proxmox, without creating a task, and the run log in `~/.setupvibe/logs/`. The password goes only to Proxmox: it does not stay in the plan, in the log or in the SetupVibe vault. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Datastore.Allocate` on `/storage`, besides `Datastore.Audit` and `Sys.Audit` to read. A role given only on `/storage/<name>` is not enough. The `PVEDatastoreAdmin` role on `/storage` covers both storage privileges. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--type` or a required field of the type, a field of another type, content the type does not take, a name that is invalid or already used, a server with a protocol, a fingerprint or retention out of format: `USAGE` (2). Unknown node in `--nodes`: `NOT_FOUND` (6).
+
+A `pbs` or a `cifs` with a user and no password, a password on a `cifs` without a user or on a type that has none, an empty password or one with more than one line, a password in `--mount-options`, both password options together or an empty variable in `--password-env`: `USAGE` (2). A password on a local connection: `USAGE` (2), because `pvesh` only takes it as an argument, which other users of the node can see. The message does not repeat the password.
+
+A server Proxmox does not reach, or a volume group or pool that does not exist on the node: `NETWORK_OR_API` (5), with the message from Proxmox.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox storage list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Default content: `images` and `rootdir` for `dir`, `lvmthin` and `zfspool`; `images` for `nfs`, `cifs` and `lvm`; `backup` for `pbs`. `lvm`, `lvmthin` and `zfspool` only take `images` and `rootdir`; `pbs`, only `backup` or `none`; `none` does not apply to `nfs` and `cifs`, and is used alone.
+
+A `cifs` without a user connects as a guest. The volume group, the thin pool and the ZFS pool must exist: the command does not create or format a disk. For a `dir` that is a mount point, mount the disk first, because Proxmox creates a missing folder on the disk of the system. Ceph, iSCSI and the other types are created in Proxmox. The command does not generate an encryption key for a `pbs`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox storage create nas --type nfs --server 10.0.0.5 --export /volume1/pve --content backup,iso --dry-run   # plan of a NAS over NFS
+```
+
+```bash
+{{bin}} proxmox storage create dados --type dir --path /mnt/dados --content images,backup --nodes pve1 --yes   # folder of one node
+```
+
+```bash
+{{bin}} proxmox storage create fotos --type cifs --server nas --share pve --username backup --password-env CIFS_PASSWORD --yes   # CIFS with the password in a variable
+```
+
+```bash
+printf '%s' "$PBS_PASSWORD" | {{bin}} proxmox storage create pbs --type pbs --server 10.0.0.9 --datastore main --username backup@pbs --fingerprint "$PBS_FINGERPRINT" --password-stdin --yes   # password from standard input
+```
+
+```bash
+{{bin}} proxmox storage create thin1 --type lvmthin --vgname pve --thinpool data --yes --json   # existing LVM-thin, as JSON
+```
+
+### `{{bin}} proxmox storage set`
+
+Changes a defined storage, replaces its password or turns it on and off. What is not mentioned stays.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox storage set <storage> [--connection <name>] [--content <list>] [--nodes <nodes>] [--mount-options <options>] [--username <user>] [--domain <domain>] [--smb-version <version>] [--namespace <namespace>] [--fingerprint <fingerprint>] [--prune-backups <rules>] [--password-stdin | --password-env <variable>] [--enable | --disable] [--force] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `storage` | – | text | – | yes | R, O, L, S | Name of the storage, as in `proxmox storage list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--content` `<list>` | – | comma-separated list | – | no | R, O, L, S | What it takes. The list replaces the present one. |
+| `--nodes` `<nodes>` | – | comma-separated list | – | no | R, O, L, S | Only these nodes. The list replaces the present one, and an empty value is all of them. |
+| `--mount-options` `<options>` | – | comma-separated list | – | no | R, O, L, S | Mount options of an `nfs` or `cifs`, without a password. An empty value takes them out. |
+| `--username` `<user>` | – | text | – | no | R, O, L, S | User of a `cifs` or `user@realm` of a `pbs`. It can be replaced, but not taken out. |
+| `--domain` `<domain>` | – | text | – | no | R, O, L, S | Domain of the user of a `cifs`. An empty value takes it out. |
+| `--smb-version` `<version>` | – | `default`, `2.0`, `2.1`, `3`, `3.0`, `3.11` | – | no | R, O, L, S | Version of the SMB protocol of a `cifs`. `default` goes back to the automatic choice. |
+| `--namespace` `<namespace>` | – | text | – | no | R, O, L, S | Namespace of the datastore of a `pbs`. An empty value takes it out. |
+| `--fingerprint` `<fingerprint>` | – | text | – | no | R, O, L, S | SHA-256 fingerprint of the certificate of a `pbs`. An empty value takes it out. |
+| `--prune-backups` `<rules>` | – | text | – | no | R, O, L, S | Backups to keep, such as `keep-last=3,keep-daily=7`, or `keep-all=1` alone. An empty value takes it out. |
+| `--password-stdin` | – | flag | `false` | no | R, O, L, S | Reads the password of a `cifs` or `pbs` from standard input. It takes no value and does not go with `--password-env`. |
+| `--password-env` `<variable>` | – | text | – | no | R, O, L, S | Name of the environment variable that holds the password of a `cifs` or `pbs`. Never write the password here. |
+| `--enable` | – | flag | `false` | no | R, O, L, S | Turns it on. It does not go with `--disable`. |
+| `--disable` | – | flag | `false` | no | R, O, L, S | Turns it off. The data stays where it is. |
+| `--force` | – | flag | `false` | no | R, O, L, S | Turns it off, or takes it from a node, even when running guests have disks in it. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with the change and the warning, when there is one. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`connection`, `name`, `type`, `changes`, `password`, `needsForce`, `warning`, `method`, `path` and `params`) and `steps`. Each item of `changes` has `field`, `current` and `next`. `password` only carries `changed` or `null`. With the values it already has, `changed` comes `false` and nothing is sent.
+
+#### Persistent effects
+
+Changes the definition in Proxmox at once, without creating a task, and writes the log in `~/.setupvibe/logs/`. The command sends the code of the version it read: if someone changed the storages in the meantime, Proxmox refuses. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Datastore.Allocate` on `/storage`, `Datastore.Audit` and `Sys.Audit` to read, and `VM.Audit` to see the guests that use the storage. Without `VM.Audit`, the warning about them does not show. A role given only on `/storage/<name>` is not enough. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Nothing to change, content the type does not take, a field of another type, a value out of format, an empty user or `--enable` together with `--disable`: `USAGE` (2). The folder, server, export, share, datastore, volume group, thin pool, pool and type do not change after the creation: `USAGE` (2). A read-only type, such as Ceph: `USAGE` (2). Unknown storage or node: `NOT_FOUND` (6).
+
+Turning it off, or taking it from a node, with running guests that have disks in it, or with a guest that could not be read, without `--force`: `USAGE` (2), with their list. `local` is never turned off or limited to some nodes: `USAGE` (2).
+
+A password on a storage without a user or of a type that has none, an empty one, or one on a local connection: `USAGE` (2). The message does not repeat the password.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox storage list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+To change a fixed field, remove the definition, which leaves the data where it is, and create another. Taking a content out hides what exists of it, without deleting it. The backup jobs that use a storage that is turned off fail. When only the user of a `pbs` changes, the saved password goes with the new user. An empty value is written with `=`, as in `--nodes=`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox storage set nas --content backup,iso,vztmpl --dry-run   # plan of taking templates too
+```
+
+```bash
+{{bin}} proxmox storage set nas --nodes= --yes   # applies to every node again
+```
+
+```bash
+{{bin}} proxmox storage set nas --prune-backups keep-last=3,keep-daily=7 --yes   # how many backups stay
+```
+
+```bash
+printf '%s' "$PBS_PASSWORD" | {{bin}} proxmox storage set pbs --password-stdin --yes   # replaces the password
+```
+
+```bash
+{{bin}} proxmox storage set nas --disable --yes --json   # turns it off, as JSON
+```
+
+### `{{bin}} proxmox storage remove`
+
+Takes the definition of a storage out of Proxmox. The data stays where it is.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox storage remove <storage> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `storage` | – | text | – | yes | R, O, L, S | Name of the storage, as in `proxmox storage list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with the definition that was removed and the warnings. `data` carries `plan`, `changed`, `removed: true` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`connection`, `name`, `storage`, with the detail of `proxmox storage show`, `note`, `warning`, `method`, `path` and `params`) and `steps`.
+
+#### Persistent effects
+
+Takes the definition out of Proxmox at once, without creating a task, and writes the log in `~/.setupvibe/logs/`. Disks, images and backups are not deleted. Proxmox deletes the saved password and the copy of the encryption key of a `pbs`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Datastore.Allocate` on `/storage`, `Datastore.Audit` and `Sys.Audit` to read, and `VM.Audit` to see the guests with disks in it. Give `VM.Audit` on `/vms`: without it, the protection does not see the guests. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+A guest with a disk in it, even a stopped one or with the disk detached, or a guest that could not be read: `USAGE` (2), with the list. No option forces the removal. `local` and the read-only types: `USAGE` (2). Unknown storage: `NOT_FOUND` (6).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox storage list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The plan warns about images, backups, snippets and disks without a guest that stop showing and about backup jobs left without a destination. To see them again, create the definition once more with the same fields. If the backups of a `pbs` are encrypted, keep the key outside the node before removing it: without the key, they cannot be read.
+
+#### Examples
+
+```bash
+{{bin}} proxmox storage remove nas --dry-run   # shows what stops showing
+```
+
+```bash
+{{bin}} proxmox storage remove nas   # asks before removing
+```
+
+```bash
+{{bin}} proxmox storage remove nas --yes   # removes without asking
+```
+
+```bash
+{{bin}} proxmox storage remove nas --connection casa --yes   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox storage remove nas --yes --json   # JSON envelope
 ```
 
 ### `{{bin}} about`

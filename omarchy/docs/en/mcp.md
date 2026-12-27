@@ -16,7 +16,7 @@ For a real Server `install` or `update` on a graphical Linux system, send
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-On Omarchy, the server exposes 94 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
+On Omarchy, the server exposes 96 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
 
 ## How the server answers
 
@@ -127,6 +127,8 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `proxmox_console` | address of the console of a machine or of the shell of a node, and the command a person runs | no |
 | `proxmox_network` | network interfaces of the nodes, pending changes and management; with `iface`, one of them and what uses it | no |
 | `proxmox_network_action` | creates, changes or removes a bridge, VLAN or bond of a node, and applies or discards what is pending | yes |
+| `proxmox_storage_config` | defined storages, with type, content, nodes and use; with `storage`, one of them and what uses it | no |
+| `proxmox_storage_action` | creates, changes or removes the definition of a storage, without taking a password | yes |
 | `proxmox_guest_cloudinit` | shows the cloud-init of a VM or the configuration it generates | no |
 | `proxmox_guest_cloudinit_action` | changes the cloud-init of a VM, takes care of its drive or makes the image again | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_nic` | adds, changes or removes a network card of a machine | only with `dry_run: false` and `confirm: true` |
@@ -1765,7 +1767,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 **Effects and permissions.** Read-only. On an API connection, the token needs `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
 
-**Refusals and limits.** An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. A shared storage shows once per node.
+**Refusals and limits.** An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. A shared storage shows once per node. For the definitions, use `proxmox_storage_config`.
 
 **Examples.**
 
@@ -2768,6 +2770,82 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Read what is left to apply:** `proxmox_network_action { "action": "apply", "node": "pve1" }` brings the difference and the `pendingDigest`.
 - **Apply what was read:** `proxmox_network_action { "action": "apply", "node": "pve1", "expect": "220412f3733cc933fbe2043169d54af0af7adcff7b96819e74f9c1fd2289d9a0", "dry_run": false, "confirm": true }` reloads the network if nothing changed since the plan.
 - **Take the ports of a bridge out:** `proxmox_network_action { "action": "set", "node": "pve1", "iface": "vmbr1", "ports": [], "dry_run": false, "confirm": true }` saves the bridge without a port.
+
+### Tool `proxmox_storage_config`
+
+**Purpose.** Lists the storages defined in Proxmox, with type, content, nodes, state and use, or details one of them and what uses it.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `storage`: string; required: no; default: none. Only this storage, with the guests and the backup jobs that use it. It does not go with the three filters below.
+- `type`: `dir`, `nfs`, `cifs`, `pbs`, `lvm`, `lvmthin`, `zfspool` or `other`; required: no; default: none. Only this type. `other` holds what is only read, such as Ceph.
+- `content`: `images`, `rootdir`, `iso`, `vztmpl`, `backup`, `snippets`, `import` or `none`; required: no; default: none. Only the ones that take this content.
+- `node`: string; required: no; default: none. Only the ones of this node.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** In the list, envelope with `data.connection`, `data.storages`, `data.offlineNodes` and `data.nodesNotRead`. With `storage`, `data.connection` and `data.storage`, which also carries `usedBy`, with `nodes`, `guests` and `jobs`. Each storage has `fields`, with the fields of the type, and `usage`, with the use on each node. `hasPassword` and `hasEncryptionKey` only say whether the secret exists. `editable: false` marks what is only read.
+
+**Effects and permissions.** Read-only. The token needs `Datastore.Audit` on `/storage`, `Sys.Audit` for the nodes and backup jobs and `VM.Audit` for the guests. Proxmox hides, with no error, what the token may not see, and the counts of `usedBy.nodes` only come complete with `Datastore.Allocate`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
+
+**Refusals and limits.** `type`, `content` or `node` together with `storage` returns `2`. An unknown storage or node returns `6`; an offline node in `node`, `5`; no visible storage, `7`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. The password and the encryption key never show.
+
+**Examples.**
+
+- **List:** `proxmox_storage_config {}` shows every defined storage.
+- **Find backup destinations:** `proxmox_storage_config { "content": "backup" }` brings only the ones that take backups.
+- **Filter by type:** `proxmox_storage_config { "type": "nfs" }` brings only the NFS ones.
+- **See one node:** `proxmox_storage_config { "connection": "casa", "node": "pve1" }` brings the ones of the node.
+- **See what uses it:** `proxmox_storage_config { "storage": "nas" }` brings the guests and backup jobs tied to it.
+
+### Tool `proxmox_storage_action`
+
+**Purpose.** Creates, changes or removes the definition of a storage over what already exists. It takes no password.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `action`: `create`, `set` or `remove`; required: yes; default: none. `create` defines a storage; `set` changes it, or turns it on or off; `remove` takes only the definition out.
+- `storage`: string; required: yes; default: none. Name of the storage: a new one in `create`, or as in `proxmox_storage_config`.
+- `type`: `dir`, `nfs`, `cifs`, `pbs`, `lvm`, `lvmthin` or `zfspool`; required: no; default: none. Only in `create`, which needs it. A `pbs`, and a `cifs` with `username`, need a password and are refused.
+- `path`: string; required: no; default: none. Only in `create`: absolute path of the folder of a `dir`.
+- `server`: string; required: no; default: none. Only in `create`: address or name of the server of an `nfs` or `cifs`.
+- `export`: string; required: no; default: none. Only in `create`: path exported by the server of an `nfs`.
+- `share`: string; required: no; default: none. Only in `create`: share of a `cifs`.
+- `datastore`: string; required: no; default: none. Only in `create`: datastore of a `pbs`, which this tool does not create.
+- `vgname`: string; required: no; default: none. Only in `create`: volume group of an `lvm` or `lvmthin`, which must already exist.
+- `thinpool`: string; required: no; default: none. Only in `create`: thin pool of an `lvmthin`, which must already exist.
+- `pool`: string; required: no; default: none. Only in `create`: pool or dataset of a `zfspool`, which must already exist.
+- `content`: array of `images`, `rootdir`, `iso`, `vztmpl`, `backup`, `snippets`, `import` or `none`; required: no; default: none. What it takes. In `set`, it replaces the present one; in `create`, each type has its default.
+- `nodes`: array of string; required: no; default: none. Only these nodes; an empty list is all of them.
+- `enabled`: boolean; required: no; default: none. Whether it is on; a new one is.
+- `mount_options`: string; required: no; default: none. Mount options of an `nfs` or `cifs`, without a password; empty takes them out.
+- `username`: string; required: no; default: none. Only useful in `set`: user of a `pbs`, or of a `cifs` that already has one; the saved password stays.
+- `domain`: string; required: no; default: none. Domain of the user of a `cifs`; empty takes it out.
+- `smb_version`: `default`, `2.0`, `2.1`, `3`, `3.0` or `3.11`; required: no; default: none. Version of the SMB protocol of a `cifs`.
+- `namespace`: string; required: no; default: none. Namespace of the datastore of a `pbs`; empty takes it out.
+- `fingerprint`: string; required: no; default: none. SHA-256 fingerprint of the certificate of a `pbs`; empty takes it out.
+- `prune_backups`: string; required: no; default: none. Backups to keep, such as `keep-last=3,keep-daily=7`, or `keep-all=1`; empty takes it out.
+- `force`: boolean; required: no; default: none. Only in `set`: turns it off, or takes it from a node, with running guests that have disks in it. Send it only when the user read the warning of the plan and accepted it.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** In the plan, envelope with `data.dryRun`, `data.plan` and `data.steps`. In the run, `data.plan`, `data.changed` and `data.log`, and, in `remove`, `data.removed`. The plan of `set` carries `changes`, `needsForce` and `warning`; the one of `remove`, the storage and what uses it.
+
+**Effects and permissions.** With `dry_run: true`, it only reads. The run changes the definition at once, with no task in Proxmox, and writes the log in `~/.setupvibe/logs/`. Nothing is formatted, and `remove` leaves the data where it is. The token needs `Datastore.Allocate` on `/storage`, besides `Datastore.Audit`, `Sys.Audit` and `VM.Audit` to read: without `VM.Audit`, the protection of the guests with disks in it does not see them.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. These return `2` too: a field of another action or unknown, a needed field that is missing, `set` with nothing to change, content the type does not take, a repeated name, a password in any field, a `pbs` and a `cifs` with a user in `create`, a read-only type, `remove` with disks of guests and a `set` that needs `force`. A person creates the ones with a password in the CLI, the TUI or the web, where the password is also changed: do not ask for the password in the conversation. `local` is never removed, turned off or limited to some nodes. An unknown storage or node returns `6`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the plan of a NAS:** `proxmox_storage_action { "action": "create", "storage": "nas", "type": "nfs", "server": "10.0.0.5", "export": "/volume1/pve", "content": ["backup", "iso"] }` shows the fields and saves nothing.
+- **Create the NAS:** `proxmox_storage_action { "action": "create", "storage": "nas", "type": "nfs", "server": "10.0.0.5", "export": "/volume1/pve", "content": ["backup", "iso"], "dry_run": false, "confirm": true }` creates the definition.
+- **Limit it to one node:** `proxmox_storage_action { "action": "set", "storage": "nas", "nodes": ["pve1"] }` shows the plan and the affected guests.
+- **Turn it off:** `proxmox_storage_action { "action": "set", "storage": "nas", "enabled": false, "dry_run": false, "confirm": true }` turns it off, if no running guest uses it.
+- **Remove the definition:** `proxmox_storage_action { "action": "remove", "storage": "nas", "dry_run": false, "confirm": true }` takes the definition out and leaves the data.
 
 ### Resource `setupvibe://inventory`
 

@@ -2320,7 +2320,7 @@ const ptTui = {
   "px.sg.w.hides": "Deixam de aparecer no Proxmox: {items}. Os dados ficam onde estão.",
   "px.sg.w.savedPassword": "A senha salva continua e vai com o usuário novo. Se a dele for outra, preencha Nova senha.",
   "px.err.forbidden-storage": "O token não tem permissão para isto.",
-  "px.err.forbidden-storage.fix": "No Proxmox, dê ao token um papel com Datastore.Audit em /storage para ler os armazenamentos. Criar, alterar e remover pedem Datastore.Allocate, do papel PVEDatastoreAdmin.",
+  "px.err.forbidden-storage.fix": "No Proxmox, dê ao token um papel com Datastore.Audit em /storage para ler os armazenamentos. Criar, alterar e remover pedem Datastore.Allocate em /storage, do papel PVEDatastoreAdmin. Ver as máquinas e os agendamentos que usam cada um pede VM.Audit e Sys.Audit, do papel PVEAuditor.",
   "px.err.storage-none": "O Proxmox respondeu sem nenhum armazenamento, nem o do sistema.",
   "px.err.storage-none.fix": "O token não pode vê-los. Dê a ele um papel com Datastore.Audit em /storage e tecle u.",
 } as const;
@@ -4633,7 +4633,7 @@ const enTui: Record<TuiTextKey, string> = {
   "px.sg.w.hides": "No longer shown in Proxmox: {items}. The data stays where it is.",
   "px.sg.w.savedPassword": "The saved password stays and goes with the new user. If that user has another, fill in New password.",
   "px.err.forbidden-storage": "The token has no permission for this.",
-  "px.err.forbidden-storage.fix": "In Proxmox, give the token a role with Datastore.Audit on /storage to read the storages. Creating, changing and removing need Datastore.Allocate, of the role PVEDatastoreAdmin.",
+  "px.err.forbidden-storage.fix": "In Proxmox, give the token a role with Datastore.Audit on /storage to read the storages. Creating, changing and removing need Datastore.Allocate on /storage, of the role PVEDatastoreAdmin. Seeing the machines and the jobs that use each one needs VM.Audit and Sys.Audit, of the role PVEAuditor.",
   "px.err.storage-none": "Proxmox answered without any storage, not even the one of the system.",
   "px.err.storage-none.fix": "The token may not see them. Give it a role with Datastore.Audit on /storage and press u.",
 };

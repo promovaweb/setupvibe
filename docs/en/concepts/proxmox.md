@@ -1,6 +1,6 @@
 # Proxmox
 
-The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads ISOs and templates, creates VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
+The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads ISOs and templates, creates VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, defines storages, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
 
 The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The `macos`, `windows` and `wsl` editions do not register the `proxmox` group.
 
@@ -12,6 +12,7 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 | Nodes | state, CPU, memory, disk and uptime | `proxmox nodes` |
 | VMs and containers | list with filters and the full data of one machine | `proxmox guests` and `proxmox guest show` |
 | Storage | use and state on each node | `proxmox storage` |
+| Definition of the storages | list, create, change, turn on, turn off and remove | `proxmox storage list`, `show`, `create`, `set` and `remove` |
 | Images | list, download and delete ISOs and container templates | `proxmox image list`, `catalog`, `download` and `remove` |
 | Bridges | list the networks of each node | `proxmox bridges` |
 | Network of the node | list, create, change and remove bridges, VLANs and bonds, and apply or discard what is pending | `proxmox network list`, `show`, `create`, `set`, `remove`, `apply` and `revert` |
@@ -33,7 +34,7 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 
 Suspending, resuming, changing the media, changing the boot order and using cloud-init apply only to VMs. A VM or container template appears in the list and has no power action and its disks do not change, but it can be cloned, edited and removed.
 
-The console changes no configuration, so it has no plan. Every action shows a plan with `--dry-run`, asks for confirmation and follows the task in Proxmox to its end. The result carries the UPID, the identifier of the task. Changing a job, the notes and the protection of a backup, the resources or the network cards of a machine ends at once, without a task. So does a change of the network of a node, but it stays pending until it is applied. A force stop cuts the power at once, so it requires the number of the machine in `--confirm`. The actions that delete data follow the same rule: going back to a snapshot and deleting a snapshot require its name, deleting a backup or taking its protection off requires its volume, deleting a job requires its ID, deleting an image requires its volume, and removing a machine or restoring over it requires its number. `--yes` does not replace this confirmation.
+The console changes no configuration, so it has no plan. Every action shows a plan with `--dry-run`, asks for confirmation and follows the task in Proxmox to its end. The result carries the UPID, the identifier of the task. Changing a job, the definition of a storage, the notes and the protection of a backup, the resources or the network cards of a machine ends at once, without a task. So does a change of the network of a node, but it stays pending until it is applied. A force stop cuts the power at once, so it requires the number of the machine in `--confirm`. The actions that delete data follow the same rule: going back to a snapshot and deleting a snapshot require its name, deleting a backup or taking its protection off requires its volume, deleting a job requires its ID, deleting an image requires its volume, and removing a machine or restoring over it requires its number. `--yes` does not replace this confirmation.
 
 ## Images
 
@@ -314,6 +315,79 @@ It is never removed. Changing the management, or applying a difference that touc
 - An interface on DHCP or with an automatic address loses that in any change through the API. SetupVibe asks for a fixed address before it goes on. To keep DHCP, change the network file of the node.
 - On a local connection, only what is pending on the node itself is known. For another node of the cluster, applying and discarding are refused: use a connection through the API or run it on that node.
 - Without `SDN.Use` or `SDN.Audit`, Proxmox hides the bridges from version 8 on and gives no error.
+
+## Storages
+
+A storage is where Proxmox keeps disks, images and backups. The **definition** says the type, the address or the folder, what it takes and on which nodes it applies. SetupVibe creates, changes and removes that definition over something that already exists: it does not partition, format or install any server.
+
+`proxmox storage` shows the use on each node. `proxmox storage list` and `show` show the definitions. SetupVibe changes seven types:
+
+| Type | What it is | Required fields | Takes | Default |
+| --- | --- | --- | --- | --- |
+| `dir` | a folder of the node itself | `--path` | everything | `images` and `rootdir` |
+| `nfs` | an export of an NFS server, such as a NAS | `--server` and `--export` | everything except `none` | `images` |
+| `cifs` | a share of Windows or Samba | `--server` and `--share` | everything except `none` | `images` |
+| `pbs` | a datastore of a Proxmox Backup Server | `--server`, `--datastore` and the password | `backup` or `none` | `backup` |
+| `lvm` | a volume group, without snapshots | `--vgname` | `images` and `rootdir` | `images` |
+| `lvmthin` | a thin pool, with snapshots and space on demand | `--vgname` and `--thinpool` | `images` and `rootdir` | `images` and `rootdir` |
+| `zfspool` | a ZFS pool or dataset, with snapshots | `--pool` | `images` and `rootdir` | `images` and `rootdir` |
+
+The contents are VM disks (`images`), container disks (`rootdir`), ISOs (`iso`), templates (`vztmpl`), backups (`backup`), configuration files (`snippets`) and images to import (`import`). `none` keeps nothing and is used alone.
+
+The name, the type and the fields that say where the data is do not change after the creation. To change one of them, remove the definition and create another: the data stays where it is. Ceph, iSCSI and the other types show as read only.
+
+### The password is never an argument
+
+A `pbs` and a `cifs` with a user need a password. It comes from standard input, with `--password-stdin`, or from a variable, with `--password-env`, so it does not stay in the shell history. In the TUI and on the web, it has its own field. SetupVibe sends it to Proxmox and does not keep it in the vault, the plan or the log.
+
+- **Local connection:** it takes no password. `pvesh` only receives it as an argument, which other users of the node can read. Use a connection through the API. A `cifs` without a user, which connects as a guest, works.
+- **MCP:** no tool takes the password, because the agent would see it. A person creates these storages in the CLI, the TUI or the web.
+- **API:** the storage routes take the password only with a web session. The API key and the stored operations do not take it.
+
+Proxmox does not return the password. So SetupVibe only says that it exists.
+
+### What SetupVibe protects
+
+- `local` is the storage of the system: it is not removed, turned off or limited to some nodes.
+- A storage with a disk of some machine is not removed, even when the machine is off. Move or remove the disks first.
+- Turning it off, or taking it from a node, with running machines that have disks in it needs `--force`. The TUI asks for the name typed, and the web has a switch for it.
+- The plan warns when backups and images stop showing and when a job is left without a destination.
+
+These protections depend on seeing the machines. Give the token `VM.Audit` on `/vms`: without it, Proxmox hides the machines and returns no error.
+
+### Connect a NAS for the backups
+
+This example connects an NFS export, checks that the nodes reach it and schedules a backup on it:
+
+```bash
+setupvibe linux proxmox storage create nas --type nfs --server 10.0.0.5 --export /volume1/pve --content backup --dry-run
+setupvibe linux proxmox storage create nas --type nfs --server 10.0.0.5 --export /volume1/pve --content backup --yes
+setupvibe linux proxmox storage show nas
+setupvibe linux proxmox backup job create --schedule "mon..fri 02:00" --storage nas --vmid 100,200 --keep-daily 7 --yes
+```
+
+On the NAS, allow the export for the address of each node. In `show`, the `Usage` part carries the space of each node that reaches the NAS and `inactive` for the others. Create the job only after every node shows as active.
+
+### Connect a Proxmox Backup Server
+
+On the Proxmox Backup Server, create a user with the `DatastoreBackup` role on the datastore and give that user in `--username`, as `user@realm`. The fingerprint of the certificate shows on its dashboard or with `proxmox-backup-manager cert info`. You can leave it out only when the certificate is from a trusted authority.
+
+```bash
+read -rs PBS_PASSWORD
+read -r PBS_FINGERPRINT
+printf '%s' "$PBS_PASSWORD" | setupvibe linux proxmox storage create pbs --type pbs --server 10.0.0.9 --datastore main --username backup@pbs --fingerprint "$PBS_FINGERPRINT" --password-stdin --yes
+unset PBS_PASSWORD
+setupvibe linux proxmox storage show pbs
+```
+
+The first line reads the password without showing it, and the second, the fingerprint. To replace the password later, use `proxmox storage set pbs --password-stdin`. SetupVibe does not create an encryption key: if you turn encryption on in Proxmox, keep a copy of the key outside the node.
+
+### Limits of the storages
+
+- SetupVibe does not create a volume group, a thin pool, a ZFS pool, an export or a datastore. They must exist first.
+- For a `dir` that is a mount point, mount the disk first. Proxmox creates a missing folder on the disk of the system.
+- If Proxmox cannot activate the new storage, it refuses the creation and shows the reason.
+- An inactive storage stays in the list. Check the server, the network or the volume group on that node.
 
 ## Console
 
@@ -643,7 +717,7 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 | --- | --- |
 | `VM.Audit` | read the VMs, the containers and their configuration |
 | `VM.PowerMgmt` | start, shut down, reboot, suspend, resume and stop |
-| `Datastore.Audit` | read the storage and its use |
+| `Datastore.Audit` | read the storages, their definition and their use, on `/storage` |
 | `Sys.Audit` | read the state and the resources of the nodes |
 | `VM.Snapshot` | create and delete snapshots and go back to them |
 | `VM.Snapshot.Rollback` | go back to a snapshot, for a token without `VM.Snapshot` |
@@ -664,7 +738,7 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 | `Datastore.AllocateSpace` | write, move and delete disks and write backups on the storage, and also list and delete backups and change notes and protection |
 | `Sys.Modify` | change, apply and discard the network of a node, create, change and delete backup jobs, and run one that has a bandwidth limit, disk priority or performance setting |
 | `Datastore.AllocateTemplate` | download ISOs and templates |
-| `Datastore.Allocate` | delete ISOs and templates, create and change jobs on their storage and run one that has its own retention |
+| `Datastore.Allocate` | create, change and remove storages, on `/storage`, delete ISOs and templates, create and change jobs on their storage and run one that has its own retention |
 | `Sys.AccessNetwork` | download an image by address, on the node that downloads |
 | `Pool.Audit` | see the machines of a job by pool |
 | `SDN.Use` | see the bridges and create, clone or restore a machine with a network card, and change its cards, from Proxmox VE 8 on |
@@ -686,6 +760,14 @@ pveum role modify SetupVibe --append 1 --privs "Datastore.Allocate Sys.AccessNet
 ```
 
 Instead of `Sys.AccessNetwork`, Proxmox accepts `Sys.Audit` and `Sys.Modify` on `/`. `Datastore.Allocate` on `/` also allows changing the configuration of the storage: if you prefer, give this privilege only on `/storage/<name>`, with a separate role.
+
+To create, change and remove storages, Proxmox checks `Datastore.Allocate` on `/storage`. A role given only on `/storage/<name>` is not enough. The built-in role `PVEDatastoreAdmin` has every `Datastore.*` privilege:
+
+```bash
+pveum acl modify /storage --tokens 'root@pam!setupvibe' --roles PVEDatastoreAdmin
+```
+
+SetupVibe also uses `Sys.Audit`, for the nodes and the backup jobs, and `VM.Audit`, to know which machines have a disk in the storage. The `SetupVibe` role already has both. Without `VM.Audit` on `/vms`, SetupVibe does not remove a storage that has disks and asks for `--force` to turn it off, because it cannot tell which machines use them. To only read, `PVEAuditor` is enough, but the counts of disks and backups of `proxmox storage show` can come lower, because Proxmox hides the volumes the token may not use.
 
 To open the console of the machines in the terminal, add `VM.Console`. The address of `--link` does not need it:
 
@@ -721,7 +803,7 @@ Grant these privileges only if you will use the jobs. Given on `/`, `Sys.Modify`
 
 A token without `VM.Backup` or without `Datastore.AllocateSpace` gets an empty list of backups, because Proxmox hides what the token cannot see and returns no error. If the backups exist and do not show, check these two privileges.
 
-In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover creation, resources, disks, boot order, snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Creation, adding, growing, moving and deleting disks, backups, running a job, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Creation, clone, restore and changing network cards need `PVESDNUser` as well, from Proxmox VE 8 on. Downloading a template from the catalog, deleting images and running a job with its own retention need `PVEDatastoreAdmin`. The console of a machine fits in `PVEVMUser` or `PVEVMAdmin`, and the shell of a node, in `PVESysAdmin`. Changing the CD media fits in `PVEVMUser`, with `PVEAuditor` to read the ISOs. The cloud-init, with its drive, fits in the same two roles. To download by address, only `Administrator` has `Sys.AccessNetwork`: use your own role. To read the jobs and the network of a node, `PVEAuditor` is enough. To change them, the only built-in role with `Sys.Modify` is `Administrator`, which allows everything: prefer your own role.
+In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover creation, resources, disks, boot order, snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Creation, adding, growing, moving and deleting disks, backups, running a job, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Creation, clone, restore and changing network cards need `PVESDNUser` as well, from Proxmox VE 8 on. Downloading a template from the catalog, deleting images, running a job with its own retention and creating, changing or removing storages need `PVEDatastoreAdmin`. The console of a machine fits in `PVEVMUser` or `PVEVMAdmin`, and the shell of a node, in `PVESysAdmin`. Changing the CD media fits in `PVEVMUser`, with `PVEAuditor` to read the ISOs. The cloud-init, with its drive, fits in the same two roles. To download by address, only `Administrator` has `Sys.AccessNetwork`: use your own role. To read the jobs and the network of a node, `PVEAuditor` is enough. To change them, the only built-in role with `Sys.Modify` is `Administrator`, which allows everything: prefer your own role.
 
 ## Add the server
 
@@ -776,7 +858,7 @@ In the TUI, open the module with `tui --tab proxmox`. On the web, the address is
 
 ## What comes later
 
-Uploading an ISO from your computer, making a template from a cloud image, changing the own cloud-init files, creating storage, changing Open vSwitch and SDN networks, building clusters and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
+Uploading an ISO from your computer, making a template from a cloud image, changing the own cloud-init files, preparing disks and pools, creating Ceph and iSCSI storages, changing Open vSwitch and SDN networks, building clusters and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
 
 ## Where to go next
 

@@ -85,6 +85,15 @@ cause, the command and the exit code involved.
 | a bridge of the node does not show in `proxmox network list` | [Bridge that does not show in the network](#bridge-that-does-not-show-in-the-network) |
 | `is already in` or `already has the gateway` in `proxmox network` | [Port or gateway already in use](#port-or-gateway-already-in-use) |
 | `proxmox network create`, `set`, `remove`, `apply` or `revert` exits with `7` | [Token that cannot change the network](#token-that-cannot-change-the-network) |
+| `inactive` in `proxmox storage list` or `show` | [Inactive storage](#inactive-storage) |
+| `does not take a password` or `needs the password` in `proxmox storage` | [Storage password out of place](#storage-password-out-of-place) |
+| `This connection is local` in `proxmox storage` | [Password refused on a local connection](#password-refused-on-a-local-connection) |
+| `never goes through this tool` in `proxmox_storage_action` | [Proxmox Backup Server refused by MCP](#proxmox-backup-server-refused-by-mcp) |
+| `Invalid --fingerprint` in `proxmox storage` | [Invalid fingerprint](#invalid-fingerprint) |
+| `does not change` in `proxmox storage set` | [Storage field that does not change](#storage-field-that-does-not-change) |
+| `these machines have disks in it` or `pass --force` in `proxmox storage` | [Storage with disks of machines](#storage-with-disks-of-machines) |
+| `does not take` in `proxmox storage create` or `set` | [Content the storage does not take](#content-the-storage-does-not-take) |
+| `proxmox storage create`, `set` or `remove` exits with `7`, or the list comes incomplete | [Token that cannot change the storages](#token-that-cannot-change-the-storages) |
 
 ## Sudo without a password
 
@@ -518,7 +527,7 @@ counts in the limit of 5 attempts per address in 15 minutes.
 
 **Cause.** In that order: the token was deleted or its secret changed; the token lacks a privilege; the server uses the certificate Proxmox creates by itself; or, in local mode, the user is not root and has no sudo rule for `pvesh`.
 
-**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing, applying or discarding the network of a node needs `Sys.Modify` on `/nodes/<node>`. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images needs `Datastore.Allocate`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
+**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing, applying or discarding the network of a node needs `Sys.Modify` on `/nodes/<node>`. Creating, changing and removing storages need `Datastore.Allocate` on `/storage`, and `VM.Audit` shows the machines that use them. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images needs `Datastore.Allocate`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -1489,3 +1498,155 @@ pveum acl modify /nodes/pve1 --tokens 'root@pam!setupvibe' --roles SetupVibeRede
 If the token already has another role on the node, add `Sys.Modify` to it.
 
 **Exit code.** `7`.
+
+## Inactive storage
+
+**Symptom.** `proxmox storage show` carries `inactive` on one or more nodes.
+
+**Cause.** The node does not reach the server, or the volume group, the thin pool or the pool does not exist on it. A storage created for every node is inactive on the ones without the disk.
+
+**Command.** See on which nodes it fails. If only some have the disk, limit the storage to them:
+
+```bash
+{{bin}} proxmox storage show thin1
+{{bin}} proxmox storage set thin1 --nodes pve1 --dry-run
+```
+
+For an NFS, a CIFS or a Proxmox Backup Server, check on the node that the server answers and that it allows the address of the node. On the node, `pvesm status` shows the error.
+
+**Exit code.** none; the reading exits with `0`.
+
+## Storage password out of place
+
+**Symptom.** The change ends with `needs the password of its user`, `--mount-options does not take a password` or `Too many arguments`.
+
+**Cause.** No option takes the password as its value, because it would stay in the shell history. `--password-stdin` takes no text after it, and `--password-env` takes the name of the variable.
+
+**Command.** Read the password into a variable and send it through standard input:
+
+```bash
+read -rs PBS_PASSWORD
+printf '%s' "$PBS_PASSWORD" | {{bin}} proxmox storage set pbs --password-stdin --yes
+```
+
+If the password was typed in the command, change it on the server and delete the line from the history.
+
+**Exit code.** `2`.
+
+## Password refused on a local connection
+
+**Symptom.** Creating a `pbs`, a `cifs` with a user or replacing the password ends with `This connection is local, and pvesh only takes the password as an argument`.
+
+**Cause.** `pvesh` takes the password as an argument, and other users of the node can read the arguments of a process.
+
+**Command.** Add a connection through the API and repeat over it:
+
+```bash
+{{bin}} proxmox connection add casa --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-env PVE_TOKEN
+printf '%s' "$PBS_PASSWORD" | {{bin}} proxmox storage set pbs --connection casa --password-stdin --yes
+```
+
+A `cifs` without a user has no password and works on the local connection.
+
+**Exit code.** `2`.
+
+## Proxmox Backup Server refused by MCP
+
+**Symptom.** The `proxmox_storage_action` tool refuses a `pbs`, or a `cifs` with `username`, with `The password of a storage never goes through this tool`.
+
+**Cause.** The agent would see the password. So no tool takes it.
+
+**Command.** Create the storage yourself, in the CLI, the TUI or the web. After that, the agent can read it and change the other fields:
+
+```bash
+printf '%s' "$PBS_PASSWORD" | {{bin}} proxmox storage create pbs --type pbs --server 10.0.0.9 --datastore main --username backup@pbs --fingerprint "$PBS_FINGERPRINT" --password-stdin --yes
+```
+
+Do not write the password in the conversation with the agent.
+
+**Exit code.** `2`.
+
+## Invalid fingerprint
+
+**Symptom.** Creating or changing a `pbs` ends with `Invalid --fingerprint`.
+
+**Cause.** The fingerprint is the SHA-256 of the certificate, with 32 hexadecimal pairs separated by colons. A SHA-1 or a cut text does not work.
+
+**Command.** Run `proxmox-backup-manager cert info` on the Proxmox Backup Server, copy the value of `Fingerprint (sha256)` and save it:
+
+```bash
+read -r PBS_FINGERPRINT
+{{bin}} proxmox storage set pbs --fingerprint "$PBS_FINGERPRINT" --dry-run
+```
+
+If the certificate changed, the old fingerprint leaves the storage inactive. Save the new one in the same way.
+
+**Exit code.** `2`.
+
+## Storage field that does not change
+
+**Symptom.** `proxmox storage set` ends with `Proxmox does not change --server of a storage after it is created`, or with another option in its place.
+
+**Cause.** The type, folder, server, export, share, datastore, volume group, thin pool and pool are fixed.
+
+**Command.** Remove the definition, which leaves the data where it is, and create another with the new value:
+
+```bash
+{{bin}} proxmox storage remove nas --dry-run
+{{bin}} proxmox storage remove nas --yes
+{{bin}} proxmox storage create nas --type nfs --server 10.0.0.6 --export /volume1/pve --content backup --yes
+```
+
+If there are disks of machines in it, the removal is refused. Create the new one under another name and move the disks first.
+
+**Exit code.** `2`.
+
+## Storage with disks of machines
+
+**Symptom.** `proxmox storage remove` ends with `is not removed: these machines have disks in it`, or `set` asks for `--force`.
+
+**Cause.** Without the storage, these machines do not start. Detached disks count too.
+
+**Command.** See what uses it, move each disk and remove the definition:
+
+```bash
+{{bin}} proxmox storage show nas
+{{bin}} proxmox guest disk move 100 --disk scsi0 --storage local-lvm --yes
+{{bin}} proxmox storage remove nas --dry-run
+```
+
+If the message says that a configuration could not be read, wait for its node to come back. To only turn the storage off, use `--force` after reading the warning.
+
+**Exit code.** `2`.
+
+## Content the storage does not take
+
+**Symptom.** The change ends with a message such as `A storage of the type lvmthin does not take backup`.
+
+**Cause.** `lvm`, `lvmthin` and `zfspool` only keep disks (`images` and `rootdir`), and `pbs`, only backups.
+
+**Command.** For backups, ISOs and templates, use a type of files, such as `dir` or `nfs`:
+
+```bash
+{{bin}} proxmox storage list --content backup
+{{bin}} proxmox storage create dados --type dir --path /mnt/dados --content backup,iso,vztmpl --dry-run
+```
+
+**Exit code.** `2`.
+
+## Token that cannot change the storages
+
+**Symptom.** The list shows, but the change ends with a missing permission. Or storages are missing from the list.
+
+**Cause.** Reading needs `Datastore.Audit`. Creating, changing and removing need `Datastore.Allocate` on `/storage`: a role given only on `/storage/<name>` is not enough. The backup jobs need `Sys.Audit`, and the machines, `VM.Audit`.
+
+**Command.** In Proxmox, give the token the `PVEDatastoreAdmin` role on `/storage` and read again:
+
+```bash
+pveum acl modify /storage --tokens 'root@pam!setupvibe' --roles PVEDatastoreAdmin
+{{bin}} proxmox storage list
+```
+
+Proxmox hides with no error what the token may not see. Without `VM.Audit`, SetupVibe does not know which machines have a disk in the storage.
+
+**Exit code.** `7`; the incomplete list exits with `0`.

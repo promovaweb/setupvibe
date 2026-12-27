@@ -13,7 +13,7 @@ const pt = {
   "pve.sg.emptyBody": "O Proxmox respondeu sem nenhum armazenamento. Crie um para guardar discos, ISOs ou backups.",
   "pve.sg.offline": "Sem leitura, por estarem offline: {names}",
   "pve.sg.notRead": "O uso não pôde ser lido em: {names}",
-  "pve.sg.forbidden.fix": "No Proxmox, dê ao token um papel com Datastore.Audit em /storage para ler os armazenamentos. Criar, editar e remover pedem Datastore.Allocate, do papel PVEDatastoreAdmin. Ver os agendamentos que usam cada um pede Sys.Audit.",
+  "pve.sg.forbidden.fix": "No Proxmox, dê ao token um papel com Datastore.Audit em /storage para ler os armazenamentos. Criar, editar e remover pedem Datastore.Allocate em /storage, do papel PVEDatastoreAdmin. Ver as máquinas e os agendamentos que usam cada um pede VM.Audit e Sys.Audit, do papel PVEAuditor.",
 
   "pve.sg.type.dir": "Pasta",
   "pve.sg.type.nfs": "NFS",
@@ -187,7 +187,7 @@ const en: Record<keyof typeof pt, string> = {
   "pve.sg.emptyBody": "Proxmox answered without any storage. Create one to keep disks, ISOs or backups.",
   "pve.sg.offline": "Not read, as they are offline: {names}",
   "pve.sg.notRead": "The use could not be read on: {names}",
-  "pve.sg.forbidden.fix": "In Proxmox, give the token a role with Datastore.Audit on /storage to read the storages. Creating, editing and removing ask for Datastore.Allocate, of the role PVEDatastoreAdmin. Seeing the jobs that use each one asks for Sys.Audit.",
+  "pve.sg.forbidden.fix": "In Proxmox, give the token a role with Datastore.Audit on /storage to read the storages. Creating, editing and removing ask for Datastore.Allocate on /storage, of the role PVEDatastoreAdmin. Seeing the machines and the jobs that use each one asks for VM.Audit and Sys.Audit, of the role PVEAuditor.",
 
   "pve.sg.type.dir": "Folder",
   "pve.sg.type.nfs": "NFS",

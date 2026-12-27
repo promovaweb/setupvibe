@@ -110,6 +110,15 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | uma bridge não aparece no `proxmox network list` | o token não tem `SDN.Use` nem `SDN.Audit`, e o Proxmox não avisa | dar `PVEAuditor` ou `PVESDNUser` em `/sdn/zones/localnetwork` |
 | `is already in` ou `already has the gateway` no `proxmox network` | a porta está em outra bridge ou bond, ou o nó já tem gateway | escolher outra porta ou deixar o gateway de fora |
 | mudar a rede de um nó sai com 7 | o token não tem `Sys.Modify` no nó | criar um papel com `Sys.Audit` e `Sys.Modify` e dar em `/nodes/<nó>` |
+| `inactive` no `proxmox storage list` | o nó não alcança o servidor, ou o grupo de volumes ou o pool não existe nele | conferir com `pvesm status` no nó, ou limitar o armazenamento com `proxmox storage set <nome> --nodes <nó>` |
+| `needs the password` ou `does not take a password` no `proxmox storage` | a senha não é valor de nenhuma opção | enviar por `--password-stdin` ou informar a variável em `--password-env` |
+| `This connection is local` no `proxmox storage` | o `pvesh` só recebe a senha como argumento, que outros usuários do nó podem ler | usar uma conexão por token |
+| `never goes through this tool` numa tool do Proxmox | o agente veria a senha do armazenamento | criar o armazenamento você mesmo, pelo CLI, pela TUI ou pela web |
+| `Invalid --fingerprint` no `proxmox storage` | a impressão digital não é uma SHA-256 inteira | copiar a de `proxmox-backup-manager cert info`, com os 32 pares |
+| `of a storage after it is created` no `proxmox storage set` | servidor, pasta, pool e outros campos não mudam depois da criação | remover a definição, que deixa os dados, e criar outra |
+| `these machines have disks in it` no `proxmox storage remove` | há máquinas com disco no armazenamento, mesmo desligadas | mover os discos com `proxmox guest disk move` ou remover, e repetir |
+| `does not take` no `proxmox storage` | o tipo não guarda esse conteúdo; LVM e ZFS só guardam discos | usar `dir`, `nfs` ou `cifs` para backups, ISOs e templates |
+| criar, alterar ou remover um armazenamento sai com 7 | o token não tem `Datastore.Allocate` em `/storage` | dar o papel `PVEDatastoreAdmin` em `/storage`; em `/storage/<nome>` não basta |
 | a lista de backups vem vazia, mas eles existem | o token não tem `VM.Backup` ou `Datastore.AllocateSpace` | dar os dois privilégios ao token no Proxmox |
 | código 30 numa ação de WSL ou QEMU | outra operação de virtualização segura a trava | espere a outra terminar |
 
@@ -232,6 +241,13 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | bond | duas ou mais placas físicas do nó usadas como uma |
 | mudança pendente | mudança de rede gravada no nó que ainda não está em uso; `proxmox network apply` aplica e `revert` descarta |
 | interface de gerência | interface por onde o nó do Proxmox é alcançado; o SetupVibe não a remove |
+| armazenamento do Proxmox | lugar em que o Proxmox guarda discos, imagens e backups, como uma pasta, um NAS ou um pool |
+| definição de armazenamento | registro que diz ao Proxmox o tipo, o endereço, o conteúdo e os nós de um armazenamento; removê-la deixa os dados onde estão |
+| conteúdo | o que um armazenamento aceita: discos, ISOs, templates ou backups |
+| Proxmox Backup Server | servidor da Proxmox que guarda só backups e não repete os dados iguais |
+| datastore | área de um Proxmox Backup Server em que os backups ficam |
+| impressão digital | código que identifica um certificado; o Proxmox a usa para reconhecer um Proxmox Backup Server com certificado próprio |
+| thin pool | área do LVM que ocupa espaço só quando os dados são gravados e permite snapshots |
 | clone ligado | máquina que usa os discos de um modelo e guarda só as diferenças; depende dele |
 | pack | conjunto de componentes visuais do Omarchy, instalado e removido com `setupvibe omarchy pack` |
 | variante | classificação da máquina: local, remota sem interface ou remota exposta |

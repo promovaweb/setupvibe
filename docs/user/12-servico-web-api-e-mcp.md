@@ -431,7 +431,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console e cuida da rede dos nós |
+| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console, cuida da rede dos nós e define os armazenamentos |
 | Docker | `/docker` | `9` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
@@ -634,6 +634,23 @@ desligado nela. Mudá-la, ou aplicar algo que a toca, pede a chave **Sei que o n
 pode ficar inalcançável**. As listas de portas e membros só mostram interfaces
 livres e sem endereço. Uma VLAN direto sobre uma placa, como `eno1.30`, só pode ser
 porta de uma bridge pelo terminal.
+
+A seção **Armazenamento** lista os armazenamentos do servidor, com tipo, conteúdo,
+nós, estado e uso. **Uso por nó** mostra o espaço em cada nó. Abra um para ver os
+campos dele e **Quem usa**: máquinas, volumes e agendamentos. **Novo armazenamento**
+pede o tipo, em cartões, e os campos dele. O SetupVibe liga o que já existe e não
+formata nada.
+
+Um Proxmox Backup Server, ou um CIFS com usuário, tem o campo **Senha**. Ela vai só
+para o Proxmox e nunca volta: a tela mostra **senha definida**. Se o Proxmox recusar
+a criação, digite-a de novo. Para trocá-la, use **Editar** e **Nova senha**. Numa
+conexão local, a senha não é aceita. Um CIFS criado sem usuário não ganha um pela
+web: remova a definição e crie outra.
+
+**Remover** tira só a definição, e os dados ficam onde estão. Ele fica desligado no
+`local`, e o plano recusa a remoção quando há disco de alguma máquina. Desligar um
+armazenamento, ou tirá-lo de um nó, com máquinas ligadas que têm disco nele pede a
+chave **Sei que as máquinas ligadas perdem o disco**.
 
 A seção **Snapshots** lista os snapshots do mais novo para o mais antigo.
 **Criar snapshot** pede um nome e uma descrição e, numa VM ligada, oferece
@@ -858,6 +875,10 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/proxmox/:connection/bridges` | sessão ou chave | bridges de rede dos nós, com estado, endereço e comentário, e `offlineNodes` com os nós que não foram lidos; aceita `node`; conexão ou nó desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/network` | sessão ou chave | interfaces de rede dos nós, com os valores pendentes; `nodes` traz a diferença por aplicar (`pending`), se ela é conhecida (`pendingKnown`) e a gerência (`management`), e `offlineNodes`, os nós que não foram lidos; aceita `node` e `type` (`eth`, `bridge`, `bond`, `vlan` ou `other`); `type` inválido devolve 400, conexão ou nó desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/network/:iface` | sessão ou chave | uma interface com `usedBy`: máquinas, bridge ou bond e VLANs que a usam; aceita `node`, obrigatório quando a conexão tem mais de um (sem ele, 400); interface desconhecida devolve 404 |
+| `GET /api/v1/proxmox/:connection/storages` | sessão ou chave | armazenamentos definidos, com tipo, conteúdo, nós, estado, campos e uso em cada nó; `hasPassword` só diz se há senha, e `offlineNodes` e `nodesNotRead` trazem os nós sem leitura; aceita `type`, `content` e `node`; filtro inválido devolve 400, conexão ou nó desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox/:connection/storages/:storage` | sessão ou chave | um armazenamento com `usedBy`: volumes em cada nó, máquinas com disco nele e agendamentos; nome desconhecido devolve 404 |
+| `POST /api/v1/proxmox/:connection/storages` | sessão ou chave; com `password`, só sessão | cria um armazenamento na hora, com `name`, `type`, os campos do tipo, `content`, `nodes`, `enabled` e `password` (201); com `dry_run`, devolve só o plano (200); nome repetido devolve `409 conflict`, campo inválido, `422 invalid_field`, com o nome em `details.field`, e a chave da API com `password`, `403 session_required` |
+| `PUT /api/v1/proxmox/:connection/storages/:storage/secret` | só sessão | troca a senha, em `password`, de um Proxmox Backup Server ou de um CIFS com usuário; não a devolve; a chave da API recebe `403 session_required` |
 | `POST /api/v1/proxmox/connections` | sessão ou chave; com `tokenSecret`, só sessão | cadastra um servidor com `name`, `mode` (`api` ou `local`), `url`, `tokenId`, `tokenSecret` e `insecure` (201); a chave da API com `tokenSecret` recebe `403 session_required` |
 | `GET /api/v1/stats/live` | sessão ou chave | última leitura: CPU, núcleos, memória, swap, carga, rede, discos, temperaturas e processos |
 | `GET /api/v1/stats/history` | sessão ou chave | histórico de uma métrica com `metric`, `period` (`24h`, `48h`, `72h` ou `7d`), `from`, `to` e `step`, em pontos com média, mínimo e máximo |
@@ -919,6 +940,8 @@ curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/image-catalo
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/bridges?node=pve1"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/network?node=pve1"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/network/vmbr1?node=pve1"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/storages?content=backup"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/storages/nas"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/stats/live"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/disks"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/directories"
@@ -1157,6 +1180,27 @@ curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -
 Quando a mudança toca a gerência, o plano traz o aviso, e a execução termina com
 falha sem `allow-management` em `true`. Remover a gerência falha já no plano.
 
+Os armazenamentos mudam por `proxmox storage create`, `set` e `remove`. `content` e
+`nodes` aceitam uma lista ou um texto com vírgulas, e um texto vazio em `nodes` volta
+a todos os nós. Quando o plano traz `needsForce`, a execução pede `force` em `true`.
+O plano de um NAS por NFS:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","storage","create"],"args":["nas"],"options":{"connection":"casa","type":"nfs","server":"10.0.0.5","export":"/volume1/pve","content":"backup,iso"}}' "$SV/api/v1/operations"
+```
+
+As operações ficam gravadas, então nenhuma delas recebe senha. Um `pbs` ou um `cifs`,
+mesmo sem usuário, é recusado em `create`. Use a rota própria,
+`POST /api/v1/proxmox/:connection/storages`, que cria na hora e não aparece no histórico
+de operações. Um CIFS sem usuário é criado com a chave da API:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"name":"publico","type":"cifs","server":"nas","share":"pve","content":["iso"],"dry_run":true}' "$SV/api/v1/proxmox/casa/storages"
+```
+
+Com `dry_run` em `true`, a rota só devolve o plano. Um armazenamento com senha pede a
+sessão da web, tanto para criar quanto para trocar a senha.
+
 O plano de baixar um template do catálogo:
 
 ```bash
@@ -1360,8 +1404,8 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 71 tools com o acesso ao Docker desligado: 65 da
-edição, entre elas as trinta e seis do Proxmox, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 73 tools com o acesso ao Docker desligado: 67 da
+edição, entre elas as trinta e oito do Proxmox, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
@@ -1375,7 +1419,8 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_image_catalog`, `proxmox_image_manage`, `proxmox_guest_disk`,
 `proxmox_guest_media`, `proxmox_guest_boot`, `proxmox_guest_cloudinit`,
 `proxmox_guest_cloudinit_action`, `proxmox_guest_nic`, `proxmox_console`,
-`proxmox_network` e `proxmox_network_action`. O segredo do token nunca passa por elas, e `proxmox_console` só entrega o endereço e o
+`proxmox_network`, `proxmox_network_action`, `proxmox_storage_config` e
+`proxmox_storage_action`. O segredo do token e a senha de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
 command: a sessão é aberta por uma pessoa.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
@@ -1487,6 +1532,12 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | a seção **Rede** não mostra as bridges | o token não tem `SDN.Use` nem `SDN.Audit`, e o Proxmox não avisa | dê `PVEAuditor` ou `PVESDNUser` em `/sdn/zones/localnetwork` |
 | a seção **Rede** diz que não sabe se há pendências | a conexão é local e o nó é outro do cluster | cadastre uma conexão por token ou rode o SetupVibe naquele nó |
 | criar, editar ou aplicar a rede falha por falta de permissão | o token não tem `Sys.Modify` no nó | dê em `/nodes/<nó>` um papel com `Sys.Audit` e `Sys.Modify` |
+| um armazenamento aparece como inativo | o nó não alcança o servidor, ou o grupo de volumes ou o pool não existe nele | confira com `pvesm status` no nó, ou limite o armazenamento aos nós que o têm |
+| criar um Proxmox Backup Server falha numa conexão local | o `pvesh` só recebe a senha como argumento, visível para outros usuários do nó | cadastre uma conexão por token |
+| **Remover** é recusado num armazenamento | há discos de máquinas nele, mesmo desligadas | mova ou remova os discos e tente de novo |
+| criar, editar ou remover um armazenamento falha por falta de permissão | o token não tem `Datastore.Allocate` em `/storage` | dê o papel `PVEDatastoreAdmin` em `/storage`; em `/storage/<nome>` não basta |
+| `403 session_required` ao criar um armazenamento pela API | a chave da API não envia senha | crie pela interface web ou pelo terminal |
+| `POST /api/v1/operations` recusa um `pbs` ou um `cifs` | as operações ficam gravadas e não recebem senha | use `POST /api/v1/proxmox/:connection/storages` |
 | **Rodar agora** termina com falha em um dos nós | o backup falhou só nele, e os outros terminaram | leia a mensagem no **Resultado por nó**, corrija a causa e rode de novo só nele, pelo terminal, com `proxmox backup job run <id> --node <nó>` |
 | uma criação termina com aviso de tempo esgotado | ela passou de 600 segundos e continua no Proxmox | acompanhe a tarefa pelo UPID e não repita a criação |
 | um backup termina com `job errors` | falta espaço ou o armazenamento chegou ao limite de backups | veja o log da tarefa no Proxmox; apague um backup antigo ou escolha outro armazenamento |

@@ -350,6 +350,25 @@ async function guestsOf(transport: ProxmoxTransport, definition: StorageDefiniti
   return found;
 }
 
+const permissionsSchema = z.record(z.string(), z.record(z.string(), z.unknown()));
+
+/**
+ * Whether this token is known not to see every machine. Without VM.Audit on /vms Proxmox
+ * leaves machines out of the list without an error, and a disk of one of them would look
+ * like a leftover. When the permissions cannot be read, the answer is no, as before.
+ */
+async function guestsHidden(transport: ProxmoxTransport): Promise<boolean> {
+  try {
+    const permissions = await read(transport, permissionsSchema, "/access/permissions", { path: "/vms" });
+    return !permissions["/vms"]?.["VM.Audit"];
+  } catch (e) {
+    if (!(e instanceof ProxmoxError)) throw e;
+    return false;
+  }
+}
+
+const HIDDEN_GUESTS = "this token does not see every machine (it has no VM.Audit on /vms), so the machines that use them cannot be told";
+
 async function useOf(transport: ProxmoxTransport, definition: StorageDefinition): Promise<{ usedBy: StorageUse; volumes: Volumes }> {
   const [volumes, guests, jobs] = await Promise.all([
     countVolumes(transport, definition),
@@ -712,8 +731,10 @@ async function prepareSet(transport: ProxmoxTransport, request: StorageSetReques
       const affected = usedBy.guests.filter((g) => leaves(g.node));
       // One of an offline node may be on.
       const on = affected.filter((g) => g.running || g.status === "unknown");
-      needsForce = on.length > 0 || usedBy.guestsNotRead.length > 0;
+      const hidden = total(volumes, "images", "rootdir") > 0 && (await guestsHidden(transport));
+      needsForce = on.length > 0 || usedBy.guestsNotRead.length > 0 || hidden;
       warnings.push(
+        hidden ? `${name} has disks, and ${HIDDEN_GUESTS}: one that is on may lose its disk.` : null,
         on.length ? `Machines that are on have disks in ${name}: ${guestList(on)}. Without it they do not start again, and are not backed up, migrated or given snapshots.` : null,
         affected.length > on.length ? `These do not start without it: ${guestList(affected.filter((g) => !on.includes(g)))}.` : null,
         usedBy.guestsNotRead.length ? `The configuration of ${usedBy.guestsNotRead.join(", ")} could not be read, and may use it too.` : null,
@@ -790,6 +811,9 @@ async function prepareRemoval(transport: ProxmoxTransport, { connection, name: a
   if (guestsNotRead.length) throw error.usage(`${name} is not removed: the configuration of ${guestsNotRead.join(", ")} could not be read, and may have disks in it. Try again when their nodes answer.`, { argument: "storage", vmids: guestsNotRead });
 
   const disks = total(volumes, "images", "rootdir");
+  if (disks > 0 && (await guestsHidden(transport))) {
+    throw error.usage(`${name} is not removed: it has ${plural(disks, "disk")}, and ${HIDDEN_GUESTS}. Give the token VM.Audit, as the role PVEAuditor does, and try again.`, { argument: "storage" });
+  }
   const files = ([["image", total(volumes, "iso", "vztmpl", "import")], ["backup", total(volumes, "backup")], ["snippet", total(volumes, "snippets")]] as const).filter(([, count]) => count > 0).map(([one, count]) => plural(count, one));
   return {
     connection, name, storage,

@@ -46,6 +46,8 @@ function cluster() {
     ] as Array<Record<string, any>>,
     configs: { 100: { scsi0: "local-lvm:vm-100-disk-0,size=8G" }, 102: { rootfs: "other:vm-102-disk-0", unused0: "local-lvm:vm-102-disk-1" } } as Record<string, Record<string, string>>,
     jobs: [{ id: "nightly", schedule: "02:00", storage: "nas", all: 1, enabled: 1 }] as Array<Record<string, any>>,
+    /** What `/access/permissions` answers for this token. */
+    permissions: { "/vms": { "VM.Audit": 1 } } as Record<string, Record<string, number>>,
     /** Refusals by `METHOD path`. */
     fail: {} as Record<string, { status: number; message: string }>,
     calls: [] as Array<{ method: string; path: string; form: Record<string, string>; url: string }>,
@@ -58,6 +60,7 @@ function cluster() {
       if (refusal) return Response.json({ data: null, message: refusal.message }, { status: refusal.status });
       if (method !== "GET" && path.startsWith("/storage")) return ok(null);
       if (path === "/storage") return ok(self.storages);
+      if (path === "/access/permissions") return ok(self.permissions);
       if (path === "/nodes") return ok([{ node: "pve1", status: "online" }, { node: "pve2", status: "online" }]);
       if (path === "/cluster/resources") return ok(self.guests);
       if (path === "/cluster/backup") return ok(self.jobs);
@@ -347,6 +350,41 @@ describe("proxmox storage remove", () => {
     expect(plan.data.plan.warning).toMatch(/nightly.*without a destination/);
     pve.storages.find((s) => s.storage === "nas")!.disable = 1;
     expect((await storage("remove", "nas", "--dry-run")).data.plan.warning).toMatch(/could not be read on pve1, pve2/);
+    pve.configs = { 100: {}, 102: {} };
+    expect((await storage("remove", "local-lvm", "--dry-run")).data.plan.warning).toMatch(/1 disk .*no present configuration/);
+  });
+});
+
+describe("a token that does not see the machines", () => {
+  // Without VM.Audit Proxmox leaves the machines out of the list, with no error.
+  const blind = () => {
+    pve.permissions = { "/vms": {} };
+    pve.guests = [];
+  };
+
+  // SPECSFY: AC-009
+  test("AC-009 a storage with disks is not removed when the token has no VM.Audit", async () => {
+    blind();
+    await refused(storage("remove", "local-lvm", "--yes"), /1 disk.*does not see every machine.*VM\.Audit/);
+  });
+
+  // SPECSFY: AC-009
+  test("AC-009 one without disks is still removed by that token", async () => {
+    blind();
+    expect((await storage("remove", "nas", "--yes")).data).toMatchObject({ changed: true });
+    expect(pve.sent()).toEqual([["DELETE /storage/nas", {}]]);
+  });
+
+  // SPECSFY: AC-010
+  test("AC-010 turning off one with disks asks for --force when the token has no VM.Audit", async () => {
+    blind();
+    await refused(storage("set", "local-lvm", "--disable", "--yes"), /does not see every machine.*--force/);
+    expect((await storage("set", "local-lvm", "--disable", "--force", "--yes")).data).toMatchObject({ changed: true });
+  });
+
+  // SPECSFY: AC-010
+  test("AC-010 permissions that cannot be read leave the protection as it was", async () => {
+    pve.fail["GET /access/permissions"] = { status: 501, message: "not implemented" };
     pve.configs = { 100: {}, 102: {} };
     expect((await storage("remove", "local-lvm", "--dry-run")).data.plan.warning).toMatch(/1 disk .*no present configuration/);
   });

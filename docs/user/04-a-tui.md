@@ -304,12 +304,12 @@ formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
 endereço, identificador do token, segredo e certificado. O segredo aparece como
 máscara e vai cifrado para o cofre.
 
-Com um servidor conectado, a tela tem dez partes: **Resumo**, com as máquinas
+Com um servidor conectado, a tela tem onze partes: **Resumo**, com as máquinas
 ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
 **Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots**, **Backups**,
-**Agendamentos**, **Imagens** e **Rede**. Os três últimos ocupam o lugar das
-máquinas quando você aperta `h`, `y` ou `;`. Num
-terminal com menos de 130 colunas, o armazenamento aparece dentro do Resumo. Num
+**Agendamentos**, **Imagens**, **Rede** e **Armazenamentos**. Os quatro últimos
+ocupam o lugar das máquinas quando você aperta `h`, `y`, `;` ou `=`. Num
+terminal com menos de 130 colunas, o uso do armazenamento aparece dentro do Resumo. Num
 terminal baixo, os snapshots ou os backups ocupam o lugar dos detalhes quando
 você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 
@@ -319,6 +319,7 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `h` | leva o foco aos agendamentos de backup do servidor |
 | `y` | abre as imagens do servidor: ISOs e templates de contêiner |
 | `;` | abre a rede de um nó: bridges, VLANs, bonds e o que falta aplicar |
+| `=` | abre os armazenamentos do servidor: tipo, conteúdo, nós, uso e quem usa |
 | `Tab` | alterna o foco entre os cinco painéis; nas imagens, volta aos servidores |
 | `↑` `↓` | escolhe o servidor, a máquina, o snapshot, o backup ou o agendamento |
 | `/` | filtra as máquinas por texto |
@@ -421,6 +422,21 @@ duas valem para tudo o que está pendente no nó, também o que foi mudado no
 Proxmox. Leia a diferença do plano antes de confirmar. A interface marcada com
 **gerência** é o caminho até o nó. Ela não pode ser removida, e mudá-la pede o
 nome do nó digitado, porque um erro ali deixa o nó fora da rede.
+
+Para ligar um NAS ou um servidor de backup, aperte `=`. A tela mostra os
+armazenamentos do servidor, com o uso em cada nó e quem os usa. `n` pergunta o tipo
+e abre o formulário, `i` altera, `d` remove e `f` filtra por tipo. O SetupVibe liga o
+que já existe: ele não formata disco nem cria pool. Depois de criar, confira na lista
+se nenhum nó aparece como **inativo**.
+
+Um Proxmox Backup Server pede senha, e uma pasta do Windows ou do Samba, só quando
+tem usuário. A senha aparece como pontos e vai só para o Proxmox. Se a criação
+falhar, digite-a de novo. Numa conexão local, o SetupVibe não envia senha: use uma
+conexão pela rede.
+
+Remover tira só a definição, e os dados ficam onde estão. O `local` e os que têm
+disco de alguma máquina não podem ser removidos. Desligar um armazenamento que
+máquinas ligadas usam pede o nome dele digitado.
 
 Antes de atualizar uma máquina, aperte `n` e crie um snapshot. Numa VM ligada,
 você pode guardar também a memória. Se algo der errado, abra os snapshots com

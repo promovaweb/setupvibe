@@ -16,7 +16,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-Na Omarchy, o servidor expõe 94 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
+Na Omarchy, o servidor expõe 96 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
 
 ## Como o servidor responde
 
@@ -127,6 +127,8 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_console` | endereço do console de uma máquina ou do shell de um nó, e o command que uma pessoa roda | não |
 | `proxmox_network` | interfaces de rede dos nós, mudanças pendentes e gerência; com `iface`, uma delas e quem a usa | não |
 | `proxmox_network_action` | cria, altera ou remove bridge, VLAN ou bond de um nó, e aplica ou descarta as pendências | sim |
+| `proxmox_storage_config` | armazenamentos definidos, com tipo, conteúdo, nós e uso; com `storage`, um deles e quem o usa | não |
+| `proxmox_storage_action` | cria, altera ou remove a definição de um armazenamento, sem receber senha | sim |
 | `proxmox_guest_cloudinit` | mostra o cloud-init de uma VM ou a configuração gerada por ele | não |
 | `proxmox_guest_cloudinit_action` | muda o cloud-init de uma VM, cuida da unidade ou refaz a imagem | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
@@ -1764,7 +1766,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
 
-**Recusas e limites.** Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Armazenamento compartilhado aparece uma vez por nó.
+**Recusas e limites.** Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Armazenamento compartilhado aparece uma vez por nó. Para as definições, use `proxmox_storage_config`.
 
 **Exemplos.**
 
@@ -2767,6 +2769,82 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Ler o que falta aplicar:** `proxmox_network_action { "action": "apply", "node": "pve1" }` traz a diferença e o `pendingDigest`.
 - **Aplicar o que foi lido:** `proxmox_network_action { "action": "apply", "node": "pve1", "expect": "220412f3733cc933fbe2043169d54af0af7adcff7b96819e74f9c1fd2289d9a0", "dry_run": false, "confirm": true }` recarrega a rede se nada mudou desde o plano.
 - **Tirar as portas de uma bridge:** `proxmox_network_action { "action": "set", "node": "pve1", "iface": "vmbr1", "ports": [], "dry_run": false, "confirm": true }` grava a bridge sem porta.
+
+### Tool `proxmox_storage_config`
+
+**Finalidade.** Lista os armazenamentos definidos no Proxmox, com tipo, conteúdo, nós, estado e uso, ou detalha um deles e quem o usa.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `storage`: string; obrigatório: não; padrão: nenhum. Só este armazenamento, com as máquinas e os agendamentos que o usam. Não combina com os três filtros abaixo.
+- `type`: `dir`, `nfs`, `cifs`, `pbs`, `lvm`, `lvmthin`, `zfspool` ou `other`; obrigatório: não; padrão: nenhum. Só este tipo. `other` reúne o que é só leitura, como Ceph.
+- `content`: `images`, `rootdir`, `iso`, `vztmpl`, `backup`, `snippets`, `import` ou `none`; obrigatório: não; padrão: nenhum. Só os que aceitam este conteúdo.
+- `node`: string; obrigatório: não; padrão: nenhum. Só os que valem neste nó.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Na lista, envelope com `data.connection`, `data.storages`, `data.offlineNodes` e `data.nodesNotRead`. Com `storage`, `data.connection` e `data.storage`, que traz também `usedBy`, com `nodes`, `guests` e `jobs`. Cada armazenamento tem `fields`, com os campos do tipo, e `usage`, com o uso em cada nó. `hasPassword` e `hasEncryptionKey` só dizem se o segredo existe. `editable: false` marca o que é só leitura.
+
+**Efeitos e permissões.** Só leitura. O token precisa de `Datastore.Audit` em `/storage`, `Sys.Audit` para os nós e agendamentos e `VM.Audit` para as máquinas. O Proxmox esconde, sem erro, o que o token não pode ver, e as contagens de `usedBy.nodes` só vêm completas com `Datastore.Allocate`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** `type`, `content` ou `node` junto de `storage` devolve `2`. Armazenamento ou nó inexistente devolve `6`; nó offline em `node`, `5`; nenhum armazenamento visível, `7`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. A senha e a chave de criptografia nunca aparecem.
+
+**Exemplos.**
+
+- **Listar:** `proxmox_storage_config {}` mostra todos os armazenamentos definidos.
+- **Achar destinos de backup:** `proxmox_storage_config { "content": "backup" }` traz só os que aceitam backup.
+- **Filtrar por tipo:** `proxmox_storage_config { "type": "nfs" }` traz só os NFS.
+- **Ver um nó:** `proxmox_storage_config { "connection": "casa", "node": "pve1" }` traz os que valem no nó.
+- **Ver quem usa:** `proxmox_storage_config { "storage": "nas" }` traz as máquinas e os agendamentos ligados a ele.
+
+### Tool `proxmox_storage_action`
+
+**Finalidade.** Cria, altera ou remove a definição de um armazenamento sobre o que já existe. Não recebe senha.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `action`: `create`, `set` ou `remove`; obrigatório: sim; padrão: nenhum. `create` define um armazenamento; `set` altera, liga ou desliga; `remove` tira só a definição.
+- `storage`: string; obrigatório: sim; padrão: nenhum. Nome do armazenamento: novo em `create`, ou como em `proxmox_storage_config`.
+- `type`: `dir`, `nfs`, `cifs`, `pbs`, `lvm`, `lvmthin` ou `zfspool`; obrigatório: não; padrão: nenhum. Só em `create`, que exige. `pbs`, e `cifs` com `username`, precisam de senha e são recusados.
+- `path`: string; obrigatório: não; padrão: nenhum. Só em `create`: caminho absoluto da pasta de um `dir`.
+- `server`: string; obrigatório: não; padrão: nenhum. Só em `create`: endereço ou nome do servidor de um `nfs` ou `cifs`.
+- `export`: string; obrigatório: não; padrão: nenhum. Só em `create`: caminho exportado pelo servidor de um `nfs`.
+- `share`: string; obrigatório: não; padrão: nenhum. Só em `create`: compartilhamento de um `cifs`.
+- `datastore`: string; obrigatório: não; padrão: nenhum. Só em `create`: datastore de um `pbs`, que esta tool não cria.
+- `vgname`: string; obrigatório: não; padrão: nenhum. Só em `create`: grupo de volumes de um `lvm` ou `lvmthin`, que já precisa existir.
+- `thinpool`: string; obrigatório: não; padrão: nenhum. Só em `create`: thin pool de um `lvmthin`, que já precisa existir.
+- `pool`: string; obrigatório: não; padrão: nenhum. Só em `create`: pool ou dataset de um `zfspool`, que já precisa existir.
+- `content`: array de `images`, `rootdir`, `iso`, `vztmpl`, `backup`, `snippets`, `import` ou `none`; obrigatório: não; padrão: nenhum. O que ele aceita. Em `set`, substitui o atual; em `create`, cada tipo tem o seu padrão.
+- `nodes`: array de string; obrigatório: não; padrão: nenhum. Só estes nós; uma lista vazia vale para todos.
+- `enabled`: boolean; obrigatório: não; padrão: nenhum. Diz se está ligado; um novo fica ligado.
+- `mount_options`: string; obrigatório: não; padrão: nenhum. Opções de montagem de um `nfs` ou `cifs`, sem senha; vazio tira.
+- `username`: string; obrigatório: não; padrão: nenhum. Só útil em `set`: usuário de um `pbs`, ou de um `cifs` que já tem um; a senha guardada fica.
+- `domain`: string; obrigatório: não; padrão: nenhum. Domínio do usuário de um `cifs`; vazio tira.
+- `smb_version`: `default`, `2.0`, `2.1`, `3`, `3.0` ou `3.11`; obrigatório: não; padrão: nenhum. Versão do protocolo SMB de um `cifs`.
+- `namespace`: string; obrigatório: não; padrão: nenhum. Namespace do datastore de um `pbs`; vazio tira.
+- `fingerprint`: string; obrigatório: não; padrão: nenhum. Impressão digital SHA-256 do certificado de um `pbs`; vazio tira.
+- `prune_backups`: string; obrigatório: não; padrão: nenhum. Backups que ficam, como `keep-last=3,keep-daily=7`, ou `keep-all=1`; vazio tira.
+- `force`: boolean; obrigatório: não; padrão: nenhum. Só em `set`: desliga, ou tira de um nó, com máquinas ligadas que têm disco nele. Envie só quando a pessoa leu o aviso do plano e aceitou.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa leu o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** No plano, envelope com `data.dryRun`, `data.plan` e `data.steps`. Na execução, `data.plan`, `data.changed` e `data.log`, e, em `remove`, `data.removed`. O plano de `set` traz `changes`, `needsForce` e `warning`; o de `remove`, o armazenamento e quem o usa.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê. A execução muda a definição na hora, sem tarefa no Proxmox, e grava log em `~/.setupvibe/logs/`. Nada é formatado, e `remove` deixa os dados onde estão. O token precisa de `Datastore.Allocate` em `/storage`, além de `Datastore.Audit`, `Sys.Audit` e `VM.Audit` para ler: sem `VM.Audit`, a proteção das máquinas com disco nele não as enxerga.
+
+**Recusas e limites.** Sem `confirm: true` quando `dry_run: false`, recusa com `exitCode: 2`. Devolvem `2` também: campo de outra ação ou desconhecido, campo exigido que falta, `set` sem nada para mudar, conteúdo que o tipo não aceita, nome repetido, senha em qualquer campo, `pbs` e `cifs` com usuário em `create`, tipo só leitura, `remove` com discos de máquinas e `set` que pede `force`. Uma pessoa cria os que têm senha pelo CLI, pela TUI ou pela web, onde a senha também é trocada: não peça a senha na conversa. `local` nunca é removido, desligado nem limitado a alguns nós. Armazenamento ou nó inexistente devolve `6`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano de um NAS:** `proxmox_storage_action { "action": "create", "storage": "nas", "type": "nfs", "server": "10.0.0.5", "export": "/volume1/pve", "content": ["backup", "iso"] }` mostra os campos e não grava nada.
+- **Criar o NAS:** `proxmox_storage_action { "action": "create", "storage": "nas", "type": "nfs", "server": "10.0.0.5", "export": "/volume1/pve", "content": ["backup", "iso"], "dry_run": false, "confirm": true }` cria a definição.
+- **Limitar a um nó:** `proxmox_storage_action { "action": "set", "storage": "nas", "nodes": ["pve1"] }` mostra o plano e as máquinas afetadas.
+- **Desligar:** `proxmox_storage_action { "action": "set", "storage": "nas", "enabled": false, "dry_run": false, "confirm": true }` desliga, se nenhuma máquina ligada o usa.
+- **Remover a definição:** `proxmox_storage_action { "action": "remove", "storage": "nas", "dry_run": false, "confirm": true }` tira a definição e deixa os dados.
 
 ### Resource `setupvibe://inventory`
 

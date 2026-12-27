@@ -288,6 +288,11 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox network apply`](#proxmox-network-apply) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox network revert`](#proxmox-network-revert) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox storage`](#proxmox-storage) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox storage list`](#proxmox-storage-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox storage show`](#proxmox-storage-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox storage create`](#proxmox-storage-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox storage set`](#proxmox-storage-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox storage remove`](#proxmox-storage-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
 | [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
@@ -5794,6 +5799,160 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
 ```bash
 setupvibe server proxmox storage --node pve1
+```
+
+### `proxmox storage list`
+
+List the storages defined on the server, with type, content, nodes, state and use on each node.
+
+```bash
+setupvibe server proxmox storage list [--connection <name>] [--type <type>] [--content <content>] [--node <node>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--type` `<type>` | – | `dir`, `nfs`, `cifs`, `pbs`, `lvm`, `lvmthin`, `zfspool`, `other` | – | no | R, O, L, S | Only this type. `other` holds what is only read, such as Ceph and iSCSI. |
+| `--content` `<content>` | – | `images`, `rootdir`, `iso`, `vztmpl`, `backup`, `snippets`, `import`, `none` | – | no | R, O, L, S | Only the ones that take this content. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Only the ones that apply to this node, with the use on it. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox storage list
+```
+
+### `proxmox storage show`
+
+See one defined storage, with the fields of its type, the use and what uses it.
+
+```bash
+setupvibe server proxmox storage show <storage> [--connection <name>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox storage show local
+```
+
+### `proxmox storage create`
+
+Define a storage over a folder, an NFS or CIFS server, a Proxmox Backup Server, LVM, LVM-thin or ZFS that already exists. Nothing is formatted, and the password never goes as the value of an option.
+
+```bash
+setupvibe server proxmox storage create <storage> --type <type> [--connection <name>] [--content <list>] [--nodes <nodes>] [--path <path>] [--server <host>] [--export <path>] [--mount-options <options>] [--share <share>] [--username <user>] [--domain <domain>] [--smb-version <version>] [--datastore <datastore>] [--namespace <namespace>] [--fingerprint <fingerprint>] [--vgname <group>] [--thinpool <pool>] [--pool <pool>] [--prune-backups <rules>] [--password-stdin | --password-env <variable>] [--disable] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--type` `<type>` | – | `dir`, `nfs`, `cifs`, `pbs`, `lvm`, `lvmthin`, `zfspool` | – | yes | R, O, L, S | Type of the storage. |
+| `--content` `<list>` | – | comma-separated list | – | no | R, O, L, S | What it takes: `images`, `rootdir`, `iso`, `vztmpl`, `backup`, `snippets`, `import`, `none`. Without it, the default of the type applies, under Limits. |
+| `--nodes` `<nodes>` | – | comma-separated list | – | no | R, O, L, S | Only these nodes. Without it, it applies to all. |
+| `--path` `<path>` | – | absolute path | – | no | R, O, L, S | Folder of a `dir`. Required for it. |
+| `--server` `<host>` | – | text | – | no | R, O, L, S | Address or name of the server of an `nfs`, `cifs` or `pbs`, without a protocol. Required for the three. |
+| `--export` `<path>` | – | absolute path | – | no | R, O, L, S | Path the NFS server exports. Required for an `nfs`. |
+| `--mount-options` `<options>` | – | comma-separated list | – | no | R, O, L, S | Mount options of an `nfs` or `cifs`. It takes no password. |
+| `--share` `<share>` | – | text | – | no | R, O, L, S | Share of the CIFS server. Required for a `cifs`. |
+| `--username` `<user>` | – | text | – | no | R, O, L, S | User of a `cifs`, which then needs a password, or `user@realm` of a `pbs`. |
+| `--domain` `<domain>` | – | text | – | no | R, O, L, S | Domain of the user of a `cifs`. |
+| `--smb-version` `<version>` | – | `default`, `2.0`, `2.1`, `3`, `3.0`, `3.11` | – | no | R, O, L, S | Version of the SMB protocol of a `cifs`. |
+| `--datastore` `<datastore>` | – | text | – | no | R, O, L, S | Datastore of the Proxmox Backup Server. Required for a `pbs`. |
+| `--namespace` `<namespace>` | – | text | – | no | R, O, L, S | Namespace of the datastore, such as `lab/web`. |
+| `--fingerprint` `<fingerprint>` | – | text | – | no | R, O, L, S | SHA-256 fingerprint of the certificate of a `pbs`, with 32 hexadecimal pairs. Needed when the certificate is not from a trusted authority. |
+| `--vgname` `<group>` | – | text | – | no | R, O, L, S | Volume group of an `lvm` or `lvmthin`. Required for both. |
+| `--thinpool` `<pool>` | – | text | – | no | R, O, L, S | Thin pool of an `lvmthin`. Required for it. |
+| `--pool` `<pool>` | – | text | – | no | R, O, L, S | Pool or dataset of a `zfspool`. Required for it. |
+| `--prune-backups` `<rules>` | – | text | – | no | R, O, L, S | Backups to keep, such as `keep-last=3,keep-daily=7`, or `keep-all=1` alone. For `dir`, `nfs`, `cifs` and `pbs`. |
+| `--password-stdin` | – | flag | `false` | no | R, O, L, S | Reads the password of a `cifs` or `pbs` from standard input. It takes no value and does not go with `--password-env`. |
+| `--password-env` `<variable>` | – | text | – | no | R, O, L, S | Name of the environment variable that holds the password of a `cifs` or `pbs`. Never write the password here. |
+| `--disable` | – | flag | `false` | no | R, O, L, S | Creates it turned off. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox storage create nas --type nfs --server 10.0.0.5 --export /volume1/pve --content backup,iso --dry-run
+```
+
+### `proxmox storage set`
+
+Change a defined storage, replace its password or turn it on and off. What is not mentioned stays.
+
+```bash
+setupvibe server proxmox storage set <storage> [--connection <name>] [--content <list>] [--nodes <nodes>] [--mount-options <options>] [--username <user>] [--domain <domain>] [--smb-version <version>] [--namespace <namespace>] [--fingerprint <fingerprint>] [--prune-backups <rules>] [--password-stdin | --password-env <variable>] [--enable | --disable] [--force] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--content` `<list>` | – | comma-separated list | – | no | R, O, L, S | What it takes. The list replaces the present one. |
+| `--nodes` `<nodes>` | – | comma-separated list | – | no | R, O, L, S | Only these nodes. The list replaces the present one, and an empty value is all of them. |
+| `--mount-options` `<options>` | – | comma-separated list | – | no | R, O, L, S | Mount options of an `nfs` or `cifs`, without a password. An empty value takes them out. |
+| `--username` `<user>` | – | text | – | no | R, O, L, S | User of a `cifs` or `user@realm` of a `pbs`. It can be replaced, but not taken out. |
+| `--domain` `<domain>` | – | text | – | no | R, O, L, S | Domain of the user of a `cifs`. An empty value takes it out. |
+| `--smb-version` `<version>` | – | `default`, `2.0`, `2.1`, `3`, `3.0`, `3.11` | – | no | R, O, L, S | Version of the SMB protocol of a `cifs`. `default` goes back to the automatic choice. |
+| `--namespace` `<namespace>` | – | text | – | no | R, O, L, S | Namespace of the datastore of a `pbs`. An empty value takes it out. |
+| `--fingerprint` `<fingerprint>` | – | text | – | no | R, O, L, S | SHA-256 fingerprint of the certificate of a `pbs`. An empty value takes it out. |
+| `--prune-backups` `<rules>` | – | text | – | no | R, O, L, S | Backups to keep, such as `keep-last=3,keep-daily=7`, or `keep-all=1` alone. An empty value takes it out. |
+| `--password-stdin` | – | flag | `false` | no | R, O, L, S | Reads the password of a `cifs` or `pbs` from standard input. It takes no value and does not go with `--password-env`. |
+| `--password-env` `<variable>` | – | text | – | no | R, O, L, S | Name of the environment variable that holds the password of a `cifs` or `pbs`. Never write the password here. |
+| `--enable` | – | flag | `false` | no | R, O, L, S | Turns it on. It does not go with `--disable`. |
+| `--disable` | – | flag | `false` | no | R, O, L, S | Turns it off. The data stays where it is. |
+| `--force` | – | flag | `false` | no | R, O, L, S | Turns it off, or takes it from a node, even when running guests have disks in it. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox storage set nas --content backup,iso,vztmpl --dry-run
+```
+
+### `proxmox storage remove`
+
+Take the definition of a storage out of Proxmox. The data stays where it is.
+
+```bash
+setupvibe server proxmox storage remove <storage> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox storage remove nas --dry-run
 ```
 
 ### `swarm`
