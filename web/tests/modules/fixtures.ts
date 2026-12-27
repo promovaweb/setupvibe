@@ -1,6 +1,7 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
 import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInit, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxInterface, ProxmoxInterfaceData, ProxmoxJobNodeResult, ProxmoxNetworkData, ProxmoxJobRunPlan, ProxmoxNewStorage, ProxmoxStorageCreated, ProxmoxStorageData, ProxmoxStorageDefinition, ProxmoxStoragesData, ProxmoxStorageUse, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestConsole, ProxmoxGuestData, ProxmoxNodeConsole, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import type { ProxmoxAccessGroup, ProxmoxAccessReads, ProxmoxAccessRole, ProxmoxAccessRoleData, ProxmoxAccessToken, ProxmoxAccessUser, ProxmoxAccessUserData, ProxmoxAclEntry, ProxmoxEffectiveData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxRealm, ProxmoxTokenCreated, ProxmoxUserCreated } from "../../src/lib/types.ts";
+import type { ProxmoxFirewallAlias, ProxmoxFirewallFilter, ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallLevel, ProxmoxFirewallMacro, ProxmoxFirewallReads, ProxmoxFirewallRule, ProxmoxFirewallUse, ProxmoxIpsetEntry, ProxmoxPortExposure } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -929,6 +930,255 @@ export function proxmoxAccessAnswer(sample: ProxmoxAccessSample, command: readon
   const common = { target, roleid, privs: sample.roles.find((row) => row.roleid === roleid)?.privs ?? [], type, subject, current: found ? { propagate: found.propagate } : null, self };
   if (action === "revoke") return { plan: { ...common, absent: !found, needsAllowSelf: self && found !== undefined, warning: self && found ? `It is a permission of the access of this connection: ${PVE_LOSES}` : null } };
   return { plan: { ...common, propagate: !options["no-propagate"], warning: self ? `It reaches this connection, and on this path it replaces what comes from above: ${PVE_LOSES}` : null } };
+}
+
+type FirewallRuleData = Omit<ProxmoxFirewallRule, "coversManagement">;
+/** The firewall of one level, as Proxmox keeps it. */
+export interface ProxmoxFirewallState {
+  enabled: boolean;
+  policyIn: string | null;
+  policyOut: string | null;
+  filters: Record<ProxmoxFirewallFilter, boolean> | null;
+  rules: FirewallRuleData[];
+  aliases: ProxmoxFirewallAlias[];
+  ipsets: Array<{ name: string; comment: string | null; entries: ProxmoxIpsetEntry[] }>;
+  log: string[];
+}
+/** The firewall of a server (spec 0102), from which its reads and its plans come. */
+export interface ProxmoxFirewallSample {
+  cluster: ProxmoxFirewallState;
+  nodes: Record<string, ProxmoxFirewallState>;
+  guests: Record<number, ProxmoxFirewallState & { node: string; type: "vm" | "lxc"; name: string }>;
+  groups: Array<{ group: string; comment: string | null; rules: FirewallRuleData[] }>;
+  macros: ProxmoxFirewallMacro[];
+  /** Places that could not be read, and may use a group or an alias. */
+  notRead: string[];
+}
+
+export const pveRule = (extra: Partial<FirewallRuleData> = {}): FirewallRuleData => ({ pos: 0, direction: "in", action: "ACCEPT", group: null, macro: null, proto: null, source: null, dest: null, sport: null, dport: null, iface: null, log: null, enabled: true, comment: null, ...extra });
+const placed = (...rules: Array<Partial<FirewallRuleData>>) => rules.map((rule, pos) => pveRule({ ...rule, pos }));
+const PVE_FILTERS = { dhcp: true, ipfilter: false, macfilter: true, ndp: true, radv: false };
+export const pveFirewallState = (extra: Partial<ProxmoxFirewallState> = {}): ProxmoxFirewallState => ({ enabled: true, policyIn: "DROP", policyOut: "ACCEPT", filters: null, rules: [], aliases: [], ipsets: [], log: [], ...extra });
+
+/** The datacenter with its firewall on and the management covered by the IP set `gerencia`, the group `web`, the node pve1, the machine 100 with rules and the 101 with its firewall off. */
+export function proxmoxFirewall(extra: Partial<ProxmoxFirewallSample> = {}): ProxmoxFirewallSample {
+  return {
+    cluster: pveFirewallState({
+      rules: placed(
+        { proto: "tcp", dport: "8006", source: "+gerencia", comment: "Painel do Proxmox" },
+        { macro: "SSH", source: "+gerencia", comment: "SSH da equipe" },
+        { direction: "group", action: null, group: "web", comment: "Sites" },
+        { proto: "tcp", dport: "8000:8100", source: "escritorio", enabled: false, comment: "Ambiente de teste" },
+        { action: "DROP", proto: "udp", dport: "111", log: "info" },
+        { direction: "out", macro: "DNS", comment: "Consultas de nome" },
+      ),
+      aliases: [
+        { name: "escritorio", cidr: "203.0.113.0/24", comment: "Rede do escritório" },
+        { name: "filial", cidr: "198.51.100.0/24", comment: null },
+      ],
+      ipsets: [{ name: "gerencia", comment: "Quem administra", entries: [{ cidr: "10.0.0.0/24", nomatch: false, comment: "Rede da equipe" }, { cidr: "100.64.0.0/10", nomatch: false, comment: "Tailscale" }] }],
+    }),
+    nodes: {
+      pve1: pveFirewallState({
+        policyIn: null, policyOut: null,
+        rules: placed({ proto: "tcp", dport: "3128", source: "+gerencia", comment: "Console das máquinas" }, { action: "DROP", proto: "tcp", dport: "111" }),
+        log: ["0 5 PVEFW-HOST-IN 27/Dec/2026:09:14:02 policy DROP: IN=vmbr0 SRC=203.0.113.80 DST=203.0.113.10 PROTO=TCP DPT=23", "0 5 PVEFW-HOST-IN 27/Dec/2026:09:14:31 policy DROP: IN=vmbr0 SRC=198.51.100.7 DST=203.0.113.10 PROTO=TCP DPT=5900"],
+      }),
+    },
+    guests: {
+      100: {
+        node: "pve1", type: "vm", name: "web",
+        ...pveFirewallState({
+          filters: PVE_FILTERS,
+          rules: placed({ direction: "group", action: null, group: "web", iface: "net0" }, { macro: "SSH", source: "dc/escritorio", iface: "net0", comment: "SSH do escritório" }, { direction: "out", action: "REJECT", proto: "tcp", dport: "25", comment: "Sem envio direto de e-mail" }),
+          log: ["100 6 tap100i0-IN 27/Dec/2026:10:02:18 policy DROP: SRC=198.51.100.7 DST=203.0.113.20 PROTO=TCP DPT=3306"],
+        }),
+      },
+      101: { node: "pve1", type: "lxc", name: "banco", ...pveFirewallState({ enabled: false, filters: PVE_FILTERS }) },
+    },
+    groups: [{ group: "web", comment: "Sites públicos", rules: placed({ macro: "HTTP" }, { macro: "HTTPS" }) }],
+    macros: [
+      { macro: "DNS", description: "Domain Name System traffic (upd and tcp)" },
+      { macro: "HTTP", description: "Hypertext Transfer Protocol (WWW)" },
+      { macro: "HTTPS", description: "Hypertext Transfer Protocol (WWW) over SSL" },
+      { macro: "Ping", description: "ICMP echo request" },
+      { macro: "SSH", description: "Secure shell traffic" },
+    ],
+    notRead: [],
+    ...extra,
+  };
+}
+
+/** Nothing defined, as Proxmox comes: the firewall off at the datacenter. */
+export const proxmoxFirewallEmpty = () => proxmoxFirewall({ cluster: pveFirewallState({ enabled: false }), nodes: { pve1: pveFirewallState({ policyIn: null, policyOut: null }) }, guests: {}, groups: [] });
+
+/** Which level a read or a command is about. */
+type FirewallAt = { node?: string | null; guest?: string | number | null; group?: string | null };
+function firewallAt(sample: ProxmoxFirewallSample, { node, guest, group }: FirewallAt): { level: ProxmoxFirewallLevel; state: ProxmoxFirewallState } | undefined {
+  if (group) {
+    const found = sample.groups.find((row) => row.group === group);
+    return found && { level: { kind: "group", group }, state: pveFirewallState({ rules: found.rules }) };
+  }
+  if (node) return sample.nodes[node] && { level: { kind: "node", node }, state: sample.nodes[node]! };
+  if (!guest) return { level: { kind: "cluster" }, state: sample.cluster };
+  const own = sample.guests[Number(guest)];
+  return own && { level: { kind: "guest", vmid: Number(guest), node: own.node, type: own.type, name: own.name }, state: own };
+}
+
+/** Digest of a list of rules: another list, another digest. */
+export function pveRulesDigest(rules: FirewallRuleData[]): string | null {
+  let sum = 7;
+  for (const char of JSON.stringify(rules)) sum = (sum * 31 + char.charCodeAt(0)) >>> 0;
+  return rules.length ? sum.toString(16).padStart(8, "0") : null;
+}
+
+/** Whether a rule accepts port 8006 from some address. */
+function pveCovers(sample: ProxmoxFirewallSample, rule: FirewallRuleData): boolean {
+  if (!rule.enabled || rule.direction !== "in" || rule.action !== "ACCEPT" || rule.macro !== null || rule.iface !== null) return false;
+  if (rule.proto !== null && rule.proto !== "tcp") return false;
+  const [first = 0, last = first] = (rule.dport ?? "8006").split(":").map(Number);
+  const set = rule.source?.startsWith("+") ? sample.cluster.ipsets.find((row) => row.name === rule.source!.slice(1)) : undefined;
+  return first <= 8006 && 8006 <= last && (!rule.source?.startsWith("+") || Boolean(set?.entries.some((entry) => !entry.nomatch)));
+}
+const PVE_BUILTIN = "Proxmox itself accepts ports 8006 and 22 from the IP set management and from the local network of the node, but who comes from another network, such as Tailscale, needs a rule";
+export const PVE_UNCOVERED = `no rule of the datacenter or of the node accepts port 8006 from SetupVibe; ${PVE_BUILTIN}`;
+function pveManagement(sample: ProxmoxFirewallSample): ProxmoxPortExposure {
+  const rule = sample.cluster.rules.find((row) => pveCovers(sample, row));
+  return rule ? { covered: true, by: { place: `datacenter rule ${rule.pos}`, source: rule.source }, reason: null } : { covered: false, by: null, reason: PVE_UNCOVERED };
+}
+const publicPveRules = (sample: ProxmoxFirewallSample, at: ProxmoxFirewallLevel, rules: FirewallRuleData[]): ProxmoxFirewallRule[] => rules.map((rule) => ({ ...rule, coversManagement: at.kind !== "guest" && pveCovers(sample, rule) }));
+
+/** Where a group, an alias or an IP set is used. */
+function pveUses(sample: ProxmoxFirewallSample, kind: "group" | "alias" | "ipset", name: string): ProxmoxFirewallUse[] {
+  const cites = (rule: FirewallRuleData) => (kind === "group" ? rule.group === name : [rule.source, rule.dest].some((value) => value?.replace(/^dc\//, "") === (kind === "ipset" ? `+${name}` : name)));
+  const lists: Array<[string, FirewallRuleData[]]> = [["datacenter", sample.cluster.rules], ...Object.entries(sample.nodes).map(([node, state]): [string, FirewallRuleData[]] => [`node ${node}`, state.rules]), ...Object.entries(sample.guests).map(([vmid, state]): [string, FirewallRuleData[]] => [`guest ${vmid}`, state.rules]), ...sample.groups.map((row): [string, FirewallRuleData[]] => [`group ${row.group}`, row.rules])];
+  const entries = kind === "alias" ? sample.cluster.ipsets.filter((set) => set.entries.some((entry) => entry.cidr === name)).map((set) => ({ place: `IP set ${set.name}` })) : [];
+  return [...lists.flatMap(([place, rules]) => rules.filter(cites).map((rule) => ({ place: `${place} rule ${rule.pos}` }))), ...entries];
+}
+
+type FirewallAnswer = ProxmoxFirewallReads[keyof ProxmoxFirewallReads] | ProxmoxFirewallGroupData | ProxmoxFirewallIpsetData;
+/** A read under `/proxmox/:connection/firewall`; undefined when there is no such level, group or IP set. */
+export function proxmoxFirewallRead(sample: ProxmoxFirewallSample, resource: string, name: string | undefined, query: URLSearchParams, connection = "casa"): FirewallAnswer | undefined {
+  const at = firewallAt(sample, { node: query.get("node"), guest: query.get("guest"), group: resource === "rules" ? query.get("group") : null });
+  if (!at) return undefined;
+  const { level, state } = at;
+  if (resource === "groups" && name !== undefined) {
+    const found = sample.groups.find((row) => row.group === name);
+    return found && { connection, group: { group: name, comment: found.comment, rules: publicPveRules(sample, { kind: "group", group: name }, found.rules), digest: pveRulesDigest(found.rules), usedBy: pveUses(sample, "group", name) }, notRead: sample.notRead };
+  }
+  if (resource === "ipsets" && name !== undefined) {
+    const ipset = state.ipsets.find((row) => row.name === name);
+    return ipset && { connection, ipset };
+  }
+  switch (resource) {
+    case "summary": {
+      const { enabled, policyIn, policyOut, filters } = state;
+      const inLevel = (count: number) => (level.kind === "node" ? null : count);
+      return {
+        connection,
+        firewall: {
+          level, enabled, policyIn, policyOut, filters, effective: enabled && sample.cluster.enabled, other: {}, cardsWithout: [],
+          counts: { rules: state.rules.length, groups: level.kind === "cluster" ? sample.groups.length : null, aliases: inLevel(state.aliases.length), ipsets: inLevel(state.ipsets.length) },
+          management: pveManagement(sample), ssh: { covered: true, by: { place: "datacenter rule 1", source: "+gerencia" }, reason: null }, builtin: { exists: false, entries: [] },
+        },
+      };
+    }
+    case "rules": return { connection, level, rules: publicPveRules(sample, level, state.rules), digest: pveRulesDigest(state.rules) };
+    case "groups": return { connection, groups: sample.groups.map(({ group, comment, rules }) => ({ group, comment, rules: rules.length, usedBy: pveUses(sample, "group", group) })), notRead: sample.notRead };
+    case "aliases": return { connection, aliases: state.aliases };
+    case "ipsets": return { connection, ipsets: state.ipsets.map((set) => ({ name: set.name, comment: set.comment, entries: set.entries.length })) };
+    case "macros": return { connection, macros: sample.macros };
+    case "log": return { connection, level, lines: state.log.map((line, index) => ({ n: index + 1, text: line })) };
+    default: return undefined;
+  }
+}
+
+const PVE_LOCKOUT = "SetupVibe and the web interface of Proxmox may become unreachable";
+/** Compares the way to port 8006 before and after a change, as the service does. */
+function pveLockout(before: ProxmoxFirewallSample, after: ProxmoxFirewallSample): { management: ProxmoxPortExposure | null; needsAllowLockout: boolean; managementCommand: string | null; warning: string | null } {
+  const open = (sample: ProxmoxFirewallSample) => !sample.cluster.enabled || sample.cluster.policyIn === "ACCEPT" || pveManagement(sample).covered;
+  const management = pveManagement(after);
+  if (open(after) || !open(before)) return { management, needsAllowLockout: false, managementCommand: null, warning: null };
+  return { management, needsAllowLockout: true, managementCommand: "setupvibe server proxmox firewall rule add --direction in --action ACCEPT --proto tcp --dport 8006", warning: `${PVE_LOCKOUT}: ${management.reason}.` };
+}
+
+const RULE_TEXTS = ["macro", "proto", "source", "dest", "sport", "dport", "iface", "log", "comment"] as const;
+/** The plan of a `proxmox firewall` command as the service answers it, from what was asked; a refusal comes in `refused`. */
+export function proxmoxFirewallAnswer(sample: ProxmoxFirewallSample, command: readonly string[], args: readonly string[] = [], options: Record<string, string | true> = {}): { plan?: Record<string, unknown>; refused?: string } {
+  const [kind, action] = command.slice(2);
+  const word = (key: string) => (typeof options[key] === "string" ? (options[key] as string) : undefined);
+  const at = firewallAt(sample, { node: word("node"), guest: word("guest"), group: kind === "rule" ? word("group") : undefined });
+  if (!at) return { refused: "No such level." };
+  const { level, state } = at;
+  const common = { connection: "casa", node: "node" in level ? level.node : null, level };
+  /** The sample with another state in the level of the command. */
+  const having = (next: Partial<ProxmoxFirewallState>): ProxmoxFirewallSample =>
+    level.kind === "cluster" ? { ...sample, cluster: { ...sample.cluster, ...next } } : level.kind === "group" ? { ...sample, groups: sample.groups.map((row) => (row.group === level.group ? { ...row, rules: next.rules ?? row.rules } : row)) } : sample;
+  const [name = "", cidr = ""] = args;
+  const comment = word("comment") || null;
+  const enabledNext = options.enable ? true : options.disable ? false : undefined;
+  type Change = { field: string; current: string | null; next: string | null };
+  const differs = (field: string, current: string | null, next: string | null | undefined): Change[] => (next === undefined || next === current ? [] : [{ field, current, next }]);
+  const asked = (key: string) => (word(key) === undefined ? undefined : word(key) || null);
+  const onOff = (on: boolean) => (on ? "on" : "off");
+
+  if (kind === "options") {
+    const changes = [...differs("enabled", onOff(state.enabled), enabledNext === undefined ? undefined : onOff(enabledNext)), ...differs("policyIn", state.policyIn, word("policy-in")), ...differs("policyOut", state.policyOut, word("policy-out")),
+      ...Object.entries(state.filters ?? {}).flatMap(([filter, on]) => differs(filter, onOff(on), options[filter] ? "on" : options[`no-${filter}`] ? "off" : undefined))];
+    const next = having({ enabled: enabledNext ?? state.enabled, policyIn: word("policy-in") ?? state.policyIn });
+    return { plan: { ...common, changes, ...pveLockout(sample, next) } };
+  }
+  if (kind === "group") {
+    const found = sample.groups.find((row) => row.group === name);
+    if (action === "create") return found ? { refused: `The group ${name} already exists.` } : { plan: { ...common, name, comment } };
+    if (!found) return { refused: `No group "${name}".` };
+    if (action === "set") return { plan: { ...common, name, changes: [...differs("name", name, word("rename")), ...differs("comment", found.comment, asked("comment"))] } };
+    return { plan: { ...common, name, rules: found.rules, usedBy: pveUses(sample, "group", name), notRead: sample.notRead } };
+  }
+  if (kind === "alias") {
+    const found = state.aliases.find((row) => row.name === name);
+    if (action === "create") return found ? { refused: `The alias ${name} already exists.` } : { plan: { ...common, name, cidr: word("cidr"), comment } };
+    if (!found) return { refused: `No alias "${name}".` };
+    if (action === "set") return { plan: { ...common, name, changes: [...differs("cidr", found.cidr, word("cidr")), ...differs("comment", found.comment, asked("comment"))], management: null, needsAllowLockout: false, managementCommand: null, warning: null } };
+    return { plan: { ...common, name, cidr: found.cidr, usedBy: pveUses(sample, "alias", name), notRead: sample.notRead } };
+  }
+  if (kind === "ipset") {
+    const found = state.ipsets.find((row) => row.name === name);
+    if (action === "create") return found ? { refused: `The IP set ${name} already exists.` } : { plan: { ...common, name, comment } };
+    if (!found) return { refused: `No IP set "${name}".` };
+    if (action === "remove") return { plan: { ...common, name, entries: found.entries, needsForce: found.entries.length > 0, usedBy: pveUses(sample, "ipset", name), notRead: sample.notRead } };
+    const present = found.entries.find((entry) => entry.cidr === cidr);
+    if (action === "add" && present) return { refused: `${cidr} is already in the IP set ${name}.` };
+    const entry = present ?? { cidr, nomatch: options.nomatch === true, comment };
+    const entries = action === "add" ? [...found.entries, entry] : found.entries.filter((row) => row !== present);
+    return { plan: { ...common, name, entry, ...pveLockout(sample, having({ ipsets: state.ipsets.map((set) => (set === found ? { ...set, entries } : set)) })) } };
+  }
+
+  const rules = state.rules;
+  const digest = pveRulesDigest(rules);
+  const outcome = (next: FirewallRuleData[]) => pveLockout(sample, having({ rules: next.map((rule, pos) => ({ ...rule, pos })) }));
+  if (action === "add") {
+    const group = word("use-group") ?? null;
+    const pos = Number(word("pos") ?? 0);
+    const texts = Object.fromEntries(RULE_TEXTS.map((key) => [key, word(key) || null]));
+    const rule = pveRule({ pos, direction: group ? "group" : (word("direction") ?? "in"), action: group ? null : (word("action") ?? null), group, ...texts, enabled: enabledNext ?? true });
+    const lockout = outcome(rules.toSpliced(pos, 0, rule));
+    const open = rule.enabled && rule.direction === "in" && rule.action === "ACCEPT" && rule.source === null ? "It accepts from anywhere: use --source to say who may come in." : null;
+    return { plan: { ...common, digest, ...lockout, warning: [lockout.warning, open].filter(Boolean).join(" ") || null, pos, rule } };
+  }
+  const pos = Number(name);
+  const rule = rules[pos];
+  if (!rule) return { refused: `No rule ${pos}: the positions are 0 to ${rules.length - 1}.` };
+  if (action === "remove") return { plan: { ...common, digest, ...outcome(rules.toSpliced(pos, 1)), pos, rule } };
+  if (action === "move") {
+    const to = Number(word("to"));
+    const current = rules.map((_, index) => index);
+    const next = current.toSpliced(pos, 1).toSpliced(to, 0, pos);
+    return { plan: { ...common, digest, ...outcome(next.map((index) => rules[index]!)), pos, to, rule, rules, order: { current, next } } };
+  }
+  const changes = [...differs("direction", rule.direction, word("direction")), ...differs("action", rule.action, word("action")), ...differs("group", rule.group, word("use-group")), ...RULE_TEXTS.flatMap((key) => differs(key, rule[key], asked(key))), ...differs("enabled", onOff(rule.enabled), enabledNext === undefined ? undefined : onOff(enabledNext))];
+  const changed = { ...rule, ...Object.fromEntries(changes.map(({ field, next }) => [field, field === "enabled" ? next === "on" : next])) };
+  return { plan: { ...common, digest, ...outcome(rules.with(pos, changed)), pos, rule: changed, changes } };
 }
 
 /** The present configuration of a guest, as the plan of `proxmox guest set` brings it (spec 0094). */

@@ -1320,6 +1320,124 @@ export interface ProxmoxTokenCreated {
   hint: string | null;
 }
 
+/** Whose firewall it is (spec 0102); a guest comes with its node, its type and its name. */
+export type ProxmoxFirewallLevel =
+  | { kind: "cluster" }
+  | { kind: "node"; node: string }
+  | { kind: "guest"; vmid: number; node: string; type: "vm" | "lxc"; name: string }
+  | { kind: "group"; group: string };
+
+export interface ProxmoxFirewallRule {
+  /** Its place in the list, which is what identifies it. */
+  pos: number;
+  /** `in`, `out`, `group` or `forward`, which is only read. */
+  direction: string;
+  /** Null on a rule that uses a group. */
+  action: string | null;
+  group: string | null;
+  macro: string | null;
+  proto: string | null;
+  source: string | null;
+  dest: string | null;
+  sport: string | null;
+  dport: string | null;
+  iface: string | null;
+  log: string | null;
+  enabled: boolean;
+  comment: string | null;
+  /** It lets SetupVibe reach the management port. */
+  coversManagement: boolean;
+}
+
+/** Whether the rules let SetupVibe reach a port. */
+export interface ProxmoxPortExposure {
+  covered: boolean;
+  by: { place: string; source: string | null } | null;
+  /** Why it is not covered. */
+  reason: string | null;
+}
+
+export type ProxmoxFirewallFilter = "dhcp" | "ipfilter" | "macfilter" | "ndp" | "radv";
+
+export interface ProxmoxIpsetEntry {
+  /** Address, network or alias. */
+  cidr: string;
+  /** It is left out of the set. */
+  nomatch: boolean;
+  comment: string | null;
+}
+
+export interface ProxmoxFirewallSummary {
+  level: ProxmoxFirewallLevel;
+  enabled: boolean;
+  /** Whether the rules are in effect; null when the datacenter could not be read. */
+  effective: boolean | null;
+  /** Null on a node, which has no policies. */
+  policyIn: string | null;
+  policyOut: string | null;
+  /** Only on a guest. */
+  filters: Record<ProxmoxFirewallFilter, boolean> | null;
+  other: Record<string, string>;
+  counts: { rules: number; groups: number | null; aliases: number | null; ipsets: number | null };
+  management: ProxmoxPortExposure;
+  ssh: ProxmoxPortExposure;
+  /** The IP set `management`, which Proxmox accepts by itself; null when it could not be read. */
+  builtin: { exists: boolean; entries: ProxmoxIpsetEntry[] } | null;
+  /** Cards of the guest that its firewall does not reach. */
+  cardsWithout: string[];
+}
+
+export interface ProxmoxFirewallUse {
+  /** Such as `datacenter rule 3`. */
+  place: string;
+}
+export interface ProxmoxFirewallGroup {
+  group: string;
+  comment: string | null;
+  rules: number;
+  usedBy: ProxmoxFirewallUse[];
+}
+export interface ProxmoxFirewallAlias {
+  name: string;
+  cidr: string;
+  comment: string | null;
+}
+export interface ProxmoxFirewallIpset {
+  name: string;
+  comment: string | null;
+  entries: number;
+}
+export interface ProxmoxFirewallMacro {
+  macro: string;
+  description: string | null;
+}
+
+/** GET /api/v1/proxmox/:connection/firewall/<key> (spec 0102). */
+export interface ProxmoxFirewallReads {
+  summary: { connection: string; firewall: ProxmoxFirewallSummary };
+  /** `digest` identifies the list that was read; null on an empty one. */
+  rules: { connection: string; level: ProxmoxFirewallLevel; rules: ProxmoxFirewallRule[]; digest: string | null };
+  /** `notRead` are the places that could not be read, and may use a group. */
+  groups: { connection: string; groups: ProxmoxFirewallGroup[]; notRead: string[] };
+  aliases: { connection: string; aliases: ProxmoxFirewallAlias[] };
+  ipsets: { connection: string; ipsets: ProxmoxFirewallIpset[] };
+  macros: { connection: string; macros: ProxmoxFirewallMacro[] };
+  log: { connection: string; level: ProxmoxFirewallLevel; lines: Array<{ n: number; text: string }> };
+}
+/** GET /api/v1/proxmox/:connection/firewall/groups/:group. */
+export interface ProxmoxFirewallGroupData {
+  connection: string;
+  group: Omit<ProxmoxFirewallGroup, "rules"> & { rules: ProxmoxFirewallRule[]; digest: string | null };
+  notRead: string[];
+}
+/** GET /api/v1/proxmox/:connection/firewall/ipsets/:name. */
+export interface ProxmoxFirewallIpsetData {
+  connection: string;
+  ipset: Omit<ProxmoxFirewallIpset, "entries"> & { entries: ProxmoxIpsetEntry[] };
+}
+/** Level of a read, as its query; without any, the datacenter. */
+export type ProxmoxFirewallQuery = { node?: string; guest?: number; lines?: number };
+
 /** The configuration that `proxmox guest set` changes, as its plan brings it (spec 0094). */
 export interface ProxmoxGuestSettings {
   /** Per socket in a VM; null in a container without a limit. */

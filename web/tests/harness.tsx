@@ -7,7 +7,7 @@ import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
 import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "../src/lib/theme.ts";
-import { proxmoxAccessEmpty, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
+import { proxmoxFirewallEmpty, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxAccessEmpty, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
 import type {
   ItemInfo,
   BundlesData,
@@ -165,6 +165,9 @@ export interface World {
   /** Access of each connection (spec 0101); without it, nothing is defined. A resource in `proxmoxAccessError` fails. */
   proxmoxAccess?: Record<string, ProxmoxAccessSample>;
   proxmoxAccessError?: Partial<Record<string, { status: number; code: string; details?: Record<string, unknown> }>>;
+  /** Firewall of each connection (spec 0102); without it, nothing is defined. A read in `proxmoxFirewallError` fails, all of them with `all`. */
+  proxmoxFirewall?: Record<string, ProxmoxFirewallSample>;
+  proxmoxFirewallError?: Partial<Record<string, { status: number; code: string; details?: Record<string, unknown> }>>;
   /** Refuses a new user or token, by what the call carries. */
   onAccessCreate?: (call: Call) => { status: number; code: string; message: string; details?: Record<string, unknown> } | undefined;
   /** Defined storages of a connection (spec 0100), by its name, or how the read fails; a connection without an entry has none. */
@@ -581,6 +584,14 @@ function answer(w: World, call: Call): Response {
     if (failure) return fail(failure.status, failure.code, {}, failure.details);
     const sample = w.proxmoxAccess?.[connection] ?? proxmoxAccessEmpty();
     const found = resource === "permissions" ? proxmoxEffective(sample, call.query.get("subject") ?? "", call.query.get("path"), connection) : proxmoxAccessRead(sample, resource, name, connection);
+    return found ? ok(found) : fail(404, "not_found");
+  }
+  const firewall = call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/firewall\/([a-z]+)(?:\/([^/]+))?$/);
+  if (firewall && call.method === "GET") {
+    const [connection, resource, name] = firewall.slice(1).map((part) => (part === undefined ? undefined : decodeURIComponent(part))) as [string, string, string?];
+    const failure = w.proxmoxFirewallError?.[resource] ?? w.proxmoxFirewallError?.all;
+    if (failure) return fail(failure.status, failure.code, {}, failure.details);
+    const found = proxmoxFirewallRead(w.proxmoxFirewall?.[connection] ?? proxmoxFirewallEmpty(), resource, name, call.query, connection);
     return found ? ok(found) : fail(404, "not_found");
   }
   const storages = call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/storages(?:\/([^/]+?)(\/secret)?)?$/);

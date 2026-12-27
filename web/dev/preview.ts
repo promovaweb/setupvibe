@@ -337,9 +337,11 @@ async function api(request: Request, url: URL): Promise<Response> {
       const storage = body.dry_run && body.command[1] === "storage" ? sample.proxmoxStorageAnswer(body.command[2], body.args[0], body.options) : undefined;
       // Spec 0101: so do the plans of the access.
       const access = body.dry_run && body.command[1] === "access" ? sample.proxmoxAccessAnswer(sample.proxmoxAccess(), body.command, body.args, body.options) : undefined;
-      const refused = storage?.refused ?? access?.refused;
+      // Spec 0102: and the ones of the firewall.
+      const firewall = body.dry_run && body.command[1] === "firewall" ? sample.proxmoxFirewallAnswer(sample.proxmoxFirewall(), body.command, body.args, body.options) : undefined;
+      const refused = storage?.refused ?? access?.refused ?? firewall?.refused;
       if (refused) return json({ id: "op-preview", status: "failed", plan: null, result: { ok: false, error: { code: 2, message: refused } }, expires_at: null }, 201);
-      if (body.dry_run) return json({ id: "op-preview", status: "planned", plan: { preview: true, data: { dryRun: true, steps: [{ id: "check", description: `Check the machine for: ${what}` }, { id: "apply", description: `Apply: ${what}` }], ...(body.command.join(" ") === "proxmox guest set" ? { plan: { config: { cores: 2, memoryMiB: 2048, swapMiB: null, name: "web-01", description: null, onBoot: false } } } : body.command.join(" ") === "proxmox backup job run" ? { plan: sample.proxmoxJobRun() } : CLOUDINIT_PLANS[body.command.join(" ")] ? { plan: CLOUDINIT_PLANS[body.command.join(" ")] } : NETWORK_PLANS[body.command.join(" ")] ? { plan: NETWORK_PLANS[body.command.join(" ")] } : storage ? { plan: storage.plan } : access ? { plan: access.plan } : {}) }, ...(process.argv.includes("--sudo") ? { sudo: { required: true, passwordless: false } } : {}) }, expires_at: new Date(Date.now() + 300_000).toISOString() }, 201);
+      if (body.dry_run) return json({ id: "op-preview", status: "planned", plan: { preview: true, data: { dryRun: true, steps: [{ id: "check", description: `Check the machine for: ${what}` }, { id: "apply", description: `Apply: ${what}` }], ...(body.command.join(" ") === "proxmox guest set" ? { plan: { config: { cores: 2, memoryMiB: 2048, swapMiB: null, name: "web-01", description: null, onBoot: false } } } : body.command.join(" ") === "proxmox backup job run" ? { plan: sample.proxmoxJobRun() } : CLOUDINIT_PLANS[body.command.join(" ")] ? { plan: CLOUDINIT_PLANS[body.command.join(" ")] } : NETWORK_PLANS[body.command.join(" ")] ? { plan: NETWORK_PLANS[body.command.join(" ")] } : storage ? { plan: storage.plan } : access ? { plan: access.plan } : firewall ? { plan: firewall.plan } : {}) }, ...(process.argv.includes("--sudo") ? { sudo: { required: true, passwordless: false } } : {}) }, expires_at: new Date(Date.now() + 300_000).toISOString() }, 201);
       // `--sudo`: the plan asks the sudo password; "sudo-preview" is accepted, and the fifth wrong one answers 429.
       if (process.argv.includes("--sudo") && body.sudo_secret !== "sudo-preview") {
         sudoErrors += 1;
@@ -406,6 +408,12 @@ async function api(request: Request, url: URL): Promise<Response> {
         if (creation[1] === "bridges") return json({ ...network, bridges: bridges.filter(here) });
         const all = sample.proxmoxImages(empty ? { images: [] } : {});
         return json({ ...all, images: all.images.filter((image) => here(image) && (kind === null || image.kind === kind)) });
+      }
+      // Spec 0102: the lists of the firewall of a level, one group or IP set, and the log.
+      const firewall = /^GET \/proxmox\/([^/]+)\/firewall\/([a-z]+)(?:\/([^/]+))?$/.exec(route);
+      if (firewall) {
+        const found = sample.proxmoxFirewallRead(empty ? sample.proxmoxFirewallEmpty() : sample.proxmoxFirewall(), firewall[2]!, firewall[3] === undefined ? undefined : decodeURIComponent(firewall[3]), url.searchParams, decodeURIComponent(firewall[1]!));
+        return found ? json(found) : fail(404, "not_found");
       }
       // Spec 0101: the lists of the access, one user or role, and the two routes of a creation.
       const access = /^(GET|POST) \/proxmox\/([^/]+)\/access\/([a-z]+)(?:\/([^/]+))?$/.exec(route);

@@ -22,7 +22,7 @@ import {
   themeFromTui,
 } from "../../../web/src/lib/theme.ts";
 import type { ItemInfo, ProxmoxNewStorage, ProxmoxNewToken, ProxmoxNewUser, ProxmoxStoragesData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxImagesData, ProxmoxNetworkData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
-import { proxmoxAccessAnswer, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxInterface, proxmoxJob, proxmoxJobRun, proxmoxNetworkPlans, proxmoxSettings, proxmoxStorage, proxmoxStorageAnswer, proxmoxStorageCreated } from "../../../web/tests/modules/fixtures.ts";
+import { proxmoxAccessAnswer, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxFirewallAnswer, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxInterface, proxmoxJob, proxmoxJobRun, proxmoxNetworkPlans, proxmoxSettings, proxmoxStorage, proxmoxStorageAnswer, proxmoxStorageCreated } from "../../../web/tests/modules/fixtures.ts";
 import type { MockupWorldData } from "../../../mockup/lib/world.ts";
 
 interface Originals {
@@ -60,6 +60,8 @@ let activeNetwork: ProxmoxNetworkData | null = null;
 let activeStorages: ProxmoxStoragesData | null = null;
 /** Access of the server (spec 0101), from the page props. */
 let activeAccess: ProxmoxAccessSample | null = null;
+/** Firewall of the server (spec 0102), from the page props. */
+let activeFirewall: ProxmoxFirewallSample | null = null;
 /** Templates of the catalog (spec 0095), from the page props. */
 let activeCatalog: ProxmoxCatalogData | null = null;
 /** Generated configuration of the cloud-init, by part (spec 0097), from the page props. */
@@ -234,8 +236,10 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       const storage = command.startsWith("proxmox storage ") ? proxmoxStorageAnswer(command.slice("proxmox storage ".length), args, body.options as Record<string, string | true>) : undefined;
       // Spec 0101: so do the plans of the access.
       const access = command.startsWith("proxmox access ") && activeAccess ? proxmoxAccessAnswer(activeAccess, command.split(" "), body.args as string[], body.options as Record<string, string | true>) : undefined;
-      const plan = storage?.plan ?? access?.plan ?? PROXMOX_PLANS[command];
-      const refused = storage?.refused ?? access?.refused;
+      // Spec 0102: and the ones of the firewall.
+      const firewall = command.startsWith("proxmox firewall ") && activeFirewall ? proxmoxFirewallAnswer(activeFirewall, command.split(" "), body.args as string[], body.options as Record<string, string | true>) : undefined;
+      const plan = storage?.plan ?? access?.plan ?? firewall?.plan ?? PROXMOX_PLANS[command];
+      const refused = storage?.refused ?? access?.refused ?? firewall?.refused;
       if (body.dry_run && refused) return ok({ id: "op-mockup-1", status: "failed", plan: null, result: { ok: false, error: { code: 2, message: refused } }, expires_at: null }, 201);
       if (body.dry_run) {
         return ok(
@@ -286,6 +290,12 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       return held ? ok(held) : fail(404, "not_found");
     }
     const found = proxmoxAccessRead(activeAccess, access[2]!, access[3] === undefined ? undefined : decodeURIComponent(access[3]), decodeURIComponent(access[1]!));
+    return found ? ok(found) : fail(404, "not_found");
+  }
+  const firewall = method === "GET" ? /^\/api\/v1\/proxmox\/([^/]+)\/firewall\/([a-z]+)(?:\/([^/]+))?$/.exec(pathname) : null;
+  if (firewall) {
+    if (!activeFirewall) return fail(404, "connection_not_found");
+    const found = proxmoxFirewallRead(activeFirewall, firewall[2]!, firewall[3] === undefined ? undefined : decodeURIComponent(firewall[3]), query, decodeURIComponent(firewall[1]!));
     return found ? ok(found) : fail(404, "not_found");
   }
   const storages = /^\/api\/v1\/proxmox\/[^/]+\/storages(?:\/([^/]+?)(\/secret)?)?$/.exec(pathname);
@@ -479,7 +489,7 @@ export function MockupScreen({
   chrome?: "shell" | "auth";
   children: ReactNode;
 }) {
-  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; network?: ProxmoxNetworkData | null; storages?: ProxmoxStoragesData | null; access?: ProxmoxAccessSample | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
+  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; network?: ProxmoxNetworkData | null; storages?: ProxmoxStoragesData | null; access?: ProxmoxAccessSample | null; firewall?: ProxmoxFirewallSample | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
   const world = page.props.world;
 
   if (!world) {
@@ -499,6 +509,7 @@ export function MockupScreen({
   activeNetwork = page.props.network ?? null;
   activeStorages = page.props.storages ?? null;
   activeAccess = page.props.access ?? null;
+  activeFirewall = page.props.firewall ?? null;
   activeCatalog = page.props.catalog ?? null;
   activeDumps = page.props.dumps ?? null;
   if (typeof window !== "undefined" && overrides.theme) {

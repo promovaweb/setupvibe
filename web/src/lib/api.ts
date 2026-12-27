@@ -52,6 +52,7 @@ import type {
   ProxmoxImagesData, ProxmoxInterfaceData, ProxmoxNetworkData,
   ProxmoxNewStorage, ProxmoxStorageCreated, ProxmoxStorageData, ProxmoxStoragesData,
   ProxmoxAccessReads, ProxmoxAccessRoleData, ProxmoxAccessUserData, ProxmoxEffectiveData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxTokenCreated, ProxmoxUserCreated,
+  ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallQuery, ProxmoxFirewallReads,
   ProxmoxNewConnection,
   ProxmoxSnapshotsData,
   ProxmoxUncoveredData,
@@ -254,6 +255,10 @@ export const api = {
   createProxmoxUser: (connection: string, body: ProxmoxNewUser) => request<ProxmoxUserCreated>("POST", `/proxmox/${encodeURIComponent(connection)}/access/users`, { body }),
   /** A new API token, or its plan with `dry_run`: the only answer that has its secret. */
   createProxmoxToken: (connection: string, body: ProxmoxNewToken) => request<ProxmoxTokenCreated>("POST", `/proxmox/${encodeURIComponent(connection)}/access/tokens`, { body }),
+  /** The firewall of a level (spec 0102): what it has, its rules, the names they use, the macros and the log. */
+  proxmoxFirewall: <K extends keyof ProxmoxFirewallReads>(connection: string, resource: K, level: ProxmoxFirewallQuery = {}) => request<ProxmoxFirewallReads[K]>("GET", `/proxmox/${encodeURIComponent(connection)}/firewall/${resource}?${query(level)}`),
+  proxmoxFirewallGroup: (connection: string, group: string) => request<ProxmoxFirewallGroupData>("GET", `/proxmox/${encodeURIComponent(connection)}/firewall/groups/${encodeURIComponent(group)}`),
+  proxmoxFirewallIpset: (connection: string, name: string, level: ProxmoxFirewallQuery = {}) => request<ProxmoxFirewallIpsetData>("GET", `/proxmox/${encodeURIComponent(connection)}/firewall/ipsets/${encodeURIComponent(name)}?${query(level)}`),
   proxmoxUncovered: (connection: string) => request<ProxmoxUncoveredData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs/uncovered`),
   /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */
   addProxmoxConnection: (body: ProxmoxNewConnection) =>
