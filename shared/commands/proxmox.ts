@@ -65,6 +65,13 @@
  * ties a change to the list that was read, and its digest always goes with it.
  * What may close the port SetupVibe uses needs `--allow-lockout`.
  *
+ * `cluster` and `ha` (spec 0103) read and change the options of the datacenter
+ * and the high availability, with `--yes`. Proxmox lets only root@pam itself
+ * create a cluster, join one and remove a node: from an API token, `cluster
+ * create|join` and `cluster node remove` show the plan and refuse the rest
+ * before any request, with the `pvecm` command that does it. A local connection
+ * creates, with `--confirm-name`, and removes, with `--confirm-node`.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -89,6 +96,7 @@ import { ACTION_TIMEOUT_MS, planGuestAction, runGuestAction, type GuestAction, t
 import { getBackupJob, JOB_RUN_TIMEOUT_MS, KEEP_RULES, listBackupJobs, listUncoveredGuests, planJobCreation, planJobRemoval, planJobRun, planJobUpdate, retentionText, runJobCreation, runJobRemoval, runJobRun, runJobUpdate, selectionText, type BackupJob, type JobCreateRequest, type JobGuest, type JobNodeResult, type JobOptions, type JobRetention, type JobRunRequest, type JobUpdateRequest } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBackup, planBackupRemoval, planBackupUpdate, planRestore, runBackup, runBackupRemoval, runBackupUpdate, runRestore, type BackupCreateRequest, type BackupRestoreRequest, type BackupUpdateRequest, type FieldChange, type InstantRequest, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { CLOUDINIT_DUMP_TYPES, dumpCloudInit, planCloudInitDrive, planCloudInitRegenerate, planCloudInitSet, readCloudInit, runCloudInitDrive, runCloudInitRegenerate, runCloudInitSet, type CloudInitChange, type CloudInitDriveRequest, type CloudInitSetRequest, type CloudInitValue } from "../proxmox/cloudinit.ts";
+import { clusterOptionDefault, CONSOLE_VIEWERS, getClusterOptions, getClusterStatus, getHaGroup, getHaResource, getHaStatus, getJoinInfo, groupNodesText, GROUPS_GONE, HA_SHUTDOWN_POLICIES, HA_STATES, joinCommand, listHaGroups, listHaResources, MIGRATION_TYPES, planClusterCreate, planClusterJoin, planClusterOptions, planHaGroupCreate, planHaGroupRemoval, planHaGroupSet, planHaMove, planHaResourceAdd, planHaResourceRemoval, planHaResourceSet, planNodeRemoval, requireClusterCreate, requireClusterJoin, requireNodeRemoval, requireTypedName, runClusterCreate, runClusterOptions, runHaGroupCreate, runHaGroupRemoval, runHaGroupSet, runHaMove, runHaResourceAdd, runHaResourceRemoval, runHaResourceSet, runNodeRemoval, type ClusterJoinPlan, type ClusterOptions, type ClusterOptionValues, type ClusterStatus, type HaGroup, type HaMove, type HaResource, type HaResourceValues, type JoinInfo } from "../proxmox/cluster.ts";
 import { asksContainerLogin, attachGuestConsole, attachNodeConsole, containerLoginNote, noTerminalError, requireNode, type ConsoleDeps, type ConsoleEnd, type ConsoleKind, type ConsoleReason, type GuestConsole } from "../proxmox/console.ts";
 import { addConnection, addHint, credentialName, listConnections, openTransport, planConnection, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { getGroup, getIpset, getSummary, GUEST_FILTERS, levelText, listAliases, listGroups as listFirewallGroups, listIpsets, listMacros, listRules, planAliasCreate, planAliasRemoval, planAliasSet, planFirewallOptions, planGroupCreate as planFirewallGroupCreate, planGroupRemoval as planFirewallGroupRemoval, planGroupSet as planFirewallGroupSet, planIpsetAdd, planIpsetCreate, planIpsetDelete, planIpsetRemoval, planRuleAdd, planRuleMove, planRuleRemoval, planRuleSet, readLog, requireAllowLockout, requireExpectedRules, requireIpsetRemoval, requireUnused, RULE_ACTIONS, RULE_DIRECTIONS, RULE_LOG_LEVELS, ruleText, runAliasCreate, runAliasRemoval, runAliasSet, runFirewallOptions, runGroupCreate as runFirewallGroupCreate, runGroupRemoval as runFirewallGroupRemoval, runGroupSet as runFirewallGroupSet, runIpsetAdd, runIpsetCreate, runIpsetDelete, runIpsetRemoval, runRuleAdd, runRuleMove, runRuleRemoval, runRuleSet, type FirewallRule, type FirewallScope, type FirewallSummary, type GuestFilterName, type LockoutPlan, type PortExposure, type RuleMovePlan, type RuleRemovalPlan, type RuleScope, type RuleSetPlan, type RuleValues, type UsePlan } from "../proxmox/firewall.ts";
@@ -3869,6 +3877,506 @@ function firewallCommand(deps: ProxmoxDeps): Command {
   };
 }
 
+/* --------------------------------------------- Cluster, high availability */
+
+const CLUSTER_LABEL: Record<string, string> = {
+  keyboard: "Keyboard", language: "Language", console: "Console", migrationType: "Migration type", migrationNetwork: "Migration network", bwlimit: "Bandwidth", macPrefix: "MAC prefix", emailFrom: "E-mail from",
+  httpProxy: "HTTP proxy", haShutdownPolicy: "HA shutdown", description: "Description", maxWorkers: "Max workers",
+  state: "State", group: "Group", maxRestart: "Max restart", maxRelocate: "Max relocate", comment: "Comment", nodes: "Nodes", restricted: "Restricted", nofailback: "No failback",
+};
+const clusterLabel = (field: string) => CLUSTER_LABEL[field] ?? field;
+const clusterChangeLines = (changes: FieldChange[]): Array<[string, string]> => changes.map((c) => {
+  const fallback = clusterOptionDefault(c.field);
+  const value = (v: string | null) => (v === null ? (fallback === undefined ? "not set" : `${fallback} (default)`) : oneLine(v));
+  return [clusterLabel(c.field), `${value(c.current)} → ${value(c.next)}`];
+});
+const clusterLink = (name: "--link0" | "--link1"): OptionDefinition => ({ name, description: name === "--link0" ? "IP address of this node for the traffic of the cluster; its own address by default." : "IP address of this node on a second network, used when the first one fails.", argument: { name: "address" } });
+const LINK_OPTIONS = [clusterLink("--link0"), clusterLink("--link1")];
+const linksOf = (ctx: Context) => [textOption(ctx, "link0"), textOption(ctx, "link1")];
+const refusalText = (refusal: string | null): Array<[string, string]> => (refusal === null ? [] : [["Not from here", refusal]]);
+/** What cannot be undone is refused before any request where Proxmox would not take it; the plan still shows it. */
+const onlyToRun = (ctx: Context, refuse: () => void) => { if (!ctx.options["dry-run"]) refuse(); };
+
+function clusterText(c: ClusterStatus): string {
+  const nodes = table(["NODE", "ID", "ADDRESS", "STATE", "VOTES", "LINKS", "NOTE"], c.nodes.map((n) => [n.name, String(n.id ?? "-"), n.address ?? "-", n.online ? "online" : "offline", String(n.votes ?? "-"), n.links.map((l) => `${l.link}: ${l.address}`).join(", ") || "-", selfText(n.local)]));
+  if (!c.clustered || !c.votes) return `This server is not in a cluster.\n${nodes}`;
+  const { total, expected, needed } = c.votes;
+  return warned([`Cluster  ${c.name}`, `Quorum   ${yesNo(c.quorate === true)}`, `Votes    ${total} of ${expected}, and it needs ${needed}`, nodes].join("\n"), c.warning);
+}
+
+function clusterOptionsText(o: ClusterOptions): string {
+  const width = 18;
+  const lines = [
+    ...o.options.map(({ name, value, default: fallback, isDefault }) => `${clusterLabel(name).padEnd(width)} ${oneLine(value ?? fallback)}${isDefault ? " (default)" : ""}`),
+    ...(o.other.length ? ["Others, which SetupVibe only reads", ...o.other.map(({ name, value }) => `  ${name.padEnd(width - 2)} ${oneLine(value)}`)] : []),
+  ];
+  return warned(lines.join("\n"), o.warning);
+}
+
+function joinInfoText(j: JoinInfo): string {
+  return [
+    `Cluster      ${j.cluster ?? "-"}`, `Join through ${j.node}, ${j.address ?? "no address"}`, `Fingerprint  ${j.fingerprint ?? "-"}`,
+    table(["NODE", "ID", "ADDRESS", "VOTES", "FINGERPRINT"], j.nodes.map((n) => [n.name, String(n.id ?? "-"), n.address ?? "-", String(n.votes ?? "-"), n.fingerprint ?? "-"])),
+    ...(j.address && j.fingerprint ? [`On the new node, as root, run: ${joinCommand(j.address, j.fingerprint)}\nIt asks for the password of root@pam of ${j.node}.`] : []),
+  ].join("\n");
+}
+
+const clusterOptionValues = (ctx: Context): ClusterOptionValues => ({
+  keyboard: textOption(ctx, "keyboard"), language: textOption(ctx, "language"), console: textOption(ctx, "console"), migrationType: textOption(ctx, "migration-type"), migrationNetwork: textOption(ctx, "migration-network"),
+  bwlimit: textOption(ctx, "bwlimit"), macPrefix: textOption(ctx, "mac-prefix"), emailFrom: textOption(ctx, "email-from"), httpProxy: textOption(ctx, "http-proxy"), haShutdownPolicy: textOption(ctx, "ha-shutdown-policy"),
+  description: textOption(ctx, "description"), maxWorkers: textOption(ctx, "max-workers"),
+});
+
+function clusterOptionsCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox cluster options`;
+  return {
+    name: "options",
+    description: "Read and change the options of the datacenter.",
+    subcommands: [
+      readCommand(deps, {
+        name: "show",
+        description: "Options of the datacenter with their value or the default of Proxmox.",
+        examples: [`${bin} show`, `${bin} show --json`],
+      }, async (transport, connection) => {
+        const options = await getClusterOptions(transport);
+        return { data: { connection, ...options }, text: clusterOptionsText(options) };
+      }),
+      {
+        name: "set",
+        description: "Change the options of the datacenter; an empty value goes back to the default.",
+        longDescription: "What is not mentioned stays. The address of the proxy does not take a user and a password.",
+        options: [
+          CONNECTION_OPTION,
+          { name: "--keyboard", description: "Keyboard layout of the console of the VMs, such as pt-br or en-us.", argument: { name: "layout" } },
+          { name: "--language", description: "Language of the web interface, such as pt_BR or en.", argument: { name: "language" } },
+          { name: "--console", description: `Console viewer: ${CONSOLE_VIEWERS.join(", ")}.`, argument: { name: "viewer" } },
+          { name: "--migration-type", description: `How a machine moves between nodes: ${MIGRATION_TYPES.join(" or ")}, which is not encrypted.`, argument: { name: "type" } },
+          { name: "--migration-network", description: "Network the migrations use, such as 10.10.0.0/24.", argument: { name: "cidr" } },
+          { name: "--bwlimit", description: "Limits in KiB/s, such as migration=102400,restore=51200.", argument: { name: "limits" } },
+          { name: "--mac-prefix", description: "Start of the MAC address of new network cards.", argument: { name: "prefix" } },
+          { name: "--email-from", description: "Address the notifications come from.", argument: { name: "address" } },
+          { name: "--http-proxy", description: "Proxy of the downloads, http://host:port.", argument: { name: "url" } },
+          { name: "--ha-shutdown-policy", description: `What the high availability does when a node is turned off: ${HA_SHUTDOWN_POLICIES.join(", ")}.`, argument: { name: "policy" } },
+          { name: "--description", description: "Notes of the datacenter.", argument: { name: "text" } },
+          { name: "--max-workers", description: "How many machines a node starts, stops or moves at the same time.", argument: { name: "count" } },
+          YES_OPTION, DRY_RUN_OPTION,
+        ],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} set --migration-network 10.10.0.0/24 --migration-type secure --dry-run`, `${bin} set --email-from= --yes`, `${bin} set --max-workers 8 --yes --json`],
+        run: guarded(async (ctx) => {
+          const values = clusterOptionValues(ctx);
+          return runChange(ctx, deps, {
+            action: "cluster options set",
+            item: "cluster",
+            plan: (transport, connection) => planClusterOptions(transport, { connection, values }),
+            unchanged: (p) => (p.changes.length ? null : "The datacenter already has these options: nothing to do."),
+            describe: () => "Change the options of the datacenter",
+            details: (p) => clusterChangeLines(p.changes),
+            preview: (p) => previewLines(clusterChangeLines(p.changes)),
+            run: (transport, connection) => runClusterOptions(transport, { connection, values }),
+            done: ({ plan }) => warned("Changed the options of the datacenter.", plan.warning),
+          });
+        }),
+      },
+    ],
+  };
+}
+
+function clusterCreateCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox cluster create lab`;
+  return {
+    name: "create",
+    description: "Create a cluster with the node of a local connection as the first one.",
+    longDescription: "Proxmox lets only root@pam itself do it, so an API token is refused: through the API, the plan is shown with the pvecm command to run on the node.",
+    arguments: [{ name: "name", description: "Name of the cluster: letters, digits and hyphens, up to 15. It cannot be changed later.", required: true }],
+    options: [CONNECTION_OPTION, ...LINK_OPTIONS, { name: "--confirm-name", description: "The name of the cluster again, to confirm; --yes does not replace it.", argument: { name: "name" } }, timeoutOption(ACTION_TIMEOUT_MS), YES_OPTION, DRY_RUN_OPTION],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --link0 10.10.0.11 --dry-run`, `${bin} --link0 10.10.0.11 --confirm-name lab --yes`, `${bin} --confirm-name lab --yes --json`],
+    run: guarded(async (ctx) => {
+      const name = ctx.args[0]!;
+      const confirmed = textOption(ctx, "confirm-name");
+      const request = (connection: string) => ({ connection, name, links: linksOf(ctx), confirm: confirmed });
+      return runChange(ctx, deps, {
+        action: "cluster create",
+        item: "cluster",
+        timeoutMs: timeoutOf(ctx),
+        plan: (transport, connection) => {
+          onlyToRun(ctx, () => requireClusterCreate(transport, request(connection)));
+          return planClusterCreate(transport, request(connection));
+        },
+        check: () => requireTypedName(name, confirmed, "--confirm-name"),
+        describe: (p) => `Create the cluster ${p.name}`,
+        details: (p) => [["Name", p.name], ["Links", p.links.join(", ") || "the address of the node"], ...refusalText(p.refusal)],
+        run: (transport, connection, options) => runClusterCreate(transport, request(connection), options),
+        done: ({ plan }) => `Created the cluster ${plan.name}. See what another node needs to join it with: ${manifest.bin} ${manifest.edition} proxmox cluster join-info`,
+      });
+    }),
+  };
+}
+
+function clusterJoinCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox cluster join --hostname 10.10.0.11 --fingerprint AB:CD:...`;
+  return {
+    name: "join",
+    description: "Check the entry of the node of the connection in a cluster, and show the pvecm command that does it.",
+    longDescription: "SetupVibe does not send it: Proxmox refuses an API token here, and pvesh takes the password of the other node only as an argument, which every user of the machine can read. The plan checks the node and has the warnings and the command to run on it, which asks for the password there.",
+    options: [
+      CONNECTION_OPTION,
+      { name: "--hostname", description: "Address of a node that is already in the cluster.", argument: { name: "address" }, required: true },
+      { name: "--fingerprint", description: "SHA-256 fingerprint of its certificate, as shown by `proxmox cluster join-info`.", argument: { name: "fingerprint" }, required: true },
+      ...LINK_OPTIONS,
+      IGNORED_YES_OPTION, DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --link0 10.10.0.12 --dry-run --json`],
+    run: guarded(async (ctx) => {
+      const request = (connection: string) => ({ connection, hostname: textOption(ctx, "hostname")!, fingerprint: textOption(ctx, "fingerprint")!, links: linksOf(ctx) });
+      return runChange<ClusterJoinPlan, { changed: boolean }>(ctx, deps, {
+        action: "cluster join",
+        item: "cluster",
+        plan: (transport, connection) => {
+          onlyToRun(ctx, () => requireClusterJoin(transport, request(connection)));
+          return planClusterJoin(transport, request(connection));
+        },
+        describe: (p) => `Join ${p.node} to the cluster of ${p.hostname}`,
+        details: (p) => [["Through", p.hostname], ["Fingerprint", p.fingerprint], ["Links", p.links.join(", ") || "the address of the node"], ["Machines", p.guests.map((g) => `${g.vmid} (${g.name || "no name"})`).join(", ") || "none"], ...refusalText(p.refusal)],
+        run: async (transport, connection) => requireClusterJoin(transport, request(connection)),
+        done: () => "",
+      });
+    }),
+  };
+}
+
+function clusterNodeCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox cluster node remove pve3`;
+  return {
+    name: "node",
+    description: "Remove a node from the cluster.",
+    subcommands: [{
+      name: "remove",
+      description: "Take out of the cluster a node that is off, from a local connection on a node that stays.",
+      longDescription: "The node must be offline and the cluster must keep its quorum. Proxmox lets only root@pam itself do it, so an API token is refused: through the API, the plan is shown with the pvecm command to run on a node that stays.",
+      arguments: [{ name: "node", description: "Name of the node, as shown by `proxmox cluster status`.", required: true }],
+      options: [CONNECTION_OPTION, { name: "--confirm-node", description: "The name of the node again, to confirm; --yes does not replace it.", argument: { name: "node" } }, YES_OPTION, DRY_RUN_OPTION],
+      exitCodes: ACTION_CODES,
+      examples: [`${bin} --dry-run`, `${bin} --confirm-node pve3 --yes`],
+      run: guarded(async (ctx) => {
+        const node = ctx.args[0]!;
+        const confirmed = textOption(ctx, "confirm-node");
+        return runChange(ctx, deps, {
+          action: "cluster node remove",
+          item: "cluster",
+          plan: (transport, connection) => {
+            onlyToRun(ctx, () => requireNodeRemoval(transport, node));
+            return planNodeRemoval(transport, { connection, node });
+          },
+          check: () => requireTypedName(node, confirmed, "--confirm-node"),
+          describe: (p) => `Remove the node ${p.removed} from the cluster`,
+          details: (p) => [["Machines", p.guests.map((g) => `${g.vmid} (${g.name || "no name"})`).join(", ") || "none"], ["Votes after", `${p.votes.total} of ${p.votes.expected}, and it needs ${p.votes.needed}`], ...refusalText(p.refusal)],
+          run: (transport, connection) => runNodeRemoval(transport, { connection, node, confirm: confirmed }),
+          done: ({ plan }) => warned(`Removed the node ${plan.removed} from the cluster.`, plan.warning),
+        });
+      }),
+    }],
+  };
+}
+
+function clusterCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox cluster`;
+  return {
+    name: "cluster",
+    description: "Read the cluster, change the options of the datacenter, create a cluster and remove a node.",
+    subcommands: [
+      readCommand(deps, {
+        name: "status",
+        description: "Name, quorum and votes of the cluster, and its nodes with address, state and links.",
+        examples: [`${bin} status`, `${bin} status --json`],
+      }, async (transport, connection) => {
+        const cluster = await getClusterStatus(transport);
+        return { data: { connection, cluster }, text: clusterText(cluster) };
+      }),
+      clusterOptionsCommand(deps),
+      clusterCreateCommand(deps),
+      readCommand(deps, {
+        name: "join-info",
+        description: "What another node needs to join this cluster: address, fingerprint and the command.",
+        examples: [`${bin} join-info`, `${bin} join-info --json`],
+      }, async (transport, connection) => {
+        const join = await getJoinInfo(transport);
+        return { data: { connection, join }, text: joinInfoText(join) };
+      }),
+      clusterJoinCommand(deps),
+      clusterNodeCommand(deps),
+    ],
+  };
+}
+
+const HA_GROUP_ARGUMENT = { name: "group", description: "Name of the group, as shown by `proxmox ha group list`.", required: true } as const;
+const haLabel = (p: { sid: string; name: string }) => `${p.sid} (${p.name || "no name"})`;
+
+function haResourceText(r: HaResource): string {
+  const lines: Array<[string, string]> = [
+    ["State", `${r.status ?? "not seen by the manager yet"}, asked for ${r.state}`], ["Node", r.node ?? "-"], ["Group", r.group ?? "-"], ["Restarts", `up to ${r.maxRestart} on the same node`], ["Relocations", `up to ${r.maxRelocate} to another node`], ["Comment", oneLine(r.comment)],
+  ];
+  return [`Machine ${haLabel(r)}`, ...lines.map(([label, value]) => `${label.padEnd(11)} ${value}`)].join("\n");
+}
+
+const haGroupLines = (g: HaGroup): Array<[string, string]> => [["Nodes", groupNodesText(g.nodes)], ["Restricted", yesNo(g.restricted)], ["No failback", yesNo(g.nofailback)], ["Used by", g.usedBy.join(", ") || "-"], ["Comment", oneLine(g.comment)]];
+
+const haWhole = (ctx: Context, name: "max-restart" | "max-relocate") => {
+  const raw = textOption(ctx, name);
+  return raw === undefined ? undefined : wholeOf(raw, `--${name}`, { option: `--${name}` });
+};
+const haValues = (ctx: Context): HaResourceValues => ({ group: textOption(ctx, "group"), state: textOption(ctx, "state"), maxRestart: haWhole(ctx, "max-restart"), maxRelocate: haWhole(ctx, "max-relocate"), comment: textOption(ctx, "comment") });
+const haValueOptions = (create: boolean): OptionDefinition[] => [
+  { name: "--state", description: `What it should be: ${HA_STATES.join(", ")}${create ? " (default started)" : ""}. stopped and disabled turn it off.`, argument: { name: "state" } },
+  { name: "--group", description: `Group of nodes it runs on${create ? "" : "; an empty value takes it out"}. Proxmox VE 9 has no groups.`, argument: { name: "group" } },
+  { name: "--max-restart", description: `Times it is started again on the same node${create ? " (default 1)" : ""}.`, argument: { name: "count" } },
+  { name: "--max-relocate", description: `Times it is taken to another node when it does not start${create ? " (default 1)" : ""}.`, argument: { name: "count" } },
+  commentOption(create),
+];
+
+function haMoveCommand(deps: ProxmoxDeps, action: HaMove): Command {
+  const bin = `${manifest.bin} proxmox ha resource ${action} 100 --target pve2`;
+  const verb = action === "migrate" ? "Migrate" : "Relocate";
+  return {
+    name: action,
+    description: action === "migrate" ? "Ask the high availability to move a machine to another node, a VM without turning it off." : "Ask the high availability to turn a machine off and start it again on another node.",
+    longDescription: "Proxmox queues the move and gives no task to follow: read the resource again to see it on the new node.",
+    arguments: [VMID_ARGUMENT],
+    options: [CONNECTION_OPTION, { name: "--target", description: "Node it goes to.", argument: { name: "node" } }, YES_OPTION, DRY_RUN_OPTION],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --yes`, `${bin} --yes --json`],
+    run: guarded(async (ctx) => {
+      const vmid = vmidOf(ctx);
+      const request = (connection: string) => ({ connection, vmid, action, target: textOption(ctx, "target") ?? "" });
+      return runChange(ctx, deps, {
+        action: `ha resource ${action}`,
+        plan: (transport, connection) => planHaMove(transport, request(connection)),
+        describe: (p) => `${verb} ${haLabel(p)} to ${p.target}`,
+        details: (p) => [["From", p.from ?? "-"], ["To", p.target]],
+        run: (transport, connection) => runHaMove(transport, request(connection)),
+        failure: ({ plan, blocking }) => (blocking.length ? { code: ExitCode.NETWORK_OR_API, text: `${haLabel(plan)} does not move to ${plan.target}: blocked by ${blocking.map((b) => `${b.sid} (${b.cause})`).join(", ")}.` } : undefined),
+        done: ({ plan, comigrated }) => `Asked the high availability to ${action} ${haLabel(plan)} to ${plan.target}${comigrated.length ? `, together with ${comigrated.join(", ")}` : ""}.\n  Follow it with: ${manifest.bin} ${manifest.edition} proxmox ha resource show ${vmid}`,
+      });
+    }),
+  };
+}
+
+function haResourceCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox ha resource`;
+  return {
+    name: "resource",
+    description: "Machines the high availability watches: list, add, change, move and take out.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "Machines in the high availability with the state asked for, the present one, node, group and limits.",
+        examples: [`${bin} list`, `${bin} list --json`],
+      }, async (transport, connection) => {
+        const { resources, warning } = await listHaResources(transport);
+        const text = resources.length
+          ? table(["ID", "NAME", "ASKED FOR", "NOW", "NODE", "GROUP", "RESTARTS", "RELOCATIONS", "COMMENT"], resources.map((r) => [r.sid, r.name || "-", r.state, r.status ?? "-", r.node ?? "-", r.group ?? "-", String(r.maxRestart), String(r.maxRelocate), oneLine(r.comment)]))
+          : "No machine in the high availability.";
+        return { data: { connection, resources, warning }, text: warned(text, warning) };
+      }),
+      readCommand(deps, {
+        name: "show",
+        description: "One machine of the high availability.",
+        arguments: [VMID_ARGUMENT],
+        examples: [`${bin} show 100`, `${bin} show 100 --json`],
+      }, async (transport, connection, ctx) => {
+        const resource = await getHaResource(transport, vmidOf(ctx));
+        return { data: { connection, resource }, text: haResourceText(resource) };
+      }),
+      {
+        name: "add",
+        description: "Put a VM or container in the high availability, which starts it on another node when its node fails.",
+        arguments: [VMID_ARGUMENT],
+        options: [CONNECTION_OPTION, ...haValueOptions(true), YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} add 100 --dry-run`, `${bin} add 100 --group main --max-restart 2 --yes`, `${bin} add 200 --state stopped --yes --json`],
+        run: guarded(async (ctx) => {
+          const request = { vmid: vmidOf(ctx), ...haValues(ctx) };
+          return runChange(ctx, deps, {
+            action: "ha resource add",
+            plan: (transport, connection) => planHaResourceAdd(transport, { connection, ...request }),
+            describe: (p) => `Put ${haLabel(p)} in the high availability`,
+            details: (p) => [["State", p.state], ["Group", p.group ?? "-"], ["Restarts", String(p.maxRestart)], ["Relocations", String(p.maxRelocate)], ["Comment", oneLine(p.comment)]],
+            run: (transport, connection) => runHaResourceAdd(transport, { connection, ...request }),
+            done: ({ plan }) => `Put ${haLabel(plan)} in the high availability, as ${plan.state}.`,
+          });
+        }),
+      },
+      {
+        name: "set",
+        description: "Change the state asked for, the group, the limits or the comment of a machine of the high availability.",
+        arguments: [VMID_ARGUMENT],
+        options: [CONNECTION_OPTION, ...haValueOptions(false), YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} set 100 --state stopped --dry-run`, `${bin} set 100 --group= --yes`, `${bin} set 100 --max-relocate 3 --yes --json`],
+        run: guarded(async (ctx) => {
+          const request = { vmid: vmidOf(ctx), ...haValues(ctx) };
+          return runChange(ctx, deps, {
+            action: "ha resource set",
+            plan: (transport, connection) => planHaResourceSet(transport, { connection, ...request }),
+            unchanged: (p) => (p.changes.length ? null : `${haLabel(p)} already has these values: nothing to do.`),
+            describe: (p) => `Change ${haLabel(p)} in the high availability`,
+            details: (p) => clusterChangeLines(p.changes),
+            preview: (p) => previewLines(clusterChangeLines(p.changes)),
+            run: (transport, connection) => runHaResourceSet(transport, { connection, ...request }),
+            done: ({ plan }) => warned(`Changed ${haLabel(plan)} in the high availability.`, plan.warning),
+          });
+        }),
+      },
+      {
+        name: "remove",
+        description: "Take a machine out of the high availability; the machine stays as it is.",
+        arguments: [VMID_ARGUMENT],
+        options: [CONNECTION_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} remove 100 --dry-run`, `${bin} remove 100 --yes`],
+        run: guarded(async (ctx) => {
+          const vmid = vmidOf(ctx);
+          return runChange(ctx, deps, {
+            action: "ha resource remove",
+            plan: (transport, connection) => planHaResourceRemoval(transport, { connection, vmid }),
+            describe: (p) => `Take ${haLabel(p)} out of the high availability`,
+            details: (p) => [["State", p.resource.state], ["Group", p.resource.group ?? "-"]],
+            run: (transport, connection) => runHaResourceRemoval(transport, { connection, vmid }),
+            done: ({ plan }) => warned(`Took ${haLabel(plan)} out of the high availability.`, plan.warning),
+          });
+        }),
+      },
+      haMoveCommand(deps, "migrate"),
+      haMoveCommand(deps, "relocate"),
+    ],
+  };
+}
+
+const haGroupValueOptions = (create: boolean): OptionDefinition[] => [
+  { name: "--nodes", description: `Nodes with an optional priority, such as pve1:2,pve2:1; the highest is preferred${create ? "" : ". They replace the present ones"}.`, argument: { name: "nodes" } },
+  { name: "--restricted", description: "Its machines run on no other node, and stop when none of these is online." },
+  ...(create ? [] : [{ name: "--no-restricted", description: "Its machines may run on another node when none of these is online." }]),
+  { name: "--nofailback", description: "Its machines do not go back when a preferred node returns." },
+  ...(create ? [] : [{ name: "--no-nofailback", description: "Its machines go back when a preferred node returns." }]),
+  commentOption(create),
+];
+
+function haGroupCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox ha group`;
+  const request = (ctx: Context) => ({ group: ctx.args[0]!, nodes: textOption(ctx, "nodes"), restricted: switchOf(ctx, "restricted"), nofailback: switchOf(ctx, "nofailback"), comment: textOption(ctx, "comment") });
+  return {
+    name: "group",
+    description: "Groups of nodes of the high availability, which Proxmox VE 9 changed for affinity rules.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "Groups with their nodes, priorities and limits, and the machines that use them.",
+        examples: [`${bin} list`, `${bin} list --json`],
+      }, async (transport, connection) => {
+        const { supported, groups } = await listHaGroups(transport);
+        const text = groups.length
+          ? table(["GROUP", "NODES", "RESTRICTED", "NO FAILBACK", "USED BY", "COMMENT"], groups.map((g) => [g.group, ...haGroupLines(g).map(([, value]) => value)]))
+          : supported ? "No group in the high availability." : GROUPS_GONE;
+        return { data: { connection, supported, groups }, text };
+      }),
+      readCommand(deps, {
+        name: "show",
+        description: "One group of the high availability.",
+        arguments: [HA_GROUP_ARGUMENT],
+        examples: [`${bin} show main`, `${bin} show main --json`],
+      }, async (transport, connection, ctx) => {
+        const { supported, group } = await getHaGroup(transport, ctx.args[0]!);
+        return { data: { connection, supported, group }, text: group ? [`Group ${group.group}`, ...haGroupLines(group).map(([label, value]) => `${label.padEnd(11)} ${value}`)].join("\n") : GROUPS_GONE };
+      }),
+      {
+        name: "create",
+        description: "Create a group of nodes, for the machines that prefer them or run only on them.",
+        arguments: [{ name: "group", description: "Name of the new group: starts with a letter; letters, digits, hyphens and underscores.", required: true }],
+        options: [CONNECTION_OPTION, ...haGroupValueOptions(true), YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} create main --nodes pve1:2,pve2:1 --dry-run`, `${bin} create main --nodes pve1:2,pve2:1 --restricted --yes`],
+        run: guarded(async (ctx) => {
+          const values = request(ctx);
+          return runChange(ctx, deps, {
+            action: "ha group create",
+            item: values.group,
+            plan: (transport, connection) => planHaGroupCreate(transport, { connection, ...values }),
+            describe: (p) => `Create the group ${p.group} of the high availability`,
+            details: (p) => [["Nodes", groupNodesText(p.nodes)], ["Restricted", yesNo(p.restricted)], ["No failback", yesNo(p.nofailback)], ["Comment", oneLine(p.comment)]],
+            run: (transport, connection) => runHaGroupCreate(transport, { connection, ...values }),
+            done: ({ plan }) => `Created the group ${plan.group} with ${groupNodesText(plan.nodes)}.`,
+          });
+        }),
+      },
+      {
+        name: "set",
+        description: "Change the nodes, the limits or the comment of a group.",
+        arguments: [HA_GROUP_ARGUMENT],
+        options: [CONNECTION_OPTION, ...haGroupValueOptions(false), YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} set main --nodes pve1:2,pve2:1,pve3 --dry-run`, `${bin} set main --no-restricted --yes`],
+        run: guarded(async (ctx) => {
+          const values = request(ctx);
+          return runChange(ctx, deps, {
+            action: "ha group set",
+            item: values.group,
+            plan: (transport, connection) => planHaGroupSet(transport, { connection, ...values }),
+            unchanged: (p) => (p.changes.length ? null : `The group ${p.group} already has these values: nothing to do.`),
+            describe: (p) => `Change the group ${p.group} of the high availability`,
+            details: (p) => clusterChangeLines(p.changes),
+            preview: (p) => previewLines(clusterChangeLines(p.changes)),
+            run: (transport, connection) => runHaGroupSet(transport, { connection, ...values }),
+            done: ({ plan }) => warned(`Changed the group ${plan.group}.`, plan.warning),
+          });
+        }),
+      },
+      {
+        name: "remove",
+        description: "Remove a group that no machine uses.",
+        arguments: [HA_GROUP_ARGUMENT],
+        options: [CONNECTION_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} remove main --dry-run`, `${bin} remove main --yes`],
+        run: guarded(async (ctx) => {
+          const group = ctx.args[0]!;
+          return runChange(ctx, deps, {
+            action: "ha group remove",
+            item: group,
+            plan: (transport, connection) => planHaGroupRemoval(transport, { connection, group }),
+            describe: (p) => `Remove the group ${p.group} of the high availability`,
+            details: (p) => haGroupLines(p.current),
+            run: (transport, connection) => runHaGroupRemoval(transport, { connection, group }),
+            done: ({ plan }) => `Removed the group ${plan.group}.`,
+          });
+        }),
+      },
+    ],
+  };
+}
+
+function haCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox ha`;
+  return {
+    name: "ha",
+    description: "High availability: its state, the machines it watches and the groups of nodes.",
+    subcommands: [
+      readCommand(deps, {
+        name: "status",
+        description: "Master node, manager of each node and quorum.",
+        examples: [`${bin} status`, `${bin} status --json`],
+      }, async (transport, connection) => {
+        const ha = await getHaStatus(transport);
+        const text = [`Quorum  ${yesNo(ha.quorate)}`, `Master  ${ha.master === null ? "none yet" : `${ha.master}, ${ha.masterState}`}`, table(["NODE", "MANAGER"], ha.nodes.map((n) => [n.node, n.state]))].join("\n");
+        return { data: { connection, ha }, text: warned(text, ha.warning) };
+      }),
+      haResourceCommand(deps),
+      haGroupCommand(deps),
+    ],
+  };
+}
+
 /** Builds the command tree; tests pass a fake server, clock, database and terminal. */
 export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Command {
   const bin = `${manifest.bin} proxmox`;
@@ -3990,6 +4498,8 @@ export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Comm
       storageCommand(deps),
       accessCommand(deps),
       firewallCommand(deps),
+      clusterCommand(deps),
+      haCommand(deps),
     ],
   };
 }

@@ -37,9 +37,9 @@ T034 fica com o orquestrador, junto do commit e da release.
 
 #### Suposições
 
-- O token da conexão tem `Sys.Audit` para ler e `Sys.Modify` para mudar as
-  opções e a alta disponibilidade; criar cluster, entrar e remover nó pedem
-  `root@pam`. A lista vem da documentação; os lotes 1 e 5 conferem nos
+- O token da conexão tem `Sys.Audit` para ler, `Sys.Modify` para mudar as
+  opções e `Sys.Console` para a alta disponibilidade; criar cluster, entrar
+  e remover nó pedem `root@pam` em pessoa. A lista vem da documentação; os lotes 1 e 5 conferem nos
   fontes públicos.
 
 ### 17. Decisões
@@ -67,3 +67,12 @@ T034 fica com o orquestrador, junto do commit e da release.
   (opções e alta disponibilidade, com `resource` e `action`).
 - **DEC-007**: na web o cluster fica numa seção da página do Proxmox, com
   abas, sem rota nova.
+- **DEC-008** (27/12/2026, achado do lote 1 nos fontes do `pve-cluster`):
+  criar cluster, entrar e remover nó só aceitam `root@pam` em pessoa, e um
+  token nunca é `root@pam`. Por isso `cluster join` nunca envia: mostra o
+  plano, os avisos e o `pvecm add`, e nenhuma superfície tem campo de
+  senha; a DEC-003 deixa de valer. `cluster create` e `cluster node remove`
+  executam só pela conexão local, com `--yes` e o nome digitado, e por
+  token recusam com o comando do `pvecm`. As escritas da alta
+  disponibilidade pedem `Sys.Console`; `migrate` e `relocate` não devolvem
+  tarefa; os grupos saíram no Proxmox VE 9 e a leitura diz isso.

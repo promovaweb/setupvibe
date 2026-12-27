@@ -8,7 +8,7 @@ das specs 0100 e 0101.
 
 - `shared/proxmox/cluster.ts`: a leitura do cluster, das opções e da alta
   disponibilidade, e os planos e a execução das escritas, com a validação,
-  a senha fora de tudo o que é gravado e as proteções de quórum e de nó.
+  as recusas por token e as proteções de quórum e de nó.
 - `shared/commands/proxmox.ts`: os commands novos, sob `proxmox cluster` e
   `proxmox ha`.
 

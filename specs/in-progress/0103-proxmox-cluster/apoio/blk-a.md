@@ -5,16 +5,16 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0103 |
 | Slug | 0103-proxmox-cluster |
-| Status | Draft |
+| Status | Implementing |
 | Effort | 9 |
 | Effort updated at | 2026-12-27 |
-| Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0102 com o cluster e a alta disponibilidade: um módulo de lógica novo com leitura do cluster, das opções do datacenter e da alta disponibilidade, uns vinte commands, rotas de leitura e uma rota com segredo, duas tools no MCP, uma seção com quatro abas na web com mockup e Storybook, uma tela na TUI e manuais de quatro edições em dois idiomas. Há um segredo (a senha do outro nó na entrada) e ações que não se desfazem (criar cluster, entrar, remover nó). Sem tabela nova. |
+| Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0102 com o cluster e a alta disponibilidade: um módulo de lógica novo com leitura do cluster, das opções do datacenter e da alta disponibilidade, uns vinte commands, rotas de leitura, duas tools no MCP, uma seção com quatro abas na web com mockup e Storybook, uma tela na TUI e manuais de quatro edições em dois idiomas. Há ações que não se desfazem (criar cluster e remover nó), que o Proxmox só aceita por root@pam. Sem tabela nova. |
 | ClickUp Task | 17tr6jhmqgy |
 | Milestones | |
 | Especialistas | |
-| Definition Gate | Pending |
-| Plan Gate | Pending |
-| Delivery Gate | Pending |
+| Definition Gate | Passed |
+| Plan Gate | Passed |
+| Delivery Gate | In Progress |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (seção Cluster na página do Proxmox, na web, e a tela do cluster na aba Proxmox da TUI) |
 | Atualizada em | 2026-12-27 |
@@ -38,17 +38,18 @@ em 26/12/2026 mandou seguir o programa até o fim.
 
 O operador vê o estado do cluster e da alta disponibilidade, muda as opções
 do datacenter, põe e tira máquinas da alta disponibilidade, gere os grupos,
-cria um cluster, junta um nó e remove um nó desligado, pela CLI, pela API,
-pelo MCP, pela web e pela TUI, sem expor a senha do outro nó e sem derrubar
-o cluster.
+cria um cluster e remove um nó desligado pela conexão local, e recebe o
+plano e o `pvecm add` para juntar um nó, pela CLI, pela API, pelo MCP, pela
+web e pela TUI, sem que nenhuma superfície peça a senha do outro nó e sem
+derrubar o cluster.
 
 #### Métricas de sucesso
 
 - O quórum e os votos aparecem antes de qualquer mudança.
 - Uma máquina entra na alta disponibilidade sem abrir a interface do
   Proxmox.
-- Um segundo servidor entra no cluster sem `pvecm` e sem a senha em
-  argumento, registro ou histórico.
+- O plano de entrada traz o `pvecm add` pronto, e nenhuma superfície pede
+  a senha do outro nó.
 - Remover o nó da conexão, um nó online ou um nó que tira o quórum é
   recusado.
 - `bun run validate` e `bun run docs:coverage` passam com os commands novos.
@@ -105,6 +106,9 @@ documentação pública, citadas acima.
   a conexão local só puder passar a senha como argumento, o command recusa
   antes do envio e indica o `pvecm` no nó, como a spec 0101 fez com a troca
   de senha (DEC-004).
+- Achado do lote 1, nos fontes do `pve-cluster`: criar cluster, entrar e
+  remover nó só aceitam `root@pam` em pessoa, nunca token; e as escritas
+  da alta disponibilidade pedem `Sys.Console` em `/` (DEC-008).
 
 #### Dúvidas abertas
 
@@ -174,7 +178,7 @@ e os nós.
 
 Como operador, quero mudar as opções do datacenter, pôr máquinas na alta
 disponibilidade, criar um cluster, juntar um nó e remover um nó desligado,
-sem expor a senha do outro nó e sem derrubar o cluster.
+sem que a senha do outro nó passe pelo SetupVibe e sem derrubar o cluster.
 
 **Por que P1**: é a ação que a spec entrega, e três dessas ações não se
 desfazem.

@@ -8,7 +8,7 @@
 | Status | Implementing |
 | Effort | 9 |
 | Effort updated at | 2026-12-27 |
-| Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0102 com o cluster e a alta disponibilidade: um módulo de lógica novo com leitura do cluster, das opções do datacenter e da alta disponibilidade, uns vinte commands, rotas de leitura e uma rota com segredo, duas tools no MCP, uma seção com quatro abas na web com mockup e Storybook, uma tela na TUI e manuais de quatro edições em dois idiomas. Há um segredo (a senha do outro nó na entrada) e ações que não se desfazem (criar cluster, entrar, remover nó). Sem tabela nova. |
+| Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0102 com o cluster e a alta disponibilidade: um módulo de lógica novo com leitura do cluster, das opções do datacenter e da alta disponibilidade, uns vinte commands, rotas de leitura, duas tools no MCP, uma seção com quatro abas na web com mockup e Storybook, uma tela na TUI e manuais de quatro edições em dois idiomas. Há ações que não se desfazem (criar cluster e remover nó), que o Proxmox só aceita por root@pam. Sem tabela nova. |
 | ClickUp Task | 17tr6jhmqgy |
 | Milestones | |
 | Especialistas | |
@@ -38,17 +38,18 @@ em 26/12/2026 mandou seguir o programa até o fim.
 
 O operador vê o estado do cluster e da alta disponibilidade, muda as opções
 do datacenter, põe e tira máquinas da alta disponibilidade, gere os grupos,
-cria um cluster, junta um nó e remove um nó desligado, pela CLI, pela API,
-pelo MCP, pela web e pela TUI, sem expor a senha do outro nó e sem derrubar
-o cluster.
+cria um cluster e remove um nó desligado pela conexão local, e recebe o
+plano e o `pvecm add` para juntar um nó, pela CLI, pela API, pelo MCP, pela
+web e pela TUI, sem que nenhuma superfície peça a senha do outro nó e sem
+derrubar o cluster.
 
 #### Métricas de sucesso
 
 - O quórum e os votos aparecem antes de qualquer mudança.
 - Uma máquina entra na alta disponibilidade sem abrir a interface do
   Proxmox.
-- Um segundo servidor entra no cluster sem `pvecm` e sem a senha em
-  argumento, registro ou histórico.
+- O plano de entrada traz o `pvecm add` pronto, e nenhuma superfície pede
+  a senha do outro nó.
 - Remover o nó da conexão, um nó online ou um nó que tira o quórum é
   recusado.
 - `bun run validate` e `bun run docs:coverage` passam com os commands novos.
@@ -105,6 +106,9 @@ documentação pública, citadas acima.
   a conexão local só puder passar a senha como argumento, o command recusa
   antes do envio e indica o `pvecm` no nó, como a spec 0101 fez com a troca
   de senha (DEC-004).
+- Achado do lote 1, nos fontes do `pve-cluster`: criar cluster, entrar e
+  remover nó só aceitam `root@pam` em pessoa, nunca token; e as escritas
+  da alta disponibilidade pedem `Sys.Console` em `/` (DEC-008).
 
 #### Dúvidas abertas
 
@@ -174,7 +178,7 @@ e os nós.
 
 Como operador, quero mudar as opções do datacenter, pôr máquinas na alta
 disponibilidade, criar um cluster, juntar um nó e remover um nó desligado,
-sem expor a senha do outro nó e sem derrubar o cluster.
+sem que a senha do outro nó passe pelo SetupVibe e sem derrubar o cluster.
 
 **Por que P1**: é a ação que a spec entrega, e três dessas ações não se
 desfazem.
@@ -400,9 +404,13 @@ Feature: Criar cluster
     When o operador roda "proxmox cluster create lab --link0 10.10.0.11 --dry-run"
     Then o plano mostra o nome, o enlace e o aviso de que o nome não muda depois e de que os serviços do cluster são iniciados
 
-  Scenario: execução
-    When o operador roda o mesmo command com "--yes"
+  Scenario: execução pela conexão local
+    When o operador roda o mesmo command com "--yes" e "--confirm-name lab" numa conexão local
     Then a requisição é POST /cluster/config com clustername "lab" e link0 "10.10.0.11"
+
+  Scenario: conexão por token de API
+    Given uma conexão por token de API
+    Then o command recusa antes de qualquer requisição, diz que o Proxmox só aceita root@pam e mostra o "pvecm create" pronto
 
   Scenario: servidor que já está em cluster
     Then o command recusa com o nome do cluster atual
@@ -424,19 +432,19 @@ Feature: Entrar num cluster
     Then a saída traz o endereço, a impressão digital e os nós, sem segredo
 
   Scenario: plano
-    When o operador roda "proxmox cluster join --hostname 10.10.0.11 --fingerprint AA:BB --password-stdin --dry-run" na conexão do nó novo
+    When o operador roda "proxmox cluster join --hostname 10.10.0.11 --fingerprint <SHA-256> --dry-run" na conexão do nó novo
     Then o plano avisa que o nó precisa estar vazio, que a configuração dele é trocada pela do cluster e que a conexão com ele cai durante a entrada
-    And a senha não aparece
+    And o plano traz o "pvecm add" pronto para rodar no nó
 
   Scenario: execução
-    When o operador confirma com "--yes" e "--confirm-node <nome do nó>"
-    Then a requisição é POST /cluster/config/join com hostname, fingerprint e a senha lida da entrada
+    When o operador roda o command sem "--dry-run"
+    Then o command recusa em qualquer conexão, sem requisição: o Proxmox só aceita a entrada por root@pam, e o "pvecm add" pergunta a senha no próprio nó
 
   Scenario: nó com máquinas
-    Then o command recusa: o nó que entra não pode ter máquinas
+    Then o plano avisa que o nó que entra não pode ter máquinas
 
-  Scenario: senha como valor de opção
-    Then o command recusa sem repetir o valor
+  Scenario: sem opção de senha
+    Then o command não tem opção de senha, e uma passada é recusada sem repetir o valor
 ```
 
 #### AC-011 — Remover um nó e valores recusados
@@ -448,7 +456,7 @@ Feature: Entrar num cluster
 Feature: Remoção de nó e validação
 
   Scenario: remover nó desligado
-    When o operador roda "proxmox cluster node remove pve3 --confirm-node pve3 --yes"
+    When o operador roda "proxmox cluster node remove pve3 --confirm-node pve3 --yes" numa conexão local
     Then a requisição é DELETE /cluster/config/nodes/pve3
     And o plano avisa que o nó removido nunca mais deve ser ligado na mesma rede
 
@@ -462,6 +470,7 @@ Feature: Remoção de nó e validação
       | cluster node remove pve2 --confirm-node pve2        | o nó está online: desligue-o antes              |
       | cluster node remove pve1 --confirm-node pve1        | é o nó desta conexão                            |
       | cluster node remove pve3                            | falta confirmar o nome do nó                    |
+      | cluster node remove pve3 (por token de API)         | o Proxmox só aceita root@pam: use o pvecm delnode |
       | cluster node remove pve3 --confirm-node pve3 (2 nós)| o cluster ficaria sem quórum                    |
       | cluster options set --migration-type rapido         | o tipo de migração é inválido                   |
       | cluster options set --migration-network nada        | a rede é inválida                               |
@@ -517,16 +526,16 @@ Feature: Mudar o cluster pela API
     When o cliente envia as operações de opções, de recurso e de grupo de alta disponibilidade, de criar cluster e de remover nó
     Then elas entram na fila como as outras do Proxmox
 
-  Scenario: senha fora da rota de operações
-    When o cliente envia "password" numa operação, ou pede "proxmox cluster join"
+  Scenario: sem campo de senha
+    When o cliente envia "password" numa operação
     Then a resposta é 400 e nenhum valor é repetido
 
-  Scenario: entrar num cluster
-    When o cliente envia POST /api/v1/proxmox/novo/cluster/join com a senha e sessão
-    Then a entrada começa, e a senha não entra no histórico nem no registro
-
   Scenario: plano da entrada
-    Then o mesmo pedido com dry_run devolve o plano, sem a senha
+    When o cliente envia a operação "proxmox cluster join" com dry_run
+    Then a resposta traz o plano, os avisos e o "pvecm add"
+
+  Scenario: entrada sem dry_run
+    Then a operação termina recusada, com o motivo e o "pvecm add", e nada é enviado ao Proxmox
 ```
 
 #### AC-014 — API: erros e proteções
@@ -547,10 +556,11 @@ Feature: Erros do cluster pela API
       | a leitura de uma conexão inexistente          | 404    | connection_not_found  |
       | o detalhe de um grupo inexistente             | 404    | not_found             |
       | uma operação com opção que o command não tem  | 400    | unknown_option        |
-      | a entrada num cluster com chave de API        | 403    | session_required      |
+      | o detalhe de um recurso fora da alta disponibilidade | 404 | not_found          |
 
   Scenario: proteções
     Then remover o nó da conexão, um nó online ou um nó que tira o quórum pela API é recusado como na CLI
+    And criar cluster e remover nó numa conexão por token são recusados com o comando do pvecm
 
   Scenario: servidor que não responde
     Then a leitura responde 502 com o tipo da falha
@@ -597,7 +607,7 @@ Feature: Mudar o cluster pelo MCP
 
   Scenario: entrada num cluster
     When o cliente pede juntar um nó
-    Then a tool recusa: a senha não passa pelo agente, e indica a CLI, a TUI ou a web
+    Then a tool recusa e indica o "pvecm add" no nó
 
   Scenario: esquema
     Then o esquema não tem campo de senha, e uma chamada com um é recusada sem repetir o valor
@@ -673,8 +683,8 @@ Feature: Mudar o cluster pela web
     Then as duas ações pedem o destino e passam por plano
 
   Scenario: entrar num cluster
-    When o operador preenche o endereço, a impressão digital e a senha do outro nó
-    Then o envio vai para a rota própria, não para a rota de operações, e o campo é limpo
+    When o operador preenche o endereço e a impressão digital do cluster
+    Then a tela mostra o plano, os avisos e o "pvecm add" para copiar, sem campo de senha e sem botão de enviar
 ```
 
 #### AC-020 — Web: estados e proteções
@@ -691,8 +701,9 @@ Feature: Estados da seção Cluster
   Scenario: sem quórum
     Then a seção avisa que o cluster está sem quórum e que as mudanças serão recusadas
 
-  Scenario: criar cluster e entrar
+  Scenario: criar cluster e remover nó
     Then as duas ações pedem o nome digitado e mostram os avisos do plano antes de enviar
+    And numa conexão por token mostram o comando do pvecm no lugar do botão de enviar
 
   Scenario: estados
     Then a seção trata carregando, vazio, erro de leitura com tentar de novo, permissão negada, plano recusado e grupos que o servidor não tem
@@ -733,12 +744,12 @@ Feature: Mudar o cluster pela TUI
     Then o formulário abre com os valores atuais e o plano mostra o atual e o novo
 
   Scenario: entrar num cluster
-    When o operador digita a senha do outro nó
-    Then o campo esconde o que é digitado, e a senha vai ao command pela entrada
+    When o operador preenche o endereço e a impressão digital
+    Then a TUI mostra o plano, os avisos e o "pvecm add", sem campo de senha e sem enviar
 
   Scenario: erro
     Given o command falha
-    Then a TUI mostra a causa e mantém o formulário preenchido, menos a senha
+    Then a TUI mostra a causa e mantém o formulário preenchido
 ```
 
 #### AC-023 — TUI: teclas, estados e paridade
@@ -756,7 +767,7 @@ Feature: Teclas do cluster na TUI
     Then os commands de cluster e de alta disponibilidade têm a tecla da TUI em "shared/parity.ts"
 
   Scenario: proteções
-    Then remover o nó da conexão ou um nó online não é oferecido, e criar cluster, entrar e remover nó pedem o nome digitado
+    Then remover o nó da conexão ou um nó online não é oferecido, e criar cluster e remover nó pedem o nome digitado e, por token, mostram o comando do pvecm
 
   Scenario: quadros de referência
     Then a tela do cluster, o formulário de alta disponibilidade e o plano de entrar num cluster têm quadros em 80x24, 100x30, 120x40 e 200x60
@@ -768,16 +779,16 @@ Feature: Teclas do cluster na TUI
 
 - **FR-001**: `proxmox cluster status`, `cluster options show`, `cluster join-info`, `proxmox ha status`, `ha resource list` e `show` e `ha group list` e `show` devem ler o cluster (nome, quórum, votos, nós e enlaces), as opções do datacenter e a alta disponibilidade (recursos, grupos e estado do gerente), sem nenhum segredo.
 - **FR-002**: `proxmox cluster options set`, `ha resource add`, `set`, `remove`, `migrate` e `relocate` e `ha group create`, `set` e `remove` devem mudar as opções do datacenter e gerir os recursos e os grupos de alta disponibilidade, com validação antes do envio e plano com valor atual e novo.
-- **FR-003**: `proxmox cluster create`, `cluster join` e `cluster node remove` devem criar um cluster, juntar o nó da conexão a um cluster e remover um nó desligado, com a senha do outro nó lida só de `--password-stdin` ou `--password-env`, os avisos no plano e a confirmação pelo nome.
-- **FR-004**: A API do serviço deve ler o cluster e a alta disponibilidade em `GET /api/v1/proxmox/:connection/cluster/{status,options,join-info}` e `/ha/{status,resources,groups}`, aceitar as escritas sem segredo em `POST /api/v1/operations`, juntar um nó em rota própria com sessão e descrever tudo no OpenAPI.
+- **FR-003**: `proxmox cluster create`, `cluster join` e `cluster node remove` devem criar um cluster e remover um nó desligado pela conexão local, com os avisos no plano e a confirmação pelo nome, e recusar por token de API com o comando do `pvecm`; `cluster join` só mostra o plano, os avisos e o `pvecm add`, sem opção de senha.
+- **FR-004**: A API do serviço deve ler o cluster e a alta disponibilidade em `GET /api/v1/proxmox/:connection/cluster/{status,options,join-info}` e `/ha/{status,resources,groups}`, aceitar as escritas em `POST /api/v1/operations`, com o plano da entrada num cluster por `dry_run`, e descrever tudo no OpenAPI.
 - **FR-005**: O MCP deve registrar `proxmox_cluster` (leitura) e `proxmox_cluster_action` (opções e alta disponibilidade, com plano por padrão e confirmação), por stdio e HTTP, nas quatro edições com Proxmox; criar cluster, juntar nó e remover nó são recusados.
 - **FR-006**: A web deve mostrar a seção Cluster na página do Proxmox, com o estado, as abas Nós, Alta disponibilidade, Grupos e Opções, o detalhe, os formulários e as ações de criar cluster, entrar num cluster e remover nó.
-- **FR-007**: A aba Proxmox da TUI deve ter a tela do cluster, com o estado, as quatro listas, o detalhe e as ações, cada uma com plano, confirmação, progresso e resultado, e o campo de senha escondido.
+- **FR-007**: A aba Proxmox da TUI deve ter a tela do cluster, com o estado, as quatro listas, o detalhe e as ações, cada uma com plano, confirmação, progresso e resultado, e o guia de entrada num cluster com o `pvecm add`.
 
 #### Não funcionais
 
 - **NFR-001**: erro com causa legível e nenhuma requisição de escrita quando o nó, a máquina, o grupo ou um valor não existe ou é inválido, ou falta a permissão; o erro do Proxmox chega inteiro, com segredos mascarados.
-- **NFR-002**: a senha do outro nó não passa por argumento, por corpo de operação nem pelo contexto de um agente, e não aparece em plano, registro, histórico nem leitura; a credencial de uma URL de proxy vem mascarada.
+- **NFR-002**: nenhuma superfície pede, recebe ou guarda a senha do outro nó: a entrada num cluster é feita no nó, pelo `pvecm add`; a credencial de uma URL de proxy vem mascarada.
 - **NFR-003**: o SetupVibe não derruba o cluster: remover nó só vale para nó desligado, que não é o da conexão e cuja saída não tira o quórum; criar cluster, entrar num cluster e remover nó pedem o nome digitado e o MCP não os faz; a leitura avisa quando não há quórum.
 - **NFR-004**: paridade: o teste de paridade cobre os commands de cluster e de alta disponibilidade nas quatro edições e nas quatro superfícies.
 
@@ -787,10 +798,13 @@ Feature: Teclas do cluster na TUI
   disponibilidade não vale; criar cluster e entrar são oferecidos.
 - Cluster sem quórum: a leitura avisa; o Proxmox recusa as escritas e o
   erro chega inteiro.
-- Senha escrita como valor de opção: recusada sem repetir o valor.
-- Entrar num cluster: o nó que entra é o da conexão; ele não pode ter
-  máquinas; a conexão cai durante a entrada, e o resultado diz para ler de
-  novo depois; o token da conexão deixa de valer se o cluster não o tiver.
+- Não há opção de senha: uma passada é recusada como opção desconhecida,
+  sem repetir o valor.
+- Entrar num cluster: o command nunca envia; o plano avisa que o nó não
+  pode ter máquinas, que a conexão cai durante a entrada e que o token da
+  conexão deixa de valer se o cluster não o tiver, e traz o `pvecm add`.
+- Criar cluster e remover nó por token de API: recusados antes de qualquer
+  requisição, com o `pvecm create` ou o `pvecm delnode`.
 - Criar cluster num servidor que já está em um: recusado.
 - Remover nó: só desligado, nunca o da conexão, nunca se tira o quórum, e
   com o nome digitado. Nó com máquinas: o plano avisa que a configuração
@@ -804,7 +818,8 @@ Feature: Teclas do cluster na TUI
   os commands de grupo são recusados com o motivo.
 - Opção de proxy com credencial: mascarada na leitura; definir um proxy com
   credencial é recusado (segredo em argumento).
-- Token sem `Sys.Audit` ou `Sys.Modify`: a ação falha com a permissão que
+- Token sem `Sys.Audit`, `Sys.Modify` (opções) ou `Sys.Console` (alta
+  disponibilidade): a ação falha com a permissão que
   falta.
 
 ## Ato II — Projetar e provar
@@ -825,7 +840,7 @@ das specs 0100 e 0101.
 
 - `shared/proxmox/cluster.ts`: a leitura do cluster, das opções e da alta
   disponibilidade, e os planos e a execução das escritas, com a validação,
-  a senha fora de tudo o que é gravado e as proteções de quórum e de nó.
+  as recusas por token e as proteções de quórum e de nó.
 - `shared/commands/proxmox.ts`: os commands novos, sob `proxmox cluster` e
   `proxmox ha`.
 
@@ -841,8 +856,7 @@ Sem ORM e sem tabela nova.
 
 Rotas de leitura `/cluster/status`, `/cluster/options`,
 `/cluster/join-info`, `/ha/status`, `/ha/resources`, `/ha/resources/:vmid`,
-`/ha/groups` e `/ha/groups/:group`, e uma rota com segredo, com sessão:
-`POST /cluster/join` (com `dry_run` para o plano). As escritas sem segredo
+`/ha/groups` e `/ha/groups/:group`. Não há rota com segredo. As escritas
 são operações em `POST /api/v1/operations`, como as outras do Proxmox.
 
 #### Views e experiência
@@ -945,8 +959,9 @@ confirmação → progresso → resultado.
   disponibilidade e descrição.
 - Criar cluster: nome e endereço do enlace; confirma com o nome digitado.
 - Entrar num cluster: endereço e impressão digital do cluster (com a dica
-  de onde copiar: "dados de entrada" na conexão do cluster), a senha do
-  outro nó e o endereço do enlace; confirma com o nome do nó digitado.
+  de onde copiar: "dados de entrada" na conexão do cluster) e o endereço
+  do enlace; a tela mostra o plano e o `pvecm add` para copiar, sem campo
+  de senha e sem enviar.
 - Remover nó e tirar da alta disponibilidade: ações independentes, com o
   plano que diz a consequência; remover nó pede o nome digitado.
 
@@ -972,8 +987,8 @@ Carregando, vazio, sem cluster, sem quórum, erro de leitura com tentar de
 novo, permissão negada, plano, plano recusado, enviando, conexão caída
 durante a entrada, erro do Proxmox e resultado. A linha da tabela é link
 por mouse e teclado, as abas seguem o padrão de teclado de abas, o motivo
-de uma ação desligada fica ligado a ela, e o campo de senha não é
-preenchido e é limpo depois do envio.
+de uma ação desligada fica ligado a ela, e o comando do `pvecm` tem botão
+de copiar.
 
 #### Contrato CRUD
 
@@ -981,7 +996,7 @@ preenchido e é limpo depois do envio.
 - As telas usam o mesmo `PageHeader` reutilizável.
 - **listar**: DataGrid em largura total com a coluna ID nas abas Nós, Alta disponibilidade e Grupos da seção Cluster — Tarefa: T029
 - **consultar**: a linha do item é link por mouse e teclado e abre o painel de detalhe dele na mesma tela — Tarefa: T029
-- **criar**: formulário de criação de recurso e de grupo de alta disponibilidade, de cluster e de entrada num cluster, aberto pelo botão de criar de cada aba — Tarefa: T030
+- **criar**: formulário de criação de recurso e de grupo de alta disponibilidade, e de cluster, e o guia de entrada num cluster, aberto pelo botão de criar de cada aba — Tarefa: T030
 - **editar**: ação de edição que abre o formulário com os valores atuais, com o botão de atualizar liberado quando algo mudou — Tarefa: T030
 - **apagar**: ação de exclusão do item, independente, que confirma a consequência antes de executar — Tarefa: T031
 
@@ -1061,93 +1076,93 @@ Pending.
 
 #### Fase 1 — RED TDD informado pelo BDD
 
-- [ ] T001 [TEST] [TDD] [US-001] Escrever o teste RED de AC-001 (ler o estado do cluster) em `shared/tests/proxmox-cluster.test.ts`, com o marcador `SPECSFY: AC-001` — Refs: AC-001, US-001, FR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T001 [TEST] [TDD] [US-001] Escrever o teste RED de AC-001 (ler o estado do cluster) em `shared/tests/proxmox-cluster.test.ts`, com o marcador `SPECSFY: AC-001` — Refs: AC-001, US-001, FR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T002 [TEST] [TDD] [US-001] Escrever o teste RED de AC-002 (ler as opções do datacenter) em `shared/tests/proxmox-cluster.test.ts`, com o marcador `SPECSFY: AC-002` — Refs: AC-002, US-001, FR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T002 [TEST] [TDD] [US-001] Escrever o teste RED de AC-002 (ler as opções do datacenter) em `shared/tests/proxmox-cluster.test.ts`, com o marcador `SPECSFY: AC-002` — Refs: AC-002, US-001, FR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T003 [TEST] [TDD] [US-001] Escrever o teste RED de AC-003 (ler a alta disponibilidade) em `shared/tests/proxmox-cluster.test.ts`, com o marcador `SPECSFY: AC-003` — Refs: AC-003, US-001, FR-001, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T003 [TEST] [TDD] [US-001] Escrever o teste RED de AC-003 (ler a alta disponibilidade) em `shared/tests/proxmox-cluster.test.ts`, com o marcador `SPECSFY: AC-003` — Refs: AC-003, US-001, FR-001, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T004 [TEST] [TDD] [US-001] Escrever o teste RED de AC-004 (leitura que falha e sem segredo) em `shared/tests/proxmox-cluster.test.ts`, com o marcador `SPECSFY: AC-004` — Refs: AC-004, US-001, FR-001, NFR-001, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T004 [TEST] [TDD] [US-001] Escrever o teste RED de AC-004 (leitura que falha e sem segredo) em `shared/tests/proxmox-cluster.test.ts`, com o marcador `SPECSFY: AC-004` — Refs: AC-004, US-001, FR-001, NFR-001, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T005 [TEST] [TDD] [US-002] Escrever o teste RED de AC-005 (mudar as opções do datacenter) em `shared/tests/proxmox-cluster-write.test.ts`, com o marcador `SPECSFY: AC-005` — Refs: AC-005, US-002, FR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T005 [TEST] [TDD] [US-002] Escrever o teste RED de AC-005 (mudar as opções do datacenter) em `shared/tests/proxmox-cluster-write.test.ts`, com o marcador `SPECSFY: AC-005` — Refs: AC-005, US-002, FR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T006 [TEST] [TDD] [US-002] Escrever o teste RED de AC-006 (pôr e tirar máquinas da alta disponibilidade) em `shared/tests/proxmox-cluster-write.test.ts`, com o marcador `SPECSFY: AC-006` — Refs: AC-006, US-002, FR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T006 [TEST] [TDD] [US-002] Escrever o teste RED de AC-006 (pôr e tirar máquinas da alta disponibilidade) em `shared/tests/proxmox-cluster-write.test.ts`, com o marcador `SPECSFY: AC-006` — Refs: AC-006, US-002, FR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T007 [TEST] [TDD] [US-002] Escrever o teste RED de AC-007 (mudar o estado e mover um recurso) em `shared/tests/proxmox-cluster-write.test.ts`, com o marcador `SPECSFY: AC-007` — Refs: AC-007, US-002, FR-002, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T007 [TEST] [TDD] [US-002] Escrever o teste RED de AC-007 (mudar o estado e mover um recurso) em `shared/tests/proxmox-cluster-write.test.ts`, com o marcador `SPECSFY: AC-007` — Refs: AC-007, US-002, FR-002, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T008 [TEST] [TDD] [US-002] Escrever o teste RED de AC-008 (grupos de alta disponibilidade) em `shared/tests/proxmox-cluster-write.test.ts`, com o marcador `SPECSFY: AC-008` — Refs: AC-008, US-002, FR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T008 [TEST] [TDD] [US-002] Escrever o teste RED de AC-008 (grupos de alta disponibilidade) em `shared/tests/proxmox-cluster-write.test.ts`, com o marcador `SPECSFY: AC-008` — Refs: AC-008, US-002, FR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T009 [TEST] [TDD] [US-002] Escrever o teste RED de AC-009 (criar um cluster) em `shared/tests/proxmox-cluster-write.test.ts`, com o marcador `SPECSFY: AC-009` — Refs: AC-009, US-002, FR-003, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T009 [TEST] [TDD] [US-002] Escrever o teste RED de AC-009 (criar um cluster) em `shared/tests/proxmox-cluster-write.test.ts`, com o marcador `SPECSFY: AC-009` — Refs: AC-009, US-002, FR-003, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T010 [TEST] [TDD] [US-002] Escrever o teste RED de AC-010 (juntar um nó a um cluster) em `shared/tests/proxmox-cluster-write.test.ts`, com o marcador `SPECSFY: AC-010` — Refs: AC-010, US-002, FR-003, NFR-002, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T010 [TEST] [TDD] [US-002] Escrever o teste RED de AC-010 (juntar um nó a um cluster) em `shared/tests/proxmox-cluster-write.test.ts`, com o marcador `SPECSFY: AC-010` — Refs: AC-010, US-002, FR-003, NFR-002, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T011 [TEST] [TDD] [US-002] Escrever o teste RED de AC-011 (remover um nó e valores recusados) em `shared/tests/proxmox-cluster-write.test.ts`, com o marcador `SPECSFY: AC-011` — Refs: AC-011, US-002, FR-002, FR-003, NFR-001, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T011 [TEST] [TDD] [US-002] Escrever o teste RED de AC-011 (remover um nó e valores recusados) em `shared/tests/proxmox-cluster-write.test.ts`, com o marcador `SPECSFY: AC-011` — Refs: AC-011, US-002, FR-002, FR-003, NFR-001, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T012 [TEST] [TDD] [US-003] Escrever o teste RED de AC-012 (cluster pela api do serviço) em `shared/tests/proxmox-cluster-api.test.ts`, com o marcador `SPECSFY: AC-012` — Refs: AC-012, US-003, FR-004 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1247,31 +1262,31 @@ Pending.
 
 #### Fase 2 — Código, por história
 
-- [ ] T024 [CODE] [US-001] Implementar a leitura do cluster, das opções do datacenter, dos dados de entrada e da alta disponibilidade, com o proxy mascarado e o aviso de quórum, em `shared/proxmox/cluster.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-007, AC-009, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, US-001, FR-001, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T024 [CODE] [US-001] Implementar a leitura do cluster, das opções do datacenter, dos dados de entrada e da alta disponibilidade, com o proxy mascarado e o aviso de quórum, em `shared/proxmox/cluster.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-007, AC-009, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, US-001, FR-001, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T025 [CODE] [US-002] Implementar os planos e a execução das escritas de opções, de recurso e de grupo de alta disponibilidade, de criar cluster, de entrar num cluster e de remover nó, com a validação, a leitura da senha e as proteções, em `shared/proxmox/cluster.ts` — Refs: AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, US-002, FR-002, FR-003, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T025 [CODE] [US-002] Implementar os planos e a execução das escritas de opções, de recurso e de grupo de alta disponibilidade, de criar cluster, de entrar num cluster e de remover nó, com a validação, as recusas por token e as proteções, em `shared/proxmox/cluster.ts` — Refs: AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, US-002, FR-002, FR-003, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T026 [CODE] [US-002] Registrar os commands de `proxmox cluster` e de `proxmox ha` em `shared/commands/proxmox.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, US-002, FR-001, FR-002, FR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T026 [CODE] [US-002] Registrar os commands de `proxmox cluster` e de `proxmox ha` em `shared/commands/proxmox.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, US-002, FR-001, FR-002, FR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T027 [CODE] [US-003] Expor as rotas de leitura e a rota de entrada num cluster em `shared/service/api/routes/proxmox.ts`, aceitar as escritas sem segredo em `shared/service/api/operations/catalog.ts` e descrever tudo em `shared/service/api/openapi.ts` — Refs: AC-003, AC-004, AC-007, AC-009, AC-010, AC-011, AC-012, AC-013, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, US-003, FR-004, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
+- [ ] T027 [CODE] [US-003] Expor as rotas de leitura em `shared/service/api/routes/proxmox.ts`, aceitar as escritas em `shared/service/api/operations/catalog.ts` e descrever tudo em `shared/service/api/openapi.ts` — Refs: AC-003, AC-004, AC-007, AC-009, AC-010, AC-011, AC-012, AC-013, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, US-003, FR-004, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
   - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
   - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-cluster-api.test.ts`.
@@ -1295,7 +1310,7 @@ Pending.
   - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T030 [CODE] [US-003] Implementar os formulários de criar e editar recurso e grupo de alta disponibilidade, de opções, de criar cluster e de entrar num cluster, com o campo de senha, em `web/src/modules/proxmox/ClusterDialog.tsx`, com story — Refs: AC-004, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-018, AC-019, AC-020, AC-022, AC-023, US-003, FR-006, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
+- [ ] T030 [CODE] [US-003] Implementar os formulários de criar e editar recurso e grupo de alta disponibilidade, de opções, de criar cluster e o guia de entrada num cluster, em `web/src/modules/proxmox/ClusterDialog.tsx`, com story — Refs: AC-004, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-018, AC-019, AC-020, AC-022, AC-023, US-003, FR-006, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
   - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
   - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-cluster.test.tsx`.
@@ -1303,7 +1318,7 @@ Pending.
   - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T031 [CODE] [US-003] Implementar a ação de apagar recurso, grupo e nó em `web/src/modules/proxmox/ClusterRemoveDialog.tsx`, com story, a leitura e o envio com segredo em `web/src/lib/api.ts`, os tipos em `web/src/lib/types.ts`, os textos em `web/src/modules/proxmox/cluster-messages.ts` e a ligação em `web/src/modules/proxmox/ProxmoxPage.tsx` — Refs: AC-003, AC-007, AC-009, AC-010, AC-011, AC-014, AC-017, AC-018, AC-019, AC-020, AC-023, US-003, FR-006, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
+- [ ] T031 [CODE] [US-003] Implementar a ação de apagar recurso, grupo e nó em `web/src/modules/proxmox/ClusterRemoveDialog.tsx`, com story, a leitura em `web/src/lib/api.ts`, os tipos em `web/src/lib/types.ts`, os textos em `web/src/modules/proxmox/cluster-messages.ts` e a ligação em `web/src/modules/proxmox/ProxmoxPage.tsx` — Refs: AC-003, AC-007, AC-009, AC-010, AC-011, AC-014, AC-017, AC-018, AC-019, AC-020, AC-023, US-003, FR-006, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
   - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
   - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-cluster.test.tsx`.
@@ -1376,9 +1391,9 @@ T034 fica com o orquestrador, junto do commit e da release.
 
 #### Suposições
 
-- O token da conexão tem `Sys.Audit` para ler e `Sys.Modify` para mudar as
-  opções e a alta disponibilidade; criar cluster, entrar e remover nó pedem
-  `root@pam`. A lista vem da documentação; os lotes 1 e 5 conferem nos
+- O token da conexão tem `Sys.Audit` para ler, `Sys.Modify` para mudar as
+  opções e `Sys.Console` para a alta disponibilidade; criar cluster, entrar
+  e remover nó pedem `root@pam` em pessoa. A lista vem da documentação; os lotes 1 e 5 conferem nos
   fontes públicos.
 
 ### 17. Decisões
@@ -1406,6 +1421,15 @@ T034 fica com o orquestrador, junto do commit e da release.
   (opções e alta disponibilidade, com `resource` e `action`).
 - **DEC-007**: na web o cluster fica numa seção da página do Proxmox, com
   abas, sem rota nova.
+- **DEC-008** (27/12/2026, achado do lote 1 nos fontes do `pve-cluster`):
+  criar cluster, entrar e remover nó só aceitam `root@pam` em pessoa, e um
+  token nunca é `root@pam`. Por isso `cluster join` nunca envia: mostra o
+  plano, os avisos e o `pvecm add`, e nenhuma superfície tem campo de
+  senha; a DEC-003 deixa de valer. `cluster create` e `cluster node remove`
+  executam só pela conexão local, com `--yes` e o nome digitado, e por
+  token recusam com o comando do `pvecm`. As escritas da alta
+  disponibilidade pedem `Sys.Console`; `migrate` e `relocate` não devolvem
+  tarefa; os grupos saíram no Proxmox VE 9 e a leitura diz isso.
 ### 18. Definition of Done
 
 - [ ] `Definition Gate` está `Passed`.

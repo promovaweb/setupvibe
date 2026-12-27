@@ -2,8 +2,7 @@
 
 Rotas de leitura `/cluster/status`, `/cluster/options`,
 `/cluster/join-info`, `/ha/status`, `/ha/resources`, `/ha/resources/:vmid`,
-`/ha/groups` e `/ha/groups/:group`, e uma rota com segredo, com sessão:
-`POST /cluster/join` (com `dry_run` para o plano). As escritas sem segredo
+`/ha/groups` e `/ha/groups/:group`. Não há rota com segredo. As escritas
 são operações em `POST /api/v1/operations`, como as outras do Proxmox.
 
 #### Views e experiência

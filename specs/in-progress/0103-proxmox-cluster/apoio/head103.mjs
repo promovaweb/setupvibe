@@ -146,9 +146,13 @@ const AC = [
     When o operador roda "proxmox cluster create lab --link0 10.10.0.11 --dry-run"
     Then o plano mostra o nome, o enlace e o aviso de que o nome não muda depois e de que os serviços do cluster são iniciados
 
-  Scenario: execução
-    When o operador roda o mesmo command com "--yes"
+  Scenario: execução pela conexão local
+    When o operador roda o mesmo command com "--yes" e "--confirm-name lab" numa conexão local
     Then a requisição é POST /cluster/config com clustername "lab" e link0 "10.10.0.11"
+
+  Scenario: conexão por token de API
+    Given uma conexão por token de API
+    Then o command recusa antes de qualquer requisição, diz que o Proxmox só aceita root@pam e mostra o "pvecm create" pronto
 
   Scenario: servidor que já está em cluster
     Then o command recusa com o nome do cluster atual
@@ -162,23 +166,23 @@ const AC = [
     Then a saída traz o endereço, a impressão digital e os nós, sem segredo
 
   Scenario: plano
-    When o operador roda "proxmox cluster join --hostname 10.10.0.11 --fingerprint AA:BB --password-stdin --dry-run" na conexão do nó novo
+    When o operador roda "proxmox cluster join --hostname 10.10.0.11 --fingerprint <SHA-256> --dry-run" na conexão do nó novo
     Then o plano avisa que o nó precisa estar vazio, que a configuração dele é trocada pela do cluster e que a conexão com ele cai durante a entrada
-    And a senha não aparece
+    And o plano traz o "pvecm add" pronto para rodar no nó
 
   Scenario: execução
-    When o operador confirma com "--yes" e "--confirm-node <nome do nó>"
-    Then a requisição é POST /cluster/config/join com hostname, fingerprint e a senha lida da entrada
+    When o operador roda o command sem "--dry-run"
+    Then o command recusa em qualquer conexão, sem requisição: o Proxmox só aceita a entrada por root@pam, e o "pvecm add" pergunta a senha no próprio nó
 
   Scenario: nó com máquinas
-    Then o command recusa: o nó que entra não pode ter máquinas
+    Then o plano avisa que o nó que entra não pode ter máquinas
 
-  Scenario: senha como valor de opção
-    Then o command recusa sem repetir o valor`],
+  Scenario: sem opção de senha
+    Then o command não tem opção de senha, e uma passada é recusada sem repetir o valor`],
   ["Remover um nó e valores recusados", "US-002, FR-002, FR-003, NFR-001, NFR-003", "wr", `Feature: Remoção de nó e validação
 
   Scenario: remover nó desligado
-    When o operador roda "proxmox cluster node remove pve3 --confirm-node pve3 --yes"
+    When o operador roda "proxmox cluster node remove pve3 --confirm-node pve3 --yes" numa conexão local
     Then a requisição é DELETE /cluster/config/nodes/pve3
     And o plano avisa que o nó removido nunca mais deve ser ligado na mesma rede
 
@@ -192,6 +196,7 @@ const AC = [
       | cluster node remove pve2 --confirm-node pve2        | o nó está online: desligue-o antes              |
       | cluster node remove pve1 --confirm-node pve1        | é o nó desta conexão                            |
       | cluster node remove pve3                            | falta confirmar o nome do nó                    |
+      | cluster node remove pve3 (por token de API)         | o Proxmox só aceita root@pam: use o pvecm delnode |
       | cluster node remove pve3 --confirm-node pve3 (2 nós)| o cluster ficaria sem quórum                    |
       | cluster options set --migration-type rapido         | o tipo de migração é inválido                   |
       | cluster options set --migration-network nada        | a rede é inválida                               |
@@ -231,16 +236,16 @@ const AC = [
     When o cliente envia as operações de opções, de recurso e de grupo de alta disponibilidade, de criar cluster e de remover nó
     Then elas entram na fila como as outras do Proxmox
 
-  Scenario: senha fora da rota de operações
-    When o cliente envia "password" numa operação, ou pede "proxmox cluster join"
+  Scenario: sem campo de senha
+    When o cliente envia "password" numa operação
     Then a resposta é 400 e nenhum valor é repetido
 
-  Scenario: entrar num cluster
-    When o cliente envia POST /api/v1/proxmox/novo/cluster/join com a senha e sessão
-    Then a entrada começa, e a senha não entra no histórico nem no registro
-
   Scenario: plano da entrada
-    Then o mesmo pedido com dry_run devolve o plano, sem a senha`],
+    When o cliente envia a operação "proxmox cluster join" com dry_run
+    Then a resposta traz o plano, os avisos e o "pvecm add"
+
+  Scenario: entrada sem dry_run
+    Then a operação termina recusada, com o motivo e o "pvecm add", e nada é enviado ao Proxmox`],
   ["API: erros e proteções", "US-003, FR-004, NFR-001, NFR-003", "api", `Feature: Erros do cluster pela API
 
   Scenario Outline: pedido recusado
@@ -253,10 +258,11 @@ const AC = [
       | a leitura de uma conexão inexistente          | 404    | connection_not_found  |
       | o detalhe de um grupo inexistente             | 404    | not_found             |
       | uma operação com opção que o command não tem  | 400    | unknown_option        |
-      | a entrada num cluster com chave de API        | 403    | session_required      |
+      | o detalhe de um recurso fora da alta disponibilidade | 404 | not_found          |
 
   Scenario: proteções
     Then remover o nó da conexão, um nó online ou um nó que tira o quórum pela API é recusado como na CLI
+    And criar cluster e remover nó numa conexão por token são recusados com o comando do pvecm
 
   Scenario: servidor que não responde
     Then a leitura responde 502 com o tipo da falha`],
@@ -287,7 +293,7 @@ const AC = [
 
   Scenario: entrada num cluster
     When o cliente pede juntar um nó
-    Then a tool recusa: a senha não passa pelo agente, e indica a CLI, a TUI ou a web
+    Then a tool recusa e indica o "pvecm add" no nó
 
   Scenario: esquema
     Then o esquema não tem campo de senha, e uma chamada com um é recusada sem repetir o valor`],
@@ -339,8 +345,8 @@ const AC = [
     Then as duas ações pedem o destino e passam por plano
 
   Scenario: entrar num cluster
-    When o operador preenche o endereço, a impressão digital e a senha do outro nó
-    Then o envio vai para a rota própria, não para a rota de operações, e o campo é limpo`],
+    When o operador preenche o endereço e a impressão digital do cluster
+    Then a tela mostra o plano, os avisos e o "pvecm add" para copiar, sem campo de senha e sem botão de enviar`],
   ["Web: estados e proteções", "US-003, FR-006, NFR-001, NFR-003", "web", `Feature: Estados da seção Cluster
 
   Scenario: remover nó
@@ -349,8 +355,9 @@ const AC = [
   Scenario: sem quórum
     Then a seção avisa que o cluster está sem quórum e que as mudanças serão recusadas
 
-  Scenario: criar cluster e entrar
+  Scenario: criar cluster e remover nó
     Then as duas ações pedem o nome digitado e mostram os avisos do plano antes de enviar
+    And numa conexão por token mostram o comando do pvecm no lugar do botão de enviar
 
   Scenario: estados
     Then a seção trata carregando, vazio, erro de leitura com tentar de novo, permissão negada, plano recusado e grupos que o servidor não tem`],
@@ -375,12 +382,12 @@ const AC = [
     Then o formulário abre com os valores atuais e o plano mostra o atual e o novo
 
   Scenario: entrar num cluster
-    When o operador digita a senha do outro nó
-    Then o campo esconde o que é digitado, e a senha vai ao command pela entrada
+    When o operador preenche o endereço e a impressão digital
+    Then a TUI mostra o plano, os avisos e o "pvecm add", sem campo de senha e sem enviar
 
   Scenario: erro
     Given o command falha
-    Then a TUI mostra a causa e mantém o formulário preenchido, menos a senha`],
+    Then a TUI mostra a causa e mantém o formulário preenchido`],
   ["TUI: teclas, estados e paridade", "US-003, FR-007, NFR-001, NFR-003, NFR-004", "tui", `Feature: Teclas do cluster na TUI
 
   Scenario: barra e ajuda
@@ -390,7 +397,7 @@ const AC = [
     Then os commands de cluster e de alta disponibilidade têm a tecla da TUI em "shared/parity.ts"
 
   Scenario: proteções
-    Then remover o nó da conexão ou um nó online não é oferecido, e criar cluster, entrar e remover nó pedem o nome digitado
+    Then remover o nó da conexão ou um nó online não é oferecido, e criar cluster e remover nó pedem o nome digitado e, por token, mostram o comando do pvecm
 
   Scenario: quadros de referência
     Then a tela do cluster, o formulário de alta disponibilidade e o plano de entrar num cluster têm quadros em 80x24, 100x30, 120x40 e 200x60`],
