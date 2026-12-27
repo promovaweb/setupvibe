@@ -18,7 +18,9 @@ import { parse } from "../core/cli/parser";
 import type { Result } from "../core/cli/registry";
 import { HOME_VARIABLE, MASTER_KEY_VARIABLE } from "../core/config/paths";
 import { addConnection } from "../proxmox/connections";
-import { apiTransport } from "../proxmox/transport";
+import { maskSecrets } from "../proxmox/cloudinit";
+import { planSnippetWrite } from "../proxmox/files";
+import { apiTransport, localTransport } from "../proxmox/transport";
 import { openServiceDb } from "../service/db";
 
 const SECRET = "test-secret-0000";
@@ -345,6 +347,20 @@ describe("proxmox image template", () => {
     expect(second.data.steps.map((s: Row) => s.state)).toEqual(["done", "failed", "not-run"]);
     expect(second.text).toMatch(/guest resize 9000 --disk scsi0 --size 20/);
   });
+
+  // SPECSFY: AC-007
+  test("AC-007 each command that finishes it is only the command, and the node of the ones that run there is apart", async () => {
+    pve.fail["POST /nodes/pve1/qemu/9000/template"] = { status: 500, message: "storage is busy" };
+    const r = await api(...TEMPLATE, "--yes");
+    expect(r.data.failure).toMatchObject({ finish: ["qm template 9000"], finishNode: "pve1" });
+    expect(r.text).toMatch(/On node pve1.*\n +qm template 9000$/m);
+    pve.fail = { "PUT /nodes/pve1/qemu/9000/resize": { status: 500, message: "no space" } };
+    // Only the resize is left, which runs here.
+    const second = await api(...TEMPLATE, "--disk-size", "20", "--no-template", "--yes");
+    expect(second.data.failure.finish).toHaveLength(1);
+    expect(second.data.failure.finishNode).toBeNull();
+    expect(second.text).not.toContain("On node");
+  });
 });
 
 describe("proxmox snippet write and remove", () => {
@@ -368,6 +384,34 @@ describe("proxmox snippet write and remove", () => {
     expect(pve.argv.find((a) => a.startsWith("install "))).toContain("-m 0600");
     expect([r.all, ...pve.argv, ...stderr, logs()].join("\n")).not.toContain(PASSWORD);
   });
+
+  // SPECSFY: AC-008
+  test("AC-008 a content that still has the text of the mask is refused, from a file or whole, and nothing is written", async () => {
+    pve.files[`${SNIPPETS}/base-user.yaml`] = SOURCE;
+    const key = "-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----";
+    const masked = [
+      maskSecrets(SOURCE),
+      '#cloud-config\npassword: "(oculta)"\n',
+      `#cloud-config\nkey: ${key.replace(/[\s\S]+/, "(private key hidden)")}\n`,
+    ];
+    for (const content of masked) {
+      await refused(["snippet", "write", "novo.yaml", "--storage", "local", "--from", file("masked.yaml", content), "--yes"], /hidden.*true value/i, ExitCode.USAGE, "no");
+      const transport = localTransport({ run: async () => ({ code: 0, stdout: "[]", stderr: "" }), isRoot: () => true } as never);
+      await expect(planSnippetWrite(transport, { connection: "no", name: "novo.yaml", storage: "local", content })).rejects.toThrow(/hidden.*true value/i);
+    }
+    expect(pve.changes()).toEqual([]);
+    expect((await local("snippet", "write", "novo.yaml", "--storage", "local", "--from", file("ok.yaml", "#cloud-config\n# a senha fica (oculta) no painel\n"), "--yes")).code).toBe(0);
+  });
+
+  // SPECSFY: AC-008
+  test("AC-008 a file of 1 MiB with only empty lines or blanks is checked at once", async () => {
+    const started = performance.now();
+    for (const fill of ["\n", " ", "-", ":"]) {
+      const planned = await local("snippet", "write", "novo.yaml", "--storage", "local", "--from", file("blank.yaml", fill.repeat(1024 * 1024)), "--dry-run");
+      expect(planned.code).toBe(0);
+    }
+    expect(performance.now() - started).toBeLessThan(5_000);
+  }, 20_000);
 
   // SPECSFY: AC-008
   test("AC-008 one that exists needs --overwrite", async () => {

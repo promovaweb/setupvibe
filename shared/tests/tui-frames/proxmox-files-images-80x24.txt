@@ -1,0 +1,20 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/2  Contêineres ━━━━━━━━ 0/0 █│ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%  █│ │ ▌ 192.0.2.10:8006          │
+ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━  50% █│ │                            │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━  50%  │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   y · Imagens · 3 · casa ────────────────────────────────────────────────╮
+ │ [d] Apagar                                                                 │
+ │ ISOs · 1                                                                  █│
+ │   debian-13.iso                                                           █│
+ │   local · pve1 · 700 MB                                                   █│
+ │ Templates · 1                                                             █│
+ │   alpine-3.22.tar.xz                                                      █│
+ │   local · pve1 · 3.0 MB                                                   █│
+ │ Imagens de disco · 1                                                      █│
+ │ ▌ noble-server.qcow2                                                      █│
+ │ ▌ qcow2 · local · pve1 · 600 MB                                           █│
+ │ ▌ local:import/noble-server.qcow2                                         █│
+ ╰────────────────────────────────────────────────────────────────────────────╯

@@ -444,7 +444,7 @@ describe("Images in the Proxmox module of the TUI", () => {
       expect(h.words()).toContain("✗ O endereço tem usuário ou senha");
       await h.retype("Endereço", "ana:segredo@exemplo.com/a.iso", "exemplo.com/baixar");
       await h.key("RETURN");
-      expect(h.words()).toContain("✗ Informe um nome que termine em .iso");
+      expect(h.words()).toContain("✗ Use um nome sem espaço nem acento que termine em .iso");
       await h.type("sistema.iso");
       await h.click("○ Template");
       await h.key("RETURN");

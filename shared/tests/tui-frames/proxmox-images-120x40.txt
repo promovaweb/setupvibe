@@ -11,16 +11,16 @@
  │ tank pve2       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
  ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
  ╭─   y · Imagens · 3 · casa ─────────────────╮ ╭─   Detalhes · alpine.iso ─────────────────────────────────────────╮
- │ [n] Baixar imagem  [d] Apagar               │ │ local:iso/alpine.iso                                               │
- │ ISOs · 2                                    │ │ Tipo           ISO                                                 │
- │ ▌ alpine.iso                                │ │ Tamanho        57 MB                                               │
- │ ▌ local · pve2 · 57 MB                      │ │ Armazenamento  local                                               │
- │   debian-13.iso                             │ │ Nó             pve2                                                │
+ │ [n] Baixar imagem  [e] Enviar imagem        │ │ local:iso/alpine.iso                                               │
+ │ [f] Tipo  [d] Apagar                        │ │ Tipo           ISO                                                 │
+ │ ISOs · 2                                    │ │ Tamanho        57 MB                                               │
+ │ ▌ alpine.iso                                │ │ Armazenamento  local                                               │
+ │ ▌ local · pve2 · 57 MB                      │ │ Nó             pve2                                                │
+ │   debian-13.iso                             │ │                                                                    │
  │   local · pve1 · 668 MB                     │ │                                                                    │
  │ Templates · 1                               │ │                                                                    │
  │   debian-13-standard_13.0-1_amd64.tar.zst   │ │                                                                    │
  │   local · pve1 · 124 MB                     │ │                                                                    │
- │                                             │ │                                                                    │
  │                                             │ │                                                                    │
  │                                             │ │                                                                    │
  │                                             │ │                                                                    │

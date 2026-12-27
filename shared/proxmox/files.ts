@@ -428,8 +428,8 @@ export interface ImageTemplateResult extends FollowedTask {
   /** Whether it ended as a template. */
   template: boolean;
   steps: TemplateStepResult[];
-  /** What stopped it after the VM was created, the commands that finish it and the one that deletes it; null when all went well. */
-  failure: { step: TemplateStepId; message: string; finish: string[]; remove: string } | null;
+  /** What stopped it after the VM was created, the commands that finish it and the one that deletes it; null when all went well. `finishNode` is the node where the `qm` commands of `finish` run, null without one. */
+  failure: { step: TemplateStepId; message: string; finish: string[]; finishNode: string | null; remove: string } | null;
 }
 
 const infoSchema = z.object({ size: num });
@@ -513,8 +513,10 @@ export async function runImageTemplate(transport: ProxmoxTransport, request: Ima
         }
         step.state = "failed";
         const command = (rest: string) => `${manifest.bin} ${manifest.edition} proxmox guest ${rest} --connection ${connection}`;
-        const missing = steps.slice(i).map((s) => (s.id === "resize" ? command(`resize ${vmid} --disk scsi0 --size ${plan.diskGiB}G --yes`) : `qm template ${vmid} (on node ${node})`));
-        return { plan, changed: true, vmid, template: false, steps, ...last, failure: { step: step.id, message: clean(e.message), finish: missing, remove: command(`remove ${vmid} --confirm ${vmid}`) } };
+        const missing = steps.slice(i);
+        const finish = missing.map((s) => (s.id === "resize" ? command(`resize ${vmid} --disk scsi0 --size ${plan.diskGiB}G --yes`) : `qm template ${vmid}`));
+        const finishNode = missing.some((s) => s.id === "template") ? node : null;
+        return { plan, changed: true, vmid, template: false, steps, ...last, failure: { step: step.id, message: clean(e.message), finish, finishNode, remove: command(`remove ${vmid} --confirm ${vmid}`) } };
       }
     }
     return { plan, changed: true, vmid, template: plan.template, steps, ...last, failure: null };
@@ -587,7 +589,7 @@ function snippetOf(volume: string): { storage: string; name: string } {
 }
 
 /** Where a snippet is on the node, as far as it is known without a request. */
-const pathHint = (storage: string, name: string) => (storage === "local" ? `${SYSTEM_PATH}/${FOLDERS.snippets}/${name}` : `<path of ${storage}>/${FOLDERS.snippets}/${name}`);
+export const pathHint = (storage: string, name: string) => (storage === "local" ? `${SYSTEM_PATH}/${FOLDERS.snippets}/${name}` : `<path of ${storage}>/${FOLDERS.snippets}/${name}`);
 
 /** The named snippet of one node, or the ones that exist. */
 async function requireSnippet(transport: ProxmoxTransport, volume: string, storage: string, node: string | undefined): Promise<SnippetFile> {
@@ -612,6 +614,17 @@ export interface SnippetContent extends SnippetFile {
 
 const PRIVATE_KEY = /-----BEGIN ([A-Z0-9 ]*PRIVATE KEY)-----[\s\S]*?(?:-----END \1-----|$)/g;
 
+const HIDDEN_KEY = "(private key hidden)";
+/** What the masked read leaves in the place of a password or of a private key. */
+const MASK_LEFT = [HIDDEN_KEY, maskSecrets("password: x").split(": ")[1]!].map((text) => new RegExp(`:\\s*["']?${text.replace(/[()]/g, "\\$&")}`));
+/** Only the blanks of the line: `\s` would cross the empty ones and take minutes in a file full of them. */
+const KEY_LEFT = new RegExp(`^[ \\t]*(?:-[ \\t]*)?${HIDDEN_KEY.replace(/[()]/g, "\\$&")}`, "m");
+
+/** A content that came from the masked read would put the mask in the place of the secret. */
+function requireUnmasked(content: string, where: { argument: string } | { option: string }) {
+  if (KEY_LEFT.test(content) || MASK_LEFT.some((mask) => mask.test(content))) throw error.usage("The content still has a hidden secret, as the masked read shows it. Write the true value in its place.", { ...where, reason: "masked" });
+}
+
 /** Content of a snippet, only on the node; `reveal` leaves the secrets in it. */
 export async function readSnippet(transport: ProxmoxTransport, volume: string, { node, reveal = false }: { node?: string; reveal?: boolean } = {}): Promise<SnippetContent> {
   const { storage, name } = snippetOf(volume);
@@ -624,7 +637,7 @@ export async function readSnippet(transport: ProxmoxTransport, volume: string, {
     if ((file.sizeBytes ?? 0) > SNIPPET_MAX_BYTES) throw error.usage(`The snippet "${volume}" has more than 1 MiB, which Proxmox does not read either.`, { argument: "volume", reason: "too-large" });
     const path = `${await folderOf(transport, storage, "snippets")}/${name}`;
     const content = await transport.nodeCommand!(["cat", "--", path]);
-    return { ...file, path, content: reveal ? content : maskSecrets(content.replace(PRIVATE_KEY, "(private key hidden)")), masked: !reveal };
+    return { ...file, path, content: reveal ? content : maskSecrets(content.replace(PRIVATE_KEY, HIDDEN_KEY)), masked: !reveal };
   });
 }
 
@@ -689,6 +702,7 @@ export async function planSnippetWrite(transport: ProxmoxTransport, request: Sni
   const from = file?.path ?? null;
   const sizeBytes = file?.source.size ?? Buffer.byteLength(content!);
   if (sizeBytes > SNIPPET_MAX_BYTES) throw error.usage(`The ${file ? "file" : "content"} has ${mebibytes(sizeBytes)}: Proxmox reads a snippet of up to 1 MiB.`, { ...(file ? { option: "--from" } : { argument: "content" }), reason: "too-large" });
+  requireUnmasked(content ?? await Bun.file(from!).text(), file ? { option: "--from" } : { argument: "content" });
 
   return guarded("the privilege Datastore.Allocate on the storage", async () => {
     const node = await requireHere(transport, request.node?.trim() || undefined);

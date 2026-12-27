@@ -9,9 +9,9 @@
  │ ssd p│  Nó                     ◉ pve1   ○ pve2                                          │      │
  ╰──────│  Endereço                                                                        │──────╯
  ╭─   y│  Nome do arquivo                                                                 │──────╮
- │ [n] B│  Tipo                   ◉ Pelo nome   ○ ISO   ○ Template                         │      │
+ │ [n] B│  Tipo                   ◉ Pelo nome   ○ ISO   ○ Template   ○ Disco               │      │
  │ ISOs │  Armazenamento          ◉ isos   ○ local                                         │      │
- │ ▌ alp│  Uma ISO ou um template, de um link da internet.                                 │      │
+ │ ▌ alp│  Uma ISO, um template ou uma imagem de disco, de um link da internet.            │      │
  │ ▌ loc│                                                                                  │      │
  │ ▌ loc│                                                                                  │      │
  │   deb│   Ver o plano    Cancelar                                                        │      │

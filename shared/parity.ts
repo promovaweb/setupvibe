@@ -287,15 +287,15 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       read("proxmox network show", ";", "GET /api/v1/proxmox/:connection/network/:iface"),
       // Spec 0095: the download, inside the images panel, reads the catalog.
       read("proxmox image catalog", "n", "GET /api/v1/proxmox/:connection/image-catalog"),
-      // Spec 0104: the files that go to the storages. The keys come with the panel of the TUI.
-      read("proxmox image targets", undefined, "GET /api/v1/proxmox/:connection/image-targets"),
-      read("proxmox snippet list", undefined, "GET /api/v1/proxmox/:connection/snippets"),
-      read("proxmox snippet show", undefined, "GET /api/v1/proxmox/:connection/snippets/content"),
+      // Spec 0104: the files that go to the storages. The upload and the template are inside the images panel.
+      read("proxmox image targets", "e", "GET /api/v1/proxmox/:connection/image-targets"),
+      read("proxmox snippet list", "\\", "GET /api/v1/proxmox/:connection/snippets"),
+      read("proxmox snippet show", "\\", "GET /api/v1/proxmox/:connection/snippets/content"),
       // Not operations: the first has the file in its body, and the content of the second may have a password, which an operation would store.
-      { label: "upload image", command: ["proxmox", "image", "upload"], route: "POST /api/v1/proxmox/:connection/images/upload", changes: true },
-      { label: "save snippet", command: ["proxmox", "snippet", "write"], route: "PUT /api/v1/proxmox/:connection/snippets/content", changes: true },
-      op("create template from image", undefined, ["proxmox", "image", "template"], { required: ["--yes"] }),
-      op("remove snippet", undefined, ["proxmox", "snippet", "remove"], { required: ["--yes"] }),
+      { label: "upload image", key: "e", command: ["proxmox", "image", "upload"], route: "POST /api/v1/proxmox/:connection/images/upload", changes: true },
+      { label: "save snippet", key: "n", command: ["proxmox", "snippet", "write"], route: "PUT /api/v1/proxmox/:connection/snippets/content", changes: true },
+      op("create template from image", "t", ["proxmox", "image", "template"], { required: ["--yes"] }),
+      op("remove snippet", "d", ["proxmox", "snippet", "remove"], { required: ["--yes"] }),
       // Not an operation: the operations are stored and this one carries the token secret.
       { label: "add connection", key: "a", command: ["proxmox", "connection", "add"], route: "POST /api/v1/proxmox/connections", changes: true },
       op("test connection", "t", ["proxmox", "connection", "test"], { changes: false }),

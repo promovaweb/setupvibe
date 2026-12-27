@@ -5,22 +5,22 @@
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
  │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
  │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
- │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
- │ ssd pve1       ╭─ Baixar imagem em casa ──────────────────────────────────────────────────────────╮                │
- │ local pve2     │                                                                                  │                │
- │ tank pve2      │  Origem                 ◉ URL   ○ Catálogo                                       │                │
- ╰────────────────│                         Uma ISO ou um template, de um link da internet.          │────────────────╯
+ │ local-lvm pve1 ╭─ Baixar imagem em casa ──────────────────────────────────────────────────────────╮                │
+ │ ssd pve1       │                                                                                  │                │
+ │ local pve2     │  Origem                 ◉ URL   ○ Catálogo                                       │                │
+ │ tank pve2      │                         Uma ISO, um template ou uma imagem de disco, de um link  │                │
+ ╰────────────────│                         da internet.                                             │────────────────╯
  ╭─   y · Imagens│  Nó                     ◉ pve1   ○ pve2                                          │────────────────╮
  │ [n] Baixar imag│                         O nó baixa o arquivo pela rede dele.                     │                │
- │ ISOs · 2       │  Endereço                                                                        │                │
- │ ▌ alpine.iso   │                         O link http ou https que baixa o arquivo.                │                │
- │ ▌ local · pve2 │  Nome do arquivo                                                                 │                │
- │   debian-13.iso│                         Vazio usa o final do endereço.                           │                │
- │   local · pve1 │  Tipo                   ◉ Pelo nome   ○ ISO   ○ Template                         │                │
- │ Templates · 1  │                         O final do nome diz se é ISO ou template.                │                │
- │   debian-13-sta│  Armazenamento          ◉ isos   ○ local                                         │                │
- │   local · pve1 │                         Onde a imagem fica guardada.                             │                │
- │                │                                                                                  │                │
+ │ [f] Tipo  [d] A│  Endereço                                                                        │                │
+ │ ISOs · 2       │                         O link http ou https que baixa o arquivo.                │                │
+ │ ▌ alpine.iso   │  Nome do arquivo                                                                 │                │
+ │ ▌ local · pve2 │                         Vazio usa o final do endereço.                           │                │
+ │   debian-13.iso│  Tipo                   ◉ Pelo nome   ○ ISO   ○ Template   ○ Disco               │                │
+ │   local · pve1 │                         O final do nome diz se é ISO, template ou disco.         │                │
+ │ Templates · 1  │  Armazenamento          ◉ isos   ○ local                                         │                │
+ │   debian-13-sta│                         Onde a imagem fica guardada.                             │                │
+ │   local · pve1 │                                                                                  │                │
  │                │   Ver o plano    Cancelar                                                        │                │
  │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
  │                │                                                                                  │                │

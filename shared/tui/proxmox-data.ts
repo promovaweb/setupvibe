@@ -25,7 +25,10 @@ import { getConnection, listConnections, openTransport, requireConnection, type 
 import type { ConsoleDeps, ConsoleEnd } from "../proxmox/console.ts";
 import { getClusterOptions, getClusterStatus, getHaStatus, getJoinInfo, listHaGroups, listHaResources, type ClusterStatus, type HaGroup, type JoinInfo } from "../proxmox/cluster.ts";
 import { listCatalog, type CatalogTemplate } from "../proxmox/images.ts";
-import { listBridges, listImages, type ImageKind, type ProxmoxBridge, type ProxmoxImage } from "../proxmox/provision.ts";
+import { ALL_IMAGE_KINDS, listBridges, listImages, listSnippetFiles, type AnyImageKind, type ImageKind, type ProxmoxBridge, type ProxmoxImage } from "../proxmox/provision.ts";
+import { listSnippets, listUploadTargets, readSnippet, snippetsHint, type SnippetList, type UploadTarget } from "../proxmox/files.ts";
+import type { UploadOptions } from "../proxmox/transport.ts";
+import type { SnippetChoices } from "./proxmox-files.ts";
 import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
 import { getNetworkInterface, listNetwork, type NetworkList, type NetworkUse } from "../proxmox/network.ts";
 import { getStorage, listStorages, type StorageDetail, type StorageList } from "../proxmox/storage.ts";
@@ -89,7 +92,7 @@ export function failureText(failure: Failure): { cause: string; fix?: string } {
   const key = `px.err.${failure.kind}`;
   const known = `${key}.fix`;
   const fix = failure.fix ?? (hasText(known) ? tr(known) : undefined);
-  return hasText(key) ? { cause: tr(key), ...(fix ? { fix } : {}) } : { cause: failure.message };
+  return { cause: hasText(key) ? tr(key) : failure.message, ...(fix ? { fix } : {}) };
 }
 
 export const emptyView = (connection: ProxmoxConnection): ConnectionView => ({ connection, loading: true, nodes: [], guests: [], storage: [] });
@@ -166,8 +169,36 @@ export async function readPlaces(connection: string, node: string, kind: ImageKi
 }
 
 /** ISOs and templates of every node of a connection. */
-export async function readImages(connection: string): Promise<ProxmoxImage[]> {
-  return listImages(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps));
+export async function readImages(connection: string): Promise<Array<ProxmoxImage<AnyImageKind>>> {
+  return listImages<AnyImageKind>(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), { kinds: ALL_IMAGE_KINDS });
+}
+
+/** Storages that take a file of this machine, with the free space of each one. */
+export async function readUploadTargets(connection: string): Promise<UploadTarget[]> {
+  return (await listUploadTargets(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps))).targets;
+}
+
+/** Files of cloud-init of the server and, when no storage takes them, the command that turns them on. */
+export interface SnippetsRead extends SnippetList { hint: string | null }
+export async function readSnippets(connection: string): Promise<SnippetsRead> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  const found = await listSnippets(transport);
+  return { ...found, hint: found.configured ? null : await snippetsHint(transport) };
+}
+
+/** Content of a file of cloud-init, always masked: this screen never asks for all of it. */
+export async function readSnippetContent(connection: string, { volume, node }: { volume: string; node: string }): Promise<{ path: string; content: string }> {
+  const { path, content } = await readSnippet(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), volume, { node });
+  return { path, content };
+}
+
+/** Files of cloud-init that a machine of the node may use. Never throws: the form has other fields. */
+export async function readSnippetChoices(connection: string, node: string): Promise<SnippetChoices> {
+  try {
+    return { volumes: (await listSnippetFiles(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), { node })).files.map((file) => file.volume) };
+  } catch {
+    return { volumes: [], failed: true };
+  }
 }
 
 export interface CatalogRead { templates?: CatalogTemplate[]; failure?: Failure }
@@ -364,10 +395,10 @@ export interface CommandRequest {
   options: Options;
 }
 
-/** Runs `proxmox <path>` in this process. `secret` answers `--token-stdin` or `--password-stdin` and goes nowhere else. */
-export async function runProxmox(request: CommandRequest, extra: { onProgress?: (line: string) => void; secret?: string } = {}): Promise<Result> {
-  const { secret, onProgress } = extra;
-  let command: Command = createProxmoxCommand({ ...proxmoxTuiDeps, ...(secret === undefined ? {} : { readStdin: async () => secret }) });
+/** Runs `proxmox <path>` in this process. `secret` answers `--token-stdin` or `--password-stdin` and goes nowhere else; `upload` follows and cuts the file on its way. */
+export async function runProxmox(request: CommandRequest, extra: { onProgress?: (line: string) => void; secret?: string; upload?: Pick<UploadOptions, "onProgress" | "signal"> } = {}): Promise<Result> {
+  const { secret, onProgress, upload } = extra;
+  let command: Command = createProxmoxCommand({ ...proxmoxTuiDeps, ...(upload ? { uploadOptions: upload } : {}), ...(secret === undefined ? {} : { readStdin: async () => secret }) });
   for (const name of request.path) command = command.subcommands!.find((c) => c.name === name)!;
   return command.run!({
     args: request.args, options: request.options, json: false, path: ["proxmox", ...request.path], interactive: false,
@@ -382,7 +413,7 @@ const quoted = (value: string) => (/^[\w@%+:,./-]+$/.test(value) ? value : `'${v
 /** The CLI command of a request, shown in the plan. */
 export function commandText({ path, args, options }: CommandRequest): string {
   const flags = Object.entries(options).flatMap(([name, value]) => (value === true ? [`--${name}`] : typeof value !== "string" ? [] : value.startsWith("-") ? [`--${name}=${quoted(value)}`] : [`--${name}`, quoted(value)]));
-  return [manifest.bin, manifest.edition, "proxmox", ...path, ...args, ...flags].join(" ");
+  return [manifest.bin, manifest.edition, "proxmox", ...path, ...args.map((arg) => (/\s/.test(arg) ? quoted(arg) : arg)), ...flags].join(" ");
 }
 
 /** `stop` cuts the power: its confirmation is the vmid, typed by the person. */

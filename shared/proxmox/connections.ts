@@ -16,7 +16,7 @@ import { error } from "../core/app/errors.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { getCredential, listCredentials, removeCredential, setCredential } from "../core/config/credentials.ts";
 import { openServiceDb, serviceDbPath } from "../service/db.ts";
-import { apiTransport, localTransport, PROXMOX_PORT, ProxmoxError, type ApiTransportOptions, type ProxmoxFetch, type ProxmoxTransport, type ProxmoxUpload, type PveshRun } from "./transport.ts";
+import { apiTransport, localTransport, PROXMOX_PORT, ProxmoxError, type ApiTransportOptions, type ProxmoxFetch, type ProxmoxTransport, type ProxmoxUpload, type PveshRun, type UploadOptions } from "./transport.ts";
 
 export const CONNECTION_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
 export const DEFAULT_PROXMOX_PORT = PROXMOX_PORT;
@@ -39,6 +39,22 @@ export interface ProxmoxDeps {
   /** Monotonic clock and pause of the task follow-up, in milliseconds. */
   clock?: () => number;
   sleep?: (ms: number) => Promise<void>;
+  /** Follows and cuts the uploads of this process, as the screen of the TUI does while a command of its runs. */
+  uploadOptions?: Pick<UploadOptions, "onProgress" | "signal">;
+}
+
+/** The transport with the progress and the cut of the caller besides the ones of the command. */
+function followed(transport: ProxmoxTransport, { onProgress, signal }: NonNullable<ProxmoxDeps["uploadOptions"]>): ProxmoxTransport {
+  const { upload } = transport;
+  if (!upload) return transport;
+  return {
+    ...transport,
+    upload: (path, fields, filename, source, options) => upload(path, fields, filename, source, {
+      ...options,
+      onProgress: (sent, total) => { options.onProgress?.(sent, total); onProgress?.(sent, total); },
+      signal: signal && options.signal ? AbortSignal.any([signal, options.signal]) : signal ?? options.signal,
+    }),
+  };
 }
 
 export interface ProxmoxConnection {
@@ -257,7 +273,7 @@ export function openTransport(connection: ProxmoxConnection, deps: ProxmoxDeps =
   const transport = connection.mode === "local"
     ? localTransport({ run: deps.run, isRoot: deps.isRoot, ...options })
     : apiTransport({ ...apiAccess(connection), fetch: deps.fetch, upload: deps.upload });
-  return { ...transport, origin: { name: connection.name, url: connection.url, only: listConnections(deps).length < 2, tokenId: connection.tokenId } };
+  return { ...(deps.uploadOptions ? followed(transport, deps.uploadOptions) : transport), origin: { name: connection.name, url: connection.url, only: listConnections(deps).length < 2, tokenId: connection.tokenId } };
 }
 
 export interface ConnectionTest {

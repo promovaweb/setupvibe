@@ -86,7 +86,10 @@ export function TemplateStopped({ failure, steps, plan }: { failure: NonNullable
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium">{t("pve.fl.finish")}</p>
         {failure.finish.map((command) => (
-          <CopyCommand key={command} command={command} />
+          <div key={command} className="flex flex-col gap-1">
+            {failure.finishNode && command.startsWith("qm ") ? <p className="text-sm text-ink-2">{t("pve.fl.finishNode", { node: failure.finishNode })}</p> : null}
+            <CopyCommand command={command} />
+          </div>
         ))}
       </div>
       <div className="flex flex-col gap-2">

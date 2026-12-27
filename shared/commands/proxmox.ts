@@ -1792,7 +1792,7 @@ function imageTemplateCommand(deps: ProxmoxDeps): Command {
           code: ExitCode.NETWORK_OR_API,
           text: [
             `VM ${plan.vmid} was created, but ${plan.template ? "is not a template" : "its disk did not grow"}: ${failure.message}`,
-            "  To finish:", ...failure.finish.map((command) => `    ${command}`), "  Or to delete it:", `    ${failure.remove}`,
+            "  To finish:", ...failure.finish.flatMap((command) => [...(failure.finishNode && command.startsWith("qm ") ? [`    On node ${failure.finishNode}, as root:`] : []), `    ${command}`]), "  Or to delete it:", `    ${failure.remove}`,
           ].join("\n"),
         },
         done: ({ plan }) => `Made the ${plan.template ? "template" : "VM"} ${plan.vmid} (${plan.name}) on node ${plan.node}.`,

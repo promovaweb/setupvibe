@@ -390,7 +390,7 @@ describe("The cloud-init of a VM and its edition in the TUI", () => {
     const text = h.form("Cloud-init de");
     expect(text).toMatch(/Tirar a senha ◉ Não ○ Sim/);
     expect(text.replace("Tirar a senha", "")).not.toMatch(/senha +[^H]/);
-    for (let i = 0; i < 3; i++) await h.backTab();
+    for (let i = 0; i < 7; i++) await h.backTab();
     expect(h.form("Cloud-init de")).toContain("Há uma senha gravada.");
     await h.keys(" ", "RETURN");
     await h.see("Tecle , de novo");
@@ -435,7 +435,7 @@ describe("The cloud-init of a VM and its edition in the TUI", () => {
       await h.key("RETURN");
       await h.see("Cloud-init de web-01 (100)");
       const accent = h.colorOf("Usuário");
-      const labels = ["Usuário", "Chaves SSH", "Chave nova", ...[0, 1, 2, 3].flatMap((n) => [`IPv4 · net${n}`, `Endereço IPv4 · net${n}`, `Gateway IPv4 · net${n}`, `IPv6 · net${n}`, `Endereço IPv6 · net${n}`, `Gateway IPv6 · net${n}`]), "DNS", "Domínio", "Atualizar pacotes", "Tirar a senha"];
+      const labels = ["Usuário", "Chaves SSH", "Chave nova", ...[0, 1, 2, 3].flatMap((n) => [`IPv4 · net${n}`, `Endereço IPv4 · net${n}`, `Gateway IPv4 · net${n}`, `IPv6 · net${n}`, `Endereço IPv6 · net${n}`, `Gateway IPv6 · net${n}`]), "DNS", "Domínio", "Atualizar pacotes", "Tirar a senha", "Arquivo user", "Arquivo network", "Arquivo meta", "Arquivo vendor"];
       for (const label of labels) {
         expect(h.form("Cloud-init de")).toContain(label);
         const lit = h.ui.captureSpans().lines.flatMap((l) => l.spans).filter((s) => s.text.trim().startsWith(label));

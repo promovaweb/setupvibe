@@ -11,8 +11,8 @@
  */
 import type { Options } from "../core/cli/registry.ts";
 import { DISK_BUSES, mountPathOf, NIC_MODELS, type DiskAddPlan, type DiskAddResult, type DiskRemovePlan, type DiskRemoveResult, type NicAddPlan, type NicRemovePlan, type NicResult, type NicSetPlan } from "../proxmox/guest-hardware.ts";
-import { IMAGE_FILENAME, imageKindOf, urlFilename, type CatalogTemplate, type ImageDownloadPlan, type ImageRemovalPlan } from "../proxmox/images.ts";
-import { checkAddress, IMAGE_CONTENT, IMAGE_KINDS, type ImageKind, type ProxmoxBridge, type ProxmoxImage } from "../proxmox/provision.ts";
+import { fileKind, IMAGE_FILENAME, urlFilename, type CatalogTemplate, type ImageDownloadPlan, type ImageRemovalPlan } from "../proxmox/images.ts";
+import { ALL_IMAGE_KINDS, checkAddress, IMAGE_CONTENT, type AnyImageKind, type ProxmoxBridge, type ProxmoxImage } from "../proxmox/provision.ts";
 import type { GuestDisk, GuestNetwork, ProxmoxGuestDetail, UnusedDisk } from "../proxmox/resources.ts";
 import { formatBytes } from "../tailscale/status.ts";
 import { tr, type TextKey } from "./i18n.ts";
@@ -25,7 +25,7 @@ import { clean } from "./virtual-details.ts";
 export type HardwareJob =
   /** `name` is the file; `connection`, the server that receives it. */
   | { kind: "imageDownload"; connection: string; name: string; options: Options }
-  | { kind: "imageRemove"; connection: string; name: string; image: ProxmoxImage }
+  | { kind: "imageRemove"; connection: string; name: string; image: ProxmoxImage<AnyImageKind> }
   /** `destroy` deletes the volume, always so on an unused disk. */
   | { kind: "diskRemove"; row: GuestRow; options: Options; destroy: boolean }
   /** `only` says that the guest has no other card. */
@@ -69,10 +69,10 @@ export const hardwareFailure = (job: HardwareJob, failure: Failure): Failure => 
 export const hardwareRefusal = (row: GuestRow): Failure | undefined => (row.template ? { kind: "template-hardware", message: tr("px.err.template-hardware") } : undefined);
 
 /** One image; the local storage has the same volume on every node. */
-export const imageId = ({ node, volume }: Pick<ProxmoxImage, "node" | "volume">): string => `${node} ${volume}`;
+export const imageId = ({ node, volume }: Pick<ProxmoxImage<AnyImageKind>, "node" | "volume">): string => `${node} ${volume}`;
 
-/** ISOs first, each kind by name. */
-export const sortedImages = (images: readonly ProxmoxImage[]): ProxmoxImage[] => [...images].sort((a, b) => IMAGE_KINDS.indexOf(a.kind) - IMAGE_KINDS.indexOf(b.kind) || a.name.localeCompare(b.name, "en", { numeric: true }) || a.node.localeCompare(b.node, "en", { numeric: true }));
+/** ISOs first and disk images last, each kind by name. */
+export const sortedImages = (images: ReadonlyArray<ProxmoxImage<AnyImageKind>>): Array<ProxmoxImage<AnyImageKind>> => [...images].sort((a, b) => ALL_IMAGE_KINDS.indexOf(a.kind) - ALL_IMAGE_KINDS.indexOf(b.kind) || a.name.localeCompare(b.name, "en", { numeric: true }) || a.node.localeCompare(b.node, "en", { numeric: true }));
 
 /* ------------------------------------------------------- Plan and result */
 
@@ -83,9 +83,9 @@ export function hardwareAbout(job: HardwareJob, data: unknown, view: ConnectionV
   switch (job.kind) {
     case "imageDownload": return tr("px.about.imageDownload");
     case "imageRemove": {
-      const { usedBy = [], unchecked = [] } = (data ?? {}) as Partial<ImageRemovalPlan>;
+      const { usedBy = [], unchecked = [], templates = [] } = (data ?? {}) as Partial<ImageRemovalPlan>;
       const names = (ids: number[]) => ids.map((id) => { const name = view?.guests.find((g) => g.vmid === id)?.name; return name ? `${clean(name)} (${id})` : String(id); }).join(", ");
-      return warned(tr("px.about.imageRemove"), usedBy.length ? tr("px.im.usedBy", { names: names(usedBy) }) : "", unchecked.length ? tr("px.im.unchecked", { names: names(unchecked) }) : "");
+      return warned(tr("px.about.imageRemove"), usedBy.length ? tr("px.im.usedBy", { names: names(usedBy) }) : "", unchecked.length ? tr("px.im.unchecked", { names: names(unchecked) }) : "", templates.length ? tr("px.fl.templatesOf", { names: names(templates) }) : "");
     }
     case "diskAdd": return on ? warned(tr("px.dk.pending")) : tr("px.about.diskAdd");
     case "diskRemove": {
@@ -102,7 +102,7 @@ export const gib = (value: number): string => `${value} GiB`;
 /** Size in GiB with at most two decimals. */
 export const gibOf = (bytes: number): string => gib(Math.round((bytes / 1024 ** 3) * 100) / 100);
 const yes = (on: boolean) => tr(on ? "px.yes" : "px.no");
-const kindText = (kind: ImageKind) => tr(`px.im.kind.${kind}`);
+const kindText = (kind: AnyImageKind) => tr(`px.im.kind.${kind}`);
 const modelText = (model: string | null) => (model === null ? "-" : MODEL_LABELS[model] ?? clean(model));
 const addressText = (ip: string | null) => (ip === "dhcp" ? "DHCP" : ip ? clean(ip) : tr("px.jb.unset"));
 const vlanText = (vlan: number | string | null) => (vlan === null ? tr("px.jb.unset") : String(vlan));
@@ -191,7 +191,7 @@ export function hardwareResult(job: HardwareJob, data: unknown): Line[] {
 
 /* -------------------------------------------------------------- Download */
 
-const imageStorages = (view: ConnectionView | undefined, node: string, kind: ImageKind): string[] => [...new Set((view?.storage ?? []).filter((s) => s.active && s.node === node && s.content.includes(IMAGE_CONTENT[kind].content)).map((s) => s.name))].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+const imageStorages = (view: ConnectionView | undefined, node: string, kind: AnyImageKind): string[] => [...new Set((view?.storage ?? []).filter((s) => s.active && s.node === node && s.content.includes(IMAGE_CONTENT[kind].content)).map((s) => s.name))].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
 
 /** Gives the catalog of a node, or nothing while it is being read. */
 export type Catalogs = (node: string) => CatalogRead | undefined;
@@ -211,8 +211,17 @@ function fileOf({ url, filename }: FormValues): string {
   return address ? urlFilename(address) : "";
 }
 
+/** Kind by the name of the file and by the one that was asked, as the command reads them; undefined when they do not agree. */
+function kindByName(name: string, asked?: string): AnyImageKind | undefined {
+  try {
+    return fileKind(name, (asked || undefined) as AnyImageKind | undefined, "--filename").kind;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Kind of the image, which says what storages take it. */
-const kindOf = (values: FormValues): ImageKind => (fromCatalog(values) ? "template" : ((values.kind || imageKindOf(fileOf(values))) as ImageKind | undefined) ?? "iso");
+const kindOf = (values: FormValues): AnyImageKind => (fromCatalog(values) ? "template" : ((values.kind || kindByName(fileOf(values))) as AnyImageKind | undefined) ?? "iso");
 
 /** Why the catalog of the chosen node has nothing to pick. */
 export function noCatalog(values: FormValues, catalogs: Catalogs): { title: string; body: string; failed: boolean } | undefined {
@@ -240,13 +249,13 @@ export function downloadFields(view: ConnectionView | undefined, catalogs: Catal
       id: "filename", label: "px.im.filename", maxLength: 255, when: byUrl,
       help: ({ url }) => {
         const name = fileOf({ url: url ?? "" });
-        return name && imageKindOf(name) ? tr("px.im.filenameUses", { name: clean(name) }) : tr("px.im.filenameHelp");
+        return name && kindByName(name) ? tr("px.im.filenameUses", { name: clean(name) }) : tr("px.im.filenameHelp");
       },
     },
     {
       id: "kind", label: "px.d.type", when: byUrl,
-      help: (values) => { const kind = imageKindOf(fileOf(values)); return kind ? tr("px.im.kindReads", { kind: kindText(kind) }) : tr("px.im.kindHelp"); },
-      options: () => [{ value: "", label: tr("px.im.kindAuto") }, ...IMAGE_KINDS.map((value) => ({ value, label: kindText(value) }))],
+      help: (values) => { const kind = kindByName(fileOf(values)); return kind ? tr("px.im.kindReads", { kind: kindText(kind) }) : tr("px.im.kindHelp"); },
+      options: () => [{ value: "", label: tr("px.im.kindAuto") }, ...ALL_IMAGE_KINDS.map((value) => ({ value, label: kindText(value) }))],
     },
     {
       id: "section", label: "px.im.section", help: () => tr("px.im.sectionHelp"), when: ready,
@@ -274,7 +283,7 @@ export function downloadFields(view: ConnectionView | undefined, catalogs: Catal
 }
 
 /** `images` are the ones of the server. */
-export function checkDownload(values: FormValues, catalogs: Catalogs, images: readonly ProxmoxImage[]): FormProblem | undefined {
+export function checkDownload(values: FormValues, catalogs: Catalogs, images: ReadonlyArray<ProxmoxImage<AnyImageKind>>): FormProblem | undefined {
   const { node = "", url, kind, template, storage } = values;
   if (fromCatalog(values)) {
     if (!catalogs(node)) return problem("template", "px.e.crReading");
@@ -285,9 +294,8 @@ export function checkDownload(values: FormValues, catalogs: Catalogs, images: re
     // Proxmox would keep them in the log of the task; the value is not repeated here.
     if (address.username || address.password) return problem("url", "px.e.imSecret");
     const file = fileOf(values);
-    const found = IMAGE_FILENAME.test(file) ? imageKindOf(file) : undefined;
-    if (!found) return problem("filename", "px.e.imName");
-    if (kind && kind !== found) return problem("kind", "px.e.imKind");
+    if (!IMAGE_FILENAME.test(file) || !kindByName(file)) return problem("filename", "px.e.imName");
+    if (kind && !kindByName(file, kind)) return problem("kind", "px.e.imKind");
   }
   if (!storage) return problem("storage", "px.e.imStorage");
   const volume = `${storage}:${IMAGE_CONTENT[kindOf(values)].content}/${downloadName(values)}`;

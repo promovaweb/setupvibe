@@ -12,12 +12,10 @@
  │ ▌ Usuário, chaves, rede, DNS e pacotes.                              │ │ Unidade        ide2  local-lvm:vm-100-cloudinit                                                                           │
  │   Regenerar imagem                                                   │ │ Usuário        deploy                                                                                                     │
  │   Refaz a imagem com os campos atuais.                               │ │ Senha          definida                                                                                                   │
- │   Ver configuração                                                   │ │ Chaves SSH     ssh-ed25519 ana@notebook                                                                                   │
- │   O texto que o Proxmox entrega à VM.                                │ │                ssh-ed25519 ci@build                                                                                       │
- │   Remover unidade                                      ╭─ Cloud-init de web-01 (100) ─────────────────────────────────────────────────────╮tico                                                    │
- │   O volume é apagado. Os campos ficam guardados.       │                                                                                  │                                                        │
- │                                                        │  Usuário                deploy                                                   │                                                        │
- │                                                        │  Chaves SSH · 2/2        ■ ssh-ed25519 ana@notebook                              │                                                        │
+ │   Ver configuração                                     ╭─ Cloud-init de web-01 (100) ─────────────────────────────────────────────────────╮                                                        │
+ │   O texto que o Proxmox entrega à VM.                  │                                                                                  │                                                        │
+ │   Remover unidade                                      │  Usuário                deploy                                                   │tico                                                    │
+ │   O volume é apagado. Os campos ficam guardados.       │  Chaves SSH · 2/2        ■ ssh-ed25519 ana@notebook                              │                                                        │
  │                                                        │                          ■ ssh-ed25519 ci@build                                  │                                                        │
  │                                                        │  Chave nova                                                                      │                                                        │
  │                                                        │  IPv4 · net0            ○ Nenhum   ○ DHCP   ◉ Fixo                               │                                                        │
@@ -30,6 +28,10 @@
  │                                                        │  Domínio                                                                         │                                                        │
  │                                                        │  Atualizar pacotes      ○ Não   ◉ Sim                                            │                                                        │
  │                                                        │  Tirar a senha          ◉ Não   ○ Sim                                            │                                                        │
+ │                                                        │  Arquivo user           ◉ nenhum                                                 │                                                        │
+ │                                                        │  Arquivo network        ◉ nenhum                                                 │                                                        │
+ │                                                        │  Arquivo meta           ◉ nenhum                                                 │                                                        │
+ │                                                        │  Arquivo vendor         ◉ nenhum                                                 │                                                        │
  │                                                        │  Recebe as chaves. Vazio usa o padrão da imagem.                                 │                                                        │
  │                                                        │                                                                                  │                                                        │
  │                                                        │                                                                                  │                                                        │
@@ -37,8 +39,6 @@
  │                                                        │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                                                        │
  │                                                        │                                                                                  │                                                        │
  │                                                        ╰──────────────────────────────────────────────────────────────────────────────────╯                                                        │
- │                                                                      │ │                                                                                                                           │
- │                                                                      │ │                                                                                                                           │
  │                                                                      │ │                                                                                                                           │
  │                                                                      │ │                                                                                                                           │
  │                                                                      │ │                                                                                                                           │

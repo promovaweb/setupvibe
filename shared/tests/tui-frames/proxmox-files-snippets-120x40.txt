@@ -1,0 +1,36 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ nesta máquina, por pvesh       │
+ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   \ · Arquivos de cloud-init · 2 · casa ──╮ ╭─   Detalhes · base-user.yaml ─────────────────────────────────────╮
+ │ [n] Novo arquivo  [i] Atualizar             │ │ local:snippets/base-user.yaml                                      │
+ │ [d] Remover                                 │ │ Usado por      web-01 (100) · user                                 │
+ │ ▌ base-user.yaml                  ● em uso  │ │ Tamanho        83 B                                                │
+ │ ▌ local · pve1 · 83 B                       │ │ Armazenamento  local                                               │
+ │   rede.yaml                      ○ sem uso  │ │ Nó             pve1                                                │
+ │   local · pve1 · 80 B                       │ │ Caminho no nó  /var/lib/vz/snippets/base-user.yaml                 │
+ │                                             │ │                                                                    │
+ │                                             │ │ Conteúdo                                                           │
+ │                                             │ │ ! Conteúdo mascarado: senhas e chaves privadas não aparecem        │
+ │                                             │ │   aqui.                                                            │
+ │                                             │ │ #cloud-config                                                      │
+ │                                             │ │ hostname: web                                                      │
+ │                                             │ │ password: (oculta)                                                 │
+ │                                             │ │ timezone: America/Sao_Paulo                                        │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

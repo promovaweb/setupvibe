@@ -1,0 +1,20 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/2  Contêineres ━━━━━━━━ 0/0 █│ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%  █│ │ ▌ nesta máquina, por pve…  │
+ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━  50% █│ │                            │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━  50%  │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   \ · Arquivos de cloud-init · 2 · casa ─────────────────────────────────╮
+ │ [n] Novo arquivo  [i] Atualizar  [d] Remover                              █│
+ │ ▌ base-user.yaml                                                 ● em uso █│
+ │ ▌ local · pve1 · 83 B                                                     █│
+ │   local:snippets/base-user.yaml                                           █│
+ │   Usado por      web-01 (100) · user                                      █│
+ │   Tamanho        83 B                                                     █│
+ │   Armazenamento  local                                                    ▀│
+ │   Nó             pve1                                                      │
+ │   Caminho no nó  /var/lib/vz/snippets/base-user.yaml                       │
+ │                                                                            │
+ │   Conteúdo                                                                 │
+ ╰────────────────────────────────────────────────────────────────────────────╯

@@ -1,0 +1,36 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.0.2.10:8006                │
+ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰────────────────╭─ Criar modelo de noble-server.qcow2 ─────────────────────────────────────────────╮────────────────╯
+ ╭─   y · Imagens│                                                                                  │────────────────╮
+ │ [n] Baixar imag│  Nome                   noble-server                                             │                │
+ │ [t] Criar model│                         O nome da máquina nova, sem espaço.                      │                │
+ │ ISOs · 1       │  ID                                                                              │                │
+ │   debian-13.iso│                         Vazio usa o próximo livre.                               │                │
+ │   local · pve1 │  Armazenamento          ◉ local-lvm                                              │                │
+ │ Templates · 1  │                         Onde ficam o disco e a unidade de cloud-init.            │                │
+ │   alpine-3.22.t│  Memória (MiB)          2048                                                     │                │
+ │   local · pve1 │                         1024 MiB são 1 GiB.                                      │                │
+ │ Imagens de disc│  Núcleos                2                                                        │                │
+ │ ▌ noble-server.│                         Quantos a máquina pode usar.                             │                │
+ │ ▌ qcow2 · local│  Bridge                 ◉ vmbr0   ○ vmbr1                                        │                │
+ │                │                         A rede do nó em que a máquina entra                      │                │
+ │                │  Disco (GiB)                                                                     │                │
+ │                │                         Vazio mantém o tamanho da imagem. O disco só aumenta.    │                │
+ │                │                                                                                  │                │
+ │                │   Ver o plano    Cancelar                                                        │                │
+ │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
+ │                │                                                                                  │                │
+ │                ╰──────────────────────────────────────────────────────────────────────────────────╯                │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

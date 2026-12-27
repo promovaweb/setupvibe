@@ -1,26 +1,26 @@
- Atualiza a cada 15 s
- ╭─   R╭─ Cloud-init de web-01 (100) ─────────────────────────────────────────────────────╮──────╮
- │ VMs ━│                                                                                  │tado  │
- │ pve1 │  Usuário                deploy                                                   │      │
- │ local│  Chaves SSH · 2/2        ■ ssh-ed25519 ana@notebook                              │      │
- │ local│                          ■ ssh-ed25519 ci@build                                  │      │
- │ ssd p│  Chave nova                                                                      │      │
- ╰──────│  IPv4 · net0            ○ Nenhum   ○ DHCP   ◉ Fixo                               │──────╯
- ╭─   ,│  Endereço IPv4 · net0   192.168.1.10/24                                          │──────╮
- │ ▌ Edi│  Gateway IPv4 · net0    192.168.1.1                                              │      │
- │   Reg│  IPv6 · net0            ○ Nenhum   ◉ Automático   ○ DHCP   ○ Fixo                │      │
- │   Ver│  IPv4 · net1            ◉ Nenhum   ○ DHCP   ○ Fixo                               │      │
- │   Rem│  IPv6 · net1            ◉ Nenhum   ○ Automático   ○ DHCP   ○ Fixo                │      │
- │ ! Ain│  DNS                    1.1.1.1                                                  │      │
- │ Unida│  Domínio                                                                         │      │
- │ Usuár│  Atualizar pacotes      ○ Não   ◉ Sim                                            │      │
- │ Senha│  Tirar a senha          ◉ Não   ○ Sim                                            │      │
- │ Chave│  Recebe as chaves. Vazio usa o padrão da imagem.                                 │      │
- │      │                                                                                  │      │
+ Atualiz│                                                                                  │
+ ╭─   R│  Usuário                deploy                                                   │──────╮
+ │ VMs ━│  Chaves SSH · 2/2        ■ ssh-ed25519 ana@notebook                              │tado  │
+ │ pve1 │                          ■ ssh-ed25519 ci@build                                  │      │
+ │ local│  Chave nova                                                                      │      │
+ │ local│  IPv4 · net0            ○ Nenhum   ○ DHCP   ◉ Fixo                               │      │
+ │ ssd p│  Endereço IPv4 · net0   192.168.1.10/24                                          │      │
+ ╰──────│  Gateway IPv4 · net0    192.168.1.1                                              │──────╯
+ ╭─   ,│  IPv6 · net0            ○ Nenhum   ◉ Automático   ○ DHCP   ○ Fixo                │──────╮
+ │ ▌ Edi│  IPv4 · net1            ◉ Nenhum   ○ DHCP   ○ Fixo                               │      │
+ │   Reg│  IPv6 · net1            ◉ Nenhum   ○ Automático   ○ DHCP   ○ Fixo                │      │
+ │   Ver│  DNS                    1.1.1.1                                                  │      │
+ │   Rem│  Domínio                                                                         │      │
+ │ ! Ain│  Atualizar pacotes      ○ Não   ◉ Sim                                            │      │
+ │ Unida│  Tirar a senha          ◉ Não   ○ Sim                                            │      │
+ │ Usuár│  Arquivo user           ◉ nenhum                                                 │      │
+ │ Senha│  Arquivo network        ◉ nenhum                                                 │      │
+ │ Chave│  Arquivo meta           ◉ nenhum                                                 │      │
+ │      │  Arquivo vendor         ◉ nenhum                                                 │      │
+ │ Rede │  Recebe as chaves. Vazio usa o padrão da imagem.                                 │      │
  │ Rede │                                                                                  │      │
- │ Rede │   Ver o plano    Cancelar                                                        │      │
- │ DNS  │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │      │
- │ Domín│                                                                                  │      │
- │ Pacot╰──────────────────────────────────────────────────────────────────────────────────╯      │
- │ Pendente       Usuário                                                                         │
- ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+ │ DNS  │                                                                                  │      │
+ │ Domín│   Ver o plano    Cancelar                                                        │      │
+ │ Pacot│  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │      │
+ │ Pende│                                                                                  │      │
+ ╰──────╰──────────────────────────────────────────────────────────────────────────────────╯──────╯

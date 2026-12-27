@@ -137,7 +137,7 @@ export interface TemplateResult {
   vmid?: number;
   steps?: TemplateStep[];
   /** Why it stopped in the middle, and the commands that finish it or take out what stayed. */
-  failure?: { step: string; message: string; finish: string[]; remove: string } | null;
+  failure?: { step: string; message: string; finish: string[]; /** Node where the qm commands of finish run. */ finishNode?: string | null; remove: string } | null;
 }
 export const templateResult = (view: OperationView | undefined): TemplateResult => (view?.result?.data as TemplateResult | null | undefined) ?? {};
 

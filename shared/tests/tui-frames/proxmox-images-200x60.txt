@@ -14,7 +14,7 @@
  │                                                                                    │ │   200 GB de 400 GB · zfspool · images, rootdir                     │ │                                      │
  ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
  ╭─   y · Imagens · 3 · casa ──────────────────────────────────────────╮ ╭─   Detalhes · alpine.iso ────────────────────────────────────────────────────────────────────────────────────────────────╮
- │ [n] Baixar imagem  [d] Apagar                                        │ │ local:iso/alpine.iso                                                                                                      │
+ │ [n] Baixar imagem  [e] Enviar imagem  [f] Tipo  [d] Apagar           │ │ local:iso/alpine.iso                                                                                                      │
  │ ISOs · 2                                                             │ │ Tipo           ISO                                                                                                        │
  │ ▌ alpine.iso                                                         │ │ Tamanho        57 MB                                                                                                      │
  │ ▌ local · pve2 · 57 MB                                               │ │ Armazenamento  local                                                                                                      │

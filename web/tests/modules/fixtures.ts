@@ -1910,6 +1910,6 @@ export function proxmoxTemplateStopped(vmid = 9001) {
   return {
     changed: true, vmid, template: false,
     steps: [pveStep("create", `Create VM ${vmid}`, "done"), pveStep("resize", "Grow the disk scsi0 to 20 GiB", "failed"), pveStep("template", `Convert VM ${vmid} into a template`, "not-run")],
-    failure: { step: "resize", message: failed, finish: [`setupvibe linux proxmox guest resize ${vmid} --disk scsi0 --size 20G --yes --connection casa`, `qm template ${vmid} (on node pve1)`], remove: `setupvibe linux proxmox guest remove ${vmid} --confirm ${vmid} --connection casa` },
+    failure: { step: "resize", message: failed, finish: [`setupvibe linux proxmox guest resize ${vmid} --disk scsi0 --size 20G --yes --connection casa`, `qm template ${vmid}`], finishNode: "pve1", remove: `setupvibe linux proxmox guest remove ${vmid} --confirm ${vmid} --connection casa` },
   };
 }

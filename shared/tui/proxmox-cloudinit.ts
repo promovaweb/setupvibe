@@ -15,11 +15,12 @@
  */
 import { isIPv4, isIPv6 } from "node:net";
 import type { Options } from "../core/cli/registry.ts";
-import type { CloudInitDrivePlan, CloudInitDriveResult, CloudInitDumpType, CloudInitKeysValue, CloudInitRegeneratePlan, CloudInitSetPlan, CloudInitSetResult, CloudInitValue } from "../proxmox/cloudinit.ts";
+import { customPartsOf, type CloudInitDrivePlan, type CloudInitDriveResult, type CloudInitDumpType, type CloudInitKeysValue, type CloudInitRegeneratePlan, type CloudInitSetPlan, type CloudInitSetResult, type CloudInitValue } from "../proxmox/cloudinit.ts";
 import { parseSshKey, type CloudInit, type CloudInitKey } from "../proxmox/resources.ts";
 import { tr, type TextKey } from "./i18n.ts";
 import { problem, type Line } from "./proxmox-create.ts";
 import type { CommandRequest, ConnectionView, Failure, GuestRow } from "./proxmox-data.ts";
+import { CLOUDINIT_CUSTOM_PARTS, partField, partLabel, type SnippetChoices } from "./proxmox-files.ts";
 import type { FormField, FormProblem, FormValues } from "./proxmox-form.ts";
 import { guestStorages, yesNo } from "./proxmox-lifecycle.ts";
 import { clean, type Tone } from "./virtual-details.ts";
@@ -99,6 +100,7 @@ const upgradeWords = (on: boolean) => tr(on ? "px.ci.upgradeOn" : "px.ci.upgrade
 /** Name of a field as Proxmox and the plans call it. */
 function fieldLabel(field: string): TextKey {
   if (field.startsWith("network:")) return netLabel(clean(field.slice(8)));
+  if (field.startsWith("custom:")) return partLabel(field.slice(7));
   const names: Record<string, TextKey> = { user: "px.ci.user", password: "px.ci.password", sshKeys: "px.ci.keys", nameserver: "px.ci.dns", searchdomain: "px.ci.domain", upgrade: "px.ci.packages" };
   return names[field] ?? (clean(field) as TextKey);
 }
@@ -135,6 +137,7 @@ export function cloudLines(cloud: CloudInit): Line[] {
     or("px.ci.dns", nameserver, "px.ci.ofNode"),
     or("px.ci.domain", searchdomain, "px.ci.ofNode"),
     { label: "px.ci.packages", value: upgradeWords(upgrade) },
+    ...customPartsOf(cloud.custom).map(({ part, volume }): Line => ({ label: partLabel(part), value: clean(volume) })),
     ...(drive ? [pendingLine(pending)] : []),
   ];
 }
@@ -148,6 +151,7 @@ export function cloudAbout(job: CloudJob, data: unknown): string {
   const drives = job.kind === "cloudDrive" || job.kind === "cloudRemove";
   const warnings: TextKey[] = [
     ...(job.kind === "cloudRemove" ? ["px.about.cloudRemove" as const] : []),
+    ...(job.kind === "cloudSet" && ((data ?? {}) as Partial<CloudInitSetPlan>).changes?.some(({ field, to }) => field === "custom:user" && to !== null) ? ["px.fl.replacesUser" as const] : []),
     ...(job.kind === "cloudSet" && !regenerates ? ["px.ci.noDriveBody" as const] : []),
     ...(on ? [drives ? "px.ci.waits" as const : "px.ci.nextStart" as const] : []),
   ];
@@ -157,6 +161,7 @@ export function cloudAbout(job: CloudJob, data: unknown): string {
 function valueWords(field: string, value: CloudInitValue): string {
   if (field === "password") return tr(value ? "px.ci.passwordSet" : "px.ci.noPassword");
   if (field === "upgrade") return upgradeWords(value === true);
+  if (field.startsWith("custom:")) return value === null ? tr("px.fl.noFile") : clean(String(value));
   if (field === "sshKeys") return countWords((value as CloudInitKeysValue).count);
   if (field.startsWith("network:")) return value === null ? tr("px.ci.noNetwork") : networkWords(addressesOf(String(value)));
   return value === null ? tr(field === "user" ? "px.ci.imageUser" : "px.ci.ofNode") : clean(String(value));
@@ -220,6 +225,8 @@ export function cloudValues(cloud: CloudInit, filled?: FormValues): FormValues {
   const items = keyItems(cloud).map(({ value }) => value);
   if (filled) return { ...filled, keys: items.filter((value) => (filled.keys ?? "").split(",").includes(value)).join(",") };
   const values: FormValues = { user: cloud.user ?? "", keys: items.join(","), newKey: "", nameserver: cloud.nameserver ?? "", searchdomain: cloud.searchdomain ?? "", upgrade: cloud.upgrade ? "yes" : "", clear: "" };
+  const files = customPartsOf(cloud.custom);
+  for (const part of CLOUDINIT_CUSTOM_PARTS) values[partField(part)] = files.find((file) => file.part === part)?.volume ?? "";
   for (const n of cloud.networks) for (const family of FAMILIES) {
     const id = fieldIds(family, n.net);
     const [address, gateway] = family === 4 ? [n.ip, n.gateway] : [n.ip6, n.gateway6];
@@ -247,7 +254,24 @@ function networkFields({ networks }: CloudInit): FormField[] {
   }));
 }
 
-export function cloudFields(cloud: CloudInit): FormField[] {
+/** Own files (spec 0104): each part is a choice between none and the files of the node. What the machine has stays on offer, even off the list. */
+function ownFileFields(cloud: CloudInit, { volumes, failed }: SnippetChoices): FormField[] {
+  const files = customPartsOf(cloud.custom);
+  return CLOUDINIT_CUSTOM_PARTS.map((part): FormField => {
+    const present = files.find((file) => file.part === part)?.volume;
+    const lost = present !== undefined && !volumes.includes(present);
+    return {
+      id: partField(part), label: partLabel(part), help: (values) => tr(failed ? "px.fl.partUnread" : lost && values[partField(part)] === present ? "px.fl.partMissing" : !volumes.length ? "px.fl.partNone" : `px.fl.partHelp.${part}`),
+      options: () => [
+        { value: "", label: tr("px.fl.noFile") },
+        ...(lost ? [{ value: present, label: `${failed ? "" : "! "}${clean(present)}` }] : []),
+        ...volumes.map((volume) => ({ value: volume, label: clean(volume) })),
+      ],
+    };
+  });
+}
+
+export function cloudFields(cloud: CloudInit, choices: SnippetChoices = { volumes: [] }): FormField[] {
   const unread = cloud.sshKeys.some((key) => key.key === null);
   return [
     { id: "user", label: "px.ci.user", help: () => tr("px.ci.userHelp") },
@@ -262,6 +286,8 @@ export function cloudFields(cloud: CloudInit): FormField[] {
     { id: "searchdomain", label: "px.ci.domain", help: () => tr("px.ci.domainHelp"), maxLength: 253 },
     { id: "upgrade", label: "px.ci.upgrade", help: () => tr("px.ci.upgradeHelp"), options: yesNo },
     ...(cloud.passwordSet ? [{ id: "clear", label: "px.ci.clear", help: () => tr("px.ci.clearHelp"), options: yesNo } satisfies FormField] : []),
+    // The advanced ones go last: a file replaces what the fields above say.
+    ...ownFileFields(cloud, choices),
   ];
 }
 
@@ -339,6 +365,10 @@ export function cloudChange(cloud: CloudInit, values: FormValues): { options: Op
   if (servers(values.nameserver).join(" ") !== servers(cloud.nameserver ?? "").join(" ")) options.nameserver = servers(values.nameserver).join(" ");
   if ((values.searchdomain ?? "") !== (cloud.searchdomain ?? "")) options.searchdomain = values.searchdomain ?? "";
   if ((values.upgrade === "yes") !== cloud.upgrade) options.upgrade = values.upgrade === "yes" ? "on" : "off";
+  for (const part of CLOUDINIT_CUSTOM_PARTS) {
+    const chosen = values[partField(part)] ?? "";
+    if (chosen !== (before[partField(part)] ?? "")) options[`custom-${part}`] = chosen;
+  }
   if (cloud.passwordSet && values.clear) options["clear-password"] = true;
   return { options, keys: list?.change ?? { enters: [], leaves: [] } };
 }

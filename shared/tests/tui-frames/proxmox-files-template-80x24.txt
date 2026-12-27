@@ -1,0 +1,20 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │╭─ Criar modelo de noble-server.qcow2 ─────────────────────────────────────╮│
+ ││  Nome                   noble-server                                     ││
+ ││  ID                                                                      ││
+ ││  Armazenamento          ◉ local-lvm                                      ││
+ ╰│  Memória (MiB)          2048                                             │╯
+ ╭│  Núcleos                2                                                │╮
+ ││  Bridge                 ◉ vmbr0   ○ vmbr1                                ││
+ ││  Disco (GiB)                                                             ││
+ ││  Vazio usa o próximo livre.                                              ││
+ ││                                                                          ││
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
+ │╰──────────────────────────────────────────────────────────────────────────╯│
+ │ ▌ noble-server.qcow2                                                      █│
+ │ ▌ qcow2 · local · pve1 · 600 MB                                           █│
+ │ ▌ local:import/noble-server.qcow2                                         █│
+ ╰────────────────────────────────────────────────────────────────────────────╯

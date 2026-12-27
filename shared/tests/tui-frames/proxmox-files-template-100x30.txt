@@ -1,0 +1,26 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━╭─ Criar modelo de noble-server.qcow2 ─────────────────────────────────────────────╮tado  │
+ │ pve1 │                                                                                  │      │
+ │ isos │  Nome                   noble-server                                             │      │
+ │ local│                         O nome da máquina nova, sem espaço.                      │      │
+ │ local│  ID                                                                              │      │
+ ╰──────│                         Vazio usa o próximo livre.                               │──────╯
+ ╭─   y│  Armazenamento          ◉ local-lvm                                              │──────╮
+ │ [n] B│                         Onde ficam o disco e a unidade de cloud-init.            │      │
+ │ ISOs │  Memória (MiB)          2048                                                     │      │
+ │   deb│                         1024 MiB são 1 GiB.                                      │      │
+ │   loc│  Núcleos                2                                                        │      │
+ │ Templ│                         Quantos a máquina pode usar.                             │      │
+ │   alp│  Bridge                 ◉ vmbr0   ○ vmbr1                                        │      │
+ │   loc│                         A rede do nó em que a máquina entra                      │      │
+ │ Image│  Disco (GiB)                                                                     │      │
+ │ ▌ nob│                         Vazio mantém o tamanho da imagem. O disco só aumenta.    │      │
+ │ ▌ qco│                                                                                  │      │
+ │ ▌ loc│   Ver o plano    Cancelar                                                        │      │
+ │      │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │      │
+ │      │                                                                                  │      │
+ │      ╰──────────────────────────────────────────────────────────────────────────────────╯      │
+ │                                                                                                │
+ │                                                                                                │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

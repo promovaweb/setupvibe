@@ -1,0 +1,56 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0         │ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · dir · iso                                     │ │ ▌ 192.0.2.10:8006                    │
+ │                                                                                    │ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · dir · import, iso, snippets, vztmpl           │ │                                      │
+ │                                                                                    │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
+ │                                                                                    │ │   200 GB de 400 GB · lvmthin · images, rootdir                     │ │                                      │
+ ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
+ ╭─   y · Imagens · 3 · casa ──────────────────────────────────────────╮ ╭─   Detalhes · noble-server.qcow2 ────────────────────────────────────────────────────────────────────────────────────────╮
+ │ [n] Baixar imagem  [e] Enviar imagem  [t] Criar modelo  [f] Tipo     │ │ local:import/noble-server.qcow2                                                                                           │
+ │ [d] Apagar                                                           │ │ Tipo           Disco                                                                                                      │
+ │ ISOs · 1                                                             │ │ Formato        qcow2                                                                                                      │
+ │   debian-13.iso                                                      │ │ Tamanho        600 MB                                                                                                     │
+ │   local · pve1 · 700 MB                                              │ │ Armazenamento  local                                                                                                      │
+ │ Templates · 1                                                        │ │ Nó             pve1                                                                                                       │
+ │   alpine-3.22.tar.xz                                                 │ │                                                                                                                           │
+ │   local · pve1 · 3.0 MB                                ╭─ Criar modelo de noble-server.qcow2 ─────────────────────────────────────────────╮                                                        │
+ │ Imagens de disco · 1                                   │                                                                                  │                                                        │
+ │ ▌ noble-server.qcow2                                   │  Nome                   noble-server                                             │                                                        │
+ │ ▌ qcow2 · local · pve1 · 600 MB                        │                         O nome da máquina nova, sem espaço.                      │                                                        │
+ │                                                        │  ID                                                                              │                                                        │
+ │                                                        │                         Vazio usa o próximo livre.                               │                                                        │
+ │                                                        │  Armazenamento          ◉ local-lvm                                              │                                                        │
+ │                                                        │                         Onde ficam o disco e a unidade de cloud-init.            │                                                        │
+ │                                                        │  Memória (MiB)          2048                                                     │                                                        │
+ │                                                        │                         1024 MiB são 1 GiB.                                      │                                                        │
+ │                                                        │  Núcleos                2                                                        │                                                        │
+ │                                                        │                         Quantos a máquina pode usar.                             │                                                        │
+ │                                                        │  Bridge                 ◉ vmbr0   ○ vmbr1                                        │                                                        │
+ │                                                        │                         A rede do nó em que a máquina entra                      │                                                        │
+ │                                                        │  Disco (GiB)                                                                     │                                                        │
+ │                                                        │                         Vazio mantém o tamanho da imagem. O disco só aumenta.    │                                                        │
+ │                                                        │                                                                                  │                                                        │
+ │                                                        │   Ver o plano    Cancelar                                                        │                                                        │
+ │                                                        │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                                                        │
+ │                                                        │                                                                                  │                                                        │
+ │                                                        ╰──────────────────────────────────────────────────────────────────────────────────╯                                                        │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ ╰──────────────────────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -69,6 +69,7 @@ const pt = {
   "pve.fl.templateDone": "O modelo {name} foi criado com o id {vmid}.",
   "pve.fl.stopped": "A criação parou no meio. A VM {vmid} ficou no servidor.",
   "pve.fl.finish": "Para terminar, rode no servidor:",
+  "pve.fl.finishNode": "No nó {node}, como root:",
   "pve.fl.undo": "Ou remova a VM que ficou:",
 
   "pve.fl.snippets": "Arquivos de cloud-init",
@@ -209,6 +210,7 @@ const en: typeof pt = {
   "pve.fl.templateDone": "The template {name} was created with the id {vmid}.",
   "pve.fl.stopped": "The creation stopped halfway. VM {vmid} stayed on the server.",
   "pve.fl.finish": "To finish, run on the server:",
+  "pve.fl.finishNode": "On node {node}, as root:",
   "pve.fl.undo": "Or remove the VM that stayed:",
 
   "pve.fl.snippets": "Cloud-init files",

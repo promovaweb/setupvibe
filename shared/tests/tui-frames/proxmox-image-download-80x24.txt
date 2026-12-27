@@ -6,9 +6,9 @@
  ││  Nó                     ◉ pve1   ○ pve2                                  ││
  ╰│  Endereço                                                                │╯
  ╭│  Nome do arquivo                                                         │╮
- ││  Tipo                   ◉ Pelo nome   ○ ISO   ○ Template                 ││
+ ││  Tipo                   ◉ Pelo nome   ○ ISO   ○ Template   ○ Disco       ││
  ││  Armazenamento          ◉ isos   ○ local                                 ││
- ││  Uma ISO ou um template, de um link da internet.                         ││
+ ││  Uma ISO, um template ou uma imagem de disco, de um link da internet.    ││
  ││                                                                          ││
  ││                                                                          ││
  ││   Ver o plano    Cancelar                                                ││

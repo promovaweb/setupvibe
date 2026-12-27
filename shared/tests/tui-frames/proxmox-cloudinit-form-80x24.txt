@@ -1,20 +1,20 @@
- A│  Usuário                deploy                                           │
- ╭│  Chaves SSH · 2/2        ■ ssh-ed25519 ana@notebook                      │╮
- ││                          ■ ssh-ed25519 ci@build                          ││
- ││  Chave nova                                                              ││
- ││  IPv4 · net0            ○ Nenhum   ○ DHCP   ◉ Fixo                       ││
- ││  Endereço IPv4 · net0   192.168.1.10/24                                  ││
- ╰│  Gateway IPv4 · net0    192.168.1.1                                      │╯
- ╭│  IPv6 · net0            ○ Nenhum   ◉ Automático   ○ DHCP   ○ Fixo        │╮
- ││  IPv4 · net1            ◉ Nenhum   ○ DHCP   ○ Fixo                       ││
- ││  IPv6 · net1            ◉ Nenhum   ○ Automático   ○ DHCP   ○ Fixo        ││
- ││  DNS                    1.1.1.1                                          ││
- ││  Domínio                                                                 ││
- ││  Atualizar pacotes      ○ Não   ◉ Sim                                    ││
- ││  Tirar a senha          ◉ Não   ○ Sim                                    ││
+ A│                          ■ ssh-ed25519 ci@build                       █  │
+ ╭│  Chave nova                                                           █  │╮
+ ││  IPv4 · net0            ○ Nenhum   ○ DHCP   ◉ Fixo                    █  ││
+ ││  Endereço IPv4 · net0   192.168.1.10/24                               █  ││
+ ││  Gateway IPv4 · net0    192.168.1.1                                   █  ││
+ ││  IPv6 · net0            ○ Nenhum   ◉ Automático   ○ DHCP   ○ Fixo     █  ││
+ ╰│  IPv4 · net1            ◉ Nenhum   ○ DHCP   ○ Fixo                    █  │╯
+ ╭│  IPv6 · net1            ◉ Nenhum   ○ Automático   ○ DHCP   ○ Fixo     █  │╮
+ ││  DNS                    1.1.1.1                                       █  ││
+ ││  Domínio                                                              █  ││
+ ││  Atualizar pacotes      ○ Não   ◉ Sim                                 █  ││
+ ││  Tirar a senha          ◉ Não   ○ Sim                                 █  ││
+ ││  Arquivo user           ◉ nenhum                                      █  ││
+ ││  Arquivo network        ◉ nenhum                                      █  ││
+ ││  Arquivo meta           ◉ nenhum                                         ││
  ││  Recebe as chaves. Vazio usa o padrão da imagem.                         ││
  ││                                                                          ││
  ││                                                                          ││
  ││   Ver o plano    Cancelar                                                ││
- ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
- ╰╰──────────────────────────────────────────────────────────────────────────╯╯
+ ╰│  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           │╯

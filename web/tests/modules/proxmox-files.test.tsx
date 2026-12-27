@@ -454,6 +454,8 @@ test("AC-020: a template that stops in the middle tells what was done and the co
   await end.findByText(/parou no meio/, {}, SLOW);
   end.getByText(stopped.failure.message);
   end.getByText(stopped.failure.finish[0]!);
+  end.getByText("No nó pve1, como root:");
+  end.getByText(stopped.failure.finish[1]!);
   end.getByText(stopped.failure.remove);
   expect([end.getAllByText("feito").length, end.getAllByText("falhou").length, end.getAllByText("não rodou").length]).toEqual([1, 1, 1]);
 }, LONG);
