@@ -56,7 +56,7 @@ T034 fica com o orquestrador, junto do commit e da release.
   digest; se a lista mudou, a execução falha e manda ler de novo.
 - **DEC-004**: a gerência está coberta quando há, no datacenter ou no nó
   da conexão, uma regra de entrada ligada com ação ACCEPT que alcança a
-  porta 8006 por TCP (por porta, faixa ou macro) sem origem ou com origem
+  porta 8006 por TCP (por porta, faixa ou macro), sem interface, sem origem ou com origem
   que contém o endereço de onde o SetupVibe chega, quando ele é conhecido.
   Sem cobertura, ligar o firewall do datacenter, pôr a política de entrada
   em DROP ou REJECT e tirar a regra pedem `--allow-lockout` (um toggle na
@@ -64,6 +64,12 @@ T034 fica com o orquestrador, junto do commit e da release.
   local a recusa vira aviso.
 - **DEC-005**: grupo, alias e conjunto em uso não são removidos; conjunto
   com entradas pede `--force`.
+- **DEC-008**: achados do lote 1 nos fontes do Proxmox: o nó não tem
+  políticas (só liga e desliga); a aceitação automática da gerência pelo
+  conjunto `management` e pela rede local do nó não conta como cobertura,
+  mas aparece no motivo; mudar grupo, alias ou entrada de conjunto que
+  tire a cobertura também pede `--allow-lockout`; `rule set`, `move` e
+  `remove` aceitam `--expect <digest>`, como a rede da spec 0099.
 - **DEC-006**: os commands ficam sob `proxmox firewall`, com o nível por
   `--node`, `--guest` e, nas regras, `--group`; sem nada, é o datacenter.
   No MCP há duas tools: `proxmox_firewall` (leitura, com `resource`) e
