@@ -1,6 +1,6 @@
 # Proxmox
 
-The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads ISOs and templates, creates VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, defines storages, takes care of users, roles, tokens and permissions, takes care of the firewall, builds clusters and takes care of the high availability, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
+The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads and sends ISOs, templates and disk images, creates templates, VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, defines storages, takes care of users, roles, tokens and permissions, takes care of the firewall, builds clusters and takes care of the high availability, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
 
 The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The `macos`, `windows` and `wsl` editions do not register the `proxmox` group.
 
@@ -17,14 +17,16 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 | Firewall | show the state, list, create, change, move and remove rules, take care of groups, aliases and IP sets, turn it on and off and read the log | `proxmox firewall show`, `rule`, `group`, `alias`, `ipset`, `options`, `macros` and `log` |
 | Cluster | show the quorum, the votes and the nodes, change the options of the datacenter, create a cluster, show how to join one and remove a node | `proxmox cluster status`, `options`, `create`, `join-info`, `join` and `node remove` |
 | High availability | show the state, add, change, migrate, relocate and take out machines, and take care of the groups of nodes | `proxmox ha status`, `resource` and `group` |
-| Images | list, download and delete ISOs and container templates | `proxmox image list`, `catalog`, `download` and `remove` |
+| Images | list, download, send and delete ISOs, container templates and disk images, and show where each one fits | `proxmox image list`, `targets`, `catalog`, `download`, `upload` and `remove` |
+| VM templates | create a template from a disk image | `proxmox image template` |
+| Cloud-init files | list, show, save and remove your own files | `proxmox snippet list`, `show`, `write` and `remove` |
 | Bridges | list the networks of each node | `proxmox bridges` |
 | Network of the node | list, create, change and remove bridges, VLANs and bonds, and apply or discard what is pending | `proxmox network list`, `show`, `create`, `set`, `remove`, `apply` and `revert` |
 | Creation | create a VM or container | `proxmox vm create` and `proxmox ct create` |
 | Resources | change cores, memory, swap, name, description and automatic start | `proxmox guest set` |
 | Disks | grow, add, move to another storage and remove | `proxmox guest resize`, `proxmox guest disk add`, `move` and `remove` |
 | Media and boot order | put an ISO in the CD drive of a VM or take it out, and change where it starts from | `proxmox guest media` and `proxmox guest boot` |
-| Cloud-init | change the user, the keys, the addresses and the DNS of a VM, take care of the drive and show the generated configuration | `proxmox guest cloudinit`, `set`, `drive`, `regenerate` and `dump` |
+| Cloud-init | change the user, the keys, the addresses and the DNS of a VM, choose its own files, take care of the drive and show the generated configuration | `proxmox guest cloudinit`, `set`, `drive`, `regenerate` and `dump` |
 | Network cards | add, change and remove | `proxmox guest nic add`, `set` and `remove` |
 | Power | start, shut down, reboot, suspend, resume and force stop | `proxmox guest start`, `shutdown`, `reboot`, `suspend`, `resume` and `stop` |
 | Console | enter the text console of a machine or the shell of a node, or show their address | `proxmox guest console` and `proxmox node console` |
@@ -42,12 +44,13 @@ The console changes no configuration, so it has no plan. Every action shows a pl
 
 ## Images
 
-An ISO installs the system of a VM, and a container is made from a template. The node downloads both straight from the internet, without passing through your computer.
+An ISO installs the system of a VM, and a container is made from a template. A disk image becomes a VM template. The node downloads the three straight from the internet, without passing through your computer, or you send the file you already have.
 
 | Source | What it brings | What to give |
 | --- | --- | --- |
 | Proxmox catalog | container templates | `--template`, with a name from `proxmox image catalog` |
-| Address | ISOs and templates | `--url`, with an `http` or `https` link |
+| Address | ISOs, templates and disk images | `--url`, with an `http` or `https` link |
+| Your computer | ISOs, templates and disk images | the path of the file, in `proxmox image upload` |
 
 The catalog is a list kept on each node. If it comes empty or old, run `pveam update` in the terminal of the node, as root. To download a template:
 
@@ -63,7 +66,7 @@ setupvibe linux proxmox image download --node pve1 --storage local --url https:/
 setupvibe linux proxmox image download --node pve1 --storage local --url https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso --yes
 ```
 
-The storage needs `iso` or `vztmpl` in the `CONTENT` column. When the site publishes the checksum of the file, pass `--checksum` and `--checksum-algorithm`: Proxmox refuses a different file. Do not use an address with a user or a password, because it would stay in the log of the task. SetupVibe refuses these addresses.
+The storage needs `iso`, `vztmpl` or, for a disk image, `import` in the `CONTENT` column. `proxmox image targets` shows what each one takes and the free space. When the site publishes the checksum of the file, pass `--checksum` and `--checksum-algorithm`: Proxmox refuses a different file. Do not use an address with a user or a password, because it would stay in the log of the task. SetupVibe refuses these addresses.
 
 SetupVibe waits 1800 seconds for the download. After that, it goes on in Proxmox: follow the task by its UPID instead of repeating the request.
 
@@ -73,6 +76,110 @@ Deleting an image does not affect the machines already created from it. The plan
 setupvibe linux proxmox image remove local:iso/debian-13.1.0-amd64-netinst.iso --dry-run
 setupvibe linux proxmox image remove local:iso/debian-13.1.0-amd64-netinst.iso --confirm local:iso/debian-13.1.0-amd64-netinst.iso
 ```
+
+### Send a file from your computer
+
+`proxmox image upload` takes an ISO, a template or a disk image from your computer to the storage. The file is read in pieces, so its size does not fill the memory. The progress shows as a percentage, and Ctrl+C cancels.
+
+```bash
+setupvibe linux proxmox image upload ~/Downloads/debian-13.iso --node pve1 --storage local --dry-run
+setupvibe linux proxmox image upload ~/Downloads/debian-13.iso --node pve1 --storage local --yes
+```
+
+The extension tells the kind:
+
+| Kind | Extensions | Content of the storage |
+| --- | --- | --- |
+| ISO | `.iso` and `.img` | `iso` |
+| Container template | `.tar.gz`, `.tar.xz` and `.tar.zst` | `vztmpl` |
+| Disk image | `.qcow2`, `.raw` and `.vmdk` | `import` |
+
+An `.img` can be an ISO or a disk. To say that it is a disk, pass `--kind disk`: SetupVibe reads the start of the file and keeps it with the extension of its real format.
+
+Proxmox replaces a file with the same name without a warning. That is why the plan checks whether it already exists and whether the file fits in the free space, and only `--overwrite` replaces it. With `--checksum` and `--checksum-algorithm`, a different file is refused.
+
+Through the API, Proxmox first keeps the file in `/var/tmp` of the node, which also needs space. On a local connection, the file is copied on the node itself, without showing the progress and without a way to cancel in the TUI.
+
+### Disk images and templates
+
+A disk image is a ready-made disk, with the system already installed. A cloud image is a disk image that comes with cloud-init, such as the ones of Debian and Ubuntu. The `import` content of the storage is the folder where Proxmox keeps these images. A template is a machine that does not start and exists to be cloned.
+
+`proxmox image template` turns the image into a template, in up to three steps:
+
+1. It creates the VM, with the disk imported from the image, the cloud-init drive, the serial console and a network card.
+2. It grows the disk, when you pass `--disk-size`.
+3. It converts the VM into a template.
+
+If a step fails after the creation, the VM stays in Proxmox. The message has what to run to finish and the `proxmox guest remove` that deletes it. Do not repeat `image template`, because it would make another VM. The template has its own disk: deleting the image later does not affect it.
+
+A template does not go back to being a VM. To keep an ordinary VM, use `--no-template`. To create machines, [clone the template](#clone). OVA and OVF files are not accepted.
+
+### From the download to the first machine
+
+This example goes from a Debian cloud image to a machine ready to enter over SSH. The node is `pve1`, the template gets the ID `9000` and the machine, `110`.
+
+**Step 1.** See whether `local` takes `import` and `snippets`. If one is missing, turn the content on with the whole list, because it replaces the present one:
+
+```bash
+setupvibe linux proxmox image targets --node pve1
+setupvibe linux proxmox storage set local --content iso,vztmpl,backup,import,snippets --dry-run
+setupvibe linux proxmox storage set local --content iso,vztmpl,backup,import,snippets --yes
+```
+
+**Step 2.** Have the node download the image. If it is already on your computer, send the file with `image upload`, the second line:
+
+```bash
+setupvibe linux proxmox image download --node pve1 --storage local --url https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2 --yes
+setupvibe linux proxmox image upload ~/Downloads/debian-13-genericcloud-amd64.qcow2 --node pve1 --storage local --yes
+```
+
+**Step 3.** Create the template, with a 20 GiB disk:
+
+```bash
+setupvibe linux proxmox image template local:import/debian-13-genericcloud-amd64.qcow2 --name debian-13 --storage local-lvm --vmid 9000 --disk-size 20 --dry-run
+setupvibe linux proxmox image template local:import/debian-13-genericcloud-amd64.qcow2 --name debian-13 --storage local-lvm --vmid 9000 --disk-size 20 --yes
+```
+
+**Step 4.** Write `base-user.yaml`. It creates the `deploy` user, with your public key, and installs the QEMU guest agent:
+
+```yaml
+#cloud-config
+users:
+  - name: deploy
+    groups: sudo
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - <content of your id_ed25519.pub>
+package_update: true
+packages:
+  - qemu-guest-agent
+runcmd:
+  - systemctl enable --now qemu-guest-agent
+```
+
+**Step 5.** Save the file on the node. This step needs a local connection, so run SetupVibe on `pve1`:
+
+```bash
+setupvibe linux proxmox snippet write base-user.yaml --storage local --from ./base-user.yaml --yes
+```
+
+With a connection by token, copy the file over SSH to the folder of the storage and go on from your computer:
+
+```bash
+scp base-user.yaml root@pve1:/var/lib/vz/snippets/base-user.yaml
+```
+
+**Step 6.** Clone the template, point the cloud-init to the file and start the machine:
+
+```bash
+setupvibe linux proxmox guest clone 9000 --newid 110 --name web --yes
+setupvibe linux proxmox guest cloudinit set 110 --custom-user local:snippets/base-user.yaml --ip net0=192.168.1.20/24,gw=192.168.1.1 --yes
+setupvibe linux proxmox guest cloudinit 110
+setupvibe linux proxmox guest start 110 --yes
+```
+
+The address comes from the `--ip` option, because only the `user` part was replaced. After the first start, enter with `ssh deploy@192.168.1.20`. For the next machine, repeat only step 6, with another ID and another address.
 
 ## Create a VM
 
@@ -221,7 +328,7 @@ SetupVibe does not take the cloud-init password anywhere. It would stay in the s
 
 ### Prepare a VM from a template
 
-The template needs a system with cloud-init, such as a Debian or Ubuntu cloud image. In this example, `100` is the template and the new machine gets the ID `110`:
+The template needs a system with cloud-init, such as the one `proxmox image template` creates from [a cloud image](#disk-images-and-templates). In this example, `100` is the template and the new machine gets the ID `110`:
 
 ```bash
 setupvibe linux proxmox guest clone 100 --newid 110 --name web --yes
@@ -244,7 +351,40 @@ After saving the fields, `cloudinit set` makes the image again. With `--no-regen
 
 The `Pending` line lists the fields that are not in the image yet. Changing an address that already existed does not show there, only the entry or the exit of the configuration of a card. When in doubt, make the image again.
 
-A VM can use its own cloud-init files, the `cicustom` of Proxmox. SetupVibe shows which ones they are, but does not change them, and the `dump` does not include them.
+A VM can use its own cloud-init files, the `cicustom` of Proxmox. The reading shows which ones they are, in the `Own file` line, and the `dump` does not include them.
+
+### Your own cloud-init files
+
+The cloud-init fields cover the user, the keys and the network. To install packages, create files or run commands at the first start, use your own file, which Proxmox calls a snippet. Each file goes into one of four parts, the `cicustom` of Proxmox:
+
+| Part | What it carries | What happens to the Proxmox fields | Option |
+| --- | --- | --- | --- |
+| `user` | users, packages, files and commands | the user, the password and the keys stop applying | `--custom-user` |
+| `network` | addresses, routes and DNS | the addresses and the DNS stop applying | `--custom-network` |
+| `meta` | the identification of the machine | the generated metadata stops applying | `--custom-meta` |
+| `vendor` | settings of who provides the image | nothing is replaced: it adds to what the others configure | `--custom-vendor` |
+
+The `user` file has to carry everything you want from the `user` part, your public key included. If you only want to add packages or commands and keep the user and the keys of Proxmox, use the `vendor` part.
+
+```bash
+setupvibe linux proxmox snippet list
+setupvibe linux proxmox snippet write base-user.yaml --storage local --from ./base-user.yaml --dry-run
+setupvibe linux proxmox snippet show local:snippets/base-user.yaml
+setupvibe linux proxmox guest cloudinit set 110 --custom-user local:snippets/base-user.yaml --yes
+setupvibe linux proxmox guest cloudinit set 110 --custom-user= --yes
+```
+
+The last line takes the file out of the VM. Changing the content of a file in use does not reach the machines by itself: run `proxmox guest cloudinit regenerate` on each one and restart it.
+
+The content can have passwords and keys, so it gets more care:
+
+- The Proxmox API neither reads nor writes the content. `snippet show` and `snippet write` need a local connection, on the node itself. Listing, removing and using a file on a VM work with a token.
+- The file is saved with the `0600` mode: only root reads it. The limit is 1 MiB.
+- The reading replaces the passwords with `(oculta)` and hides the private keys. The mask only knows the password fields: a loose secret inside a `runcmd` command does show.
+- `--reveal` shows everything and only exists in the CLI, in a terminal. The TUI, the web and the API do not reveal, and MCP does not read the content.
+- A file in use is only removed with `--force`. Without it, the cloud-init image of the VM is not made, and it may not start.
+
+An empty list with a token does not mean there are no files: without `Datastore.Allocate` on the storage, Proxmox hides them and reports no error.
 
 ### When something does not reach the VM
 
@@ -254,7 +394,8 @@ A VM can use its own cloud-init files, the `cicustom` of Proxmox. SetupVibe show
 | a new value does not show in the VM | it only reads the image when it starts | `proxmox guest reboot` |
 | the VM has no address | the card has no configuration | `cloudinit set --ip net0=dhcp` |
 | the drive does not show or does not leave | the VM is running, and the drive is `ide` or `sata` | shut it down and start it again |
-| the `dump` does not match the VM | it uses its own `cicustom` files | change those files in Proxmox |
+| the `dump` does not match the VM | it uses its own `cicustom` files | read the file with `proxmox snippet show`, on the node |
+| the VM ignores the user and the keys of `cloudinit set` | an own file in the `user` part replaces them | put the key in the file or take it out with `--custom-user=` |
 | the address is refused | the size of the network is missing, or it is under `/8` | write the size, such as `/24` |
 
 ## Network cards
@@ -1120,6 +1261,8 @@ In API mode, the default port is 8006. In local mode, a regular user needs this 
 <user> ALL=(root) NOPASSWD: /usr/bin/pvesh
 ```
 
+The files of the node need more: `image upload` and `snippet write` also use `mkdir`, `install`, `mv` and `rm`, `snippet show` uses `cat`, and the upload through the web or the API, `dd`. Allowing these programs through `sudo` is the same as giving root to the user. Prefer running the Server edition as root on the node or sending the images over a connection by token.
+
 The console is the exception: it runs `qm` or `pct`, and `sudo` asks for the password in the terminal.
 
 The web service uses the account that runs it. For local mode to work on the web and in MCP over HTTP, that account must be root or have the rule.
@@ -1141,20 +1284,20 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 | `VM.Console` | open the console of a machine in the terminal, on `/vms/<vmid>`, and read the log of its firewall |
 | `Sys.Console` | open the shell of a node in the terminal, on `/nodes/<node>`, and change the high availability, on `/` |
 | `VM.Migrate` | migrate a machine to another node |
-| `VM.Allocate` | create the new machine of the clone or of the restore and remove machines |
+| `VM.Allocate` | create the new machine of the clone, of the restore or of a disk image, convert into a template and remove machines |
 | `VM.Config.Disk` | create machines, add, grow, move and remove disks, change the boot order and migrate a VM with `--target-storage` |
 | `VM.Config.CDROM` | change the media in the CD drive of a VM and, with `VM.Config.Cloudinit`, add or remove the cloud-init drive |
-| `VM.Config.Cloudinit` | change the cloud-init fields, make the image again and see the generated metadata when there is a stored password |
+| `VM.Config.Cloudinit` | change the cloud-init fields, choose the own files, make the image again and see the generated metadata when there is a stored password |
 | `VM.Config.CPU` | create machines and change the cores |
 | `VM.Config.Memory` | create machines and change the memory and the swap |
 | `VM.Config.Network` | create machines, add, change and remove network cards and change the name of a container, and change the firewall of a machine |
 | `VM.Config.HWType` | create VMs |
 | `VM.Config.Options` | create machines and change the description, the automatic start and the name of a VM |
-| `Datastore.AllocateSpace` | write, move and delete disks and write backups on the storage, and also list and delete backups and change notes and protection |
+| `Datastore.AllocateSpace` | write, move and delete disks and write backups on the storage, and also list and delete backups and change notes and protection, import a disk image and use an own cloud-init file on a VM |
 | `Sys.Modify` | change, apply and discard the network of a node, create, change and delete backup jobs, and run one that has a bandwidth limit, disk priority or performance setting, and change the firewall, on `/` or on `/nodes/<node>`, and the options of the datacenter, on `/` |
 | `Sys.Syslog` | read the log of the firewall of a node, on `/nodes/<node>` |
-| `Datastore.AllocateTemplate` | download ISOs and templates |
-| `Datastore.Allocate` | create, change and remove storages, on `/storage`, delete ISOs and templates, create and change jobs on their storage and run one that has its own retention |
+| `Datastore.AllocateTemplate` | download and send ISOs, templates and disk images |
+| `Datastore.Allocate` | create, change and remove storages, on `/storage`, delete images, see and delete the cloud-init files, create and change jobs on their storage and run one that has its own retention |
 | `Sys.AccessNetwork` | download an image by address, on the node that downloads |
 | `Pool.Audit` | see the machines of a job by pool |
 | `SDN.Use` | see the bridges and create, clone or restore a machine with a network card, and change its cards, from Proxmox VE 8 on |
@@ -1169,7 +1312,7 @@ pveum acl modify / --tokens 'root@pam!setupvibe' --roles SetupVibe
 
 The second command shows the secret only once. Copy it right away. To only read, keep just `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. To read and control the power, add `VM.PowerMgmt`. On Proxmox VE 7, take `SDN.Use` out of the command, because the privilege does not exist there.
 
-With this role, the token already downloads templates from the catalog. To download by address and to delete images, add:
+With this role, the token already downloads templates from the catalog. It also sends files and creates templates. To download by address, delete images and see or delete the cloud-init files, add:
 
 ```bash
 pveum role modify SetupVibe --append 1 --privs "Datastore.Allocate Sys.AccessNetwork"
@@ -1216,6 +1359,8 @@ pveum role modify SetupVibe --append 1 --privs "Sys.Modify Datastore.Allocate Po
 ```
 
 Grant these privileges only if you will use the jobs. Given on `/`, `Sys.Modify` allows changing the configuration of the nodes, and `Datastore.Allocate`, the one of the storage.
+
+Without `Datastore.Allocate`, the list of cloud-init files also comes empty, with no error.
 
 A token without `VM.Backup` or without `Datastore.AllocateSpace` gets an empty list of backups, because Proxmox hides what the token cannot see and returns no error. If the backups exist and do not show, check these two privileges.
 
@@ -1276,7 +1421,7 @@ In the TUI, open the module with `tui --tab proxmox`. On the web, the address is
 
 ## What comes later
 
-Uploading an ISO from your computer, making a template from a cloud image, changing the own cloud-init files, preparing disks and pools, creating Ceph and iSCSI storages, changing Open vSwitch and SDN networks and their firewall, using the `nftables` firewall, changing the fine settings of the firewall of a node, following its log live, changing passwords of users, registering realms, changing the affinity rules of the high availability, adding a QDevice, replicating disks between nodes, building Ceph, turning a node back into a server on its own without reinstalling and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
+Importing OVA and OVF files, preparing disks and pools, creating Ceph and iSCSI storages, changing Open vSwitch and SDN networks and their firewall, using the `nftables` firewall, changing the fine settings of the firewall of a node, following its log live, changing passwords of users, registering realms, changing the affinity rules of the high availability, adding a QDevice, replicating disks between nodes, building Ceph, turning a node back into a server on its own without reinstalling and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
 
 ## Where to go next
 

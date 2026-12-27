@@ -48,8 +48,8 @@ code envolvido.
 | o disco do `proxmox guest resize` cresceu, mas a VM não tem mais espaço | [Disco aumentado sem espaço novo na VM](#disco-aumentado-sem-espaço-novo-na-vm) |
 | `The catalog of node ... is empty` no `proxmox image catalog` | [Catálogo de templates vazio](#catálogo-de-templates-vazio) |
 | `The download did not finish` ou `The Proxmox task failed` no `proxmox image download` | [Download de imagem que falha ou passa do tempo](#download-de-imagem-que-falha-ou-passa-do-tempo) |
-| `already exists on node` no `proxmox image download` | [Imagem que já existe no nó](#imagem-que-já-existe-no-nó) |
-| `does not take` no `proxmox image download` | [Armazenamento que não aceita a imagem](#armazenamento-que-não-aceita-a-imagem) |
+| `already exists on node` no `proxmox image download` ou `upload` | [Imagem que já existe no nó](#imagem-que-já-existe-no-nó) |
+| `does not take` no `proxmox image download` ou `upload` | [Armazenamento que não aceita a imagem](#armazenamento-que-não-aceita-a-imagem) |
 | uma VM não liga depois do `proxmox image remove` | [Imagem em uso por uma VM](#imagem-em-uso-por-uma-vm) |
 | `is the boot disk of`, `is a CD drive` ou `is the main disk` no `proxmox guest disk remove` | [Disco que não pode ser removido](#disco-que-não-pode-ser-removido) |
 | um disco removido pelo `proxmox guest disk remove` ainda ocupa espaço | [Volume que ficou como disco sem uso](#volume-que-ficou-como-disco-sem-uso) |
@@ -127,6 +127,14 @@ code envolvido.
 | `Proxmox only gave some of the options` no `proxmox cluster options` | [Opções do datacenter incompletas](#opções-do-datacenter-incompletas) |
 | `This tool creates no cluster`, `joins no cluster` ou `removes no node` no `proxmox_cluster_action` | [Mudança de cluster recusada pelo MCP](#mudança-de-cluster-recusada-pelo-mcp) |
 | `proxmox cluster` ou `proxmox ha` sai com `7` | [Token que não alcança o cluster](#token-que-não-alcança-o-cluster) |
+| `There is not enough free space` no `proxmox image upload` | [Envio que não cabe no armazenamento](#envio-que-não-cabe-no-armazenamento) |
+| `was created, but is not a template` no `proxmox image template` | [Modelo que parou no meio](#modelo-que-parou-no-meio) |
+| `proxmox snippet list` vem vazio por token | [Arquivos de cloud-init que não aparecem](#arquivos-de-cloud-init-que-não-aparecem) |
+| `The API of Proxmox does not take snippets` ou `does not give the content` no `proxmox snippet` | [Conteúdo de cloud-init que a API não entrega](#conteúdo-de-cloud-init-que-a-api-não-entrega) |
+| a VM ignora o usuário e as chaves do `proxmox guest cloudinit set` | [Usuário e chaves trocados por um arquivo próprio](#usuário-e-chaves-trocados-por-um-arquivo-próprio) |
+| `is in use by` no `proxmox snippet remove` | [Arquivo de cloud-init em uso](#arquivo-de-cloud-init-em-uso) |
+| `which the files of the node need` numa conexão local | [Conexão local sem permissão para os arquivos](#conexão-local-sem-permissão-para-os-arquivos) |
+| `Replacing a file that exists` no `proxmox_files_action` | [Troca de arquivo recusada pelo MCP](#troca-de-arquivo-recusada-pelo-mcp) |
 
 ## Sudo sem senha
 
@@ -555,7 +563,7 @@ conta no limite de 5 tentativas por endereço em 15 minutos.
 
 **Causa.** Nessa ordem: o token foi apagado ou o segredo mudou; falta um privilégio ao token; o servidor usa o certificado que o Proxmox cria sozinho; ou, no modo local, o usuário não é root e não tem regra de sudo para o `pvesh`.
 
-**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Abrir o console de uma máquina pede `VM.Console` nela, e abrir o shell de um nó, `Sys.Console` no nó. Mudar, aplicar ou descartar a rede de um nó pede `Sys.Modify` em `/nodes/<nó>`. Criar, alterar e remover armazenamentos pedem `Datastore.Allocate` em `/storage`, e `VM.Audit` mostra as máquinas que os usam. Mudar usuários e tokens pede `User.Modify` em `/access/groups`, criar ou remover usuário pede também `Realm.AllocateUser` em `/access/realm/<realm>`, mudar grupos, `Group.Allocate` em `/access/groups`, mudar papéis, `Sys.Modify` em `/access`, e dar ou tirar permissão, `Permissions.Modify` no caminho. Ler o firewall do datacenter pede `Sys.Audit` em `/`, e mudá-lo, `Sys.Modify` em `/`; num nó, os mesmos em `/nodes/<nó>`, com `Sys.Syslog` para o log; numa máquina, `VM.Audit` para ler, `VM.Config.Network` para mudar e `VM.Console` para o log. Ler o cluster e a alta disponibilidade pede `Sys.Audit` em `/`; mudar as opções do datacenter, também `Sys.Modify` em `/`, e mudar a alta disponibilidade, `Sys.Console` em `/`. Trocar a mídia de CD pede `VM.Config.CDROM`. Mudar o cloud-init e refazer a imagem pedem `VM.Config.Cloudinit`, e adicionar ou remover a unidade pede também `VM.Config.CDROM`. Mudar a ordem de boot e mover discos pedem `VM.Config.Disk`, e mover pede também `Datastore.AllocateSpace` no destino. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens pede `Datastore.Allocate`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Rodar um agendamento pede `VM.Backup` e `Datastore.AllocateSpace` e, quando ele tem retenção própria, também `Datastore.Allocate`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
+**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Abrir o console de uma máquina pede `VM.Console` nela, e abrir o shell de um nó, `Sys.Console` no nó. Mudar, aplicar ou descartar a rede de um nó pede `Sys.Modify` em `/nodes/<nó>`. Criar, alterar e remover armazenamentos pedem `Datastore.Allocate` em `/storage`, e `VM.Audit` mostra as máquinas que os usam. Mudar usuários e tokens pede `User.Modify` em `/access/groups`, criar ou remover usuário pede também `Realm.AllocateUser` em `/access/realm/<realm>`, mudar grupos, `Group.Allocate` em `/access/groups`, mudar papéis, `Sys.Modify` em `/access`, e dar ou tirar permissão, `Permissions.Modify` no caminho. Ler o firewall do datacenter pede `Sys.Audit` em `/`, e mudá-lo, `Sys.Modify` em `/`; num nó, os mesmos em `/nodes/<nó>`, com `Sys.Syslog` para o log; numa máquina, `VM.Audit` para ler, `VM.Config.Network` para mudar e `VM.Console` para o log. Ler o cluster e a alta disponibilidade pede `Sys.Audit` em `/`; mudar as opções do datacenter, também `Sys.Modify` em `/`, e mudar a alta disponibilidade, `Sys.Console` em `/`. Trocar a mídia de CD pede `VM.Config.CDROM`. Mudar o cloud-init e refazer a imagem pedem `VM.Config.Cloudinit`, e adicionar ou remover a unidade pede também `VM.Config.CDROM`. Mudar a ordem de boot e mover discos pedem `VM.Config.Disk`, e mover pede também `Datastore.AllocateSpace` no destino. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens e ver ou apagar arquivos de cloud-init pedem `Datastore.Allocate`. Enviar uma imagem pede `Datastore.AllocateTemplate`. Criar um modelo pede `VM.Allocate`, `VM.Config.*`, `Datastore.AllocateSpace` e `SDN.Use`, e escolher os arquivos próprios de uma VM, `VM.Config.Cloudinit` e `Datastore.AllocateSpace` no armazenamento deles. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Rodar um agendamento pede `VM.Backup` e `Datastore.AllocateSpace` e, quando ele tem retenção própria, também `Datastore.Allocate`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -767,7 +775,7 @@ Com um CD local, tire a imagem com `{{bin}} proxmox guest media 100 --eject` e r
 {{bin}} proxmox storage --node pve1
 ```
 
-Se a imagem não existe, baixe com `{{bin}} proxmox image download`. Para enviar um arquivo do seu computador, use o Proxmox, em **ISO Images** ou **CT Templates**. Passe o volume inteiro, como `local:iso/debian-13.iso`.
+Se a imagem não existe, baixe com `{{bin}} proxmox image download`. Para enviar um arquivo do seu computador, use `{{bin}} proxmox image upload`. Passe o volume inteiro, como `local:iso/debian-13.iso`.
 
 **Exit code.** `6` na criação; a lista vazia sai com `0`.
 
@@ -923,11 +931,11 @@ Com soma diferente, confira o valor e o algoritmo no site da imagem. Um endereç
 
 ## Imagem que já existe no nó
 
-**Sintoma.** `proxmox image download` termina com `already exists on node`.
+**Sintoma.** `proxmox image download` ou `proxmox image upload` termina com `already exists on node`.
 
-**Causa.** O armazenamento já tem um arquivo com esse nome, e o SetupVibe não o substitui.
+**Causa.** O armazenamento já tem um arquivo com esse nome, e o SetupVibe não o substitui sem você pedir.
 
-**Comando.** Use a imagem que está lá. Para baixar de novo, apague a antiga ou escolha outro nome com `--filename`:
+**Comando.** Use a imagem que está lá. Para baixar de novo, apague a antiga ou escolha outro nome com `--filename`. No `upload`, `--overwrite` substitui o arquivo:
 
 ```bash
 {{bin}} proxmox image remove local:iso/debian-13.iso --confirm local:iso/debian-13.iso
@@ -938,9 +946,9 @@ Com soma diferente, confira o valor e o algoritmo no site da imagem. Um endereç
 
 ## Armazenamento que não aceita a imagem
 
-**Sintoma.** `proxmox image download` termina com `does not take ISOs` ou `does not take container templates`.
+**Sintoma.** `proxmox image download` ou `proxmox image upload` termina com `does not take ISOs`, `does not take container templates` ou `does not take disk images`.
 
-**Causa.** O armazenamento não tem `iso` ou `vztmpl` no conteúdo. O `local-lvm`, por exemplo, só guarda discos.
+**Causa.** O armazenamento não tem `iso`, `vztmpl` ou, para uma imagem de disco, `import` no conteúdo. O `local-lvm`, por exemplo, só guarda discos.
 
 **Comando.** Veja a coluna `CONTENT` e escolha um armazenamento com o conteúdo certo. A mensagem cita os que servem:
 
@@ -949,7 +957,7 @@ Com soma diferente, confira o valor e o algoritmo no site da imagem. Um endereç
 {{bin}} proxmox image download --node pve1 --storage local --template debian-13-standard_13.0-1_amd64.tar.zst --dry-run
 ```
 
-Você também pode ligar **ISO image** ou **Container template** num armazenamento de arquivos, no Proxmox, em **Datacenter** e **Storage**.
+Você também pode ligar o conteúdo num armazenamento de arquivos, com `{{bin}} proxmox storage set local --content` e a lista inteira. O conteúdo `import` não existe em versões antigas do Proxmox VE.
 
 **Exit code.** `2`.
 
@@ -1261,16 +1269,16 @@ Na próxima vez, use um prazo maior, como `{{bin}} proxmox backup job run backup
 
 **Sintoma.** `proxmox guest cloudinit dump` mostra um texto, e a VM recebeu outro.
 
-**Causa.** A linha `Custom` está preenchida: a VM usa arquivos próprios de `cicustom`, que não entram no texto gerado. Ou a imagem ainda não foi refeita.
+**Causa.** A linha `Own file` aparece: a VM usa arquivos próprios de `cicustom`, que não entram no texto gerado. Ou a imagem ainda não foi refeita.
 
-**Comando.** Veja `Custom` e `Pending`:
+**Comando.** Veja `Own file` e `Pending`:
 
 ```bash
 {{bin}} proxmox guest cloudinit 100
 {{bin}} proxmox guest cloudinit dump 100
 ```
 
-Os arquivos de `cicustom` são mudados no próprio Proxmox. O SetupVibe só mostra quais são.
+Para ler um arquivo próprio, use `{{bin}} proxmox snippet show <volume>`, no nó. Para trocar ou tirar, use as options `--custom-*` de `{{bin}} proxmox guest cloudinit set`.
 
 **Exit code.** nenhum; a leitura sai com `0`.
 
@@ -2213,3 +2221,137 @@ pveum role modify SetupVibe --append 1 --privs "Sys.Modify Sys.Console"
 `Sys.Console` em `/` também abre o shell dos nós, e `Sys.Modify`, a rede e o firewall. Dê os dois só ao token que vai usá-los.
 
 **Exit code.** `7`.
+
+## Envio que não cabe no armazenamento
+
+**Sintoma.** `proxmox image upload` termina com `There is not enough free space on storage`.
+
+**Causa.** O arquivo é maior que o espaço livre do armazenamento. O SetupVibe confere isso antes de enviar.
+
+**Comando.** Veja o espaço de cada armazenamento, escolha outro ou apague uma imagem sem uso:
+
+```bash
+{{bin}} proxmox image targets --node pve1
+{{bin}} proxmox image list --storage local
+```
+
+Pela API, o Proxmox guarda o arquivo primeiro em `/var/tmp` do nó, que também precisa de espaço e não é conferido.
+
+**Exit code.** `2`.
+
+## Modelo que parou no meio
+
+**Sintoma.** `proxmox image template` termina com `VM 9000 was created, but is not a template`.
+
+**Causa.** A VM foi criada, e uma etapa seguinte, o aumento do disco ou a conversão, falhou.
+
+**Comando.** Não repita o comando: ele criaria outra VM. Rode o que a mensagem traz em `To finish`, no nó, como root, ou apague a VM:
+
+```bash
+qm template 9000
+{{bin}} proxmox guest remove 9000 --confirm 9000
+```
+
+Se a etapa que falhou foi o aumento do disco, a mensagem traz antes um `proxmox guest resize`.
+
+**Exit code.** `5`.
+
+## Arquivos de cloud-init que não aparecem
+
+**Sintoma.** `proxmox snippet list` não mostra arquivos que existem no nó.
+
+**Causa.** O token não tem `Datastore.Allocate` no armazenamento. O Proxmox esconde os arquivos e não acusa erro. Ou nenhum armazenamento aceita o conteúdo `snippets`.
+
+**Comando.** Veja se há um armazenamento com `snippets` e o que o token pode nele:
+
+```bash
+{{bin}} proxmox image targets
+{{bin}} proxmox access permissions --path /storage/local
+```
+
+Para ligar o conteúdo, use `proxmox storage set local --content`, com a lista inteira e `snippets` no fim.
+
+**Exit code.** `0`.
+
+## Conteúdo de cloud-init que a API não entrega
+
+**Sintoma.** `proxmox snippet show` ou `write` termina com `The API of Proxmox does not give the content of a snippet` ou `does not take snippets`.
+
+**Causa.** A conexão usa um token, e a API do Proxmox não lê nem grava o conteúdo desses arquivos.
+
+**Comando.** Rode o SetupVibe no próprio nó, com uma conexão local:
+
+```bash
+{{bin}} proxmox connection add pve1 --local
+{{bin}} proxmox snippet write base-user.yaml --storage local --from ./base-user.yaml --connection pve1 --dry-run
+```
+
+Você também pode gravar o arquivo no nó, no caminho que a mensagem mostra. Listar, remover e usar numa VM funcionam por token.
+
+**Exit code.** `2`.
+
+## Usuário e chaves trocados por um arquivo próprio
+
+**Sintoma.** A VM não aceita o usuário ou a chave gravados com `--user` e `--ssh-key`.
+
+**Causa.** Um arquivo próprio na parte `user` troca o usuário, a senha e as chaves que o Proxmox gera.
+
+**Comando.** Veja a linha `Own file`. Ponha o usuário e as chaves no arquivo ou tire o arquivo da VM:
+
+```bash
+{{bin}} proxmox guest cloudinit 100
+{{bin}} proxmox guest cloudinit set 100 --custom-user= --yes
+```
+
+O conteúdo novo só chega à VM depois de refazer a imagem de cloud-init e reiniciar.
+
+**Exit code.** nenhum; a mudança sai com `0`.
+
+## Arquivo de cloud-init em uso
+
+**Sintoma.** `proxmox snippet remove` termina com `is in use by`, e a lista das VMs.
+
+**Causa.** Uma VM usa o arquivo. Sem ele, a imagem de cloud-init dela não é feita, e ela pode não ligar.
+
+**Comando.** Tire o arquivo de cada VM e depois apague:
+
+```bash
+{{bin}} proxmox guest cloudinit set 100 --custom-user= --yes
+{{bin}} proxmox snippet remove local:snippets/base-user.yaml --yes
+```
+
+`--force` apaga mesmo em uso.
+
+**Exit code.** `2`.
+
+## Conexão local sem permissão para os arquivos
+
+**Sintoma.** `proxmox image upload` ou `proxmox snippet` termina com `This user cannot run install as root, which the files of the node need`.
+
+**Causa.** A regra de `sudo` do SetupVibe libera só o `pvesh`. Os arquivos do nó pedem também `mkdir`, `install`, `mv` e `rm`, com `cat` para ler um arquivo de cloud-init e `dd` para receber pela web.
+
+**Comando.** Prefira rodar a edição Server como root no nó, porque as outras recusam o root, ou, para enviar imagens, usar uma conexão por token. A outra saída é ampliar a regra em `/etc/sudoers.d/`. Confira os caminhos no nó:
+
+```bash
+command -v pvesh mkdir install mv rm cat dd
+{{bin}} proxmox connection test pve1
+```
+
+Essa regra equivale a dar root ao usuário, porque esses programas gravam em qualquer pasta.
+
+**Exit code.** `7`.
+
+## Troca de arquivo recusada pelo MCP
+
+**Sintoma.** O agente responde que não substitui um arquivo que existe nem apaga um arquivo de cloud-init em uso.
+
+**Causa.** A tool não tem campo para isso, para que uma pessoa confira o que será perdido.
+
+**Comando.** Rode você mesmo no CLI, na TUI ou na web, e leia o plano antes:
+
+```bash
+{{bin}} proxmox image upload ~/Downloads/debian-13.iso --node pve1 --storage local --overwrite --dry-run
+{{bin}} proxmox snippet remove local:snippets/base-user.yaml --force --dry-run
+```
+
+**Exit code.** `2`.

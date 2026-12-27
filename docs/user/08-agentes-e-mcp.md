@@ -83,8 +83,8 @@ Seis tools existem só nas edições que têm o recurso. Nenhuma é registrada c
 | `edition_skills` | `remote`, `macos`, `windows`, `omarchy` | skills do catálogo por `agent` e `scope` |
 | `edition_ecosystem` | `remote`, `macos`, `windows`, `omarchy` | o catálogo de CLIs da Promovaweb e a instalação de um deles |
 
-`setupvibe <edição> mcp --list` mostra quais a edição registra: 102 tools na
-Remote e na Omarchy, 99 na Linux e na Server, 30 na macOS, 26 na Windows e 19 na
+`setupvibe <edição> mcp --list` mostra quais a edição registra: 104 tools na
+Remote e na Omarchy, 101 na Linux e na Server, 30 na macOS, 26 na Windows e 19 na
 WSL.
 
 Essas tools recebem `edition` e um objeto `operation` com o campo `action`
@@ -218,7 +218,7 @@ O servidor deste capítulo roda por stdio, na máquina do agente ou por SSH. Nas
 edições Remote, Linux, Omarchy e Server, o serviço do SetupVibe também responde
 MCP por HTTP, numa URL com hash gerada por `setupvibe <edição> service mcp-url
 --rotate`, com as tools de estatística e de Docker além das desta lista. Nessas
-quatro edições, as quarenta e quatro tools `proxmox_*` leem os servidores
+quatro edições, as quarenta e seis tools `proxmox_*` leem os servidores
 [Proxmox](../conceitos/proxmox.md), baixam e apagam imagens, criam VMs e
 contêineres, mudam recursos, discos, mídia de CD, ordem de boot, cloud-init e placas
 de rede, controlam a energia das máquinas, criam snapshots, fazem, agendam e restauram backups, clonam, migram e
@@ -244,6 +244,11 @@ que falta.
 `proxmox_cluster_action` muda as opções, as máquinas vigiadas e os grupos. Criar um
 cluster, entrar em um e remover um nó ficam com você: o agente mostra o `pvecm` para
 rodar no nó, como root, e nunca pede a senha dele.
+`proxmox_files` lê as imagens, os armazenamentos que recebem arquivos e os arquivos de
+cloud-init, e `proxmox_files_action` envia, baixa, cria modelos e grava. O agente envia o
+caminho de um arquivo da máquina do SetupVibe, nunca o conteúdo: não cole um arquivo de
+cloud-init na conversa, porque ele pode ter senhas. Trocar um arquivo que existe e apagar
+um em uso ficam com você.
 Voltar a um snapshot, apagar um snapshot, um
 backup, um agendamento, uma imagem ou o volume de um disco, tirar a proteção de
 um backup, restaurar por cima de uma máquina e remover uma máquina exigem também

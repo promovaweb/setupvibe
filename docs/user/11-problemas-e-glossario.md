@@ -59,8 +59,15 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `The catalog of node ... is empty` no `proxmox image catalog` | o nó nunca carregou a lista de templates | no nó, rodar `pveam update` como root |
 | `proxmox image download` termina com `The Proxmox task failed` | o nó está sem internet, o endereço não existe ou a soma do arquivo não bate | ler o log da tarefa no Proxmox pelo UPID e corrigir o endereço ou a soma |
 | `The download did not finish in 1800 s` no `proxmox` | o arquivo é grande ou a rede é lenta; o download continua no Proxmox | acompanhar a tarefa pelo UPID e, na próxima vez, aumentar `--timeout` |
-| `already exists on node` no `proxmox image download` | o armazenamento já tem um arquivo com esse nome | usar o que está lá, ou apagar com `proxmox image remove` e baixar de novo |
-| `does not take` ao baixar uma imagem no `proxmox` | o armazenamento não aceita ISOs ou templates | escolher um com `iso` ou `vztmpl` em `setupvibe linux proxmox storage` |
+| `already exists on node` no `proxmox image download` ou `upload` | o armazenamento já tem um arquivo com esse nome | usar o que está lá, apagar com `proxmox image remove` ou, no `upload`, passar `--overwrite` |
+| `does not take` ao baixar ou enviar uma imagem no `proxmox` | o armazenamento não aceita esse tipo | escolher um com `iso`, `vztmpl` ou, para uma imagem de disco, `import` em `setupvibe linux proxmox image targets` |
+| `There is not enough free space` no `proxmox image upload` | o arquivo é maior que o espaço livre | escolher outro armazenamento em `setupvibe linux proxmox image targets` ou apagar uma imagem sem uso |
+| `was created, but is not a template` no `proxmox image template` | a VM foi criada, e uma etapa seguinte falhou | rodar o que a mensagem traz em `To finish` ou apagar a VM, sem repetir o comando |
+| `proxmox snippet list` vem vazio por token | o token não tem `Datastore.Allocate` no armazenamento | dar o privilégio da página de conceito [Proxmox](../conceitos/proxmox.md) |
+| `The API of Proxmox does not take snippets` no `proxmox snippet write` | a conexão usa um token, e a API não grava esses arquivos | rodar no nó, com uma conexão local, ou gravar o arquivo no caminho da mensagem |
+| `is in use by` no `proxmox snippet remove` | uma VM usa o arquivo | tirar com `setupvibe linux proxmox guest cloudinit set <vmid> --custom-user=` e repetir |
+| `which the files of the node need` numa conexão local do `proxmox` | a regra de sudo libera só o `pvesh` | rodar a edição Server como root no nó ou enviar por uma conexão por token |
+| a VM ignora o usuário e as chaves do `proxmox guest cloudinit set` | um arquivo próprio na parte `user` os troca | pôr a chave no arquivo ou tirar com `--custom-user=` |
 | uma VM não liga depois que uma ISO foi apagada | a ISO ainda está no CD da VM | `setupvibe linux proxmox guest media <vmid> --eject` |
 | baixar ou apagar uma imagem sai com 7 | o token não tem os privilégios do armazenamento ou, por endereço, `Sys.AccessNetwork` no nó | dar os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md) |
 | `is the boot disk of` no `proxmox guest disk remove` | a VM liga por esse disco | tirar o disco da ordem antes, com `setupvibe linux proxmox guest boot <vmid> --order scsi1` |
@@ -76,7 +83,7 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `the image was not regenerated` no `proxmox guest cloudinit set` | os campos foram gravados, mas o Proxmox não refez a imagem | corrigir a causa e rodar `setupvibe linux proxmox guest cloudinit regenerate <vmid>` |
 | uma VM com cloud-init fica sem endereço | a placa não tem configuração | `setupvibe linux proxmox guest cloudinit set <vmid> --ip net0=dhcp` e reiniciar |
 | a unidade de cloud-init não aparece ou não sai | a VM estava ligada, e a unidade é `ide` ou `sata` | desligar com `setupvibe linux proxmox guest shutdown <vmid>` e ligar de novo |
-| o texto de `proxmox guest cloudinit dump` não bate com a VM | ela usa arquivos próprios de `cicustom` | mudar os arquivos no Proxmox |
+| o texto de `proxmox guest cloudinit dump` não bate com a VM | ela usa arquivos próprios de `cicustom` | ler o arquivo com `setupvibe linux proxmox snippet show <volume>`, no nó |
 | `the size of the network goes from 8 to 32` no `proxmox guest cloudinit set` | falta o tamanho da rede no endereço, ou ele é menor que `/8` | escrever o tamanho, como `--ip net0=192.168.1.20/24` |
 | mudar o cloud-init sai com 7 | o token não tem `VM.Config.Cloudinit` ou, para a unidade, `VM.Config.CDROM` | dar os papéis `PVEVMUser` e `PVEAuditor` ao token no Proxmox |
 | `container that is on` no `proxmox guest disk move` | o Proxmox não move o disco de um contêiner ligado | `setupvibe linux proxmox guest shutdown <vmid>` e repetir |
@@ -249,6 +256,8 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | bridge | rede de um nó do Proxmox em que as máquinas entram, como `vmbr0` |
 | UPID | identificador que o Proxmox dá a cada tarefa, como ligar ou desligar uma máquina |
 | snapshot | estado de uma VM ou de um contêiner guardado num momento, para voltar a ele; não substitui um backup |
+| imagem de disco | disco pronto, com o sistema já instalado, em `qcow2`, `raw` ou `vmdk`; fica num armazenamento com o conteúdo `import` |
+| imagem de nuvem | imagem de disco que traz o cloud-init, feita para virar modelo |
 | modelo | VM ou contêiner do Proxmox que não liga e serve de origem para clones |
 | backup do Proxmox | cópia completa de uma VM ou de um contêiner, que recupera a máquina mesmo depois de apagada |
 | agendamento de backup | regra guardada no Proxmox que copia as máquinas escolhidas num horário, sem ninguém pedir |
@@ -259,6 +268,7 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | mídia | ISO que está no leitor de CD de uma VM; `proxmox guest media` põe, troca ou tira |
 | cloud-init | programa que configura uma VM no primeiro início, com usuário, chaves, endereço e DNS |
 | unidade de cloud-init | disco pequeno que leva os campos do cloud-init à VM; `proxmox guest cloudinit drive` cria ou remove |
+| arquivo próprio de cloud-init | arquivo YAML ou JSON, o snippet do Proxmox, que uma VM usa numa das partes `user`, `network`, `meta` ou `vendor`; `proxmox snippet` cuida deles |
 | configuração gerada | texto que o Proxmox monta com os campos do cloud-init; `proxmox guest cloudinit dump` mostra |
 | ordem de boot | lista de dispositivos por onde uma VM tenta iniciar, do primeiro ao último, como `scsi0` e `ide2` |
 | catálogo do Proxmox | lista de templates de contêiner que um nó pode baixar, atualizada nele com `pveam update` |
@@ -273,7 +283,7 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | interface de gerência | interface por onde o nó do Proxmox é alcançado; o SetupVibe não a remove |
 | armazenamento do Proxmox | lugar em que o Proxmox guarda discos, imagens e backups, como uma pasta, um NAS ou um pool |
 | definição de armazenamento | registro que diz ao Proxmox o tipo, o endereço, o conteúdo e os nós de um armazenamento; removê-la deixa os dados onde estão |
-| conteúdo | o que um armazenamento aceita: discos, ISOs, templates ou backups |
+| conteúdo | o que um armazenamento aceita: discos, ISOs, templates, imagens de disco (`import`), arquivos de cloud-init (`snippets`) ou backups |
 | Proxmox Backup Server | servidor da Proxmox que guarda só backups e não repete os dados iguais |
 | datastore | área de um Proxmox Backup Server em que os backups ficam |
 | impressão digital | código que identifica um certificado; o Proxmox a usa para reconhecer um Proxmox Backup Server com certificado próprio |

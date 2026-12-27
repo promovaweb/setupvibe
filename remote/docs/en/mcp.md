@@ -110,6 +110,8 @@ visible:
 | `proxmox_firewall_action` | changes rules, groups, aliases, IP sets and options of the firewall, without running what may close the management | yes |
 | `proxmox_cluster` | reads the cluster of Proxmox: quorum, nodes, options of the datacenter, data to join and high availability | no |
 | `proxmox_cluster_action` | changes the options of the datacenter and the machines and groups of the high availability; creates no cluster, joins none and removes no node | yes |
+| `proxmox_files` | images, storages that receive files and cloud-init files, with the VMs that use them | no |
+| `proxmox_files_action` | sends, downloads or deletes an image, creates a VM template, saves or deletes a cloud-init file and chooses the ones of a VM | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_cloudinit` | shows the cloud-init of a VM or the configuration it generates | no |
 | `proxmox_guest_cloudinit_action` | changes the cloud-init of a VM, takes care of its drive or makes the image again | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_nic` | adds, changes or removes a network card of a machine | only with `dry_run: false` and `confirm: true` |
@@ -2232,7 +2234,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 **Effects and permissions.** Read-only. On an API connection, the token needs `Datastore.Audit` and `Sys.Audit`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
 
-**Refusals and limits.** A storage that does not take the requested kind returns `2`. An unknown node or storage returns `6`; an offline node or inactive storage, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. A shared storage is read from one node only. To download or delete an image, use `proxmox_image_manage`.
+**Refusals and limits.** A storage that does not take the requested kind returns `2`. An unknown node or storage returns `6`; an offline node or inactive storage, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. A shared storage is read from one node only. To download or delete an image, use `proxmox_image_manage`. The disk images are in `proxmox_files`.
 
 **Examples.**
 
@@ -2409,7 +2411,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 **Effects and permissions.** With `dry_run: true`, it only reads the server. In the real run, it writes or deletes the file in Proxmox and writes the log in `~/.setupvibe/logs/`. The token needs `Datastore.AllocateTemplate` to download and `Datastore.Allocate` to delete, on the storage. With `url`, it also needs `Sys.AccessNetwork` on the node, or `Sys.Audit` and `Sys.Modify` on `/`. To read, it uses `Datastore.Audit`, `Sys.Audit` and, in `remove`, `VM.Audit`.
 
-**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. `remove` also refuses without `confirm_name` equal to the volume. A field of the other action, `url` together with `template`, an address with a user or password, an extension that is neither of an ISO nor of a template, a storage that does not take the kind and a file that already exists return `2`. An unknown node, storage, template or image returns `6`; an offline node, inactive storage, a failed task or a timeout, `5`. After a timeout, the download goes on in Proxmox: do not repeat it. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. An ISO in use is shown in the plan, not refused. The tool does not upload files from this computer.
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. `remove` also refuses without `confirm_name` equal to the volume. A field of the other action, `url` together with `template`, an address with a user or password, an extension that is neither of an ISO nor of a template, a storage that does not take the kind and a file that already exists return `2`. An unknown node, storage, template or image returns `6`; an offline node, inactive storage, a failed task or a timeout, `5`. After a timeout, the download goes on in Proxmox: do not repeat it. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. An ISO in use is shown in the plan, not refused. To send a file of the machine of SetupVibe or download a disk image, use `proxmox_files_action`.
 
 **Examples.**
 
@@ -3035,6 +3037,86 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Get out of the error:** `proxmox_cluster_action { "resource": "ha_resource", "action": "set", "vmid": 100, "state": "disabled", "dry_run": false, "confirm": true }` is the first step before asking for `started` again.
 - **Create a group:** `proxmox_cluster_action { "resource": "ha_group", "action": "create", "group": "principal", "nodes": ["pve1:2", "pve2:1"], "dry_run": false, "confirm": true }` prefers pve1.
 - **Change the migration network:** `proxmox_cluster_action { "resource": "options", "action": "set", "migration_network": "10.10.0.0/24" }` shows the present value and the new one.
+
+### Tool `proxmox_files`
+
+**Purpose.** Lists the images of the storages, with the disk images that become templates, the storages that receive files and the cloud-init files, with the VMs that use each one.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `resource`: `images`, `targets` or `snippets`; required: yes; default: none. What to read: the images, the storages that receive files or the cloud-init files.
+- `kind`: `iso`, `template` or `disk`; required: no; default: none. Only in `images`: only the ISOs, only the container templates or only the disk images.
+- `storage`: string; required: no; default: none. Only in `images` and `snippets`: only this storage.
+- `node`: string; required: no; default: none. Only this node.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.connection` and the list. `images` carries `data.images`: `volume`, `name`, `kind`, `storage`, `node`, `sizeBytes` and `format`. `targets` carries `data.targets`: `node`, `storage`, `type`, `contents`, `folderBased`, `active`, `availableBytes` and `totalBytes`, with `data.offlineNodes` and `data.nodesNotRead`. `snippets` carries `data.snippets`: `volume`, `name`, `storage`, `node`, `sizeBytes` and `usedBy`, with `data.offlineNodes` and `data.unchecked`.
+
+**Effects and permissions.** Read-only. The token needs `Datastore.Audit` and `Sys.Audit`. To see the cloud-init files, it also needs `Datastore.Allocate` on the storage, and without it the list comes empty, with no error. To know who uses each one, it uses `VM.Audit`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
+
+**Refusals and limits.** A field the `resource` does not take and a storage that does not take the requested kind return `2`. An unknown node or storage returns `6`; an offline node or inactive storage, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. Only a storage with `folderBased` as `true` receives a file of the machine of SetupVibe. The content of a cloud-init file is not read here, because it can have passwords: a person sees it with `proxmox snippet show`.
+
+**Examples.**
+
+- **See where a file fits:** `proxmox_files { "resource": "targets", "node": "pve1" }` brings the free space and what each storage takes.
+- **Find a disk image:** `proxmox_files { "resource": "images", "kind": "disk" }` brings the images that become templates.
+- **See every image of a storage:** `proxmox_files { "resource": "images", "storage": "local" }` brings the ISOs, templates and disks of `local`.
+- **See the cloud-init files:** `proxmox_files { "resource": "snippets" }` brings each file and the VMs that use it.
+- **Choose the server:** `proxmox_files { "connection": "casa", "resource": "snippets", "node": "pve1" }` reads `pve1` of `casa`.
+
+### Tool `proxmox_files_action`
+
+**Purpose.** Sends, downloads or deletes an image, creates a VM template from a disk image, saves or deletes a cloud-init file and chooses the own files of a VM.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `resource`: `image`, `template`, `snippet` or `cloudinit`; required: yes; default: none. What to change: an image, a template, a cloud-init file or the files a VM uses.
+- `action`: `upload`, `download`, `create`, `write`, `remove` or `set`; required: yes; default: none. `image` takes `upload`, `download` and `remove`; `template`, `create`; `snippet`, `write` and `remove`; `cloudinit`, `set`.
+- `path`: string; required: no; default: none. Only in `upload` and `write`, and required there: whole path of the file on the machine where SetupVibe runs. The content is never sent here.
+- `url`: string; required: no; default: none. Only in `download`, and required there: `http://` or `https://` address, without a user or a password.
+- `volume`: string; required: no; default: none. Only in `create` and `remove`, and required there: the volume of the image or of the file, as shown by `proxmox_files`.
+- `name`: string; required: no; default: none. In `create`, which needs it, name of the template. In `write`, which needs it, name of the file, ending in `.yaml`, `.yml` or `.json`.
+- `node`: string; required: no; default: none. Node of the storage. Required in `upload` and `download`; in `create` and `remove`, only when more than one node has the volume.
+- `storage`: string; required: no; default: none. Required in `upload`, `download` and `write`, as the storage that receives the file, and in `create`, as the one of the disk of the template.
+- `filename`: string; required: no; default: none. Only in `upload` and `download`: name on the storage, with the extension; without it, the one of the path or of the address applies.
+- `kind`: `iso`, `template` or `disk`; required: no; default: none. Only in `upload` and `download`: kind of image; without it, the one of the extension applies. An `.img` is an ISO, unless you send `disk`.
+- `checksum`: string; required: no; default: none. Only in `upload` and `download`: checksum the file must have, together with `checksum_algorithm`.
+- `checksum_algorithm`: `md5`, `sha1`, `sha224`, `sha256`, `sha384` or `sha512`; required: no; default: none. Only in `upload` and `download`: algorithm of the checksum.
+- `timeout`: integer; required: no; default: none. Only in `upload`, `download` and `create`: seconds to wait for Proxmox, from 1 to 99999. Without it, 1800 apply in the upload and the download and 600 in the template.
+- `vmid`: integer; required: no; default: none. In `set`, which needs it, number of the VM. In `create`, ID of the template; without it, the next free one applies.
+- `memory`: integer; required: no; default: none. Only in `create`: memory in MiB; without it, 2048.
+- `cores`: integer; required: no; default: none. Only in `create`: CPU cores; without it, 2.
+- `bridge`: string; required: no; default: none. Only in `create`: bridge of the network card; without it, `vmbr0`.
+- `disk_size`: integer; required: no; default: none. Only in `create`: size of the disk in GiB, which only grows; without it, the one of the image applies.
+- `no_agent`: boolean; required: no; default: none. Only in `create`: leaves the QEMU guest agent off.
+- `no_template`: boolean; required: no; default: none. Only in `create`: leaves it as an ordinary VM, without converting it into a template.
+- `custom_user`: string; required: no; default: none. Only in `set`: file with the `user` part, such as `local:snippets/base-user.yaml`. It replaces the user, the password and the keys. An empty text takes the file out, as in the next ones.
+- `custom_network`: string; required: no; default: none. Only in `set`: file with the `network` part. It replaces the addresses and the DNS.
+- `custom_meta`: string; required: no; default: none. Only in `set`: file with the `meta` part, the identification of the machine.
+- `custom_vendor`: string; required: no; default: none. Only in `set`: file with the `vendor` part, which adds to what the others configure.
+- `no_regenerate`: boolean; required: no; default: none. Only in `set`: saves without making the cloud-init image again.
+- `confirm_name`: string; required: no; default: none. Only in the `remove` of `image`: the volume again, typed by the user.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** In the plan, envelope with `data.dryRun`, `data.plan` and `data.steps`. In the run, `data.plan`, `data.changed` and `data.log`, with `data.volume` on the images and the files and `data.upid` and `data.exitStatus` when there was a task. `create` carries `data.vmid`, `data.template`, `data.steps`, with the state of each step, and `data.failure`, with what to run to finish or delete when a step fails. `set` carries `data.regenerated` and `data.cloudInit`. The plan of `write` has the size and the path, never the content.
+
+**Effects and permissions.** With `dry_run: true`, it only reads. The run changes Proxmox and writes the log in `~/.setupvibe/logs/`. On the storage, the token needs `Datastore.AllocateTemplate` to send and download, with `Sys.AccessNetwork` on the node to download, and `Datastore.Allocate` to delete. `create` needs `VM.Allocate`, `VM.Config.*`, `Datastore.AllocateSpace` and `SDN.Use`. `set` needs `VM.Config.Cloudinit` and `Datastore.AllocateSpace`. `write` only works on a local connection, on the node itself, as root or through a passwordless `sudo` rule.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. These return `2` too: an action the `resource` does not take, a field of another action, a needed field that is missing, a `path` that is not a whole path, `set` without any file, `write` with a token and the `remove` of an image without `confirm_name` equal to the volume. The tool does not replace a file that exists, does not delete a cloud-init file in use and does not reveal passwords: the refusal sends a person to the CLI, the TUI or the web. There is no field for the content, so do not ask the user to paste it in the conversation. A failure in the middle of `create` leaves the VM made and returns `5`: do not repeat it, follow `data.failure`. An unknown volume, node, storage or VM returns `6`; an offline node, inactive storage, a task with an error or a timeout, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the plan of an upload:** `proxmox_files_action { "resource": "image", "action": "upload", "path": "/home/ana/debian-13.iso", "node": "pve1", "storage": "local" }` checks the free space and whether the file exists.
+- **Download a cloud image:** `proxmox_files_action { "resource": "image", "action": "download", "url": "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2", "node": "pve1", "storage": "local", "dry_run": false, "confirm": true }` keeps the image in `local`.
+- **Create the template:** `proxmox_files_action { "resource": "template", "action": "create", "volume": "local:import/debian-13-genericcloud-amd64.qcow2", "name": "debian-13", "storage": "local-lvm", "vmid": 9000, "disk_size": 20, "dry_run": false, "confirm": true }` creates the template `9000`.
+- **Save a cloud-init file:** `proxmox_files_action { "resource": "snippet", "action": "write", "name": "base-user.yaml", "path": "/root/base-user.yaml", "storage": "local", "dry_run": false, "confirm": true }` copies the file on the local connection.
+- **Use the file on a VM:** `proxmox_files_action { "resource": "cloudinit", "action": "set", "vmid": 110, "custom_user": "local:snippets/base-user.yaml" }` shows the plan, with the warning that the user and the keys are replaced.
 
 ### Resource `setupvibe://inventory`
 

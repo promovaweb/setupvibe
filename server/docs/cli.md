@@ -9650,7 +9650,7 @@ Mostra o cloud-init de uma VM: a unidade, o usuário, as chaves públicas, os en
 
 #### Saída
 
-Texto com as linhas `Drive`, `User`, `Password` (`set` ou `not set`), `Nameserver`, `Domain`, `Upgrade`, `Type`, `Custom` e `Pending`, a tabela das chaves (`TYPE`, `FINGERPRINT`, `COMMENT`) e a das redes (`CARD`, `BRIDGE`, `ADDRESS`). Sem unidade, um aviso diz que a VM não recebe esses campos. `data` traz `connection`, `vmid`, `drive` (`id`, `volume` e `storage`, ou `null`), `user`, `passwordSet`, `sshKeys` (`type`, `comment`, `fingerprint` e `key`), `networks` (`net`, `bridge`, `configured`, `ip`, `gateway`, `ip6` e `gateway6`), `nameserver`, `searchdomain`, `upgrade`, `type`, `custom`, `pending` e `warning`. `pending` lista os campos gravados que ainda não estão na imagem, ou vem `null` quando o Proxmox não informa.
+Texto com as linhas `Drive`, `User`, `Password` (`set` ou `not set`), `Nameserver`, `Domain`, `Upgrade`, `Type`, `Own file` e `Pending`, a tabela das chaves (`TYPE`, `FINGERPRINT`, `COMMENT`) e a das redes (`CARD`, `BRIDGE`, `ADDRESS`). Sem unidade, um aviso diz que a VM não recebe esses campos. `data` traz `connection`, `vmid`, `drive` (`id`, `volume` e `storage`, ou `null`), `user`, `passwordSet`, `sshKeys` (`type`, `comment`, `fingerprint` e `key`), `networks` (`net`, `bridge`, `configured`, `ip`, `gateway`, `ip6` e `gateway6`), `nameserver`, `searchdomain`, `upgrade`, `type`, `custom`, `pending` e `warning`. `Own file` aparece uma vez para cada arquivo próprio, como `user: local:snippets/base-user.yaml`, e diz quando ele não existe. `custom` vem `null` sem arquivos próprios ou traz `user`, `network`, `meta` e `vendor`, cada um com `volume` e `exists`, que é `null` quando não dá para saber. `pending` lista os campos gravados que ainda não estão na imagem, ou vem `null` quando o Proxmox não informa.
 
 #### Efeitos persistentes
 
@@ -9672,7 +9672,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Só VMs têm cloud-init. A senha nunca aparece, só se há uma gravada. Uma chave que o SetupVibe não reconhece vem com o tipo `unknown`, sem o conteúdo. Trocar um endereço que já existia não aparece em `pending`: só a entrada e a saída da configuração de uma placa aparecem. `type` e `custom` são só de leitura.
+Só VMs têm cloud-init. A senha nunca aparece, só se há uma gravada. Uma chave que o SetupVibe não reconhece vem com o tipo `unknown`, sem o conteúdo. Trocar um endereço que já existia não aparece em `pending`: só a entrada e a saída da configuração de uma placa aparecem. `type` é só de leitura. Por token, saber se um arquivo próprio existe pede `Datastore.Allocate` no armazenamento dele.
 
 #### Exemplos
 
@@ -9698,12 +9698,12 @@ Só VMs têm cloud-init. A senha nunca aparece, só se há uma gravada. Uma chav
 
 ### `{{bin}} proxmox guest cloudinit set`
 
-Muda o usuário, as chaves públicas, os endereços e o DNS que o cloud-init entrega a uma VM. O que você não cita fica como está. Depois de gravar, refaz a imagem, e o sistema da VM a lê no próximo início.
+Muda o usuário, as chaves públicas, os endereços e o DNS que o cloud-init entrega a uma VM, e escolhe os arquivos próprios dela. O que você não cita fica como está. Depois de gravar, refaz a imagem, e o sistema da VM a lê no próximo início.
 
 #### Sintaxe
 
 ```bash
-{{bin}} proxmox guest cloudinit set <vmid> [--connection <name>] [--user <name>] [--ssh-key <key>]... [--no-ssh-keys] [--ip <card=value>]... [--ip6 <card=value>]... [--nameserver <addresses>] [--searchdomain <domain>] [--upgrade <on|off>] [--clear-password] [--no-regenerate] [--yes] [--dry-run]
+{{bin}} proxmox guest cloudinit set <vmid> [--connection <name>] [--user <name>] [--ssh-key <key>]... [--no-ssh-keys] [--ip <card=value>]... [--ip6 <card=value>]... [--nameserver <addresses>] [--searchdomain <domain>] [--upgrade <on|off>] [--clear-password] [--custom-user <volume>] [--custom-network <volume>] [--custom-meta <volume>] [--custom-vendor <volume>] [--no-regenerate] [--yes] [--dry-run]
 ```
 
 #### Argumentos e options
@@ -9728,13 +9728,17 @@ Muda o usuário, as chaves públicas, os endereços e o DNS que o cloud-init ent
 | `--searchdomain` `<domain>` | – | domínio | – | não | R, O, L, S | Domínio de busca. Vazio (`--searchdomain=`) usa o do nó. |
 | `--upgrade` `<state>` | – | `on`, `off` | – | não | R, O, L, S | Se os pacotes são atualizados no primeiro início. |
 | `--clear-password` | – | flag | `false` | não | R, O, L, S | Tira a senha gravada no Proxmox. |
+| `--custom-user` `<volume>` | – | snippet, como `local:snippets/base-user.yaml` | – | não | R, O, L, S | Arquivo com a parte `user`. Troca o usuário, a senha e as chaves. Vazio (`--custom-user=`) tira. |
+| `--custom-network` `<volume>` | – | snippet, como `local:snippets/base-user.yaml` | – | não | R, O, L, S | Arquivo com a parte `network`. Troca os endereços e o DNS. Vazio tira. |
+| `--custom-meta` `<volume>` | – | snippet, como `local:snippets/base-user.yaml` | – | não | R, O, L, S | Arquivo com a parte `meta`, a identificação da máquina. Vazio tira. |
+| `--custom-vendor` `<volume>` | – | snippet, como `local:snippets/base-user.yaml` | – | não | R, O, L, S | Arquivo com a parte `vendor`, que soma ao que os outros configuram. Vazio tira. |
 | `--no-regenerate` | – | flag | `false` | não | R, O, L, S | Grava os campos sem refazer a imagem. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
 
 #### Saída
 
-Texto com `✓` e os campos mudados, como em `Updated the cloud-init of vm 100 (web)`, e se a imagem foi refeita. `data` traz `plan`, `changed`, `regenerated`, `cloudInit` (o cloud-init lido de novo) e `log`, além de `upid` e `exitStatus` quando houve tarefa. Se os valores já são os pedidos, `changed` vem `false` e nada é enviado. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `changes`, `regenerates`, `warning`, `method`, `path` e `params`) e `steps`. Cada item de `changes` tem `field`, `from` e `to`. O plano mostra as chaves pelo fingerprint.
+Texto com `✓` e os campos mudados, como em `Updated the cloud-init of vm 100 (web)`, e se a imagem foi refeita. `data` traz `plan`, `changed`, `regenerated`, `cloudInit` (o cloud-init lido de novo) e `log`, além de `upid` e `exitStatus` quando houve tarefa. Se os valores já são os pedidos, `changed` vem `false` e nada é enviado. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `node`, `status`, `changes`, `regenerates`, `warning`, `method`, `path` e `params`) e `steps`. Cada item de `changes` tem `field`, `from` e `to`. O plano mostra as chaves pelo fingerprint, e um arquivo próprio, como `custom:user`.
 
 #### Efeitos persistentes
 
@@ -9742,11 +9746,11 @@ Muda os campos do cloud-init na configuração da VM, refaz a imagem da unidade 
 
 #### Permissões
 
-O token precisa de `VM.Config.Cloudinit` na VM. `--nameserver` e `--searchdomain` aceitam também `VM.Config.Network`. Para ler, usa `VM.Audit` e `Sys.Audit`. Os papéis `PVEVMUser` e `PVEAuditor` cobrem tudo. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+O token precisa de `VM.Config.Cloudinit` na VM. `--nameserver` e `--searchdomain` aceitam também `VM.Config.Network`. As options `--custom-*` pedem ainda `Datastore.AllocateSpace` no armazenamento do arquivo. Para ler, usa `VM.Audit` e `Sys.Audit`. Os papéis `PVEVMUser` e `PVEAuditor` cobrem tudo. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
 
 #### Recusas e exit codes
 
-Nenhuma mudança pedida, contêiner, chave inválida ou privada, `--ssh-key` vazia, `--ssh-key` com `--no-ssh-keys`, usuário, DNS ou domínio inválido, placa repetida, endereço sem o tamanho da rede ou com rede menor que `/8` e gateway junto de `dhcp` ou `auto`: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). VM ou placa inexistente: `NOT_FOUND` (6). Nó offline ou tarefa que termina com erro: `NETWORK_OR_API` (5).
+Nenhuma mudança pedida, contêiner, chave inválida ou privada, `--ssh-key` vazia, `--ssh-key` com `--no-ssh-keys`, usuário, DNS ou domínio inválido, placa repetida, endereço sem o tamanho da rede ou com rede menor que `/8` gateway junto de `dhcp` ou `auto` e volume que não é um snippet: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). VM, placa ou arquivo próprio inexistente: `NOT_FOUND` (6). Nó offline ou tarefa que termina com erro: `NETWORK_OR_API` (5).
 
 Se os campos foram gravados e a imagem não foi refeita, a mensagem começa com `The configuration was saved, but the image was not regenerated`, com o código da causa. Corrija a causa e rode `proxmox guest cloudinit regenerate`.
 
@@ -9758,7 +9762,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Nenhuma option recebe senha: ela ficaria no histórico do shell e nos registros. O acesso é por chave pública, e uma senha que já existe só pode ser tirada. Nunca passe a chave privada. Numa VM ligada, a mudança vale no próximo início. Sem unidade de cloud-init, os campos ficam gravados, mas a VM não os recebe: crie uma com `proxmox guest cloudinit drive`. O sistema da VM precisa ter o cloud-init instalado, como nas imagens de nuvem.
+Nenhuma option recebe senha: ela ficaria no histórico do shell e nos registros. O acesso é por chave pública, e uma senha que já existe só pode ser tirada. Nunca passe a chave privada. Um arquivo próprio na parte `user` troca o usuário, a senha e as chaves que o Proxmox gera, então as options `--user` e `--ssh-key` deixam de valer. Grave o arquivo antes, com `proxmox snippet write`. Numa VM ligada, a mudança vale no próximo início. Sem unidade de cloud-init, os campos ficam gravados, mas a VM não os recebe: crie uma com `proxmox guest cloudinit drive`. O sistema da VM precisa ter o cloud-init instalado, como nas imagens de nuvem.
 
 #### Exemplos
 
@@ -9780,6 +9784,14 @@ Nenhuma option recebe senha: ela ficaria no histórico do shell e nos registros.
 
 ```bash
 {{bin}} proxmox guest cloudinit set 100 --no-ssh-keys --clear-password --yes   # tira as chaves e a senha gravada
+```
+
+```bash
+{{bin}} proxmox guest cloudinit set 100 --custom-user local:snippets/base-user.yaml --custom-vendor local:snippets/base-vendor.yaml --yes   # usa arquivos próprios
+```
+
+```bash
+{{bin}} proxmox guest cloudinit set 100 --custom-user= --yes   # volta ao usuário gerado pelo Proxmox
 ```
 
 ```bash
@@ -12310,7 +12322,7 @@ O Proxmox conta também os agendamentos desligados: a máquina que só está num
 
 ### `{{bin}} proxmox image`
 
-Reúne as ISOs e os templates de contêiner do Proxmox. Tem quatro subcommands: `list`, `catalog`, `download` e `remove`.
+Reúne as ISOs, os templates de contêiner e as imagens de disco do Proxmox. Tem sete subcommands: `list`, `targets`, `catalog`, `download`, `upload`, `template` e `remove`. Uma imagem de disco é um disco pronto, com o sistema já instalado. Uma imagem de nuvem é uma imagem de disco com o cloud-init, feita para virar modelo.
 
 #### Sintaxe
 
@@ -12348,7 +12360,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Não envia um arquivo deste computador: isso é feito no Proxmox. Discos prontos, como `qcow2`, também ficam de fora.
+As imagens de disco ficam em armazenamentos com o conteúdo `import` e podem ser `qcow2`, `raw` ou `vmdk`. OVA e OVF ficam de fora.
 
 #### Exemplos
 
@@ -12357,7 +12369,7 @@ Não envia um arquivo deste computador: isso é feito no Proxmox. Discos prontos
 ```
 
 ```bash
-{{bin}} proxmox image list   # ISOs e templates
+{{bin}} proxmox image list   # ISOs, templates e imagens de disco
 ```
 
 ```bash
@@ -12374,7 +12386,7 @@ Não envia um arquivo deste computador: isso é feito no Proxmox. Discos prontos
 
 ### `{{bin}} proxmox image list`
 
-Lista as ISOs e os templates de contêiner do armazenamento. O volume mostrado é o valor de `--iso` em `proxmox vm create` e de `--template` em `proxmox ct create`.
+Lista as ISOs, os templates de contêiner e as imagens de disco do armazenamento. O volume mostrado é o valor de `--iso` em `proxmox vm create`, de `--template` em `proxmox ct create` e, numa imagem de disco, o argumento de `proxmox image template`.
 
 #### Sintaxe
 
@@ -12393,13 +12405,13 @@ Nenhum.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--kind` `<kind>` | – | `iso`, `template` | os dois | não | R, O, L, S | Mostra só as ISOs ou só os templates. |
+| `--kind` `<kind>` | – | `iso`, `template`, `disk` | todos | não | R, O, L, S | Mostra só as ISOs, só os templates ou só as imagens de disco. |
 | `--storage` `<storage>` | – | texto | – | não | R, O, L, S | Só as imagens deste armazenamento. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Só as imagens que este nó alcança. |
 
 #### Saída
 
-Tabela com `VOLUME`, `KIND`, `STORAGE`, `NODE` e `SIZE`. `data` traz `connection` e `images`, cada uma com `volume`, `name`, `kind`, `storage`, `node` e `sizeBytes`. Sem imagens, o texto indica `proxmox image download` e o envio pelo Proxmox.
+Tabela com `VOLUME`, `KIND`, `STORAGE`, `NODE` e `SIZE`. `data` traz `connection` e `images`, cada uma com `volume`, `name`, `kind`, `storage`, `node`, `sizeBytes` e `format`, que vem `null` fora das imagens de disco. Numa imagem de disco, `KIND` traz também o formato, como `disk (qcow2)`. Sem imagens, o texto indica `proxmox image download` e `proxmox image upload`.
 
 #### Efeitos persistentes
 
@@ -12421,12 +12433,12 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Um armazenamento compartilhado é lido de um nó só. Sem filtro, os nós offline e os armazenamentos inativos ficam de fora. Uma imagem só aparece quando o armazenamento aceita o conteúdo dela, `iso` ou `vztmpl`.
+Um armazenamento compartilhado é lido de um nó só. Sem filtro, os nós offline e os armazenamentos inativos ficam de fora. Uma imagem só aparece quando o armazenamento aceita o conteúdo dela, `iso`, `vztmpl` ou `import`.
 
 #### Exemplos
 
 ```bash
-{{bin}} proxmox image list   # ISOs e templates de todos os nós
+{{bin}} proxmox image list   # todas as imagens de todos os nós
 ```
 
 ```bash
@@ -12438,11 +12450,86 @@ Um armazenamento compartilhado é lido de um nó só. Sem filtro, os nós offlin
 ```
 
 ```bash
+{{bin}} proxmox image list --kind disk   # imagens de disco, prontas para virar modelo
+```
+
+```bash
 {{bin}} proxmox image list -c casa --json   # envelope JSON
 ```
 
 ```bash
 {{bin}} proxmox image list --kind iso --json | jq -r '.data.images[].volume'   # só os volumes, prontos para `--iso`
+```
+
+### `{{bin}} proxmox image targets`
+
+Lista os armazenamentos que recebem arquivos, com o que cada um aceita e o espaço livre. Use antes de `proxmox image download`, `proxmox image upload` e `proxmox snippet write`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox image targets [--connection <name>] [--node <node>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Só os armazenamentos deste nó. |
+
+#### Saída
+
+Tabela com `NODE`, `STORAGE`, `TYPE`, `TAKES`, `FREE` e `UPLOAD`. `TAKES` traz os conteúdos `iso`, `vztmpl` (template de contêiner), `import` (imagem de disco) e `snippets` (arquivo de cloud-init). `UPLOAD` diz `yes` quando o armazenamento é uma pasta e recebe um arquivo deste computador. `data` traz `connection`, `targets` (`node`, `storage`, `type`, `contents`, `folderBased`, `active`, `availableBytes` e `totalBytes`), `offlineNodes` e `nodesNotRead`.
+
+#### Efeitos persistentes
+
+Nenhum. O comando só lê o servidor.
+
+#### Permissões
+
+O token precisa de `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nó inexistente: `NOT_FOUND` (6). Nó offline em `--node`: `NETWORK_OR_API` (5).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um armazenamento que só guarda discos, como o `local-lvm`, não aparece. Os nós offline ficam em `offlineNodes`, e os que não responderam, em `nodesNotRead`. Para ligar um conteúdo num armazenamento, use `proxmox storage set --content`, com a lista inteira.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox image targets   # todos os nós
+```
+
+```bash
+{{bin}} proxmox image targets --node pve1   # só o `pve1`
+```
+
+```bash
+{{bin}} proxmox image targets -c casa --node pve1   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox image targets --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox image targets --json | jq -r '.data.targets[] | select(.contents | index("import")) | .storage'   # os que aceitam imagens de disco
 ```
 
 ### `{{bin}} proxmox image catalog`
@@ -12520,12 +12607,12 @@ O catálogo é uma cópia guardada em cada nó. O SetupVibe não o atualiza: rod
 
 ### `{{bin}} proxmox image download`
 
-Manda um nó baixar uma ISO ou um template de contêiner, por endereço ou pelo catálogo. O arquivo vai direto da internet para o armazenamento do nó, sem passar por este computador.
+Manda um nó baixar uma ISO, um template de contêiner ou uma imagem de disco, por endereço, ou um template pelo catálogo. O arquivo vai direto da internet para o armazenamento do nó, sem passar por este computador.
 
 #### Sintaxe
 
 ```bash
-{{bin}} proxmox image download --node <node> --storage <storage> [--connection <name>] [--url <url>] [--template <name>] [--filename <name>] [--kind <iso|template>] [--checksum <value>] [--checksum-algorithm <algorithm>] [--timeout <seconds>] [--yes] [--dry-run]
+{{bin}} proxmox image download --node <node> --storage <storage> [--connection <name>] [--url <url>] [--template <name>] [--filename <name>] [--kind <iso|template|disk>] [--checksum <value>] [--checksum-algorithm <algorithm>] [--timeout <seconds>] [--yes] [--dry-run]
 ```
 
 #### Argumentos e options
@@ -12540,11 +12627,11 @@ Nenhum.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | sim | R, O, L, S | Nó que baixa o arquivo. Precisa existir e estar online. |
-| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento que recebe o arquivo. Precisa aceitar ISOs (`iso`) ou templates (`vztmpl`). |
+| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento que recebe o arquivo. Precisa aceitar o tipo dele: ISO (`iso`), template (`vztmpl`) ou imagem de disco (`import`). |
 | `--url` `<url>` | – | `http://` ou `https://` | – | não | R, O, L, S | Endereço do arquivo, sem usuário nem senha. |
 | `--template` `<name>` | – | texto | – | não | R, O, L, S | Template do catálogo, no lugar de `--url`. Veja os nomes com `proxmox image catalog`. |
 | `--filename` `<name>` | – | texto | fim do endereço | não | R, O, L, S | Nome do arquivo no armazenamento, com letras, números, pontos, hífens e sublinhados, até 255. Só com `--url`. |
-| `--kind` `<iso\|template>` | – | `iso`, `template` | pela extensão | não | R, O, L, S | Tipo da imagem. Precisa combinar com a extensão. Só com `--url`. |
+| `--kind` `<iso\|template\|disk>` | – | `iso`, `template`, `disk` | pela extensão | não | R, O, L, S | Tipo da imagem. Precisa combinar com a extensão. Um `.img` é ISO, a não ser que você passe `disk`. Só com `--url`. |
 | `--checksum` `<value>` | – | texto | – | não | R, O, L, S | Soma que o arquivo precisa ter. Vai junto com `--checksum-algorithm`, só com `--url`. |
 | `--checksum-algorithm` `<algorithm>` | – | `md5`, `sha1`, `sha224`, `sha256`, `sha384`, `sha512` | – | não | R, O, L, S | Algoritmo da soma em `--checksum`. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `1800` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
@@ -12553,7 +12640,7 @@ Nenhum.
 
 #### Saída
 
-Texto com `✓`, o volume e o nó, o UPID e o fim da tarefa. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `volume` e `log`. O volume é o valor de `--iso` em `proxmox vm create` ou de `--template` em `proxmox ct create`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `node`, `storage`, `kind`, `filename`, `volume`, `url`, `template`, `checksum`, `checksumAlgorithm`, `method`, `path` e `params`) e `steps`.
+Texto com `✓`, o volume e o nó, o UPID e o fim da tarefa. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `volume` e `log`. O volume é o valor de `--iso` em `proxmox vm create` ou de `--template` em `proxmox ct create`, e o de uma imagem de disco vai para `proxmox image template`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `node`, `storage`, `kind`, `filename`, `volume`, `url`, `template`, `checksum`, `checksumAlgorithm`, `method`, `path` e `params`) e `steps`.
 
 #### Efeitos persistentes
 
@@ -12577,7 +12664,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Quem acessa a internet é o nó. As extensões aceitas são `.iso` e `.img` para ISOs e `.tar.gz`, `.tar.xz` e `.tar.zst` para templates. O comando não substitui um arquivo que já existe: apague com `proxmox image remove` e baixe de novo. Para enviar um arquivo deste computador, use o Proxmox.
+Quem acessa a internet é o nó. As extensões aceitas são `.iso` e `.img` para ISOs, `.tar.gz`, `.tar.xz` e `.tar.zst` para templates e `.qcow2`, `.raw` e `.vmdk` para imagens de disco. Para baixar um `.img` que é disco, passe `--kind disk` e, em `--filename`, um nome com a extensão do formato real, como `.qcow2`. O comando não substitui um arquivo que já existe: apague com `proxmox image remove` e baixe de novo. Para enviar um arquivo deste computador, use `proxmox image upload`.
 
 #### Exemplos
 
@@ -12594,6 +12681,10 @@ Quem acessa a internet é o nó. As extensões aceitas são `.iso` e `.img` para
 ```
 
 ```bash
+{{bin}} proxmox image download --node pve1 --storage local --url https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2 --yes   # baixa uma imagem de nuvem
+```
+
+```bash
 {{bin}} proxmox image download --node pve1 --storage local --url https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso --filename debian-13.iso --kind iso --yes   # guarda com outro nome
 ```
 
@@ -12601,9 +12692,251 @@ Quem acessa a internet é o nó. As extensões aceitas são `.iso` e `.img` para
 {{bin}} proxmox image download --node pve1 --storage local --template debian-13-standard_13.0-1_amd64.tar.zst --timeout 3600 --yes --json   # espera até uma hora e devolve JSON
 ```
 
+### `{{bin}} proxmox image upload`
+
+Envia um arquivo deste computador para o armazenamento de um nó: uma ISO, um template de contêiner ou uma imagem de disco. O arquivo é lido aos poucos, sem ser carregado inteiro na memória.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox image upload <file> --node <node> --storage <storage> [--connection <name>] [--filename <name>] [--kind <iso|template|disk>] [--checksum <value>] [--checksum-algorithm <algorithm>] [--overwrite] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | caminho | – | sim | R, O, L, S | Arquivo deste computador. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | sim | R, O, L, S | Nó do armazenamento. Precisa existir e estar online. |
+| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento que recebe o arquivo. Precisa ser uma pasta e aceitar o tipo dele: `iso`, `vztmpl` ou `import`. |
+| `--filename` `<name>` | – | texto | nome do arquivo | não | R, O, L, S | Nome no armazenamento, com letras, números, pontos, hífens e sublinhados. |
+| `--kind` `<iso\|template\|disk>` | – | `iso`, `template`, `disk` | pela extensão | não | R, O, L, S | Tipo da imagem. Precisa combinar com a extensão. Um `.img` é ISO, a não ser que você passe `disk`. |
+| `--checksum` `<value>` | – | texto | – | não | R, O, L, S | Soma que o arquivo precisa ter. Vai junto com `--checksum-algorithm`. |
+| `--checksum-algorithm` `<algorithm>` | – | `md5`, `sha1`, `sha224`, `sha256`, `sha384`, `sha512` | – | não | R, O, L, S | Algoritmo da soma em `--checksum`. |
+| `--overwrite` | – | flag | `false` | não | R, O, L, S | Substitui um arquivo com o mesmo nome. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `1800` | não | R, O, L, S | Segundos para o envio e, depois, para a tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, volume e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, como em `Uploaded local:iso/debian-13.iso to node pve1.`. O andamento sai em stderr a cada 10%, com os bytes enviados e o total. Com `--json` ele não aparece, e numa conexão local também não. `data` traz `plan`, `changed`, `volume` e `log`, além de `upid` e `exitStatus` quando o envio passou pela API. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `node`, `storage`, `kind`, `file`, `filename`, `volume`, `sizeBytes`, `availableBytes`, `exists`, `overwrite`, `checksum`, `checksumAlgorithm`, `folder`, `warning` e `runs`) e `steps`.
+
+#### Efeitos persistentes
+
+Cria o arquivo no armazenamento, ou troca o que existe com `--overwrite`, e grava o registro da execução em `~/.setupvibe/logs/`. Pela API, o Proxmox guarda o arquivo primeiro em `/var/tmp` do nó que responde e depois o move. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Datastore.AllocateTemplate` no armazenamento, além de `Datastore.Audit` e `Sys.Audit` para ler. O papel `PVEDatastoreAdmin` tem os do armazenamento. Na conexão local, o arquivo é copiado no próprio nó, com o modo `0644`. Quem não é root precisa de uma regra de `sudo` sem senha para `pvesh`, `mkdir`, `install`, `mv` e `rm` e, para enviar pela web ou pela API, também para `dd`.
+
+#### Recusas e exit codes
+
+Arquivo que não existe, está vazio ou não é um arquivo, nome ou extensão que o Proxmox não aceita, `--kind` que não combina com a extensão, soma sem algoritmo ou algoritmo sem soma: `USAGE` (2). Armazenamento que não aceita esse tipo ou não é uma pasta, falta de espaço e arquivo que já existe sem `--overwrite`: `USAGE` (2). Numa conexão local, outro nó do cluster: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Nó ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline, armazenamento inativo, soma diferente, tarefa com erro ou tempo de `--timeout` esgotado: `NETWORK_OR_API` (5). Numa conexão local, a soma é conferida antes da cópia, e uma diferença sai com `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O tipo vem da extensão: `.iso` e `.img` são ISOs, `.tar.gz`, `.tar.xz` e `.tar.zst` são templates, e `.qcow2`, `.raw` e `.vmdk` são imagens de disco. Com `--kind disk`, um `.img` é guardado com a extensão do formato real, que o SetupVibe lê no começo do arquivo. O Proxmox troca um arquivo de mesmo nome sem avisar: por isso o plano confere se ele existe e se o arquivo cabe. OVA e OVF não são aceitos. Ctrl+C durante o envio cancela, e nada fica no armazenamento.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox image upload ~/Downloads/debian-13.iso --node pve1 --storage local --dry-run   # plano, com o espaço livre e o volume
+```
+
+```bash
+{{bin}} proxmox image upload ~/Downloads/debian-13.iso --node pve1 --storage local --yes   # envia a ISO
+```
+
+```bash
+{{bin}} proxmox image upload ~/Downloads/debian-13-genericcloud-amd64.qcow2 --node pve1 --storage local --yes   # envia uma imagem de nuvem
+```
+
+```bash
+{{bin}} proxmox image upload ~/Downloads/noble-server-cloudimg-amd64.img --kind disk --node pve1 --storage local --yes   # um `.img` que é disco
+```
+
+```bash
+{{bin}} proxmox image upload ~/Downloads/debian-13.iso --node pve1 --storage local --checksum "$(sha256sum ~/Downloads/debian-13.iso | cut -d' ' -f1)" --checksum-algorithm sha256 --yes   # confere a soma na chegada
+```
+
+```bash
+{{bin}} proxmox image upload ~/Downloads/debian-13.iso --node pve1 --storage local --overwrite --timeout 7200 --yes --json   # substitui o arquivo e devolve JSON
+```
+
+### `{{bin}} proxmox image template`
+
+Cria um modelo de VM a partir de uma imagem de disco. O modelo sai com o disco da imagem, uma unidade de cloud-init e um console serial, pronto para `proxmox guest clone`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox image template <volume> --name <name> --storage <storage> [--connection <name>] [--vmid <vmid>] [--node <node>] [--memory <MiB>] [--cores <number>] [--bridge <bridge>] [--disk-size <GiB>] [--no-agent] [--no-template] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `volume` | – | texto | – | sim | R, O, L, S | Imagem de disco, como `local:import/debian-13-genericcloud-amd64.qcow2`. Veja com `proxmox image list --kind disk`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--name` `<name>` | – | texto | – | sim | R, O, L, S | Nome do modelo. |
+| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento do disco e da unidade de cloud-init. Precisa aceitar discos de VM (`images`). |
+| `--vmid` `<vmid>` | – | inteiro | próximo livre | não | R, O, L, S | ID do modelo, de 100 para cima. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó da imagem. Necessário quando mais de um nó tem o mesmo volume. |
+| `--memory` `<MiB>` | – | inteiro | `2048` | não | R, O, L, S | Memória em MiB. |
+| `--cores` `<number>` | – | inteiro | `2` | não | R, O, L, S | Núcleos de CPU. |
+| `--bridge` `<bridge>` | – | texto | `vmbr0` | não | R, O, L, S | Bridge da placa de rede. |
+| `--disk-size` `<GiB>` | – | inteiro | tamanho da imagem | não | R, O, L, S | Tamanho do disco em GiB inteiros. Só aumenta. |
+| `--no-agent` | – | flag | `false` | não | R, O, L, S | Deixa o agente do QEMU desligado. |
+| `--no-template` | – | flag | `false` | não | R, O, L, S | Deixa como uma VM comum, sem converter em modelo. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera por cada tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, volume e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓`, o ID e o nome. `data` traz `plan`, `changed`, `vmid`, `template`, `steps` (`id`, `description` e `state`, que é `done`, `failed` ou `not-run`), `failure` e `log`, além de `upid` e `exitStatus`. `failure` vem `null` quando tudo termina. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `node`, `vmid`, `name`, `volume`, `storage`, `memoryMiB`, `cores`, `bridge`, `imageDiskBytes`, `diskGiB`, `agent`, `template`, `steps`, `warning` e `runs`) e `steps`.
+
+#### Efeitos persistentes
+
+Roda até três etapas no Proxmox. `create` cria a VM com o disco importado em `scsi0`, a unidade de cloud-init em `ide2`, o console serial e uma placa `virtio`. `resize` aumenta o disco, só com `--disk-size`. `template` converte a VM em modelo, menos com `--no-template`. Grava o registro da execução em `~/.setupvibe/logs/`. A imagem de disco fica onde está. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `VM.Allocate` e `VM.Config.*` na VM, de `Datastore.AllocateSpace` no armazenamento da imagem e no do disco, e de `SDN.Use` na bridge, a partir do Proxmox VE 8. Para ler, usa `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Volume que não é imagem de disco, ID em uso, nome inválido, `--disk-size` menor que a imagem, armazenamento que não aceita discos de VM ou imagem que existe em mais de um nó sem `--node`: `USAGE` (2). Imagem, nó, armazenamento ou bridge inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Se uma etapa falha depois da criação, a VM fica no Proxmox e o comando sai com `NETWORK_OR_API` (5). A mensagem traz o que rodar para terminar e, na outra opção, o `proxmox guest remove` que apaga a VM. `failure` tem os mesmos dados em `step`, `message`, `finish`, `finishNode` e `remove`. Se o tempo acaba na criação, veja se a VM existe antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um modelo não liga nem volta a ser VM: use `proxmox guest clone` para criar máquinas. A imagem precisa ter o cloud-init instalado para receber o usuário, as chaves e a rede. O agente do QEMU é ligado na configuração, mas só responde quando está instalado no sistema.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox image template local:import/debian-13-genericcloud-amd64.qcow2 --name debian-13 --storage local-lvm --dry-run   # plano, com as etapas e o próximo ID livre
+```
+
+```bash
+{{bin}} proxmox image template local:import/debian-13-genericcloud-amd64.qcow2 --name debian-13 --storage local-lvm --vmid 9000 --disk-size 20 --yes   # modelo `9000` com disco de 20 GiB
+```
+
+```bash
+{{bin}} proxmox image template local:import/debian-13-genericcloud-amd64.qcow2 --name debian-13 --storage local-lvm --memory 4096 --cores 4 --bridge vmbr1 --yes   # memória, núcleos e bridge
+```
+
+```bash
+{{bin}} proxmox image template local:import/debian-13-genericcloud-amd64.qcow2 --name web --storage local-lvm --no-template --no-agent --yes   # VM comum, sem o agente
+```
+
+```bash
+{{bin}} proxmox image template local:import/debian-13-genericcloud-amd64.qcow2 --name debian-13 --storage local-lvm --node pve2 --timeout 1800 --yes --json   # escolhe o nó, espera mais e devolve JSON
+```
+
+#### Do download à primeira máquina
+
+Este exemplo vai de uma imagem de nuvem do Debian até uma máquina pronta para entrar por SSH. O nó é o `pve1`, o modelo recebe o ID `9000` e a máquina, o `110`.
+
+**Etapa 1.** Veja se o `local` aceita `import` e `snippets`. Se faltar algum, ligue o conteúdo com a lista inteira, porque ela substitui a atual:
+
+```bash
+{{bin}} proxmox image targets --node pve1
+{{bin}} proxmox storage set local --content iso,vztmpl,backup,import,snippets --dry-run
+{{bin}} proxmox storage set local --content iso,vztmpl,backup,import,snippets --yes
+```
+
+**Etapa 2.** Faça o nó baixar a imagem. Se ela já está no seu computador, envie o arquivo com `image upload`, a segunda linha:
+
+```bash
+{{bin}} proxmox image download --node pve1 --storage local --url https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2 --yes
+{{bin}} proxmox image upload ~/Downloads/debian-13-genericcloud-amd64.qcow2 --node pve1 --storage local --yes
+```
+
+**Etapa 3.** Crie o modelo, com um disco de 20 GiB:
+
+```bash
+{{bin}} proxmox image template local:import/debian-13-genericcloud-amd64.qcow2 --name debian-13 --storage local-lvm --vmid 9000 --disk-size 20 --dry-run
+{{bin}} proxmox image template local:import/debian-13-genericcloud-amd64.qcow2 --name debian-13 --storage local-lvm --vmid 9000 --disk-size 20 --yes
+```
+
+**Etapa 4.** Escreva o `base-user.yaml`. Ele cria o usuário `deploy`, com a sua chave pública, e instala o agente do QEMU:
+
+```yaml
+#cloud-config
+users:
+  - name: deploy
+    groups: sudo
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - <conteúdo do seu id_ed25519.pub>
+package_update: true
+packages:
+  - qemu-guest-agent
+runcmd:
+  - systemctl enable --now qemu-guest-agent
+```
+
+**Etapa 5.** Grave o arquivo no nó. Esta etapa pede uma conexão local, então rode o SetupVibe no `pve1`:
+
+```bash
+{{bin}} proxmox snippet write base-user.yaml --storage local --from ./base-user.yaml --yes
+```
+
+Com uma conexão por token, copie o arquivo por SSH para a pasta do armazenamento e siga do seu computador:
+
+```bash
+scp base-user.yaml root@pve1:/var/lib/vz/snippets/base-user.yaml
+```
+
+**Etapa 6.** Clone o modelo, aponte o cloud-init para o arquivo e ligue a máquina:
+
+```bash
+{{bin}} proxmox guest clone 9000 --newid 110 --name web --yes
+{{bin}} proxmox guest cloudinit set 110 --custom-user local:snippets/base-user.yaml --ip net0=192.168.1.20/24,gw=192.168.1.1 --yes
+{{bin}} proxmox guest cloudinit 110
+{{bin}} proxmox guest start 110 --yes
+```
+
+O endereço vem da option `--ip`, porque só a parte `user` foi trocada. Depois do primeiro início, entre com `ssh deploy@192.168.1.20`. Para a máquina seguinte, repita só a etapa 6, com outro ID e outro endereço.
+
 ### `{{bin}} proxmox image remove`
 
-Apaga uma ISO ou um template de contêiner do armazenamento. A exclusão não pode ser desfeita, e o plano mostra as VMs que têm a ISO no CD.
+Apaga uma ISO, um template de contêiner ou uma imagem de disco do armazenamento. A exclusão não pode ser desfeita, e o plano mostra as VMs que têm a ISO no CD e os modelos feitos da imagem.
 
 #### Sintaxe
 
@@ -12630,7 +12963,7 @@ Apaga uma ISO ou um template de contêiner do armazenamento. A exclusão não po
 
 #### Saída
 
-Texto com `✓`, o volume e o nó, com o UPID quando o Proxmox cria uma tarefa. `data` traz `plan`, `changed`, `removed`, `volume` e `log`, além de `upid` e `exitStatus` quando houve tarefa. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `node`, `volume`, `kind`, `storage`, `sizeBytes`, `usedBy`, `unchecked`, `warning`, `method`, `path` e `params`) e `steps`. `usedBy` tem as VMs com a ISO no CD, e `unchecked`, as que não puderam ser lidas.
+Texto com `✓`, o volume e o nó, com o UPID quando o Proxmox cria uma tarefa. `data` traz `plan`, `changed`, `removed`, `volume` e `log`, além de `upid` e `exitStatus` quando houve tarefa. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `node`, `volume`, `kind`, `storage`, `sizeBytes`, `usedBy`, `templates`, `unchecked`, `warning`, `method`, `path` e `params`) e `steps`. `usedBy` tem as VMs com a ISO no CD, `templates`, as que `proxmox image template` fez desta imagem, e `unchecked`, as que não puderam ser lidas.
 
 #### Efeitos persistentes
 
@@ -12642,7 +12975,7 @@ O token precisa de `Datastore.Allocate` no armazenamento, que está no papel `PV
 
 #### Recusas e exit codes
 
-Volume que não é ISO nem template, imagem que existe em mais de um nó sem `--node` ou `--confirm` ausente ou diferente do volume: `USAGE` (2). Imagem inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5). Ctrl+C: `INTERRUPTED` (130).
+Volume que não é ISO, template nem imagem de disco, imagem que existe em mais de um nó sem `--node` ou `--confirm` ausente ou diferente do volume: `USAGE` (2). Imagem inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5). Ctrl+C: `INTERRUPTED` (130).
 
 Tarefa que termina com erro ou passa de 120 segundos: `NETWORK_OR_API` (5), com a mensagem e o UPID. Confira com `proxmox image list` antes de repetir.
 
@@ -12654,7 +12987,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Uma ISO em uso é avisada no plano, mas não é recusada: a VM fica com um CD que não existe mais e pode não ligar até você tirá-lo com `proxmox guest media --eject`. Para apagar um backup, use `proxmox backup remove`.
+Uma ISO em uso é avisada no plano, mas não é recusada: a VM fica com um CD que não existe mais e pode não ligar até você tirá-lo com `proxmox guest media --eject`. Os modelos feitos de uma imagem de disco têm o próprio disco e não dependem do arquivo. Para apagar um backup, use `proxmox backup remove`.
 
 #### Exemplos
 
@@ -12676,6 +13009,370 @@ Uma ISO em uso é avisada no plano, mas não é recusada: a VM fica com um CD qu
 
 ```bash
 {{bin}} proxmox image remove local:iso/debian-13.iso -c casa --confirm local:iso/debian-13.iso --json   # escolhe a conexão e devolve JSON
+```
+
+### `{{bin}} proxmox snippet`
+
+Cuida dos arquivos próprios de cloud-init, que o Proxmox chama de snippets. Tem quatro subcommands: `list`, `show`, `write` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox snippet <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token e da conexão local estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um arquivo pode ter senhas e chaves. A API do Proxmox não lê nem grava o conteúdo dele: `show` e `write` só funcionam numa conexão local, no próprio nó, e `list` e `remove` funcionam também por token. Para uma VM usar um arquivo, passe o volume a `proxmox guest cloudinit set`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox snippet --help   # ajuda do grupo
+```
+
+```bash
+{{bin}} proxmox snippet list   # arquivos e quem usa cada um
+```
+
+```bash
+{{bin}} proxmox snippet show local:snippets/base-user.yaml   # conteúdo, com as senhas ocultas
+```
+
+```bash
+{{bin}} proxmox snippet write base-user.yaml --storage local --from ./base-user.yaml --dry-run   # plano de uma gravação
+```
+
+```bash
+{{bin}} proxmox snippet list --json   # lista em JSON
+```
+
+### `{{bin}} proxmox snippet list`
+
+Lista os arquivos de cloud-init dos armazenamentos e as VMs que usam cada um.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox snippet list [--connection <name>] [--storage <storage>] [--node <node>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--storage` `<storage>` | – | texto | – | não | R, O, L, S | Só os arquivos deste armazenamento. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Só os arquivos deste nó. |
+
+#### Saída
+
+Tabela com `VOLUME`, `STORAGE`, `NODE`, `SIZE` e `USED BY`, que mostra cada VM e a parte, como `VM 100 (web, user)`. `data` traz `connection`, `snippets` (`volume`, `name`, `storage`, `node`, `sizeBytes` e `usedBy`, com `vmid`, `name`, `node` e `parts`), `offlineNodes` e `unchecked`, as VMs que não puderam ser lidas. Quando nenhum armazenamento aceita `snippets`, o texto mostra o `proxmox storage set` que liga esse conteúdo.
+
+#### Efeitos persistentes
+
+Nenhum. O comando só lê o servidor.
+
+#### Permissões
+
+O token precisa de `Datastore.Allocate` no armazenamento para ver os arquivos, além de `Datastore.Audit`, `Sys.Audit` e, para saber quem usa, `VM.Audit`. Sem `Datastore.Allocate`, o Proxmox devolve a lista vazia, sem erro. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Armazenamento de `--storage` que não aceita `snippets`: `USAGE` (2). Nó ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A lista traz só os arquivos, sem o conteúdo. Um armazenamento compartilhado é lido de um nó só.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox snippet list   # todos os arquivos
+```
+
+```bash
+{{bin}} proxmox snippet list --storage local   # os de um armazenamento
+```
+
+```bash
+{{bin}} proxmox snippet list --node pve1 -c casa   # os de um nó da conexão `casa`
+```
+
+```bash
+{{bin}} proxmox snippet list --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox snippet list --json | jq -r '.data.snippets[] | select(.usedBy == []) | .volume'   # os que nenhuma VM usa
+```
+
+### `{{bin}} proxmox snippet show`
+
+Mostra o conteúdo de um arquivo de cloud-init, com as senhas e as chaves privadas ocultas. Só funciona numa conexão local, no próprio nó.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox snippet show <volume> [--connection <name>] [--node <node>] [--reveal]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `volume` | – | texto | – | sim | R, O, L, S | Volume do arquivo, como `local:snippets/base-user.yaml`. Veja com `proxmox snippet list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | nó da conexão | não | R, O, L, S | Nó do arquivo. Só vale o da conexão local. |
+| `--reveal` | – | flag | `false` | não | R, O, L, S | Mostra também as senhas. Só num terminal, e não combina com `--json`. |
+
+#### Saída
+
+Texto do arquivo. Uma senha aparece como `(oculta)`, e uma chave privada, como `(private key hidden)`. `data.snippet` traz `volume`, `name`, `storage`, `node`, `sizeBytes`, `path`, `content` e `masked`, que diz se algo foi oculto.
+
+#### Efeitos persistentes
+
+Nenhum. O comando só lê o arquivo.
+
+#### Permissões
+
+A conexão precisa ser local. Quem não é root precisa de uma regra de `sudo` sem senha para `pvesh` e `cat`. Um token não lê o conteúdo, com nenhum privilégio.
+
+#### Recusas e exit codes
+
+Conexão por token: `USAGE` (2), com o caminho do arquivo no nó. `--reveal` fora de um terminal ou com `--json`, volume que não é um snippet, outro nó do cluster e arquivo com mais de 1 MiB: `USAGE` (2). Arquivo inexistente: `NOT_FOUND` (6).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A máscara reconhece os campos de senha e as chaves privadas. Um segredo solto, como um token dentro de um comando de `runcmd`, aparece. A web, a API, a TUI e o MCP nunca revelam o que foi oculto, e o MCP não lê o conteúdo.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox snippet show local:snippets/base-user.yaml   # conteúdo com as senhas ocultas
+```
+
+```bash
+{{bin}} proxmox snippet show local:snippets/base-user.yaml --reveal   # conteúdo inteiro, só no terminal
+```
+
+```bash
+{{bin}} proxmox snippet show local:snippets/base-user.yaml --connection pve1   # escolhe a conexão local
+```
+
+```bash
+{{bin}} proxmox snippet show local:snippets/base-user.yaml --node pve1   # confirma o nó
+```
+
+```bash
+{{bin}} proxmox snippet show local:snippets/base-user.yaml --json | jq '.data.snippet.masked'   # diz se algo foi oculto
+```
+
+### `{{bin}} proxmox snippet write`
+
+Grava um arquivo deste computador como arquivo de cloud-init do nó. Só funciona numa conexão local, no próprio nó.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox snippet write <name> --storage <storage> --from <file> [--connection <name>] [--node <node>] [--overwrite] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do arquivo no armazenamento, terminado em `.yaml`, `.yml` ou `.json`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento que recebe o arquivo. Precisa aceitar `snippets`. |
+| `--from` `<file>` | – | caminho | – | sim | R, O, L, S | Arquivo com o conteúdo, de até 1 MiB. |
+| `--node` `<node>` | – | texto | nó da conexão | não | R, O, L, S | Nó do armazenamento. Só vale o da conexão local. |
+| `--overwrite` | – | flag | `false` | não | R, O, L, S | Substitui um arquivo com o mesmo nome. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, volume e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓` e o volume. `data` traz `plan`, `changed`, `volume` e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `node`, `storage`, `name`, `volume`, `path`, `from`, `sizeBytes`, `exists`, `overwrite`, `usedBy`, `unchecked`, `warning` e `runs`) e `steps`. O conteúdo nunca entra na resposta nem no registro.
+
+#### Efeitos persistentes
+
+Copia o arquivo para a pasta de snippets do armazenamento, com o modo `0600`: só o root lê. Grava o registro da execução em `~/.setupvibe/logs/`. O conteúdo novo só chega a uma VM que já usa o arquivo depois de `proxmox guest cloudinit regenerate`. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+A conexão precisa ser local. Quem não é root precisa de uma regra de `sudo` sem senha para `pvesh`, `mkdir`, `install`, `mv` e `rm`. Um token não grava o conteúdo, com nenhum privilégio.
+
+#### Recusas e exit codes
+
+Conexão por token: `USAGE` (2), com o caminho em que gravar o arquivo no nó. Sem `--storage` ou `--from`, nome com outra extensão, arquivo inexistente, vazio ou com mais de 1 MiB, conteúdo que ainda tem o texto da máscara, armazenamento que não aceita `snippets`, outro nó do cluster e arquivo que já existe sem `--overwrite`: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Armazenamento inexistente: `NOT_FOUND` (6).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O SetupVibe não confere se o conteúdo é um cloud-init válido. Um arquivo de usuário começa com a linha `#cloud-config`. Prefira chaves públicas a senhas: quem lê o arquivo no nó vê tudo o que está nele.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox snippet write base-user.yaml --storage local --from ./base-user.yaml --dry-run   # plano, com o caminho no nó
+```
+
+```bash
+{{bin}} proxmox snippet write base-user.yaml --storage local --from ./base-user.yaml --yes   # grava o arquivo
+```
+
+```bash
+{{bin}} proxmox snippet write base-user.yaml --storage local --from ./base-user.yaml --overwrite --yes   # substitui o que existe
+```
+
+```bash
+{{bin}} proxmox snippet write rede.yaml --storage local --from ~/cloud-init/rede.yaml --connection pve1 --node pve1 --yes   # escolhe a conexão e o nó
+```
+
+```bash
+{{bin}} proxmox snippet write base-user.yaml --storage local --from ./base-user.yaml --yes --json   # resposta em JSON, sem o conteúdo
+```
+
+### `{{bin}} proxmox snippet remove`
+
+Apaga um arquivo de cloud-init. A exclusão não pode ser desfeita, e um arquivo em uso só sai com `--force`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox snippet remove <volume> [--connection <name>] [--node <node>] [--force] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `volume` | – | texto | – | sim | R, O, L, S | Volume do arquivo, como `local:snippets/base-user.yaml`. Veja com `proxmox snippet list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó do arquivo. Necessário quando mais de um nó tem o mesmo volume. |
+| `--force` | – | flag | `false` | não | R, O, L, S | Apaga mesmo quando uma VM usa o arquivo. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, volume e pedido, sem enviar nada. |
+
+#### Saída
+
+Texto com `✓` e o volume. `data` traz `plan`, `changed`, `volume` e `log`, além de `upid` e `exitStatus` quando houve tarefa. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `node`, `volume`, `storage`, `sizeBytes`, `usedBy`, `unchecked`, `force`, `warning`, `method`, `path` e `params`) e `steps`.
+
+#### Efeitos persistentes
+
+Apaga o arquivo do armazenamento e grava o registro da execução em `~/.setupvibe/logs/`. A configuração das VMs que o usam não muda. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+Funciona por token e pela conexão local. O token precisa de `Datastore.Allocate` no armazenamento, que está no papel `PVEDatastoreAdmin`, além de `Datastore.Audit`, `Sys.Audit` e `VM.Audit` para o plano. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Volume que não é um snippet, arquivo em uso sem `--force` ou arquivo que existe em mais de um nó sem `--node`: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Arquivo inexistente: `NOT_FOUND` (6). Nó offline, armazenamento inativo, tarefa com erro ou que passa de 120 segundos: `NETWORK_OR_API` (5).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Sem o arquivo, a imagem de cloud-init das VMs que o usam não é feita, e elas podem não ligar. Tire o arquivo delas antes, com `proxmox guest cloudinit set` e a option vazia, como `--custom-user=`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox snippet remove local:snippets/base-user.yaml --dry-run   # plano, com as VMs que usam o arquivo
+```
+
+```bash
+{{bin}} proxmox snippet remove local:snippets/base-user.yaml --yes   # apaga o arquivo
+```
+
+```bash
+{{bin}} proxmox snippet remove local:snippets/base-user.yaml --node pve2 --yes   # escolhe o nó quando o volume se repete
+```
+
+```bash
+{{bin}} proxmox snippet remove local:snippets/base-user.yaml --force --yes   # apaga mesmo em uso
+```
+
+```bash
+{{bin}} proxmox snippet remove local:snippets/base-user.yaml -c casa --yes --json   # escolhe a conexão e devolve JSON
 ```
 
 ### `{{bin}} proxmox bridges`

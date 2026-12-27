@@ -16,7 +16,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-Na Omarchy, o servidor expõe 100 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
+Na Omarchy, o servidor expõe 104 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
 
 ## Como o servidor responde
 
@@ -135,6 +135,8 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_firewall_action` | muda regras, grupos, aliases, conjuntos de IP e opções do firewall, sem executar o que pode fechar a gerência | sim |
 | `proxmox_cluster` | lê o cluster do Proxmox: quórum, nós, opções do datacenter, dados de entrada e alta disponibilidade | não |
 | `proxmox_cluster_action` | muda as opções do datacenter e as máquinas e os grupos da alta disponibilidade; não cria cluster, não entra em um nem remove nó | sim |
+| `proxmox_files` | imagens, armazenamentos que recebem arquivos e arquivos de cloud-init, com as VMs que os usam | não |
+| `proxmox_files_action` | envia, baixa ou apaga uma imagem, cria um modelo de VM, grava ou apaga um arquivo de cloud-init e escolhe os de uma VM | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_cloudinit` | mostra o cloud-init de uma VM ou a configuração gerada por ele | não |
 | `proxmox_guest_cloudinit_action` | muda o cloud-init de uma VM, cuida da unidade ou refaz a imagem | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
@@ -2286,7 +2288,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
 
-**Recusas e limites.** Armazenamento que não aceita o tipo pedido devolve `2`. Nó ou armazenamento inexistente devolve `6`; nó offline ou armazenamento inativo, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Armazenamento compartilhado é lido de um nó só. Para baixar ou apagar uma imagem, use `proxmox_image_manage`.
+**Recusas e limites.** Armazenamento que não aceita o tipo pedido devolve `2`. Nó ou armazenamento inexistente devolve `6`; nó offline ou armazenamento inativo, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Armazenamento compartilhado é lido de um nó só. Para baixar ou apagar uma imagem, use `proxmox_image_manage`. As imagens de disco estão em `proxmox_files`.
 
 **Exemplos.**
 
@@ -2463,7 +2465,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Com `dry_run: true`, só lê o servidor. Na execução, grava ou apaga o arquivo no Proxmox e registra o log em `~/.setupvibe/logs/`. O token precisa de `Datastore.AllocateTemplate` para baixar e de `Datastore.Allocate` para apagar, no armazenamento. Com `url`, precisa também de `Sys.AccessNetwork` no nó, ou de `Sys.Audit` e `Sys.Modify` em `/`. Para ler, usa `Datastore.Audit`, `Sys.Audit` e, em `remove`, `VM.Audit`.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `remove` também recusa sem `confirm_name` igual ao volume. Campo da outra ação, `url` junto com `template`, endereço com usuário ou senha, extensão que não é de ISO nem de template, armazenamento que não aceita o tipo e arquivo que já existe devolvem `2`. Nó, armazenamento, template ou imagem inexistente devolve `6`; nó offline, armazenamento inativo, tarefa com erro ou tempo esgotado, `5`. Com o tempo esgotado, o download continua no Proxmox: não repita. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Uma ISO em uso é avisada no plano, não recusada. A tool não envia arquivos deste computador.
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `remove` também recusa sem `confirm_name` igual ao volume. Campo da outra ação, `url` junto com `template`, endereço com usuário ou senha, extensão que não é de ISO nem de template, armazenamento que não aceita o tipo e arquivo que já existe devolvem `2`. Nó, armazenamento, template ou imagem inexistente devolve `6`; nó offline, armazenamento inativo, tarefa com erro ou tempo esgotado, `5`. Com o tempo esgotado, o download continua no Proxmox: não repita. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Uma ISO em uso é avisada no plano, não recusada. Para enviar um arquivo da máquina do SetupVibe ou baixar uma imagem de disco, use `proxmox_files_action`.
 
 **Exemplos.**
 
@@ -3089,6 +3091,86 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Sair do erro:** `proxmox_cluster_action { "resource": "ha_resource", "action": "set", "vmid": 100, "state": "disabled", "dry_run": false, "confirm": true }` é o primeiro passo antes de pedir `started` de novo.
 - **Criar um grupo:** `proxmox_cluster_action { "resource": "ha_group", "action": "create", "group": "principal", "nodes": ["pve1:2", "pve2:1"], "dry_run": false, "confirm": true }` prefere o pve1.
 - **Mudar a rede de migração:** `proxmox_cluster_action { "resource": "options", "action": "set", "migration_network": "10.10.0.0/24" }` mostra o valor atual e o novo.
+
+### Tool `proxmox_files`
+
+**Finalidade.** Lista as imagens dos armazenamentos, com as imagens de disco que viram modelo, os armazenamentos que recebem arquivos e os arquivos de cloud-init, com as VMs que usam cada um.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `resource`: `images`, `targets` ou `snippets`; obrigatório: sim; padrão: nenhum. O que ler: as imagens, os armazenamentos que recebem arquivos ou os arquivos de cloud-init.
+- `kind`: `iso`, `template` ou `disk`; obrigatório: não; padrão: nenhum. Só em `images`: só as ISOs, só os templates de contêiner ou só as imagens de disco.
+- `storage`: string; obrigatório: não; padrão: nenhum. Só em `images` e `snippets`: só este armazenamento.
+- `node`: string; obrigatório: não; padrão: nenhum. Só este nó.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.connection` e a lista. `images` traz `data.images`: `volume`, `name`, `kind`, `storage`, `node`, `sizeBytes` e `format`. `targets` traz `data.targets`: `node`, `storage`, `type`, `contents`, `folderBased`, `active`, `availableBytes` e `totalBytes`, com `data.offlineNodes` e `data.nodesNotRead`. `snippets` traz `data.snippets`: `volume`, `name`, `storage`, `node`, `sizeBytes` e `usedBy`, com `data.offlineNodes` e `data.unchecked`.
+
+**Efeitos e permissões.** Só leitura. O token precisa de `Datastore.Audit` e `Sys.Audit`. Para ver os arquivos de cloud-init, precisa também de `Datastore.Allocate` no armazenamento, e sem ele a lista vem vazia, sem erro. Para saber quem usa cada um, usa `VM.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Campo que o `resource` não aceita e armazenamento que não aceita o tipo pedido devolvem `2`. Nó ou armazenamento inexistente devolve `6`; nó offline ou armazenamento inativo, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Só um armazenamento com `folderBased` em `true` recebe um arquivo da máquina do SetupVibe. O conteúdo de um arquivo de cloud-init não é lido por aqui, porque pode ter senhas: uma pessoa o vê com `proxmox snippet show`.
+
+**Exemplos.**
+
+- **Ver onde cabe um arquivo:** `proxmox_files { "resource": "targets", "node": "pve1" }` traz o espaço livre e o que cada armazenamento aceita.
+- **Achar uma imagem de disco:** `proxmox_files { "resource": "images", "kind": "disk" }` traz as imagens que viram modelo.
+- **Ver todas as imagens de um armazenamento:** `proxmox_files { "resource": "images", "storage": "local" }` traz ISOs, templates e discos de `local`.
+- **Ver os arquivos de cloud-init:** `proxmox_files { "resource": "snippets" }` traz cada arquivo e as VMs que o usam.
+- **Escolher o servidor:** `proxmox_files { "connection": "casa", "resource": "snippets", "node": "pve1" }` lê o `pve1` de `casa`.
+
+### Tool `proxmox_files_action`
+
+**Finalidade.** Envia, baixa ou apaga uma imagem, cria um modelo de VM a partir de uma imagem de disco, grava ou apaga um arquivo de cloud-init e escolhe os arquivos próprios de uma VM.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `resource`: `image`, `template`, `snippet` ou `cloudinit`; obrigatório: sim; padrão: nenhum. O que mudar: uma imagem, um modelo, um arquivo de cloud-init ou os arquivos que uma VM usa.
+- `action`: `upload`, `download`, `create`, `write`, `remove` ou `set`; obrigatório: sim; padrão: nenhum. `image` aceita `upload`, `download` e `remove`; `template`, `create`; `snippet`, `write` e `remove`; `cloudinit`, `set`.
+- `path`: string; obrigatório: não; padrão: nenhum. Só em `upload` e `write`, e obrigatório neles: caminho inteiro do arquivo na máquina em que o SetupVibe roda. O conteúdo nunca é enviado aqui.
+- `url`: string; obrigatório: não; padrão: nenhum. Só em `download`, e obrigatório nele: endereço `http://` ou `https://`, sem usuário nem senha.
+- `volume`: string; obrigatório: não; padrão: nenhum. Só em `create` e `remove`, e obrigatório neles: o volume da imagem ou do arquivo, como aparece em `proxmox_files`.
+- `name`: string; obrigatório: não; padrão: nenhum. Em `create`, que precisa dele, nome do modelo. Em `write`, que precisa dele, nome do arquivo, terminado em `.yaml`, `.yml` ou `.json`.
+- `node`: string; obrigatório: não; padrão: nenhum. Nó do armazenamento. Obrigatório em `upload` e `download`; em `create` e `remove`, só quando mais de um nó tem o volume.
+- `storage`: string; obrigatório: não; padrão: nenhum. Obrigatório em `upload`, `download` e `write`, como armazenamento que recebe o arquivo, e em `create`, como o do disco do modelo.
+- `filename`: string; obrigatório: não; padrão: nenhum. Só em `upload` e `download`: nome no armazenamento, com a extensão; sem ele, vale o do caminho ou do endereço.
+- `kind`: `iso`, `template` ou `disk`; obrigatório: não; padrão: nenhum. Só em `upload` e `download`: tipo da imagem; sem ele, vale o da extensão. Um `.img` é ISO, a não ser que você envie `disk`.
+- `checksum`: string; obrigatório: não; padrão: nenhum. Só em `upload` e `download`: soma que o arquivo precisa ter, junto com `checksum_algorithm`.
+- `checksum_algorithm`: `md5`, `sha1`, `sha224`, `sha256`, `sha384` ou `sha512`; obrigatório: não; padrão: nenhum. Só em `upload` e `download`: algoritmo da soma.
+- `timeout`: integer; obrigatório: não; padrão: nenhum. Só em `upload`, `download` e `create`: segundos de espera pelo Proxmox, de 1 a 99999. Sem ele, valem 1800 no envio e no download e 600 no modelo.
+- `vmid`: integer; obrigatório: não; padrão: nenhum. Em `set`, que precisa dele, número da VM. Em `create`, ID do modelo; sem ele, vale o próximo livre.
+- `memory`: integer; obrigatório: não; padrão: nenhum. Só em `create`: memória em MiB; sem ele, 2048.
+- `cores`: integer; obrigatório: não; padrão: nenhum. Só em `create`: núcleos de CPU; sem ele, 2.
+- `bridge`: string; obrigatório: não; padrão: nenhum. Só em `create`: bridge da placa de rede; sem ele, `vmbr0`.
+- `disk_size`: integer; obrigatório: não; padrão: nenhum. Só em `create`: tamanho do disco em GiB, que só aumenta; sem ele, vale o da imagem.
+- `no_agent`: boolean; obrigatório: não; padrão: nenhum. Só em `create`: deixa o agente do QEMU desligado.
+- `no_template`: boolean; obrigatório: não; padrão: nenhum. Só em `create`: deixa como VM comum, sem converter em modelo.
+- `custom_user`: string; obrigatório: não; padrão: nenhum. Só em `set`: arquivo com a parte `user`, como `local:snippets/base-user.yaml`. Troca o usuário, a senha e as chaves. Um texto vazio tira o arquivo, como nos seguintes.
+- `custom_network`: string; obrigatório: não; padrão: nenhum. Só em `set`: arquivo com a parte `network`. Troca os endereços e o DNS.
+- `custom_meta`: string; obrigatório: não; padrão: nenhum. Só em `set`: arquivo com a parte `meta`, a identificação da máquina.
+- `custom_vendor`: string; obrigatório: não; padrão: nenhum. Só em `set`: arquivo com a parte `vendor`, que soma ao que os outros configuram.
+- `no_regenerate`: boolean; obrigatório: não; padrão: nenhum. Só em `set`: grava sem refazer a imagem de cloud-init.
+- `confirm_name`: string; obrigatório: não; padrão: nenhum. Só no `remove` de `image`: o volume de novo, digitado pela pessoa.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** No plano, envelope com `data.dryRun`, `data.plan` e `data.steps`. Na execução, `data.plan`, `data.changed` e `data.log`, com `data.volume` nas imagens e nos arquivos e `data.upid` e `data.exitStatus` quando houve tarefa. `create` traz `data.vmid`, `data.template`, `data.steps`, com o estado de cada etapa, e `data.failure`, com o que rodar para terminar ou apagar quando uma etapa falha. `set` traz `data.regenerated` e `data.cloudInit`. O plano de `write` tem o tamanho e o caminho, nunca o conteúdo.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê. A execução muda o Proxmox e grava o log em `~/.setupvibe/logs/`. No armazenamento, o token precisa de `Datastore.AllocateTemplate` para enviar e baixar, com `Sys.AccessNetwork` no nó para baixar, e de `Datastore.Allocate` para apagar. `create` pede `VM.Allocate`, `VM.Config.*`, `Datastore.AllocateSpace` e `SDN.Use`. `set` pede `VM.Config.Cloudinit` e `Datastore.AllocateSpace`. `write` só funciona numa conexão local, no próprio nó, como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** Sem `confirm: true` quando `dry_run: false`, recusa com `exitCode: 2`. Também devolvem `2`: ação que o `resource` não aceita, campo de outra ação, campo obrigatório que falta, `path` que não é um caminho inteiro, `set` sem nenhum arquivo, `write` por token e o `remove` de uma imagem sem `confirm_name` igual ao volume. A tool não substitui um arquivo que existe, não apaga um arquivo de cloud-init em uso e não revela senhas: a recusa manda uma pessoa usar o CLI, a TUI ou a web. Não há campo para o conteúdo, então não peça à pessoa que o cole na conversa. Uma falha no meio de `create` deixa a VM criada e devolve `5`: não repita, siga `data.failure`. Volume, nó, armazenamento ou VM inexistente devolve `6`; nó offline, armazenamento inativo, tarefa com erro ou tempo esgotado, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+
+**Exemplos.**
+
+- **Ver o plano de um envio:** `proxmox_files_action { "resource": "image", "action": "upload", "path": "/home/ana/debian-13.iso", "node": "pve1", "storage": "local" }` confere o espaço livre e se o arquivo existe.
+- **Baixar uma imagem de nuvem:** `proxmox_files_action { "resource": "image", "action": "download", "url": "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2", "node": "pve1", "storage": "local", "dry_run": false, "confirm": true }` guarda a imagem em `local`.
+- **Criar o modelo:** `proxmox_files_action { "resource": "template", "action": "create", "volume": "local:import/debian-13-genericcloud-amd64.qcow2", "name": "debian-13", "storage": "local-lvm", "vmid": 9000, "disk_size": 20, "dry_run": false, "confirm": true }` cria o modelo `9000`.
+- **Gravar um arquivo de cloud-init:** `proxmox_files_action { "resource": "snippet", "action": "write", "name": "base-user.yaml", "path": "/root/base-user.yaml", "storage": "local", "dry_run": false, "confirm": true }` copia o arquivo na conexão local.
+- **Usar o arquivo numa VM:** `proxmox_files_action { "resource": "cloudinit", "action": "set", "vmid": 110, "custom_user": "local:snippets/base-user.yaml" }` mostra o plano, com o aviso de que o usuário e as chaves são trocados.
 
 ### Resource `setupvibe://inventory`
 

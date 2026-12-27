@@ -431,7 +431,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console, cuida da rede dos nós, define os armazenamentos e cuida de usuários, papéis, tokens, permissões e do firewall |
+| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa, envia e apaga ISOs, templates e imagens de disco, cria modelos, VMs e contêineres, cuida dos arquivos de cloud-init, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console, cuida da rede dos nós, define os armazenamentos e cuida de usuários, papéis, tokens, permissões e do firewall |
 | Docker | `/docker` | `9` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
@@ -551,7 +551,7 @@ O SetupVibe não define senha: sem a chave, a entrada é pelo console do nó. Se
 imagem ainda não está no servidor, baixe na seção **Imagens**, e **Ler de novo**
 atualiza os templates. Um plano recusado volta ao formulário com o que você digitou.
 
-A seção **Imagens** lista as ISOs e os templates do servidor. **Baixar imagem**
+A seção **Imagens** lista as ISOs, os templates e as imagens de disco do servidor. **Baixar imagem**
 manda o nó baixar o arquivo pela rede dele. Em **Origem**, **URL** pede o
 **Endereço da imagem**, e o nome e o tipo vêm dele. **Conferir a soma do
 arquivo** é opcional: o Proxmox recusa o arquivo se ela não bater. **Catálogo**
@@ -559,8 +559,26 @@ mostra os templates que o Proxmox oferece, com filtro por **Seção**, e marca c
 **Já baixado** os que o nó tem. Quando o catálogo está vazio, a tela mostra o
 comando que o nó precisa rodar.
 
+**Enviar** leva um arquivo do seu computador ao armazenamento. A janela pede o arquivo,
+o nó, o armazenamento e, se você quiser, a **Soma de conferência**. O plano mostra o
+espaço livre. Se já existe um arquivo com o mesmo nome, ligue **Substituir o arquivo que
+existe** para trocá-lo. Durante o envio, a janela mostra o percentual e tem um botão para
+cancelar. Deixe a aba aberta até o fim: fechar a aba também cancela.
+
+**Criar modelo**, numa imagem de disco, cria uma VM com o disco da imagem e a converte em
+modelo. O resultado mostra cada um dos **Passos**. Se um deles falha, a janela traz o que
+rodar para terminar ou para apagar a VM. Para baixar uma imagem de disco por endereço,
+use o CLI, a TUI ou o MCP.
+
 **Apagar** remove uma imagem. A janela cita as VMs que têm a ISO no CD e pede o
 volume digitado.
+
+A seção **Arquivos de cloud-init** lista os arquivos próprios, o tamanho e as VMs que usam
+cada um. Numa conexão local, **Novo arquivo** e **Editar** abrem o conteúdo. As senhas e as
+chaves privadas aparecem ocultas, e você precisa escrever o valor verdadeiro no lugar antes
+de gravar. Por token, a tela mostra o caminho do arquivo no nó, porque a API do Proxmox
+não entrega o conteúdo. Remover funciona nos dois casos, e um arquivo em uso pede
+**Remover mesmo em uso**.
 
 Na página de uma máquina, **Editar** muda núcleos, memória, swap (só em
 contêiner), nome, descrição e início automático. Se ela estiver ligada, núcleos e
@@ -597,6 +615,8 @@ próximo início. Contêineres não têm mídia nem ordem de boot.
 gravada, as chaves públicas, o endereço de cada placa, o DNS e o que ainda não está
 na imagem. **Editar** muda esses campos e refaz a imagem. Não há campo para criar
 senha: o acesso é por chave pública, e **Tirar a senha** apaga a que já existe.
+Em **Arquivos próprios**, escolha um arquivo para **Usuário e sistema**, **Rede**,
+**Metadados** ou **Fornecedor**. O primeiro troca o usuário, a senha e as chaves dos campos.
 **Ver configuração** mostra o usuário, a rede e os metadados que a VM recebe, com a
 senha oculta. **Regenerar imagem** refaz a imagem com os campos gravados. Sem
 unidade, use **Adicionar unidade**: os campos ficam guardados, mas só chegam à VM
@@ -920,7 +940,12 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/proxmox/:connection/backup-jobs` | sessão ou chave | agendamentos de backup do servidor, com horário, estado, armazenamento, máquinas, retenção e próxima execução; conexão desconhecida devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/backup-jobs/uncovered` | sessão ou chave | máquinas que não estão em nenhum agendamento, com número, nome e tipo; mesmos erros da lista |
 | `GET /api/v1/proxmox/:connection/backup-jobs/:id` | sessão ou chave | um agendamento com as máquinas que ele cobre hoje; ID impossível devolve 400 e agendamento desconhecido, 404 |
-| `GET /api/v1/proxmox/:connection/images` | sessão ou chave | ISOs e templates de contêiner, com volume, nome, tipo, armazenamento, nó e tamanho; aceita `kind` (`iso` ou `template`), `storage` e `node`; `kind` inválido ou armazenamento que não aceita o tipo devolve 400, conexão, nó ou armazenamento desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox/:connection/images` | sessão ou chave | ISOs, templates de contêiner e imagens de disco, com volume, nome, tipo, armazenamento, nó, tamanho e, nas imagens de disco, `format`; aceita `kind` (`iso`, `template` ou `disk`), `storage` e `node`; `kind` inválido ou armazenamento que não aceita o tipo devolve 400, conexão, nó ou armazenamento desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox/:connection/image-targets` | sessão ou chave | armazenamentos que recebem arquivos, com o conteúdo aceito, `folderBased` e o espaço livre; aceita `node`; `folderBased: false` diz que ele não recebe um arquivo enviado |
+| `POST /api/v1/proxmox/:connection/images/upload` | sessão ou chave | envia uma imagem no corpo, em `application/octet-stream`, com `Content-Length`; na URL, `node`, `storage`, `filename` e, se quiser, `kind`, `checksum`, `checksum_algorithm` e `overwrite`; responde 201 no fim, com a operação; com `dry_run=true` e `size`, sem corpo, devolve só o plano (200) |
+| `GET /api/v1/proxmox/:connection/snippets` | sessão ou chave | arquivos de cloud-init, com tamanho e `usedBy`; aceita `storage` e `node`; por token sem `Datastore.Allocate`, a lista vem vazia |
+| `GET /api/v1/proxmox/:connection/snippets/content` | só sessão | conteúdo de um arquivo, em `volume`, com as senhas ocultas; aceita `node`; a chave da API recebe `403 session_required`, uma conexão por token, `409 conflict` com o caminho em `details.path`, e um arquivo com mais de 1 MiB, `413 too_large` |
+| `PUT /api/v1/proxmox/:connection/snippets/content` | só sessão | grava um arquivo com `name`, `storage`, `content` e, se quiser, `node`, `overwrite` e `dry_run`; só numa conexão local; por token ou com um arquivo que já existe, `409 conflict`, conteúdo com mais de 1 MiB, `413 too_large`, e campo inválido ou máscara no conteúdo, 400 |
 | `GET /api/v1/proxmox/:connection/image-catalog` | sessão ou chave | templates de contêiner que o Proxmox oferece, com nome, versão, seção, sistema, descrição e o volume dos já baixados, o nó lido em `node` e o tamanho do catálogo em `total`; aceita `node`, `section` e `search`; `total` igual a 0 pede `pveam update` no nó; conexão ou nó desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/bridges` | sessão ou chave | bridges de rede dos nós, com estado, endereço e comentário, e `offlineNodes` com os nós que não foram lidos; aceita `node`; conexão ou nó desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/network` | sessão ou chave | interfaces de rede dos nós, com os valores pendentes; `nodes` traz a diferença por aplicar (`pending`), se ela é conhecida (`pendingKnown`) e a gerência (`management`), e `offlineNodes`, os nós que não foram lidos; aceita `node` e `type` (`eth`, `bridge`, `bond`, `vlan` ou `other`); `type` inválido devolve 400, conexão ou nó desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
@@ -1014,6 +1039,9 @@ curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/backup-jobs"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/backup-jobs/uncovered"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/backup-jobs/backup-1a2b3c4d-5e6f"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/images?kind=iso&node=pve1"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/image-targets?node=pve1"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/images?kind=disk"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/snippets?storage=local"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/image-catalog?node=pve1&section=system"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/bridges?node=pve1"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/network?node=pve1"
@@ -1128,8 +1156,8 @@ voltou com a recusa do próprio command:
 {"ok":true,"data":{"id":"<id>","status":"failed","plan":null,"result":{"ok":false,"command":"setupvibe install","error":{"code":3,"name":"CONFIG","message":"✗ init has not been completed. Run: setupvibe linux init"},"data":{"init":false}},"expires_at":"2026-12-07T19:22:00.376Z"}}
 ```
 
-Testar e remover um servidor Proxmox, baixar e apagar imagens, criar uma VM ou um
-contêiner, mudar recursos, adicionar, aumentar, mover e remover discos, trocar a
+Testar e remover um servidor Proxmox, baixar e apagar imagens, criar um modelo, remover um
+arquivo de cloud-init, criar uma VM ou um contêiner, mudar recursos, adicionar, aumentar, mover e remover discos, trocar a
 mídia de CD, mudar a ordem de boot e o cloud-init, adicionar, alterar e remover placas de rede,
 controlar a energia de uma máquina, criar snapshots, fazer, agendar, rodar um
 agendamento, restaurar e apagar backups, clonar, migrar e remover também passam por
@@ -1355,6 +1383,34 @@ O plano de baixar um template do catálogo:
 curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","image","download"],"options":{"connection":"casa","node":"pve1","storage":"local","template":"debian-13-standard_13.0-1_amd64.tar.zst"}}' "$SV/api/v1/operations"
 ```
 
+O plano de criar um modelo a partir de uma imagem de disco, o de remover um arquivo de cloud-init e o de apontar uma VM para outro:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","image","template"],"args":["local:import/debian-13-genericcloud-amd64.qcow2"],"options":{"connection":"casa","name":"debian-13","storage":"local-lvm","vmid":"9000","disk-size":"20"}}' "$SV/api/v1/operations"
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","snippet","remove"],"args":["local:snippets/antigo.yaml"],"options":{"connection":"casa"}}' "$SV/api/v1/operations"
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","cloudinit","set"],"args":["110"],"options":{"connection":"casa","custom-user":"local:snippets/base-user.yaml"}}' "$SV/api/v1/operations"
+```
+
+Um arquivo em uso só é removido com `"force":true`. `proxmox image upload` e `proxmox snippet write` recebem 400 nesta rota, com o endereço da rota certa: o envio e a gravação levam conteúdo e têm rotas próprias.
+
+Para enviar uma imagem, confira o plano com `dry_run` e o tamanho em `size`, e depois mande o arquivo no corpo:
+
+```bash
+ISO=~/Downloads/debian-13.iso
+curl -s -H "Authorization: Bearer $SV_KEY" -X POST "$SV/api/v1/proxmox/casa/images/upload?node=pve1&storage=local&filename=debian-13.iso&dry_run=true&size=$(stat -c %s "$ISO")"
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/octet-stream" -T "$ISO" -X POST "$SV/api/v1/proxmox/casa/images/upload?node=pve1&storage=local&filename=debian-13.iso"
+```
+
+O serviço repassa o corpo ao Proxmox enquanto ele chega, sem guardar o arquivo. O envio conta como uma operação: enquanto ele roda, as outras recebem `409 locked`, e o andamento sai nos eventos da operação, em `sentBytes`, `totalBytes` e `percent`. Fechar a conexão antes do último byte ou chamar `DELETE /api/v1/operations/{id}` cancela. A resposta 201 sai no fim: leia o `status` da operação, que pode ser `succeeded`, `failed` ou `cancelled`. Um envio pode durar até 6 horas.
+
+| Resposta do envio | Causa |
+| --- | --- |
+| `400 invalid_argument` | campo inválido, ou `size` sem `dry_run` |
+| `409 conflict` | já existe um arquivo com esse nome; envie `overwrite=true` para trocar |
+| `409 locked` | outra operação está rodando |
+| `411 length_required` | falta o `Content-Length` |
+| `415` | o corpo não é `application/octet-stream` |
+
 O plano de um backup da mesma VM no armazenamento `local`:
 
 ```bash
@@ -1552,8 +1608,8 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 79 tools com o acesso ao Docker desligado: 73 da
-edição, entre elas as quarenta e quatro do Proxmox, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 81 tools com o acesso ao Docker desligado: 75 da
+edição, entre elas as quarenta e seis do Proxmox, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
@@ -1569,8 +1625,8 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guest_cloudinit_action`, `proxmox_guest_nic`, `proxmox_console`,
 `proxmox_network`, `proxmox_network_action`, `proxmox_storage_config`,
 `proxmox_storage_action`, `proxmox_access`, `proxmox_access_action`,
-`proxmox_firewall`, `proxmox_firewall_action`, `proxmox_cluster` e
-`proxmox_cluster_action`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
+`proxmox_firewall`, `proxmox_firewall_action`, `proxmox_cluster`,
+`proxmox_cluster_action`, `proxmox_files` e `proxmox_files_action`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
 command: a sessão é aberta por uma pessoa.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
@@ -1666,6 +1722,11 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | o catálogo de templates aparece vazio | o nó nunca carregou a lista | rode `pveam update` no nó, como root, e leia de novo |
 | um disco novo ou removido não muda na página da máquina | ela estava ligada, e a mudança ficou pendente | reinicie a máquina e abra a página de novo |
 | uma máquina perde a rede depois de editar a placa | a bridge, a VLAN ou o endereço novo não é o da sua rede | edite a placa de novo com os valores antigos |
+| **Enviar** termina em cancelado | a aba foi fechada ou recarregada antes do último byte | envie de novo e deixe a aba aberta até o fim |
+| **Enviar** diz que o arquivo já existe | o armazenamento tem um arquivo com esse nome | ligue **Substituir o arquivo que existe** ou mude o nome |
+| **Criar modelo** para no meio | a VM foi criada, e um passo seguinte falhou | rode o comando que a janela mostra; não repita a criação |
+| **Arquivos de cloud-init** aparece vazia, mas os arquivos existem | o token não tem `Datastore.Allocate` no armazenamento | dê ao token o papel `PVEDatastoreAdmin` |
+| um arquivo de cloud-init não mostra o conteúdo | a conexão usa um token, e a API do Proxmox não o entrega | leia o arquivo no nó ou use uma conexão local |
 | **Trocar mídia** não mostra uma ISO que existe | ela está em outro nó, e a VM usa só as do nó dela | baixe a imagem no nó da VM, na seção **Imagens** |
 | uma VM volta ao instalador a cada início | a ISO continua no CD, que vem antes do disco | use **Trocar mídia** com **Sem mídia** ou ponha o disco em primeiro em **Ordem de boot** |
 | uma VM recusa a chave gravada em **Cloud-init** | ela não tem a unidade, a imagem não foi refeita ou a VM não reiniciou | use **Adicionar unidade** ou **Regenerar imagem** e reinicie a VM |

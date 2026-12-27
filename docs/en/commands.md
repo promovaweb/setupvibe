@@ -275,9 +275,17 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox backup uncovered`](#proxmox-backup-uncovered) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox image`](#proxmox-image) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox image list`](#proxmox-image-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox image targets`](#proxmox-image-targets) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox image catalog`](#proxmox-image-catalog) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox image download`](#proxmox-image-download) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox image upload`](#proxmox-image-upload) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox image template`](#proxmox-image-template) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox image remove`](#proxmox-image-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snippet`](#proxmox-snippet) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snippet list`](#proxmox-snippet-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snippet show`](#proxmox-snippet-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snippet write`](#proxmox-snippet-write) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox snippet remove`](#proxmox-snippet-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox bridges`](#proxmox-bridges) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox network`](#proxmox-network) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox network list`](#proxmox-network-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -4582,10 +4590,10 @@ setupvibe server proxmox guest cloudinit 100
 
 ### `proxmox guest cloudinit set`
 
-Change the user, the public keys, the addresses and the DNS that cloud-init gives to a VM.
+Change the user, the public keys, the addresses, the DNS and the own files that cloud-init gives to a VM.
 
 ```bash
-setupvibe server proxmox guest cloudinit set <vmid> [--connection <name>] [--user <name>] [--ssh-key <key>]... [--no-ssh-keys] [--ip <card=value>]... [--ip6 <card=value>]... [--nameserver <addresses>] [--searchdomain <domain>] [--upgrade <on|off>] [--clear-password] [--no-regenerate] [--yes] [--dry-run]
+setupvibe server proxmox guest cloudinit set <vmid> [--connection <name>] [--user <name>] [--ssh-key <key>]... [--no-ssh-keys] [--ip <card=value>]... [--ip6 <card=value>]... [--nameserver <addresses>] [--searchdomain <domain>] [--upgrade <on|off>] [--clear-password] [--custom-user <volume>] [--custom-network <volume>] [--custom-meta <volume>] [--custom-vendor <volume>] [--no-regenerate] [--yes] [--dry-run]
 ```
 
 #### Options
@@ -4602,6 +4610,10 @@ setupvibe server proxmox guest cloudinit set <vmid> [--connection <name>] [--use
 | `--searchdomain` `<domain>` | – | domain | – | no | R, O, L, S | Search domain. Empty (`--searchdomain=`) uses the one of the node. |
 | `--upgrade` `<state>` | – | `on`, `off` | – | no | R, O, L, S | Whether the packages are upgraded at the first start. |
 | `--clear-password` | – | boolean | off | no | R, O, L, S | Takes out the password stored in Proxmox. |
+| `--custom-user` `<volume>` | – | snippet, such as `local:snippets/base-user.yaml` | – | no | R, O, L, S | File with the `user` part. It replaces the user, the password and the keys. Empty (`--custom-user=`) takes it out. |
+| `--custom-network` `<volume>` | – | snippet, such as `local:snippets/base-user.yaml` | – | no | R, O, L, S | File with the `network` part. It replaces the addresses and the DNS. Empty takes it out. |
+| `--custom-meta` `<volume>` | – | snippet, such as `local:snippets/base-user.yaml` | – | no | R, O, L, S | File with the `meta` part, the identification of the machine. Empty takes it out. |
+| `--custom-vendor` `<volume>` | – | snippet, such as `local:snippets/base-user.yaml` | – | no | R, O, L, S | File with the `vendor` part, which adds to what the others configure. Empty takes it out. |
 | `--no-regenerate` | – | boolean | off | no | R, O, L, S | Saves the fields without making the image again. |
 | `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
 | `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, state and request, without sending anything. |
@@ -5489,7 +5501,7 @@ setupvibe server proxmox backup uncovered
 
 ### `proxmox image`
 
-See, download and delete ISOs and container templates.
+See, download, send and delete ISOs, container templates and disk images, and create VM templates.
 
 ```bash
 setupvibe server proxmox image <subcommand> [options]
@@ -5507,7 +5519,7 @@ setupvibe server proxmox image list
 
 ### `proxmox image list`
 
-List the ISOs and container templates of the storage.
+List the ISOs, the container templates and the disk images of the storage.
 
 ```bash
 setupvibe server proxmox image list [--connection <name>] [--kind <kind>] [--storage <storage>] [--node <node>] [--json]
@@ -5518,7 +5530,7 @@ setupvibe server proxmox image list [--connection <name>] [--kind <kind>] [--sto
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
-| `--kind` `<kind>` | – | `iso`, `template` | both | no | R, O, L, S | Shows only the ISOs or only the templates. |
+| `--kind` `<kind>` | – | `iso`, `template`, `disk` | all | no | R, O, L, S | Shows only the ISOs, only the templates or only the disk images. |
 | `--storage` `<storage>` | – | text | – | no | R, O, L, S | Only the images of this storage. |
 | `--node` `<node>` | – | text | – | no | R, O, L, S | Only the images this node reaches. |
 
@@ -5528,6 +5540,29 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
 ```bash
 setupvibe server proxmox image list --kind iso
+```
+
+### `proxmox image targets`
+
+List the storages that receive files and the free space of each one.
+
+```bash
+setupvibe server proxmox image targets [--connection <name>] [--node <node>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Only the storages of this node. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox image targets --node pve1
 ```
 
 ### `proxmox image catalog`
@@ -5557,10 +5592,10 @@ setupvibe server proxmox image catalog --section system
 
 ### `proxmox image download`
 
-Download an ISO or a container template straight to the node.
+Download an ISO, a container template or a disk image straight to the node.
 
 ```bash
-setupvibe server proxmox image download --node <node> --storage <storage> [--connection <name>] [--url <url>] [--template <name>] [--filename <name>] [--kind <iso|template>] [--checksum <value>] [--checksum-algorithm <algorithm>] [--timeout <seconds>] [--yes] [--dry-run]
+setupvibe server proxmox image download --node <node> --storage <storage> [--connection <name>] [--url <url>] [--template <name>] [--filename <name>] [--kind <iso|template|disk>] [--checksum <value>] [--checksum-algorithm <algorithm>] [--timeout <seconds>] [--yes] [--dry-run]
 ```
 
 #### Options
@@ -5569,11 +5604,11 @@ setupvibe server proxmox image download --node <node> --storage <storage> [--con
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
 | `--node` `<node>` | – | text | – | yes | R, O, L, S | Node that downloads the file. It must exist and be online. |
-| `--storage` `<storage>` | – | text | – | yes | R, O, L, S | Storage that receives the file. It must take ISOs (`iso`) or templates (`vztmpl`). |
+| `--storage` `<storage>` | – | text | – | yes | R, O, L, S | Storage that receives the file. It must take its kind: ISO (`iso`), template (`vztmpl`) or disk image (`import`). |
 | `--url` `<url>` | – | `http://` or `https://` | – | no | R, O, L, S | Address of the file, without a user or a password. |
 | `--template` `<name>` | – | text | – | no | R, O, L, S | Template of the catalog, instead of `--url`. See the names with `proxmox image catalog`. |
 | `--filename` `<name>` | – | text | end of the address | no | R, O, L, S | Name of the file on the storage, with letters, digits, dots, hyphens and underscores, up to 255. Only with `--url`. |
-| `--kind` `<iso\|template>` | – | `iso`, `template` | from the extension | no | R, O, L, S | Kind of image. It has to match the extension. Only with `--url`. |
+| `--kind` `<iso\|template\|disk>` | – | `iso`, `template`, `disk` | from the extension | no | R, O, L, S | Kind of image. It has to match the extension. An `.img` is an ISO, unless you pass `disk`. Only with `--url`. |
 | `--checksum` `<value>` | – | text | – | no | R, O, L, S | Checksum the file must have. Goes with `--checksum-algorithm`, only with `--url`. |
 | `--checksum-algorithm` `<algorithm>` | – | `md5`, `sha1`, `sha224`, `sha256`, `sha384`, `sha512` | – | no | R, O, L, S | Algorithm of the value in `--checksum`. |
 | `--timeout` `<seconds>` | – | integer from 1 to 99999 | `1800` | no | R, O, L, S | Seconds to wait for the Proxmox task. |
@@ -5588,9 +5623,76 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 setupvibe server proxmox image download --node pve1 --storage local --url https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso --dry-run
 ```
 
+### `proxmox image upload`
+
+Send an ISO, a container template or a disk image from this computer to the storage of a node.
+
+```bash
+setupvibe server proxmox image upload <file> --node <node> --storage <storage> [--connection <name>] [--filename <name>] [--kind <iso|template|disk>] [--checksum <value>] [--checksum-algorithm <algorithm>] [--overwrite] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | yes | R, O, L, S | Node of the storage. It must exist and be online. |
+| `--storage` `<storage>` | – | text | – | yes | R, O, L, S | Storage that receives the file. It must be a folder and take its kind: `iso`, `vztmpl` or `import`. |
+| `--filename` `<name>` | – | text | name of the file | no | R, O, L, S | Name on the storage, with letters, digits, dots, hyphens and underscores. |
+| `--kind` `<iso\|template\|disk>` | – | `iso`, `template`, `disk` | from the extension | no | R, O, L, S | Kind of image. It has to match the extension. An `.img` is an ISO, unless you pass `disk`. |
+| `--checksum` `<value>` | – | text | – | no | R, O, L, S | Checksum the file must have. Goes with `--checksum-algorithm`. |
+| `--checksum-algorithm` `<algorithm>` | – | `md5`, `sha1`, `sha224`, `sha256`, `sha384`, `sha512` | – | no | R, O, L, S | Algorithm of the value in `--checksum`. |
+| `--overwrite` | – | boolean | off | no | R, O, L, S | Replaces a file that has the same name. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `1800` | no | R, O, L, S | Seconds for the upload and then for the Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, volume and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox image upload ~/Downloads/debian-13.iso --node pve1 --storage local --dry-run
+```
+
+### `proxmox image template`
+
+Create a VM template from a disk image.
+
+```bash
+setupvibe server proxmox image template <volume> --name <name> --storage <storage> [--connection <name>] [--vmid <vmid>] [--node <node>] [--memory <MiB>] [--cores <number>] [--bridge <bridge>] [--disk-size <GiB>] [--no-agent] [--no-template] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--name` `<name>` | – | text | – | yes | R, O, L, S | Name of the template. |
+| `--storage` `<storage>` | – | text | – | yes | R, O, L, S | Storage of the disk and of the cloud-init drive. It must take VM disks (`images`). |
+| `--vmid` `<vmid>` | – | integer | next free one | no | R, O, L, S | ID of the template, 100 or higher. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the image. Needed when more than one node has the same volume. |
+| `--memory` `<MiB>` | – | integer | `2048` | no | R, O, L, S | Memory in MiB. |
+| `--cores` `<number>` | – | integer | `2` | no | R, O, L, S | CPU cores. |
+| `--bridge` `<bridge>` | – | text | `vmbr0` | no | R, O, L, S | Bridge of the network card. |
+| `--disk-size` `<GiB>` | – | integer | size of the image | no | R, O, L, S | Size of the disk in whole GiB. It only grows. |
+| `--no-agent` | – | boolean | off | no | R, O, L, S | Leaves the QEMU guest agent off. |
+| `--no-template` | – | boolean | off | no | R, O, L, S | Leaves it as an ordinary VM, without converting it into a template. |
+| `--timeout` `<seconds>` | – | integer from 1 to 99999 | `600` | no | R, O, L, S | Seconds to wait for each Proxmox task. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, volume and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox image template local:import/debian-13-genericcloud-amd64.qcow2 --name debian-13 --storage local-lvm --dry-run
+```
+
 ### `proxmox image remove`
 
-Delete an ISO or a container template.
+Delete an ISO, a container template or a disk image.
 
 ```bash
 setupvibe server proxmox image remove <volume> [--connection <name>] [--node <node>] [--confirm <volume>] [--dry-run]
@@ -5611,6 +5713,126 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server proxmox image remove local:iso/debian-13.iso --dry-run
+```
+
+### `proxmox snippet`
+
+Take care of your own cloud-init files.
+
+```bash
+setupvibe server proxmox snippet <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox snippet list
+```
+
+### `proxmox snippet list`
+
+List the cloud-init files and the VMs that use each one.
+
+```bash
+setupvibe server proxmox snippet list [--connection <name>] [--storage <storage>] [--node <node>] [--json]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--storage` `<storage>` | – | text | – | no | R, O, L, S | Only the files of this storage. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Only the files of this node. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox snippet list --storage local
+```
+
+### `proxmox snippet show`
+
+Show the content of a cloud-init file, with the passwords hidden. Only on a local connection.
+
+```bash
+setupvibe server proxmox snippet show <volume> [--connection <name>] [--node <node>] [--reveal]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | node of the connection | no | R, O, L, S | Node of the file. Only the one of the local connection works. |
+| `--reveal` | – | boolean | off | no | R, O, L, S | Shows the passwords too. Only in a terminal, and it does not go with `--json`. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox snippet show local:snippets/base-user.yaml
+```
+
+### `proxmox snippet write`
+
+Save a file of this computer as a cloud-init file of the node. Only on a local connection.
+
+```bash
+setupvibe server proxmox snippet write <name> --storage <storage> --from <file> [--connection <name>] [--node <node>] [--overwrite] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--storage` `<storage>` | – | text | – | yes | R, O, L, S | Storage that receives the file. It must take `snippets`. |
+| `--from` `<file>` | – | path | – | yes | R, O, L, S | File with the content, up to 1 MiB. |
+| `--node` `<node>` | – | text | node of the connection | no | R, O, L, S | Node of the storage. Only the one of the local connection works. |
+| `--overwrite` | – | boolean | off | no | R, O, L, S | Replaces a file that has the same name. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, volume and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox snippet write base-user.yaml --storage local --from ./base-user.yaml --dry-run
+```
+
+### `proxmox snippet remove`
+
+Delete a cloud-init file.
+
+```bash
+setupvibe server proxmox snippet remove <volume> [--connection <name>] [--node <node>] [--force] [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the file. Needed when more than one node has the same volume. |
+| `--force` | – | boolean | off | no | R, O, L, S | Deletes it even when a VM uses the file. |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan, with node, volume and request, without sending anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server proxmox snippet remove local:snippets/base-user.yaml --dry-run
 ```
 
 ### `proxmox bridges`

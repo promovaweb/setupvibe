@@ -1,6 +1,6 @@
 # Proxmox
 
-O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa ISOs e templates, cria VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, cuida de usuários, papéis, tokens e permissões, cuida do firewall, monta clusters e cuida da alta disponibilidade, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
+O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa e envia ISOs, templates e imagens de disco, cria modelos, VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, cuida de usuários, papéis, tokens e permissões, cuida do firewall, monta clusters e cuida da alta disponibilidade, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
 
 O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As edições `macos`, `windows` e `wsl` não registram o grupo `proxmox`.
 
@@ -17,14 +17,16 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | Firewall | mostra o estado, lista, cria, altera, move e remove regras, cuida de grupos, aliases e conjuntos de IP, liga, desliga e lê o log | `proxmox firewall show`, `rule`, `group`, `alias`, `ipset`, `options`, `macros` e `log` |
 | Cluster | mostra o quórum, os votos e os nós, muda as opções do datacenter, cria um cluster, mostra como entrar em um e remove um nó | `proxmox cluster status`, `options`, `create`, `join-info`, `join` e `node remove` |
 | Alta disponibilidade | mostra o estado, põe, altera, migra, realoca e tira máquinas, e cuida dos grupos de nós | `proxmox ha status`, `resource` e `group` |
-| Imagens | lista, baixa e apaga ISOs e templates de contêiner | `proxmox image list`, `catalog`, `download` e `remove` |
+| Imagens | lista, baixa, envia e apaga ISOs, templates de contêiner e imagens de disco, e mostra onde cada uma cabe | `proxmox image list`, `targets`, `catalog`, `download`, `upload` e `remove` |
+| Modelos de VM | cria um modelo a partir de uma imagem de disco | `proxmox image template` |
+| Arquivos de cloud-init | lista, mostra, grava e remove os arquivos próprios | `proxmox snippet list`, `show`, `write` e `remove` |
 | Bridges | lista as redes de cada nó | `proxmox bridges` |
 | Rede do nó | lista, cria, altera e remove bridges, VLANs e bonds, e aplica ou descarta o que está pendente | `proxmox network list`, `show`, `create`, `set`, `remove`, `apply` e `revert` |
 | Criação | cria uma VM ou um contêiner | `proxmox vm create` e `proxmox ct create` |
 | Recursos | muda núcleos, memória, swap, nome, descrição e início automático | `proxmox guest set` |
 | Discos | aumenta, adiciona, move para outro armazenamento e remove | `proxmox guest resize`, `proxmox guest disk add`, `move` e `remove` |
 | Mídia e ordem de boot | põe ou tira uma ISO do CD de uma VM e muda por onde ela inicia | `proxmox guest media` e `proxmox guest boot` |
-| Cloud-init | muda o usuário, as chaves, os endereços e o DNS de uma VM, cuida da unidade e mostra a configuração gerada | `proxmox guest cloudinit`, `set`, `drive`, `regenerate` e `dump` |
+| Cloud-init | muda o usuário, as chaves, os endereços e o DNS de uma VM, escolhe os arquivos próprios, cuida da unidade e mostra a configuração gerada | `proxmox guest cloudinit`, `set`, `drive`, `regenerate` e `dump` |
 | Placas de rede | adiciona, altera e remove | `proxmox guest nic add`, `set` e `remove` |
 | Energia | liga, desliga, reinicia, suspende, retoma e para à força | `proxmox guest start`, `shutdown`, `reboot`, `suspend`, `resume` e `stop` |
 | Console | entra no console de texto de uma máquina ou no shell de um nó, ou mostra o endereço deles | `proxmox guest console` e `proxmox node console` |
@@ -42,12 +44,13 @@ O console não muda a configuração de nada e, por isso, não tem plano. Toda a
 
 ## Imagens
 
-Uma ISO instala o sistema de uma VM, e um contêiner nasce de um template. O nó baixa os dois direto da internet, sem passar pelo seu computador.
+Uma ISO instala o sistema de uma VM, e um contêiner nasce de um template. Uma imagem de disco vira um modelo de VM. O nó baixa as três direto da internet, sem passar pelo seu computador, ou você envia o arquivo que já tem.
 
 | Origem | O que traz | O que informar |
 | --- | --- | --- |
 | Catálogo do Proxmox | templates de contêiner | `--template`, com um nome de `proxmox image catalog` |
-| Endereço | ISOs e templates | `--url`, com um link `http` ou `https` |
+| Endereço | ISOs, templates e imagens de disco | `--url`, com um link `http` ou `https` |
+| Seu computador | ISOs, templates e imagens de disco | o caminho do arquivo, em `proxmox image upload` |
 
 O catálogo é uma lista guardada em cada nó. Se ela vem vazia ou antiga, rode `pveam update` no terminal do nó, como root. Para baixar um template:
 
@@ -63,7 +66,7 @@ setupvibe linux proxmox image download --node pve1 --storage local --url https:/
 setupvibe linux proxmox image download --node pve1 --storage local --url https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso --yes
 ```
 
-O armazenamento precisa ter `iso` ou `vztmpl` na coluna `CONTENT`. Quando o site publica a soma do arquivo, passe `--checksum` e `--checksum-algorithm`: o Proxmox recusa um arquivo diferente. Não use um endereço com usuário ou senha, porque ele ficaria no registro da tarefa. O SetupVibe recusa esses endereços.
+O armazenamento precisa ter `iso`, `vztmpl` ou, para uma imagem de disco, `import` na coluna `CONTENT`. `proxmox image targets` mostra o que cada um aceita e o espaço livre. Quando o site publica a soma do arquivo, passe `--checksum` e `--checksum-algorithm`: o Proxmox recusa um arquivo diferente. Não use um endereço com usuário ou senha, porque ele ficaria no registro da tarefa. O SetupVibe recusa esses endereços.
 
 O SetupVibe espera 1800 segundos pelo download. Depois disso, ele continua no Proxmox: acompanhe a tarefa pelo UPID em vez de repetir o pedido.
 
@@ -73,6 +76,110 @@ Apagar uma imagem não afeta as máquinas já criadas a partir dela. O plano mos
 setupvibe linux proxmox image remove local:iso/debian-13.1.0-amd64-netinst.iso --dry-run
 setupvibe linux proxmox image remove local:iso/debian-13.1.0-amd64-netinst.iso --confirm local:iso/debian-13.1.0-amd64-netinst.iso
 ```
+
+### Enviar um arquivo do seu computador
+
+`proxmox image upload` leva uma ISO, um template ou uma imagem de disco do seu computador ao armazenamento. O arquivo é lido aos poucos, então o tamanho dele não ocupa a memória. O andamento aparece em percentual, e Ctrl+C cancela.
+
+```bash
+setupvibe linux proxmox image upload ~/Downloads/debian-13.iso --node pve1 --storage local --dry-run
+setupvibe linux proxmox image upload ~/Downloads/debian-13.iso --node pve1 --storage local --yes
+```
+
+A extensão diz o tipo:
+
+| Tipo | Extensões | Conteúdo do armazenamento |
+| --- | --- | --- |
+| ISO | `.iso` e `.img` | `iso` |
+| Template de contêiner | `.tar.gz`, `.tar.xz` e `.tar.zst` | `vztmpl` |
+| Imagem de disco | `.qcow2`, `.raw` e `.vmdk` | `import` |
+
+Um `.img` pode ser uma ISO ou um disco. Para dizer que é disco, passe `--kind disk`: o SetupVibe lê o começo do arquivo e o guarda com a extensão do formato real.
+
+O Proxmox troca um arquivo de mesmo nome sem avisar. Por isso, o plano confere se ele já existe e se o arquivo cabe no espaço livre, e só `--overwrite` substitui. Com `--checksum` e `--checksum-algorithm`, um arquivo diferente é recusado.
+
+Pela API, o Proxmox guarda o arquivo primeiro em `/var/tmp` do nó, que também precisa de espaço. Numa conexão local, o arquivo é copiado no próprio nó, sem mostrar o andamento e sem como cancelar pela TUI.
+
+### Imagens de disco e modelos
+
+Uma imagem de disco é um disco pronto, com o sistema já instalado. Uma imagem de nuvem é uma imagem de disco que traz o cloud-init, como as do Debian e do Ubuntu. O conteúdo `import` do armazenamento é a pasta em que o Proxmox guarda essas imagens. Um modelo é uma máquina que não liga e serve para ser clonada.
+
+`proxmox image template` transforma a imagem em modelo, em até três etapas:
+
+1. Cria a VM, com o disco importado da imagem, a unidade de cloud-init, o console serial e uma placa de rede.
+2. Aumenta o disco, quando você passa `--disk-size`.
+3. Converte a VM em modelo.
+
+Se uma etapa falha depois da criação, a VM fica no Proxmox. A mensagem traz o que rodar para terminar e o `proxmox guest remove` que a apaga. Não repita o `image template`, porque ele criaria outra VM. O modelo tem o próprio disco: apagar a imagem depois não o afeta.
+
+Um modelo não volta a ser uma VM. Para ficar com uma VM comum, use `--no-template`. Para criar máquinas, [clone o modelo](#clone). Arquivos OVA e OVF não são aceitos.
+
+### Do download à primeira máquina
+
+Este exemplo vai de uma imagem de nuvem do Debian até uma máquina pronta para entrar por SSH. O nó é o `pve1`, o modelo recebe o ID `9000` e a máquina, o `110`.
+
+**Etapa 1.** Veja se o `local` aceita `import` e `snippets`. Se faltar algum, ligue o conteúdo com a lista inteira, porque ela substitui a atual:
+
+```bash
+setupvibe linux proxmox image targets --node pve1
+setupvibe linux proxmox storage set local --content iso,vztmpl,backup,import,snippets --dry-run
+setupvibe linux proxmox storage set local --content iso,vztmpl,backup,import,snippets --yes
+```
+
+**Etapa 2.** Faça o nó baixar a imagem. Se ela já está no seu computador, envie o arquivo com `image upload`, a segunda linha:
+
+```bash
+setupvibe linux proxmox image download --node pve1 --storage local --url https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2 --yes
+setupvibe linux proxmox image upload ~/Downloads/debian-13-genericcloud-amd64.qcow2 --node pve1 --storage local --yes
+```
+
+**Etapa 3.** Crie o modelo, com um disco de 20 GiB:
+
+```bash
+setupvibe linux proxmox image template local:import/debian-13-genericcloud-amd64.qcow2 --name debian-13 --storage local-lvm --vmid 9000 --disk-size 20 --dry-run
+setupvibe linux proxmox image template local:import/debian-13-genericcloud-amd64.qcow2 --name debian-13 --storage local-lvm --vmid 9000 --disk-size 20 --yes
+```
+
+**Etapa 4.** Escreva o `base-user.yaml`. Ele cria o usuário `deploy`, com a sua chave pública, e instala o agente do QEMU:
+
+```yaml
+#cloud-config
+users:
+  - name: deploy
+    groups: sudo
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - <conteúdo do seu id_ed25519.pub>
+package_update: true
+packages:
+  - qemu-guest-agent
+runcmd:
+  - systemctl enable --now qemu-guest-agent
+```
+
+**Etapa 5.** Grave o arquivo no nó. Esta etapa pede uma conexão local, então rode o SetupVibe no `pve1`:
+
+```bash
+setupvibe linux proxmox snippet write base-user.yaml --storage local --from ./base-user.yaml --yes
+```
+
+Com uma conexão por token, copie o arquivo por SSH para a pasta do armazenamento e siga do seu computador:
+
+```bash
+scp base-user.yaml root@pve1:/var/lib/vz/snippets/base-user.yaml
+```
+
+**Etapa 6.** Clone o modelo, aponte o cloud-init para o arquivo e ligue a máquina:
+
+```bash
+setupvibe linux proxmox guest clone 9000 --newid 110 --name web --yes
+setupvibe linux proxmox guest cloudinit set 110 --custom-user local:snippets/base-user.yaml --ip net0=192.168.1.20/24,gw=192.168.1.1 --yes
+setupvibe linux proxmox guest cloudinit 110
+setupvibe linux proxmox guest start 110 --yes
+```
+
+O endereço vem da option `--ip`, porque só a parte `user` foi trocada. Depois do primeiro início, entre com `ssh deploy@192.168.1.20`. Para a máquina seguinte, repita só a etapa 6, com outro ID e outro endereço.
 
 ## Criar uma VM
 
@@ -221,7 +328,7 @@ O SetupVibe não recebe a senha do cloud-init em nenhum lugar. Ela ficaria no hi
 
 ### Preparar uma VM a partir de um modelo
 
-O modelo precisa ter um sistema com cloud-init, como uma imagem de nuvem do Debian ou do Ubuntu. Neste exemplo, `100` é o modelo, e a máquina nova recebe o ID `110`:
+O modelo precisa ter um sistema com cloud-init, como o que `proxmox image template` cria de [uma imagem de nuvem](#imagens-de-disco-e-modelos). Neste exemplo, `100` é o modelo, e a máquina nova recebe o ID `110`:
 
 ```bash
 setupvibe linux proxmox guest clone 100 --newid 110 --name web --yes
@@ -244,7 +351,40 @@ Depois de gravar os campos, `cloudinit set` refaz a imagem. Com `--no-regenerate
 
 A linha `Pending` lista os campos que ainda não estão na imagem. A troca de um endereço que já existia não aparece ali, só a entrada ou a saída da configuração de uma placa. Na dúvida, refaça a imagem.
 
-Uma VM pode usar arquivos próprios de cloud-init, o `cicustom` do Proxmox. O SetupVibe mostra quais são, mas não os altera, e o `dump` não os inclui.
+Uma VM pode usar arquivos próprios de cloud-init, o `cicustom` do Proxmox. A consulta mostra quais são, na linha `Own file`, e o `dump` não os inclui.
+
+### Arquivos próprios de cloud-init
+
+Os campos do cloud-init cobrem o usuário, as chaves e a rede. Para instalar pacotes, criar arquivos ou rodar comandos no primeiro início, use um arquivo próprio, que o Proxmox chama de snippet. Cada arquivo entra em uma de quatro partes, o `cicustom` do Proxmox:
+
+| Parte | O que leva | O que acontece com os campos do Proxmox | Option |
+| --- | --- | --- | --- |
+| `user` | usuários, pacotes, arquivos e comandos | o usuário, a senha e as chaves deixam de valer | `--custom-user` |
+| `network` | endereços, rotas e DNS | os endereços e o DNS deixam de valer | `--custom-network` |
+| `meta` | a identificação da máquina | os metadados gerados deixam de valer | `--custom-meta` |
+| `vendor` | ajustes de quem fornece a imagem | nada é trocado: ele soma ao que os outros configuram | `--custom-vendor` |
+
+O arquivo `user` precisa trazer tudo o que você quer da parte `user`, inclusive a sua chave pública. Se você só quer acrescentar pacotes ou comandos e manter o usuário e as chaves do Proxmox, use a parte `vendor`.
+
+```bash
+setupvibe linux proxmox snippet list
+setupvibe linux proxmox snippet write base-user.yaml --storage local --from ./base-user.yaml --dry-run
+setupvibe linux proxmox snippet show local:snippets/base-user.yaml
+setupvibe linux proxmox guest cloudinit set 110 --custom-user local:snippets/base-user.yaml --yes
+setupvibe linux proxmox guest cloudinit set 110 --custom-user= --yes
+```
+
+A última linha tira o arquivo da VM. Mudar o conteúdo de um arquivo em uso não chega sozinho às máquinas: rode `proxmox guest cloudinit regenerate` em cada uma e reinicie.
+
+O conteúdo pode ter senhas e chaves, então ele tem mais cuidados:
+
+- A API do Proxmox não lê nem grava o conteúdo. `snippet show` e `snippet write` pedem uma conexão local, no próprio nó. Listar, remover e usar um arquivo numa VM funcionam por token.
+- O arquivo é gravado com o modo `0600`: só o root lê. O limite é de 1 MiB.
+- A leitura troca as senhas por `(oculta)` e esconde as chaves privadas. A máscara só conhece os campos de senha: um segredo solto dentro de um comando de `runcmd` aparece.
+- `--reveal` mostra tudo e só existe no CLI, num terminal. A TUI, a web e a API não revelam, e o MCP não lê o conteúdo.
+- Um arquivo em uso só é removido com `--force`. Sem ele, a imagem de cloud-init da VM não é feita, e ela pode não ligar.
+
+Uma lista vazia por token não quer dizer que não há arquivos: sem `Datastore.Allocate` no armazenamento, o Proxmox os esconde e não acusa erro.
 
 ### Quando algo não chega à VM
 
@@ -254,7 +394,8 @@ Uma VM pode usar arquivos próprios de cloud-init, o `cicustom` do Proxmox. O Se
 | um valor novo não aparece na VM | ela só lê a imagem quando inicia | `proxmox guest reboot` |
 | a VM fica sem endereço | a placa não tem configuração | `cloudinit set --ip net0=dhcp` |
 | a unidade não aparece ou não sai | a VM está ligada, e a unidade é `ide` ou `sata` | desligue e ligue de novo |
-| o `dump` não bate com a VM | ela usa arquivos próprios de `cicustom` | mude esses arquivos no Proxmox |
+| o `dump` não bate com a VM | ela usa arquivos próprios de `cicustom` | leia o arquivo com `proxmox snippet show`, no nó |
+| a VM ignora o usuário e as chaves de `cloudinit set` | um arquivo próprio na parte `user` os troca | ponha a chave no arquivo ou tire-o com `--custom-user=` |
 | o endereço é recusado | falta o tamanho da rede, ou ele é menor que `/8` | escreva o tamanho, como `/24` |
 
 ## Placas de rede
@@ -1120,6 +1261,8 @@ No modo API, a porta padrão é 8006. No modo local, um usuário comum precisa d
 <user> ALL=(root) NOPASSWD: /usr/bin/pvesh
 ```
 
+Os arquivos do nó pedem mais: `image upload` e `snippet write` usam também `mkdir`, `install`, `mv` e `rm`, `snippet show` usa `cat`, e o envio pela web ou pela API, `dd`. Liberar esses programas por `sudo` equivale a dar root ao usuário. Prefira rodar a edição Server como root no nó ou enviar as imagens por uma conexão por token.
+
 O console é a exceção: ele roda `qm` ou `pct`, e o `sudo` pede a senha no terminal.
 
 O serviço web usa a conta que o executa. Para o modo local funcionar na web e no MCP por HTTP, é essa conta que precisa ser root ou ter a regra.
@@ -1141,20 +1284,20 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 | `VM.Console` | abrir o console de uma máquina no terminal, em `/vms/<vmid>`, e ler o log do firewall dela |
 | `Sys.Console` | abrir o shell de um nó no terminal, em `/nodes/<nó>`, e mudar a alta disponibilidade, em `/` |
 | `VM.Migrate` | migrar uma máquina para outro nó |
-| `VM.Allocate` | criar a máquina nova do clone ou da restauração e remover máquinas |
+| `VM.Allocate` | criar a máquina nova do clone, da restauração ou de uma imagem de disco, converter em modelo e remover máquinas |
 | `VM.Config.Disk` | criar máquinas, adicionar, aumentar, mover e remover discos, mudar a ordem de boot e migrar uma VM com `--target-storage` |
 | `VM.Config.CDROM` | trocar a mídia do leitor de CD de uma VM e, com `VM.Config.Cloudinit`, adicionar ou remover a unidade de cloud-init |
-| `VM.Config.Cloudinit` | mudar os campos do cloud-init, refazer a imagem e ver os metadados gerados quando há senha gravada |
+| `VM.Config.Cloudinit` | mudar os campos do cloud-init, escolher os arquivos próprios, refazer a imagem e ver os metadados gerados quando há senha gravada |
 | `VM.Config.CPU` | criar máquinas e mudar os núcleos |
 | `VM.Config.Memory` | criar máquinas e mudar a memória e o swap |
 | `VM.Config.Network` | criar máquinas, adicionar, alterar e remover placas de rede e mudar o nome de um contêiner, e mudar o firewall de uma máquina |
 | `VM.Config.HWType` | criar VMs |
 | `VM.Config.Options` | criar máquinas e mudar a descrição, o início automático e o nome de uma VM |
-| `Datastore.AllocateSpace` | gravar, mover e apagar discos e gravar backups no armazenamento, e também listar e apagar backups e mudar notas e proteção |
+| `Datastore.AllocateSpace` | gravar, mover e apagar discos e gravar backups no armazenamento, e também listar e apagar backups e mudar notas e proteção, importar uma imagem de disco e usar um arquivo próprio de cloud-init numa VM |
 | `Sys.Modify` | mudar, aplicar e descartar a rede de um nó, criar, alterar e apagar agendamentos de backup, e rodar um que tenha limite de banda, prioridade de disco ou ajuste de desempenho, e mudar o firewall, em `/` ou em `/nodes/<nó>`, e as opções do datacenter, em `/` |
 | `Sys.Syslog` | ler o log do firewall de um nó, em `/nodes/<nó>` |
-| `Datastore.AllocateTemplate` | baixar ISOs e templates |
-| `Datastore.Allocate` | criar, alterar e remover armazenamentos, em `/storage`, apagar ISOs e templates, criar e alterar agendamentos no armazenamento deles e rodar um que tenha retenção própria |
+| `Datastore.AllocateTemplate` | baixar e enviar ISOs, templates e imagens de disco |
+| `Datastore.Allocate` | criar, alterar e remover armazenamentos, em `/storage`, apagar imagens, ver e apagar os arquivos de cloud-init, criar e alterar agendamentos no armazenamento deles e rodar um que tenha retenção própria |
 | `Sys.AccessNetwork` | baixar uma imagem por endereço, no nó que baixa |
 | `Pool.Audit` | ver as máquinas de um agendamento por pool |
 | `SDN.Use` | ver as bridges e criar, clonar ou restaurar uma máquina com placa de rede, e mudar as placas dela, a partir do Proxmox VE 8 |
@@ -1169,7 +1312,7 @@ pveum acl modify / --tokens 'root@pam!setupvibe' --roles SetupVibe
 
 O segundo comando mostra o segredo uma única vez. Copie na hora. Para só consultar, deixe apenas `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Para consultar e controlar a energia, acrescente `VM.PowerMgmt`. No Proxmox VE 7, tire `SDN.Use` do comando, porque o privilégio não existe lá.
 
-Com esse papel, o token já baixa templates do catálogo. Para baixar por endereço e para apagar imagens, acrescente:
+Com esse papel, o token já baixa templates do catálogo. Ele também envia arquivos e cria modelos. Para baixar por endereço, apagar imagens e ver ou apagar os arquivos de cloud-init, acrescente:
 
 ```bash
 pveum role modify SetupVibe --append 1 --privs "Datastore.Allocate Sys.AccessNetwork"
@@ -1216,6 +1359,8 @@ pveum role modify SetupVibe --append 1 --privs "Sys.Modify Datastore.Allocate Po
 ```
 
 Dê esses privilégios só se for usar os agendamentos. Dados em `/`, `Sys.Modify` permite mudar a configuração dos nós, e `Datastore.Allocate`, a dos armazenamentos.
+
+Sem `Datastore.Allocate`, a lista de arquivos de cloud-init também vem vazia, sem erro.
 
 Um token sem `VM.Backup` ou sem `Datastore.AllocateSpace` recebe a lista de backups vazia, porque o Proxmox esconde o que ele não pode ver e não devolve erro. Se os backups existem e não aparecem, confira esses dois privilégios.
 
@@ -1276,7 +1421,7 @@ Na TUI, abra o módulo com `tui --tab proxmox`. Na web, o endereço é `/proxmox
 
 ## O que fica para depois
 
-Enviar uma ISO do seu computador, criar um modelo a partir de uma imagem de nuvem, mudar os arquivos próprios de cloud-init, preparar discos e pools, criar armazenamentos Ceph e iSCSI, mudar redes de Open vSwitch e SDN e o firewall delas, usar o firewall por `nftables`, mudar os ajustes finos do firewall de um nó, acompanhar o log dele ao vivo, trocar senhas de usuários, cadastrar realms, mudar as regras de afinidade da alta disponibilidade, acrescentar um QDevice, replicar discos entre nós, montar o Ceph, fazer um nó voltar a ser um servidor sozinho sem reinstalar e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
+Importar arquivos OVA e OVF, preparar discos e pools, criar armazenamentos Ceph e iSCSI, mudar redes de Open vSwitch e SDN e o firewall delas, usar o firewall por `nftables`, mudar os ajustes finos do firewall de um nó, acompanhar o log dele ao vivo, trocar senhas de usuários, cadastrar realms, mudar as regras de afinidade da alta disponibilidade, acrescentar um QDevice, replicar discos entre nós, montar o Ceph, fazer um nó voltar a ser um servidor sozinho sem reinstalar e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
 
 ## Para onde ir agora
 

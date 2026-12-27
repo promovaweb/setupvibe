@@ -304,12 +304,12 @@ formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
 endereço, identificador do token, segredo e certificado. O segredo aparece como
 máscara e vai cifrado para o cofre.
 
-Com um servidor conectado, a tela tem catorze partes: **Resumo**, com as máquinas
+Com um servidor conectado, a tela tem quinze partes: **Resumo**, com as máquinas
 ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
 **Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots**, **Backups**,
-**Agendamentos**, **Imagens**, **Rede**, **Armazenamentos**, **Acesso**, **Firewall** e
-**Cluster**. Os sete últimos ocupam o lugar das máquinas quando você aperta `h`, `y`,
-`;`, `=`, `-`, `[` ou `]`. Num
+**Agendamentos**, **Imagens**, **Rede**, **Armazenamentos**, **Acesso**, **Firewall**,
+**Cluster** e **Arquivos de cloud-init**. Os oito últimos ocupam o lugar das máquinas
+quando você aperta `h`, `y`, `;`, `=`, `-`, `[`, `]` ou `\`. Num
 terminal com menos de 130 colunas, o uso do armazenamento aparece dentro do Resumo. Num
 terminal baixo, os snapshots ou os backups ocupam o lugar dos detalhes quando
 você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
@@ -318,7 +318,8 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | --- | --- |
 | `c`, `g`, `p` e `o` | levam o foco aos servidores, às máquinas, aos snapshots e aos backups |
 | `h` | leva o foco aos agendamentos de backup do servidor |
-| `y` | abre as imagens do servidor: ISOs e templates de contêiner |
+| `y` | abre as imagens do servidor: ISOs, templates de contêiner e imagens de disco |
+| `\` | abre os arquivos de cloud-init do servidor |
 | `;` | abre a rede de um nó: bridges, VLANs, bonds e o que falta aplicar |
 | `=` | abre os armazenamentos do servidor: tipo, conteúdo, nós, uso e quem usa |
 | `-` | abre o acesso do servidor: usuários, grupos, papéis, tokens e permissões |
@@ -327,12 +328,12 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `Tab` | alterna o foco entre os cinco painéis; nas imagens, volta aos servidores |
 | `↑` `↓` | escolhe o servidor, a máquina, o snapshot, o backup ou o agendamento |
 | `/` | filtra as máquinas por texto |
-| `f` e `e` | alternam o filtro de tipo e o de estado |
+| `f` e `e` | alternam o filtro de tipo e o de estado; nas imagens, `e` envia um arquivo desta máquina |
 | `S` | liga a máquina |
 | `s` | desliga pelo sistema da máquina |
 | `R` | reinicia |
 | `z` e `v` | suspendem e retomam uma VM |
-| `x` | nas máquinas, para à força; nos servidores, remove a conexão |
+| `x` | nas máquinas, para à força; nos servidores, remove a conexão; durante um envio, pergunta se é para cancelar |
 | `M` | nos servidores e nas máquinas, cria uma VM ou um contêiner |
 | `n` | cria um snapshot da máquina; nos backups, faz um backup; nos agendamentos, cria um agendamento; nas imagens, baixa uma imagem |
 | `i` | nas máquinas, altera núcleos, memória, swap, nome, descrição e início automático; nos backups, muda as anotações e a proteção; nos agendamentos, altera o agendamento |
@@ -346,7 +347,7 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `l` | clona a máquina ou o modelo |
 | `m` | migra a máquina para outro nó |
 | `a` | adiciona um servidor |
-| `t` | nos servidores, testa o servidor; nas máquinas, troca a mídia do CD de uma VM |
+| `t` | nos servidores, testa o servidor; nas máquinas, troca a mídia do CD de uma VM; nas imagens, cria um modelo a partir de uma imagem de disco |
 | `PgUp` `PgDn` | rolam os detalhes, os snapshots, os backups, os agendamentos ou o plano |
 | `u` | relê os servidores |
 
@@ -366,6 +367,22 @@ templates que o Proxmox oferece. O nó baixa o arquivo pela rede dele. Se o
 catálogo aparece vazio, rode `pveam update` no terminal do nó. Para liberar
 espaço, escolha uma imagem e aperte `d`: o plano cita as VMs que a têm no CD, e
 a tela pede o volume digitado.
+
+Se o arquivo está nesta máquina, aperte `e` para **Enviar imagem**. O plano confere o
+espaço livre e avisa quando já existe um arquivo com o mesmo nome. Durante o envio, a
+tela mostra o percentual, e `x` duas vezes cancela.
+
+Para não instalar um sistema a cada VM, traga uma imagem de nuvem, como a do Debian,
+escolha-a em **Imagens de disco** e aperte `t` para **Criar modelo**. Depois, aperte `l`
+sobre o modelo para clonar cada máquina nova. Se uma etapa falha no meio, a tela mostra
+o que rodar para terminar ou para apagar a VM.
+
+A tecla `\` abre os **Arquivos de cloud-init**, que instalam pacotes e rodam comandos no
+primeiro início de uma VM. `n` grava um arquivo desta máquina no nó, `i` atualiza e `d`
+remove. O conteúdo aparece com as senhas ocultas e só numa conexão local, porque a API
+do Proxmox não o entrega. Para uma VM usar o arquivo, escolha-o no fim do formulário de
+cloud-init dela, na tecla `,`. O passo a passo está em
+[Proxmox](../conceitos/proxmox.md#do-download-à-primeira-máquina).
 
 O SetupVibe não define senha para o contêiner. Cole em **Chave pública** a linha
 do seu arquivo `.pub` para entrar por SSH. Sem ela, a entrada é pelo console do
