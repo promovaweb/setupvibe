@@ -5,16 +5,16 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0102 |
 | Slug | 0102-proxmox-firewall |
-| Status | Draft |
+| Status | Implementing |
 | Effort | 8 |
 | Effort updated at | 2026-12-27 |
 | Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0101 com o firewall: um módulo de lógica novo com três níveis (datacenter, nó e máquina) e cinco recursos (regra, grupo, alias, conjunto de IP e opções), uns vinte commands, rotas de leitura, duas tools no MCP, uma seção com cinco abas na web com mockup e Storybook, uma tela na TUI e manuais de quatro edições em dois idiomas. Não há segredo; o perigo é trancar a gerência para fora e gravar sobre uma lista de regras que mudou. Sem tabela nova. |
 | ClickUp Task | 17tr6jhmqft |
 | Milestones | |
 | Especialistas | |
-| Definition Gate | Pending |
-| Plan Gate | Pending |
-| Delivery Gate | Pending |
+| Definition Gate | Passed |
+| Plan Gate | Passed |
+| Delivery Gate | In Progress |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (seção Firewall na página do Proxmox, na web, e a tela do firewall na aba Proxmox da TUI) |
 | Atualizada em | 2026-12-27 |
