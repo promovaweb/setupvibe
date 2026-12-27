@@ -1,0 +1,17 @@
+const CODE = [
+  [24, "US-001", "Implementar a leitura do histórico do nó, do guest e do armazenamento, com os períodos, a consolidação, a escolha de métricas, as unidades e a redução de pontos, em `shared/proxmox/metrics.ts`", ["FR-001", "NFR-001", "NFR-002"], FILES.st, 0],
+  [25, "US-002", "Implementar o resumo, a cobertura, a tendência, os maiores consumidores com teto de leituras e a previsão de armazenamento em `shared/proxmox/metrics.ts`", ["FR-002", "FR-003", "FR-004", "NFR-001", "NFR-003"], FILES.wr, 0],
+  [26, "US-002", "Registrar os commands `proxmox metrics node`, `guest`, `storage`, `top` e `forecast` em `shared/commands/proxmox.ts`, com o gráfico de barras em texto na saída para pessoas", ["FR-001", "FR-002", "FR-003", "FR-004"], FILES.wr, 0],
+  [27, "US-003", "Expor as rotas de leitura do histórico em `shared/service/api/routes/proxmox.ts` e descrever tudo em `shared/service/api/openapi.ts`, sem operação no catálogo", ["FR-005", "NFR-001", "NFR-002", "NFR-003"], FILES.api, 0],
+  [28, "US-003", "Registrar a tool `proxmox_metrics` em `shared/mcp/tools.ts` e os commands novos em `shared/parity.ts`", ["FR-006", "NFR-002", "NFR-003", "NFR-004"], FILES.mcp, 0],
+  [29, "US-003", "Implementar o componente de gráfico de série `web/src/components/viz/TimeSeries.tsx`, com a tabela equivalente dos valores, e a aba Histórico da página do nó em `web/src/modules/proxmox/NodeHistory.tsx`, com a listagem dos maiores consumidores em `DataGrid` em largura total com a coluna ID e a linha como link que abre o detalhe do guest, com story e os dados em `mockup/data/proxmox.ts`", ["FR-007", "NFR-001", "NFR-002"], FILES.web, 1],
+  [30, "US-003", "Implementar o histórico no detalhe do guest em `web/src/modules/proxmox/GuestHistory.tsx`, com o seletor de período e os estados, com story", ["FR-007", "NFR-001", "NFR-002"], FILES.web, 1],
+  [31, "US-003", "Implementar o uso ao longo do tempo e a previsão na seção de armazenamento em `web/src/modules/proxmox/StorageHistory.tsx`, com story, a leitura em `web/src/lib/api.ts`, os tipos em `web/src/lib/types.ts` e os textos em `web/src/modules/proxmox/metrics-messages.ts`", ["FR-004", "FR-007", "NFR-001"], FILES.web, 1],
+  [32, "US-003", "Implementar a tela do histórico na TUI em `shared/tui/proxmox-metrics.ts`, com os gráficos de barras, o seletor de período, os consumidores e a previsão, a ligação em `shared/tui/proxmox.ts`, os textos em `shared/tui/i18n.ts` e os quadros de referência", ["FR-008", "FR-004", "NFR-001", "NFR-002", "NFR-004"], FILES.tui, 1],
+];
+const code = CODE.map(([n, us, text, ids, verify, vis]) => `- [ ] T${pad(n)} [CODE] [${us}] ${text} — Refs: ${acsOf(...ids)}, ${us}, ${ids.join(", ")} — Depends: ${allTdd}\n${sub("bun test " + verify, vis)}`).join("\n");
+const allCode = CODE.map(([n]) => `T${pad(n)}`).join(", ");
+const tail = `- [ ] T033 [DOC] [US-003] Documentar os commands, as tools, as telas e os privilégios do token nos manuais das quatro edições em português e inglês, a partir de \`linux/docs/cli.md\`, com \`docs/comandos.md\` e a página \`docs/conceitos/proxmox.md\` — Refs: ${acsOf("FR-005", "FR-006")}, US-003, FR-005, FR-006 — Depends: ${allCode}
+${sub("bun run docs:coverage", 1)}
+- [ ] T034 [TEST] [US-003] Rodar \`bun run validate\`, \`bun run coverage\` e \`bun run docs:coverage\` pelo orquestrador, com a regressão de paridade em \`${FILES.mcp}\`, e registrar a evidência na seção 12 — Refs: ${acsOf("NFR-004")}, US-003, NFR-004 — Depends: T033
+${sub("bun run validate", 0)}`;
