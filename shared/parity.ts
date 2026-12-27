@@ -248,9 +248,9 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       read("proxmox backup job show", "h", "GET /api/v1/proxmox/:connection/backup-jobs/:id"),
       read("proxmox backup uncovered", "h", "GET /api/v1/proxmox/:connection/backup-jobs/uncovered"),
       read("proxmox storage", "u", "GET /api/v1/proxmox"),
-      // Spec 0100: the definitions; `proxmox storage` alone is the use per node. The keys come with the panel of the TUI.
-      read("proxmox storage list", undefined, "GET /api/v1/proxmox/:connection/storages"),
-      read("proxmox storage show", undefined, "GET /api/v1/proxmox/:connection/storages/:storage"),
+      // Spec 0100: the definitions; `proxmox storage` alone is the use per node.
+      read("proxmox storage list", "=", "GET /api/v1/proxmox/:connection/storages"),
+      read("proxmox storage show", "=", "GET /api/v1/proxmox/:connection/storages/:storage"),
       // Spec 0095: the panel of images. The forms of the creation (0094) read them too.
       read("proxmox image list", "y", "GET /api/v1/proxmox/:connection/images"),
       read("proxmox bridges", "M", "GET /api/v1/proxmox/:connection/bridges"),
@@ -312,9 +312,9 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("apply network changes", "a", ["proxmox", "network", "apply"], { required: ["--yes"] }),
       op("discard network changes", "x", ["proxmox", "network", "revert"], { required: ["--yes"] }),
       // Spec 0100: the route creates the ones with a password, which no operation takes; the operation creates the others.
-      op("create storage", undefined, ["proxmox", "storage", "create"], { required: ["--yes"], route: "POST /api/v1/proxmox/:connection/storages" }),
-      op("update storage", undefined, ["proxmox", "storage", "set"], { required: ["--yes"] }),
-      op("remove storage", undefined, ["proxmox", "storage", "remove"], { required: ["--yes"] }),
+      op("create storage", "n", ["proxmox", "storage", "create"], { required: ["--yes"], route: "POST /api/v1/proxmox/:connection/storages" }),
+      op("update storage", "i", ["proxmox", "storage", "set"], { required: ["--yes"] }),
+      op("remove storage", "d", ["proxmox", "storage", "remove"], { required: ["--yes"] }),
     ],
   },
   {

@@ -79,7 +79,7 @@ const FIELDS: Record<Field, { option: string; param: string }> = {
 };
 const FIELD_NAMES = Object.keys(FIELDS) as Field[];
 
-interface TypeRules {
+export interface TypeRules {
   /** Needed to create it, and fixed afterwards. */
   fixed: readonly Field[];
   optional: readonly Field[];
@@ -103,7 +103,9 @@ const TYPES: Record<EditableStorageType, TypeRules> = {
   zfspool: { fixed: ["pool"], optional: [], contents: DISK_CONTENTS, defaults: DISK_CONTENTS, note: mustExist("ZFS pool") },
 };
 /** Types that take a password. */
-const takesPassword = (type: StorageType) => type === "cifs" || type === "pbs";
+export const takesPassword = (type: StorageType) => type === "cifs" || type === "pbs";
+/** What a type takes, for the forms. */
+export const storageRules = (type: EditableStorageType): TypeRules => TYPES[type];
 const fieldsOf = (type: EditableStorageType) => FIELD_NAMES.filter((f) => TYPES[type].fixed.includes(f) || TYPES[type].optional.includes(f));
 
 /* ----------------------------------------------------------------- Secrets */
@@ -446,6 +448,18 @@ function checkField(type: EditableStorageType, field: Field, raw: string): strin
   if (!retention) throw refuse("Use rules such as keep-last=3,keep-daily=7, or keep-all=1 alone.");
   return retentionText(retention);
 }
+
+const accepts = (check: () => unknown): boolean => {
+  try {
+    check();
+    return true;
+  } catch {
+    return false;
+  }
+};
+/** The rules of a field and of a name, for a form that says in its own words what is wrong. */
+export const validStorageField = (type: EditableStorageType, field: Field, value: string): boolean => accepts(() => checkField(type, field, value));
+export const validStorageName = (name: string): boolean => accepts(() => checkName(name));
 
 function checkContent(type: EditableStorageType, raw: string): string[] {
   const option = "--content";

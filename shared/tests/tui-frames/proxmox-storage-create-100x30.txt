@@ -1,0 +1,26 @@
+ Atualiz│                                                                                  │
+ ╭─   R│  Nome                   docs                                                     │──────╮
+ │ VMs ━│  Servidor                                                                        │tado  │
+ │ pve1 │  Compartilhamento                                                                │      │
+ │ pve2 │  Usuário                                                                         │      │
+ │ local│  Senha                  ••••••••••••••••▏                                        │      │
+ ╰──────│  Domínio                                                                         │──────╯
+ ╭─   =│  Versão do SMB          ‹ Automática ›  1/6                                      │──────╮
+ │ ▌ nas│  Opções de montagem                                                              │gado  │
+ │ ▌ NFS│  Conteúdos · 1/7         ■ Discos de VM                                          │      │
+ │ ▌ ━━━│                          □ Discos de contêiner                                   │      │
+ │ ▌ ◇ c│                          □ ISOs                                                  │      │
+ │   pve│                          □ Templates de contêiner                                │     █│
+ │   pve│                          □ Backups                                               │     █│
+ │   Tip│                          □ Snippets                                              │     █│
+ │   Ser│                          □ Imagens para importar                                 │     █│
+ │   Exp│  Usado em               ◉ Todos os nós   ○ Só alguns                             │     █│
+ │   Mon│  Ligado                 ◉ Sim   ○ Não                                            │     █│
+ │   Ret│  Senha do usuário acima. Não aparece em nenhum lugar.                            │     █│
+ │   Con│                                                                                  │     █│
+ │   Nós│                                                                                  │      │
+ │   Age│   Ver o plano    Cancelar                                                        │      │
+ │   Gua│  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │      │
+ │   pbs│                                                                                  │ 1/2  │
+ │   Pro╰──────────────────────────────────────────────────────────────────────────────────╯      │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

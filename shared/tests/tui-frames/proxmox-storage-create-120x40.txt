@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.168.1.10:8006              │
+ │ pve2  CPU ━━━━━╭─ Novo CIFS em casa ──────────────────────────────────────────────────────────────╮                │
+ │ local-lvm pve1 │                                                                                  │                │
+ ╰────────────────│  Nome                   docs                                                     │────────────────╯
+ ╭─   = · Armazen│  Servidor                                                                        │────────────────╮
+ │ [n] Novo  [i] A│  Compartilhamento                                                                │                │
+ │   local        │  Usuário                                                                         │e 2.0 TB        │
+ │   Pasta · ISOs,│  Senha                  ••••••••••••••••▏                                        │e 2.0 TB        │
+ │   Backups      │  Domínio                                                                         │                │
+ │   ━━━━━━━━  66%│  Versão do SMB          ‹ Automática ›  1/6                                      │                │
+ │   ◆ sistema    │  Opções de montagem                                                              │                │
+ │   local-lvm    │  Conteúdos · 1/7         ■ Discos de VM                                          │                │
+ │   LVM thin · Di│                          □ Discos de contêiner                                   │                │
+ │   contêiner    │                          □ ISOs                                                  │                │
+ │   ━━━━━━━━  50%│                          □ Templates de contêiner                                │                │
+ │ ▌ nas          │                          □ Backups                                               │                │
+ │ ▌ NFS · ISOs, B│                          □ Snippets                                              │                │
+ │ ▌ ━━━━━━━━  80%│                          □ Imagens para importar                                 │                │
+ │ ▌ ◇ compartilha│  Usado em               ◉ Todos os nós   ○ Só alguns                             │                │
+ │   pbs          │  Ligado                 ◉ Sim   ○ Não                                            │                │
+ │   Proxmox Backu│  Senha do usuário acima. Não aparece em nenhum lugar.                            │                │
+ │   ━━━━━━━━  25%│                                                                                  │                │
+ │   ◇ compartilha│                                                                                  │                │
+ │   publico      │   Ver o plano    Cancelar                                                        │                │
+ │   CIFS · ISOs  │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
+ │   sem medida   │                                                                                  │                │
+ │   ◇ compartilha╰──────────────────────────────────────────────────────────────────────────────────╯                │
+ │   vms-ceph                        ● ligado  │ │                                                                    │
+ │   rbd · Discos de VM                        │ │                                                                    │
+ │   ━━━━━━━━  10%  100 GB de 1000 GB          │ │                                                                    │
+ │   ◇ compartilhado  ▪ somente leitura        │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

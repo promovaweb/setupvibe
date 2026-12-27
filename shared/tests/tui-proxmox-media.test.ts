@@ -371,7 +371,7 @@ describe("CD drive and boot order in the Proxmox module of the TUI", () => {
     expect(keys).toMatchObject({ "change media": "t", "change boot order": "U", "proxmox guest boot": "U", "move disk": "b", "run backup job": "r" });
     const others = ["start", "shutdown", "stop", "reboot", "suspend", "resume", "create snapshot", "clone guest", "remove guest", "migrate guest", "create VM", "update guest", "resize disk", "add disk", "add network card", "proxmox image list", "proxmox backup list", "proxmox snapshot list", "proxmox backup job list"].map((label) => keys[label]);
     for (const key of ["t", "U"]) expect(others).not.toContain(key);
-    const h = await fixture({ width: 340, height: 60 });
+    const h = await fixture({ width: 380, height: 60 });
     // The bar shows what fits, in the order of the screen: the whole of it takes a wide terminal.
     expect(h.frame().split("\n")[59]!).toMatch(/t +mídia +U +ordem de boot/);
     await h.key("?");

@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.168.1.10:8006              │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   = · Armazenamentos · casa · 6 ──────────╮ ╭─   Detalhes · nas ────────────────────────────────────────────────╮
+ │ [n] Novo  [i] Alterar  [d] Remover          │ │ Estado         ● ligado                                            │
+ │   local                           ● ligado  │ │ pve1           ━━━━━━━━━━━━━━━━━━━━━  80%  1.6 TB de 2.0 TB        │
+ │   Pasta · ISOs, Templates de contêiner,     │ │ pve2           ━━━━━━━━━━━━━━━━━━━━━  80%  1.6 TB de 2.0 TB        │
+ │   Backups                                   │ │ Tipo           NFS                                                 │
+ │   ━━━━━━━━  66%  132 GB de 200 GB           │ │ Servidor       192.168.1.5                                         │
+ │   ◆ sistema                                 │ │ Exportação     /volume1/pve                                        │
+ │   local-lvm                       ● ligado  │ │ Montagem       vers=4.2                                            │
+ │   LVM thin · Discos de VM, Discos de        │ │ Retenção       últimos 3                                           │
+ │   contêiner                                 │ │ Conteúdos      ISOs, Backups                                       │
+ │   ━━━━━━━━  50%  200 GB de 400 GB           │ │ Nós            todos                                               │
+ │ ▌ nas                             ● ligado  │ │ Agendamentos   noturno                                             │
+ │ ▌ NFS · ISOs, Backups                       │ │ Guardado       Imagens: 1, Backups: 2                              │
+ │ ▌ ━━━━━━━━  80%  1.6 TB de 2.0 TB           │ │                                                                    │
+ │ ▌ ◇ compartilhado                           │ │                                                                    │
+ │   pbs                     ! inativo em 1/2  │ │                                                                    │
+ │   Proxmox Backup Server · Backups           │ │                                                                    │
+ │   ━━━━━━━━  25%  1000 GB de 3.9 TB          │ │                                                                    │
+ │   ◇ compartilhado                           │ │                                                                    │
+ │   publico                      ○ desligado  │ │                                                                    │
+ │   CIFS · ISOs                               │ │                                                                    │
+ │   sem medida                                │ │                                                                    │
+ │   ◇ compartilhado                           │ │                                                                    │
+ │   vms-ceph                        ● ligado  │ │                                                                    │
+ │   rbd · Discos de VM                        │ │                                                                    │
+ │   ━━━━━━━━  10%  100 GB de 1000 GB          │ │                                                                    │
+ │   ◇ compartilhado  ▪ somente leitura        │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

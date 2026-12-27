@@ -1,6 +1,6 @@
 /**
  * Form dialog of the Proxmox screen (specs 0091, FR-010, 0092, FR-009, 0093,
- * FR-010, 0094, FR-010, 0095, FR-010, and 0097, FR-008): the fields of a snapshot, a clone, a
+ * FR-010, 0094, FR-010, 0095, FR-010, 0097, FR-008, and 0100, FR-006): the fields of a snapshot, a clone, a
  * backup, a restore, a migration, a backup job, a new guest, its resources, its
  * disks, its network cards, its cloud-init and an image, in the look of the add server dialog,
  * with the label on the left, the value on the right and a help line under it.
@@ -22,8 +22,12 @@
  * place under the fields. When not even so they fit, the fields scroll: the one
  * with the focus is always on the screen, and PgUp and PgDn go several at once.
  * A form with a list of its own and many other fields asks for that with `long`.
+ *
+ * A `secret` field (spec 0100, FR-006) shows a dot for each character. What is
+ * typed there is never one of the values: `submit` gets it apart, and it is
+ * gone when the form closes.
  */
-import { BoxRenderable, InputRenderable, InputRenderableEvents, ScrollBoxRenderable, TextRenderable, type CliRenderer, type KeyEvent } from "@opentui/core";
+import { BoxRenderable, InputRenderable, InputRenderableEvents, ScrollBoxRenderable, TextRenderable, type CliRenderer, type KeyEvent, type PasteEvent } from "@opentui/core";
 import type { Theme } from "../core/tui/theme.ts";
 import { tr, type TextKey } from "./i18n.ts";
 
@@ -37,6 +41,8 @@ export interface FormField {
   maxLength?: number;
   /** List where any number of items can be marked; the value is the marked ones, separated by commas. */
   multi?: (values: FormValues) => Array<{ value: string; label: string; note?: string }>;
+  /** Item of a `multi` that means nothing else: marking it clears the others, and marking another clears it. */
+  alone?: string;
   /** What a list without items says; that there is no machine when omitted. */
   none?: TextKey;
   /** Long list where one item is chosen: the arrows and the page keys walk it, and the choice follows. */
@@ -49,6 +55,8 @@ export interface FormField {
   counters?: Array<{ id: string; label: TextKey }>;
   /** Ready texts of a text field. */
   examples?: readonly string[];
+  /** Text that is not shown nor among the values: `submit` gets it apart. A form has at most one. */
+  secret?: true;
   /** Shows the field only with these values; it is always there when omitted. */
   when?: (values: FormValues) => boolean;
 }
@@ -74,11 +82,13 @@ const COMPACT_LINES = 7;
 /** Counters in a row, and the width of the label of each one. */
 const COUNTERS = 3;
 const COUNTER_LABEL = 8;
+/** Most dots of a secret on the screen. */
+const MASK = 40;
 
 export function proxmoxForm(
   renderer: CliRenderer, theme: Theme,
   { title, fields, initial = {}, action, empty, long = false }: FormLook,
-  submit: (values: FormValues) => FormProblem | "stay" | undefined, closed: () => void,
+  submit: (values: FormValues, secret: string) => FormProblem | "stay" | undefined, closed: () => void,
 ) {
   /** Fields on the screen, then the buttons. */
   const order = () => [...fields.filter((field) => !field.when || field.when(values())).map((field) => field.id), "ok", "cancel"];
@@ -86,6 +96,9 @@ export function proxmoxForm(
   let open = true;
   /** Whether the error takes a second line, which the fields give away. */
   let tall = false;
+  /** What was typed in the secret field, which never becomes the content of a node. */
+  let secret = "";
+  const masks: Record<string, TextRenderable> = {};
   const chosen: FormValues = {};
   const inputs: Record<string, InputRenderable> = {};
   const labels: Record<string, TextRenderable> = {};
@@ -145,6 +158,9 @@ export function proxmoxForm(
       choices[id] = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1 });
       line.height = "auto";
       line.add(choices[id]);
+    } else if (field.secret) {
+      masks[id] = new TextRenderable(renderer, { content: "", fg: theme.textStrong, bg: theme.surfaceHigh, flexGrow: 1, height: 1, selectable: false, wrapMode: "none" });
+      line.add(masks[id]);
     } else {
       inputs[id] = new InputRenderable(renderer, { flexGrow: 1, maxLength: field.maxLength ?? 64, value: initial[id] ?? "", backgroundColor: theme.surfaceHigh, textColor: theme.textStrong, focusedBackgroundColor: theme.surfaceHigh, focusedTextColor: theme.textStrong });
       inputs[id].on(InputRenderableEvents.INPUT, () => { error.content = " "; tall = false; paint(); });
@@ -206,9 +222,11 @@ export function proxmoxForm(
   const marked = (id: string) => chosen[id]!.split(",").filter(Boolean);
 
   /** Marks or clears items of a list, keeping the order of the list. */
-  function mark(field: FormField, next: (value: string, on: boolean) => boolean) {
+  function mark(field: FormField, next: (value: string, on: boolean) => boolean, toggled?: string) {
     const now = marked(field.id);
-    chosen[field.id] = field.multi!(values()).map((item) => item.value).filter((value) => next(value, now.includes(value))).join(",");
+    const after = field.multi!(values()).map((item) => item.value).filter((value) => next(value, now.includes(value)));
+    const { alone } = field;
+    chosen[field.id] = (alone === undefined || after.length < 2 ? after : after.filter((value) => (value === alone) === (toggled === alone))).join(",");
     focus(field.id);
   }
 
@@ -267,7 +285,7 @@ export function proxmoxForm(
       const lit = active && from + i === at;
       const on = now.includes(item.value);
       const row = new BoxRenderable(renderer, { flexDirection: "row", height: 1, backgroundColor: lit ? theme.surfaceHigh : theme.surface });
-      row.onMouseDown = (event) => { event.stopPropagation(); if (field.list) return choose(field.id, item.value); if (field.order) return toggleOrder(field, item.value); cursors[field.id] = from + i; mark(field, (value, was) => (value === item.value ? !was : was)); };
+      row.onMouseDown = (event) => { event.stopPropagation(); if (field.list) return choose(field.id, item.value); if (field.order) return toggleOrder(field, item.value); cursors[field.id] = from + i; mark(field, (value, was) => (value === item.value ? !was : was), item.value); };
       text(row, lit ? "▌" : " ", theme.accent);
       if (field.order) text(row, on ? `${String(from + i + 1).padStart(2)} ` : "   ", theme.textDim);
       const most = widest - (item.note && !field.multi ? item.note.length + 2 : 0) - (!field.order && items.length > rows ? 3 : 0);
@@ -319,6 +337,7 @@ export function proxmoxForm(
       const active = id === current;
       labels[id]!.fg = active ? theme.accent : theme.textStrong;
       const box = choices[id];
+      if (masks[id]) masks[id].content = "•".repeat(Math.min([...secret].length, MASK)) + (active ? "▏" : "");
       if (box && !field.options) {
         for (const child of box.getChildren()) child.destroyRecursively();
         if (field.multi || field.list || field.order) paintList(field, active); else paintCounters(field, active);
@@ -374,19 +393,36 @@ export function proxmoxForm(
     if (!open) return;
     open = false;
     renderer.keyInput.off("keypress", onKey);
+    renderer.keyInput.off("paste", onPaste);
+    secret = "";
     for (const input of Object.values(inputs)) input.blur();
     if (!renderer.isDestroyed) overlay.destroyRecursively();
     closed();
   }
 
   function send() {
-    const problem = submit(values());
+    const problem = submit(values(), secret);
     if (!problem) return close();
     const message = problem === "stay" ? " " : `✗ ${problem.message}`;
     error.content = message;
     tall = message.length > columns;
     if (problem === "stay") return paint();
     focus(problem.field);
+  }
+
+  function type(text: string) {
+    secret = text;
+    error.content = " ";
+    tall = false;
+    paint();
+  }
+
+  function onPaste(event: PasteEvent) {
+    if (!(current in masks)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    // A copied password often brings the line break with it.
+    type(secret + new TextDecoder().decode(event.bytes).replace(/[\r\n]+$/, ""));
   }
 
   function onKey(key: KeyEvent) {
@@ -410,12 +446,18 @@ export function proxmoxForm(
       const at = current in boxes ? ids.indexOf(current) : ids.length - 1;
       return focus(ids[Math.max(0, Math.min(ids.length - 1, at + (key.name === "pageup" ? 1 - room : room - 1)))]!);
     }
+    if (field?.secret) {
+      if (key.name === "backspace") return type([...secret].slice(0, -1).join(""));
+      if (key.ctrl && key.name === "u") return type("");
+      if (!key.ctrl && !key.meta && !key.super && key.sequence && !/[\x00-\x1f\x7f]/.test(key.sequence)) type(secret + key.sequence);
+      return;
+    }
     if (field?.examples) return example(field, key.name === "up" ? -1 : 1);
     const step = ["right", "down"].includes(key.name) ? 1 : ["left", "up"].includes(key.name) ? -1 : 0;
     if (field?.multi) {
       if (key.name === "space") {
         const at = field.multi(values())[cursors[current]!]?.value;
-        return mark(field, (value, was) => (value === at ? !was : was));
+        return mark(field, (value, was) => (value === at ? !was : was), at);
       }
       if (key.name === "a" || key.name === "n") return mark(field, () => key.name === "a");
       cursors[current]! += key.name === "pageup" ? -listRows : key.name === "pagedown" ? listRows : step;
@@ -449,6 +491,7 @@ export function proxmoxForm(
 
   renderer.root.add(overlay);
   renderer.keyInput.prependListener("keypress", onKey);
+  renderer.keyInput.prependListener("paste", onPaste);
   focus(current);
   return {
     close,

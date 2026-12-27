@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━ 1/1  │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │ ▌ 192.168.1.10:8006              │
+ │ pve2  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%             │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   Plano · Remover armazenamento · nas ───────────────────────────────────────────────────────╮
+ │ ! Só a definição sai do Proxmox. Os dados ficam onde estão. Deixam de aparecer no Proxmox:     │
+ │   Imagens: 1, Backups: 2. Agendamentos que gravam aqui e ficam sem destino: noturno.           │
+ │ Tecle d de novo para confirmar. Qualquer outra tecla cancela.                                  │
+ │ [d] Confirmar  [Esc] Cancelar                                                                  │
+ │ Nada foi alterado ainda.                                                                       │
+ │ Tipo           NFS                                                                             │
+ │ Servidor       192.168.1.5                                                                     │
+ │ Exportação     /volume1/pve                                                                    │
+ │ Montagem       vers=4.2                                                                        │
+ │ Retenção       últimos 3                                                                       │
+ │ Conteúdos      ISOs, Backups                                                                   │
+ │ Nós            todos                                                                           │
+ │ Agendamentos   noturno                                                                         │
+ │ Guardado       Imagens: 1, Backups: 2                                                          │
+ │ Alvo           nas · casa                                                                      │
+ │ Pedido         DELETE /storage/nas                                                             │
+ │ Comando        setupvibe linux proxmox storage remove nas --connection casa --yes              │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

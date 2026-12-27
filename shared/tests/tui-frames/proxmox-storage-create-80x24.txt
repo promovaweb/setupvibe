@@ -1,0 +1,20 @@
+ A│  Nome                   docs                                             │
+ ╭│  Servidor                                                                │╮
+ ││  Compartilhamento                                                        ││
+ ││  Usuário                                                                 ││
+ ││  Senha                  ••••••••••••••••▏                                ││
+ ││  Domínio                                                                 ││
+ ╰│  Versão do SMB          ‹ Automática ›  1/6                              │╯
+ ╭│  Opções de montagem                                                      │╮
+ ││  Conteúdos · 1/7         ■ Discos de VM                                  ││
+ ││                          □ Discos de contêiner                           ││
+ ││                          □ ISOs  ↓                                       ││
+ ││  Usado em               ◉ Todos os nós   ○ Só alguns                     ││
+ ││  Ligado                 ◉ Sim   ○ Não                                    ││
+ ││  Senha do usuário acima. Não aparece em nenhum lugar.                    ││
+ ││                                                                          ││
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
+ │╰──────────────────────────────────────────────────────────────────────────╯│
+ ╰────────────────────────────────────────────────────────────────────────────╯

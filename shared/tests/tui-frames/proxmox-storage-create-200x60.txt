@@ -1,0 +1,56 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1         │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · lvmthin · images, rootdir                     │ │ ▌ 192.168.1.10:8006                  │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │                                                                    │ │                                      │
+ ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
+ ╭─   = · Armazenamentos · casa · 6 ───────────────────────────────────╮ ╭─   Detalhes · nas ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ [n] Novo  [i] Alterar  [d] Remover                                   │ │ Estado         ● ligado                                                                                                   │
+ │   local                                                    ● ligado  │ │ pve1           ━━━━━━━━━━━━━━━━━━━━━━━━  80%  1.6 TB de 2.0 TB                                                            │
+ │   Pasta · ISOs, Templates de contêiner, Backups        ╭─ Novo CIFS em casa ──────────────────────────────────────────────────────────────╮                                                        │
+ │   ━━━━━━━━━━━━━━━━━━━━━━━━  66%  132 GB de 200 GB      │                                                                                  │                                                        │
+ │   ◆ sistema                                            │  Nome                   docs                                                     │                                                        │
+ │   local-lvm                                            │                         O ID que aparece no Proxmox. Não muda depois.            │                                                        │
+ │   LVM thin · Discos de VM, Discos de contêiner         │  Servidor                                                                        │                                                        │
+ │   ━━━━━━━━━━━━━━━━━━━━━━━━  50%  200 GB de 400 GB      │                         Endereço ou nome, sem o protocolo.                       │                                                        │
+ │ ▌ nas                                                  │  Compartilhamento                                                                │                                                        │
+ │ ▌ NFS · ISOs, Backups                                  │                         Nome do compartilhamento no servidor.                    │                                                        │
+ │ ▌ ━━━━━━━━━━━━━━━━━━━━━━━━  80%  1.6 TB de 2.0 TB      │  Usuário                                                                         │                                                        │
+ │ ▌ ◇ compartilhado                                      │                         Sem usuário, o acesso é de visitante.                    │                                                        │
+ │   pbs                                              ! in│  Senha                  ••••••••••••••••▏                                        │                                                        │
+ │   Proxmox Backup Server · Backups                      │                         Senha do usuário acima. Não aparece em nenhum lugar.     │                                                        │
+ │   ━━━━━━━━━━━━━━━━━━━━━━━━  25%  1000 GB de 3.9 TB     │  Domínio                                                                         │                                                        │
+ │   ◇ compartilhado                                      │                         Opcional. Domínio do Windows do usuário.                 │                                                        │
+ │   publico                                              │  Versão do SMB          ‹ Automática ›  1/6                                      │                                                        │
+ │   CIFS · ISOs                                          │                         Mude só se o servidor pedir uma versão.                  │                                                        │
+ │   sem medida                                           │  Opções de montagem                                                              │                                                        │
+ │   ◇ compartilhado                                      │                         Separadas por vírgula, sem espaço.                       │                                                        │
+ │   vms-ceph                                             │  Conteúdos · 1/7         ■ Discos de VM                                          │                                                        │
+ │   rbd · Discos de VM                                   │                          □ Discos de contêiner                                   │                                                        │
+ │   ━━━━━━━━━━━━━━━━━━━━━━━━  10%  100 GB de 1000 GB     │                          □ ISOs                                                  │                                                        │
+ │   ◇ compartilhado  ▪ somente leitura                   │                          □ Templates de contêiner                                │                                                        │
+ │                                                        │                          □ Backups                                               │                                                        │
+ │                                                        │                          □ Snippets                                              │                                                        │
+ │                                                        │                          □ Imagens para importar                                 │                                                        │
+ │                                                        │                         O que o Proxmox guarda aqui. Espaço marca, a marca tudo  │                                                        │
+ │                                                        │                         e n limpa.                                               │                                                        │
+ │                                                        │  Usado em               ◉ Todos os nós   ○ Só alguns                             │                                                        │
+ │                                                        │                         Os nós que usam este armazenamento.                      │                                                        │
+ │                                                        │  Ligado                 ◉ Sim   ○ Não                                            │                                                        │
+ │                                                        │                         Desligado, os dados ficam e nenhuma máquina o usa.       │                                                        │
+ │                                                        │                                                                                  │                                                        │
+ │                                                        │   Ver o plano    Cancelar                                                        │                                                        │
+ │                                                        │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                                                        │
+ │                                                        │                                                                                  │                                                        │
+ │                                                        ╰──────────────────────────────────────────────────────────────────────────────────╯                                                        │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ ╰──────────────────────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -1,6 +1,7 @@
 /**
  * Data of the Proxmox screen and of its Home card (specs 0090, FR-015,
- * 0091, FR-010, 0092, FR-009, 0093, FR-010, 0094, FR-010, and 0095, FR-010).
+ * 0091, FR-010, 0092, FR-009, 0093, FR-010, 0094, FR-010, 0095, FR-010, and
+ * 0100, FR-006).
  *
  * Reads go straight to `shared/proxmox/`, the functions the commands use.
  * Every connection is read on its own, so a server that is down does not hold
@@ -25,6 +26,7 @@ import { listCatalog, type CatalogTemplate } from "../proxmox/images.ts";
 import { listBridges, listImages, type ImageKind, type ProxmoxBridge, type ProxmoxImage } from "../proxmox/provision.ts";
 import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
 import { getNetworkInterface, listNetwork, type NetworkList, type NetworkUse } from "../proxmox/network.ts";
+import { getStorage, listStorages, type StorageDetail, type StorageList } from "../proxmox/storage.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../proxmox/snapshots.ts";
 import { ProxmoxError } from "../proxmox/transport.ts";
 import { hasText, tr } from "./i18n.ts";
@@ -202,6 +204,16 @@ export async function readNetworkUse(connection: string, node: string, name: str
   return (await getNetworkInterface(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), node, name)).usedBy;
 }
 
+/** Storages a server defines, with the use on each node (spec 0100). */
+export async function readStorages(connection: string): Promise<StorageList> {
+  return listStorages(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps));
+}
+
+/** One storage with who uses it. */
+export async function readStorage(connection: string, name: string): Promise<StorageDetail> {
+  return getStorage(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), name);
+}
+
 export const connectionExists = (name: string): boolean => getConnection(name, proxmoxTuiDeps) !== undefined;
 
 /* --------------------------------------------------------------- Commands */
@@ -212,7 +224,7 @@ export interface CommandRequest {
   options: Options;
 }
 
-/** Runs `proxmox <path>` in this process. `secret` answers `--token-stdin` and goes nowhere else. */
+/** Runs `proxmox <path>` in this process. `secret` answers `--token-stdin` or `--password-stdin` and goes nowhere else. */
 export async function runProxmox(request: CommandRequest, extra: { onProgress?: (line: string) => void; secret?: string } = {}): Promise<Result> {
   const { secret, onProgress } = extra;
   let command: Command = createProxmoxCommand({ ...proxmoxTuiDeps, ...(secret === undefined ? {} : { readStdin: async () => secret }) });
