@@ -112,7 +112,8 @@ const uncoveredSchema = z.array(z.object({ vmid: z.coerce.number().int(), name: 
 
 const ids = (value: string | null) => (value ?? "").split(/[,;\s]+/).filter(Boolean).map(Number);
 
-function retentionOf(raw: z.output<typeof jobSchema>["prune-backups"]): JobRetention | null {
+/** Reads the retention Proxmox keeps on a job or on a storage; null without a rule. */
+export function retentionOf(raw: z.output<typeof jobSchema>["prune-backups"]): JobRetention | null {
   const pairs = typeof raw === "string" ? Object.fromEntries(raw.split(",").map((p) => p.trim().split("="))) as Record<string, string> : (raw ?? {});
   const count = (rule: KeepRule) => (/^\d+$/.test(String(pairs[`keep-${rule}`] ?? "")) ? Number(pairs[`keep-${rule}`]) : null);
   const retention: JobRetention = {

@@ -103,6 +103,7 @@
 | 96 | 0097-proxmox-cloud-init | Complete | — |
 | 97 | 0098-proxmox-console | Complete | — |
 | 98 | 0099-proxmox-redes-do-no | Complete | — |
+| 99 | 0100-proxmox-armazenamentos | Implementing | — |
 
 ## Marcos
 

@@ -143,9 +143,11 @@ function validateArguments(command: Command, args: string[], fullName: string): 
         received: args[0],
       });
     }
-    throw error.usage(`Too many arguments for "${fullName}": ${args.slice(defs.length).join(" ")}.`, {
+    // The extra arguments are counted, not repeated: a secret typed after a flag such as --password-stdin lands here.
+    throw error.usage(`Too many arguments for "${fullName}": it takes ${defs.length}, and ${args.length} were given.`, {
       command: fullName,
-      extra: args.slice(defs.length),
+      expected: defs.length,
+      received: args.length,
     });
   }
   defs.forEach((def, index) => {

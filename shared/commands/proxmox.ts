@@ -46,6 +46,12 @@
  * node is reached by is never removed, and `set` and `apply` only touch it with
  * `--allow-management`.
  *
+ * `storage` alone is the use per node. `storage list|show` (spec 0100) read
+ * the definitions, and `storage create|set|remove` write them, with `--yes`.
+ * The password of a CIFS or of a Proxmox Backup Server comes only from
+ * `--password-stdin` or `--password-env`; `storage set --force` takes a storage
+ * away from machines that are on.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -81,6 +87,7 @@ import { BOND_MODES, EDITABLE_NETWORK_TYPES, getNetworkInterface, listNetwork, N
 import { CREATE_TIMEOUT_MS, IMAGE_KINDS, listBridges, listImages, OS_TYPES, planCtCreate, planVmCreate, runCtCreate, runVmCreate, VM_FIRMWARES, type CreateOptions, type CtCreateRequest, type GuestCreatePlan, type GuestCreateResult, type VmCreateRequest } from "../proxmox/provision.ts";
 import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type CloudInit, type CloudInitNetwork, type GuestFilter, type ProxmoxGuestDetail } from "../proxmox/resources.ts";
 import { listSnapshots, planSnapshotAction, runSnapshotAction, type SnapshotAction, type SnapshotActionRequest } from "../proxmox/snapshots.ts";
+import { EDITABLE_STORAGE_TYPES, getStorage, listStorages, planStorageCreate, planStorageRemoval, planStorageSet, requireStorageForce, runStorageCreate, runStorageRemoval, runStorageSet, SMB_VERSIONS, STORAGE_CONTENTS, STORAGE_TYPES, type StorageCreateRequest, type StorageDefinition, type StorageDetail, type StorageFields, type StorageSetRequest, type StorageUse, type StorageValues } from "../proxmox/storage.ts";
 import { ProxmoxError, type ProxmoxTransport } from "../proxmox/transport.ts";
 import { openRunLog } from "../state/log.ts";
 import { formatDuration } from "../system/info.ts";
@@ -185,14 +192,16 @@ const guarded = (run: (ctx: Context) => Promise<Result>) => async (ctx: Context)
 
 const connectionLine = (c: ProxmoxConnection) => (c.mode === "local" ? "pvesh on this machine" : `${c.url} with token ${c.tokenId}`);
 
-async function secretFrom(ctx: Context, deps: ProxmoxDeps): Promise<string | undefined> {
-  const variable = textOption(ctx, "token-env");
-  const stdin = ctx.options["token-stdin"] === true;
-  if (variable !== undefined && stdin) throw error.usage("Use --token-env or --token-stdin, not both.", { option: "--token-env" });
+/** Secret of `--<kind>-env` or `--<kind>-stdin`; undefined without either. */
+async function secretFrom(ctx: Context, deps: ProxmoxDeps, kind: "token" | "password" = "token"): Promise<string | undefined> {
+  const option = `--${kind}-env`;
+  const variable = textOption(ctx, `${kind}-env`);
+  const stdin = ctx.options[`${kind}-stdin`] === true;
+  if (variable !== undefined && stdin) throw error.usage(`Use ${option} or --${kind}-stdin, not both.`, { option });
   if (variable !== undefined) {
     const value = (deps.env ?? process.env)[variable];
     // The name is not a secret, but someone may paste the secret here: it is not repeated.
-    if (!value) throw error.usage("The variable given in --token-env is not set. Pass the name of an environment variable, not the secret.", { option: "--token-env" });
+    if (!value) throw error.usage(`The variable given in ${option} is not set. Pass the name of an environment variable, not the secret.`, { option });
     return value;
   }
   return stdin ? await (deps.readStdin ?? readStdin)() : undefined;
@@ -2394,6 +2403,261 @@ function networkCommand(deps: ProxmoxDeps): Command {
   };
 }
 
+/* ----------------------------------------------------------------- Storage */
+
+const STORAGE_ARGUMENT = { name: "storage", description: "Name of the storage, as shown by `proxmox storage list`.", required: true } as const;
+const STORAGE_LABEL: Record<keyof StorageFields | "content" | "nodes" | "enabled", string> = {
+  path: "Path", server: "Server", export: "Export", share: "Share", datastore: "Datastore", namespace: "Namespace", username: "User", domain: "Domain",
+  smbVersion: "SMB", fingerprint: "Fingerprint", mountOptions: "Options", vgname: "Group", thinpool: "Thin pool", pool: "Pool", pruneBackups: "Retention",
+  content: "Content", nodes: "Nodes", enabled: "Enabled",
+};
+const storageChangeLines = (changes: FieldChange[]) => changes.map((c): [string, string] => [STORAGE_LABEL[c.field as keyof typeof STORAGE_LABEL], `${c.current ?? "not set"} → ${c.next ?? "not set"}`]);
+const storageFieldLines = (fields: StorageFields) => Object.entries(fields).map(([field, value]): [string, string] => [STORAGE_LABEL[field as keyof StorageFields], value ?? "-"]);
+const storageTypeText = (s: StorageDefinition) => (s.type === "other" ? `${s.rawType}, only read` : s.type);
+const nodesText = (nodes: string[] | null) => nodes?.join(", ") ?? "all";
+
+function storageUseLines({ nodes, guests, jobs }: StorageUse): Array<[string, string]> {
+  return [
+    ...nodes.map((n): [string, string] => [n.node, `${n.disks} disks, ${n.images} images, ${n.backups} backups, ${n.snippets} snippets`]),
+    ...(guests.length ? [["Machines", guests.map((g) => `${g.type} ${g.vmid} ${g.name || "no name"} (${g.status})`).join(", ")] as [string, string]] : []),
+    ...(jobs?.length ? [["Backup jobs", jobs.map((j) => `${j.id}${j.enabled ? "" : " (off)"}`).join(", ")] as [string, string]] : []),
+  ];
+}
+
+function storageLines(s: StorageDetail): Array<[string, string]> {
+  return [
+    ["Type", storageTypeText(s)],
+    ["Content", s.content.join(", ") || "-"],
+    ["Nodes", nodesText(s.nodes)],
+    ["Shared", s.shared ? "yes" : "no"],
+    ["Enabled", s.enabled ? "yes" : "no"],
+    ...storageFieldLines(s.fields),
+    ...(s.hasPassword ? [["Password", "set, never shown"] as [string, string]] : []),
+    ...(s.hasEncryptionKey ? [["Encryption", "key set, never shown"] as [string, string]] : []),
+  ];
+}
+
+function storageText(s: StorageDetail): string {
+  const { usedBy } = s;
+  const line = ([label, value]: [string, string]) => `${label.padEnd(11)} ${value}`;
+  const uses = storageUseLines(usedBy);
+  return [
+    `Storage ${s.name}${s.system ? " (of the system)" : ""}`,
+    ...storageLines(s).map(line),
+    "Usage",
+    ...(s.usage.length ? s.usage.map((u) => `  ${line([u.node, u.active ? `${usageText(u.used, u.total)}, ${bytes(u.available)} free` : "inactive"])}`) : ["  None."]),
+    "Used by",
+    ...(uses.length ? uses.map((u) => `  ${line(u)}`) : ["  Nothing."]),
+    ...(usedBy.nodesNotRead.length ? [`! What it has could not be read on ${usedBy.nodesNotRead.join(", ")}.`] : []),
+    ...(usedBy.guestsNotRead.length ? [`! The configuration of ${usedBy.guestsNotRead.join(", ")} could not be read, and may use it too.`] : []),
+    ...(usedBy.jobs === null ? ["! The backup jobs could not be read: that needs the privilege Sys.Audit."] : []),
+  ].join("\n");
+}
+
+const PASSWORD_OPTIONS: OptionDefinition[] = [
+  { name: "--password-stdin", description: "Read the password of a cifs or pbs storage from stdin." },
+  { name: "--password-env", description: "Environment variable that holds the password of a cifs or pbs storage.", argument: { name: "variable" } },
+];
+
+/** Options of the values; `fixed` are the ones Proxmox does not change after the creation. */
+const storageValueDefinitions = (create: boolean): OptionDefinition[] => {
+  const clear = create ? "" : "; an empty value takes it out";
+  const fixed = (name: string, description: string, argument: string): OptionDefinition => ({ name, description, argument: { name: argument }, ...(create ? {} : { hidden: true }) });
+  return [
+    { name: "--content", description: `What it takes, separated by commas: ${STORAGE_CONTENTS.join(", ")}${create ? "; each type has its default" : ""}.`, argument: { name: "list" } },
+    { name: "--nodes", description: `Only these nodes, separated by commas${create ? "; all of them by default" : "; an empty value is all of them"}.`, argument: { name: "nodes" } },
+    fixed("--path", "Absolute path of the folder of a dir.", "path"),
+    fixed("--server", "Address or name of the server of an nfs, cifs or pbs.", "host"),
+    fixed("--export", "Path that the NFS server exports.", "path"),
+    { name: "--mount-options", description: `Mount options of an nfs or cifs, separated by commas${clear}.`, argument: { name: "options" } },
+    fixed("--share", "Share of the CIFS server.", "share"),
+    { name: "--username", description: "User of a cifs, or user@realm of a pbs.", argument: { name: "user" } },
+    { name: "--domain", description: `Domain of the user of a cifs${clear}.`, argument: { name: "domain" } },
+    { name: "--smb-version", description: "Version of the SMB protocol of a cifs.", argument: { name: "version", values: SMB_VERSIONS } },
+    fixed("--datastore", "Datastore of the Proxmox Backup Server.", "datastore"),
+    { name: "--namespace", description: `Namespace of the datastore, such as lab/web${clear}.`, argument: { name: "namespace" } },
+    { name: "--fingerprint", description: `SHA-256 fingerprint of the certificate of a pbs, when it is not a trusted one${clear}.`, argument: { name: "fingerprint" } },
+    fixed("--vgname", "Volume group of an lvm or lvmthin.", "group"),
+    fixed("--thinpool", "Thin pool of an lvmthin.", "pool"),
+    fixed("--pool", "Pool or dataset of a zfspool.", "pool"),
+    { name: "--prune-backups", description: `Backups to keep, such as keep-last=3,keep-daily=7, or keep-all=1${clear}.`, argument: { name: "rules" } },
+    ...PASSWORD_OPTIONS,
+  ];
+};
+
+const storageValues = async (ctx: Context, deps: ProxmoxDeps): Promise<StorageValues> => ({
+  content: textOption(ctx, "content"), nodes: textOption(ctx, "nodes"), path: textOption(ctx, "path"), server: textOption(ctx, "server"), export: textOption(ctx, "export"),
+  mountOptions: textOption(ctx, "mount-options"), share: textOption(ctx, "share"), username: textOption(ctx, "username"), domain: textOption(ctx, "domain"), smbVersion: textOption(ctx, "smb-version"),
+  datastore: textOption(ctx, "datastore"), namespace: textOption(ctx, "namespace"), fingerprint: textOption(ctx, "fingerprint"), vgname: textOption(ctx, "vgname"), thinpool: textOption(ctx, "thinpool"),
+  pool: textOption(ctx, "pool"), pruneBackups: textOption(ctx, "prune-backups"), password: await secretFrom(ctx, deps, "password"),
+});
+
+function storageReadCommands(deps: ProxmoxDeps): Command[] {
+  const bin = `${manifest.bin} proxmox storage`;
+  return [
+    readCommand(deps, {
+      name: "list",
+      description: "Defined storages with type, content, nodes and state, and the usage on each node.",
+      options: [
+        { name: "--type", description: "Show only this type; other is what is only read, such as Ceph.", argument: { name: "type", values: STORAGE_TYPES } },
+        { name: "--content", description: "Show only the ones that take this content.", argument: { name: "content", values: STORAGE_CONTENTS } },
+        NODE_OPTION,
+      ],
+      examples: [`${bin} list`, `${bin} list --type nfs --content backup`, `${bin} list --node pve1 --json`],
+    }, async (transport, connection, ctx) => {
+      const { storages, offlineNodes, nodesNotRead } = await listStorages(transport, { type: choice(ctx, "type", STORAGE_TYPES), content: choice(ctx, "content", STORAGE_CONTENTS), node: textOption(ctx, "node") });
+      const text = [
+        table(["NAME", "TYPE", "STATE", "CONTENT", "NODES", "SHARED", "USAGE"], storages.map((s) => [
+          s.name, storageTypeText(s), s.enabled ? "on" : "off", s.content.join(",") || "-", nodesText(s.nodes), s.shared ? "yes" : "no",
+          s.usage.map((u) => `${u.node}: ${u.active ? usageText(u.used, u.total) : "inactive"}`).join("; ") || "-",
+        ])),
+        ...(offlineNodes.length ? [`! Offline, not read: ${offlineNodes.join(", ")}.`] : []),
+        ...(nodesNotRead.length ? [`! Could not be read: ${nodesNotRead.join(", ")}.`] : []),
+      ].join("\n");
+      return { data: { connection, storages, offlineNodes, nodesNotRead }, text };
+    }),
+    readCommand(deps, {
+      name: "show",
+      description: "One defined storage with the fields of its type, its usage and what uses it.",
+      longDescription: "A password or an encryption key is only said to exist: Proxmox does not give its value, and it is never shown.",
+      arguments: [STORAGE_ARGUMENT],
+      examples: [`${bin} show local`, `${bin} show nas --json`],
+    }, async (transport, connection, ctx) => {
+      const storage = await getStorage(transport, ctx.args[0] ?? "");
+      return { data: { connection, storage }, text: storageText(storage) };
+    }),
+  ];
+}
+
+function storageCreateCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox storage create`;
+  return {
+    name: "create",
+    description: "Define a storage over a folder, an NFS or CIFS server, a Proxmox Backup Server, LVM, LVM thin or ZFS.",
+    longDescription: "A dir needs --path; an nfs, --server and --export; a cifs, --server and --share; a pbs, --server, --datastore and its password; an lvm, --vgname; an lvmthin, --vgname and --thinpool; a zfspool, --pool. The volume group and the pool must already exist: nothing is formatted. No option takes the password as its value, and a local connection does not take one.",
+    arguments: [{ name: "storage", description: "Name of the new storage: starts with a letter; letters, digits, hyphens, underscores and dots.", required: true }],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--type", description: "Type of the storage.", argument: { name: "type", values: EDITABLE_STORAGE_TYPES } },
+      ...storageValueDefinitions(true),
+      { name: "--disable", description: "Create it off." },
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [
+      `${bin} nas --type nfs --server 192.0.2.5 --export /volume1/pve --content backup,iso --dry-run`,
+      `printf '%s' "$PBS_PASSWORD" | ${bin} pbs --type pbs --server 192.0.2.9 --datastore main --username backup@pbs --password-stdin --yes`,
+      `${bin} thin1 --type lvmthin --vgname pve --thinpool data --yes --json`,
+    ],
+    run: guarded(async (ctx) => {
+      const options = { name: ctx.args[0] ?? "", type: choice(ctx, "type", EDITABLE_STORAGE_TYPES), disabled: ctx.options.disable === true, ...(await storageValues(ctx, deps)) };
+      const request = (connection: string): StorageCreateRequest => ({ connection, ...options });
+      return runChange(ctx, deps, {
+        action: "storage create",
+        item: options.name,
+        plan: (transport, connection) => planStorageCreate(transport, request(connection)),
+        describe: (p) => `Create the storage ${p.name} of the type ${p.type}`,
+        details: (p) => [
+          ["Storage", p.name], ["Type", p.type], ...storageFieldLines(p.fields),
+          ["Content", `${p.content.join(", ")}${p.contentDefault ? ` (the default of ${p.type})` : ""}`], ["Nodes", nodesText(p.nodes)], ["Enabled", p.enabled ? "yes" : "no"],
+          ...(p.password ? [["Password", p.password] as [string, string]] : []), ...(p.note ? [["Note", p.note] as [string, string]] : []),
+        ],
+        run: (transport, connection) => runStorageCreate(transport, request(connection)),
+        done: ({ plan }) => `Created the storage ${plan.name}. Check that the nodes reach it with: ${manifest.bin} ${manifest.edition} proxmox storage show ${plan.name}`,
+      });
+    }),
+  };
+}
+
+function storageSetCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox storage set`;
+  return {
+    name: "set",
+    description: "Change a defined storage, its password or whether it is on.",
+    longDescription: "What is not mentioned stays. Proxmox does not change the folder, the server, the export, the share, the datastore, the volume group or the pool: for that, remove the storage, which leaves its data where it is, and create it again.",
+    arguments: [STORAGE_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--type", description: "Not changed by Proxmox after the creation.", argument: { name: "type" }, hidden: true },
+      ...storageValueDefinitions(false),
+      { name: "--enable", description: "Turn it on." },
+      { name: "--disable", description: "Turn it off; its data stays." },
+      { name: "--force", description: "Turn it off, or take it from a node, also when machines that are on have disks in it." },
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} nas --content backup,iso,vztmpl --dry-run`, `${bin} nas --nodes= --yes`, `printf '%s' "$PBS_PASSWORD" | ${bin} pbs --password-stdin --yes --json`],
+    run: guarded(async (ctx) => {
+      const force = ctx.options.force === true;
+      const [on, off] = [ctx.options.enable === true, ctx.options.disable === true];
+      if (textOption(ctx, "type") !== undefined) throw error.usage("Proxmox does not change --type of a storage after it is created. Remove the storage, which leaves its data where it is, and create it again.", { option: "--type" });
+      if (on && off) throw error.usage("Use --enable or --disable, not both.", { option: "--enable" });
+      const options = { name: ctx.args[0] ?? "", force, enabled: on || off ? on : undefined, ...(await storageValues(ctx, deps)) };
+      const request = (connection: string): StorageSetRequest => ({ connection, ...options });
+      return runChange(ctx, deps, {
+        action: "storage set",
+        item: options.name,
+        plan: (transport, connection) => planStorageSet(transport, request(connection)),
+        unchanged: (p) => (p.changes.length || p.password ? null : `${p.name} already has these values: nothing to do.`),
+        check: (p) => requireStorageForce(p, force),
+        describe: (p) => `Change the storage ${p.name}`,
+        details: (p) => [["Storage", p.name], ["Type", p.type], ...storageChangeLines(p.changes), ...(p.password ? [["Password", p.password] as [string, string]] : []), ...(p.needsForce ? [["Needs", "--force"] as [string, string]] : [])],
+        preview: (p) => [...storageChangeLines(p.changes), ...(p.password ? [["Password", p.password]] : [])].map(([label, value]) => `  ${label!.padEnd(11)} ${value}`).join("\n"),
+        run: (transport, connection) => runStorageSet(transport, request(connection)),
+        done: ({ plan }) => warned(`Changed the storage ${plan.name}.`, plan.warning),
+      });
+    }),
+  };
+}
+
+function storageRemoveCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox storage remove nas`;
+  return {
+    name: "remove",
+    description: "Take the definition of a storage out of Proxmox; its data stays where it is.",
+    longDescription: "local, the storage of the system, and one with disks of machines are never removed.",
+    arguments: [STORAGE_ARGUMENT],
+    options: [CONNECTION_OPTION, YES_OPTION, DRY_RUN_OPTION],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --yes --json`],
+    run: guarded(async (ctx) => {
+      const name = ctx.args[0] ?? "";
+      return runChange(ctx, deps, {
+        action: "storage remove",
+        item: name,
+        plan: (transport, connection) => planStorageRemoval(transport, { connection, name }),
+        describe: (p) => `Remove the definition of the storage ${p.name}`,
+        details: (p) => [["Storage", p.name], ...storageLines(p.storage), ...storageUseLines(p.storage.usedBy), ["Note", p.note]],
+        preview: (p) => `  ${p.note}`,
+        run: (transport, connection) => runStorageRemoval(transport, { connection, name }),
+        done: ({ plan }) => warned(`Removed the definition of the storage ${plan.name}. Its data stays where it is.`, plan.warning),
+      });
+    }),
+  };
+}
+
+/** Alone it is the use per node (spec 0090); the subcommands are the definitions. */
+function storageCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox storage`;
+  return {
+    ...readCommand(deps, {
+      name: "storage",
+      description: "Storage of each node with type, content, usage and state; its subcommands read and change the definitions.",
+      options: [NODE_OPTION],
+      examples: [`${bin}`, `${bin} --node pve1 --json`],
+    }, async (transport, connection, ctx) => {
+      const storage = await listStorage(transport, { node: textOption(ctx, "node") });
+      return {
+        data: { connection, storage },
+        text: table(["NAME", "NODE", "TYPE", "CONTENT", "USAGE", "ACTIVE", "SHARED"], storage.map((s) => [s.name, s.node, s.type, s.content.join(",") || "-", usageText(s.usedBytes, s.totalBytes), s.active ? "yes" : "no", s.shared ? "yes" : "no"])),
+      };
+    }),
+    subcommands: [...storageReadCommands(deps), storageCreateCommand(deps), storageSetCommand(deps), storageRemoveCommand(deps)],
+  };
+}
+
 /** Builds the command tree; tests pass a fake server, clock, database and terminal. */
 export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Command {
   const bin = `${manifest.bin} proxmox`;
@@ -2512,18 +2776,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Comm
         return { data: { connection, bridges, offlineNodes }, text: offlineNodes.length ? `${text}\n! Offline, not read: ${offlineNodes.join(", ")}.` : text };
       }),
       networkCommand(deps),
-      readCommand(deps, {
-        name: "storage",
-        description: "Storage of each node with type, content, usage and state.",
-        options: [NODE_OPTION],
-        examples: [`${bin} storage`, `${bin} storage --node pve1 --json`],
-      }, async (transport, connection, ctx) => {
-        const storage = await listStorage(transport, { node: textOption(ctx, "node") });
-        return {
-          data: { connection, storage },
-          text: table(["NAME", "NODE", "TYPE", "CONTENT", "USAGE", "ACTIVE", "SHARED"], storage.map((s) => [s.name, s.node, s.type, s.content.join(",") || "-", usageText(s.usedBytes, s.totalBytes), s.active ? "yes" : "no", s.shared ? "yes" : "no"])),
-        };
-      }),
+      storageCommand(deps),
     ],
   };
 }
