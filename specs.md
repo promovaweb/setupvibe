@@ -108,7 +108,8 @@
 | 101 | 0102-proxmox-firewall | Complete | — |
 | 102 | 0103-proxmox-cluster | Complete | — |
 | 103 | 0104-proxmox-arquivos | Complete | — |
-| 104 | 0105-proxmox-discos | Implementing | — |
+| 104 | 0105-proxmox-discos | Complete | — |
+| 105 | 0106-proxmox-no | Draft | — |
 
 ## Marcos
 
