@@ -17,7 +17,7 @@ import { error } from "../core/app/errors.ts";
 import { withConnectionLock, type GuestActionOptions } from "./actions.ts";
 import { requireStorage, sendCopyTask } from "./backups.ts";
 import { checkTarget, GUEST_NAME_PATTERN, MAX_VMID, MIN_VMID, nextId } from "./lifecycle.ts";
-import { currentStatus, flag, listGuests, listNodes, listStorage, num, read, text, type GuestStatus, type GuestType, type ProxmoxGuest, type ProxmoxNode } from "./resources.ts";
+import { currentStatus, flag, listGuests, listNodes, listStorage, num, read, text, type GuestStatus, type GuestType, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "./resources.ts";
 import type { TaskRequest } from "./snapshots.ts";
 import { ProxmoxError, type ProxmoxTransport } from "./transport.ts";
 
@@ -29,39 +29,53 @@ export const CREATE_TIMEOUT_MS = 600_000;
 export const IMAGE_KINDS = ["iso", "template"] as const;
 export type ImageKind = (typeof IMAGE_KINDS)[number];
 
+/**
+ * With the disk images of spec 0104, the content `import`. Whoever reads the
+ * images without naming the kinds gets only the first two, which are the ones
+ * its schemas and texts know.
+ */
+export const ALL_IMAGE_KINDS = [...IMAGE_KINDS, "disk"] as const;
+export type AnyImageKind = (typeof ALL_IMAGE_KINDS)[number];
+
 /** Content type of each kind in Proxmox, and its name in the messages. */
-export const IMAGE_CONTENT: Record<ImageKind, { content: "iso" | "vztmpl"; one: string; many: string }> = {
+export const IMAGE_CONTENT: Record<AnyImageKind, { content: "iso" | "vztmpl" | "import"; one: string; many: string }> = {
   iso: { content: "iso", one: "ISO", many: "ISOs" },
   template: { content: "vztmpl", one: "template", many: "container templates" },
+  disk: { content: "import", one: "disk image", many: "disk images" },
 };
 
-export interface ProxmoxImage {
-  /** `storage:iso/file` or `storage:vztmpl/file`: what a creation takes. */
+/** Disk images that become the disk of a VM, with the case Proxmox asks for. An OVA has a whole VM in it and stays out. */
+export const DISK_IMAGE_FILE = /.\.(qcow2|raw|vmdk)$/;
+
+export interface ProxmoxImage<K extends AnyImageKind = ImageKind> {
+  /** `storage:iso/file`, `storage:vztmpl/file` or `storage:import/file`: what a creation takes. */
   volume: string;
   /** File name. */
   name: string;
-  kind: ImageKind;
+  kind: K;
+  /** Only on a disk image: `qcow2`, `raw` or `vmdk`. */
+  format?: string;
   storage: string;
   /** Node it was read from; a shared storage is read from one node only. */
   node: string;
   sizeBytes: number | null;
 }
 
-export interface ImageFilter {
-  kind?: ImageKind;
+export interface ImageFilter<K extends AnyImageKind = ImageKind> {
+  kind?: K;
+  /** Kinds to read when `kind` is omitted; ISOs and container templates by default. */
+  kinds?: readonly K[];
   storage?: string;
   node?: string;
 }
 
-const contentSchema = z.array(z.object({ volid: z.string(), size: num }));
+const contentSchema = z.array(z.object({ volid: z.string(), size: num, format: text }));
 
 export const offlineError = (node: string) => new ProxmoxError("unreachable", `Node ${node} is offline.`, { node });
 export const unknownNode = (node: string, nodes: ProxmoxNode[]) => new ProxmoxError("not-found", `No node "${node}". Existing: ${nodes.map((n) => n.name).join(", ")}.`, { node });
 
-/** ISOs and container templates of the active storage, by kind and name. */
-export async function listImages(transport: ProxmoxTransport, filter: ImageFilter = {}): Promise<ProxmoxImage[]> {
-  const { storage: name, node } = filter;
-  const kinds = filter.kind ? [filter.kind] : IMAGE_KINDS;
+/** Active storages of the online nodes that take one of the contents, a shared one only once. */
+async function placesOf(transport: ProxmoxTransport, { storage: name, node }: { storage?: string; node?: string }, contents: readonly string[], what: string) {
   const [all, nodes] = await Promise.all([
     listStorage(transport),
     // Only names the nodes and leaves the offline ones out: without the list, the state of each storage decides.
@@ -71,26 +85,89 @@ export async function listImages(transport: ProxmoxTransport, filter: ImageFilte
   if (node !== undefined && nodes.length && !nodes.some((n) => n.name === node)) throw unknownNode(node, nodes);
   if (node !== undefined && offline.has(node)) throw offlineError(node);
 
-  const takes = (content: string[]) => kinds.some((k) => content.includes(IMAGE_CONTENT[k].content));
+  const takes = (content: string[]) => contents.some((c) => content.includes(c));
   const here = all.filter((s) => node === undefined || s.node === node);
   const named = here.filter((s) => name === undefined || s.name === name);
   const taking = named.filter((s) => takes(s.content));
   const active = taking.filter((s) => s.active && !offline.has(s.node));
   if (name !== undefined) {
-    const what = kinds.map((k) => IMAGE_CONTENT[k].many).join(" or ");
     const where = node === undefined ? "" : ` on node ${node}`;
     const usable = [...new Set(here.filter((s) => takes(s.content)).map((s) => s.name))].sort().join(", ") || "none";
     if (!named.length) throw new ProxmoxError("not-found", `No storage "${name}"${where}. For ${what}: ${usable}.`, { storage: name });
     if (!taking.length) throw error.usage(`Storage "${name}" does not take ${what}. The ones that do${where}: ${usable}.`, { option: "--storage" });
     if (!active.length) throw new ProxmoxError("unreachable", `Storage "${name}" is not active${where || " on any online node"}.`, { storage: name });
   }
-  const once = active.filter((s, i) => !s.shared || active.findIndex((o) => o.shared && o.name === s.name) === i);
-  const found = await Promise.all(once.flatMap((s) => kinds.filter((k) => s.content.includes(IMAGE_CONTENT[k].content)).map(async (kind) => {
+  return {
+    places: active.filter((s, i) => !s.shared || active.findIndex((o) => o.shared && o.name === s.name) === i),
+    /** Whether any storage is configured for it, also one that is not active. */
+    configured: taking.length > 0, offlineNodes: node === undefined ? [...offline].sort() : [],
+  };
+}
+
+/** Images of the active storage, by kind and name: ISOs and container templates, unless other kinds are asked for. */
+export async function listImages<K extends AnyImageKind = ImageKind>(transport: ProxmoxTransport, filter: ImageFilter<K> = {}): Promise<Array<ProxmoxImage<K>>> {
+  const kinds: readonly K[] = filter.kind ? [filter.kind] : (filter.kinds ?? (IMAGE_KINDS as readonly AnyImageKind[] as readonly K[]));
+  const { places } = await placesOf(transport, filter, kinds.map((k) => IMAGE_CONTENT[k].content), kinds.map((k) => IMAGE_CONTENT[k].many).join(" or "));
+  const found = await Promise.all(places.flatMap((s) => kinds.filter((k) => s.content.includes(IMAGE_CONTENT[k].content)).map(async (kind) => {
     const rows = await read(transport, contentSchema, `/nodes/${s.node}/storage/${s.name}/content`, { content: IMAGE_CONTENT[kind].content });
-    return rows.map((r): ProxmoxImage => ({ volume: r.volid, name: r.volid.replace(/^[^:]*:(?:iso|vztmpl)\//, ""), kind, storage: s.name, node: s.node, sizeBytes: r.size }));
+    return rows.flatMap((r): Array<ProxmoxImage<K>> => {
+      const image = { volume: r.volid, name: r.volid.replace(/^[^:]*:(?:iso|vztmpl|import)\//, ""), kind, storage: s.name, node: s.node, sizeBytes: r.size };
+      if (kind !== "disk") return [image];
+      const format = image.name.match(DISK_IMAGE_FILE)?.[1];
+      return format ? [{ ...image, format }] : [];
+    });
   })));
   return found.flat().sort((a, b) => a.kind.localeCompare(b.kind, "en") || a.name.localeCompare(b.name, "en", { numeric: true }) || a.node.localeCompare(b.node, "en", { numeric: true }));
 }
+
+/** Contents that `requireStorage` does not know. */
+const FILE_CONTENT_TEXT = { import: "disk images", snippets: "snippets" } as const;
+
+/** `requireStorage` for any content of files. */
+export function requireContent(storages: ProxmoxStorage[], node: string, name: string, content: "iso" | "vztmpl" | "images" | keyof typeof FILE_CONTENT_TEXT): ProxmoxStorage {
+  if (content !== "import" && content !== "snippets") return requireStorage(storages, node, name, content);
+  const here = storages.filter((s) => s.node === node);
+  const found = here.find((s) => s.name === name);
+  const what = FILE_CONTENT_TEXT[content];
+  const usable = here.filter((s) => s.content.includes(content)).map((s) => s.name).join(", ") || "none";
+  if (!found) throw new ProxmoxError("not-found", `No storage "${name}" on node ${node}. For ${what}: ${usable}.`, { storage: name, node });
+  if (!found.content.includes(content)) throw error.usage(`Storage "${name}" does not take ${what}. On node ${node}: ${usable}. Turn it on in a storage of files with the content ${content}: proxmox storage set <storage> --content <contents>`, { option: "--storage" });
+  if (!found.active) throw new ProxmoxError("unreachable", `Storage "${name}" is not active on node ${node}.`, { storage: name, node });
+  return found;
+}
+
+/* ---------------------------------------------------------------- Snippets */
+
+/** A file of the content `snippets` (spec 0104). */
+export interface SnippetFile {
+  /** `storage:snippets/file`. */
+  volume: string;
+  name: string;
+  storage: string;
+  /** Node it was read from; a shared storage is read from one node only. */
+  node: string;
+  sizeBytes: number | null;
+}
+
+export interface SnippetFiles {
+  files: SnippetFile[];
+  /** False when no storage is set to take snippets. */
+  configured: boolean;
+  offlineNodes: string[];
+}
+
+/** Snippets of the active storage, by name. Proxmox leaves out, without a refusal, the ones a token may not see. */
+export async function listSnippetFiles(transport: ProxmoxTransport, filter: { storage?: string; node?: string } = {}): Promise<SnippetFiles> {
+  const { places, ...rest } = await placesOf(transport, filter, ["snippets"], "snippets");
+  const found = await Promise.all(places.map(async (s) => {
+    const rows = await read(transport, contentSchema, `/nodes/${s.node}/storage/${s.name}/content`, { content: "snippets" });
+    return rows.map((r): SnippetFile => ({ volume: r.volid, name: r.volid.replace(/^[^:]*:snippets\//, ""), storage: s.name, node: s.node, sizeBytes: r.size }));
+  }));
+  return { ...rest, files: found.flat().sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }) || a.node.localeCompare(b.node, "en", { numeric: true })) };
+}
+
+/** What Proxmox does with the snippets of a token without the privilege, for an empty list. */
+export const HIDDEN_SNIPPETS = "An API token only sees snippets with the privilege Datastore.Allocate on the storage.";
 
 /* ----------------------------------------------------------------- Bridges */
 
@@ -247,7 +324,7 @@ async function checkCreation(transport: ProxmoxTransport, request: CreateOptions
   };
 }
 
-async function checkId(transport: ProxmoxTransport, { connection, vmid }: CreateOptions): Promise<void> {
+export async function checkId(transport: ProxmoxTransport, { connection, vmid }: Pick<CreateOptions, "connection" | "vmid">): Promise<void> {
   if (vmid === undefined) return;
   if (!(Number.isInteger(vmid) && vmid >= MIN_VMID && vmid <= MAX_VMID)) throw error.usage(`Invalid --vmid "${vmid}". Use a number from ${MIN_VMID} to ${MAX_VMID}.`, { option: "--vmid" });
   if ((await listGuests(transport)).some((g) => g.vmid === vmid)) {
@@ -255,7 +332,7 @@ async function checkId(transport: ProxmoxTransport, { connection, vmid }: Create
   }
 }
 
-const chooseId = async (transport: ProxmoxTransport, vmid: number | undefined): Promise<number> => vmid ?? (await nextId(transport).catch((e) => {
+export const chooseId = async (transport: ProxmoxTransport, vmid: number | undefined): Promise<number> => vmid ?? (await nextId(transport).catch((e) => {
   // The message of the clone names its own option.
   throw e instanceof ProxmoxError ? new ProxmoxError(e.kind, e.message.replace("--newid", "--vmid"), e.details) : e;
 }));

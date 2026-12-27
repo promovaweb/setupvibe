@@ -88,6 +88,7 @@ const AC = [
 
   Scenario: tipo pela extensão
     Then ".iso" vai como "iso", ".tar.zst" como "vztmpl" e ".qcow2", ".raw" e ".vmdk" como "import"
+    And um ".img" com "--kind disk" ganha a extensão do formato lido no começo do arquivo
 
   Scenario: soma de verificação
     When o operador passa "--checksum" e "--checksum-algorithm sha256"
@@ -148,7 +149,8 @@ const AC = [
     Then o command recusa com as máquinas, e só segue com "--force"
 
   Scenario: por token de API
-    Then escrever e remover são recusados antes de qualquer requisição, com o caminho do arquivo no nó e o motivo`],
+    Then escrever é recusado antes de qualquer requisição, com o caminho do arquivo no nó e o motivo
+    And remover vale: a requisição é DELETE /nodes/pve1/storage/local/content/local:snippets/base-user.yaml`],
   ["Apontar a máquina para os arquivos próprios", "US-002, FR-004", "wr", `Feature: cicustom
 
   Scenario: plano com atual e novo
@@ -157,7 +159,7 @@ const AC = [
 
   Scenario: execução
     When o operador confirma com "--yes"
-    Then a requisição é PUT /nodes/pve1/qemu/100/config com cicustom "user=local:snippets/base-user.yaml"
+    Then a requisição é POST /nodes/pve1/qemu/100/config com cicustom "user=local:snippets/base-user.yaml"
 
   Scenario: manter as outras partes
     Given a máquina com "network=local:snippets/rede.yaml"
@@ -173,7 +175,7 @@ const AC = [
     Then o plano mostra o volume, o tamanho e os modelos criados a partir dele por "image template", que não dependem do arquivo
 
   Scenario: execução
-    When o operador confirma com "--yes"
+    When o operador confirma com "--confirm local:import/noble-server-cloudimg-amd64.qcow2"
     Then a requisição é DELETE /nodes/pve1/storage/local/content/local:import/noble-server-cloudimg-amd64.qcow2
 
   Scenario: volume que não existe

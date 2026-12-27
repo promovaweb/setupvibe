@@ -12,10 +12,10 @@
 import { z } from "zod";
 import { error } from "../core/app/errors.ts";
 import { waitForTask, withConnectionLock, type GuestActionOptions } from "./actions.ts";
-import { requireStorage, sendCopyTask, sendInstant, type InstantRequest } from "./backups.ts";
+import { sendCopyTask, sendInstant, type InstantRequest } from "./backups.ts";
 import { checkTarget } from "./lifecycle.ts";
-import { IMAGE_CONTENT, listImages, type ImageKind, type ProxmoxImage } from "./provision.ts";
-import { configSchema, disksOf, guestPath, listGuests, listNodes, listStorage, read, text } from "./resources.ts";
+import { ALL_IMAGE_KINDS, DISK_IMAGE_FILE, IMAGE_CONTENT, listImages, requireContent, type AnyImageKind, type ImageKind, type ProxmoxImage } from "./provision.ts";
+import { configSchema, disksOf, flag, guestPath, listGuests, listNodes, listStorage, read, text } from "./resources.ts";
 import type { TaskRequest } from "./snapshots.ts";
 import { ProxmoxError, type ProxmoxTransport } from "./transport.ts";
 
@@ -44,6 +44,11 @@ export async function sendFollowed(transport: ProxmoxTransport, request: Instant
     if (!(e instanceof ProxmoxError) || e.kind !== "timeout") throw e;
     throw new ProxmoxError("timeout", `${e.message} The change may have been made: read it again before repeating it.`, e.details);
   }
+  return followAnswer(transport, answer, options);
+}
+
+/** Follows the task of an answer, when it brings one. */
+export async function followAnswer(transport: ProxmoxTransport, answer: unknown, options: GuestActionOptions = {}): Promise<FollowedTask> {
   if (typeof answer !== "string" || !answer.startsWith("UPID:")) return {};
   options.onTask?.(answer);
   return { upid: answer, exitStatus: await waitForTask(transport, answer, options) };
@@ -113,15 +118,15 @@ export interface ImageDownloadRequest {
   /** The last part of the URL when omitted. */
   filename?: string;
   /** From the extension when omitted. */
-  kind?: ImageKind;
+  kind?: AnyImageKind;
   checksum?: string;
   checksumAlgorithm?: ChecksumAlgorithm;
 }
 
-export interface ImageDownloadPlan extends TaskRequest {
+export interface ImageDownloadPlan<K extends AnyImageKind = ImageKind> extends TaskRequest {
   connection: string;
   storage: string;
-  kind: ImageKind;
+  kind: K;
   filename: string;
   /** Volume the file will have. */
   volume: string;
@@ -134,7 +139,7 @@ export interface ImageDownloadPlan extends TaskRequest {
 }
 
 export interface ImageDownloadResult {
-  plan: ImageDownloadPlan;
+  plan: ImageDownloadPlan<AnyImageKind>;
   changed: true;
   upid: string;
   exitStatus: string;
@@ -148,6 +153,21 @@ export const IMAGE_FILENAME = /^[\w.-]{1,255}$/;
 
 /** Kind of an image by the extension of its file; undefined when it is neither an ISO nor a template. */
 export const imageKindOf = (filename: string): ImageKind | undefined => EXTENSIONS.find(([, extension]) => extension.test(filename))?.[0];
+
+const KIND_TEXT: Record<AnyImageKind, string> = { iso: "an ISO", template: "a container template", disk: "a disk image" };
+
+/**
+ * Kind of a file that goes to a storage, by its extension and by the kind that
+ * was asked. An `.img` is an ISO unless it is asked as a disk, and then it needs
+ * the name of its format, which Proxmox reads from the extension: `renamed`.
+ */
+export function fileKind(filename: string, asked: AnyImageKind | undefined, option: string): { kind: AnyImageKind; renamed: boolean } {
+  if (asked === "disk" && /.\.img$/i.test(filename)) return { kind: "disk", renamed: true };
+  const kind = DISK_IMAGE_FILE.test(filename) ? "disk" : imageKindOf(filename);
+  if (!kind) throw error.usage(`"${filename}" is not an ISO (.iso, .img), a container template (.tar.gz, .tar.xz, .tar.zst) or a disk image (.qcow2, .raw, .vmdk).`, { option });
+  if (asked !== undefined && asked !== kind) throw error.usage(`--kind ${asked} does not match the file "${filename}", which has the extension of ${KIND_TEXT[kind]}.`, { option: "--kind" });
+  return { kind, renamed: false };
+}
 
 /** Last part of an address, which may not be a file name. */
 export function urlFilename(url: URL): string {
@@ -179,14 +199,14 @@ function urlSource(request: ImageDownloadRequest) {
   } else if (!IMAGE_FILENAME.test(filename)) {
     throw error.usage(`Invalid --filename "${filename}". Use only letters, digits, dots, hyphens and underscores, up to 255.`, { option: "--filename" });
   }
-  const kind = imageKindOf(filename);
-  if (!kind) throw error.usage(`"${filename}" is not an ISO (.iso, .img) or a container template (.tar.gz, .tar.xz, .tar.zst). If the address does not end in the file name, give it with --filename.`, { option: "--filename" });
-  if (asked !== undefined && asked !== kind) throw error.usage(`--kind ${asked} does not match the file "${filename}", which has the extension of ${kind === "iso" ? "an ISO" : "a container template"}.`, { option: "--kind" });
+  if (!DISK_IMAGE_FILE.test(filename) && !imageKindOf(filename)) throw error.usage(`"${filename}" is not an ISO (.iso, .img), a container template (.tar.gz, .tar.xz, .tar.zst) or a disk image (.qcow2, .raw, .vmdk). If the address does not end in the file name, give it with --filename.`, { option: "--filename" });
+  const { kind, renamed } = fileKind(filename, asked, "--filename");
+  if (renamed) throw error.usage(`Proxmox does not take "${filename}" as a disk image: give the name with the extension of its format in --filename, .qcow2, .raw or .vmdk. The .img of a cloud image is often a qcow2.`, { option: "--filename" });
   return { url: url.href, filename, kind, checksum, algorithm };
 }
 
 /** What the download would bring. Never writes. */
-export async function planImageDownload(transport: ProxmoxTransport, request: ImageDownloadRequest): Promise<ImageDownloadPlan> {
+export async function planImageDownload(transport: ProxmoxTransport, request: ImageDownloadRequest): Promise<ImageDownloadPlan<AnyImageKind>> {
   const { connection } = request;
   const node = request.node?.trim();
   const storage = request.storage?.trim();
@@ -205,7 +225,7 @@ export async function planImageDownload(transport: ProxmoxTransport, request: Im
   const { content, one } = IMAGE_CONTENT[kind];
 
   await checkTarget(transport, node);
-  requireStorage(await listStorage(transport, { node }), node, storage, content);
+  requireContent(await listStorage(transport, { node }), node, storage, content);
   if (template !== null && !(await listCatalog(transport, { node })).templates.some((t) => t.template === template)) {
     throw new ProxmoxError("not-found", `The template "${template}" is not in the catalog of node ${node}. See the ones that are with: proxmox image catalog --node ${node}`, { template, node });
   }
@@ -242,54 +262,71 @@ export interface ImageRemovalRequest {
   node?: string;
 }
 
-export interface ImageRemovalPlan extends TaskRequest {
+export interface ImageRemovalPlan<K extends AnyImageKind = ImageKind> extends TaskRequest {
   connection: string;
   volume: string;
-  kind: ImageKind;
+  kind: K;
   storage: string;
   sizeBytes: number | null;
   /** VMs whose CD drive has the ISO. */
   usedBy: number[];
   /** VMs whose configuration could not be read, so they may use it too. */
   unchecked: number[];
+  /** Only on a disk image: templates that `image template` made from it, which have their own copy. */
+  templates?: number[];
   warning: string;
 }
 
 export interface ImageRemovalResult extends FollowedTask {
-  plan: ImageRemovalPlan;
+  plan: ImageRemovalPlan<AnyImageKind>;
   changed: true;
   removed: true;
   volume: string;
 }
 
-/** VMs that have the ISO in the CD drive; the configuration of each one is read once. */
-async function cdUsers(transport: ProxmoxTransport, image: ProxmoxImage): Promise<{ usedBy: number[]; unchecked: number[] }> {
+/** Mark that `image template` leaves in the description of a template, for the removal to find what came from an image. */
+export const templateMark = (volume: string) => `Template made by SetupVibe from the image ${volume}`;
+
+/** VMs whose configuration has the image, as `uses` tells; the configuration of each one is read once. */
+async function imageUsers(transport: ProxmoxTransport, image: ProxmoxImage<AnyImageKind>, uses: (config: Record<string, unknown>) => boolean): Promise<{ usedBy: number[]; unchecked: number[] }> {
   const [guests, storages] = await Promise.all([listGuests(transport, { type: "vm" }), listStorage(transport)]);
   const shared = storages.some((s) => s.name === image.storage && s.shared);
   // A storage that is not shared may have the same name on another node, with other files.
   const vms = guests.filter((g) => shared || g.node === image.node);
   const found = await Promise.all(vms.map(async (vm) => {
     const config = await read(transport, configSchema, `${guestPath(vm)}/config`).catch(() => null);
-    return { vmid: vm.vmid, uses: config && disksOf(config, "vm").some((d) => d.cdrom && d.source === image.volume) };
+    return { vmid: vm.vmid, uses: config && uses(config) };
   }));
   return { usedBy: found.filter((f) => f.uses).map((f) => f.vmid), unchecked: found.filter((f) => f.uses === null).map((f) => f.vmid) };
 }
 
 /** What the removal would delete. Never writes. */
-export async function planImageRemoval(transport: ProxmoxTransport, request: ImageRemovalRequest): Promise<ImageRemovalPlan> {
+export async function planImageRemoval(transport: ProxmoxTransport, request: ImageRemovalRequest): Promise<ImageRemovalPlan<AnyImageKind>> {
   const { connection, volume } = request;
   const node = request.node?.trim() || undefined;
-  const [, storage, content] = volume.match(/^([A-Za-z][\w.-]*):(iso|vztmpl)\/[^/\s]+$/) ?? [];
-  if (!storage) throw error.usage(`"${volume}" is not an ISO or a container template: this only deletes storage:iso/file and storage:vztmpl/file. For a backup, use proxmox backup remove.`, { argument: "volume" });
-  const kind: ImageKind = content === "iso" ? "iso" : "template";
-  const found = (await listImages(transport, { kind, storage, node })).filter((i) => i.volume === volume);
+  const [, storage, content] = volume.match(/^([A-Za-z][\w.-]*):(iso|vztmpl|import)\/[^/\s]+$/) ?? [];
+  if (!storage) throw error.usage(`"${volume}" is not an ISO or a container template, nor a disk image: this only deletes storage:iso/file, storage:vztmpl/file and storage:import/file. For a backup, use proxmox backup remove.`, { argument: "volume" });
+  const kind = ALL_IMAGE_KINDS.find((k) => IMAGE_CONTENT[k].content === content)!;
+  const present = await listImages(transport, { kind, storage, node });
+  const found = present.filter((i) => i.volume === volume);
   const [image] = found;
-  if (!image) throw new ProxmoxError("not-found", `There is no image "${volume}" on storage "${storage}"${node === undefined ? "" : ` on node ${node}`}. See the ones that exist with: proxmox image list`, { volume, storage });
+  if (!image) throw new ProxmoxError("not-found", `There is no image "${volume}" on storage "${storage}"${node === undefined ? "" : ` on node ${node}`}.${kind === "disk" && present.length ? ` Existing: ${present.map((i) => i.volume).join(", ")}.` : ""} See the ones that exist with: proxmox image list`, { volume, storage });
   // The local storage has the same name on every node, so the volume alone may not tell which file it is.
   if (found.length > 1) throw error.usage(`The image "${volume}" exists on more than one node (${found.map((i) => i.node).join(", ")}): choose one with --node.`, { option: "--node" });
 
-  const { usedBy, unchecked } = kind === "iso" ? await cdUsers(transport, image) : { usedBy: [], unchecked: [] };
   const vms = (ids: number[]) => `VM ${ids.join(", ")}`;
+  const target = { method: "DELETE" as const, path: `/nodes/${image.node}/storage/${storage}/content/${volume}`, params: {} };
+  if (kind === "disk") {
+    // A template has its own copy of the disk: this only tells what came from the file.
+    const mark = templateMark(volume);
+    const { usedBy: templates, unchecked } = await imageUsers(transport, image, (c) => flag.parse(c.template) && typeof c.description === "string" && c.description.split("\n").some((l) => l.trim() === mark));
+    return {
+      connection, volume, kind, storage, node: image.node, sizeBytes: image.sizeBytes, usedBy: [], unchecked, templates,
+      warning: ["The image is deleted. This cannot be undone.", ...(templates.length ? [`Made from it: ${vms(templates)}, which have their own copy of the disk and do not depend on the file.`] : [])].join(" "),
+      ...target,
+    };
+  }
+  const { usedBy, unchecked } = kind === "iso" ? await imageUsers(transport, image, (c) => disksOf(c, "vm").some((d) => d.cdrom && d.source === volume)) : { usedBy: [], unchecked: [] };
   return {
     connection, volume, kind, storage, node: image.node, sizeBytes: image.sizeBytes, usedBy, unchecked,
     warning: [
@@ -297,7 +334,7 @@ export async function planImageRemoval(transport: ProxmoxTransport, request: Ima
       ...(usedBy.length ? [`In use: ${vms(usedBy)} has it in the CD drive.`] : []),
       ...(unchecked.length ? [`SetupVibe could not read the configuration of ${vms(unchecked)}, which may use it too.`] : []),
     ].join(" "),
-    method: "DELETE", path: `/nodes/${image.node}/storage/${storage}/content/${volume}`, params: {},
+    ...target,
   };
 }
 

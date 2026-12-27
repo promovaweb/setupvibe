@@ -16,8 +16,9 @@
   que termina.
 - Imagem de disco removida depois de criado o modelo: o modelo segue, o
   disco foi copiado.
-- Snippets por token de API: só a lista; ler, gravar e remover dizem o
-  caminho no nó e o motivo.
+- Snippets por token de API: a lista e a remoção; ler e gravar dizem o
+  caminho no nó e o motivo. Sem `Datastore.Allocate` a lista vem vazia sem
+  erro, e a leitura avisa.
 - Snippet em uso por uma máquina: remover pede `--force`; sobrescrever
   pede `--overwrite` e o plano mostra as máquinas.
 - Conteúdo com senha: mascarado na leitura; `--reveal` só na CLI, num

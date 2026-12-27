@@ -16,7 +16,7 @@ import { error } from "../core/app/errors.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { getCredential, listCredentials, removeCredential, setCredential } from "../core/config/credentials.ts";
 import { openServiceDb, serviceDbPath } from "../service/db.ts";
-import { apiTransport, localTransport, PROXMOX_PORT, ProxmoxError, type ApiTransportOptions, type ProxmoxFetch, type ProxmoxTransport, type PveshRun } from "./transport.ts";
+import { apiTransport, localTransport, PROXMOX_PORT, ProxmoxError, type ApiTransportOptions, type ProxmoxFetch, type ProxmoxTransport, type ProxmoxUpload, type PveshRun } from "./transport.ts";
 
 export const CONNECTION_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
 export const DEFAULT_PROXMOX_PORT = PROXMOX_PORT;
@@ -27,6 +27,8 @@ export interface ProxmoxDeps {
   /** Service database; opened and closed on each call when omitted. */
   db?: Database;
   fetch?: ProxmoxFetch;
+  /** `fetch` of an upload, whose body is a stream (spec 0104). */
+  upload?: ProxmoxUpload;
   run?: PveshRun;
   isRoot?: () => boolean;
   /** Whether a program is in the PATH. */
@@ -254,7 +256,7 @@ export function apiAccess(connection: ProxmoxConnection): Pick<ApiTransportOptio
 export function openTransport(connection: ProxmoxConnection, deps: ProxmoxDeps = {}, options: { writeTimeoutMs?: number } = {}): ProxmoxTransport {
   const transport = connection.mode === "local"
     ? localTransport({ run: deps.run, isRoot: deps.isRoot, ...options })
-    : apiTransport({ ...apiAccess(connection), fetch: deps.fetch });
+    : apiTransport({ ...apiAccess(connection), fetch: deps.fetch, upload: deps.upload });
   return { ...transport, origin: { name: connection.name, url: connection.url, only: listConnections(deps).length < 2, tokenId: connection.tokenId } };
 }
 

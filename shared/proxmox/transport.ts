@@ -67,6 +67,26 @@ export interface ProxmoxTransport {
    * the local transport compares the files of its own node.
    */
   requestNetwork?(path: string, isThisNode: () => Promise<boolean>): Promise<NetworkAnswer>;
+  /**
+   * Sends a file as the multipart form of `upload`, in pieces, and returns `data`
+   * (spec 0104). Only the API has it: `pvesh` takes no file.
+   */
+  upload?(path: string, fields: Record<string, string>, filename: string, source: UploadSource, options: UploadOptions): Promise<unknown>;
+  /** Runs a program on the node, as root (spec 0104). Only the local transport has it. */
+  nodeCommand?(argv: string[], options?: { timeoutMs?: number }): Promise<string>;
+}
+
+/** A file to send: its size and its bytes, read as they are sent. */
+export interface UploadSource {
+  size: number;
+  stream(): ReadableStream<Uint8Array>;
+}
+
+export interface UploadOptions {
+  /** Limit of the whole upload, which has nothing to do with the one of a request. */
+  timeoutMs: number;
+  /** Bytes of the file sent so far, and its size. */
+  onProgress?: (sent: number, total: number) => void;
 }
 
 export interface NetworkAnswer {
@@ -88,6 +108,12 @@ export interface ProxmoxRequestInit {
 /** The part of `fetch` the API transport uses, replaceable in tests. */
 export type ProxmoxFetch = (url: string, init: ProxmoxRequestInit) => Promise<Response>;
 
+/** The same for an upload, whose body is a stream. */
+export interface ProxmoxUploadInit extends Omit<ProxmoxRequestInit, "body"> {
+  body: ReadableStream<Uint8Array>;
+}
+export type ProxmoxUpload = (url: string, init: ProxmoxUploadInit) => Promise<Response>;
+
 export interface ApiTransportOptions {
   /** `https://host:port`, without a path. */
   url: string;
@@ -97,6 +123,7 @@ export interface ApiTransportOptions {
   tlsVerify: boolean;
   timeoutMs?: number;
   fetch?: ProxmoxFetch;
+  upload?: ProxmoxUpload;
 }
 
 /** Proxmox takes booleans as 1 and 0. */
@@ -135,10 +162,54 @@ export function networkFailure(e: unknown, url: string, timeoutMs: number, clean
   return new ProxmoxError("unreachable", `Cannot reach ${url}: ${clean(message || String(code) || "connection failed")}`);
 }
 
+/**
+ * Multipart form with the file at the end, as the server of Proxmox reads it: the
+ * other fields come before the file, and the length has to be known, because it
+ * takes no chunked body. Nothing is read before it is asked for.
+ */
+function multipart(fields: Record<string, string>, filename: string, source: UploadSource, onProgress?: UploadOptions["onProgress"]) {
+  const boundary = `setupvibe-${crypto.randomUUID()}`;
+  const encode = (value: string) => new TextEncoder().encode(value);
+  const head = encode([
+    ...Object.entries(fields).map(([name, value]) => `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`),
+    `--${boundary}\r\nContent-Disposition: form-data; name="filename"; filename="${filename}"\r\nContent-Type: application/octet-stream\r\n\r\n`,
+  ].join(""));
+  const tail = encode(`\r\n--${boundary}--\r\n`);
+  const state: { failure?: string } = {};
+  async function* pieces() {
+    yield head;
+    let sent = 0;
+    try {
+      for await (const chunk of source.stream()) {
+        sent += chunk.length;
+        if (sent > source.size) break;
+        onProgress?.(sent, source.size);
+        yield chunk;
+      }
+      if (sent !== source.size) throw new Error("it changed while it was being sent");
+    } catch (e) {
+      state.failure = e instanceof Error ? e.message : String(e);
+      throw e;
+    }
+    yield tail;
+  }
+  const iterator = pieces();
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { done, value } = await iterator.next();
+      if (done) controller.close();
+      else controller.enqueue(value);
+    },
+    async cancel() { await iterator.return(undefined); },
+  }, { highWaterMark: 0 });
+  return { body, state, headers: { "Content-Type": `multipart/form-data; boundary=${boundary}`, "Content-Length": String(head.length + source.size + tail.length) } };
+}
+
 /** Transport over the REST API with an API token. */
 export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
   const { url, tokenId, secret, tlsVerify, timeoutMs = REQUEST_TIMEOUT_MS } = options;
   const send: ProxmoxFetch = options.fetch ?? ((target, init) => fetch(target, init));
+  const sendFile: ProxmoxUpload = options.upload ?? ((target, init) => fetch(target, init));
   // A proxy or the runtime may quote what it received: the secret never goes on.
   const clean = (text: string) => text.replaceAll(secret, "***");
 
@@ -146,26 +217,32 @@ export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
   async function exchange(method: ProxmoxMethod, path: string, params: ProxmoxParams = {}): Promise<{ data: unknown; changes?: unknown }> {
     const hasForm = method === "POST" || method === "PUT";
     const form = new URLSearchParams(paramPairs(params)).toString();
-    const target = `${url}/api2/json${path.split("/").map(encodeURIComponent).join("/")}${!hasForm && form ? `?${form}` : ""}`;
+    return answerOf(path, timeoutMs, () => send(`${targetOf(path)}${!hasForm && form ? `?${form}` : ""}`, {
+      method,
+      headers: {
+        Accept: "application/json",
+        ...apiHeaders({ tokenId, secret }),
+        ...(hasForm ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+      },
+      redirect: "manual",
+      // The same signal covers the headers and the body.
+      signal: AbortSignal.timeout(timeoutMs),
+      ...(hasForm ? { body: form } : {}),
+      ...apiTls(tlsVerify),
+    }));
+  }
+
+  const targetOf = (path: string) => `${url}/api2/json${path.split("/").map(encodeURIComponent).join("/")}`;
+
+  /** Body of an answer, or the failure it stands for. */
+  async function answerOf(path: string, limit: number, work: () => Promise<Response>): Promise<{ data: unknown; changes?: unknown }> {
     let response: Response;
     let text: string;
     try {
-      response = await send(target, {
-        method,
-        headers: {
-          Accept: "application/json",
-          ...apiHeaders({ tokenId, secret }),
-          ...(hasForm ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
-        },
-        redirect: "manual",
-        // The same signal covers the headers and the body.
-        signal: AbortSignal.timeout(timeoutMs),
-        ...(hasForm ? { body: form } : {}),
-        ...apiTls(tlsVerify),
-      });
+      response = await work();
       text = await response.text();
     } catch (e) {
-      throw networkFailure(e, url, timeoutMs, clean);
+      throw networkFailure(e, url, limit, clean);
     }
     let body: unknown;
     try {
@@ -193,6 +270,19 @@ export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
     async requestNetwork(path) {
       const { data, changes } = await exchange("GET", path);
       return { data, changes: typeof changes === "string" && changes ? changes : null };
+    },
+    async upload(path, fields, filename, source, { timeoutMs: limit, onProgress }) {
+      const { body, state, headers } = multipart(fields, filename, source, onProgress);
+      try {
+        const answer = await answerOf(path, limit, () => sendFile(targetOf(path), {
+          method: "POST", headers: { Accept: "application/json", ...apiHeaders({ tokenId, secret }), ...headers },
+          redirect: "manual", signal: AbortSignal.timeout(limit), body, ...apiTls(tlsVerify),
+        }));
+        return answer.data;
+      } catch (e) {
+        if (state.failure === undefined) throw e;
+        throw new ProxmoxError("unexpected-response", `The upload of ${filename} stopped, because the file could not be read to the end: ${state.failure}.`, { path });
+      }
     },
   };
   return transport;
@@ -264,6 +354,18 @@ export function localTransport(options: LocalTransportOptions = {}): ProxmoxTran
       const { code, stdout, stderr } = await run(["diff", "-b", "-u", NETWORK_FILE, PENDING_NETWORK_FILE], { timeoutMs });
       if (code === 1 && stdout) return { data, changes: stdout };
       return { data, changes: code === 0 || /interfaces\.new: No such file/.test(stderr) ? null : undefined };
+    },
+    async nodeCommand(argv, { timeoutMs: limit = timeoutMs } = {}) {
+      const [program = ""] = argv;
+      const { code, stdout, stderr } = await run([...(isRoot() ? [] : ["sudo", "-n"]), ...argv], { timeoutMs: limit });
+      if (code === 0) return stdout;
+      const reason = stderr.trim().split("\n").filter(Boolean).slice(-3).join(" ");
+      const details = { program, code };
+      if (code === 124) throw new ProxmoxError("timeout", `${program} did not finish in ${seconds(limit)}.`, details);
+      if (/^sudo:|not allowed to execute|may not run sudo/im.test(stderr)) {
+        throw new ProxmoxError("permission", `This user cannot run ${program} as root, which the files of the node need. Run SetupVibe as root, or allow ${program} in sudoers.`, details);
+      }
+      throw new ProxmoxError("unexpected-response", `${program} failed with code ${code}${reason ? `: ${reason}` : "."}`, details);
     },
     async request<T>(method: ProxmoxMethod, path: string, params: ProxmoxParams = {}): Promise<T> {
       const write = method !== "GET";

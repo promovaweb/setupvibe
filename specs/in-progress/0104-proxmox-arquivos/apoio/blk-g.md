@@ -43,7 +43,7 @@ T034 fica com o orquestrador, junto do commit e da release.
 #### Suposições
 
 - O token da conexão tem `Datastore.AllocateTemplate` no armazenamento para
-  enviar, `Datastore.Allocate` para remover, `VM.Allocate` e
+  enviar, `Datastore.Allocate` para remover e para ver os snippets, `VM.Allocate` e
   `Datastore.AllocateSpace` para o modelo e `VM.Config.Cloudinit` para os
   arquivos próprios. A lista vem da documentação; os lotes 1 e 5 conferem
   nos fontes públicos.
@@ -75,3 +75,16 @@ T034 fica com o orquestrador, junto do commit e da release.
   existe e os arquivos de cloud-init ganham uma seção, sem rota nova.
 - **DEC-008**: o envio pela conexão local copia o arquivo para a pasta do
   armazenamento quando ele é de pasta; quando não é, recusa com o motivo.
+- **DEC-009** (27/12/2026, achados do lote 1 nos fontes do `pve-storage` e
+  do `qemu-server`): a API apaga um snippet, então `snippet remove` vale
+  também por token; ler e gravar o conteúdo seguem só pela conexão local.
+  `image remove` de imagem de disco usa `--confirm <volume>`, como as
+  outras imagens. O `upload` do Proxmox exige o tamanho do arquivo,
+  substitui sem avisar e grava antes em `/var/tmp` do nó: o SetupVibe
+  envia o tamanho, confere se o arquivo já existe antes de enviar e recusa
+  o que não cabe no espaço livre. O `cicustom` vai por `POST /config`,
+  que devolve tarefa. Um `.img` enviado como disco ganha a extensão do
+  formato real, porque o conteúdo `import` não aceita `.img`. OVA e OVF
+  não entram na lista de discos. Na leitura, `custom` do cloud-init vira
+  um objeto por parte. A lista de snippets pede `Datastore.Allocate`: sem
+  ele o Proxmox os omite sem erro, e a leitura avisa.

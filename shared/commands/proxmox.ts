@@ -72,6 +72,13 @@
  * before any request, with the `pvecm` command that does it. A local connection
  * creates, with `--confirm-name`, and removes, with `--confirm-node`.
  *
+ * `image targets|upload|template` and `snippet` (spec 0104) bring files of this
+ * machine to the storage, with `--yes`. The API takes an image but no snippet: by
+ * token, `snippet show|write` are refused before any request, with the path on
+ * the node. The content of a snippet comes only from `--from <file>` and is in no
+ * plan, result or log; `snippet show` masks the passwords, and `--reveal` only
+ * works in a terminal.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -95,10 +102,11 @@ import { alreadyGranted, connectionSaver, effectivePermissions, getRole, getUser
 import { ACTION_TIMEOUT_MS, planGuestAction, runGuestAction, type GuestAction, type GuestActionOptions, type GuestActionPlan } from "../proxmox/actions.ts";
 import { getBackupJob, JOB_RUN_TIMEOUT_MS, KEEP_RULES, listBackupJobs, listUncoveredGuests, planJobCreation, planJobRemoval, planJobRun, planJobUpdate, retentionText, runJobCreation, runJobRemoval, runJobRun, runJobUpdate, selectionText, type BackupJob, type JobCreateRequest, type JobGuest, type JobNodeResult, type JobOptions, type JobRetention, type JobRunRequest, type JobUpdateRequest } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBackup, planBackupRemoval, planBackupUpdate, planRestore, runBackup, runBackupRemoval, runBackupUpdate, runRestore, type BackupCreateRequest, type BackupRestoreRequest, type BackupUpdateRequest, type FieldChange, type InstantRequest, type ProxmoxBackup } from "../proxmox/backups.ts";
-import { CLOUDINIT_DUMP_TYPES, dumpCloudInit, planCloudInitDrive, planCloudInitRegenerate, planCloudInitSet, readCloudInit, runCloudInitDrive, runCloudInitRegenerate, runCloudInitSet, type CloudInitChange, type CloudInitDriveRequest, type CloudInitSetRequest, type CloudInitValue } from "../proxmox/cloudinit.ts";
+import { CLOUDINIT_CUSTOM_PARTS, CLOUDINIT_DUMP_TYPES, dumpCloudInit, planCloudInitDrive, planCloudInitRegenerate, planCloudInitSet, readCloudInitWithFiles, runCloudInitDrive, runCloudInitRegenerate, runCloudInitSet, type CloudInitChange, type CloudInitDriveRequest, type CloudInitSetRequest, type CloudInitValue, type CloudInitWithFiles } from "../proxmox/cloudinit.ts";
 import { clusterOptionDefault, CONSOLE_VIEWERS, getClusterOptions, getClusterStatus, getHaGroup, getHaResource, getHaStatus, getJoinInfo, groupNodesText, GROUPS_GONE, HA_SHUTDOWN_POLICIES, HA_STATES, joinCommand, listHaGroups, listHaResources, MIGRATION_TYPES, planClusterCreate, planClusterJoin, planClusterOptions, planHaGroupCreate, planHaGroupRemoval, planHaGroupSet, planHaMove, planHaResourceAdd, planHaResourceRemoval, planHaResourceSet, planNodeRemoval, requireClusterCreate, requireClusterJoin, requireNodeRemoval, requireTypedName, runClusterCreate, runClusterOptions, runHaGroupCreate, runHaGroupRemoval, runHaGroupSet, runHaMove, runHaResourceAdd, runHaResourceRemoval, runHaResourceSet, runNodeRemoval, type ClusterJoinPlan, type ClusterOptions, type ClusterOptionValues, type ClusterStatus, type HaGroup, type HaMove, type HaResource, type HaResourceValues, type JoinInfo } from "../proxmox/cluster.ts";
 import { asksContainerLogin, attachGuestConsole, attachNodeConsole, containerLoginNote, noTerminalError, requireNode, type ConsoleDeps, type ConsoleEnd, type ConsoleKind, type ConsoleReason, type GuestConsole } from "../proxmox/console.ts";
 import { addConnection, addHint, credentialName, listConnections, openTransport, planConnection, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
+import { listSnippets, listUploadTargets, planImageTemplate, planImageUpload, planSnippetRemoval, planSnippetWrite, readSnippet, requireOverwrite, requireSnippetForce, runImageTemplate, runImageUpload, runSnippetRemoval, runSnippetWrite, snippetsHint, usersText, type ImageTemplateRequest, type ImageUploadRequest, type SnippetRemovalRequest, type SnippetWriteRequest } from "../proxmox/files.ts";
 import { getGroup, getIpset, getSummary, GUEST_FILTERS, levelText, listAliases, listGroups as listFirewallGroups, listIpsets, listMacros, listRules, planAliasCreate, planAliasRemoval, planAliasSet, planFirewallOptions, planGroupCreate as planFirewallGroupCreate, planGroupRemoval as planFirewallGroupRemoval, planGroupSet as planFirewallGroupSet, planIpsetAdd, planIpsetCreate, planIpsetDelete, planIpsetRemoval, planRuleAdd, planRuleMove, planRuleRemoval, planRuleSet, readLog, requireAllowLockout, requireExpectedRules, requireIpsetRemoval, requireUnused, RULE_ACTIONS, RULE_DIRECTIONS, RULE_LOG_LEVELS, ruleText, runAliasCreate, runAliasRemoval, runAliasSet, runFirewallOptions, runGroupCreate as runFirewallGroupCreate, runGroupRemoval as runFirewallGroupRemoval, runGroupSet as runFirewallGroupSet, runIpsetAdd, runIpsetCreate, runIpsetDelete, runIpsetRemoval, runRuleAdd, runRuleMove, runRuleRemoval, runRuleSet, type FirewallRule, type FirewallScope, type FirewallSummary, type GuestFilterName, type LockoutPlan, type PortExposure, type RuleMovePlan, type RuleRemovalPlan, type RuleScope, type RuleSetPlan, type RuleValues, type UsePlan } from "../proxmox/firewall.ts";
 import { planGuestResize, planGuestSet, runGuestResize, runGuestSet, type GuestResizeRequest, type GuestSetRequest } from "../proxmox/guest-config.ts";
 import { DISK_BUSES, DISK_FORMATS, MOVE_TIMEOUT_MS, NIC_MODELS, planDiskAdd, planDiskMove, planDiskRemove, planNicAdd, planNicRemove, planNicSet, runDiskAdd, runDiskMove, runDiskRemove, runNicAdd, runNicRemove, runNicSet, type DiskAddRequest, type DiskMoveRequest, type DiskRemoveRequest, type NicAddRequest, type NicSetRequest } from "../proxmox/guest-hardware.ts";
@@ -107,7 +115,7 @@ import { CHECKSUM_ALGORITHMS, IMAGE_TIMEOUT_MS, listCatalog, planImageDownload, 
 import { CLONE_TIMEOUT_MS, planClone, planGuestRemoval, runClone, runGuestRemoval, type CloneRequest } from "../proxmox/lifecycle.ts";
 import { planMigration, requireLocalDisksOption, runMigration, type MigrationRequest } from "../proxmox/migrate.ts";
 import { BOND_MODES, EDITABLE_NETWORK_TYPES, getNetworkInterface, listNetwork, NETWORK_TYPES, planNetworkApply, planNetworkCreate, planNetworkRemoval, planNetworkRevert, planNetworkSet, requireExpected, requireManagementPermission, runNetworkApply, runNetworkCreate, runNetworkRemoval, runNetworkRevert, runNetworkSet, type NetworkApplyRequest, type NetworkCreateRequest, type NetworkInterface, type NetworkInterfaceDetail, type NetworkPendingPlan, type NetworkSetRequest, type NetworkUse, type NetworkValues, type NodeNetworkState } from "../proxmox/network.ts";
-import { CREATE_TIMEOUT_MS, IMAGE_KINDS, listBridges, listImages, OS_TYPES, planCtCreate, planVmCreate, runCtCreate, runVmCreate, VM_FIRMWARES, type CreateOptions, type CtCreateRequest, type GuestCreatePlan, type GuestCreateResult, type VmCreateRequest } from "../proxmox/provision.ts";
+import { ALL_IMAGE_KINDS, CREATE_TIMEOUT_MS, listBridges, listImages, OS_TYPES, planCtCreate, planVmCreate, runCtCreate, runVmCreate, VM_FIRMWARES, type CreateOptions, type CtCreateRequest, type GuestCreatePlan, type GuestCreateResult, type VmCreateRequest } from "../proxmox/provision.ts";
 import { getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type CloudInit, type CloudInitNetwork, type GuestFilter, type ProxmoxGuestDetail } from "../proxmox/resources.ts";
 import { listSnapshots, planSnapshotAction, runSnapshotAction, type SnapshotAction, type SnapshotActionRequest } from "../proxmox/snapshots.ts";
 import { EDITABLE_STORAGE_TYPES, getStorage, listStorages, planStorageCreate, planStorageRemoval, planStorageSet, requireStorageForce, runStorageCreate, runStorageRemoval, runStorageSet, SMB_VERSIONS, STORAGE_CONTENTS, STORAGE_TYPES, type StorageCreateRequest, type StorageDefinition, type StorageDetail, type StorageFields, type StorageSetRequest, type StorageUse, type StorageValues } from "../proxmox/storage.ts";
@@ -1384,7 +1392,9 @@ function cloudNetworkText({ configured, ip, gateway, ip6, gateway6 }: CloudInitN
   return [...side(ip, gateway), ...side(ip6 === null ? null : `IPv6 ${ip6}`, gateway6)].join("; ") || "-";
 }
 
-function cloudInitText(vmid: number, c: CloudInit): string {
+const customFileText = ({ volume, exists }: { volume: string; exists: boolean | null }) => `${volume}${exists === null ? " (not known whether it exists)" : exists ? "" : " (does not exist)"}`;
+
+function cloudInitText(vmid: number, c: CloudInitWithFiles): string {
   const line = (label: string, value: string) => `${label.padEnd(11)} ${value}`;
   const rows = (header: string[], lines: string[][]) => table(header, lines).split("\n").map((l) => `  ${l}`);
   return [
@@ -1395,7 +1405,7 @@ function cloudInitText(vmid: number, c: CloudInit): string {
     line("Domain", c.searchdomain ?? "the one of the node"),
     line("Upgrade", c.upgrade ? "yes" : "no"),
     ...(c.type === null ? [] : [line("Type", c.type)]),
-    ...(c.custom === null ? [] : [line("Custom", c.custom)]),
+    ...CLOUDINIT_CUSTOM_PARTS.flatMap((part) => (c.custom?.[part] ? [line("Own file", `${part}: ${customFileText(c.custom[part])}`)] : [])),
     line("Pending", c.pending === null ? "unknown" : c.pending.join(", ") || "nothing"),
     "SSH keys",
     ...(c.sshKeys.length ? rows(["TYPE", "FINGERPRINT", "COMMENT"], c.sshKeys.map((k) => [k.type, k.fingerprint ?? "cannot be read", k.comment ?? "-"])) : ["  None."]),
@@ -1406,7 +1416,7 @@ function cloudInitText(vmid: number, c: CloudInit): string {
   ].join("\n");
 }
 
-const CLOUD_FIELDS: Record<string, string> = { user: "User", password: "Password", sshKeys: "SSH keys", nameserver: "Nameserver", searchdomain: "Domain", upgrade: "Upgrade" };
+const CLOUD_FIELDS: Record<string, string> = { user: "User", password: "Password", sshKeys: "SSH keys", nameserver: "Nameserver", searchdomain: "Domain", upgrade: "Upgrade", ...Object.fromEntries(CLOUDINIT_CUSTOM_PARTS.map((part) => [`custom:${part}`, `Own ${part}`])) };
 
 function cloudValueText(field: string, value: CloudInitValue): string {
   if (value === null) return "none";
@@ -1437,7 +1447,7 @@ function cloudInitSetCommand(deps: ProxmoxDeps): Command {
   return {
     name: "set",
     description: "Change the user, SSH keys, addresses and DNS that cloud-init gives to a VM.",
-    longDescription: "What is not mentioned stays, and an empty value takes the field out. The image is made again after the change, and the system of the VM reads it at the next start. No option takes a password: the access is by public key.",
+    longDescription: "What is not mentioned stays, and an empty value takes the field out. The image is made again after the change, and the system of the VM reads it at the next start. No option takes a password: the access is by public key. A --custom file is a snippet that replaces the whole part that Proxmox generates, so the fields of that part stop being used.",
     arguments: [VMID_ARGUMENT],
     options: [
       CONNECTION_OPTION,
@@ -1450,6 +1460,10 @@ function cloudInitSetCommand(deps: ProxmoxDeps): Command {
       { name: "--searchdomain", description: "DNS search domain; empty for the one of the node.", argument: { name: "domain" } },
       { name: "--upgrade", description: "Whether the packages are upgraded at the first start.", argument: { name: "state", values: ["on", "off"] } },
       { name: "--clear-password", description: "Take out the password that is stored in Proxmox." },
+      { name: "--custom-user", description: "Snippet with the user data, such as local:snippets/user.yaml; it replaces the user, the password and the keys. Empty takes it out.", argument: { name: "volume" } },
+      { name: "--custom-network", description: "Snippet with the network data; it replaces the addresses and the DNS. Empty takes it out.", argument: { name: "volume" } },
+      { name: "--custom-meta", description: "Snippet with the meta data. Empty takes it out.", argument: { name: "volume" } },
+      { name: "--custom-vendor", description: "Snippet with the vendor data. Empty takes it out.", argument: { name: "volume" } },
       { name: "--no-regenerate", description: "Leave the image as it is; `guest cloudinit regenerate` makes it later." },
       YES_OPTION,
       DRY_RUN_OPTION,
@@ -1459,6 +1473,7 @@ function cloudInitSetCommand(deps: ProxmoxDeps): Command {
       `${bin} --user admin --ssh-key "$(cat ~/.ssh/id_ed25519.pub)" --ip net0=dhcp --dry-run`,
       `${bin} --ip net0=192.168.1.20/24,gw=192.168.1.1 --ip6 net0=auto --nameserver 1.1.1.1 --yes`,
       `${bin} --clear-password --upgrade off --yes --json`,
+      `${bin} --custom-user local:snippets/user.yaml --yes`,
     ],
     run: guarded(async (ctx) => {
       const vmid = vmidOf(ctx);
@@ -1467,7 +1482,9 @@ function cloudInitSetCommand(deps: ProxmoxDeps): Command {
       const options = {
         user: textOption(ctx, "user"), sshKeys: keys === undefined ? undefined : [keys], noSshKeys: ctx.options["no-ssh-keys"] === true,
         ip: byCard(ctx, "ip"), ip6: byCard(ctx, "ip6"), nameserver: textOption(ctx, "nameserver"), searchdomain: textOption(ctx, "searchdomain"),
-        upgrade: upgrade === undefined ? undefined : upgrade === "on", clearPassword: ctx.options["clear-password"] === true, regenerate: ctx.options["no-regenerate"] !== true,
+        upgrade: upgrade === undefined ? undefined : upgrade === "on", clearPassword: ctx.options["clear-password"] === true,
+        custom: Object.fromEntries(CLOUDINIT_CUSTOM_PARTS.map((part) => [part, textOption(ctx, `custom-${part}`)])),
+        regenerate: ctx.options["no-regenerate"] !== true,
       };
       const request = (connection: string): CloudInitSetRequest => ({ connection, vmid, ...options });
       return runChange(ctx, deps, {
@@ -1560,7 +1577,7 @@ function guestCloudInitCommand(deps: ProxmoxDeps): Command {
       examples: [`${bin} 100`, `${bin} 100 --json`],
     }, async (transport, connection, ctx) => {
       const vmid = vmidOf(ctx);
-      const cloudInit = await readCloudInit(transport, connection, vmid);
+      const cloudInit = await readCloudInitWithFiles(transport, connection, vmid);
       return { data: { connection, vmid, ...cloudInit }, text: cloudInitText(vmid, cloudInit) };
     }),
     subcommands: [
@@ -1609,16 +1626,16 @@ function imageDownloadCommand(deps: ProxmoxDeps): Command {
   const url = "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.1.0-amd64-netinst.iso";
   return {
     name: "download",
-    description: "Have a node download an ISO or a container template, by URL or from the catalog.",
-    longDescription: "The file goes straight from the address to the storage of the node. The kind comes from the extension: .iso and .img are ISOs; .tar.gz, .tar.xz and .tar.zst are container templates.",
+    description: "Have a node download an ISO, a disk image or a container template, by URL or from the catalog.",
+    longDescription: "The file goes straight from the address to the storage of the node. The kind comes from the extension: .iso and .img are ISOs; .tar.gz, .tar.xz and .tar.zst are container templates; .qcow2, .raw and .vmdk are disk images. For an .img that is a disk, use --kind disk and give the name with the extension of its format in --filename.",
     options: [
       CONNECTION_OPTION,
       { name: "--node", description: "Node that downloads the file.", argument: { name: "node" }, required: true },
-      { name: "--storage", description: "Storage that receives it, one that takes ISOs or container templates.", argument: { name: "storage" }, required: true },
+      { name: "--storage", description: "Storage that receives it, one that takes the kind of the file.", argument: { name: "storage" }, required: true },
       { name: "--url", description: "Address of the file, http:// or https://, without a user or a password.", argument: { name: "url" } },
       { name: "--template", description: "Template of the catalog, as shown by `proxmox image catalog`, instead of --url.", argument: { name: "name" } },
       { name: "--filename", description: "Name of the file on the storage; the last part of the URL by default.", argument: { name: "name" } },
-      { name: "--kind", description: "Kind of image; it has to match the extension.", argument: { name: "kind", values: IMAGE_KINDS } },
+      { name: "--kind", description: "Kind of image; it has to match the extension.", argument: { name: "kind", values: ALL_IMAGE_KINDS } },
       { name: "--checksum", description: "Checksum that the file must have; goes with --checksum-algorithm.", argument: { name: "value" } },
       { name: "--checksum-algorithm", description: "Algorithm of the checksum.", argument: { name: "algorithm", values: CHECKSUM_ALGORITHMS } },
       timeoutOption(IMAGE_TIMEOUT_MS),
@@ -1630,7 +1647,7 @@ function imageDownloadCommand(deps: ProxmoxDeps): Command {
     run: guarded(async (ctx) => {
       const options = {
         node: textOption(ctx, "node"), storage: textOption(ctx, "storage"), url: textOption(ctx, "url"), template: textOption(ctx, "template"), filename: textOption(ctx, "filename"),
-        kind: choice(ctx, "kind", IMAGE_KINDS), checksum: textOption(ctx, "checksum"), checksumAlgorithm: choice(ctx, "checksum-algorithm", CHECKSUM_ALGORITHMS),
+        kind: choice(ctx, "kind", ALL_IMAGE_KINDS), checksum: textOption(ctx, "checksum"), checksumAlgorithm: choice(ctx, "checksum-algorithm", CHECKSUM_ALGORITHMS),
       };
       const request = (connection: string): ImageDownloadRequest => ({ connection, ...options });
       return runChange(ctx, deps, {
@@ -1650,12 +1667,146 @@ function imageDownloadCommand(deps: ProxmoxDeps): Command {
   };
 }
 
+/** Lines of an upload to stderr, one at each tenth of the file; undefined with `--json`, which only has the result. */
+function uploadProgress(ctx: Context): ((sent: number, total: number) => void) | undefined {
+  if (ctx.json) return undefined;
+  let shown = 0;
+  return (sent, total) => {
+    const tenth = Math.floor((sent / total) * 10);
+    if (tenth <= shown) return;
+    shown = tenth;
+    ctx.stderr(`Sent ${bytes(sent)} of ${bytes(total)} (${tenth * 10}%).`);
+  };
+}
+
+function imageTargetsCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox image targets`;
+  return readCommand(deps, {
+    name: "targets",
+    description: "Storages of each node that take files, with what each one takes and the free space.",
+    longDescription: "The contents are iso, vztmpl for container templates, import for disk images and snippets. Only a storage that is a folder of the node receives a file.",
+    options: [NODE_OPTION],
+    examples: [bin, `${bin} --node pve1 --json`],
+  }, async (transport, connection, ctx) => {
+    const { targets, offlineNodes, nodesNotRead } = await listUploadTargets(transport, { node: textOption(ctx, "node") });
+    const lines = [
+      targets.length ? table(["NODE", "STORAGE", "TYPE", "TAKES", "FREE", "UPLOAD"], targets.map((t) => [t.node, t.storage, t.type, t.contents.join(","), t.active ? bytes(t.availableBytes) : "not active", t.folderBased ? "yes" : "no"])) : "No storage takes files.",
+      ...(offlineNodes.length ? [`! Offline, not read: ${offlineNodes.join(", ")}.`] : []),
+      ...(nodesNotRead.length ? [`! Did not answer: ${nodesNotRead.join(", ")}.`] : []),
+    ];
+    return { data: { connection, targets, offlineNodes, nodesNotRead }, text: lines.join("\n") };
+  });
+}
+
+function imageUploadCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox image upload`;
+  const here = "--node pve1 --storage local";
+  return {
+    name: "upload",
+    description: "Send an ISO, a container template or a disk image of this machine to a storage.",
+    longDescription: "The kind comes from the extension: .iso and .img are ISOs; .tar.gz, .tar.xz and .tar.zst are container templates; .qcow2, .raw and .vmdk are disk images. An .img with --kind disk is sent with the extension of its format. By the API, Proxmox keeps the file in /var/tmp of the node that answers until it ends, so that disk needs the space too. On a local connection the file is copied on the node.",
+    arguments: [{ name: "file", description: "Path of the file on this machine.", required: true }],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--node", description: "Node of the storage.", argument: { name: "node" }, required: true },
+      { name: "--storage", description: "Storage that receives it, one that takes the kind of the file.", argument: { name: "storage" }, required: true },
+      { name: "--filename", description: "Name of the file on the storage; the one of the file by default.", argument: { name: "name" } },
+      { name: "--kind", description: "Kind of image; it has to match the extension.", argument: { name: "kind", values: ALL_IMAGE_KINDS } },
+      { name: "--checksum", description: "Checksum that the file must have; goes with --checksum-algorithm.", argument: { name: "value" } },
+      { name: "--checksum-algorithm", description: "Algorithm of the checksum.", argument: { name: "algorithm", values: CHECKSUM_ALGORITHMS } },
+      { name: "--overwrite", description: "Replace a file that has the same name." },
+      { name: "--timeout", description: `Seconds for the upload, and then for the Proxmox task (default ${IMAGE_TIMEOUT_MS / 1000}).`, argument: { name: "seconds" } },
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} ./debian-13.iso ${here} --dry-run`, `${bin} ./noble.img --kind disk ${here} --yes`, `${bin} ./debian-13.iso ${here} --overwrite --yes --json`],
+    run: guarded(async (ctx) => {
+      const options = {
+        file: ctx.args[0], node: textOption(ctx, "node"), storage: textOption(ctx, "storage"), filename: textOption(ctx, "filename"), kind: choice(ctx, "kind", ALL_IMAGE_KINDS),
+        checksum: textOption(ctx, "checksum"), checksumAlgorithm: choice(ctx, "checksum-algorithm", CHECKSUM_ALGORITHMS), overwrite: ctx.options.overwrite === true,
+      };
+      const request = (connection: string): ImageUploadRequest => ({ connection, ...options });
+      return runChange(ctx, deps, {
+        action: "image upload",
+        item: options.storage,
+        timeoutMs: timeoutOf(ctx, IMAGE_TIMEOUT_MS),
+        plan: (transport, connection) => planImageUpload(transport, request(connection)),
+        check: (p) => requireOverwrite(p),
+        describe: (p) => `Upload ${p.filename} to ${p.storage}`,
+        details: (p) => [
+          ["Storage", p.storage], ["Kind", p.kind], ["File", p.file], ["Size", bytes(p.sizeBytes)], ["Volume", p.volume], ["Free", bytes(p.availableBytes)],
+          ...(p.checksum === null ? [] : [["Checksum", `${p.checksumAlgorithm} ${p.checksum}`] as [string, string]]),
+          ...(p.folder === null ? [] : [["Copied to", `${p.folder}/${p.filename}`] as [string, string]]),
+        ],
+        run: (transport, connection, runOptions) => runImageUpload(transport, request(connection), { ...runOptions, onProgress: uploadProgress(ctx) }),
+        done: ({ plan, volume }) => `Uploaded ${volume} to node ${plan.node}.`,
+      });
+    }),
+  };
+}
+
+function imageTemplateCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox image template local:import/noble-server-cloudimg-amd64.qcow2 --name ubuntu-24-04 --storage local-lvm`;
+  return {
+    name: "template",
+    description: "Make a VM template from a disk image, with a cloud-init drive and a serial console.",
+    longDescription: "It creates the VM with the disk of the image, grows the disk when asked and converts it into a template. If a step fails it stops there, says how to finish and deletes nothing. To use the template, clone it and set its cloud-init.",
+    arguments: [{ name: "volume", description: "Disk image, as shown by `image list --kind disk`.", required: true }],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--name", description: "Name of the template.", argument: { name: "name" }, required: true },
+      { name: "--storage", description: "Storage of the disk and of the cloud-init drive.", argument: { name: "storage" }, required: true },
+      { name: "--vmid", description: "Id of the template; the next free one by default.", argument: { name: "vmid" } },
+      { name: "--node", description: "Node of the image; needed when more than one node has the same volume.", argument: { name: "node" } },
+      { name: "--memory", description: "Memory in MiB (default 2048).", argument: { name: "MiB" } },
+      { name: "--cores", description: "Cores (default 2).", argument: { name: "number" } },
+      { name: "--bridge", description: "Bridge of the network card (default vmbr0).", argument: { name: "bridge" } },
+      { name: "--disk-size", description: "Size of the disk in whole GiB; it only grows. The one of the image by default.", argument: { name: "GiB" } },
+      { name: "--no-agent", description: "Leave the QEMU guest agent off." },
+      { name: "--no-template", description: "Leave it as an ordinary VM." },
+      timeoutOption(CREATE_TIMEOUT_MS),
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --vmid 9000 --disk-size 20 --yes`, `${bin} --no-template --yes --json`],
+    run: guarded(async (ctx) => {
+      const options = {
+        volume: ctx.args[0] ?? "", vmid: newIdOf(ctx, "vmid"), name: textOption(ctx, "name"), node: textOption(ctx, "node"), storage: textOption(ctx, "storage"), memory: textOption(ctx, "memory"),
+        cores: textOption(ctx, "cores"), bridge: textOption(ctx, "bridge"), diskSize: textOption(ctx, "disk-size"), agent: ctx.options["no-agent"] !== true, template: ctx.options["no-template"] !== true,
+      };
+      const request = (connection: string): ImageTemplateRequest => ({ connection, ...options });
+      return runChange(ctx, deps, {
+        action: "image template",
+        timeoutMs: timeoutOf(ctx, CREATE_TIMEOUT_MS),
+        plan: (transport, connection) => planImageTemplate(transport, request(connection)),
+        describe: (p) => `Make the ${p.template ? "template" : "VM"} ${p.vmid} (${p.name}) from ${p.volume}`,
+        details: (p) => [
+          ["Storage", p.storage], ["Memory", `${p.memoryMiB} MiB`], ["Cores", String(p.cores)], ["Bridge", p.bridge],
+          ["Disk", p.diskGiB === null ? `${bytes(p.imageDiskBytes)}, the size of the image` : `${p.diskGiB} GiB`], ["Agent", p.agent ? "on" : "off"],
+          ...p.steps.map((s, i): [string, string] => [`${i + 1}.`, s.description]),
+        ],
+        run: (transport, connection, runOptions) => runImageTemplate(transport, request(connection), runOptions),
+        failure: ({ plan, failure }) => failure === null ? undefined : {
+          code: ExitCode.NETWORK_OR_API,
+          text: [
+            `VM ${plan.vmid} was created, but ${plan.template ? "is not a template" : "its disk did not grow"}: ${failure.message}`,
+            "  To finish:", ...failure.finish.map((command) => `    ${command}`), "  Or to delete it:", `    ${failure.remove}`,
+          ].join("\n"),
+        },
+        done: ({ plan }) => `Made the ${plan.template ? "template" : "VM"} ${plan.vmid} (${plan.name}) on node ${plan.node}.`,
+      });
+    }),
+  };
+}
+
 function imageRemoveCommand(deps: ProxmoxDeps): Command {
   const volume = "local:iso/debian-13.iso";
   const bin = `${manifest.bin} proxmox image remove ${volume}`;
   return {
     name: "remove",
-    description: "Delete an ISO or a container template; it cannot be undone.",
+    description: "Delete an ISO, a disk image or a container template; it cannot be undone.",
     arguments: [{ name: "volume", description: "Volume of the image, as shown by `image list`.", required: true }],
     options: [
       CONNECTION_OPTION,
@@ -1678,6 +1829,7 @@ function imageRemoveCommand(deps: ProxmoxDeps): Command {
         details: (p) => [
           ["Volume", p.volume], ["Kind", p.kind], ["Storage", p.storage], ["Size", bytes(p.sizeBytes)],
           ...(p.kind === "iso" ? [["Used by", p.usedBy.length ? p.usedBy.map((id) => `VM ${id}`).join(", ") : "no VM"] as [string, string]] : []),
+          ...(p.templates ? [["Templates", p.templates.length ? p.templates.map((id) => `VM ${id}`).join(", ") : "none made from it"] as [string, string]] : []),
         ],
         typed: target,
         run: (transport, connection, options) => runImageRemoval(transport, request(connection), options),
@@ -1685,6 +1837,119 @@ function imageRemoveCommand(deps: ProxmoxDeps): Command {
       });
     }),
   };
+}
+
+/* ---------------------------------------------------------------- Snippets */
+
+const SNIPPET_ARGUMENT = { name: "volume", description: "Volume of the snippet, as shown by `snippet list`.", required: true } as const;
+
+function snippetListCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox snippet list`;
+  return readCommand(deps, {
+    name: "list",
+    description: "Snippets with volume, storage, node, size and the VMs that use each one.",
+    options: [{ name: "--storage", description: "Read only this storage.", argument: { name: "storage" } }, NODE_OPTION],
+    examples: [bin, `${bin} --storage local --json`],
+  }, async (transport, connection, ctx) => {
+    const { snippets, configured, offlineNodes, unchecked } = await listSnippets(transport, { storage: textOption(ctx, "storage"), node: textOption(ctx, "node") });
+    let empty = `No snippet found.${transport.nodeCommand ? "" : " An API token only sees them with the privilege Datastore.Allocate on the storage."}`;
+    if (!configured) empty = `No storage takes snippets. Turn the content on in a storage of files, such as with: ${(await snippetsHint(transport)) ?? "proxmox storage set <storage> --content <contents>,snippets"}`;
+    const lines = [
+      snippets.length ? table(["VOLUME", "STORAGE", "NODE", "SIZE", "USED BY"], snippets.map((s) => [s.volume, s.storage, s.node, bytes(s.sizeBytes), usersText(s.usedBy) || "-"])) : empty,
+      ...(unchecked.length ? [`! Configuration not read, may use one too: VM ${unchecked.join(", ")}.`] : []),
+      ...(offlineNodes.length ? [`! Offline, not read: ${offlineNodes.join(", ")}.`] : []),
+    ];
+    return { data: { connection, snippets, offlineNodes, unchecked }, text: lines.join("\n") };
+  });
+}
+
+function snippetShowCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox snippet show local:snippets/user.yaml`;
+  return readCommand(deps, {
+    name: "show",
+    description: "Content of a snippet, with the passwords masked; only on the node, by a local connection.",
+    longDescription: "The API of Proxmox does not give the content of a snippet: by a token, this says where the file is on the node.",
+    arguments: [SNIPPET_ARGUMENT],
+    options: [NODE_OPTION, { name: "--reveal", description: "Show the passwords too; only in a terminal, and not with --json." }],
+    examples: [bin, `${bin} --reveal`, `${bin} --json`],
+  }, async (transport, connection, ctx) => {
+    const reveal = ctx.options.reveal === true;
+    if (reveal && (ctx.json || !ctx.interactive)) throw error.usage("--reveal shows passwords, so it only works in a terminal and without --json.", { option: "--reveal" });
+    const snippet = await readSnippet(transport, ctx.args[0] ?? "", { node: textOption(ctx, "node"), reveal });
+    return { data: { connection, snippet }, text: snippet.content };
+  });
+}
+
+function snippetWriteCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox snippet write user.yaml --storage local --from ./user.yaml`;
+  return {
+    name: "write",
+    description: "Save a file as a snippet of cloud-init; only on the node, by a local connection.",
+    longDescription: "The content comes only from the file in --from, because it may have a password, and it is in no plan, answer or log. The file is readable only by root on the node.",
+    arguments: [{ name: "name", description: "Name of the snippet, ending in .yaml, .yml or .json.", required: true }],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--storage", description: "Storage that receives it, one that takes snippets.", argument: { name: "storage" }, required: true },
+      { name: "--from", description: "File with the content on this machine, up to 1 MiB.", argument: { name: "file" }, required: true },
+      { name: "--node", description: "Node of the storage; only the one of the connection.", argument: { name: "node" } },
+      { name: "--overwrite", description: "Replace a snippet that has the same name." },
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --yes`, `${bin} --overwrite --yes --json`],
+    run: guarded(async (ctx) => {
+      const options = { name: ctx.args[0] ?? "", storage: textOption(ctx, "storage"), node: textOption(ctx, "node"), from: textOption(ctx, "from"), overwrite: ctx.options.overwrite === true };
+      const request = (connection: string): SnippetWriteRequest => ({ connection, ...options });
+      return runChange(ctx, deps, {
+        action: "snippet write",
+        item: options.name,
+        plan: (transport, connection) => planSnippetWrite(transport, request(connection)),
+        check: (p) => requireOverwrite(p),
+        describe: (p) => `Write the snippet ${p.volume}`,
+        details: (p) => [["File", p.from], ["Size", bytes(p.sizeBytes)], ["Copied to", p.path], ["Exists", p.exists ? "yes" : "no"], ["Used by", usersText(p.usedBy) || "no VM"]],
+        run: (transport, connection) => runSnippetWrite(transport, request(connection)),
+        done: ({ plan }) => `Wrote the snippet ${plan.volume} on node ${plan.node}.`,
+      });
+    }),
+  };
+}
+
+function snippetRemoveCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox snippet remove local:snippets/user.yaml`;
+  return {
+    name: "remove",
+    description: "Delete a snippet; it cannot be undone.",
+    arguments: [SNIPPET_ARGUMENT],
+    options: [
+      CONNECTION_OPTION,
+      { name: "--node", description: "Node of the snippet; needed when more than one node has the same volume.", argument: { name: "node" } },
+      { name: "--force", description: "Delete it even when a VM uses it." },
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --dry-run`, `${bin} --yes --json`, `${bin} --force --yes`],
+    run: guarded(async (ctx) => {
+      const volume = ctx.args[0] ?? "";
+      const request = (connection: string): SnippetRemovalRequest => ({ connection, volume, node: textOption(ctx, "node"), force: ctx.options.force === true });
+      return runChange(ctx, deps, {
+        action: "snippet remove",
+        item: volume,
+        timeoutMs: ACTION_TIMEOUT_MS,
+        plan: (transport, connection) => planSnippetRemoval(transport, request(connection)),
+        check: requireSnippetForce,
+        describe: (p) => `Remove the snippet ${p.volume}`,
+        details: (p) => [["Size", bytes(p.sizeBytes)], ["Used by", usersText(p.usedBy) || "no VM"]],
+        run: (transport, connection, options) => runSnippetRemoval(transport, request(connection), options),
+        done: ({ plan }) => `Removed the snippet ${plan.volume} from node ${plan.node}.`,
+      });
+    }),
+  };
+}
+
+function snippetCommand(deps: ProxmoxDeps): Command {
+  return { name: "snippet", description: "List, show, write or remove the snippets that cloud-init uses.", subcommands: [snippetListCommand(deps), snippetShowCommand(deps), snippetWriteCommand(deps), snippetRemoveCommand(deps)] };
 }
 
 /* ----------------------------------------------------------------- Backups */
@@ -4456,31 +4721,35 @@ export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Comm
       backupCommand(deps),
       {
         name: "image",
-        description: "List, download or remove the ISOs and container templates of the storage.",
+        description: "List, upload, download or remove the ISOs, disk images and container templates of the storage, or make a VM template from a disk image.",
         subcommands: [
           readCommand(deps, {
             name: "list",
-            description: "ISOs and container templates with volume, kind, storage, node and size.",
+            description: "ISOs, disk images and container templates with volume, kind, storage, node and size.",
             options: [
-              { name: "--kind", description: "Show only ISOs or only container templates.", argument: { name: "kind", values: IMAGE_KINDS } },
+              { name: "--kind", description: "Show only ISOs, only container templates or only disk images.", argument: { name: "kind", values: ALL_IMAGE_KINDS } },
               { name: "--storage", description: "Read only this storage.", argument: { name: "storage" } },
               { name: "--node", description: "Show only what this node can use.", argument: { name: "node" } },
             ],
             examples: [`${bin} image list`, `${bin} image list --kind template --node pve1`, `${bin} image list --storage local --json`],
           }, async (transport, connection, ctx) => {
-            const images = await listImages(transport, { kind: choice(ctx, "kind", IMAGE_KINDS), storage: textOption(ctx, "storage"), node: textOption(ctx, "node") });
+            const images = await listImages(transport, { kind: choice(ctx, "kind", ALL_IMAGE_KINDS), kinds: ALL_IMAGE_KINDS, storage: textOption(ctx, "storage"), node: textOption(ctx, "node") });
             return {
               data: { connection, images },
               text: images.length
-                ? table(["VOLUME", "KIND", "STORAGE", "NODE", "SIZE"], images.map((i) => [i.volume, i.kind, i.storage, i.node, bytes(i.sizeBytes)]))
-                : "No ISO or container template found. Download one with `proxmox image download`, or upload it in Proxmox: open the storage and choose ISO Images or CT Templates.",
+                ? table(["VOLUME", "KIND", "STORAGE", "NODE", "SIZE"], images.map((i) => [i.volume, i.format ? `${i.kind} (${i.format})` : i.kind, i.storage, i.node, bytes(i.sizeBytes)]))
+                : "No ISO or container template found, nor a disk image. Download one with `proxmox image download`, or send a file of this machine with `proxmox image upload`.",
             };
           }),
+          imageTargetsCommand(deps),
           imageCatalogCommand(deps),
           imageDownloadCommand(deps),
+          imageUploadCommand(deps),
+          imageTemplateCommand(deps),
           imageRemoveCommand(deps),
         ],
       },
+      snippetCommand(deps),
       readCommand(deps, {
         name: "bridges",
         description: "Network bridges of the nodes with state, address and comment.",

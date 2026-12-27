@@ -10,6 +10,9 @@
  * The password never goes in or out: no request has it, the read only says
  * whether there is one, and every text of Proxmox goes through `maskSecrets`.
  * A key that is refused is not repeated either, as it may be a private one.
+ *
+ * `cicustom` (spec 0104) has up to four snippets that take the place of what
+ * Proxmox generates. Only their volumes go through here, never their content.
  */
 import { isIPv4, isIPv6 } from "node:net";
 import { error } from "../core/app/errors.ts";
@@ -18,6 +21,7 @@ import { requireStorage, sendInstant } from "./backups.ts";
 import { isOn, label, planBase, readConfig, readGuest, type GuestConfig, type HardwarePlan } from "./guest-hardware.ts";
 import { sendFollowed, type FollowedTask } from "./images.ts";
 import { cloudInitDriveOf, cloudInitOf, configSchema, findGuest, guestPath, ipConfigOf, listStorage, networksOf, parseSshKey, read, readCloudInitPending, requireReachable, sshKeyLines, unusedDisksOf, type CloudInit, type CloudInitDrive, type ProxmoxGuest } from "./resources.ts";
+import { HIDDEN_SNIPPETS, listSnippetFiles } from "./provision.ts";
 import { ProxmoxError, type ProxmoxParams, type ProxmoxTransport } from "./transport.ts";
 
 /* ----------------------------------------------------------------- Secrets */
@@ -113,6 +117,48 @@ export async function readCloudInit(transport: ProxmoxTransport, connection: str
   });
 }
 
+/** Parts of the configuration that a snippet can replace, in the order they are written. */
+export const CLOUDINIT_CUSTOM_PARTS = ["user", "network", "meta", "vendor"] as const;
+export type CloudInitCustomPart = (typeof CLOUDINIT_CUSTOM_PARTS)[number];
+
+/** Part and volume of each file in `cicustom`. */
+export function customPartsOf(raw: unknown): Array<{ part: CloudInitCustomPart; volume: string }> {
+  if (typeof raw !== "string") return [];
+  return raw.split(",").flatMap((pair) => {
+    const at = pair.indexOf("=");
+    const part = CLOUDINIT_CUSTOM_PARTS.find((p) => p === pair.slice(0, at).trim());
+    return part ? [{ part, volume: pair.slice(at + 1).trim() }] : [];
+  });
+}
+
+/** One own file; `exists` is null when it cannot be known. */
+export interface CloudInitCustomFile {
+  volume: string;
+  exists: boolean | null;
+}
+
+/** The cloud-init with each own file apart; `custom` is null without any. */
+export type CloudInitWithFiles = Omit<CloudInit, "custom"> & { custom: Record<CloudInitCustomPart, CloudInitCustomFile | null> | null };
+
+const storageOf = (volume: string) => volume.slice(0, volume.indexOf(":"));
+
+/** Whether a snippet is on the node. An empty list may be only what the token does not see. */
+async function snippetExists(transport: ProxmoxTransport, node: string, volume: string): Promise<boolean | null> {
+  const found = await listSnippetFiles(transport, { storage: storageOf(volume), node }).catch(() => null);
+  if (!found || (!found.files.length && !transport.nodeCommand)) return null;
+  return found.files.some((f) => f.volume === volume);
+}
+
+/** Cloud-init of a VM, with whether its own files exist. */
+export async function readCloudInitWithFiles(transport: ProxmoxTransport, connection: string, vmid: number): Promise<CloudInitWithFiles> {
+  const cloudInit = await readCloudInit(transport, connection, vmid);
+  const parts = customPartsOf(cloudInit.custom);
+  if (!parts.length) return { ...cloudInit, custom: null };
+  const { node } = await findGuest(transport, connection, vmid);
+  const files = await Promise.all(parts.map(async ({ part, volume }) => [part, { volume, exists: await snippetExists(transport, node, volume) }] as const));
+  return { ...cloudInit, custom: { user: null, network: null, meta: null, vendor: null, ...Object.fromEntries(files) } };
+}
+
 /** The VM with its configuration; refuses a container. */
 async function readVm(transport: ProxmoxTransport, connection: string, vmid: number): Promise<{ guest: ProxmoxGuest; config: GuestConfig }> {
   const found = await readGuest(transport, connection, vmid);
@@ -145,6 +191,8 @@ export interface CloudInitSetRequest {
   searchdomain?: string;
   upgrade?: boolean;
   clearPassword?: boolean;
+  /** By part, the volume of a snippet that replaces what Proxmox generates; empty goes back to it. */
+  custom?: Partial<Record<CloudInitCustomPart, string>>;
   /** Make the image again after the change; true when omitted. */
   regenerate?: boolean;
 }
@@ -160,7 +208,7 @@ export interface CloudInitKeysValue {
 export type CloudInitValue = string | boolean | CloudInitKeysValue | null;
 
 export interface CloudInitChange {
-  /** Name of the read: `user`, `password`, `sshKeys`, `network:net0`, `nameserver`, `searchdomain` or `upgrade`. */
+  /** Name of the read: `user`, `password`, `sshKeys`, `network:net0`, `nameserver`, `searchdomain`, `upgrade` or `custom:user`. */
   field: string;
   from: CloudInitValue;
   to: CloudInitValue;
@@ -232,12 +280,43 @@ function wordOf(raw: string, pattern: RegExp, option: string, help: string): str
   return value || null;
 }
 
+/** What stops being used with each own file. */
+const CUSTOM_WARNING: Record<CloudInitCustomPart, string> = {
+  user: "The file of the part user replaces what Proxmox generates: the user, the password and the SSH keys set here stop being used.",
+  network: "The file of the part network replaces what Proxmox generates: the addresses and the DNS set here stop being used.",
+  meta: "The file of the part meta replaces what Proxmox generates, with the id of the instance: change it for the system to run cloud-init again.",
+  vendor: "The file of the part vendor replaces what Proxmox generates for it.",
+};
+
+/** The own files that were asked, by part; null takes one out. */
+function customOf(asked: Partial<Record<CloudInitCustomPart, string>>): Array<{ part: CloudInitCustomPart; volume: string | null }> {
+  return CLOUDINIT_CUSTOM_PARTS.flatMap((part) => {
+    const raw = asked[part];
+    if (raw === undefined) return [];
+    const volume = raw.trim();
+    if (volume && !/^[A-Za-z][\w.-]*:snippets\/[^/\s,]+$/.test(volume)) throw error.usage(`Invalid --custom-${part}: "${volume}" is not a snippet. Use storage:snippets/file, as shown by proxmox snippet list.`, { option: `--custom-${part}` });
+    return [{ part, volume: volume || null }];
+  });
+}
+
+/** Refuses an own file that the node of the VM does not have. */
+async function requireSnippets(transport: ProxmoxTransport, node: string, files: Array<{ volume: string | null }>): Promise<void> {
+  for (const { volume } of files) {
+    if (volume === null) continue;
+    const { files: present } = await listSnippetFiles(transport, { storage: storageOf(volume), node });
+    if (present.some((f) => f.volume === volume)) continue;
+    const hidden = !present.length && !transport.nodeCommand ? ` ${HIDDEN_SNIPPETS}` : "";
+    throw new ProxmoxError("not-found", `The snippet "${volume}" does not exist on node ${node}. Existing: ${present.map((f) => f.volume).join(", ") || "none"}.${hidden}`, { volume, node });
+  }
+}
+
 /** The plan, and the form that is sent, which has the text of the keys. */
 async function prepareSet(transport: ProxmoxTransport, request: CloudInitSetRequest): Promise<{ plan: CloudInitSetPlan; form: ProxmoxParams }> {
   const { connection, vmid, ip = {}, ip6 = {}, upgrade, noSshKeys = false, clearPassword = false, regenerate = true } = request;
   if (request.sshKeys && noSshKeys) throw error.usage("Use --ssh-key or --no-ssh-keys, not both.", { option: "--ssh-key" });
+  const custom = customOf(request.custom ?? {});
   const nets = [...new Set([...Object.keys(ip), ...Object.keys(ip6)])];
-  if ([request.user, request.sshKeys, request.nameserver, request.searchdomain, upgrade].every((v) => v === undefined) && !noSshKeys && !clearPassword && !nets.length) {
+  if ([request.user, request.sshKeys, request.nameserver, request.searchdomain, upgrade].every((v) => v === undefined) && !noSshKeys && !clearPassword && !nets.length && !custom.length) {
     throw error.usage(`Nothing to change in the cloud-init of ${vmid}: give at least one option, such as --user or --ssh-key.`, { argument: "vmid" });
   }
   const user = request.user === undefined ? undefined : wordOf(request.user, USER, "--user", "Use a Linux user name: lower-case letters, digits, _ and -, up to 32, starting with a letter or _.");
@@ -256,6 +335,9 @@ async function prepareSet(transport: ProxmoxTransport, request: CloudInitSetRequ
   if (missing !== undefined) throw new ProxmoxError("not-found", `${label(guest)} has no network card "${missing}". Existing: ${cards.join(", ") || "none"}.`, { vmid, nic: missing });
 
   const present = cloudInitOf(config);
+  const files = new Map(customPartsOf(present.custom).map(({ part, volume }) => [part, volume]));
+  const newFiles = custom.filter(({ part, volume }) => volume !== (files.get(part) ?? null));
+  await requireSnippets(transport, guest.node, newFiles);
   const changes: CloudInitChange[] = [];
   const form: ProxmoxParams = {};
   const gone: string[] = [];
@@ -279,11 +361,22 @@ async function prepareSet(transport: ProxmoxTransport, request: CloudInitSetRequ
   if (nameserver !== undefined && nameserver !== present.nameserver) change("nameserver", "nameserver", present.nameserver, nameserver, nameserver);
   if (searchdomain !== undefined && searchdomain !== present.searchdomain) change("searchdomain", "searchdomain", present.searchdomain, searchdomain, searchdomain);
   if (upgrade !== undefined && upgrade !== present.upgrade) change("upgrade", "ciupgrade", present.upgrade, upgrade, upgrade ? 1 : 0);
+  if (newFiles.length) {
+    // One option has the four parts: the ones that were not mentioned go with it.
+    for (const { part, volume } of newFiles) {
+      changes.push({ field: `custom:${part}`, from: files.get(part) ?? null, to: volume });
+      if (volume === null) files.delete(part);
+      else files.set(part, volume);
+    }
+    if (files.size) form.cicustom = CLOUDINIT_CUSTOM_PARTS.flatMap((part) => (files.has(part) ? [`${part}=${files.get(part)}`] : [])).join(",");
+    else gone.push("cicustom");
+  }
   if (gone.length) form.delete = gone.join(",");
 
   const plan: CloudInitSetPlan = {
     ...planBase(connection, guest), changes, regenerates: changes.length > 0 && regenerate && present.drive !== null,
     warning: [
+      ...newFiles.flatMap(({ part, volume }) => (volume === null ? [] : [CUSTOM_WARNING[part]])),
       ...(isOn(guest) ? [`${label(guest)} is ${guest.status}: its system reads the change at the next start.`] : []),
       ...(present.drive ? [] : [`${label(guest)} has no cloud-init drive: the fields are saved, but do not reach its system until there is one.`]),
     ].join(" ") || null,

@@ -177,7 +177,7 @@ describe("proxmox guest cloudinit", () => {
   test("AC-001 a stored key that cannot be read has no fingerprint, and the other fields are read", async () => {
     Object.assign(pve.configs[100]!, { sshkeys: encodeURIComponent("garbage"), ciupgrade: "0", citype: "nocloud", cicustom: "user=local:snippets/u.yaml", ipconfig1: "ip6=auto" });
     const { data } = await cloudinit("100");
-    expect(data).toMatchObject({ sshKeys: [{ type: "unknown", comment: null, fingerprint: null, key: null }], upgrade: false, type: "nocloud", custom: "user=local:snippets/u.yaml" });
+    expect(data).toMatchObject({ sshKeys: [{ type: "unknown", comment: null, fingerprint: null, key: null }], upgrade: false, type: "nocloud", custom: { user: { volume: "local:snippets/u.yaml", exists: null }, network: null, meta: null, vendor: null } });
     expect(data.networks[1]).toMatchObject({ configured: true, ip: null, ip6: "auto" });
   });
 
