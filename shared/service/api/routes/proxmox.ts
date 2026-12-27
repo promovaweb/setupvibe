@@ -23,7 +23,10 @@
  * availability (spec 0103, FR-004) have the reads of `proxmox cluster` and
  * `proxmox ha`, without any password. The physical disks and the pools over
  * them (spec 0105, FR-005) have the reads of `proxmox disk`, with the disk and
- * the pool of the detail in the query, because a path has slashes.
+ * the pool of the detail in the query, because a path has slashes. One node
+ * (spec 0106, FR-005) has the reads of `proxmox node`: `updates` also brings
+ * the guide of `update plan` with `plan`, and `log` and `tasks/detail` only the
+ * last lines, masked, in the limit of the command.
  *
  * `POST /api/v1/proxmox/connections` is not an operation because it takes the
  * token secret in the body, and the operations are stored. It runs the same
@@ -44,7 +47,8 @@
  * the storages without a password, the changes of the access control without a
  * secret, the changes of the firewall, the ones of the cluster and of the high
  * availability, with the plan of the entry in a cluster, the GPT and the wipe
- * of a disk, the creation and the removal of a pool,
+ * of a disk, the creation and the removal of a pool, the services, the list of
+ * packages, the DNS, the time zone and the power of a node,
  * the download and removal of images, the template made from one, the removal of a snippet, the clone, the migration and the guest removal go through
  * `POST /api/v1/operations` (shared/parity.ts).
  */
@@ -59,6 +63,7 @@ import { CLOUDINIT_DUMP_TYPES, customFilesOf, dumpCloudInit, type CloudInitDump,
 import { CLUSTER_OPTION_NAMES, getClusterOptions, getClusterStatus, getHaGroup, getHaResource, getHaStatus, getJoinInfo, HA_STATES, listHaGroups, listHaResources, type HaResource } from "../../../proxmox/cluster.ts";
 import { DISK_POOL_KINDS, listDiskPools, listDisks, readDisk, readDiskPool, type DiskDetail, type DiskList, type DiskPoolDetail, type DiskPoolList } from "../../../proxmox/disks.ts";
 import { CONSOLE_KINDS, CONSOLE_MODES, CONSOLE_REASONS } from "../../../proxmox/console.ts";
+import { LOG_LINES, LOG_LINES_MAX, listNodeCertificates, listNodeServices, listNodeTasks, listNodeUpdates, readNode, readNodeDns, readNodeLog, readNodeTask, readNodeTime, readPackageChangelog, readUpdateGuide, TASK_LIMIT, TASK_LIMIT_MAX } from "../../../proxmox/node.ts";
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
 import { getGroup, getIpset, getSummary, GUEST_FILTERS, listAliases, listGroups as listFirewallGroups, listIpsets, listMacros, listRules, readLog, type FirewallScope, type RuleScope } from "../../../proxmox/firewall.ts";
@@ -774,7 +779,7 @@ const poolQuery = z.strictObject({
 });
 
 /** A value that the command would refuse is `invalid_argument`, with its field. */
-function diskError(e: unknown): unknown {
+function usageError(e: unknown): unknown {
   if (!(e instanceof AppError) || e.code !== ExitCode.USAGE) return e;
   const field = String(e.details?.option ?? e.details?.argument ?? "query").replace(/^--/, "");
   if (field === "volume-group") return apiError("invalid_argument", e.message.replace(/--volume-group/g, "volume_group").replace(/--(?=[a-z])/g, ""), { field: "volume_group" });
@@ -790,7 +795,7 @@ const disksRead = <T extends object>(needed: string | undefined, read: (transpor
     try {
       return await read(transport, query);
     } catch (e) {
-      throw diskError(e);
+      throw usageError(e);
     }
   })(input);
 };
@@ -799,6 +804,61 @@ const readDisks = disksRead(undefined, (transport, { node, unused }): Promise<Di
 const readDiskDetail = disksRead("disk", async (transport, { node, disk }): Promise<{ disk: DiskDetail }> => ({ disk: await readDisk(transport, { node, path: disk! }) }));
 const readPools = disksRead(undefined, (transport, query): Promise<DiskPoolList> => listDiskPools(transport, { node: query.node, kind: oneOf(query, "kind", DISK_POOL_KINDS) }));
 const readPoolDetail = disksRead("name", (transport, query): Promise<{ pool: DiskPoolDetail; notes: string[] }> => readDiskPool(transport, { node: query.node, name: query.name!, kind: oneOf(query, "kind", DISK_POOL_KINDS), volumeGroup: query.volume_group }));
+
+/* ------------------------------------------------------------------- Node */
+
+/** Strict, as the others. The handler and the core check the values, to answer `invalid_argument`. */
+const nodeLines = z.string().optional().describe(`How many of the last lines, 1 to ${LOG_LINES_MAX}; ${LOG_LINES} by default.`);
+const nodeSince = z.string().optional().describe("Only what is newer than this, such as 15m, 2h or 1d.");
+const updatesQuery = z.strictObject({ plan: z.string().optional().meta({ enum: ["true", "false"] }).describe("true also answers guide, which tells a person how to install the updates. It only reads.") });
+const changelogQuery = z.strictObject({ package: z.string().optional().describe("Needed: name of a package with an update.") });
+const nodeLogQuery = z.strictObject({ lines: nodeLines, since: nodeSince, service: z.string().optional().describe("Only the lines of this service. Without since, only the last 5000 lines of the node are searched.") });
+const tasksQuery = z.strictObject({
+  errors: z.string().optional().meta({ enum: ["true", "false"] }).describe("true answers only the ones that failed or were cut."),
+  type: z.string().optional().describe("Only this type, such as vzdump or qmstart."),
+  user: z.string().optional().describe("Only the ones of the users whose name has this text."),
+  since: nodeSince,
+  limit: z.string().optional().describe(`How many to answer, 1 to ${TASK_LIMIT_MAX}; ${TASK_LIMIT} by default.`),
+  vmid: z.string().optional().describe("Only the ones of this VM or container."),
+});
+const taskQuery = z.strictObject({ upid: z.string().optional().describe("Needed: identifier of the task, which starts with UPID: and has the node in it."), lines: nodeLines });
+
+type NodeQuery = Record<string, string | undefined>;
+
+/** A read of the node of the address. `check` refuses what is missing or invalid before the server is called. */
+const nodeRead = <T extends object>(read: (transport: ProxmoxTransport, node: string, query: NodeQuery, now?: Date) => Promise<T>, check?: (query: NodeQuery, node: string) => void) => (input: ApiInput) => {
+  const query = input.query as NodeQuery;
+  const node = input.params.node ?? "";
+  check?.(query, node);
+  return connectionRead(async (transport) => {
+    try {
+      return await read(transport, node, query, proxmoxDeps.now?.());
+    } catch (e) {
+      throw usageError(e);
+    }
+  })(input);
+};
+const needs = (query: NodeQuery, field: string) => {
+  if (!query[field]) throw apiError("invalid_argument", `Send ${field}.`, { field });
+};
+
+/** With `plan`, one read brings both: the guide has the list and its date. */
+const readUpdates = nodeRead(async (transport, node, { plan }) => {
+  if (plan !== "true") return { node, ...(await listNodeUpdates(transport, node)) };
+  const guide = await readUpdateGuide(transport, node);
+  return { node, updates: guide.updates, refreshedAt: guide.refreshedAt, guide };
+}, (query) => void oneOf(query, "plan", ["true", "false"]));
+
+const readTasks = nodeRead(async (transport, node, { errors, vmid, ...filter }, now) => ({ node, tasks: await listNodeTasks(transport, node, { ...filter, errors: errors === "true", vmid: vmid === undefined ? undefined : vmidFilter(vmid) }, now) }), (query) => {
+  oneOf(query, "errors", ["true", "false"]);
+  if (query.vmid !== undefined) vmidFilter(query.vmid);
+});
+
+const readTask = nodeRead(async (transport, _node, { upid, lines }) => ({ task: await readNodeTask(transport, upid!, { lines }) }), (query, node) => {
+  needs(query, "upid");
+  const own = query.upid!.match(/^UPID:([^:]+):/)?.[1];
+  if (own !== undefined && own !== node) throw apiError("invalid_argument", `This task is of the node ${own}, not of ${node}.`, { field: "upid" });
+});
 
 /* ---------------------------------------------------------------- Schemas */
 
@@ -1524,6 +1584,140 @@ const diskPoolSchema = z.object({
   }).describe("The pool."),
   notes: poolNotes,
 });
+const nodeName = z.string().describe("Name of the node.");
+const usedOf = (what: string) => z.object({ usedBytes: count.describe("In use."), totalBytes: count.describe("Total.") }).describe(what);
+const nodeNotes = z.array(z.string()).describe("What could not be read, in sentences.");
+const nodeStatusSchema = z.object({
+  connection: z.string(),
+  node: z.object({
+    name: nodeName,
+    status: z.string().describe("online, or unknown when Proxmox does not tell it."),
+    version: word.describe("Version of Proxmox VE."),
+    kernel: word.describe("Kernel that runs."),
+    newestKernel: word.describe("Newest kernel that is installed."),
+    rebootPending: z.boolean().nullable().describe("Whether a newer kernel waits for a restart; null when it cannot be known."),
+    cpu: z.object({
+      model: word.describe("Model."),
+      sockets: count.describe("Sockets."),
+      cores: count.describe("Cores."),
+      threads: count.describe("Threads."),
+      used: count.describe("Used fraction, 0 to 1."),
+    }).describe("Processor."),
+    load: z.array(z.number()).describe("Load of 1, 5 and 15 minutes."),
+    memory: usedOf("Memory."),
+    swap: usedOf("Swap."),
+    rootDisk: usedOf("Disk of the system."),
+    uptimeSeconds: count.describe("Time since it started."),
+    bootMode: z.enum(["efi", "legacy-bios"]).nullable().describe("How it started."),
+    secureBoot: z.boolean().nullable().describe("Whether secure boot is on; null when it did not start by EFI."),
+    subscription: z.object({
+      status: z.string().describe("Such as active, notfound or expired."),
+      level: word.describe("Level."),
+      product: word.describe("Product."),
+      nextDue: word.describe("Date it ends."),
+      message: word.describe("What Proxmox says of it."),
+    }).nullable().describe("Subscription, without its key; null when it could not be read."),
+    repositories: z.array(z.object({
+      file: z.string().describe("File it is in."),
+      enabled: z.boolean().describe("Whether it is on."),
+      types: z.array(z.string()).describe("Types, such as deb."),
+      uris: z.array(z.string()).describe("Addresses, without user and password."),
+      suites: z.array(z.string()).describe("Suites."),
+      components: z.array(z.string()).describe("Components."),
+      comment: word.describe("Comment."),
+      enterprise: z.boolean().describe("Whether it only answers a node with a subscription."),
+    })).nullable().describe("Repositories of packages; null when they could not be read."),
+    warning: word.describe("Present when an enterprise repository is on without a subscription."),
+    notes: nodeNotes,
+  }).describe("The node."),
+});
+const nodeServicesSchema = z.object({
+  connection: z.string(),
+  node: nodeName,
+  services: z.array(z.object({
+    name: z.string().describe("Name of the service, its id."),
+    description: z.string().describe("Description."),
+    state: z.enum(["running", "stopped", "failed", "changing", "unknown"]).describe("State."),
+    detail: word.describe("State as systemd tells it, such as dead."),
+    enabled: z.boolean().nullable().describe("Whether it starts with the node; null when systemd decides it another way."),
+    unitState: word.describe("As systemd tells it, such as enabled, static or masked."),
+    essential: z.boolean().describe("The connection or the cluster depends on it: it is never stopped here."),
+  })).describe("By name."),
+});
+const nodeUpdateList = z.array(z.object({
+  package: z.string().describe("Name of the package."),
+  title: word.describe("Title."),
+  installed: word.describe("Installed version; null on a package that comes new."),
+  version: z.string().describe("New version."),
+  origin: word.describe("Where it comes from."),
+  reboot: z.boolean().describe("Whether it only works after a restart, as a kernel."),
+})).describe("Packages with an update, by name.");
+const refreshedField = word.describe("When the list was last read from the repositories, in UTC; null when it is not known.");
+const nodeUpdatesSchema = z.object({
+  connection: z.string(),
+  node: nodeName,
+  updates: nodeUpdateList,
+  refreshedAt: refreshedField,
+  guide: z.object({
+    node: nodeName,
+    updates: nodeUpdateList,
+    refreshedAt: refreshedField,
+    kernel: word.describe("Version of the kernel that comes; null without one."),
+    reboot: z.boolean().describe("Whether the node needs a restart after it."),
+    guests: z.array(z.object({ vmid: z.number().describe("Id."), name: z.string().describe("Name."), type: z.enum(GUEST_TYPES).describe("VM or container.") })).describe("Machines that are on in the node."),
+    command: z.string().describe("Command that a person runs on the node."),
+    console: z.string().describe("Command of SetupVibe that opens the shell of the node."),
+    warning: word.describe("What to know before it."),
+    notes: nodeNotes,
+  }).optional().describe("Only with plan: how a person installs the updates."),
+});
+const nodeChangelogSchema = z.object({ connection: z.string(), node: nodeName, package: z.string().describe("Name of the package."), version: z.string().describe("New version."), changelog: z.string().describe("Notes, as text.") });
+const nodeDnsSchema = z.object({ connection: z.string(), node: nodeName, dns: z.object({ servers: z.array(z.string()).describe("Up to three addresses, in the order they are asked."), search: word.describe("Search domain.") }).describe("DNS of the node.") });
+const nodeTimeSchema = z.object({ connection: z.string(), node: nodeName, time: z.object({ timezone: word.describe("Time zone."), utc: word.describe("Time in UTC."), local: word.describe("Time on the clock of the node, without a zone.") }).describe("Time of the node.") });
+const nodeCertificatesSchema = z.object({
+  connection: z.string(),
+  node: nodeName,
+  certificates: z.array(z.object({
+    file: z.string().describe("File of the certificate."),
+    issuer: word.describe("Who issued it."),
+    subject: word.describe("Whose it is."),
+    names: z.array(z.string()).describe("Names and addresses it is valid for."),
+    notBefore: word.describe("Start, in UTC."),
+    notAfter: word.describe("End, in UTC."),
+    daysLeft: count.describe("Whole days left; negative after it expired."),
+    fingerprint: word.describe("Fingerprint."),
+    state: z.enum(["ok", "expiring", "expired", "unknown"]).describe("expiring has less than 30 days left."),
+  })).describe("Certificates of the node, never a private key."),
+});
+const nodeLogSchema = z.object({
+  connection: z.string(),
+  node: nodeName,
+  log: z.object({
+    lines: z.array(z.string()).describe("The last lines, the oldest first, with the secrets masked."),
+    truncated: z.boolean().describe("Whether the limit left older lines out."),
+    note: word.describe("What to know when the search did not see the whole log."),
+  }).describe("Log of the system."),
+});
+const nodeTaskFields = {
+  upid: z.string().describe("Identifier of the task."),
+  node: nodeName,
+  type: z.string().describe("Type, such as vzdump, qmstart or aptupdate."),
+  target: word.describe("What it was about, usually a vmid."),
+  user: word.describe("Who asked for it."),
+  startedAt: word.describe("Start, in UTC."),
+  endedAt: word.describe("End, in UTC."),
+  durationSeconds: count.describe("How long it took."),
+  state: z.enum(["running", "ok", "warning", "failed", "unknown"]).describe("unknown was cut before it could tell its end."),
+  status: word.describe("End, as Proxmox tells it, with the secrets masked."),
+};
+const nodeTasksSchema = z.object({ connection: z.string(), node: nodeName, tasks: z.array(z.object(nodeTaskFields)).describe("The newest first.") });
+const nodeTaskSchema = z.object({
+  connection: z.string(),
+  task: z.object({
+    ...nodeTaskFields,
+    log: z.object({ lines: z.array(z.string()).describe("The last lines, with the secrets masked."), total: z.number().describe("Lines of the whole log.") }).describe("Log of the task."),
+  }).describe("The task."),
+});
 const createdSchema = z.object({ connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }) });
 
 const available = (edition: EditionId) => EDITION_CAPABILITIES[edition].includes("proxmox");
@@ -2136,6 +2330,116 @@ export const proxmoxRoutes: ApiRoute[] = [
     data: diskPoolSchema,
     errors: [400, 403, 404, 502],
     handler: readPoolDetail,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/nodes/:node/status",
+    summary: "State of one node: version, kernel, use, subscription and repositories.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: nodeStatusSchema,
+    errors: [400, 403, 404, 502],
+    handler: nodeRead(async (transport, node) => ({ node: await readNode(transport, node) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/nodes/:node/services",
+    summary: "Services of one node, with the ones the connection depends on.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: nodeServicesSchema,
+    errors: [400, 403, 404, 502],
+    handler: nodeRead(async (transport, node) => ({ node, services: await listNodeServices(transport, node) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/nodes/:node/updates",
+    summary: "Packages of one node with an update and the guide to install them.",
+    tag: "proxmox",
+    available,
+    query: updatesQuery,
+    data: nodeUpdatesSchema,
+    errors: [400, 403, 404, 502],
+    handler: readUpdates,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/nodes/:node/updates/changelog",
+    summary: "Notes of the new version of a package of one node.",
+    tag: "proxmox",
+    available,
+    query: changelogQuery,
+    data: nodeChangelogSchema,
+    errors: [400, 403, 404, 502],
+    handler: nodeRead((transport, node, query) => readPackageChangelog(transport, { node, package: query.package! }), (query) => needs(query, "package")),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/nodes/:node/dns",
+    summary: "DNS servers and search domain of one node.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: nodeDnsSchema,
+    errors: [400, 403, 404, 502],
+    handler: nodeRead(async (transport, node) => ({ node, dns: await readNodeDns(transport, node) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/nodes/:node/time",
+    summary: "Time zone and time of one node.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: nodeTimeSchema,
+    errors: [400, 403, 404, 502],
+    handler: nodeRead(async (transport, node) => ({ node, time: await readNodeTime(transport, node) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/nodes/:node/certificates",
+    summary: "TLS certificates of one node, with the days left.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: nodeCertificatesSchema,
+    errors: [400, 403, 404, 502],
+    handler: nodeRead(async (transport, node, _query, now) => ({ node, certificates: await listNodeCertificates(transport, node, now) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/nodes/:node/log",
+    summary: "Last lines of the system log of one node, with the secrets masked.",
+    tag: "proxmox",
+    available,
+    query: nodeLogQuery,
+    data: nodeLogSchema,
+    errors: [400, 403, 404, 502],
+    handler: nodeRead(async (transport, node, query, now) => ({ node, log: await readNodeLog(transport, node, query, now) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/nodes/:node/tasks",
+    summary: "Tasks of one node, the newest first.",
+    tag: "proxmox",
+    available,
+    query: tasksQuery,
+    data: nodeTasksSchema,
+    errors: [400, 403, 404, 502],
+    handler: readTasks,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/nodes/:node/tasks/detail",
+    summary: "One task of a node with the last lines of its log.",
+    tag: "proxmox",
+    available,
+    query: taskQuery,
+    data: nodeTaskSchema,
+    errors: [400, 403, 404, 502],
+    handler: readTask,
   },
   {
     method: "POST",

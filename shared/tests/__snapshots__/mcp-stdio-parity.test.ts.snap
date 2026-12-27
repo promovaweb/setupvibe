@@ -454,6 +454,14 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Writes a GPT on an empty physical disk of a Proxmox node, or creates an LVM group, an LVM-thin pool, a ZFS pool or a directory on empty disks; dry run by default and needs confirm: true. Never wipes a disk nor removes a pool.",
       "name": "proxmox_disks_action",
     },
+    {
+      "description": "One Proxmox node: state, services, pending updates with their notes and the guide to install them, DNS, time, certificates, last lines of the system log and tasks with their log. Secrets come masked.",
+      "name": "proxmox_node",
+    },
+    {
+      "description": "Starts, stops, restarts or reloads a service of a Proxmox node, reads its list of packages again, or changes its DNS or time zone; dry run by default and needs confirm: true. Never restarts or turns off a node, nor touches an essential service.",
+      "name": "proxmox_node_action",
+    },
   ],
 }
 `;

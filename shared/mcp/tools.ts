@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | forty-eight tools over `proxmox` (specs 0090 to 0105), the same on stdio and HTTP |
+ * | proxmox_* | fifty tools over `proxmox` (specs 0090 to 0106), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -87,6 +87,7 @@ import { DISK_BUSES, DISK_FORMATS, NIC_MODELS } from "../proxmox/guest-hardware.
 import { CHECKSUM_ALGORITHMS } from "../proxmox/images.ts";
 import { GUEST_NAME_PATTERN } from "../proxmox/lifecycle.ts";
 import { BOND_MODES, EDITABLE_NETWORK_TYPES, NETWORK_TYPES } from "../proxmox/network.ts";
+import { isEssential, LOG_LINES, LOG_LINES_MAX, REFRESH_TIMEOUT_MS, SERVICE_ACTIONS, TASK_LIMIT, TASK_LIMIT_MAX } from "../proxmox/node.ts";
 import { ALL_IMAGE_KINDS, IMAGE_KINDS, OS_TYPES, VM_FIRMWARES } from "../proxmox/provision.ts";
 import { GUEST_STATUSES, GUEST_TYPES, parseSshKey } from "../proxmox/resources.ts";
 import { SNAPSHOT_ACTIONS, SNAPSHOT_NAME_PATTERN } from "../proxmox/snapshots.ts";
@@ -884,7 +885,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
-  // Specs 0090 to 0105: the forty-eight Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  // Specs 0090 to 0106: the fifty Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
   const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
   const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
   const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
@@ -2419,6 +2420,109 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       return [
         "proxmox", ...path, String(input[positional]), ...pveOptions({ connection, node, kind }), ...[expect_serial].flat().map((serial) => `--expect-serial=${String(serial)}`), ...(device as string[]).flatMap((path) => ["--device", path]), ...pveOptions({ raid, ashift, compression, filesystem, timeout }),
         ...(no_storage === true ? ["--no-storage"] : []), dry_run !== false ? "--dry-run" : "--yes",
+      ];
+    },
+  });
+
+  // One node. Its power and the services the connection depends on are never an action here: an agent that takes the node down cannot bring it back (spec 0106, DEC-004).
+  const PVE_NODE_PERSON = `This tool does not restart or turn off a node, installs no update and does not touch a service the connection or the cluster depends on. ${PVE_ACCESS_PERSON}`;
+  const pveOneNode = pveNode.describe("Name of the node, as listed by proxmox_nodes. Needed, except in task, whose upid already has it.");
+  const pveService = z.string().regex(/^[A-Za-z0-9][\w@.-]*$/, "use the name of a service").optional();
+  /** The command of each read, its argument and the fields it takes; the ones in `needed` it does not go without. */
+  const pveNodeReads: Record<string, { path: string[]; positional: string; needed: string[]; filters: string[] }> = {
+    ...Object.fromEntries(Object.entries({ status: ["show"], services: ["service", "list"], updates: ["update", "list"], plan: ["update", "plan"], dns: ["dns", "show"], time: ["time", "show"], certificates: ["certificate", "list"] }).map(([resource, path]) => [resource, { path, positional: "node", needed: ["node"], filters: [] }])),
+    changelog: { path: ["update", "changelog"], positional: "package", needed: ["node", "package"], filters: [] },
+    log: { path: ["log"], positional: "node", needed: ["node"], filters: ["lines", "since", "service"] },
+    tasks: { path: ["task", "list"], positional: "node", needed: ["node"], filters: ["errors", "type", "user", "since", "limit", "vmid"] },
+    task: { path: ["task", "show"], positional: "upid", needed: ["upid"], filters: ["node", "lines"] },
+  };
+  const pveNodeFilters = {
+    package: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9+.-]*$/, "use the name of a package").optional().describe("Only with changelog, which needs it: name of a package with an update."),
+    upid: z.string().regex(/^UPID:\S+$/, "it starts with UPID:").optional().describe("Only with task, which needs it: identifier of the task, as listed by tasks."),
+    lines: z.number().int().min(1).max(LOG_LINES_MAX).optional().describe(`Only with log and task: how many of the last lines (${LOG_LINES} by default).`),
+    since: z.string().regex(/^[1-9]\d{0,4}[mhd]$/, "use a number with m, h or d, such as 15m, 2h or 1d").optional().describe("Only with log and tasks: only what is newer than this, such as 15m, 2h or 1d."),
+    service: pveService.describe("Only with log: only the lines of this service. Without since, only the last 5000 lines of the node are searched."),
+    errors: z.boolean().optional().describe("Only with tasks: only the ones that failed or were cut."),
+    type: z.string().regex(/^\w[\w-]*$/, "use the type of a task").optional().describe("Only with tasks: only this type, such as vzdump or qmstart."),
+    user: z.string().regex(/^[^\s:/-][^\s:/]*$/, "use the name of a user").optional().describe("Only with tasks: only the ones of the users whose name has this text."),
+    limit: z.number().int().min(1).max(TASK_LIMIT_MAX).optional().describe(`Only with tasks: how many (${TASK_LIMIT} by default).`),
+    vmid: pveVmid.optional().describe("Only with tasks: only the ones of this VM or container."),
+  };
+  command({
+    name: "proxmox_node", path: ["proxmox", "node"], title: "Proxmox node", strict: PVE_NODE_PERSON,
+    summary: "One Proxmox node: state, services, pending updates with their notes and the guide to install them, DNS, time, certificates, last lines of the system log and tasks with their log. Secrets come masked.",
+    description: "Runs proxmox node show (status), service list (services), update list (updates), update changelog (changelog), update plan (plan), dns show, time show, certificate list (certificates), log, task list (tasks) or task show (task). rebootPending is a kernel that waits for a restart. essential true is a service the connection or the cluster depends on, which proxmox_node_action does not touch. plan only tells how a person installs the updates, with the command to run in the shell of the node. log and task bring the last lines, never a live stream: narrow the log with since and service. A certificate in expiring has less than 30 days left. Read-only.",
+    input: {
+      connection: pveConnection,
+      resource: z.enum(["status", "services", "updates", "changelog", "plan", "dns", "time", "certificates", "log", "tasks", "task"]).describe("What to read."),
+      node: pveOneNode,
+      ...pveNodeFilters,
+    },
+    annotations: { readOnlyHint: true },
+    guard: (input) => {
+      const resource = String(input.resource);
+      const { needed, filters } = pveNodeReads[resource]!;
+      const wrong = Object.keys(pveNodeFilters).filter((field) => input[field] !== undefined && ![...needed, ...filters].includes(field));
+      if (wrong.length) return pveRefuse(`${resource} does not take ${wrong.join(", ")}.`);
+      const missing = needed.filter((field) => input[field] === undefined);
+      if (missing.length) return pveRefuse(missing.map((field) => `${resource} needs ${field}.`).join(" "));
+      const own = resource === "task" ? String(input.upid).split(":")[1] : undefined;
+      return own !== undefined && input.node !== undefined && input.node !== own ? pveRefuse(`This task is of the node ${own}, not of ${String(input.node)}.`) : undefined;
+    },
+    args: (input) => {
+      const { path, positional } = pveNodeReads[String(input.resource)]!;
+      const { connection, node, lines, since, service, type, user, limit, vmid, errors } = input;
+      return ["proxmox", "node", ...path, String(input[positional]), ...pveOptions({ connection, node: positional === "package" ? node : undefined, lines, since, service, type, user, limit, vmid }), ...(errors === true ? ["--errors"] : [])];
+    },
+  });
+  const pveServer = z.string().regex(/^[^\s-]\S*$/, "use an address");
+  const pveNodeFields = {
+    service: pveService.describe("Only for service, which needs it: name of the service, as listed by proxmox_node. One with essential true is refused."),
+    server: z.array(pveServer).min(1).max(3).optional().describe("Only for dns: addresses of one to three DNS servers, in order; they replace the whole present list."),
+    search: pveServer.optional().describe("Only for dns: search domain, such as example.lan."),
+    timezone: z.string().regex(/^[A-Za-z][\w+/-]*$/, "use a name such as America/Sao_Paulo").optional().describe("Only for time, which needs it: name of the time zone, such as America/Sao_Paulo or UTC."),
+    timeout: pveTimeout(120).describe(`Only for service and updates: seconds to wait for the Proxmox task (120 by default, and ${REFRESH_TIMEOUT_MS / 1000} for updates).`),
+  };
+  /** Per resource: the words of its command, its actions, its argument and what it takes; one of `change` makes a change. */
+  const pveNodeTakes: Record<string, { path: string; actions: readonly string[]; positional: string; needed: string[]; extra: string[]; change?: string[]; what: string }> = {
+    service: { path: "service", actions: SERVICE_ACTIONS, positional: "service", needed: ["node", "service"], extra: ["timeout"], what: "Changing a service of a node" },
+    updates: { path: "update", actions: ["refresh"], positional: "node", needed: ["node"], extra: ["timeout"], what: "Refreshing the list of packages" },
+    dns: { path: "dns", actions: ["set"], positional: "node", needed: ["node"], extra: ["server", "search"], change: ["server", "search"], what: "Changing the DNS of a node" },
+    time: { path: "time", actions: ["set"], positional: "node", needed: ["node", "timezone"], extra: [], what: "Changing the time zone of a node" },
+  };
+  const PVE_NODE_ACTIONS = "start, stop, restart or reload for a service, refresh for the updates, set for dns and for time";
+  command({
+    name: "proxmox_node_action", path: ["proxmox", "node"], title: "Change a Proxmox node", strict: PVE_NODE_PERSON,
+    summary: "Starts, stops, restarts or reloads a service of a Proxmox node, reads its list of packages again, or changes its DNS or time zone; dry run by default and needs confirm: true. Never restarts or turns off a node, nor touches an essential service.",
+    description: "Runs proxmox node service start, stop, restart or reload, update refresh, dns set or time set. service takes start, stop, restart and reload; updates, refresh, which installs nothing; dns and time, set. The services the connection or the cluster depends on (pveproxy, pvedaemon, pve-cluster, corosync and sshd) are refused in every action. A reload restarts a service that cannot reload. In dns, server replaces the whole list, and what is not sent stays. The time zone also moves the hours of the scheduled jobs of the node, such as the backups. Restarting and turning off a node are not here, because its machines go down with it and the connection may too: a person does them in the CLI, in the TUI or in the web interface. A field of another action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      resource: z.enum(["service", "updates", "dns", "time"], { error: ({ input }) => (input === undefined ? undefined : `The resource is service, updates, dns or time. ${PVE_NODE_PERSON}`) }).describe("What to change: a service, the list of packages, the DNS or the time zone."),
+      action: z.enum([...SERVICE_ACTIONS, "refresh", "set"], { error: ({ input }) => (input === undefined ? `Send the action: ${PVE_NODE_ACTIONS}.` : `The action is ${PVE_NODE_ACTIONS}. ${PVE_NODE_PERSON}`) }).describe("What to do with it."),
+      node: pveNode.describe("Needed: name of the node, as listed by proxmox_nodes."),
+      ...pveNodeFields,
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const [resource, action] = [String(input.resource), String(input.action)];
+      const { actions, needed, extra, change, what } = pveNodeTakes[resource]!;
+      if (!actions.includes(action)) return pveRefuse(`${resource} takes ${actions.join(", ")}, not ${action}.`);
+      const wrong = Object.keys(pveNodeFields).filter((field) => input[field] !== undefined && ![...needed, ...extra].includes(field));
+      if (wrong.length) return pveRefuse(`${resource} ${action} does not take ${wrong.join(", ")}.`);
+      const missing = needed.filter((field) => input[field] === undefined);
+      if (missing.length) return pveRefuse(`${resource} ${action} needs ${missing.join(" and ")}.`);
+      if (change?.every((field) => input[field] === undefined)) return pveRefuse(`Nothing to change: send ${change.join(", ")}.`);
+      if (resource === "service" && isEssential(String(input.service))) return pveRefuse(`The connection or the cluster depends on ${String(input.service)}. ${PVE_NODE_PERSON}`);
+      return pveGuard(what)(input);
+    },
+    args: (input) => {
+      const { path, positional } = pveNodeTakes[String(input.resource)]!;
+      const { connection, node, server = [], search, timezone, timeout, dry_run } = input;
+      return [
+        "proxmox", "node", path, String(input.action), String(input[positional]), ...pveOptions({ connection, node: positional === "node" ? undefined : node }),
+        ...(server as string[]).flatMap((address) => ["--server", address]), ...pveOptions({ search, timezone, timeout }), dry_run !== false ? "--dry-run" : "--yes",
       ];
     },
   });

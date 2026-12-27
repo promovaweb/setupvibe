@@ -33,10 +33,10 @@ const TOOLS = [
   "proxmox_files", "proxmox_files_action",
   "proxmox_firewall", "proxmox_firewall_action",
   "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests",
-  "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_network", "proxmox_network_action", "proxmox_nodes",
+  "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_network", "proxmox_network_action", "proxmox_node", "proxmox_node_action", "proxmox_nodes",
   "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_action", "proxmox_storage_config",
 ];
-const READS = ["proxmox_access", "proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_cluster", "proxmox_connections", "proxmox_console", "proxmox_disks", "proxmox_files", "proxmox_firewall", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_network", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_config"];
+const READS = ["proxmox_access", "proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_cluster", "proxmox_connections", "proxmox_console", "proxmox_disks", "proxmox_files", "proxmox_firewall", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_network", "proxmox_node", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_config"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const SECRET = "test-secret-0000";
@@ -264,8 +264,13 @@ describe("reads and connections", () => {
     // Spec 0105: physical disks and the pools over them.
     for (const input of [{ resource: "disks" }, { resource: "disk", disk: "/dev/sdb" }, { resource: "pools" }, { resource: "pool", name: "tank" }]) await t.proxmox_disks!.call(input);
     for (const input of [{ resource: "disk", action: "init", disk: "/dev/sdb" }, { resource: "pool", action: "create", name: "tank", kind: "zfs", device: ["/dev/sdb"] }]) await t.proxmox_disks_action!.call(input);
-    // Left to a person: the content of a snippet and the secret of a token would pass through the agent, and creating a cluster, joining one and removing a node cannot be undone and are done with pvecm on the node. A wipe and the removal of a pool erase data, which the MCP never does.
-    const person = ["proxmox snippet show", "proxmox access token create", "proxmox cluster create", "proxmox cluster join", "proxmox cluster node remove", "proxmox disk wipe", "proxmox disk pool remove"];
+    // Spec 0106: administration of a node.
+    for (const resource of ["status", "services", "updates", "plan", "dns", "time", "certificates", "log", "tasks"]) await t.proxmox_node!.call({ resource, node: "pve1" });
+    for (const input of [{ resource: "changelog", node: "pve1", package: "pve-manager" }, { resource: "task", upid: "UPID:pve1:0001A2B3:0C0D0E0F:676E9A00:vzdump:100:root@pam:" }]) await t.proxmox_node!.call(input);
+    for (const action of ["start", "stop", "restart", "reload"]) await t.proxmox_node_action!.call({ resource: "service", action, node: "pve1", service: "chrony" });
+    for (const input of [{ resource: "updates", action: "refresh" }, { resource: "dns", action: "set", search: "example.lan" }, { resource: "time", action: "set", timezone: "UTC" }]) await t.proxmox_node_action!.call({ ...input, node: "pve1" });
+    // Left to a person: the content of a snippet and the secret of a token would pass through the agent, and creating a cluster, joining one and removing a node cannot be undone and are done with pvecm on the node. A wipe and the removal of a pool erase data, which the MCP never does. The restart and the shutdown of a node take its machines down, and maybe the connection: the MCP does neither.
+    const person = ["proxmox snippet show", "proxmox access token create", "proxmox cluster create", "proxmox cluster join", "proxmox cluster node remove", "proxmox disk wipe", "proxmox disk pool remove", "proxmox node power reboot", "proxmox node power shutdown"];
     const leaves: string[] = [];
     const walk = (c: Command, path: string[]) => {
       if (c.run) leaves.push([...path, c.name].join(" "));

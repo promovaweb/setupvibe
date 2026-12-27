@@ -40,6 +40,8 @@
  * physical disks take `--confirm`, of the wipe, and `--confirm-name`, of the
  * removal of a pool, from the request as well (spec 0105): without the right
  * one the command refuses, and the operation ends as failed with the reason.
+ * So do `--allow-essential` of the services of a node, and `--confirm-name`
+ * and `--allow-quorum-loss` of its power (spec 0106).
  *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
@@ -205,7 +207,7 @@ const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze
 const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--upgrade"] });
 
 /** Options that take a text or a list of texts; the command reads one value per line. */
-const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"] });
+const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"], "proxmox node dns set": ["--server"] });
 
 /** Options that are a check: null and false are refused, because leaving them out would run without it (spec 0105). The plan of a disk without a serial number answers null. */
 const CHECK_OPTIONS: readonly string[] = Object.freeze(["--expect-serial"]);
