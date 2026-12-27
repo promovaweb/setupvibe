@@ -27,7 +27,9 @@
  * line, and the cloud-init operations refuse a password (spec 0097).
  * `COMMA_OPTIONS` take a list too, which goes with commas (spec 0099).
  * The storage operations take no password in any form, nor create the types
- * that have one: the routes of `routes/proxmox.ts` do (spec 0100).
+ * that have one: the routes of `routes/proxmox.ts` do (spec 0100). Those of
+ * the access control take no password and create no token, whose secret would
+ * be in the stored result (spec 0101).
  *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
@@ -36,6 +38,7 @@
 import type { EditionId } from "../../../core/app/edition.ts";
 import { commandShape } from "../../../core/cli/lookup.ts";
 import { webCommandAllowed, webOperations } from "../../../parity.ts";
+import { carriesAccessSecret } from "../../../proxmox/access.ts";
 import { carriesSecret } from "../../../proxmox/storage.ts";
 import { apiError } from "../errors.ts";
 
@@ -173,8 +176,11 @@ const NETWORK_EMPTY = ["--address", "--gateway", "--address6", "--gateway6", "--
 /** Values of a storage that may be taken out, and the nodes, where empty is every node (spec 0100). */
 const STORAGE_EMPTY = ["--nodes", "--mount-options", "--namespace", "--prune-backups", "--domain", "--fingerprint"] as const;
 
-/** Options whose empty text means something: it erases the notes of the backup or the description of the guest, or takes a value out of a network interface or a storage. */
-const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"], "proxmox guest cloudinit set": ["--user", "--nameserver", "--searchdomain"], "proxmox network create": NETWORK_EMPTY, "proxmox network set": NETWORK_EMPTY, "proxmox storage create": STORAGE_EMPTY, "proxmox storage set": STORAGE_EMPTY });
+/** Values of a user of Proxmox that may be taken out: no groups, and an expiration that is never (spec 0101). */
+const USER_EMPTY = ["--email", "--firstname", "--lastname", "--comment", "--groups", "--expire"] as const;
+
+/** Options whose empty text means something: it erases the notes of the backup or the description of the guest, or takes a value out of a network interface, a storage or the access control. */
+const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox backup update": ["--notes"], "proxmox guest set": ["--description"], "proxmox guest cloudinit set": ["--user", "--nameserver", "--searchdomain"], "proxmox network create": NETWORK_EMPTY, "proxmox network set": NETWORK_EMPTY, "proxmox storage create": STORAGE_EMPTY, "proxmox storage set": STORAGE_EMPTY, "proxmox access user create": USER_EMPTY, "proxmox access user set": USER_EMPTY, "proxmox access group create": ["--comment"], "proxmox access group set": ["--comment"], "proxmox access role set": ["--add-privs", "--remove-privs"], "proxmox access token set": ["--comment", "--expire"] });
 
 /** Options that take `on` or `off`: a boolean is that word, not a flag. */
 const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--upgrade"] });
@@ -183,7 +189,7 @@ const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freez
 const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"] });
 
 /** Options that take a text with commas or a list of names, which goes to the command with commas. */
-const COMMA_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox network create": ["--ports", "--members"], "proxmox network set": ["--ports", "--members"], "proxmox storage create": ["--content", "--nodes"], "proxmox storage set": ["--content", "--nodes"] });
+const COMMA_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox network create": ["--ports", "--members"], "proxmox network set": ["--ports", "--members"], "proxmox storage create": ["--content", "--nodes"], "proxmox storage set": ["--content", "--nodes"], "proxmox access user create": ["--groups"], "proxmox access user set": ["--groups"], "proxmox access role create": ["--privs"], "proxmox access role set": ["--privs", "--add-privs", "--remove-privs"] });
 
 /** The password of cloud-init goes through no operation (spec 0097, DEC-003): the refusal names the option, never the value. */
 const PASSWORD_OPTIONS: readonly string[] = Object.freeze(["--password", "--cipassword"]);
@@ -202,6 +208,20 @@ function refuseStorageSecret(option: string, value: unknown): void {
   if (STORAGE_PASSWORD_OPTIONS.includes(option)) throw refuse(`An operation does not take the password of a storage, because operations are stored: ${STORAGE_PASSWORD_ROUTES}.`);
   if (option === "--mount-options" && typeof value === "string" && carriesSecret(value)) throw refuse(`The mount options do not take a password: ${STORAGE_PASSWORD_ROUTES}.`);
   if (option === "--type" && typeof value === "string" && STORAGE_PASSWORD_TYPES.includes(value.trim())) throw refuse("A cifs or pbs storage is created by its own route, which takes the password and does not store it: POST /api/v1/proxmox/:connection/storages.");
+}
+
+/** The secrets of the access control go through no operation (spec 0101, DEC-003 and DEC-008): the refusals name the option, never the value. */
+const TOKEN_CREATE = "proxmox access token create";
+const TOKEN_SECRET_PASTED = "This has the secret of a token or a password, and operations are stored. Send only the identifier, user@realm!token, or a text without it.";
+
+function refuseAccessSecret(key: string, option: string, value: unknown): void {
+  const refuse = (message: string) => apiError("invalid_argument", message, { field: "options", option });
+  if (STORAGE_PASSWORD_OPTIONS.includes(option)) {
+    throw refuse(key === "proxmox access user set"
+      ? "Proxmox does not take the change of a password from an API token. Change it in its web interface, or on a node with: pveum passwd <user>."
+      : "An operation does not take a password, because operations are stored: a new user with one is created by POST /api/v1/proxmox/:connection/access/users.");
+  }
+  if ([value].flat().some((text) => typeof text === "string" && carriesAccessSecret(text))) throw refuse(TOKEN_SECRET_PASTED);
 }
 
 /** Options of which a request takes exactly one, in the plan and in the run. */
@@ -288,6 +308,9 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   if (TERMINAL_ONLY.includes(path.join(" ")) && commandShape(edition, path)) {
     throw apiError("not_in_catalog", "This command needs a terminal: a person runs it in the CLI or in the TUI. The API does not open its session.", { field: "command" });
   }
+  if (path.join(" ") === TOKEN_CREATE && commandShape(edition, path)) {
+    throw apiError("invalid_argument", "An operation does not create a token, because operations are stored and its secret would be too: send it to POST /api/v1/proxmox/:connection/access/tokens, which answers the secret once.", { field: "command" });
+  }
   if (FORBIDDEN_ROOTS.includes(path[0]!) || !webOperations(edition).some((a) => a.command!.join(" ") === path.join(" "))) {
     throw apiError("command_not_allowed", "This command is not one the web may run: it is outside the parity table of this edition.", { field: "command" });
   }
@@ -299,6 +322,10 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   rawArgs.forEach((arg, index) => {
     if (typeof arg !== "string" || !ARGUMENT.test(arg)) throw apiError("invalid_argument", "Each argument is one word that does not start with -.", { field: "args", index });
   });
+  if (path[0] === "proxmox" && path[1] === "access") {
+    const index = (rawArgs as string[]).findIndex(carriesAccessSecret);
+    if (index >= 0) throw apiError("invalid_argument", TOKEN_SECRET_PASTED, { field: "args", index });
+  }
   const rawOptions = request.options ?? {};
   if (typeof rawOptions !== "object" || rawOptions === null || Array.isArray(rawOptions)) throw apiError("usage", "options takes an object of option names and values.", { field: "options" });
   const options: Record<string, string | true> = {};
@@ -311,6 +338,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
       throw apiError("invalid_argument", "SetupVibe never takes the password of cloud-init: give a public key in ssh-key.", { field: "options", option });
     }
     if (key.startsWith("proxmox storage ")) refuseStorageSecret(option, sent);
+    if (key.startsWith("proxmox access ")) refuseAccessSecret(key, option, sent);
     if (!/^--[a-z][a-z0-9-]{0,40}$/.test(option) || BLOCKED_OPTIONS.includes(option) || !entry.options.includes(option)) {
       throw apiError("unknown_option", "This option is not accepted for this command through the API.", { field: "options", option: /^--[a-z][a-z0-9-]{0,40}$/.test(option) ? option : "invalid" });
     }

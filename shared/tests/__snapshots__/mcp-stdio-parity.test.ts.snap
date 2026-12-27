@@ -414,6 +414,14 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Creates, changes or removes the definition of a storage over what already exists; dry run by default and needs confirm: true. Takes no password.",
       "name": "proxmox_storage_action",
     },
+    {
+      "description": "Users, groups, roles, API tokens, permissions and realms of Proxmox, or what is in effect for someone on a path. Never a secret.",
+      "name": "proxmox_access",
+    },
+    {
+      "description": "Creates, changes or removes users, groups, roles and tokens, and gives or takes permissions; dry run by default and needs confirm: true. Takes no secret.",
+      "name": "proxmox_access_action",
+    },
   ],
 }
 `;

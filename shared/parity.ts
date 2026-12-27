@@ -226,7 +226,7 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   },
   {
     tui: "proxmox", kind: "module", web: "/proxmox", editions: ALL,
-    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, boot order, disks, unused disks, networks and cloud-init", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "backup jobs with schedule, state, storage, guests, retention and next run", "guests in no backup job", "storage with type, content, use and state", "defined storages with type, content, nodes, state, fields, use per node and what uses each one", "ISOs and container templates with volume, storage, node and size", "catalog of container templates with version, section, system and volume", "bridges with node, state, address and comment", "network interfaces of each node with type, state, address, ports and start, the pending changes and the management interface"],
+    data: ["connections with address, token id, TLS check, last test, version and error", "nodes with state, CPU, memory, root disk and uptime", "VMs and containers with vmid, name, type, node, state, CPU, memory, disk, uptime and tags", "guest detail with system, boot order, disks, unused disks, networks and cloud-init", "snapshots with name, description, date, parent and memory", "backups with volume, guest, date, size, storage, node, protection and notes", "backup jobs with schedule, state, storage, guests, retention and next run", "guests in no backup job", "storage with type, content, use and state", "defined storages with type, content, nodes, state, fields, use per node and what uses each one", "ISOs and container templates with volume, storage, node and size", "catalog of container templates with version, section, system and volume", "bridges with node, state, address and comment", "network interfaces of each node with type, state, address, ports and start, the pending changes and the management interface", "users, groups, roles, API tokens and permissions of the access control, without any secret, and what is in effect for someone on a path"],
     actions: [
       read("proxmox connection list", "c", "GET /api/v1/proxmox"),
       read("proxmox nodes", "u", "GET /api/v1/proxmox"),
@@ -251,6 +251,15 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       // Spec 0100: the definitions; `proxmox storage` alone is the use per node.
       read("proxmox storage list", "=", "GET /api/v1/proxmox/:connection/storages"),
       read("proxmox storage show", "=", "GET /api/v1/proxmox/:connection/storages/:storage"),
+      // Spec 0101: the access control. Its keys come with the panel of the TUI.
+      read("proxmox access user list", undefined, "GET /api/v1/proxmox/:connection/access/users"),
+      read("proxmox access user show", undefined, "GET /api/v1/proxmox/:connection/access/users/:userid"),
+      read("proxmox access group list", undefined, "GET /api/v1/proxmox/:connection/access/groups"),
+      read("proxmox access role list", undefined, "GET /api/v1/proxmox/:connection/access/roles"),
+      read("proxmox access role show", undefined, "GET /api/v1/proxmox/:connection/access/roles/:roleid"),
+      read("proxmox access token list", undefined, "GET /api/v1/proxmox/:connection/access/tokens"),
+      read("proxmox access acl list", undefined, "GET /api/v1/proxmox/:connection/access/acl"),
+      read("proxmox access permissions", undefined, "GET /api/v1/proxmox/:connection/access/permissions"),
       // Spec 0095: the panel of images. The forms of the creation (0094) read them too.
       read("proxmox image list", "y", "GET /api/v1/proxmox/:connection/images"),
       read("proxmox bridges", "M", "GET /api/v1/proxmox/:connection/bridges"),
@@ -315,6 +324,22 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("create storage", "n", ["proxmox", "storage", "create"], { required: ["--yes"], route: "POST /api/v1/proxmox/:connection/storages" }),
       op("update storage", "i", ["proxmox", "storage", "set"], { required: ["--yes"] }),
       op("remove storage", "d", ["proxmox", "storage", "remove"], { required: ["--yes"] }),
+      // Spec 0101: the route creates a user with a password, which no operation takes; what may take the access of the connection away also asks for `--allow-self`, which comes from the request.
+      op("create user", undefined, ["proxmox", "access", "user", "create"], { required: ["--yes"], route: "POST /api/v1/proxmox/:connection/access/users" }),
+      op("update user", undefined, ["proxmox", "access", "user", "set"], { required: ["--yes"] }),
+      op("remove user", undefined, ["proxmox", "access", "user", "remove"], { required: ["--yes"] }),
+      op("create group", undefined, ["proxmox", "access", "group", "create"], { required: ["--yes"] }),
+      op("update group", undefined, ["proxmox", "access", "group", "set"], { required: ["--yes"] }),
+      op("remove group", undefined, ["proxmox", "access", "group", "remove"], { required: ["--yes"] }),
+      op("create role", undefined, ["proxmox", "access", "role", "create"], { required: ["--yes"] }),
+      op("update role", undefined, ["proxmox", "access", "role", "set"], { required: ["--yes"] }),
+      op("remove role", undefined, ["proxmox", "access", "role", "remove"], { required: ["--yes"] }),
+      // Not an operation: the operations are stored and this one answers the secret of the token.
+      { label: "create token", command: ["proxmox", "access", "token", "create"], route: "POST /api/v1/proxmox/:connection/access/tokens", changes: true },
+      op("update token", undefined, ["proxmox", "access", "token", "set"], { required: ["--yes"] }),
+      op("remove token", undefined, ["proxmox", "access", "token", "remove"], { required: ["--yes"] }),
+      op("grant permission", undefined, ["proxmox", "access", "acl", "grant"], { required: ["--yes"] }),
+      op("revoke permission", undefined, ["proxmox", "access", "acl", "revoke"], { required: ["--yes"] }),
     ],
   },
   {

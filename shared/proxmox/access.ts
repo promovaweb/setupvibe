@@ -292,6 +292,9 @@ async function readAcl(transport: ProxmoxTransport, users: Users): Promise<Acl> 
 /** Users, groups, tokens and permissions of a name, `@` in front of a group. */
 export const subjectText = ({ type, subject }: Pick<AclEntry, "type" | "subject">) => (type === "group" ? `@${subject}` : subject);
 
+/** Whether a text has a password, or the secret of a token pasted as `id=secret`: the surfaces that store what they receive refuse it before that. */
+export const carriesAccessSecret = (value: string): boolean => clean(value) !== value || /=\s*[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/i.test(value);
+
 /** Every user; `complete` is false when Proxmox left out the ones this token may not see. */
 export async function listUsers(transport: ProxmoxTransport): Promise<{ users: AccessUser[]; complete: boolean }> {
   const { rows, complete } = await readUsers(transport);

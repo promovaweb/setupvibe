@@ -25,13 +25,14 @@ import { openServiceDb } from "../service/db";
 import { startMcpFixture } from "./fixtures/service-mcp";
 
 const TOOLS = [
+  "proxmox_access", "proxmox_access_action",
   "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges",
   "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_console",
   "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests",
   "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_network", "proxmox_network_action", "proxmox_nodes",
   "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_action", "proxmox_storage_config",
 ];
-const READS = ["proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_connections", "proxmox_console", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_network", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_config"];
+const READS = ["proxmox_access", "proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_connections", "proxmox_console", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_network", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_config"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const SECRET = "test-secret-0000";
@@ -224,6 +225,15 @@ describe("reads and connections", () => {
     await t.proxmox_storage_action!.call({ action: "create", storage: "nas", type: "nfs", server: "10.0.0.5", export: "/x" });
     await t.proxmox_storage_action!.call({ action: "set", storage: "nas", enabled: false });
     await t.proxmox_storage_action!.call({ action: "remove", storage: "nas" });
+    // Spec 0101: access control. The creation of a token has no tool: its secret would pass through the agent.
+    for (const input of [{ resource: "users" }, { resource: "users", id: "ana@pve" }, { resource: "groups" }, { resource: "roles" }, { resource: "roles", id: "Operador" }, { resource: "tokens" }, { resource: "acl" }, { resource: "permissions" }]) await t.proxmox_access!.call(input);
+    for (const input of [
+      { resource: "user", action: "create", user: "ana@pve" }, { resource: "user", action: "set", user: "ana@pve", comment: "x" }, { resource: "user", action: "remove", user: "ana@pve" },
+      { resource: "group", action: "create", group: "ops" }, { resource: "group", action: "set", group: "ops", comment: "x" }, { resource: "group", action: "remove", group: "ops" },
+      { resource: "role", action: "create", role: "Operador", privs: ["VM.Audit"] }, { resource: "role", action: "set", role: "Operador", add_privs: ["VM.Audit"] }, { resource: "role", action: "remove", role: "Operador" },
+      { resource: "token", action: "set", user: "ana@pve", token: "ci", comment: "x" }, { resource: "token", action: "remove", user: "ana@pve", token: "ci" },
+      { resource: "acl", action: "grant", path: "/", role: "Operador", user: "ana@pve" }, { resource: "acl", action: "revoke", path: "/", role: "Operador", user: "ana@pve" },
+    ]) await t.proxmox_access_action!.call(input);
     const leaves: string[] = [];
     const walk = (c: Command, path: string[]) => {
       if (c.run) leaves.push([...path, c.name].join(" "));
@@ -233,7 +243,7 @@ describe("reads and connections", () => {
     // The longest one: `guest cloudinit` runs by itself and also has subcommands.
     const byLength = [...leaves].sort((a, b) => b.length - a.length);
     const called = calls.map((argv) => byLength.find((leaf) => argv.slice(1).join(" ").startsWith(leaf) && commandShape("server", leaf.split(" "))));
-    expect([...new Set(called)].sort()).toEqual(leaves.sort());
+    expect([...new Set(called)].sort()).toEqual(leaves.filter((leaf) => leaf !== "proxmox access token create").sort());
   });
 
   // SPECSFY: AC-018

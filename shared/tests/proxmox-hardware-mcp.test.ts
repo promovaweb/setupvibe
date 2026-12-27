@@ -32,7 +32,7 @@ const TOOLS = ["proxmox_guest_disk", "proxmox_guest_nic", "proxmox_image_catalog
 /** Proxmox tools up to spec 0094. */
 const BEFORE = 25;
 /** Tools of specs 0096 and 0097, which came after these. */
-const AFTER = ["proxmox_guest_boot", "proxmox_guest_media", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_console", "proxmox_network", "proxmox_network_action", "proxmox_storage_config", "proxmox_storage_action"];
+const AFTER = ["proxmox_guest_boot", "proxmox_guest_media", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_console", "proxmox_network", "proxmox_network_action", "proxmox_storage_config", "proxmox_storage_action", "proxmox_access", "proxmox_access_action"];
 const CATALOG_ROUTE = "GET /api/v1/proxmox/:connection/image-catalog";
 /** Whether the operation always takes `--yes`; the removal of an image only takes the typed text. */
 const WRITES: Record<string, boolean> = { "guest disk add": true, "guest disk remove": true, "guest nic add": true, "guest nic remove": true, "guest nic set": true, "image download": true, "image remove": false };

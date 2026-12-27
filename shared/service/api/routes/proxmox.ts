@@ -16,7 +16,9 @@
  * the password masked. The network of the nodes and one interface (spec 0099,
  * FR-004) are the ones of `proxmox network list` and `network show`. The defined
  * storages and one of them (spec 0100, FR-003) are the ones of `proxmox storage
- * list` and `storage show`, without any password.
+ * list` and `storage show`, without any password. The access control (spec 0101,
+ * FR-005) has the reads of `proxmox access`, and the realms, which no command
+ * lists.
  *
  * `POST /api/v1/proxmox/connections` is not an operation because it takes the
  * token secret in the body, and the operations are stored. It runs the same
@@ -24,11 +26,15 @@
  * secret goes only to the vault and no answer, message or log carries it. For
  * the same reason, `POST .../storages` creates a storage with its password and
  * `PUT .../storages/:storage/secret` changes it: they plan and run what the
- * commands do, with the same run log, and the password goes only to Proxmox. The
+ * commands do, with the same run log, and the password goes only to Proxmox. And
+ * `POST .../access/users` creates a user with its password, and `POST
+ * .../access/tokens` a token, whose secret is only in that answer, or in the
+ * vault. The
  * test, the removal, the power actions, the snapshot, backup and job actions, the
  * creation, the resources, the disks, the network cards, the media, the boot order, the cloud-init,
  * the network of the node, with what applies and discards its changes,
- * the storages without a password,
+ * the storages without a password, the changes of the access control without a
+ * secret,
  * the download and removal of images, the clone, the migration and the guest removal go through
  * `POST /api/v1/operations` (shared/parity.ts).
  */
@@ -37,6 +43,7 @@ import { asAppError, logged, parseVmid } from "../../../commands/proxmox.ts";
 import { EDITION_CAPABILITIES, type EditionId } from "../../../core/app/edition.ts";
 import { AppError } from "../../../core/app/errors.ts";
 import { ExitCode, exitCodeName } from "../../../core/app/exit-codes.ts";
+import { connectionSaver, effectivePermissions, getRole, getUser, listAcl, listGroups, listRealms, listRoles, listTokens, listUsers, planTokenCreate, planUserCreate, runTokenCreate, runUserCreate, type TokenCreatePlan, type TokenCreateRequest, type TokenCreateResult, type UserCreatePlan, type UserCreateRequest } from "../../../proxmox/access.ts";
 import { getBackupJob, KEEP_RULES, listBackupJobs, listUncoveredGuests, type KeepRule } from "../../../proxmox/backup-jobs.ts";
 import { CLOUDINIT_DUMP_TYPES, dumpCloudInit, type CloudInitDump, type CloudInitDumpType } from "../../../proxmox/cloudinit.ts";
 import { CONSOLE_KINDS, CONSOLE_MODES, CONSOLE_REASONS } from "../../../proxmox/console.ts";
@@ -58,7 +65,7 @@ export const proxmoxDeps: ProxmoxDeps = {};
 
 const depsOf = (runtime: ApiRuntime): ProxmoxDeps => ({ db: runtime.db(), ...proxmoxDeps });
 
-/** Largest body of the addition of a connection and of the routes of a storage. */
+/** Largest body of the addition of a connection and of the routes of a storage and of the access. */
 const CONNECTION_BODY_LIMIT = 16 * 1024;
 
 export interface ProxmoxConnectionView extends Pick<ProxmoxConnection, "name" | "mode" | "url" | "tokenId" | "tlsVerify" | "testedAt" | "version"> {
@@ -321,6 +328,9 @@ function requireSignedIn({ ctx }: ApiInput): void {
   if (!signedIn(ctx)) throw apiError("session_required", "password is accepted only from a signed-in session, not with the API key.", { field: "password" });
 }
 
+/** A text with commas of a list that came in either form. */
+const commas = (list: string | string[] | undefined) => (Array.isArray(list) ? list.join(",") : list);
+
 /** The refusals of the storage commands as 409 for a repeated name and 422 for an invalid field; `argument` is the field of the storage name. */
 function storageError(e: unknown, argument: "name" | "storage"): unknown {
   if (!(e instanceof AppError) || e.code !== ExitCode.USAGE) return readError(e);
@@ -335,8 +345,7 @@ async function createStorage(input: ApiInput): Promise<Answer> {
   const { dry_run = false, enabled, content, nodes, ...values } = await readSecretBody(storageBody, input);
   if (values.password !== undefined) requireSignedIn(input);
   const connection = requireNamed(input);
-  const text = (list: string | string[] | undefined) => (Array.isArray(list) ? list.join(",") : list);
-  const request: StorageCreateRequest = { ...values, connection: connection.name, content: text(content), nodes: text(nodes), disabled: enabled === false };
+  const request: StorageCreateRequest = { ...values, connection: connection.name, content: commas(content), nodes: commas(nodes), disabled: enabled === false };
   const answer = (plan: StorageCreatePlan) => ({ connection: connection.name, dryRun: dry_run, changed: !dry_run, plan });
   try {
     const transport = openTransport(connection, depsOf(input.runtime));
@@ -363,6 +372,108 @@ async function changeStorageSecret(input: ApiInput): Promise<{ connection: strin
   } catch (e) {
     // Of a CIFS without a user it is the storage that has no password.
     throw storageError(e instanceof AppError && e.details?.option === "--username" ? new AppError(e.code, `${request.name} has no user, so it has no password.`, { argument: "storage" }) : e, "storage");
+  }
+}
+
+/* ---------------------------------------------------------- Access control */
+
+/** Field of the address or of the body for each `argument` of the refusals of the commands. */
+const ACCESS_FIELD: Record<string, string> = { user: "userid", token: "name", "password-stdin": "password", "save-connection": "save_connection" };
+const accessField = (e: AppError) => {
+  const name = String(e.details?.option ?? e.details?.argument ?? "body").replace(/^--/, "");
+  return ACCESS_FIELD[name] ?? name;
+};
+
+/** A read of the access: a value that the command would refuse is `invalid_argument`, with its field. */
+const accessRead = <T extends object>(read: (transport: ProxmoxTransport, input: ApiInput) => Promise<T>) => connectionRead(async (transport, input) => {
+  try {
+    return await read(transport, input);
+  } catch (e) {
+    throw e instanceof AppError && e.code === ExitCode.USAGE ? apiError("invalid_argument", e.message, { field: accessField(e) }) : e;
+  }
+});
+
+const aclQuery = z.strictObject({
+  path: z.string().optional().describe("Only the ones given on this path, such as /vms/100."),
+  subject: z.string().optional().describe("Only the ones of this user@realm, @group or user@realm!token."),
+});
+const permissionsQuery = z.strictObject({
+  subject: z.string().optional().describe("Who to tell about: user@realm or user@realm!token; without it, the access of the connection."),
+  path: z.string().optional().describe("Only this path; without it, every path with a permission."),
+});
+
+const expireDate = z.string().optional().describe("Date it stops working, in UTC, as YYYY-MM-DD, or never, the default.");
+const dryRun = z.boolean().optional().describe("Answer the plan without creating anything.");
+const userBody = z.strictObject({
+  userid: z.string().describe("Name of the new user with its realm, user@realm, such as ana@pve."),
+  email: z.string().optional().describe("E-mail address."),
+  firstname: z.string().optional().describe("First name."),
+  lastname: z.string().optional().describe("Last name."),
+  comment: z.string().optional().describe("Comment, which everyone who reads the access sees."),
+  groups: names("Groups of the user, which must exist"),
+  expire: expireDate,
+  enabled: z.boolean().optional().describe("False creates it turned off."),
+  password: z.string().meta({ writeOnly: true }).optional().describe("Password of the user, 8 to 64 characters, only in the realm pve. It goes only to Proxmox, is never stored or returned, and needs a signed-in session."),
+  dry_run: dryRun,
+});
+const tokenBody = z.strictObject({
+  userid: z.string().describe("User of the token, user@realm."),
+  name: z.string().describe("Name of the new token, the part after the ! in user@realm!token."),
+  comment: z.string().optional().describe("Comment, which everyone who reads the access sees."),
+  expire: expireDate,
+  privsep: z.boolean().optional().describe("True, the default, gives the token only what is given to it; false, every privilege of its user."),
+  save_connection: z.string().optional().describe("Keep the secret in the vault as a new connection with this name, to the same server, and do not answer it."),
+  dry_run: dryRun,
+});
+
+/** The refusals of the commands as 409 for a repeated name and 422 for an invalid field. */
+function accessError(e: unknown): unknown {
+  if (!(e instanceof AppError) || e.code !== ExitCode.USAGE) return readError(e);
+  // A refusal of the new connection has `field`, and what it names is `save_connection`.
+  const saving = e.details?.field !== undefined;
+  const field = saving ? "save_connection" : accessField(e);
+  if (e.details?.reason === "exists") return new ApiError("conflict", saving ? e.message : `${e.message.split(":")[0]}: use another name.`, { field }, {}, 409);
+  return invalid(field, e.message.replace(PASSWORD_WAYS, "Send it in the field password.").replace("--save-connection", "save_connection"));
+}
+
+async function createUser(input: ApiInput): Promise<Answer> {
+  waitForServer(input);
+  const { dry_run = false, enabled, groups, ...values } = await readSecretBody(userBody, input);
+  if (values.password !== undefined) requireSignedIn(input);
+  const connection = requireNamed(input);
+  const request: UserCreateRequest = { ...values, connection: connection.name, groups: commas(groups), disabled: enabled === false };
+  const answer = (plan: UserCreatePlan) => ({ connection: connection.name, dryRun: dry_run, changed: !dry_run, plan });
+  try {
+    const transport = openTransport(connection, depsOf(input.runtime));
+    const plan = await planUserCreate(transport, request);
+    if (dry_run) return new Answer(200, answer(plan));
+    const { value } = await logged({ json: false }, "access user create", `${connection.name}/${plan.userid}`, () => runUserCreate(transport, request));
+    return new Answer(201, answer(value.plan));
+  } catch (e) {
+    throw accessError(e);
+  }
+}
+
+/** The only place of the API with the secret of a token: this answer, once. */
+async function createToken(input: ApiInput): Promise<Answer> {
+  waitForServer(input);
+  if (!signedIn(input.ctx)) throw apiError("session_required", "A token is created only from a signed-in session, not with the API key, because the answer has its secret.");
+  const { dry_run = false, save_connection, ...values } = await readSecretBody(tokenBody, input);
+  const connection = requireNamed(input);
+  const deps = depsOf(input.runtime);
+  const answer = (plan: TokenCreatePlan, result?: TokenCreateResult) => ({
+    connection: connection.name, dryRun: dry_run, changed: !dry_run, plan, tokenid: plan.tokenid,
+    secret: result?.secret ?? null, savedConnection: result?.savedConnection ?? null, hint: result?.hint ?? null,
+  });
+  try {
+    const request: TokenCreateRequest = { ...values, connection: connection.name, saver: save_connection === undefined ? undefined : connectionSaver(connection, save_connection, deps) };
+    const transport = openTransport(connection, deps);
+    const plan = await planTokenCreate(transport, request);
+    if (dry_run) return new Answer(200, answer(plan));
+    const { value } = await logged({ json: false }, "access token create", `${connection.name}/${plan.tokenid}`, () => runTokenCreate(transport, request));
+    return new Answer(201, answer(value.plan, value));
+  } catch (e) {
+    throw accessError(e);
   }
 }
 
@@ -647,6 +758,105 @@ const storageCreatedSchema = z.object({
   }),
 });
 const storageSecretSchema = z.object({ connection: z.string(), storage: z.string(), changed: z.boolean(), password: z.literal("changed").describe("Only says that it was changed.") });
+const complete = z.boolean().describe("False when Proxmox may have left out what this token cannot see.");
+const expireField = word.describe("Date it stops working, YYYY-MM-DD in UTC; null does not expire.");
+const accessTokenSchema = z.object({
+  tokenid: z.string().describe("Identifier, user@realm!name."),
+  userid: z.string().describe("User of the token."),
+  name: z.string().describe("Name, the part after the !."),
+  comment: word.describe("Comment."),
+  expire: expireField,
+  privsep: z.boolean().describe("Whether it has only what is given to it; false is every privilege of its user."),
+  self: z.boolean().describe("Whether it is the token of this connection, which is never removed."),
+});
+const aclEntrySchema = z.object({
+  path: z.string().describe("Path of the permission, such as /vms/100."),
+  type: z.enum(["user", "group", "token"]).describe("Who has it."),
+  subject: z.string().describe("Name of the user, of the group or of the token."),
+  roleid: z.string().describe("Role that was given."),
+  propagate: z.boolean().describe("Whether it also goes to what is below the path."),
+  self: z.boolean().describe("Whether it reaches the access of this connection: taking it needs `allow-self`."),
+});
+const accessUserFields = {
+  userid: z.string().describe("Name with the realm, user@realm."),
+  user: z.string().describe("Name without the realm."),
+  realm: z.string().describe("Realm, such as pam or pve."),
+  email: word.describe("E-mail address."),
+  firstname: word.describe("First name."),
+  lastname: word.describe("Last name."),
+  comment: word.describe("Comment, with any password masked."),
+  groups: z.array(z.string()).describe("Groups it is in."),
+  enabled: z.boolean().describe("Whether it is on."),
+  expire: expireField,
+  self: z.boolean().describe("Whether it is the user of the token of this connection."),
+  protected: z.boolean().describe("True on root@pam and on the user of this connection, which are neither removed nor turned off."),
+};
+const accessRoleFields = {
+  roleid: z.string().describe("Name of the role."),
+  privs: z.array(z.string()).describe("Its privileges, such as VM.Audit."),
+  builtin: z.boolean().describe("Whether it comes with Proxmox, and is neither changed nor removed."),
+};
+const accessUsersSchema = z.object({ connection: z.string(), users: z.array(z.object({ ...accessUserFields, tokens: z.number().describe("How many API tokens it has.") })).describe("By name."), complete });
+const accessUserSchema = z.object({
+  connection: z.string(),
+  user: z.object({ ...accessUserFields, tokens: z.array(accessTokenSchema).describe("Its API tokens, without their secrets."), permissions: z.array(aclEntrySchema).describe("Given to it and to its groups."), complete }).describe("The user."),
+});
+const accessGroupsSchema = z.object({
+  connection: z.string(),
+  groups: z.array(z.object({ groupid: z.string().describe("Name of the group."), comment: word.describe("Comment."), users: z.array(z.string()).describe("Its members.") })).describe("By name."),
+  complete,
+});
+const accessRolesSchema = z.object({ connection: z.string(), roles: z.array(z.object(accessRoleFields)).describe("By name."), privileges: z.array(z.string()).describe("Every privilege that a role can have in this version of Proxmox.") });
+const accessRoleSchema = z.object({ connection: z.string(), role: z.object({ ...accessRoleFields, usedBy: z.array(aclEntrySchema).describe("Permissions with this role: with any, it is not removed."), complete }).describe("The role.") });
+const accessTokensSchema = z.object({ connection: z.string(), tokens: z.array(accessTokenSchema).describe("By user and name, without their secrets, which Proxmox does not give."), complete });
+const accessAclSchema = z.object({ connection: z.string(), acl: z.array(aclEntrySchema).describe("Permissions as they were given, by path."), complete });
+const accessPermissionsSchema = z.object({
+  connection: z.string(),
+  subject: z.string().describe("Who it tells about."),
+  paths: z.array(z.object({
+    path: z.string().describe("Path."),
+    privs: z.array(z.string()).describe("Privileges in effect on it."),
+    notPropagated: z.array(z.string()).describe("The ones of them that do not go to what is below it."),
+  })).describe("Paths where something is allowed, as Proxmox adds up groups, roles and paths."),
+});
+const accessRealmsSchema = z.object({
+  connection: z.string(),
+  realms: z.array(z.object({
+    realm: z.string().describe("Name of the realm."),
+    type: z.string().describe("Type, such as pam, pve, ldap or openid."),
+    comment: word.describe("Comment."),
+    storesPassword: z.boolean().describe("Whether Proxmox keeps the password of its users: only then a new user takes one."),
+  })).describe("By name."),
+});
+const creationPlanFields = {
+  comment: word.describe("Comment."),
+  expire: expireField,
+  warning: word.describe("What to know before creating it."),
+  method: z.string().describe("Method of the request to Proxmox."),
+  path: z.string().describe("Path of the request to Proxmox."),
+  params: z.record(z.string(), z.unknown()).describe("What goes to Proxmox, without a password."),
+};
+const creationFields = { connection: z.string(), dryRun: z.boolean().describe("True when it is only the plan."), changed: z.boolean().describe("Whether it was created.") };
+const userCreatedSchema = z.object({
+  ...creationFields,
+  plan: z.object({
+    connection: z.string(), userid: accessUserFields.userid, realm: accessUserFields.realm, email: accessUserFields.email, firstname: accessUserFields.firstname, lastname: accessUserFields.lastname,
+    groups: accessUserFields.groups, enabled: accessUserFields.enabled, ...creationPlanFields,
+    password: z.literal("set").nullable().describe("`set` when a password goes along; its value never comes out."),
+    note: word.describe("What is still missing for it to enter."),
+  }).describe("What was sent, or would be."),
+});
+const tokenCreatedSchema = z.object({
+  ...creationFields,
+  plan: z.object({
+    connection: z.string(), tokenid: accessTokenSchema.shape.tokenid, userid: accessTokenSchema.shape.userid, name: accessTokenSchema.shape.name, privsep: accessTokenSchema.shape.privsep, ...creationPlanFields,
+    saveConnection: word.describe("Connection its secret is saved as."),
+  }).describe("What was sent, or would be, without the secret."),
+  tokenid: accessTokenSchema.shape.tokenid,
+  secret: word.describe("Secret of the token, shown once, in this answer, and written nowhere; null in a plan and with `save_connection`."),
+  savedConnection: word.describe("Connection the secret was saved as, in the vault."),
+  hint: word.describe("What is still missing for the token to be of use."),
+});
 const createdSchema = z.object({ connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }) });
 
 const available = (edition: EditionId) => EDITION_CAPABILITIES[edition].includes("proxmox");
@@ -845,6 +1055,122 @@ export const proxmoxRoutes: ApiRoute[] = [
     data: storageSecretSchema,
     errors: [400, 403, 404, 413, 422, 502],
     handler: changeStorageSecret,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/access/users",
+    summary: "Users of Proxmox with groups, state, expiration and number of tokens.",
+    tag: "proxmox",
+    available,
+    data: accessUsersSchema,
+    errors: [403, 404, 502],
+    handler: accessRead(listUsers),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/access/users/:userid",
+    summary: "One user of Proxmox, with its tokens and the permissions given to it and to its groups.",
+    tag: "proxmox",
+    available,
+    data: accessUserSchema,
+    errors: [400, 403, 404, 502],
+    handler: accessRead(async (transport, { params }) => ({ user: await getUser(transport, params.userid ?? "") })),
+  },
+  {
+    method: "POST",
+    path: "/api/v1/proxmox/:connection/access/users",
+    summary: "Create a user of Proxmox, with the password in the body when it has one.",
+    tag: "proxmox",
+    available,
+    body: userBody,
+    data: userCreatedSchema,
+    success: 201,
+    errors: [400, 403, 404, 409, 413, 422, 502],
+    handler: createUser,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/access/groups",
+    summary: "Groups of users of Proxmox, with their members.",
+    tag: "proxmox",
+    available,
+    data: accessGroupsSchema,
+    errors: [403, 404, 502],
+    handler: accessRead(listGroups),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/access/roles",
+    summary: "Roles of Proxmox with their privileges, and every privilege a role can have.",
+    tag: "proxmox",
+    available,
+    data: accessRolesSchema,
+    errors: [403, 404, 502],
+    handler: accessRead(listRoles),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/access/roles/:roleid",
+    summary: "One role of Proxmox, with the paths and who has it there.",
+    tag: "proxmox",
+    available,
+    data: accessRoleSchema,
+    errors: [403, 404, 502],
+    handler: accessRead(async (transport, { params }) => ({ role: await getRole(transport, params.roleid ?? "") })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/access/tokens",
+    summary: "API tokens of every user of Proxmox, without their secrets.",
+    tag: "proxmox",
+    available,
+    data: accessTokensSchema,
+    errors: [403, 404, 502],
+    handler: accessRead(listTokens),
+  },
+  {
+    method: "POST",
+    path: "/api/v1/proxmox/:connection/access/tokens",
+    summary: "Create an API token of Proxmox, whose secret is only in this answer.",
+    tag: "proxmox",
+    available,
+    body: tokenBody,
+    data: tokenCreatedSchema,
+    success: 201,
+    errors: [400, 403, 404, 409, 413, 422, 502],
+    handler: createToken,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/access/acl",
+    summary: "Permissions of Proxmox as they were given, by path.",
+    tag: "proxmox",
+    available,
+    query: aclQuery,
+    data: accessAclSchema,
+    errors: [400, 403, 404, 502],
+    handler: accessRead((transport, { query }) => listAcl(transport, query as z.infer<typeof aclQuery>)),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/access/permissions",
+    summary: "Privileges in effect for a user or a token of Proxmox, by path.",
+    tag: "proxmox",
+    available,
+    query: permissionsQuery,
+    data: accessPermissionsSchema,
+    errors: [400, 403, 404, 502],
+    handler: accessRead((transport, { query }) => effectivePermissions(transport, query as z.infer<typeof permissionsQuery>)),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/access/realms",
+    summary: "Realms of the users of Proxmox, and whether each one keeps the password.",
+    tag: "proxmox",
+    available,
+    data: accessRealmsSchema,
+    errors: [403, 404, 502],
+    handler: accessRead(async (transport) => ({ realms: await listRealms(transport) })),
   },
   {
     method: "POST",

@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | thirty-eight tools over `proxmox` (specs 0090 to 0100), the same on stdio and HTTP |
+ * | proxmox_* | forty tools over `proxmox` (specs 0090 to 0101), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -73,11 +73,13 @@ import { commandShape } from "../core/cli/lookup.ts";
 import { lastEnvelope as finalEnvelope } from "../core/cli/envelope.ts";
 import { declaresElevation, elevationArgs, ELEVATION_NOTICE } from "../commands/elevation.ts";
 import { MAX_MCP_LOG_TAIL } from "../docker/logs.ts";
+import { asAppError } from "../commands/proxmox.ts";
+import { carriesAccessSecret, listRealms } from "../proxmox/access.ts";
 import { GUEST_ACTIONS } from "../proxmox/actions.ts";
 import { CLEARABLE, KEEP_RULES } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES } from "../proxmox/backups.ts";
 import { CLOUDINIT_DUMP_TYPES } from "../proxmox/cloudinit.ts";
-import { CONNECTION_NAME_PATTERN } from "../proxmox/connections.ts";
+import { CONNECTION_NAME_PATTERN, openTransport, resolveConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { DISK_BUSES, DISK_FORMATS, NIC_MODELS } from "../proxmox/guest-hardware.ts";
 import { CHECKSUM_ALGORITHMS } from "../proxmox/images.ts";
 import { GUEST_NAME_PATTERN } from "../proxmox/lifecycle.ts";
@@ -86,6 +88,9 @@ import { IMAGE_KINDS, OS_TYPES, VM_FIRMWARES } from "../proxmox/provision.ts";
 import { GUEST_STATUSES, GUEST_TYPES, parseSshKey } from "../proxmox/resources.ts";
 import { SNAPSHOT_ACTIONS, SNAPSHOT_NAME_PATTERN } from "../proxmox/snapshots.ts";
 import { carriesSecret, EDITABLE_STORAGE_TYPES, SMB_VERSIONS, STORAGE_CONTENTS, STORAGE_TYPES } from "../proxmox/storage.ts";
+
+/** Way to the Proxmox servers of the one read without a command (the realms), replaceable in tests. */
+export const mcpProxmoxDeps: ProxmoxDeps = {};
 
 /** Result of a CLI run with `--json`. */
 export interface CliRun {
@@ -109,6 +114,17 @@ export function lastEnvelope(stdout: string): CliRun["envelope"] {
 function reply(run: CliRun) {
   const data = { exitCode: run.exitCode, ...(run.envelope ?? { ok: false, error: "no JSON output" }) };
   return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }], structuredContent: data, isError: run.exitCode !== 0 };
+}
+
+/** The answer of a read in this process, as the one of a command. */
+async function localRun(work: Promise<unknown>): Promise<CliRun> {
+  try {
+    return { exitCode: 0, envelope: { ok: true, data: await work } };
+  } catch (e) {
+    const failure = asAppError(e);
+    if (!(failure instanceof AppError)) throw failure;
+    return { exitCode: failure.code, envelope: { ok: false, error: failure.toJSON() } };
+  }
 }
 
 /** A JSON value as an MCP tool result. */
@@ -180,8 +196,12 @@ interface CommandTool {
   prepare?: (input: Record<string, unknown>) => { args: string[]; cleanup?: () => void };
   /** Answer before the CLI runs (a missing confirmation). */
   guard?: (input: Record<string, unknown>) => ReturnType<typeof json> | undefined;
+  /** Data read in this process, for what no command has; undefined runs the command. */
+  local?: (input: Record<string, unknown>) => Promise<unknown> | undefined;
   /** Short text that goes in `note`, beside the data of a successful answer. */
-  note?: (data: unknown) => string;
+  note?: (data: unknown) => string | undefined;
+  /** Short text that goes in `note`, beside the error of the command. */
+  failureNote?: (error: unknown) => string | undefined;
 }
 
 /** A field counts as sent when it holds something other than a default false, an empty list or nothing. */
@@ -240,6 +260,8 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
         if (refused.length) return json({ ok: false, exitCode: ExitCode.USAGE, error: `${label} does not accept ${refused.join(", ")}.`, edition: id }, true);
         const blocked = tool.guard?.(raw);
         if (blocked) return blocked;
+        const local = tool.local?.(raw);
+        if (local) return reply(await localRun(local));
         const prepared = tool.prepare ? tool.prepare(raw) : { args: tool.args(raw) };
         const args = prepared.args;
         try {
@@ -253,9 +275,9 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
             return reply(await runCli([id, ...args, ...elevationArgs(tool.path, true, id)]));
           }
           const answer = reply(await runCli([id, ...args]));
-          if (!tool.note || answer.isError) return answer;
-          const { data } = answer.structuredContent as { data?: unknown };
-          return json({ ...answer.structuredContent, note: tool.note(data) });
+          const { data, error: failure } = answer.structuredContent as { data?: unknown; error?: unknown };
+          const note = answer.isError ? tool.failureNote?.(failure) : tool.note?.(data);
+          return note === undefined ? answer : json({ ...answer.structuredContent, note }, answer.isError);
         } finally {
           prepared.cleanup?.();
         }
@@ -859,7 +881,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
-  // Specs 0090 to 0100: the thirty-eight Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  // Specs 0090 to 0101: the forty Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
   const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
   const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
   const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
@@ -1827,6 +1849,116 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       ...Object.entries({ enable: action === "set" && enabled === true, disable: enabled === false, force }).flatMap(([flag, on]) => (on === true ? [`--${flag}`] : [])),
       dry_run !== false ? "--dry-run" : "--yes",
     ],
+  });
+
+  // The access control. No secret passes through an agent: no field takes a password, a token is created by a person, and so is what may take the access of SetupVibe away.
+  const PVE_ACCESS_PERSON = "A person does it in the CLI, in the TUI or in the web interface of SetupVibe.";
+  const pveAccessClosed = `No password or secret goes through this tool, because an agent would see it, nor the permission to lose the access of SetupVibe to the server. ${PVE_ACCESS_PERSON}`;
+  const PVE_ACCESS_RESOURCES = ["users", "groups", "roles", "tokens", "acl", "permissions", "realms"] as const;
+  const pveAccessReads: Record<string, { one: string; fields: string[] }> = {
+    users: { one: "user", fields: ["id"] }, groups: { one: "group", fields: [] }, roles: { one: "role", fields: ["id"] }, tokens: { one: "token", fields: [] }, acl: { one: "acl", fields: ["path", "subject"] }, permissions: { one: "permissions", fields: ["path", "subject"] }, realms: { one: "realm", fields: [] },
+  };
+  command({
+    name: "proxmox_access", path: ["proxmox", "access"], title: "Proxmox access control", strict: pveAccessClosed,
+    summary: "Users, groups, roles, API tokens, permissions and realms of Proxmox, or what is in effect for someone on a path. Never a secret.",
+    description: "Runs proxmox access user, group, role, token or acl list, proxmox access user show or role show with id, or proxmox access permissions; realms has no command and is read directly. acl has the permissions as they were given, and permissions what is in effect, as Proxmox adds up groups, roles and paths; without subject, of the access of the connection. self marks what is of the access of this connection. complete false says that Proxmox may have left out what the token of the connection cannot see. Read-only.",
+    input: {
+      connection: pveConnection,
+      resource: z.enum(PVE_ACCESS_RESOURCES).describe("What to read."),
+      id: z.string().regex(/^[^\s-]\S*$/).optional().describe("Only with users and roles: read this user, user@realm, or this role, with its permissions."),
+      path: z.string().regex(/^\/\S*$/, "start it with /").optional().describe("Only with acl and permissions: only this path, such as /vms/100."),
+      subject: z.string().regex(/^[^\s-]\S*$/).optional().describe("Only with acl and permissions: user@realm, user@realm!token or, in acl, @group."),
+    },
+    annotations: { readOnlyHint: true },
+    guard: (input) => {
+      const wrong = ["id", "path", "subject"].filter((field) => input[field] !== undefined && !pveAccessReads[String(input.resource)]!.fields.includes(field));
+      return wrong.length ? pveRefuse(`${String(input.resource)} does not take ${wrong.join(", ")}.`) : undefined;
+    },
+    local: ({ resource, connection }) => (resource === "realms" ? (async () => {
+      const from = resolveConnection(connection as string | undefined, mcpProxmoxDeps);
+      return { connection: from.name, realms: await listRealms(openTransport(from, mcpProxmoxDeps)) };
+    })() : undefined),
+    args: ({ connection, resource, id, path, subject }) => {
+      const { one } = pveAccessReads[String(resource)]!;
+      return ["proxmox", "access", one, ...(resource === "permissions" ? [] : id === undefined ? ["list"] : ["show", String(id)]), ...pveOptions({ connection }), ...pveTexts({ path, subject })];
+    },
+  });
+  const pveAccessName = z.string().regex(/^[\w.][\w.-]*$/, "use letters, digits, dots, hyphens and underscores");
+  const pvePrivileges = z.array(z.string().regex(/^[A-Za-z][\w.]*$/, "use the name of a privilege, such as VM.Audit")).min(1).optional();
+  const pveAccessFields = {
+    user: z.string().regex(/^[^\s:/,;!-][^\s:/,;!]*@[A-Za-z][\w.-]+$/, "use user@realm").optional().describe("User, user@realm, such as ana@pve: the one of user and of token, or who has the permission in acl."),
+    group: pveAccessName.optional().describe("Group: the one of group, or who has the permission in acl."),
+    role: pveAccessName.optional().describe("Role: the one of role, or the one that acl gives or takes."),
+    token: z.string().regex(/^(?:[^\s:/,;!-][^\s:/,;!]*@[A-Za-z][\w.-]+!)?[A-Za-z][\w.-]+$/, "use the identifier, never the secret").optional().describe("Token: in token, only its name, the part after the !; in acl, who has the permission, user@realm!token. Never its secret."),
+    path: z.string().regex(/^\/\S*$/, "start it with /").optional().describe("Only for acl: path of the permission, such as /, /vms/100 or /storage/local."),
+    email: pveLine.describe("Only for user: e-mail address; empty takes it out."),
+    firstname: pveLine.describe("Only for user: first name; empty takes it out."),
+    lastname: pveLine.describe("Only for user: last name; empty takes it out."),
+    comment: pveLine.describe("For user, group and token: comment, never with a password; empty takes it out."),
+    groups: z.array(pveAccessName).optional().describe("Only for user: its groups; in set they replace the present ones, and an empty list takes it out of all."),
+    expire: z.string().regex(/^(?:\d{4}-\d{2}-\d{2}|never)$/, "use YYYY-MM-DD or never").optional().describe("For user and token: date it stops working, YYYY-MM-DD in UTC, or never."),
+    enabled: z.boolean().optional().describe("Only for user: whether it is on (true on a new one)."),
+    privs: pvePrivileges.describe("Only for role: its privileges, as listed by proxmox_access with roles; in set they replace all the present ones."),
+    add_privs: pvePrivileges.describe("Only for set of role: privileges to add."),
+    remove_privs: pvePrivileges.describe("Only for set of role: privileges to take out."),
+    privsep: z.boolean().optional().describe("Only for token: true gives it only what is given to it; false, every privilege of its user."),
+    propagate: z.boolean().optional().describe("Only for grant: whether it also goes to what is below the path (true by default)."),
+  };
+  const pvePerson = ["email", "firstname", "lastname", "comment", "groups", "expire", "enabled"];
+  const pveWho = ["user", "group", "token"];
+  /** What each action needs and what else it takes, by resource; the other fields and the other actions are refused. */
+  const pveAccessTakes: Record<string, Record<string, { needed: string[]; values: string[] }>> = {
+    user: { create: { needed: ["user"], values: pvePerson }, set: { needed: ["user"], values: pvePerson }, remove: { needed: ["user"], values: [] } },
+    group: { create: { needed: ["group"], values: ["comment"] }, set: { needed: ["group"], values: ["comment"] }, remove: { needed: ["group"], values: [] } },
+    role: { create: { needed: ["role", "privs"], values: [] }, set: { needed: ["role"], values: ["privs", "add_privs", "remove_privs"] }, remove: { needed: ["role"], values: [] } },
+    token: { set: { needed: ["user", "token"], values: ["comment", "expire", "privsep"] }, remove: { needed: ["user", "token"], values: [] } },
+    acl: { grant: { needed: ["path", "role"], values: [...pveWho, "propagate"] }, revoke: { needed: ["path", "role"], values: pveWho } },
+  };
+  const PVE_LOSES_ACCESS = `This change may take the access of SetupVibe to the server away, so this tool never runs it. ${PVE_ACCESS_PERSON}`;
+  command({
+    name: "proxmox_access_action", path: ["proxmox", "access"], title: "Change the Proxmox access control", strict: pveAccessClosed,
+    summary: "Creates, changes or removes users, groups, roles and tokens, and gives or takes permissions; dry run by default and needs confirm: true. Takes no secret.",
+    description: "Runs proxmox access <resource> <action>. user, group and role take create, set and remove; token, set and remove; acl, grant and revoke, with path, role and one of user, group or token. Never ask the user for a password or for the secret of a token: creating a token, and a user with a password, is done by a person in the CLI, in the TUI or in the web interface. A user is created here without a password. root@pam and the user and the token of the connection are never removed nor turned off, a role that comes with Proxmox or that is in use is not removed, and what may take the access of the connection away (needsAllowSelf in the plan) is never run here. A field of another action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      resource: z.enum(["user", "group", "role", "token", "acl"]).describe("What to change; acl is the permissions."),
+      action: z.enum(["create", "set", "remove", "grant", "revoke"]).describe("create, set and remove are of user, group, role and, without create, token; grant and revoke are of acl."),
+      ...pveAccessFields,
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const [resource, action] = [String(input.resource), String(input.action)];
+      if (resource === "token" && action === "create") return pveRefuse(`A new token has a secret, which an agent would see. ${PVE_ACCESS_PERSON}`);
+      const takes = pveAccessTakes[resource]![action];
+      if (!takes) return pveRefuse(`${resource} takes ${Object.keys(pveAccessTakes[resource]!).join(", ")}, not ${action}.`);
+      const wrong = Object.keys(pveAccessFields).filter((field) => input[field] !== undefined && ![...takes.needed, ...takes.values].includes(field));
+      if (wrong.length) return pveRefuse(`${resource} ${action} does not take ${wrong.join(", ")}.`);
+      const missing = takes.needed.filter((field) => input[field] === undefined);
+      if (missing.length) return pveRefuse(`${resource} ${action} needs ${missing.join(" and ")}.`);
+      const who = pveWho.filter((field) => input[field] !== undefined);
+      if (resource === "acl" && who.length !== 1) return pveRefuse(`${action} needs ${who.length ? "only one of " : ""}user, group or token: who has the permission.`);
+      if (resource === "acl" ? who[0] === "token" && !String(input.token).includes("!") : String(input.token ?? "").includes("!")) return pveRefuse(`token is ${resource === "acl" ? "user@realm!token in acl" : "only the name, the part after the !, with the user in user"}.`);
+      // Before the command: over HTTP, its options are recorded.
+      const secret = ["email", "firstname", "lastname", "comment"].filter((field) => typeof input[field] === "string" && carriesAccessSecret(input[field]));
+      if (secret.length) return pveRefuse(`${secret.join(", ")} has a password or the secret of a token. ${pveAccessClosed}`);
+      if (action === "set" && takes.values.every((field) => input[field] === undefined)) return pveRefuse(`Nothing to change: send ${takes.values.join(", ")}.`);
+      return pveGuard("Changing the access")(input);
+    },
+    args: (input) => {
+      const { connection, resource, action, user, group, role, token, path, email, firstname, lastname, comment, groups, expire, enabled, privs, add_privs, remove_privs, privsep, propagate, dry_run } = input;
+      const acl = resource === "acl";
+      return [
+        "proxmox", "access", String(resource), String(action), ...(acl ? [] : pveAccessTakes[String(resource)]![String(action)]!.needed.filter((field) => field !== "privs").map((field) => String(input[field]))),
+        ...pveOptions({ connection }), ...pveTexts({ ...(acl ? { path, role, user, group, token } : {}), email, firstname, lastname, comment, groups, expire, privs, "add-privs": add_privs, "remove-privs": remove_privs }),
+        // A new user is on: it has no option to say so.
+        ...Object.entries({ enable: action === "set" && enabled === true, disable: enabled === false, privsep: privsep === true, "no-privsep": privsep === false, "no-propagate": propagate === false }).flatMap(([flag, on]) => (on ? [`--${flag}`] : [])),
+        dry_run !== false ? "--dry-run" : "--yes",
+      ];
+    },
+    note: (data) => ((data as { plan?: { needsAllowSelf?: boolean } } | undefined)?.plan?.needsAllowSelf ? PVE_LOSES_ACCESS : undefined),
+    failureNote: (failure) => ((failure as { details?: { option?: unknown } } | undefined)?.details?.option === "--allow-self" ? PVE_LOSES_ACCESS : undefined),
   });
 
   catalog.resources.push({ uri: `${scheme}://inventory`, name: "inventory", description: "The edition inventory (items, versions, install methods) as JSON." });
