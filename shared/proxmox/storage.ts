@@ -115,7 +115,7 @@ const SECRET_PAIR = /((?:\bpass(?:word|wd)?\d?|encryption-key|keyring|master-pub
 const USER_PAIR = /(\buser(?:name)?=[^,%\s]*%)[^,\s]+/gi;
 
 /** Takes the password that was sent, in every form it may come back, and any other secret out of a text. */
-function clean(source: string, secret?: string): string {
+export function clean(source: string, secret?: string): string {
   const forms = secret === undefined ? [] : [secret, new URLSearchParams([["", secret]]).toString().slice(1)];
   return maskSession(source, forms).replace(SECRET_PAIR, "$1***").replace(USER_PAIR, "$1***");
 }
@@ -439,7 +439,7 @@ const FIELD_RULES: Partial<Record<Field, { pattern: RegExp; help: string }>> = {
 };
 const RETENTION = /^keep-(?:all=[01]|(?:last|hourly|daily|weekly|monthly|yearly)=\d{1,9})(?:,\s*keep-(?:last|hourly|daily|weekly|monthly|yearly)=\d{1,9})*$/;
 
-function checkPassword(password: string | undefined): string | undefined {
+export function checkPassword(password: string | undefined): string | undefined {
   if (password === undefined) return undefined;
   const line = password.replace(/\r?\n$/, "");
   if (!line) throw error.usage(`The password is empty. ${PASSWORD_WAYS}`, { option: "--password-stdin" });

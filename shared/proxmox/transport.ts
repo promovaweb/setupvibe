@@ -50,6 +50,8 @@ export interface ConnectionOrigin {
   url: string | null;
   /** Whether it is the only connection, so commands do not need to name it. */
   only: boolean;
+  /** `user@realm!id` of its API token, for what must not take its own access away (spec 0101); null on a local connection. */
+  tokenId?: string | null;
 }
 
 export interface ProxmoxTransport {

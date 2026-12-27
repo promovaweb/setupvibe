@@ -5,9 +5,9 @@ grupos, papéis, tokens e permissões. Os 58 testes novos passam e o typecheck
 está limpo. Entre os testes vizinhos, um falha: a paridade com o MCP, porque os
 22 commands novos ainda não têm tool.
 
-**Um ponto pede escolha antes dos próximos lotes:** nas fontes do Proxmox, a
-troca de senha não aceita token de API. Ela não funciona hoje por nenhuma
-conexão do SetupVibe (primeiro item de "Divergências da spec").
+As duas dúvidas do fim foram respondidas pelo orquestrador e aplicadas. A seção
+"Complemento" traz o comportamento atual e prevalece sobre o texto anterior,
+que registra a primeira entrega.
 
 ## Arquivos
 
@@ -171,3 +171,62 @@ Li `pve-access-control` (branches `master` e `stable-bookworm`), o
    plano: tirar o usuário da conexão de um grupo, remover o grupo dele, reduzir
    o papel dele e separar os privilégios do token. Devem pedir `--allow-self`
    também?
+
+## Complemento
+
+O orquestrador respondeu às duas dúvidas, e as mudanças estão no código.
+
+### Troca de senha fora do escopo
+
+`user set` com `--password-stdin` ou `--password-env` é recusado antes de
+qualquer requisição, em toda conexão. O command nem lê a senha. A mensagem diz
+que o Proxmox não aceita a troca por token de API e indica a interface dele ou
+`pveum passwd <usuário>` no nó.
+
+- O código de `PUT /access/password` saiu.
+- As duas opções continuam aceitas em `user set`, ocultas na ajuda, só para dar
+  essa resposta.
+- O plano de `user set` voltou a ter uma requisição só, com `method`, `path` e
+  `params`, sem `runs` nem `password`.
+- Criar usuário já com senha não mudou.
+- A API e o MCP podem usar `passwordChangeRefused(userid)`, de `access.ts`, para
+  dar a mesma mensagem.
+
+### Onde `--allow-self` passou a ser pedido
+
+O plano traz `needsAllowSelf` e o aviso de que o SetupVibe pode perder o acesso.
+Sem a opção, a recusa vem antes da escrita.
+
+| Command | Quando pede | Quando não dá para saber |
+| --- | --- | --- |
+| `user set` | O usuário da conexão sai de um grupo com permissões | Pede, se o token não vê todas as permissões |
+| `group remove` | O usuário da conexão está no grupo, com ou sem permissões | Pede, se os grupos dele não aparecem |
+| `role set` | Sai privilégio de um papel dado ao token, ao usuário ou a um grupo dele | Pede, se faltam permissões ou grupos na leitura |
+| `token set` | `--privsep` no token da conexão, hoje sem separação | Não se aplica |
+| `acl revoke` | Como antes | Como antes |
+
+- **`role remove` não tem `--allow-self`.** Papel em uso, ou cujo uso não dá para
+  ver, já é sempre recusado, o que é mais forte.
+- **A conexão local não pede a opção**, porque roda como root no nó e nenhum
+  papel ou grupo a alcança.
+- **`acl grant` só avisa** quando a permissão nova alcança a conexão e pode tomar
+  o lugar das que vêm de cima. Não estava no pedido, e mantive assim.
+
+### Testes do complemento
+
+Escrevi testes e código juntos nesta parte, então não há RED observado. No
+AC-005, os casos de troca de senha viraram recusa antes do envio. O AC-010
+ganhou oito casos no lugar de um.
+
+| Comando ou arquivo | Resultado |
+| --- | --- |
+| `proxmox-access.test.ts` | 18 passaram, 0 falharam, 122 verificações |
+| `proxmox-access-write.test.ts` | 47 passaram, 0 falharam, 462 verificações |
+| `bun run typecheck` | Sem erros, saída 0 |
+| `cli-contracts.test.ts` | 4 passaram |
+| `help-examples-edition.test.ts` | 3 passaram |
+| `parity.test.ts` | 3 passaram |
+
+Não repeti os outros testes vizinhos: o complemento só tocou `access.ts`, o
+grupo `access` de `commands/proxmox.ts` e o teste de escrita.
+`proxmox-mcp-parity.test.ts` deve continuar falhando até o lote do MCP.

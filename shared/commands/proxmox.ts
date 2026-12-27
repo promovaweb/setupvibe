@@ -52,6 +52,13 @@
  * `--password-stdin` or `--password-env`; `storage set --force` takes a storage
  * away from machines that are on.
  *
+ * `access user|group|role|token|acl` and `access permissions` (spec 0101) read
+ * and change who can do what, with `--yes`. The password of a new user has the
+ * same two options; Proxmox lets no token change one. The secret of a new token is in the answer once, and in no file,
+ * or goes to the vault with `--save-connection`. The user and the token of the
+ * connection and root@pam are never removed or turned off, and what else may
+ * take the access of the connection away needs `--allow-self`.
+ *
  * The secret of a token comes from an environment variable, from stdin or from
  * the vault, never from an argument, and no output or log carries it. The run
  * log gets the start and end of each change, as NDJSON on stdout with
@@ -71,6 +78,7 @@ import { ExitCode } from "../core/app/exit-codes.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { confirm, readStdin } from "../core/cli/input.ts";
 import type { Command, Context, OptionDefinition, Result } from "../core/cli/registry.ts";
+import { alreadyGranted, connectionSaver, effectivePermissions, getRole, getUser, listAcl, listGroups, listRoles, listTokens, listUsers, passwordChangeRefused, planAclGrant, planAclRevoke, planGroupCreate, planGroupRemoval, planGroupSet, planRoleCreate, planRoleRemoval, planRoleSet, planTokenCreate, planTokenRemoval, planTokenSet, planUserCreate, planUserRemoval, planUserSet, requireAllowSelf, runAclGrant, runAclRevoke, runGroupCreate, runGroupRemoval, runGroupSet, runRoleCreate, runRoleRemoval, runRoleSet, runTokenCreate, runTokenRemoval, runTokenSet, runUserCreate, runUserRemoval, runUserSet, subjectText, type AccessToken, type AccessUserDetail, type AclEntry, type AclGrantPlan, type AclRevokePlan, type GroupRemovalPlan, type RoleSetPlan, type UserRemovalPlan, type UserValues } from "../proxmox/access.ts";
 import { ACTION_TIMEOUT_MS, planGuestAction, runGuestAction, type GuestAction, type GuestActionOptions, type GuestActionPlan } from "../proxmox/actions.ts";
 import { getBackupJob, JOB_RUN_TIMEOUT_MS, KEEP_RULES, listBackupJobs, listUncoveredGuests, planJobCreation, planJobRemoval, planJobRun, planJobUpdate, retentionText, runJobCreation, runJobRemoval, runJobRun, runJobUpdate, selectionText, type BackupJob, type JobCreateRequest, type JobGuest, type JobNodeResult, type JobOptions, type JobRetention, type JobRunRequest, type JobUpdateRequest } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBackup, planBackupRemoval, planBackupUpdate, planRestore, runBackup, runBackupRemoval, runBackupUpdate, runRestore, type BackupCreateRequest, type BackupRestoreRequest, type BackupUpdateRequest, type FieldChange, type InstantRequest, type ProxmoxBackup } from "../proxmox/backups.ts";
@@ -2658,6 +2666,586 @@ function storageCommand(deps: ProxmoxDeps): Command {
   };
 }
 
+/* ------------------------------------------------------------------ Access */
+
+const accessHint = (rest: string) => `${manifest.bin} ${manifest.edition} proxmox access ${rest}`;
+const USER_ARGUMENT = { name: "user", description: "User with its realm, user@realm, such as ana@pve.", required: true } as const;
+const GROUP_ARGUMENT = { name: "group", description: "Name of the group, as shown by `proxmox access group list`.", required: true } as const;
+const ROLE_ARGUMENT = { name: "role", description: "Name of the role, as shown by `proxmox access role list`.", required: true } as const;
+const TOKEN_ARGUMENTS = [USER_ARGUMENT, { name: "token", description: "Name of the token, the part after the ! in user@realm!token.", required: true }] as const;
+const ACCESS_LABEL: Record<string, string> = {
+  email: "E-mail", firstname: "First name", lastname: "Last name", comment: "Comment", groups: "Groups", expire: "Expires", enabled: "Enabled", privsep: "Privileges",
+};
+const yesNo = (value: boolean) => (value ? "yes" : "no");
+const expireText = (expire: string | null) => expire ?? "never";
+const selfText = (self: boolean) => (self ? "this connection" : "-");
+const separationText = (privsep: boolean) => (privsep ? "separate" : "the ones of the user");
+const oneLine = (value: string | null) => value?.replace(/\s+/g, " ") ?? "-";
+const accessChangeLines = (changes: FieldChange[]) => changes.map((c): [string, string] => {
+  const empty = c.field === "expire" ? "never" : "not set";
+  return [ACCESS_LABEL[c.field] ?? c.field, `${c.current ?? empty} → ${c.next ?? empty}`];
+});
+const permissionText = (a: AclEntry) => `${a.path}: ${a.roleid} for ${subjectText(a)}${a.propagate ? "" : ", not below it"}`;
+const permissionLines = (permissions: AclEntry[]) => permissions.map((a): [string, string] => ["Permission", permissionText(a)]);
+const previewLines = (lines: Array<[string, string]>) => lines.map(([label, value]) => `  ${label.padEnd(11)} ${value}`).join("\n");
+/** Proxmox cuts a list to what the token may see without an error. */
+const partial = (text: string, complete: boolean, needs: string) => (complete ? text : `${text}\n! These may not be all: Proxmox only lists what this token can see. To see all of them it needs ${needs}.`);
+const USERS_NEED = "Sys.Audit on /access/groups";
+const ACL_NEED = "Sys.Audit on /access";
+const aclTable = (acl: AclEntry[]) => table(["PATH", "FOR", "ROLE", "PROPAGATES", "NOTE"], acl.map((a) => [a.path, subjectText(a), a.roleid, yesNo(a.propagate), selfText(a.self)]));
+const tokenTable = (tokens: AccessToken[]) => table(["TOKEN", "PRIVILEGES", "EXPIRES", "NOTE", "COMMENT"], tokens.map((t) => [t.tokenid, separationText(t.privsep), expireText(t.expire), selfText(t.self), oneLine(t.comment)]));
+const section = (title: string, rows: unknown[], text: string) => [title, rows.length ? indented(text, "  ") : "  None."];
+
+function accessUserText(u: AccessUserDetail): string {
+  const lines: Array<[string, string]> = [
+    ["Name", [u.firstname, u.lastname].filter(Boolean).join(" ") || "-"], ["E-mail", u.email ?? "-"], ["Comment", oneLine(u.comment)], ["Enabled", yesNo(u.enabled)],
+    ["Expires", expireText(u.expire)], ["Groups", u.groups.join(", ") || "-"],
+  ];
+  const text = [`User ${u.userid}${u.self ? " (of this connection)" : ""}`, ...lines.map(([label, value]) => `${label.padEnd(11)} ${value}`), ...section("Tokens", u.tokens, tokenTable(u.tokens)), ...section("Permissions", u.permissions, aclTable(u.permissions))].join("\n");
+  return partial(text, u.complete, ACL_NEED);
+}
+
+const EXPIRE_OPTION: OptionDefinition = { name: "--expire", description: "Last date, in UTC, as YYYY-MM-DD, or never; it stops working when that day starts.", argument: { name: "date" } };
+const ALLOW_SELF_OPTION: OptionDefinition = { name: "--allow-self", description: "Go on also when SetupVibe may lose its access to the server." };
+const allowSelfOf = (ctx: Context) => ctx.options["allow-self"] === true;
+const selfLines = (p: { needsAllowSelf: boolean }): Array<[string, string]> => (p.needsAllowSelf ? [["Needs", "--allow-self"]] : []);
+const commentOption = (create: boolean): OptionDefinition => ({ name: "--comment", description: `Comment${create ? "" : "; an empty value takes it out"}.`, argument: { name: "text" } });
+
+const userValueDefinitions = (create: boolean): OptionDefinition[] => {
+  const clear = create ? "" : "; an empty value takes it out";
+  return [
+    { name: "--email", description: `E-mail address${clear}.`, argument: { name: "address" } },
+    { name: "--firstname", description: `First name${clear}.`, argument: { name: "name" } },
+    { name: "--lastname", description: `Last name${clear}.`, argument: { name: "name" } },
+    commentOption(create),
+    { name: "--groups", description: `Groups of the user, separated by commas${create ? "" : "; they replace the present ones, and an empty value takes it out of all of them"}.`, argument: { name: "groups" } },
+    EXPIRE_OPTION,
+    { name: "--password-stdin", description: "Read the password of the user from stdin, only in the realm pve.", ...(create ? {} : { hidden: true }) },
+    { name: "--password-env", description: "Environment variable that holds the password of the user, only in the realm pve.", argument: { name: "variable" }, ...(create ? {} : { hidden: true }) },
+  ];
+};
+
+const userValues = (ctx: Context): Omit<UserValues, "password"> => ({
+  email: textOption(ctx, "email"), firstname: textOption(ctx, "firstname"), lastname: textOption(ctx, "lastname"), comment: textOption(ctx, "comment"),
+  groups: textOption(ctx, "groups"), expire: textOption(ctx, "expire"),
+});
+
+function accessUserCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox access user`;
+  return {
+    name: "user",
+    description: "List, show, create, change or remove the users of Proxmox.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "Users with realm, name, e-mail, groups, state, expiration and number of tokens.",
+        examples: [`${bin} list`, `${bin} list --json`],
+      }, async (transport, connection) => {
+        const { users, complete } = await listUsers(transport);
+        const text = table(["USER", "REALM", "NAME", "E-MAIL", "GROUPS", "STATE", "EXPIRES", "TOKENS", "NOTE"], users.map((u) => [
+          u.userid, u.realm, [u.firstname, u.lastname].filter(Boolean).join(" ") || "-", u.email ?? "-", u.groups.join(",") || "-", u.enabled ? "on" : "off", expireText(u.expire), String(u.tokens), selfText(u.self),
+        ]));
+        return { data: { connection, users, complete }, text: partial(text, complete, USERS_NEED) };
+      }),
+      readCommand(deps, {
+        name: "show",
+        description: "One user with its groups, tokens and the permissions given to it and to its groups.",
+        arguments: [USER_ARGUMENT],
+        examples: [`${bin} show ana@pve`, `${bin} show root@pam --json`],
+      }, async (transport, connection, ctx) => {
+        const user = await getUser(transport, ctx.args[0] ?? "");
+        return { data: { connection, user }, text: accessUserText(user) };
+      }),
+      {
+        name: "create",
+        description: "Create a user, with or without a password.",
+        longDescription: "The realm must exist. Only the realm pve keeps the password in Proxmox, with 8 to 64 characters; no option takes it as its value, and a local connection does not take one. A new user can do nothing until it gets a permission, directly or by a group.",
+        arguments: [USER_ARGUMENT],
+        options: [CONNECTION_OPTION, ...userValueDefinitions(true), { name: "--disable", description: "Create it turned off." }, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} create ana@pve --email ana@example.com --groups admins --dry-run`, `printf '%s' "$ANA_PASS" | ${bin} create ana@pve --password-stdin --yes`, `${bin} create ana@pve --expire 2027-12-31 --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { userid: ctx.args[0] ?? "", disabled: ctx.options.disable === true, ...userValues(ctx), password: await secretFrom(ctx, deps, "password") };
+          return runChange(ctx, deps, {
+            action: "access user create",
+            item: options.userid,
+            plan: (transport, connection) => planUserCreate(transport, { connection, ...options }),
+            describe: (p) => `Create the user ${p.userid}`,
+            details: (p) => [
+              ["User", p.userid], ["Realm", p.realm], ["Name", [p.firstname, p.lastname].filter(Boolean).join(" ") || "-"], ["E-mail", p.email ?? "-"], ["Comment", p.comment ?? "-"], ["Groups", p.groups.join(", ") || "-"],
+              ["Enabled", yesNo(p.enabled)], ["Expires", expireText(p.expire)], ["Password", p.password ?? "not set"], ...(p.note ? [["Note", p.note] as [string, string]] : []),
+            ],
+            run: (transport, connection) => runUserCreate(transport, { connection, ...options }),
+            done: ({ plan }) => `Created the user ${plan.userid}.${plan.groups.length ? "" : ` It can do nothing yet. Give it a role with: ${accessHint(`acl grant --path / --role PVEAuditor --user ${plan.userid}`)}`}`,
+          });
+        }),
+      },
+      {
+        name: "set",
+        description: "Change a user, its groups, its expiration or whether it is on.",
+        longDescription: "What is not mentioned stays. The user of the connection and root@pam are never turned off, and taking the user of the connection out of a group with permissions needs --allow-self. Proxmox does not take the change of a password from an API token: use its web interface, or `pveum passwd` on a node.",
+        arguments: [USER_ARGUMENT],
+        options: [CONNECTION_OPTION, ...userValueDefinitions(false), { name: "--enable", description: "Turn it on." }, { name: "--disable", description: "Turn it off, with its tokens." }, ALLOW_SELF_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} set ana@pve --groups admins,ops --expire 2027-12-31 --dry-run`, `${bin} set ana@pve --comment= --expire never --yes`, `${bin} set ana@pve --disable --yes --json`],
+        run: guarded(async (ctx) => {
+          // Before stdin or the variable is read: no connection can send it.
+          if (ctx.options["password-stdin"] === true || textOption(ctx, "password-env") !== undefined) throw passwordChangeRefused(ctx.args[0] ?? "");
+          const [on, off] = [ctx.options.enable === true, ctx.options.disable === true];
+          if (on && off) throw error.usage("Use --enable or --disable, not both.", { option: "--enable" });
+          const options = { userid: ctx.args[0] ?? "", enabled: on || off ? on : undefined, allowSelf: allowSelfOf(ctx), ...userValues(ctx) };
+          return runChange(ctx, deps, {
+            action: "access user set",
+            item: options.userid,
+            plan: (transport, connection) => planUserSet(transport, { connection, ...options }),
+            unchanged: (p) => (p.changes.length ? null : `${p.userid} already has these values: nothing to do.`),
+            check: (p) => requireAllowSelf(p, options.allowSelf),
+            describe: (p) => `Change the user ${p.userid}`,
+            details: (p) => [["User", p.userid], ...accessChangeLines(p.changes), ...selfLines(p)],
+            preview: (p) => previewLines(accessChangeLines(p.changes)),
+            run: (transport, connection) => runUserSet(transport, { connection, ...options }),
+            done: ({ plan }) => `Changed the user ${plan.userid}.`,
+          });
+        }),
+      },
+      {
+        name: "remove",
+        description: "Remove a user, with its tokens and permissions.",
+        longDescription: "The user of the connection and root@pam are never removed.",
+        arguments: [USER_ARGUMENT],
+        options: [CONNECTION_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} remove ana@pve --dry-run`, `${bin} remove ana@pve --yes --json`],
+        run: guarded(async (ctx) => {
+          const userid = ctx.args[0] ?? "";
+          const lines = (p: UserRemovalPlan): Array<[string, string]> => [...p.tokens.map((t): [string, string] => ["Token", t]), ...permissionLines(p.permissions)];
+          return runChange(ctx, deps, {
+            action: "access user remove",
+            item: userid,
+            plan: (transport, connection) => planUserRemoval(transport, { connection, userid }),
+            describe: (p) => `Remove the user ${p.userid}`,
+            details: (p) => [["User", p.userid], ["Groups", p.user.groups.join(", ") || "-"], ...lines(p)],
+            preview: (p) => previewLines(lines(p)),
+            run: (transport, connection) => runUserRemoval(transport, { connection, userid }),
+            done: ({ plan }) => `Removed the user ${plan.userid}, with its tokens and permissions.`,
+          });
+        }),
+      },
+    ],
+  };
+}
+
+function accessGroupCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox access group`;
+  return {
+    name: "group",
+    description: "List, create, change or remove the groups of users.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "Groups with their members and comment.",
+        examples: [`${bin} list`, `${bin} list --json`],
+      }, async (transport, connection) => {
+        const { groups, complete } = await listGroups(transport);
+        return { data: { connection, groups, complete }, text: partial(table(["GROUP", "MEMBERS", "COMMENT"], groups.map((g) => [g.groupid, g.users.join(",") || "-", oneLine(g.comment)])), complete, USERS_NEED) };
+      }),
+      {
+        name: "create",
+        description: "Create an empty group; its members are set in each user.",
+        arguments: [{ name: "group", description: "Name of the new group: letters, digits, dots, hyphens and underscores.", required: true }],
+        options: [CONNECTION_OPTION, commentOption(true), YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} create ops --comment Operations --dry-run`, `${bin} create ops --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { groupid: ctx.args[0] ?? "", comment: textOption(ctx, "comment") };
+          return runChange(ctx, deps, {
+            action: "access group create",
+            item: options.groupid,
+            plan: (transport, connection) => planGroupCreate(transport, { connection, ...options }),
+            describe: (p) => `Create the group ${p.groupid}`,
+            details: (p) => [["Group", p.groupid], ["Comment", p.comment ?? "-"]],
+            run: (transport, connection) => runGroupCreate(transport, { connection, ...options }),
+            done: ({ plan }) => `Created the group ${plan.groupid}. Put a user in it with: ${accessHint(`user set <user> --groups ${plan.groupid}`)}`,
+          });
+        }),
+      },
+      {
+        name: "set",
+        description: "Change the comment of a group.",
+        longDescription: "The members change in each user, with `proxmox access user set --groups`.",
+        arguments: [GROUP_ARGUMENT],
+        options: [CONNECTION_OPTION, commentOption(false), YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} set ops --comment Operations --dry-run`, `${bin} set ops --comment= --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { groupid: ctx.args[0] ?? "", comment: textOption(ctx, "comment") };
+          return runChange(ctx, deps, {
+            action: "access group set",
+            item: options.groupid,
+            plan: (transport, connection) => planGroupSet(transport, { connection, ...options }),
+            unchanged: (p) => (p.changes.length ? null : `${p.groupid} already has this comment: nothing to do.`),
+            describe: (p) => `Change the group ${p.groupid}`,
+            details: (p) => [["Group", p.groupid], ...accessChangeLines(p.changes)],
+            preview: (p) => previewLines(accessChangeLines(p.changes)),
+            run: (transport, connection) => runGroupSet(transport, { connection, ...options }),
+            done: ({ plan }) => `Changed the group ${plan.groupid}.`,
+          });
+        }),
+      },
+      {
+        name: "remove",
+        description: "Remove a group and its permissions; its members stay.",
+        longDescription: "A group of the user of the connection needs --allow-self.",
+        arguments: [GROUP_ARGUMENT],
+        options: [CONNECTION_OPTION, ALLOW_SELF_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} remove ops --dry-run`, `${bin} remove ops --yes --json`],
+        run: guarded(async (ctx) => {
+          const groupid = ctx.args[0] ?? "";
+          const lines = (p: GroupRemovalPlan): Array<[string, string]> => [["Members", p.members.join(", ") || "none"], ...permissionLines(p.permissions)];
+          return runChange(ctx, deps, {
+            action: "access group remove",
+            item: groupid,
+            plan: (transport, connection) => planGroupRemoval(transport, { connection, groupid }),
+            check: (p) => requireAllowSelf(p, allowSelfOf(ctx)),
+            describe: (p) => `Remove the group ${p.groupid}`,
+            details: (p) => [["Group", p.groupid], ...lines(p), ...selfLines(p)],
+            preview: (p) => previewLines(lines(p)),
+            run: (transport, connection) => runGroupRemoval(transport, { connection, groupid, allowSelf: allowSelfOf(ctx) }),
+            done: ({ plan }) => `Removed the group ${plan.groupid}.`,
+          });
+        }),
+      },
+    ],
+  };
+}
+
+function accessRoleCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox access role`;
+  const privileges = (name: string, description: string): OptionDefinition => ({ name, description, argument: { name: "privileges" } });
+  return {
+    name: "role",
+    description: "List, show, create, change or remove the roles, which are sets of privileges.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "Roles with their privileges, and whether they come with Proxmox.",
+        examples: [`${bin} list`, `${bin} list --json`],
+      }, async (transport, connection) => {
+        const { roles, privileges: known } = await listRoles(transport);
+        return { data: { connection, roles, privileges: known }, text: table(["ROLE", "FROM", "PRIVILEGES"], roles.map((r) => [r.roleid, r.builtin ? "Proxmox" : "own", r.privs.join(", ") || "none"])) };
+      }),
+      readCommand(deps, {
+        name: "show",
+        description: "One role with its privileges, and the paths and who has it there.",
+        arguments: [ROLE_ARGUMENT],
+        examples: [`${bin} show PVEAuditor`, `${bin} show PVEVMUser --json`],
+      }, async (transport, connection, ctx) => {
+        const role = await getRole(transport, ctx.args[0] ?? "");
+        const text = [`Role ${role.roleid}${role.builtin ? " (comes with Proxmox)" : ""}`, `Privileges  ${role.privs.join(", ") || "none"}`, ...section("Used on", role.usedBy, aclTable(role.usedBy))].join("\n");
+        return { data: { connection, role }, text: partial(text, role.complete, ACL_NEED) };
+      }),
+      {
+        name: "create",
+        description: "Create a role with the privileges given.",
+        longDescription: "The accepted privileges are the ones of the role Administrator, in `proxmox access role show Administrator`. Names that start with PVE are reserved.",
+        arguments: [{ name: "role", description: "Name of the new role: letters, digits, dots, hyphens and underscores.", required: true }],
+        options: [CONNECTION_OPTION, privileges("--privs", "Privileges of the role, separated by commas."), YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} create Operator --privs VM.Audit,VM.PowerMgmt --dry-run`, `${bin} create Operator --privs VM.Audit,VM.PowerMgmt --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { roleid: ctx.args[0] ?? "", privs: textOption(ctx, "privs") };
+          return runChange(ctx, deps, {
+            action: "access role create",
+            item: options.roleid,
+            plan: (transport, connection) => planRoleCreate(transport, { connection, ...options }),
+            describe: (p) => `Create the role ${p.roleid}`,
+            details: (p) => [["Role", p.roleid], ["Privileges", p.privs.join(", ")]],
+            run: (transport, connection) => runRoleCreate(transport, { connection, ...options }),
+            done: ({ plan }) => `Created the role ${plan.roleid}.`,
+          });
+        }),
+      },
+      {
+        name: "set",
+        description: "Change the privileges of a role, for everyone who has it.",
+        longDescription: "--privs replaces every privilege; --add-privs and --remove-privs change only the ones given. A role that comes with Proxmox is never changed, and taking privileges from one that this connection has needs --allow-self.",
+        arguments: [ROLE_ARGUMENT],
+        options: [
+          CONNECTION_OPTION,
+          privileges("--privs", "New privileges, separated by commas, in the place of all the present ones."),
+          privileges("--add-privs", "Privileges to add, separated by commas."),
+          privileges("--remove-privs", "Privileges to take out, separated by commas."),
+          ALLOW_SELF_OPTION,
+          YES_OPTION,
+          DRY_RUN_OPTION,
+        ],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} set Operator --add-privs VM.Console --dry-run`, `${bin} set Operator --privs VM.Audit --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { roleid: ctx.args[0] ?? "", privs: textOption(ctx, "privs"), addPrivs: textOption(ctx, "add-privs"), removePrivs: textOption(ctx, "remove-privs") };
+          const lines = (p: RoleSetPlan): Array<[string, string]> => [["Privileges", `${p.current.join(", ") || "none"} → ${p.next.join(", ")}`], ["Added", p.added.join(", ") || "none"], ["Taken out", p.removed.join(", ") || "none"]];
+          return runChange(ctx, deps, {
+            action: "access role set",
+            item: options.roleid,
+            plan: (transport, connection) => planRoleSet(transport, { connection, ...options }),
+            unchanged: (p) => (p.added.length || p.removed.length ? null : `${p.roleid} already has these privileges: nothing to do.`),
+            check: (p) => requireAllowSelf(p, allowSelfOf(ctx)),
+            describe: (p) => `Change the role ${p.roleid}`,
+            details: (p) => [["Role", p.roleid], ...lines(p), ...permissionLines(p.usedBy), ...selfLines(p)],
+            preview: (p) => previewLines(lines(p)),
+            run: (transport, connection) => runRoleSet(transport, { connection, ...options, allowSelf: allowSelfOf(ctx) }),
+            done: ({ plan }) => `Changed the role ${plan.roleid}.`,
+          });
+        }),
+      },
+      {
+        name: "remove",
+        description: "Remove a role that no permission has.",
+        longDescription: "A role that comes with Proxmox, or that is in use, is never removed.",
+        arguments: [ROLE_ARGUMENT],
+        options: [CONNECTION_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} remove Operator --dry-run`, `${bin} remove Operator --yes --json`],
+        run: guarded(async (ctx) => {
+          const roleid = ctx.args[0] ?? "";
+          return runChange(ctx, deps, {
+            action: "access role remove",
+            item: roleid,
+            plan: (transport, connection) => planRoleRemoval(transport, { connection, roleid }),
+            describe: (p) => `Remove the role ${p.roleid}`,
+            details: (p) => [["Role", p.roleid], ["Privileges", p.privs.join(", ") || "none"]],
+            run: (transport, connection) => runRoleRemoval(transport, { connection, roleid }),
+            done: ({ plan }) => `Removed the role ${plan.roleid}.`,
+          });
+        }),
+      },
+    ],
+  };
+}
+
+const tokenOf = (ctx: Context) => ({ userid: ctx.args[0] ?? "", name: ctx.args[1] ?? "", comment: textOption(ctx, "comment"), expire: textOption(ctx, "expire"), privsep: switchOf(ctx, "privsep") });
+const NO_PRIVSEP_OPTION: OptionDefinition = { name: "--no-privsep", description: "Give the token every privilege of its user, instead of only the ones given to it." };
+
+function tokenCreateCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox access token create ana@pve setupvibe`;
+  return {
+    name: "create",
+    description: "Create an API token and show its secret once, or save it as a connection.",
+    longDescription: "Proxmox gives the secret only now, and SetupVibe writes it nowhere: keep it. With --save-connection it goes straight to the vault, as a new connection to the same server, and is not shown. The privileges are separate by default, so the token can do nothing until it gets a permission.",
+    arguments: [...TOKEN_ARGUMENTS],
+    options: [
+      CONNECTION_OPTION,
+      commentOption(true),
+      EXPIRE_OPTION,
+      NO_PRIVSEP_OPTION,
+      { name: "--save-connection", description: "Save the secret in the vault as a new connection with this name.", argument: { name: "name" } },
+      YES_OPTION,
+      DRY_RUN_OPTION,
+    ],
+    exitCodes: ACTION_CODES,
+    examples: [`${bin} --comment SetupVibe --dry-run`, `${bin} --save-connection home2 --yes`, `${bin} --expire 2027-12-31 --no-privsep --yes --json`],
+    run: guarded(async (ctx) => {
+      const options = tokenOf(ctx);
+      const save = textOption(ctx, "save-connection");
+      const saver = save === undefined ? undefined : connectionSaver(resolveConnection(textOption(ctx, "connection"), deps), save, deps);
+      return runChange(ctx, deps, {
+        action: "access token create",
+        item: `${options.userid}!${options.name}`,
+        plan: (transport, connection) => planTokenCreate(transport, { connection, ...options, saver }),
+        describe: (p) => `Create the token ${p.tokenid}`,
+        details: (p) => [
+          ["User", p.userid], ["Token", p.name], ["Comment", p.comment ?? "-"], ["Expires", expireText(p.expire)], ["Privileges", separationText(p.privsep)],
+          ["Secret", p.saveConnection === null ? "shown once, and written nowhere" : `saved in the vault as the connection ${p.saveConnection}, and not shown`],
+        ],
+        run: (transport, connection) => runTokenCreate(transport, { connection, ...options, saver }),
+        done: (r) => [
+          `Created the token ${r.tokenid}.`,
+          r.secret === null ? `Its secret is in the vault, as the connection ${r.savedConnection}. Check it with: ${manifest.bin} ${manifest.edition} proxmox connection test ${r.savedConnection}` : `  Secret      ${r.secret}\n! Keep it now: it will not be shown again.`,
+          ...(r.hint ? [`! ${r.hint}`] : []),
+        ].join("\n"),
+      });
+    }),
+  };
+}
+
+function accessTokenCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox access token`;
+  return {
+    name: "token",
+    description: "List, create, change or remove the API tokens of the users.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "API tokens of every user, without their secrets, which Proxmox does not give.",
+        examples: [`${bin} list`, `${bin} list --json`],
+      }, async (transport, connection) => {
+        const { tokens, complete } = await listTokens(transport);
+        return { data: { connection, tokens, complete }, text: partial(tokenTable(tokens), complete, USERS_NEED) };
+      }),
+      tokenCreateCommand(deps),
+      {
+        name: "set",
+        description: "Change the comment, the expiration or the separation of the privileges of a token; its secret stays.",
+        longDescription: "Separating the privileges of the token of the connection needs --allow-self.",
+        arguments: [...TOKEN_ARGUMENTS],
+        options: [CONNECTION_OPTION, commentOption(false), EXPIRE_OPTION, { name: "--privsep", description: "Give the token only the privileges given to it." }, NO_PRIVSEP_OPTION, ALLOW_SELF_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} set ana@pve setupvibe --expire 2027-12-31 --dry-run`, `${bin} set ana@pve setupvibe --comment= --privsep --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = tokenOf(ctx);
+          return runChange(ctx, deps, {
+            action: "access token set",
+            item: `${options.userid}!${options.name}`,
+            plan: (transport, connection) => planTokenSet(transport, { connection, ...options }),
+            unchanged: (p) => (p.changes.length ? null : `${p.tokenid} already has these values: nothing to do.`),
+            check: (p) => requireAllowSelf(p, allowSelfOf(ctx)),
+            describe: (p) => `Change the token ${p.tokenid}`,
+            details: (p) => [["Token", p.tokenid], ...accessChangeLines(p.changes), ...selfLines(p)],
+            preview: (p) => previewLines(accessChangeLines(p.changes)),
+            run: (transport, connection) => runTokenSet(transport, { connection, ...options, allowSelf: allowSelfOf(ctx) }),
+            done: ({ plan }) => `Changed the token ${plan.tokenid}.`,
+          });
+        }),
+      },
+      {
+        name: "remove",
+        description: "Remove a token and its permissions; what uses it stops working.",
+        longDescription: "The token of the connection is never removed.",
+        arguments: [...TOKEN_ARGUMENTS],
+        options: [CONNECTION_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} remove ana@pve setupvibe --dry-run`, `${bin} remove ana@pve setupvibe --yes --json`],
+        run: guarded(async (ctx) => {
+          const { userid, name } = tokenOf(ctx);
+          return runChange(ctx, deps, {
+            action: "access token remove",
+            item: `${userid}!${name}`,
+            plan: (transport, connection) => planTokenRemoval(transport, { connection, userid, name }),
+            describe: (p) => `Remove the token ${p.tokenid}`,
+            details: (p) => [["Token", p.tokenid], ["Comment", p.token.comment ?? "-"], ["Privileges", separationText(p.token.privsep)], ...permissionLines(p.permissions)],
+            preview: (p) => previewLines([["Comment", p.token.comment ?? "-"], ...permissionLines(p.permissions)]),
+            run: (transport, connection) => runTokenRemoval(transport, { connection, userid, name }),
+            done: ({ plan }) => `Removed the token ${plan.tokenid}.`,
+          });
+        }),
+      },
+    ],
+  };
+}
+
+const ACL_OPTIONS: OptionDefinition[] = [
+  CONNECTION_OPTION,
+  { name: "--path", description: "Path of the permission, such as /, /vms/100, /storage/local or /pool/web.", argument: { name: "path" } },
+  { name: "--role", description: "Role, as shown by `proxmox access role list`.", argument: { name: "role" } },
+  { name: "--user", description: "User, as user@realm.", argument: { name: "user" } },
+  { name: "--group", description: "Group.", argument: { name: "group" } },
+  { name: "--token", description: "Token, as user@realm!token.", argument: { name: "token" } },
+];
+const aclOf = (ctx: Context) => ({ path: textOption(ctx, "path"), role: textOption(ctx, "role"), user: textOption(ctx, "user"), group: textOption(ctx, "group"), token: textOption(ctx, "token") });
+const aclItem = (o: ReturnType<typeof aclOf>) => [o.path, o.role, o.user ?? o.token ?? (o.group === undefined ? undefined : `@${o.group}`)].filter(Boolean).join(" ");
+const aclLines = (p: AclGrantPlan | AclRevokePlan): Array<[string, string]> => [["Path", p.target], ["Role", p.roleid], ["Privileges", p.privs.join(", ") || "none"], ["For", `${p.type} ${p.subject}`]];
+
+function accessAclCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox access acl`;
+  return {
+    name: "acl",
+    description: "List, give or take the permissions: a role on a path for a user, a group or a token.",
+    subcommands: [
+      readCommand(deps, {
+        name: "list",
+        description: "Permissions as they were given, with path, who has it, role and whether it goes to what is below.",
+        options: [
+          { name: "--path", description: "Show only the ones given on this path.", argument: { name: "path" } },
+          { name: "--subject", description: "Show only the ones of this user@realm, @group or user@realm!token.", argument: { name: "subject" } },
+        ],
+        examples: [`${bin} list`, `${bin} list --path /vms --subject ana@pve`, `${bin} list --subject @ops --json`],
+      }, async (transport, connection, ctx) => {
+        const { acl, complete } = await listAcl(transport, { path: textOption(ctx, "path"), subject: textOption(ctx, "subject") });
+        return { data: { connection, acl, complete }, text: partial(aclTable(acl), complete, ACL_NEED) };
+      }),
+      {
+        name: "grant",
+        description: "Give a role on a path to a user, a group or a token.",
+        longDescription: "It also goes to what is below the path, unless --no-propagate is given. On the same path, what is given to a user or a token takes the place of what its groups have, and a deeper path takes the place of the ones above. Proxmox does not check that the machine or the storage of the path exists.",
+        options: [...ACL_OPTIONS, { name: "--no-propagate", description: "Only on the path, not on what is below it." }, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} grant --path /vms/100 --role PVEVMUser --user ana@pve --dry-run`, `${bin} grant --path /vms --role PVEAuditor --group ops --yes`, `${bin} grant --path / --role PVEAuditor --token 'ana@pve!setupvibe' --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { ...aclOf(ctx), propagate: ctx.options["no-propagate"] !== true };
+          const propagation = (p: AclGrantPlan): [string, string] => ["Propagates", `${p.current ? `${yesNo(p.current.propagate)} → ` : ""}${yesNo(p.propagate)}`];
+          return runChange(ctx, deps, {
+            action: "access acl grant",
+            item: aclItem(options),
+            plan: (transport, connection) => planAclGrant(transport, { connection, ...options }),
+            unchanged: (p) => (alreadyGranted(p) ? `${p.subject} already has ${p.roleid} on ${p.target}: nothing to do.` : null),
+            describe: (p) => `Give ${p.roleid} on ${p.target} to the ${p.type} ${p.subject}`,
+            details: (p) => [...aclLines(p), propagation(p)],
+            preview: (p) => previewLines([["Privileges", p.privs.join(", ") || "none"], propagation(p)]),
+            run: (transport, connection) => runAclGrant(transport, { connection, ...options }),
+            done: ({ plan }) => `Gave ${plan.roleid} on ${plan.target} to the ${plan.type} ${plan.subject}.`,
+          });
+        }),
+      },
+      {
+        name: "revoke",
+        description: "Take a role on a path from a user, a group or a token.",
+        longDescription: "Taking a permission of the token of the connection, of its user or of a group it is in needs --allow-self: SetupVibe may lose its access to the server.",
+        options: [...ACL_OPTIONS, ALLOW_SELF_OPTION, YES_OPTION, DRY_RUN_OPTION],
+        exitCodes: ACTION_CODES,
+        examples: [`${bin} revoke --path /vms/100 --role PVEVMUser --user ana@pve --dry-run`, `${bin} revoke --path /vms --role PVEAuditor --group ops --yes --json`],
+        run: guarded(async (ctx) => {
+          const options = { ...aclOf(ctx), allowSelf: allowSelfOf(ctx) };
+          return runChange(ctx, deps, {
+            action: "access acl revoke",
+            item: aclItem(options),
+            plan: (transport, connection) => planAclRevoke(transport, { connection, ...options }),
+            unchanged: (p) => (p.absent ? `${p.subject} does not have ${p.roleid} on ${p.target}: nothing to do.` : null),
+            check: (p) => requireAllowSelf(p, options.allowSelf),
+            describe: (p) => `Take ${p.roleid} on ${p.target} from the ${p.type} ${p.subject}`,
+            details: (p) => [...aclLines(p), ...selfLines(p)],
+            preview: (p) => previewLines([["Privileges", p.privs.join(", ") || "none"]]),
+            run: (transport, connection) => runAclRevoke(transport, { connection, ...options }),
+            done: ({ plan }) => `Took ${plan.roleid} on ${plan.target} from the ${plan.type} ${plan.subject}.`,
+          });
+        }),
+      },
+    ],
+  };
+}
+
+function accessCommand(deps: ProxmoxDeps): Command {
+  const bin = `${manifest.bin} proxmox access`;
+  return {
+    name: "access",
+    description: "Users, groups, roles, API tokens and permissions of Proxmox, and what someone can do on a path.",
+    subcommands: [
+      accessUserCommand(deps),
+      accessGroupCommand(deps),
+      accessRoleCommand(deps),
+      accessTokenCommand(deps),
+      accessAclCommand(deps),
+      readCommand(deps, {
+        name: "permissions",
+        description: "Privileges in effect, as Proxmox adds up groups, roles and paths.",
+        longDescription: "Without --subject, the ones of the access of the connection. Without --path, every path with a permission.",
+        options: [
+          { name: "--subject", description: "User, as user@realm, or token, as user@realm!token.", argument: { name: "subject" } },
+          { name: "--path", description: "Path, such as /vms/100.", argument: { name: "path" } },
+        ],
+        examples: [`${bin} permissions`, `${bin} permissions --subject ana@pve --path /vms/100`, `${bin} permissions --subject ana@pve --json`],
+      }, async (transport, connection, ctx) => {
+        const path = textOption(ctx, "path");
+        const { subject, paths } = await effectivePermissions(transport, { subject: textOption(ctx, "subject"), path });
+        const text = paths.length
+          ? table(["PATH", "PRIVILEGES", "NOT BELOW IT"], paths.map((p) => [p.path, p.privs.join(", "), p.notPropagated.join(", ") || "-"]))
+          : `${subject} has no privilege ${path === undefined ? "on any path" : `on ${path}`}.`;
+        return { data: { connection, subject, paths }, text };
+      }),
+    ],
+  };
+}
+
 /** Builds the command tree; tests pass a fake server, clock, database and terminal. */
 export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Command {
   const bin = `${manifest.bin} proxmox`;
@@ -2777,6 +3365,7 @@ export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Comm
       }),
       networkCommand(deps),
       storageCommand(deps),
+      accessCommand(deps),
     ],
   };
 }

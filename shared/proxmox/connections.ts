@@ -255,7 +255,7 @@ export function openTransport(connection: ProxmoxConnection, deps: ProxmoxDeps =
   const transport = connection.mode === "local"
     ? localTransport({ run: deps.run, isRoot: deps.isRoot, ...options })
     : apiTransport({ ...apiAccess(connection), fetch: deps.fetch });
-  return { ...transport, origin: { name: connection.name, url: connection.url, only: listConnections(deps).length < 2 } };
+  return { ...transport, origin: { name: connection.name, url: connection.url, only: listConnections(deps).length < 2, tokenId: connection.tokenId } };
 }
 
 export interface ConnectionTest {
