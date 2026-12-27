@@ -26,7 +26,11 @@ export function useMemoryLocation(initialPath = "/") {
   return [path, setPath] as [string, (to: string) => void];
 }
 
-/** Wraps children in a wouter Router backed by in-memory state. */
+/**
+ * Wraps children in a wouter Router backed by in-memory state. The query of the
+ * path is kept apart and given to wouter by `searchHook`, so a story can open a
+ * tab or an item that the page reads from the address (`/?fwtab=groups`).
+ */
 export function MemoryRouter({
   initialPath = "/",
   children,
@@ -34,8 +38,13 @@ export function MemoryRouter({
   initialPath?: string;
   children: ReactNode;
 }) {
-  const hook = () => useMemoryLocation(initialPath);
-  return <Router hook={hook}>{children}</Router>;
+  const [location, setLocation] = useState(initialPath);
+  const cut = location.indexOf("?");
+  const path = cut < 0 ? location : location.slice(0, cut);
+  const search = cut < 0 ? "" : location.slice(cut + 1);
+  const hook = () => [path, setLocation] as [string, (to: string) => void];
+  const searchHook = () => search;
+  return <Router hook={hook} searchHook={searchHook}>{children}</Router>;
 }
 
 const DEFAULT_MODULES: ModuleEntry[] = [
