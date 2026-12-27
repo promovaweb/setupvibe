@@ -1,0 +1,42 @@
+/** Storybook stories for StorageSection (spec 0100). The component lives in web/src/modules/proxmox/. */
+import type { Meta, StoryObj } from "@storybook/react";
+import { withMockService } from "../../../../.storybook/decorators.tsx";
+import { proxmoxStorage, proxmoxStorages } from "../../../tests/modules/fixtures.ts";
+import { ApiError } from "../../lib/api.ts";
+import type { ProxmoxStoragesData } from "../../lib/types.ts";
+import { StorageSection, type LoadStorages } from "../../modules/proxmox/StorageSection.tsx";
+
+const reads = (data: ProxmoxStoragesData = proxmoxStorages()): LoadStorages => ({
+  storages: async () => data,
+  storage: async (_connection, name) => proxmoxStorage(data.storages.find((row) => row.name === name)!),
+});
+const failing = (code: string): LoadStorages => ({
+  ...reads(),
+  storages: async () => {
+    throw new ApiError(502, code, "story", undefined, undefined, { kind: code });
+  },
+});
+
+const meta: Meta<typeof StorageSection> = {
+  title: "Proxmox/StorageSection",
+  component: StorageSection,
+  decorators: [withMockService({ edition: "server" })],
+  args: { connection: "casa", nodes: ["pve1", "pve2", "pve3"], onChanged: () => undefined, load: reads() },
+};
+
+export default meta;
+type Story = StoryObj<typeof StorageSection>;
+
+/** The one of the system, one with disks, one inactive on a node, one off, one only read and an offline node. */
+export const Default: Story = {};
+
+/** The detail of the Proxmox Backup Server, which only says that there is a password. */
+export const Open: Story = { decorators: [withMockService({ edition: "server", path: "/?storage=casa%2Fcofre" })] };
+
+export const Empty: Story = { args: { load: reads(proxmoxStorages({ storages: [], offlineNodes: [] })) } };
+
+export const Loading: Story = { args: { load: { ...reads(), storages: () => new Promise<never>(() => undefined) } } };
+
+export const Error: Story = { args: { load: failing("timeout") } };
+
+export const Forbidden: Story = { args: { load: failing("forbidden") } };

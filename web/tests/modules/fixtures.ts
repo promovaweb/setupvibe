@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInit, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxInterface, ProxmoxInterfaceData, ProxmoxJobNodeResult, ProxmoxNetworkData, ProxmoxJobRunPlan, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestConsole, ProxmoxGuestData, ProxmoxNodeConsole, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DockerStackCandidatesResult, DockerStackDetail, DockerStackGraph, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInit, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxGuestSettings, ProxmoxImagesData, ProxmoxInterface, ProxmoxInterfaceData, ProxmoxJobNodeResult, ProxmoxNetworkData, ProxmoxJobRunPlan, ProxmoxNewStorage, ProxmoxStorageCreated, ProxmoxStorageData, ProxmoxStorageDefinition, ProxmoxStoragesData, ProxmoxStorageUse, ProxmoxUncoveredData, ProxmoxConnection, ProxmoxData, ProxmoxGuest, ProxmoxGuestConsole, ProxmoxGuestData, ProxmoxNodeConsole, ProxmoxSnapshotsData, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -643,6 +643,82 @@ export function proxmoxNetworkPlans(): Record<string, Record<string, unknown>> {
     "proxmox network apply": pending,
     "proxmox network revert": { ...pending, warning: null },
   };
+}
+
+const pveStorage = (name: string, type: ProxmoxStorageDefinition["type"], content: string[], fields: ProxmoxStorageDefinition["fields"], extra: Partial<ProxmoxStorageDefinition> = {}): ProxmoxStorageDefinition => ({
+  name, type, rawType: type, content, nodes: null, shared: ["nfs", "cifs", "pbs"].includes(type), enabled: true, editable: type !== "other", system: name === "local", hasPassword: false, hasEncryptionKey: false, fields, usage: [], ...extra,
+});
+const pveUse = (node: string, used: number, total: number) => ({ node, active: true, used: used * GIB, total: total * GIB, available: (total - used) * GIB });
+const pveNoUse = (node: string) => ({ node, active: false, used: null, total: null, available: null });
+export const PVE_FINGERPRINT = Array.from({ length: 32 }, (_, index) => (index * 7 + 16).toString(16).toUpperCase().padStart(2, "0").slice(-2)).join(":");
+
+/** GET /api/v1/proxmox/:connection/storages (spec 0100) of `proxmoxCluster`: the one of the system, one with disks, one a job uses, two with a password, one inactive on a node, one off and one only read. */
+export function proxmoxStorages(extra: Partial<ProxmoxStoragesData> = {}): ProxmoxStoragesData {
+  return {
+    connection: "casa",
+    storages: [
+      pveStorage("ceph", "other", ["images", "rootdir"], { pool: "vms", username: "admin" }, { rawType: "rbd", shared: true, usage: [pveUse("pve1", 700, 2000), pveUse("pve3", 700, 2000)] }),
+      pveStorage("cofre", "pbs", ["backup"], { server: "192.0.2.9", datastore: "casa", namespace: "lab", username: "backup@pbs", fingerprint: PVE_FINGERPRINT, pruneBackups: null }, { hasPassword: true, hasEncryptionKey: true, usage: [pveUse("pve1", 200, 900), pveUse("pve3", 200, 900)] }),
+      pveStorage("local", "dir", ["backup", "iso", "vztmpl"], { path: "/var/lib/vz", pruneBackups: null }, { usage: [pveUse("pve1", 30, 100), pveUse("pve3", 12, 100)] }),
+      pveStorage("local-lvm", "lvmthin", ["images", "rootdir"], { vgname: "pve", thinpool: "data" }, { nodes: ["pve1"], usage: [pveUse("pve1", 410, 500)] }),
+      pveStorage("nas", "nfs", ["backup", "iso"], { server: "192.0.2.5", export: "/volume1/pve", mountOptions: "vers=4.2", pruneBackups: "keep-last=3" }, { usage: [pveUse("pve1", 1200, 4000), pveUse("pve3", 1200, 4000)] }),
+      pveStorage("publico", "cifs", ["iso"], { server: "192.0.2.6", share: "iso", username: null, domain: null, smbVersion: null, mountOptions: null, pruneBackups: null }, { usage: [pveUse("pve1", 80, 1000), pveNoUse("pve3")] }),
+      pveStorage("usb", "dir", ["backup"], { path: "/mnt/usb", pruneBackups: null }, { nodes: ["pve1"], enabled: false }),
+    ],
+    offlineNodes: ["pve2"],
+    nodesNotRead: [],
+    ...extra,
+  };
+}
+
+const PVE_STORAGE_USE: Record<string, Partial<ProxmoxStorageUse>> = {
+  "local-lvm": {
+    nodes: [{ node: "pve1", disks: 3, images: 0, backups: 0, snippets: 0 }],
+    guests: [{ vmid: 100, name: "web", type: "vm", node: "pve1", status: "running", running: true }, { vmid: 101, name: "banco", type: "lxc", node: "pve1", status: "stopped", running: false }],
+  },
+  local: { nodes: [{ node: "pve1", disks: 0, images: 4, backups: 2, snippets: 0 }, { node: "pve3", disks: 0, images: 2, backups: 0, snippets: 0 }], nodesNotRead: ["pve2"] },
+  nas: { nodes: [{ node: "pve1", disks: 0, images: 1, backups: 12, snippets: 0 }], jobs: [{ id: "backup-1a2b3c4d-5e6f", schedule: "mon..fri 02:00", enabled: true }] },
+  cofre: { nodes: [{ node: "pve1", disks: 0, images: 0, backups: 31, snippets: 0 }] },
+  usb: { nodesNotRead: ["pve1"] },
+};
+
+/** GET /api/v1/proxmox/:connection/storages/:storage: the storage and what uses it, from the same sample. */
+export function proxmoxStorage(row: ProxmoxStorageDefinition, usedBy: Partial<ProxmoxStorageUse> = {}): ProxmoxStorageData {
+  return { connection: "casa", storage: { ...row, usedBy: { nodes: [], nodesNotRead: [], guests: [], guestsNotRead: [], jobs: [], ...PVE_STORAGE_USE[row.name], ...usedBy } } };
+}
+
+/** What POST /api/v1/proxmox/:connection/storages answers (spec 0100): the plan of the body, without its password. */
+export function proxmoxStorageCreated({ name, type, content = [], nodes, enabled = true, password, dry_run = false, ...fields }: ProxmoxNewStorage): ProxmoxStorageCreated {
+  return { connection: "casa", dryRun: dry_run, changed: !dry_run, plan: { name, type, content, nodes: nodes ?? null, enabled, fields, password: password === undefined ? null : "set", note: null, warning: null } };
+}
+
+/** What the plan of a change and of a removal answers, over the sample (spec 0100). */
+export function proxmoxStoragePlans(name = "nas"): Record<string, Record<string, unknown>> {
+  const { storage } = proxmoxStorage(proxmoxStorages().storages.find((row) => row.name === name)!);
+  return {
+    "proxmox storage set": { connection: "casa", name, type: storage.type, changes: [{ field: "content", current: "backup, iso", next: "backup" }, { field: "nodes", current: "every node", next: "pve1" }], password: null, needsForce: false, warning: `1 ISO in ${name} will no longer appear in Proxmox; the data stays where it is.` },
+    "proxmox storage remove": { connection: "casa", name, storage, note: "Only the definition leaves Proxmox: the data stays where it is.", warning: null },
+  };
+}
+
+/** The plan of a storage command as the mockup and the preview answer it, from what was asked; with disks of machines, the removal is refused by `refused`. */
+export function proxmoxStorageAnswer(action: string, name: string, options: Record<string, string | true> = {}): { plan?: Record<string, unknown>; refused?: string } {
+  const row = proxmoxStorages().storages.find((entry) => entry.name === name);
+  if (!row) return { refused: `No storage ${name}.` };
+  const { guests } = proxmoxStorage(row).storage.usedBy;
+  const list = guests.map((guest) => `${guest.type} ${guest.vmid} (${guest.name})`).join(", ");
+  if (action === "remove") return guests.length ? { refused: `${name} is not removed: these machines have disks in it: ${list}. Move or remove their disks first.` } : { plan: proxmoxStoragePlans(name)["proxmox storage remove"] };
+  const { connection: _connection, force: _force, enable, disable, ...values } = options;
+  const changes = Object.entries(values).map(([option, value]) => {
+    const field = option.replace(/-(\w)/g, (_match, letter: string) => letter.toUpperCase());
+    const next = String(value).replaceAll(",", field === "content" || field === "nodes" ? ", " : ",");
+    if (field === "content") return { field, current: row.content.join(", "), next };
+    if (field === "nodes") return { field, current: row.nodes?.join(", ") ?? "every node", next: next || "every node" };
+    return { field, current: row.fields[field as keyof typeof row.fields] ?? null, next: next || null };
+  });
+  if (enable || disable) changes.push({ field: "enabled", current: row.enabled ? "yes" : "no", next: enable ? "yes" : "no" });
+  const needsForce = disable === true && guests.some((guest) => guest.running);
+  return { plan: { ...proxmoxStoragePlans(name)["proxmox storage set"], changes, needsForce, warning: needsForce ? `Machines that are on have disks in ${name}: vm 100 (web). Without it they do not start again, and are not backed up, migrated or given snapshots. These do not start without it: lxc 101 (banco).` : null } };
 }
 
 /** The present configuration of a guest, as the plan of `proxmox guest set` brings it (spec 0094). */

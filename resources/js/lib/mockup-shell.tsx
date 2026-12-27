@@ -21,8 +21,8 @@ import {
   THEME_KEY,
   themeFromTui,
 } from "../../../web/src/lib/theme.ts";
-import type { ItemInfo, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxImagesData, ProxmoxNetworkData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
-import { proxmoxInterface, proxmoxJob, proxmoxJobRun, proxmoxNetworkPlans, proxmoxSettings } from "../../../web/tests/modules/fixtures.ts";
+import type { ItemInfo, ProxmoxNewStorage, ProxmoxStoragesData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxImagesData, ProxmoxNetworkData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
+import { proxmoxInterface, proxmoxJob, proxmoxJobRun, proxmoxNetworkPlans, proxmoxSettings, proxmoxStorage, proxmoxStorageAnswer, proxmoxStorageCreated } from "../../../web/tests/modules/fixtures.ts";
 import type { MockupWorldData } from "../../../mockup/lib/world.ts";
 
 interface Originals {
@@ -56,6 +56,8 @@ let activeImages: ProxmoxImagesData | null = null;
 let activeBridges: ProxmoxBridgesData | null = null;
 /** Network of the nodes of the server (spec 0099), from the page props. */
 let activeNetwork: ProxmoxNetworkData | null = null;
+/** Defined storages of the server (spec 0100), from the page props. */
+let activeStorages: ProxmoxStoragesData | null = null;
 /** Templates of the catalog (spec 0095), from the page props. */
 let activeCatalog: ProxmoxCatalogData | null = null;
 /** Generated configuration of the cloud-init, by part (spec 0097), from the page props. */
@@ -226,7 +228,10 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       const args = Array.isArray(body.args) ? body.args.join(" ") : "";
       const summary = `${command} ${args}`.trim();
       // Specs 0091, 0092 and 0094 to 0096: the forms of Proxmox read what they offer from the plan.
-      const plan = PROXMOX_PLANS[command];
+      // Spec 0100: the plan of a storage comes from what was asked, and one with disks of machines is refused.
+      const storage = command.startsWith("proxmox storage ") ? proxmoxStorageAnswer(command.slice("proxmox storage ".length), args, body.options as Record<string, string | true>) : undefined;
+      const plan = storage?.plan ?? PROXMOX_PLANS[command];
+      if (body.dry_run && storage?.refused) return ok({ id: "op-mockup-1", status: "failed", plan: null, result: { ok: false, error: { code: 2, message: storage.refused } }, expires_at: null }, 201);
       if (body.dry_run) {
         return ok(
           {
@@ -266,6 +271,17 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
     if (creation[1] === "bridges") return activeBridges ? ok({ ...activeBridges, bridges: activeBridges.bridges.filter(here) }) : fail(404, "connection_not_found");
     if (!activeImages) return fail(404, "connection_not_found");
     return ok({ ...activeImages, images: activeImages.images.filter((image) => here(image) && (kind === null || image.kind === kind)) });
+  }
+  const storages = /^\/api\/v1\/proxmox\/[^/]+\/storages(?:\/([^/]+?)(\/secret)?)?$/.exec(pathname);
+  if (storages) {
+    if (!activeStorages) return fail(404, "connection_not_found");
+    const name = storages[1] === undefined ? undefined : decodeURIComponent(storages[1]);
+    if (method === "POST" && name === undefined) return ok(proxmoxStorageCreated(body as unknown as ProxmoxNewStorage), body.dry_run ? 200 : 201);
+    if (method === "PUT" && storages[2]) return ok({ connection: activeStorages.connection, storage: name, changed: true, password: "changed" });
+    if (method !== "GET") return fail(404, "not_found");
+    if (name === undefined) return ok(activeStorages);
+    const row = activeStorages.storages.find((entry) => entry.name === name);
+    return row ? ok(proxmoxStorage(row)) : fail(404, "not_found");
   }
   const network = method === "GET" ? /^\/api\/v1\/proxmox\/[^/]+\/network(?:\/([^/]+))?$/.exec(pathname) : null;
   if (network) {
@@ -447,7 +463,7 @@ export function MockupScreen({
   chrome?: "shell" | "auth";
   children: ReactNode;
 }) {
-  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; network?: ProxmoxNetworkData | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
+  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; network?: ProxmoxNetworkData | null; storages?: ProxmoxStoragesData | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
   const world = page.props.world;
 
   if (!world) {
@@ -465,6 +481,7 @@ export function MockupScreen({
   activeImages = page.props.images ?? null;
   activeBridges = page.props.bridges ?? null;
   activeNetwork = page.props.network ?? null;
+  activeStorages = page.props.storages ?? null;
   activeCatalog = page.props.catalog ?? null;
   activeDumps = page.props.dumps ?? null;
   if (typeof window !== "undefined" && overrides.theme) {

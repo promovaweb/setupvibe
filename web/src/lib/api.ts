@@ -50,6 +50,7 @@ import type {
   ProxmoxData,
   ProxmoxGuestData,
   ProxmoxImagesData, ProxmoxInterfaceData, ProxmoxNetworkData,
+  ProxmoxNewStorage, ProxmoxStorageCreated, ProxmoxStorageData, ProxmoxStoragesData,
   ProxmoxNewConnection,
   ProxmoxSnapshotsData,
   ProxmoxUncoveredData,
@@ -235,6 +236,13 @@ export const api = {
   proxmoxNetwork: (connection: string) => request<ProxmoxNetworkData>("GET", `/proxmox/${encodeURIComponent(connection)}/network`),
   proxmoxInterface: (connection: string, node: string, name: string) =>
     request<ProxmoxInterfaceData>("GET", `/proxmox/${encodeURIComponent(connection)}/network/${encodeURIComponent(name)}?${query({ node })}`),
+  /** The storages Proxmox has defined, and one with what uses it (spec 0100). */
+  proxmoxStorages: (connection: string) => request<ProxmoxStoragesData>("GET", `/proxmox/${encodeURIComponent(connection)}/storages`),
+  proxmoxStorage: (connection: string, name: string) => request<ProxmoxStorageData>("GET", `/proxmox/${encodeURIComponent(connection)}/storages/${encodeURIComponent(name)}`),
+  /** A new storage, or its plan with `dry_run`. A password leaves the page only here and in the next call, never in an operation. */
+  createProxmoxStorage: (connection: string, body: ProxmoxNewStorage) => request<ProxmoxStorageCreated>("POST", `/proxmox/${encodeURIComponent(connection)}/storages`, { body }),
+  setProxmoxStorageSecret: (connection: string, name: string, password: string) =>
+    request<{ connection: string; storage: string; changed: boolean }>("PUT", `/proxmox/${encodeURIComponent(connection)}/storages/${encodeURIComponent(name)}/secret`, { body: { password } }),
   proxmoxUncovered: (connection: string) => request<ProxmoxUncoveredData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs/uncovered`),
   /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */
   addProxmoxConnection: (body: ProxmoxNewConnection) =>

@@ -1105,6 +1105,77 @@ export interface ProxmoxInterfaceData {
   };
 }
 
+/** Fields of a defined storage that belong to its type (spec 0100); null is not set. */
+export type ProxmoxStorageField = "path" | "server" | "export" | "share" | "datastore" | "namespace" | "username" | "domain" | "smbVersion" | "fingerprint" | "mountOptions" | "vgname" | "thinpool" | "pool" | "pruneBackups";
+
+/** A storage as Proxmox has it defined (spec 0100). */
+export interface ProxmoxStorageDefinition {
+  name: string;
+  /** `other` is only read. */
+  type: "dir" | "nfs" | "cifs" | "pbs" | "lvm" | "lvmthin" | "zfspool" | "other";
+  /** Type as Proxmox writes it, such as `rbd`. */
+  rawType: string;
+  content: string[];
+  /** Null is every node. */
+  nodes: string[] | null;
+  shared: boolean;
+  enabled: boolean;
+  editable: boolean;
+  /** `local`, which is neither removed nor turned off. */
+  system: boolean;
+  /** Only that there is one: the value is never answered. */
+  hasPassword: boolean;
+  hasEncryptionKey: boolean;
+  fields: Partial<Record<ProxmoxStorageField, string | null>>;
+  /** One per online node it is for; the bytes are null while it is not active there. */
+  usage: { node: string; active: boolean; total: number | null; used: number | null; available: number | null }[];
+}
+
+/** GET /api/v1/proxmox/:connection/storages (spec 0100). */
+export interface ProxmoxStoragesData {
+  connection: string;
+  storages: ProxmoxStorageDefinition[];
+  offlineNodes: string[];
+  /** Online nodes that did not answer. */
+  nodesNotRead: string[];
+}
+
+export interface ProxmoxStorageUse {
+  nodes: { node: string; disks: number; images: number; backups: number; snippets: number }[];
+  nodesNotRead: string[];
+  guests: { vmid: number; name: string; type: "vm" | "lxc"; node: string; status: string; running: boolean }[];
+  guestsNotRead: number[];
+  /** Null when the jobs could not be read. */
+  jobs: { id: string; schedule: string | null; enabled: boolean }[] | null;
+}
+
+export type ProxmoxStorageDetail = ProxmoxStorageDefinition & { usedBy: ProxmoxStorageUse };
+
+/** GET /api/v1/proxmox/:connection/storages/:storage (spec 0100). */
+export interface ProxmoxStorageData {
+  connection: string;
+  storage: ProxmoxStorageDetail;
+}
+
+/** Body of POST /api/v1/proxmox/:connection/storages; with `dry_run` it only answers the plan. */
+export type ProxmoxNewStorage = Partial<Record<ProxmoxStorageField, string>> & {
+  name: string;
+  type: string;
+  content?: string[];
+  nodes?: string[];
+  enabled?: boolean;
+  password?: string;
+  dry_run?: boolean;
+};
+
+/** Plan of a new storage; it says that a password goes along, never which. */
+export interface ProxmoxStorageCreated {
+  connection: string;
+  dryRun: boolean;
+  changed: boolean;
+  plan: Pick<ProxmoxStorageDefinition, "name" | "content" | "nodes" | "enabled" | "fields"> & { type: string; password: "set" | null; note: string | null; warning: string | null };
+}
+
 /** The configuration that `proxmox guest set` changes, as its plan brings it (spec 0094). */
 export interface ProxmoxGuestSettings {
   /** Per socket in a VM; null in a container without a limit. */

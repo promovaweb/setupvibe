@@ -1,7 +1,7 @@
 /**
  * Proxmox of the web (spec 0090, T031): the servers that were added, the
  * nodes with their use, the VMs and containers with filters kept in the
- * address (`?conn=`, `?q=`, `?node=`, `?type=`, `?state=`), the storage and, for each server that answers, its
+ * address (`?conn=`, `?q=`, `?node=`, `?type=`, `?state=`) and, for each server that answers, its storages (spec 0100), its
  * network (spec 0099), its images (spec 0095), its backups (spec 0092) and its backup jobs (spec 0093). The header of the VMs
  * and containers creates a new one (spec 0094). Each online node offers its
  * shell (spec 0098).
@@ -43,6 +43,7 @@ import { guestRows, guestStateKey, share, type CreateKind } from "./model.ts";
 import { JobSection, type LoadJobs } from "./JobSection.tsx";
 import { Meta } from "./Meta.tsx";
 import { NetworkSection, type LoadNetwork } from "./NetworkSection.tsx";
+import { StorageSection, type LoadStorages } from "./StorageSection.tsx";
 
 const STATES = ["running", "stopped", "paused", "suspended", "unknown"] as const;
 const CARDS = "grid gap-gutter sm:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]";
@@ -96,10 +97,10 @@ function NodeItem({ node, server }: { node: ProxmoxNode; server?: string }) {
   );
 }
 
-function StorageItem({ storage, server }: { storage: ProxmoxStorage; server?: string }) {
+function StorageItem({ storage }: { storage: ProxmoxStorage }) {
   const { t, language } = useI18n();
   const used = share(storage.usedBytes, storage.totalBytes);
-  const about = [server, storage.shared ? t("pve.s.shared") : storage.node, storage.type, storage.content.join(", ")];
+  const about = [storage.shared ? t("pve.s.shared") : storage.node, storage.type, storage.content.join(", ")];
   return (
     <li className="flex min-w-0 flex-col gap-1.5">
       {used !== undefined && storage.active ? (
@@ -119,12 +120,14 @@ interface ProxmoxPageProps {
   /** The read of the page; the mockup gives its own sample. */
   load?(): Promise<ProxmoxData>;
   loadNetwork?: LoadNetwork;
+  /** The two reads of the defined storages (spec 0100). */
+  loadStorages?: LoadStorages;
   loadBackups?: LoadBackups;
   loadImages?(connection: string): Promise<ProxmoxImagesData>;
   loadJobs?: LoadJobs;
 }
 
-export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadBackups, loadImages, loadJobs }: ProxmoxPageProps) {
+export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadStorages, loadBackups, loadImages, loadJobs }: ProxmoxPageProps) {
   const { t } = useI18n();
   const url = useUrlState();
   const data = useResource(load, []);
@@ -311,20 +314,18 @@ export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadBackups, load
           </Panel>
         ) : null}
 
-        {storage.length ? (
-          <Panel aria-labelledby="sv-pve-storage" style={enter(5)} className="enter-rise h-auto">
-            <PanelHeader id="sv-pve-storage" title={t("pve.storage")} icon={conceptIcon("storage")} />
-            <ul className="grid gap-x-8 gap-y-5 p-4 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
-              {storage.map(({ entry, server }) => (
-                <StorageItem key={`${server}/${entry.node}/${entry.name}`} storage={entry} server={several ? server : undefined} />
-              ))}
-            </ul>
-          </Panel>
-        ) : null}
-
         {shown.map((connection) =>
           connection.error ? null : (
             <Fragment key={connection.name}>
+              <StorageSection connection={connection.name} nodes={connection.nodes.map((node) => node.name)} several={several} turn={turn} order={5} onChanged={reload} load={loadStorages}>
+                {connection.storage.length ? (
+                  <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
+                    {connection.storage.map((entry) => (
+                      <StorageItem key={`${entry.node}/${entry.name}`} storage={entry} />
+                    ))}
+                  </ul>
+                ) : null}
+              </StorageSection>
               <NetworkSection connection={connection.name} several={several} turn={turn} order={6} onChanged={reload} load={loadNetwork} />
               <ImageSection connection={connection.name} places={connection} several={several} turn={turn} order={7} onChanged={reload} load={loadImages} />
               <BackupSection connection={connection.name} places={connection} several={several} turn={turn} order={8} onChanged={reload} load={loadBackups} />

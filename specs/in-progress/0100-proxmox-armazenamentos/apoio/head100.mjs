@@ -328,7 +328,7 @@ const AC = [
 
   Scenario: criar sem segredo
     When o operador escolhe Novo armazenamento, o tipo NFS e preenche os campos
-    Then o plano aparece e, ao confirmar, a operação "proxmox storage create" é enviada
+    Then o plano aparece e, ao confirmar, a criação vai pela rota própria dos armazenamentos
 
   Scenario: criar com segredo
     When o operador escolhe o tipo Proxmox Backup Server e digita a senha

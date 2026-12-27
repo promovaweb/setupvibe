@@ -61,12 +61,14 @@
     "POST /auth/login",
     "POST /auth/logout",
     "POST /operations",
+    "POST /proxmox/",
     "POST /proxmox/connections",
     "POST /settings/api-key",
     "POST /settings/mcp-url",
     "POST /settings/pin",
     "POST /setup",
-    "PUT /docker/stacks/"
+    "PUT /docker/stacks/",
+    "PUT /proxmox/"
   ],
   "bundleLimitKb": 255
 }

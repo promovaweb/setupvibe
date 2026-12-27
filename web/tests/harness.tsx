@@ -7,7 +7,7 @@ import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
 import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "../src/lib/theme.ts";
-import { proxmoxCloudInitDump, proxmoxInterface, proxmoxJob } from "./modules/fixtures.ts";
+import { proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
 import type {
   ItemInfo,
   BundlesData,
@@ -49,6 +49,7 @@ import type {
   RunEvent,
   SecretInfo,
   ProxmoxInterfaceData, ProxmoxNetworkData,
+  ProxmoxStoragesData, ProxmoxStorageUse,
   TailscaleData, TailscalePanel, TailscalePrefs,
   UsersData,
 } from "../src/lib/types.ts";
@@ -161,6 +162,12 @@ export interface World {
   proxmoxNetwork?: Record<string, ProxmoxNetworkData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** One interface with what uses it, by "node/name"; without an entry it comes from the row of `proxmoxNetwork`. */
   proxmoxInterfaces?: Record<string, ProxmoxInterfaceData | { status: number; code: string; details?: Record<string, unknown> }>;
+  /** Defined storages of a connection (spec 0100), by its name, or how the read fails; a connection without an entry has none. */
+  proxmoxStorages?: Record<string, ProxmoxStoragesData | { status: number; code: string; details?: Record<string, unknown> }>;
+  /** What uses a storage, by its name, over the fixture, or how that read fails. */
+  proxmoxStorageUse?: Record<string, Partial<ProxmoxStorageUse> | { status: number; code: string }>;
+  /** Refusal of the two routes that take the password of a storage; undefined accepts the call. */
+  onStorageSecret?: (call: Call) => { status: number; code: string; message: string; details?: Record<string, unknown> } | undefined;
   /** Error of GET /api/v1/proxmox/:connection/guests/:vmid/cloudinit-dump (spec 0097); absent, the texts of the fixture. */
   proxmoxDumpError?: { status: number; code: string; details?: Record<string, unknown> };
   /** Answer of POST /api/v1/proxmox/connections; without it every addition is refused. */
@@ -556,6 +563,24 @@ function answer(w: World, call: Call): Response {
     if (own) return "status" in own ? fail(own.status, own.code, {}, own.details) : ok(own);
     const row = given.interfaces.find((entry) => entry.node === call.query.get("node") && entry.name === name);
     return row ? ok(proxmoxInterface(row, {}, given.interfaces)) : fail(404, "not_found");
+  }
+  const storages = call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/storages(?:\/([^/]+?)(\/secret)?)?$/);
+  if (storages) {
+    const connection = decodeURIComponent(storages[1]!);
+    const name = storages[2] === undefined ? undefined : decodeURIComponent(storages[2]);
+    if (call.method !== "GET") {
+      const refused = w.onStorageSecret?.(call);
+      if (refused) return json(refused.status, { ok: false, error: { code: refused.code, message: refused.message, details: refused.details } });
+      if (call.method === "POST" && name === undefined) return ok(proxmoxStorageCreated(call.body), call.body.dry_run ? 200 : 201);
+      return call.method === "PUT" && storages[3] ? ok({ connection, storage: name, changed: true, password: "changed" }) : fail(404, "not_found");
+    }
+    const given = w.proxmoxStorages?.[connection] ?? { connection, storages: [], offlineNodes: [], nodesNotRead: [] };
+    if ("status" in given) return fail(given.status, given.code, {}, given.details);
+    if (name === undefined) return ok(given);
+    const use = w.proxmoxStorageUse?.[name];
+    if (use && "status" in use) return fail(use.status, use.code);
+    const row = given.storages.find((entry) => entry.name === name);
+    return row ? ok(proxmoxStorage(row, use)) : fail(404, "not_found");
   }
   const snapshots = call.method === "GET" ? call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/guests\/([^/]+)\/snapshots$/) : null;
   if (snapshots) {

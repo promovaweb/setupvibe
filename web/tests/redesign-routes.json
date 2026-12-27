@@ -1,9 +1,9 @@
 {
-  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page. Spec 0051 added GET /bundles, the read of the Bundles tab of the Inventory, and its types. Spec 0052 added GET /inventory/:id, the sheet of the item drawer, and its type. Spec 0058 added GET /bundles/:id for the Kits detail drawer. Spec 0059 added GET /stats/forecast, GET /stats/items and telemetry history reads for the Machine module. Spec 0072 added guide and verify to ItemInfo for the dedicated tool detail page. Spec 0087 added DockerLogLine, the line of the live log stream of /docker/logs/:kind/:ref. Spec 0088 added DockerStack* types and /docker/stacks, /docker/stacks/:name, /docker/stacks/:name/export and PUT /docker/stacks/:name/file. Spec 0089 replaced /docker/stacks/:name/export with /docker/stacks/candidates, /docker/stacks/:name/graph and /docker/stacks/:name/source, and added source/candidates/graph types. Spec 0090 added GET /proxmox, GET /proxmox/:connection/guests/:vmid and POST /proxmox/connections, and the Proxmox types. Spec 0091 added GET /proxmox/:connection/guests/:vmid/snapshots and the snapshot types. Spec 0092 added GET /proxmox/:connection/backups and the backup types. Spec 0093 added GET /proxmox/:connection/backup-jobs, GET /proxmox/:connection/backup-jobs/:id and GET /proxmox/:connection/backup-jobs/uncovered, and the backup job types. Spec 0094 added GET /proxmox/:connection/images and GET /proxmox/:connection/bridges, and the image, bridge and guest settings types. Spec 0095 added GET /proxmox/:connection/image-catalog, the catalog types, and firewall, gateway and unusedDisks to the detail of a guest. Spec 0096 added bootOrder and bootDevices to the detail of a guest, and the types of the plan and of the outcome of the run of a backup job. Spec 0097 added GET /proxmox/:connection/guests/:vmid/cloudinit-dump and the cloud-init types. Spec 0098 added console to the detail of a guest and to the nodes, and its types, with the console mode of a container. Spec 0099 added GET /proxmox/:connection/network and GET /proxmox/:connection/network/:iface, and the network types.",
+  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page. Spec 0051 added GET /bundles, the read of the Bundles tab of the Inventory, and its types. Spec 0052 added GET /inventory/:id, the sheet of the item drawer, and its type. Spec 0058 added GET /bundles/:id for the Kits detail drawer. Spec 0059 added GET /stats/forecast, GET /stats/items and telemetry history reads for the Machine module. Spec 0072 added guide and verify to ItemInfo for the dedicated tool detail page. Spec 0087 added DockerLogLine, the line of the live log stream of /docker/logs/:kind/:ref. Spec 0088 added DockerStack* types and /docker/stacks, /docker/stacks/:name, /docker/stacks/:name/export and PUT /docker/stacks/:name/file. Spec 0089 replaced /docker/stacks/:name/export with /docker/stacks/candidates, /docker/stacks/:name/graph and /docker/stacks/:name/source, and added source/candidates/graph types. Spec 0090 added GET /proxmox, GET /proxmox/:connection/guests/:vmid and POST /proxmox/connections, and the Proxmox types. Spec 0091 added GET /proxmox/:connection/guests/:vmid/snapshots and the snapshot types. Spec 0092 added GET /proxmox/:connection/backups and the backup types. Spec 0093 added GET /proxmox/:connection/backup-jobs, GET /proxmox/:connection/backup-jobs/:id and GET /proxmox/:connection/backup-jobs/uncovered, and the backup job types. Spec 0094 added GET /proxmox/:connection/images and GET /proxmox/:connection/bridges, and the image, bridge and guest settings types. Spec 0095 added GET /proxmox/:connection/image-catalog, the catalog types, and firewall, gateway and unusedDisks to the detail of a guest. Spec 0096 added bootOrder and bootDevices to the detail of a guest, and the types of the plan and of the outcome of the run of a backup job. Spec 0097 added GET /proxmox/:connection/guests/:vmid/cloudinit-dump and the cloud-init types. Spec 0098 added console to the detail of a guest and to the nodes, and its types, with the console mode of a container. Spec 0099 added GET /proxmox/:connection/network and GET /proxmox/:connection/network/:iface, and the network types. Spec 0100 added GET and POST /proxmox/:connection/storages, GET /proxmox/:connection/storages/:storage, PUT /proxmox/:connection/storages/:storage/secret, and the storage types.",
   "files": {
-    "lib/api.ts": "5e00e9be2cdf7b28d50e2357ac2a7778a0e0e23de984af545ea71f480ca1fb72",
+    "lib/api.ts": "825e7d1311ad605d2411a20039aa579af60b99cbdd1dbcce56ffb28dba82186b",
     "lib/operations.ts": "dffe1db6d3ab24ce8960c0307010dafedf6450eef30aa4edf0b16b3bc882fcfb",
-    "lib/types.ts": "eafc11cbf918f3cf662a407bfe6d403a727e5837559626a56e023c56c969a13a"
+    "lib/types.ts": "7f5582c9520f45aa6c7db3263e3d4b0bc8493de64532fa26135e46f42ad03c56"
   },
   "routes": [
     "DELETE /settings/api-key",
@@ -44,6 +44,8 @@
     "GET /proxmox/",
     "GET /proxmox/",
     "GET /proxmox/",
+    "GET /proxmox/",
+    "GET /proxmox/",
     "GET /qemu",
     "GET /settings",
     "GET /stats/forecast",
@@ -65,6 +67,7 @@
     "POST /operations",
     "POST /operations",
     "POST /operations",
+    "POST /proxmox/",
     "POST /proxmox/connections",
     "POST /settings/api-key",
     "POST /settings/mcp-url",
