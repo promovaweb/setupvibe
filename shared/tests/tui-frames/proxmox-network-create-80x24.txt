@@ -1,0 +1,20 @@
+ A╭─ Nova bridge em pve1 ────────────────────────────────────────────────────╮
+ ╭│  Nome                   vmbr2                                            │╮
+ ││  Portas · 0/4            □ eno2  Física · inativa                        ││
+ ││                          □ eno3  Física · inativa                        ││
+ ││                          □ bond0  Bond · ativa  ↓                        ││
+ ╰│  Aceita VLAN            ◉ Não   ○ Sim                                    │╯
+ ╭│  Endereço IPv4                                                           │╮
+ ││  Gateway IPv4                                                            ││
+ ││  Endereço IPv6                                                           ││
+ ││  Gateway IPv6                                                            ││
+ ││  MTU                                                                     ││
+ ││  Sobe no boot           ◉ Sim   ○ Não                                    ││
+ ││  Comentário                                                              ││
+ ││  vmbr e um número. O próximo livre já vem preenchido.                    ││
+ ││                                                                          ││
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
+ │╰──────────────────────────────────────────────────────────────────────────╯│
+ ╰────────────────────────────────────────────────────────────────────────────╯

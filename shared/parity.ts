@@ -251,9 +251,9 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       // Spec 0095: the panel of images. The forms of the creation (0094) read them too.
       read("proxmox image list", "y", "GET /api/v1/proxmox/:connection/images"),
       read("proxmox bridges", "M", "GET /api/v1/proxmox/:connection/bridges"),
-      // Spec 0099: the keys of the network come with its screen of the TUI.
-      read("proxmox network list", undefined, "GET /api/v1/proxmox/:connection/network"),
-      read("proxmox network show", undefined, "GET /api/v1/proxmox/:connection/network/:iface"),
+      // Spec 0099: the panel of the network of a node.
+      read("proxmox network list", ";", "GET /api/v1/proxmox/:connection/network"),
+      read("proxmox network show", ";", "GET /api/v1/proxmox/:connection/network/:iface"),
       // Spec 0095: the download, inside the images panel, reads the catalog.
       read("proxmox image catalog", "n", "GET /api/v1/proxmox/:connection/image-catalog"),
       // Not an operation: the operations are stored and this one carries the token secret.
@@ -303,11 +303,11 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("regenerate cloud-init image", ",", ["proxmox", "guest", "cloudinit", "regenerate"], { required: ["--yes"] }),
       op("run backup job", "r", ["proxmox", "backup", "job", "run"], { required: ["--yes"] }),
       // Spec 0099: the first three only save the change; what touches the management interface also asks for `--allow-management`, which comes from the request.
-      op("create network interface", undefined, ["proxmox", "network", "create"], { required: ["--yes"] }),
-      op("update network interface", undefined, ["proxmox", "network", "set"], { required: ["--yes"] }),
-      op("remove network interface", undefined, ["proxmox", "network", "remove"], { required: ["--yes"] }),
-      op("apply network changes", undefined, ["proxmox", "network", "apply"], { required: ["--yes"] }),
-      op("discard network changes", undefined, ["proxmox", "network", "revert"], { required: ["--yes"] }),
+      op("create network interface", "n", ["proxmox", "network", "create"], { required: ["--yes"] }),
+      op("update network interface", "i", ["proxmox", "network", "set"], { required: ["--yes"] }),
+      op("remove network interface", "d", ["proxmox", "network", "remove"], { required: ["--yes"] }),
+      op("apply network changes", "a", ["proxmox", "network", "apply"], { required: ["--yes"] }),
+      op("discard network changes", "x", ["proxmox", "network", "revert"], { required: ["--yes"] }),
     ],
   },
   {

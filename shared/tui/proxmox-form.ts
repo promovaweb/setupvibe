@@ -37,6 +37,8 @@ export interface FormField {
   maxLength?: number;
   /** List where any number of items can be marked; the value is the marked ones, separated by commas. */
   multi?: (values: FormValues) => Array<{ value: string; label: string; note?: string }>;
+  /** What a list without items says; that there is no machine when omitted. */
+  none?: TextKey;
   /** Long list where one item is chosen: the arrows and the page keys walk it, and the choice follows. */
   list?: (values: FormValues) => Array<{ value: string; label: string; note?: string }>;
   /** Item of a `list` to go back to when the chosen one leaves it; the first one when omitted. */
@@ -260,7 +262,7 @@ export function proxmoxForm(
     const widest = columns - LABEL_WIDTH - 3 - (field.order ? 8 : 0);
     /** In an order the arrows of the rows stand in one column. */
     const longest = field.order ? Math.min(widest, Math.max(0, ...items.map((item) => item.label.length))) : 0;
-    if (!items.length) text(box, tr("px.f.noItems"), theme.textDim);
+    if (!items.length) text(box, tr(field.none ?? "px.f.noItems"), theme.textDim);
     items.slice(from, from + rows).forEach((item, i) => {
       const lit = active && from + i === at;
       const on = now.includes(item.value);
@@ -296,7 +298,7 @@ export function proxmoxForm(
   }
 
   /** Lines the fields take in a form that scrolls: one each, and one for each item on the screen of a list. */
-  const linesOf = (ids: string[]) => ids.reduce((sum, id) => sum + Math.max(1, Math.min(listRows, fields.find((field) => field.id === id)?.multi?.(values()).length ?? 1)), 0);
+  const linesOf = (ids: string[]) => ids.reduce((sum, id) => sum + Math.max(1, Math.min(listRows, [fields.find((field) => field.id === id)].map((field) => (field?.multi ?? field?.list)?.(values()).length ?? 1)[0]!)), 0);
 
   function paint() {
     // The field with the focus may have left the screen: a read that ended may take it away.

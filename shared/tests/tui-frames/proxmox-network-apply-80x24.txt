@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/1  Contêineres ━━━━━━━━ 1/1  │ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │ ▌ 192.168.1.10:8006        │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━  50%  │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   Plano · Aplicar mudanças · pve1 ───────────────────────────────────────╮
+ │ ! A rede de pve1 é recarregada. Isto aplica tudo o que está pendente no   █│
+ │   nó, também o que foi mudado no próprio Proxmox.                         █│
+ │ Tecle a de novo para confirmar. Qualquer outra tecla cancela.             █│
+ │ [a] Confirmar  [Esc] Cancelar                                             █│
+ │ Nada foi alterado ainda.                                                  █│
+ │ --- /etc/network/interfaces    2026-12-20                                 █│
+ │ +++ /etc/network/interfaces.new    2026-12-26                             ▀│
+ │ @@ -20,3 +20,8 @@                                                          │
+ │      bridge-stp off                                                        │
+ │      bridge-fd 0                                                           │
+ │                                                                            │
+ │ +auto vmbr1                                                                │
+ ╰────────────────────────────────────────────────────────────────────────────╯

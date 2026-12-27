@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.168.1.10:8006              │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ; · Rede · pve1 · 11 ───────────────────╮ ╭─   Plano · Aplicar mudanças · pve1 ───────────────────────────────╮
+ │ [n] Nova interface  [i] Alterar             │ │ ! A rede de pve1 é recarregada. Isto aplica tudo o que está        │
+ │ [d] Remover  [Tab] Ver pendências           │ │   pendente no nó, também o que foi mudado no próprio Proxmox.      │
+ │ ! Há mudanças pendentes em pve1             │ │ Tecle a de novo para confirmar. Qualquer outra tecla cancela.      │
+ │ Bridge · 2                                  │ │ [a] Confirmar  [Esc] Cancelar                                      │
+ │   vmbr0                            ● ativa  │ │ Nada foi alterado ainda.                                           │
+ │   192.168.1.10/24 · eno1                    │ │ --- /etc/network/interfaces    2026-12-20                          │
+ │   ◆ gerência                                │ │ +++ /etc/network/interfaces.new    2026-12-26                      │
+ │ ▌ vmbr1                            ● ativa  │ │ @@ -20,3 +20,8 @@                                                  │
+ │ ▌ 10.0.1.1/24 · eno4                        │ │      bridge-stp off                                                │
+ │ ▌ ! pendente                                │ │      bridge-fd 0                                                   │
+ │ Bond · 1                                    │ │                                                                    │
+ │   bond0                            ● ativa  │ │ +auto vmbr1                                                        │
+ │   eno5, eno6                                │ │ +iface vmbr1 inet static                                           │
+ │ VLAN · 1                                    │ │ +    address 10.0.1.1/24                                           │
+ │   vmbr1.20                       ○ inativa  │ │ +    bridge-ports eno4                                             │
+ │   VLAN 20 em vmbr1                          │ │ +                                                                  │
+ │ Física · 6                                  │ │ Alvo           pve1 · casa                                         │
+ │   eno1                             ● ativa  │ │ Pedido         PUT /nodes/pve1/network                             │
+ │   ◆ gerência                                │ │ Comando        setupvibe linux proxmox network apply --connection  │
+ │   eno2                           ○ inativa  │ │                casa --node pve1 --expect                           │
+ │   eno3                           ○ inativa  │ │                220412f3733cc933fbe2043169d54af0af7adcff7b96819e74f │
+ │   eno4                             ● ativa  │ │                9c1fd2289d9a0 --yes                                 │
+ │   eno5                           ○ inativa  │ │                                                                    │
+ │   eno6                           ○ inativa  │ │                                                                    │
+ │ Outro · 1                                   │ │                                                                    │
+ │   vmbr9                          ○ inativa  │ │                                                                    │
+ │   OVSBridge                                 │ │                                                                    │
+ │   ◇ somente leitura                         │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

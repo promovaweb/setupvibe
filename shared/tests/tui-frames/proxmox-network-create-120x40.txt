@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.168.1.10:8006              │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ; · Rede · ╭─ Nova bridge em pve1 ────────────────────────────────────────────────────────────╮────────────────╮
+ │ [n] Nova interf│                                                                                  │                │
+ │ [d] Remover    │  Nome                   vmbr2                                                    │                │
+ │ ! Há mudanças p│  Portas · 0/4            □ eno2  Física · inativa                                │                │
+ │ Bridge · 2     │                          □ eno3  Física · inativa                                │                │
+ │   vmbr0        │                          □ bond0  Bond · ativa                                   │                │
+ │   192.168.1.10/│                          □ vmbr1.20  VLAN · inativa                              │                │
+ │   ◆ gerência   │  Aceita VLAN            ◉ Não   ○ Sim                                            │                │
+ │ ▌ vmbr1        │  Endereço IPv4                                                                   │                │
+ │ ▌ 10.0.1.1/24 ·│  Gateway IPv4                                                                    │                │
+ │ ▌ ! pendente   │  Endereço IPv6                                                                   │                │
+ │ Bond · 1       │  Gateway IPv6                                                                    │                │
+ │   bond0        │  MTU                                                                             │                │
+ │   eno5, eno6   │  Sobe no boot           ◉ Sim   ○ Não                                            │                │
+ │ VLAN · 1       │  Comentário                                                                      │────────────────╯
+ │   vmbr1.20     │  vmbr e um número. O próximo livre já vem preenchido.                            │────────────────╮
+ │   VLAN 20 em vm│                                                                                  │                │
+ │ Física · 6     │                                                                                  │                │
+ │   eno1         │   Ver o plano    Cancelar                                                        │                │
+ │   ◆ gerência   │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
+ │   eno2         │                                                                                  │                │
+ │   eno3         ╰──────────────────────────────────────────────────────────────────────────────────╯                │
+ │   eno4                             ● ativa  │ │      bridge-fd 0                                                   │
+ │   eno5                           ○ inativa  │ │                                                                    │
+ │   eno6                           ○ inativa  │ │ +auto vmbr1                                                        │
+ │ Outro · 1                                   │ │ +iface vmbr1 inet static                                           │
+ │   vmbr9                          ○ inativa  │ │ +    address 10.0.1.1/24                                           │
+ │   OVSBridge                                 │ │ +    bridge-ports eno4                                             │
+ │   ◇ somente leitura                         │ │ +                                                                  │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

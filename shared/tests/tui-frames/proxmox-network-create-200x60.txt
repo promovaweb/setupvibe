@@ -1,0 +1,56 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1         │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · lvmthin · images, rootdir                     │ │ ▌ 192.168.1.10:8006                  │
+ │                                                                                    │ │                                                                    │ │                                      │
+ ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
+ ╭─   ; · Rede · pve1 · 11 ────────────────────────────────────────────╮ ╭─   Detalhes · vmbr1 ─────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ [n] Nova interface  [i] Alterar  [d] Remover                         │ │ ! Tem mudança salva que ainda não está em uso.                                                                            │
+ │ ! Há mudanças pendentes em pve1                                      │ │ Tipo           Bridge                                                                                                     │
+ │ Bridge · 2                                                           │ │ Endereço IPv4  10.0.1.1/24                                                                                                │
+ │   vmbr0                                                     ● ativa  │ │ Portas         eno4                                                                                                       │
+ │   192.168.1.10/24 · eno1                               ╭─ Nova bridge em pve1 ────────────────────────────────────────────────────────────╮                                                        │
+ │   ◆ gerência                                           │                                                                                  │                                                        │
+ │ ▌ vmbr1                                                │  Nome                   vmbr2                                                    │                                                        │
+ │ ▌ 10.0.1.1/24 · eno4                                   │                         vmbr e um número. O próximo livre já vem preenchido.     │                                                        │
+ │ ▌ ! pendente                                           │  Portas · 0/4            □ eno2  Física · inativa                                │                                                        │
+ │ Bond · 1                                               │                          □ eno3  Física · inativa                                │                                                        │
+ │   bond0                                                │                          □ bond0  Bond · ativa                                   │                                                        │
+ │   eno5, eno6                                           │                          □ vmbr1.20  VLAN · inativa                              │                                                        │
+ │ VLAN · 1                                               │                         Só as livres. Espaço marca. Sem porta, a bridge só liga  │                                                        │
+ │   vmbr1.20                                             │                         as máquinas.                                             │────────────────────────────────────────────────────────╯
+ │   VLAN 20 em vmbr1                                     │  Aceita VLAN            ◉ Não   ○ Sim                                            │────────────────────────────────────────────────────────╮
+ │ Física · 6                                             │                         A bridge deixa passar as VLANs das máquinas.             │                                                        │
+ │   eno1                                                 │  Endereço IPv4                                                                   │                                                        │
+ │   ◆ gerência                                           │                         Opcional. IPv4 com a máscara, como 10.0.1.1/24.          │                                                        │
+ │   eno2                                                 │  Gateway IPv4                                                                    │                                                        │
+ │   eno3                                                 │                         Opcional. O nó só aceita um gateway IPv4.                │                                                        │
+ │   eno4                                                 │  Endereço IPv6                                                                   │                                                        │
+ │   eno5                                                 │                         Opcional. IPv6 com o tamanho da rede, como fd00:1::1/    │                                                        │
+ │   eno6                                                 │                         64.                                                      │                                                        │
+ │ Outro · 1                                              │  Gateway IPv6                                                                    │                                                        │
+ │   vmbr9                                                │                         Opcional. O nó só aceita um gateway IPv6.                │                                                        │
+ │   OVSBridge                                            │  MTU                                                                             │                                                        │
+ │   ◇ somente leitura                                    │                         De 1280 a 65520. Vazio usa o padrão.                     │                                                        │
+ │                                                        │  Sobe no boot           ◉ Sim   ○ Não                                            │                                                        │
+ │                                                        │                         A interface sobe junto com o nó.                         │                                                        │
+ │                                                        │  Comentário                                                                      │                                                        │
+ │                                                        │                         Opcional. Aparece na lista de redes do Proxmox.          │                                                        │
+ │                                                        │                                                                                  │                                                        │
+ │                                                        │   Ver o plano    Cancelar                                                        │                                                        │
+ │                                                        │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                                                        │
+ │                                                        │                                                                                  │                                                        │
+ │                                                        ╰──────────────────────────────────────────────────────────────────────────────────╯                                                        │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ ╰──────────────────────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

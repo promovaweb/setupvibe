@@ -24,6 +24,7 @@ import type { ConsoleDeps, ConsoleEnd } from "../proxmox/console.ts";
 import { listCatalog, type CatalogTemplate } from "../proxmox/images.ts";
 import { listBridges, listImages, type ImageKind, type ProxmoxBridge, type ProxmoxImage } from "../proxmox/provision.ts";
 import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
+import { getNetworkInterface, listNetwork, type NetworkList, type NetworkUse } from "../proxmox/network.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../proxmox/snapshots.ts";
 import { ProxmoxError } from "../proxmox/transport.ts";
 import { hasText, tr } from "./i18n.ts";
@@ -189,6 +190,16 @@ export async function readBridges(connection: string, node: string): Promise<Bri
   } catch (e) {
     return { failure: failureOf(e) };
   }
+}
+
+/** Interfaces of a node, with what waits to be applied (spec 0099). */
+export async function readNetwork(connection: string, node: string): Promise<NetworkList> {
+  return listNetwork(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), { node });
+}
+
+/** Guests, bridges, bonds and VLANs that use an interface. */
+export async function readNetworkUse(connection: string, node: string, name: string): Promise<NetworkUse> {
+  return (await getNetworkInterface(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), node, name)).usedBy;
 }
 
 export const connectionExists = (name: string): boolean => getConnection(name, proxmoxTuiDeps) !== undefined;

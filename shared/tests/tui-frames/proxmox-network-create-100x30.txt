@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   R╭─ Nova bridge em pve1 ────────────────────────────────────────────────────────────╮──────╮
+ │ VMs ━│                                                                                  │tado  │
+ │ pve1 │  Nome                   vmbr2                                                    │      │
+ │ local│  Portas · 0/4            □ eno2  Física · inativa                                │      │
+ ╰──────│                          □ eno3  Física · inativa                                │──────╯
+ ╭─   ;│                          □ bond0  Bond · ativa                                   │──────╮
+ │ ▌ vmb│                          □ vmbr1.20  VLAN · inativa                              │tiva  │
+ │ ▌ 10.│  Aceita VLAN            ◉ Não   ○ Sim                                            │      │
+ │ ▌ ! p│  Endereço IPv4                                                                   │      │
+ │   ! T│  Gateway IPv4                                                                    │     █│
+ │   Tip│  Endereço IPv6                                                                   │     █│
+ │   End│  Gateway IPv6                                                                    │     █│
+ │   Por│  MTU                                                                             │     █│
+ │   Ace│  Sobe no boot           ◉ Sim   ○ Não                                            │     █│
+ │   MTU│  Comentário                                                                      │     █│
+ │   Sob│  vmbr e um número. O próximo livre já vem preenchido.                            │     █│
+ │   Com│                                                                                  │     █│
+ │   Máq│                                                                                  │     ▀│
+ │   VLA│   Ver o plano    Cancelar                                                        │      │
+ │ Bond │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │      │
+ │   bon│                                                                                  │tiva  │
+ │   eno╰──────────────────────────────────────────────────────────────────────────────────╯      │
+ │ VLAN · 1                                                                                       │
+ │   vmbr1.20                                                                          ○ inativa  │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/1  Contêineres ━━━━━━━━ 1/1  │ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │ ▌ 192.168.1.10:8006        │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━  50%  │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   ; · Rede · pve1 · 11 ──────────────────────────────────────────────────╮
+ │ ▌ vmbr1                                                           ● ativa  │
+ │ ▌ 10.0.1.1/24 · eno4                                                       │
+ │ ▌ ! pendente                                                              █│
+ │   ! Tem mudança salva que ainda não está em uso.                          █│
+ │   Tipo           Bridge                                                   █│
+ │   Endereço IPv4  10.0.1.1/24                                              ▀│
+ │   Portas         eno4                                                      │
+ │   Aceita VLAN    sim                                                       │
+ │   MTU            padrão                                                    │
+ │   Sobe no boot   sim                                                       │
+ │   Comentário     laboratório                                               │
+ │   Máquinas       web-01 (100)                                              │
+ ╰────────────────────────────────────────────────────────────────────────────╯

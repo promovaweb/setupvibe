@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.168.1.10:8006              │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ; · Rede · pve1 · 11 ───────────────────╮ ╭─   Detalhes · vmbr1 ──────────────────────────────────────────────╮
+ │ [n] Nova interface  [i] Alterar             │ │ ! Tem mudança salva que ainda não está em uso.                     │
+ │ [d] Remover                                 │ │ Tipo           Bridge                                              │
+ │ ! Há mudanças pendentes em pve1             │ │ Endereço IPv4  10.0.1.1/24                                         │
+ │ Bridge · 2                                  │ │ Portas         eno4                                                │
+ │   vmbr0                            ● ativa  │ │ Aceita VLAN    sim                                                 │
+ │   192.168.1.10/24 · eno1                    │ │ MTU            padrão                                              │
+ │   ◆ gerência                                │ │ Sobe no boot   sim                                                 │
+ │ ▌ vmbr1                            ● ativa  │ │ Comentário     laboratório                                         │
+ │ ▌ 10.0.1.1/24 · eno4                        │ │ Máquinas       web-01 (100)                                        │
+ │ ▌ ! pendente                                │ │ VLANs nela     vmbr1.20                                            │
+ │ Bond · 1                                    │ │                                                                    │
+ │   bond0                            ● ativa  │ │                                                                    │
+ │   eno5, eno6                                │ │                                                                    │
+ │ VLAN · 1                                    │ ╰────────────────────────────────────────────────────────────────────╯
+ │   vmbr1.20                       ○ inativa  │ ╭─   Pendências · pve1 ─────────────────────────────────────────────╮
+ │   VLAN 20 em vmbr1                          │ │ [a] Aplicar  [x] Descartar                                         │
+ │ Física · 6                                  │ │ Mudanças salvas que ainda não estão em uso:                        │
+ │   eno1                             ● ativa  │ │ --- /etc/network/interfaces    2026-12-20                          │
+ │   ◆ gerência                                │ │ +++ /etc/network/interfaces.new    2026-12-26                      │
+ │   eno2                           ○ inativa  │ │ @@ -20,3 +20,8 @@                                                  │
+ │   eno3                           ○ inativa  │ │      bridge-stp off                                                │
+ │   eno4                             ● ativa  │ │      bridge-fd 0                                                   │
+ │   eno5                           ○ inativa  │ │                                                                    │
+ │   eno6                           ○ inativa  │ │ +auto vmbr1                                                        │
+ │ Outro · 1                                   │ │ +iface vmbr1 inet static                                           │
+ │   vmbr9                          ○ inativa  │ │ +    address 10.0.1.1/24                                           │
+ │   OVSBridge                                 │ │ +    bridge-ports eno4                                             │
+ │   ◇ somente leitura                         │ │ +                                                                  │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯
