@@ -104,7 +104,8 @@
 | 97 | 0098-proxmox-console | Complete | — |
 | 98 | 0099-proxmox-redes-do-no | Complete | — |
 | 99 | 0100-proxmox-armazenamentos | Complete | — |
-| 100 | 0101-proxmox-acesso | Implementing | — |
+| 100 | 0101-proxmox-acesso | Complete | — |
+| 101 | 0102-proxmox-firewall | Draft | — |
 
 ## Marcos
 
