@@ -170,8 +170,9 @@ Regras de acabamento, conferidas pelo Hallmark neste projeto:
   página.
 
 Estados obrigatórios: carregando, vazio, erro de leitura, permissão negada,
-nó offline, armazenamento desligado, inativo num nó, nada mudou, erro de
-campo, plano, plano recusado, enviando, erro do Proxmox e resultado.
+lista parcial, usuário desligado, validade vencida, nada mudou, erro de
+campo, plano, plano recusado, enviando, erro do Proxmox, resultado e
+segredo do token mostrado.
 
 Regra de execução: um comando por vez, sem grupos em segundo plano nem
 comandos encadeados com `sed` no meio: o orquestrador não aprova pedido de
