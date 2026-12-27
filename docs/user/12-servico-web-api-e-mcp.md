@@ -431,7 +431,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva ao console |
+| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`), baixa e apaga ISOs e templates, cria VMs e contêineres, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console e cuida da rede dos nós |
 | Docker | `/docker` | `9` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
@@ -620,6 +620,20 @@ outra. O formulário traz a bridge, a VLAN e o firewall. Uma VM tem ainda o
 modelo, e um contêiner, o endereço e o gateway. Editar mantém o endereço MAC. Se
 a máquina estiver ligada, a mudança pode cortar o acesso a ela pela rede, e a
 janela avisa.
+
+Em `/proxmox`, a seção **Rede** mostra as interfaces de cada nó, com tipo, endereço,
+portas e estado. Abra uma para ver quem a usa. **Nova interface** cria uma bridge,
+uma VLAN ou um bond, e **Editar** e **Remover** ficam no detalhe. A mudança é
+gravada e fica pendente: uma faixa mostra a diferença, com **Aplicar** e
+**Descartar**. As duas valem para tudo o que está pendente no nó, também o que foi
+mudado no Proxmox. Se a diferença mudar antes de você confirmar, nada é enviado, e
+**Ler de novo** traz a atual.
+
+A interface marcada como **gerência** é o caminho até o nó, e **Remover** fica
+desligado nela. Mudá-la, ou aplicar algo que a toca, pede a chave **Sei que o nó
+pode ficar inalcançável**. As listas de portas e membros só mostram interfaces
+livres e sem endereço. Uma VLAN direto sobre uma placa, como `eno1.30`, só pode ser
+porta de uma bridge pelo terminal.
 
 A seção **Snapshots** lista os snapshots do mais novo para o mais antigo.
 **Criar snapshot** pede um nome e uma descrição e, numa VM ligada, oferece
@@ -842,6 +856,8 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/proxmox/:connection/images` | sessão ou chave | ISOs e templates de contêiner, com volume, nome, tipo, armazenamento, nó e tamanho; aceita `kind` (`iso` ou `template`), `storage` e `node`; `kind` inválido ou armazenamento que não aceita o tipo devolve 400, conexão, nó ou armazenamento desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/image-catalog` | sessão ou chave | templates de contêiner que o Proxmox oferece, com nome, versão, seção, sistema, descrição e o volume dos já baixados, o nó lido em `node` e o tamanho do catálogo em `total`; aceita `node`, `section` e `search`; `total` igual a 0 pede `pveam update` no nó; conexão ou nó desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/bridges` | sessão ou chave | bridges de rede dos nós, com estado, endereço e comentário, e `offlineNodes` com os nós que não foram lidos; aceita `node`; conexão ou nó desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox/:connection/network` | sessão ou chave | interfaces de rede dos nós, com os valores pendentes; `nodes` traz a diferença por aplicar (`pending`), se ela é conhecida (`pendingKnown`) e a gerência (`management`), e `offlineNodes`, os nós que não foram lidos; aceita `node` e `type` (`eth`, `bridge`, `bond`, `vlan` ou `other`); `type` inválido devolve 400, conexão ou nó desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox/:connection/network/:iface` | sessão ou chave | uma interface com `usedBy`: máquinas, bridge ou bond e VLANs que a usam; aceita `node`, obrigatório quando a conexão tem mais de um (sem ele, 400); interface desconhecida devolve 404 |
 | `POST /api/v1/proxmox/connections` | sessão ou chave; com `tokenSecret`, só sessão | cadastra um servidor com `name`, `mode` (`api` ou `local`), `url`, `tokenId`, `tokenSecret` e `insecure` (201); a chave da API com `tokenSecret` recebe `403 session_required` |
 | `GET /api/v1/stats/live` | sessão ou chave | última leitura: CPU, núcleos, memória, swap, carga, rede, discos, temperaturas e processos |
 | `GET /api/v1/stats/history` | sessão ou chave | histórico de uma métrica com `metric`, `period` (`24h`, `48h`, `72h` ou `7d`), `from`, `to` e `step`, em pontos com média, mínimo e máximo |
@@ -901,6 +917,8 @@ curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/backup-jobs/
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/images?kind=iso&node=pve1"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/image-catalog?node=pve1&section=system"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/bridges?node=pve1"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/network?node=pve1"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/network/vmbr1?node=pve1"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/stats/live"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/disks"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/directories"
@@ -1118,6 +1136,27 @@ O plano de pôr a placa `net0` na VLAN 20 da bridge `vmbr1`:
 curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","nic","set"],"args":["100"],"options":{"connection":"casa","nic":"net0","bridge":"vmbr1","vlan":"20"}}' "$SV/api/v1/operations"
 ```
 
+A rede de um nó muda por `proxmox network create`, `set`, `remove`, `apply` e
+`revert`. `ports` e `members` aceitam uma lista ou um texto com vírgulas, e um texto
+vazio tira o valor em `set`. Para desligar, envie `no-autostart` ou `no-vlan-aware` em
+`true`. O plano de uma bridge interna:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","network","create"],"options":{"connection":"casa","node":"pve1","type":"bridge","name":"vmbr1","address":"10.0.1.1/24"}}' "$SV/api/v1/operations"
+```
+
+`apply` e `revert` aceitam `expect`, que garante que só sai o que você leu. São dois
+planos: o primeiro traz `pendingDigest`, e o segundo leva esse código em `expect` e é
+o que você confirma. Mandar `expect` só na execução devolve `409 plan_mismatch`:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","network","apply"],"options":{"connection":"casa","node":"pve1"}}' "$SV/api/v1/operations"
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","network","apply"],"options":{"connection":"casa","node":"pve1","expect":"<pendingDigest>"}}' "$SV/api/v1/operations"
+```
+
+Quando a mudança toca a gerência, o plano traz o aviso, e a execução termina com
+falha sem `allow-management` em `true`. Remover a gerência falha já no plano.
+
 O plano de baixar um template do catálogo:
 
 ```bash
@@ -1321,8 +1360,8 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 69 tools com o acesso ao Docker desligado: 63 da
-edição, entre elas as trinta e quatro do Proxmox, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 71 tools com o acesso ao Docker desligado: 65 da
+edição, entre elas as trinta e seis do Proxmox, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
@@ -1335,8 +1374,8 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_bridges`, `proxmox_guest_create`, `proxmox_guest_config`,
 `proxmox_image_catalog`, `proxmox_image_manage`, `proxmox_guest_disk`,
 `proxmox_guest_media`, `proxmox_guest_boot`, `proxmox_guest_cloudinit`,
-`proxmox_guest_cloudinit_action`, `proxmox_guest_nic` e `proxmox_console`. O
-segredo do token nunca passa por elas, e `proxmox_console` só entrega o endereço e o
+`proxmox_guest_cloudinit_action`, `proxmox_guest_nic`, `proxmox_console`,
+`proxmox_network` e `proxmox_network_action`. O segredo do token nunca passa por elas, e `proxmox_console` só entrega o endereço e o
 command: a sessão é aberta por uma pessoa.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
@@ -1426,7 +1465,7 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | o Proxmox local pede permissão | a conta do serviço não executa o `pvesh` como root | crie a regra de sudo do `pvesh` ou conecte por token |
 | o Proxmox recusa um snapshot com `snapshot feature is not available` | o armazenamento de um disco não aceita snapshots | use **Mover**, na página da máquina, para levar o disco a LVM-thin, ZFS ou `qcow2` |
 | um clone termina com aviso de tempo esgotado | a cópia passou de 600 segundos e continua no Proxmox | acompanhe a tarefa pelo UPID e não repita o clone |
-| o formulário diz que o nó não tem ISO, template ou bridge | não há nada disso nele, ou o token não tem `Datastore.Audit` ou, para as bridges a partir do Proxmox VE 8, `SDN.Use` | baixe a imagem na seção **Imagens**, crie a bridge no Proxmox e confira os privilégios |
+| o formulário diz que o nó não tem ISO, template ou bridge | não há nada disso nele, ou o token não tem `Datastore.Audit` ou, para as bridges a partir do Proxmox VE 8, `SDN.Use` | baixe a imagem na seção **Imagens**, crie a bridge na seção **Rede** e confira os privilégios |
 | criar ou editar uma máquina, ou mudar discos e placas, falha por falta de permissão | o token não tem os privilégios da ação | dê ao token os papéis `PVEAuditor`, `PVEVMAdmin`, `PVEDatastoreUser` e, a partir do Proxmox VE 8, `PVESDNUser`, ou os privilégios da página de conceito |
 | baixar ou apagar uma imagem falha por falta de permissão | o token não tem os privilégios do armazenamento ou, por endereço, `Sys.AccessNetwork` no nó | dê o papel `PVEDatastoreAdmin` e, para baixar por endereço, um papel próprio com `Sys.AccessNetwork` |
 | o catálogo de templates aparece vazio | o nó nunca carregou a lista | rode `pveam update` no nó, como root, e leia de novo |
@@ -1443,6 +1482,11 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | uma VM não tem console de texto | falta a porta serial | rode no nó o comando que o bloco **Console** mostra, ponha `console=ttyS0` nos parâmetros do kernel, desligue e ligue a VM |
 | o command do console é recusado com um token | o Proxmox é anterior à versão que aceita a sessão por token, ou falta `VM.Console` ou `Sys.Console` | atualize o nó ou use **Abrir console**; se for permissão, dê o privilégio ao token |
 | `POST /api/v1/operations` responde `400 not_in_catalog` a um console | o command precisa de um terminal | leia `console` na máquina ou no nó e rode o command num terminal |
+| a rede do nó não mudou depois de salvar uma interface | a mudança está pendente | confira a diferença na seção **Rede** e use **Aplicar** |
+| **Aplicar** falha com `you need ifupdown2` | o nó não tem o pacote que recarrega a rede | instale `ifupdown2` no nó e aplique de novo, ou reinicie o nó |
+| a seção **Rede** não mostra as bridges | o token não tem `SDN.Use` nem `SDN.Audit`, e o Proxmox não avisa | dê `PVEAuditor` ou `PVESDNUser` em `/sdn/zones/localnetwork` |
+| a seção **Rede** diz que não sabe se há pendências | a conexão é local e o nó é outro do cluster | cadastre uma conexão por token ou rode o SetupVibe naquele nó |
+| criar, editar ou aplicar a rede falha por falta de permissão | o token não tem `Sys.Modify` no nó | dê em `/nodes/<nó>` um papel com `Sys.Audit` e `Sys.Modify` |
 | **Rodar agora** termina com falha em um dos nós | o backup falhou só nele, e os outros terminaram | leia a mensagem no **Resultado por nó**, corrija a causa e rode de novo só nele, pelo terminal, com `proxmox backup job run <id> --node <nó>` |
 | uma criação termina com aviso de tempo esgotado | ela passou de 600 segundos e continua no Proxmox | acompanhe a tarefa pelo UPID e não repita a criação |
 | um backup termina com `job errors` | falta espaço ou o armazenamento chegou ao limite de backups | veja o log da tarefa no Proxmox; apague um backup antigo ou escolha outro armazenamento |

@@ -7456,7 +7456,7 @@ It never forces: the action matches the Engine one without `force`. SetupVibe do
 
 ### `proxmox`
 
-Groups the reading and the actions on Proxmox VE servers: connections, nodes, VMs, LXC containers, storage, images, bridges, console, power, creation, resources, disks, network cards, snapshots, backups, clone, migration and removal. Each server is a connection, through the API with a token or through `pvesh` when SetupVibe runs on the node itself.
+Groups the reading and the actions on Proxmox VE servers: connections, nodes, VMs, LXC containers, storage, images, bridges, network of the nodes, console, power, creation, resources, disks, network cards, snapshots, backups, clone, migration and removal. Each server is a connection, through the API with a token or through `pvesh` when SetupVibe runs on the node itself.
 
 #### Syntax
 
@@ -7494,7 +7494,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-In the configuration of a machine, it changes cores, memory, swap, name, description, automatic start, disks and network cards. It downloads ISOs and templates from the internet to the node, but does not upload files from this computer. It opens in the terminal the text console of a machine and the shell of a node; the graphical console stays in the browser. It does not change bridges.
+In the configuration of a machine, it changes cores, memory, swap, name, description, automatic start, disks and network cards. It downloads ISOs and templates from the internet to the node, but does not upload files from this computer. It opens in the terminal the text console of a machine and the shell of a node; the graphical console stays in the browser. It creates, changes and removes bridges, VLANs and bonds of a node; Open vSwitch and SDN are only read.
 
 #### Examples
 
@@ -9881,7 +9881,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-It does not create or change bridges: that is done in Proxmox. See the existing ones with `proxmox bridges`.
+It does not create or change bridges: that is done with `proxmox network`. See the existing ones with `proxmox bridges`.
 
 #### Examples
 
@@ -12556,7 +12556,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-It only reads. Creating or changing a bridge is done in Proxmox, on the node, under **System** and **Network**.
+It only reads. To create, change or remove a bridge, use `proxmox network`.
 
 #### Examples
 
@@ -12578,6 +12578,662 @@ It only reads. Creating or changing a bridge is done in Proxmox, on the node, un
 
 ```bash
 {{bin}} proxmox bridges --json | jq -r '.data.bridges[] | select(.active) | .name'   # active bridges
+```
+
+### `proxmox network`
+
+Gathers the reading and the change of the network interfaces of a node: `list`, `show`, `create`, `set`, `remove`, `apply` and `revert`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox network <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+The types of interface:
+
+| Type | What it is | What SetupVibe does |
+| --- | --- | --- |
+| `eth` | physical card of the node | reads it and changes comment, MTU and start |
+| `bridge` | virtual switch the guests join, with or without a physical port | creates, changes and removes |
+| `bond` | two or more physical cards used as one | creates, changes and removes |
+| `vlan` | numbered network over another interface | creates, changes and removes |
+| `other` | Open vSwitch, SDN and what else Proxmox shows | only reads |
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to see the help. The permissions of the token are in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+`create`, `set` and `remove` only save the change. It stays pending until `apply` or until the node restarts, and `revert` discards it. What is pending belongs to the whole node and includes what was changed in the Proxmox interface. The interface the node is reached through, the management one, is never removed.
+
+#### Examples
+
+```bash
+{{bin}} proxmox network list   # interfaces and pending changes
+```
+
+```bash
+{{bin}} proxmox network create --node pve1 --type bridge --name vmbr1 --dry-run   # plan of an internal bridge
+```
+
+```bash
+{{bin}} proxmox network apply --node pve1 --dry-run   # difference left to apply
+```
+
+```bash
+{{bin}} proxmox network revert --node pve1 --dry-run   # difference that would be discarded
+```
+
+```bash
+{{bin}} proxmox network --help   # help of the group
+```
+
+### `proxmox network list`
+
+Lists the network interfaces of the nodes, with type, state, address, ports and start, and shows what is not applied yet.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox network list [--connection <name>] [--node <node>] [--type <type>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Only this node. |
+| `--type` `<type>` | – | `eth`, `bridge`, `bond`, `vlan`, `other` | – | no | R, O, L, S | Only this type. `other` holds what is only read, such as Open vSwitch and SDN. |
+
+#### Output
+
+Table with `NAME`, `NODE`, `TYPE`, `ACTIVE`, `ON BOOT`, `ADDRESS`, `GATEWAY`, `PORTS`, `NOTES` and `COMMENT`. `PORTS` carries the ports of a bridge, the members of a bond or the base and the number of a VLAN. `NOTES` marks `management` and `pending`. The table already carries the pending values. Below it, each node says whether there are pending changes, with the difference worked out by Proxmox, and warns with `!` when the management interface was not identified or when what is pending cannot be read.
+
+`data` carries `connection`, `interfaces`, `nodes` (`node`, `pending`, with the difference or `null`, `pendingKnown` and `management`, with the names) and `offlineNodes`. Each interface has `node`, `name`, `type`, `rawType`, `active`, `autostart`, `method`, `method6`, `cidr`, `gateway`, `cidr6`, `gateway6`, `ports`, `vlanAware`, `members`, `bondMode`, `bondPrimary`, `vlanDevice`, `vlanId`, `mtu`, `comment`, `management`, `pending` and `editable`.
+
+#### Persistent effects
+
+None. The command only reads the server.
+
+#### Permissions
+
+The token needs `Sys.Audit` to read the nodes. Proxmox gives the interfaces and the pending changes to any authenticated user, but, from Proxmox VE 8 on, it hides the bridges from those without `SDN.Use` or `SDN.Audit` on `/sdn/zones/localnetwork`, with no error. The `PVEAuditor` role covers the reading. On a local connection, `pvesh` runs as root: a non-root user needs a passwordless `sudo` rule for `/usr/bin/pvesh`.
+
+#### Refusals and exit codes
+
+Unknown node in `--node`: `NOT_FOUND` (6), with the existing nodes. Offline node in `--node`: `NETWORK_OR_API` (5). Type outside the list: `USAGE` (2).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+On a local connection, the pending changes of another node of the cluster cannot be read: `pendingKnown` comes `false`. On the node itself, the difference comes from comparing its files. An SDN network or an Open vSwitch bridge shows, but is only changed in Proxmox.
+
+#### Examples
+
+```bash
+{{bin}} proxmox network list   # interfaces of every online node
+```
+
+```bash
+{{bin}} proxmox network list --node pve1   # one node only
+```
+
+```bash
+{{bin}} proxmox network list --node pve1 --type bridge   # only the bridges
+```
+
+```bash
+{{bin}} proxmox network list -c casa --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox network list --json | jq -r '.data.nodes[] | select(.pending != null) | .node'   # nodes with a pending change
+```
+
+### `proxmox network show`
+
+Shows a network interface of a node and what uses it: guests, bridge, bond and VLANs.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox network show <interface> [--connection <name>] [--node <node>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `interface` | – | text | – | yes | R, O, L, S | Name of the interface, as in `proxmox network list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the interface. Not needed when the connection has only one. |
+
+#### Output
+
+Lines `Type`, `Active`, `On boot`, `Address`, `Gateway`, `MTU` and `Comment`, with `Ports` and `VLAN aware` on a bridge, `Members`, `Mode` and `Primary` on a bond and `VLAN` on a VLAN. `In`, `VLANs on it` and `Guests` say what uses it, and `Not read` carries the guests whose configuration could not be read. A `!` marks the management and the pending change. `data` carries `connection` and `interface`, with the fields of `network list` and `usedBy`: `guests` (`vmid`, `name`, `type` and `nic`), `guestsNotRead`, `parent` and `vlans`.
+
+#### Persistent effects
+
+None. The command only reads the server.
+
+#### Permissions
+
+The token needs `Sys.Audit` to read the nodes. Proxmox gives the interfaces and the pending changes to any authenticated user, but, from Proxmox VE 8 on, it hides the bridges from those without `SDN.Use` or `SDN.Audit` on `/sdn/zones/localnetwork`, with no error. The `PVEAuditor` role covers the reading. To say which guests use the interface, it also needs `VM.Audit`. On a local connection, `pvesh` runs as root: a non-root user needs a passwordless `sudo` rule for `/usr/bin/pvesh`.
+
+#### Refusals and exit codes
+
+Unknown node or interface: `NOT_FOUND` (6). Offline node: `NETWORK_OR_API` (5). Connection with several nodes and no `--node`: `USAGE` (2).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The values are the saved ones, with what is pending. To see the difference, use `proxmox network list` or `proxmox network apply --dry-run`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox network show vmbr0 --node pve1   # main bridge
+```
+
+```bash
+{{bin}} proxmox network show eno1 --node pve1   # physical card and the bridge it is in
+```
+
+```bash
+{{bin}} proxmox network show vmbr1 --node pve2 --connection casa   # chooses the connection
+```
+
+```bash
+{{bin}} proxmox network show vmbr1 --node pve1 --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox network show vmbr1 --node pve1 --json | jq -r '.data.interface.usedBy.guests[].vmid'   # guests on the bridge
+```
+
+### `proxmox network create`
+
+Creates a bridge, a VLAN or a bond on a node. The interface is only in use after `proxmox network apply`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox network create [--connection <name>] [--node <node>] --type <type> --name <name> [--ports <interfaces>] [--vlan-aware] [--members <interfaces>] [--bond-mode <mode>] [--bond-primary <interface>] [--vlan-device <interface>] [--vlan-id <number>] [--address <address>] [--gateway <address>] [--address6 <address>] [--gateway6 <address>] [--mtu <bytes>] [--no-autostart] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the interface. Not needed when the connection has only one. |
+| `--type` `<type>` | – | `bridge`, `vlan`, `bond` | – | yes | R, O, L, S | Type of the interface. |
+| `--name` `<name>` | – | text | – | yes | R, O, L, S | Name: `vmbr1` for a bridge, `bond1` for a bond, `vmbr0.30` or `vlan30` for a VLAN. |
+| `--ports` `<interfaces>` | – | comma-separated list | – | no | R, O, L, S | Ports of a bridge. Without it, the bridge only connects the guests of the node. |
+| `--vlan-aware` | – | flag | `false` | no | R, O, L, S | The bridge carries the VLANs of the guests. |
+| `--members` `<interfaces>` | – | comma-separated list | – | no | R, O, L, S | Members of a bond, two or more. Required for a bond. |
+| `--bond-mode` `<mode>` | – | `balance-rr`, `active-backup`, `balance-xor`, `broadcast`, `802.3ad`, `balance-tlb`, `balance-alb` | `balance-rr` | no | R, O, L, S | Mode of the bond. |
+| `--bond-primary` `<interface>` | – | text | – | no | R, O, L, S | Preferred member, only in the `active-backup` mode. |
+| `--vlan-device` `<interface>` | – | text | – | no | R, O, L, S | Interface that carries a VLAN with its own name, such as `vlan30`. |
+| `--vlan-id` `<number>` | – | integer from 1 to 4094 | – | no | R, O, L, S | Number of a VLAN with its own name. |
+| `--address` `<address>` | – | IPv4 with mask | – | no | R, O, L, S | IPv4 address of the node on this interface, such as `10.0.1.1/24`. |
+| `--gateway` `<address>` | – | IPv4 | – | no | R, O, L, S | IPv4 gateway. The node takes only one, and it needs an address. |
+| `--address6` `<address>` | – | IPv6 with size | – | no | R, O, L, S | IPv6 address, such as `fd00::1/64`. |
+| `--gateway6` `<address>` | – | IPv6 | – | no | R, O, L, S | IPv6 gateway. The node takes only one. |
+| `--mtu` `<bytes>` | – | integer from 1280 to 65520 | – | no | R, O, L, S | Largest packet size. |
+| `--no-autostart` | – | flag | `false` | no | R, O, L, S | The interface does not start with the node. Without it, it does. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, also shown in Proxmox. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what was saved and the command that applies it. `data` carries `plan`, `changed`, `pending` (the difference after saving), `applyCommand` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`connection`, `node`, `type`, `name`, `values`, `touchesManagement`, `warning`, `method`, `path` and `params`) and `steps`. Each item of `values` has `field` and `value`.
+
+#### Persistent effects
+
+Saves the change on the node as pending, without creating a task, and the run log in `~/.setupvibe/logs/`. The network in use does not change until `proxmox network apply` or until the node restarts. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/nodes/<node>` and `Sys.Audit` to read the nodes. Of the built-in roles, only `Administrator` has `Sys.Modify`: create your own role. From Proxmox VE 8 on, it also needs `SDN.Use` or `SDN.Audit` on `/sdn/zones/localnetwork` to see the bridges, which otherwise vanish from the reading with no error. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without `--type` or `--name`, a name out of format or already used, an option of another type, a bond with fewer than two members, a member that is not a physical card, a port with an address or already in another bridge or bond, a primary outside `active-backup`, an address without mask, a gateway without address or a second gateway of the node: `USAGE` (2).
+
+Unknown node or interface: `NOT_FOUND` (6). Offline node: `NETWORK_OR_API` (5). Connection with several nodes and no `--node`: `USAGE` (2).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox network list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The name has up to 15 characters. A VLAN such as `vmbr0.30` takes the base and the number from the name; one with its own name, such as `vlan30`, needs `--vlan-device` and `--vlan-id`, and a name in another format only works with `ifupdown2` on the node. If a port or a member is of the management, the plan warns, and `apply` asks for `--allow-management`. The `802.3ad` mode needs LACP on the switch, and `balance-rr` and `balance-xor`, grouped ports on it. `active-backup`, `balance-tlb` and `balance-alb` work with any switch.
+
+#### Examples
+
+```bash
+{{bin}} proxmox network create --node pve1 --type bridge --name vmbr1 --address 10.0.1.1/24 --dry-run   # plan of an internal bridge, without a port
+```
+
+```bash
+{{bin}} proxmox network create --node pve1 --type bridge --name vmbr2 --ports eno2 --vlan-aware --yes   # bridge with a port that carries VLANs
+```
+
+```bash
+{{bin}} proxmox network create --node pve1 --type vlan --name vmbr0.30 --yes   # VLAN 30 over vmbr0
+```
+
+```bash
+{{bin}} proxmox network create --node pve1 --type vlan --name vlan40 --vlan-device vmbr0 --vlan-id 40 --yes   # VLAN with its own name
+```
+
+```bash
+{{bin}} proxmox network create --node pve1 --type bond --name bond1 --members eno3,eno4 --bond-mode 802.3ad --yes --json   # bond with LACP, as JSON
+```
+
+### `proxmox network set`
+
+Changes a network interface of a node. What you do not mention stays as it is, and the change is only in use after `proxmox network apply`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox network set <interface> [--connection <name>] [--node <node>] [--ports <interfaces>] [--vlan-aware | --no-vlan-aware] [--members <interfaces>] [--bond-mode <mode>] [--bond-primary <interface>] [--vlan-device <interface>] [--vlan-id <number>] [--address <address>] [--gateway <address>] [--address6 <address>] [--gateway6 <address>] [--mtu <bytes>] [--autostart | --no-autostart] [--comment <text>] [--allow-management] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `interface` | – | text | – | yes | R, O, L, S | Name of the interface, as in `proxmox network list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the interface. Not needed when the connection has only one. |
+| `--ports` `<interfaces>` | – | comma-separated list | – | no | R, O, L, S | All the ports of a bridge, in the place of the present ones. An empty value takes it out. |
+| `--vlan-aware` | – | flag | `false` | no | R, O, L, S | The bridge carries the VLANs of the guests. |
+| `--no-vlan-aware` | – | flag | `false` | no | R, O, L, S | The bridge no longer carries the VLANs of the guests. |
+| `--members` `<interfaces>` | – | comma-separated list | – | no | R, O, L, S | All the members of a bond, two or more, in the place of the present ones. |
+| `--bond-mode` `<mode>` | – | `balance-rr`, `active-backup`, `balance-xor`, `broadcast`, `802.3ad`, `balance-tlb`, `balance-alb` | – | no | R, O, L, S | New mode of the bond. Leaving `active-backup` takes the primary out. |
+| `--bond-primary` `<interface>` | – | text | – | no | R, O, L, S | Preferred member, only in the `active-backup` mode. An empty value takes it out. |
+| `--vlan-device` `<interface>` | – | text | – | no | R, O, L, S | Interface that carries a VLAN with its own name, such as `vlan30`. |
+| `--vlan-id` `<number>` | – | integer from 1 to 4094 | – | no | R, O, L, S | Number of a VLAN with its own name. |
+| `--address` `<address>` | – | IPv4 with mask | – | no | R, O, L, S | IPv4 address of the node on this interface, such as `10.0.1.1/24`. An empty value takes it out. |
+| `--gateway` `<address>` | – | IPv4 | – | no | R, O, L, S | IPv4 gateway. The node takes only one, and it needs an address. An empty value takes it out. |
+| `--address6` `<address>` | – | IPv6 with size | – | no | R, O, L, S | IPv6 address, such as `fd00::1/64`. An empty value takes it out. |
+| `--gateway6` `<address>` | – | IPv6 | – | no | R, O, L, S | IPv6 gateway. The node takes only one. An empty value takes it out. |
+| `--mtu` `<bytes>` | – | integer from 1280 to 65520 | – | no | R, O, L, S | Largest packet size. An empty value takes it out. |
+| `--autostart` | – | flag | `false` | no | R, O, L, S | The interface starts with the node. |
+| `--no-autostart` | – | flag | `false` | no | R, O, L, S | The interface does not start with the node. |
+| `--comment` `<text>` | – | text | – | no | R, O, L, S | Comment, also shown in Proxmox. An empty value takes it out. |
+| `--allow-management` | – | flag | `false` | no | R, O, L, S | Accepts a change that touches the interface the node is reached through and may take it off the network. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what was saved and the command that applies it. `data` carries `plan`, `changed`, `pending`, `applyCommand` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan`, with `changes` (`field`, `current` and `next`), `touchesManagement`, `warning`, `method`, `path` and `params`, and `steps`. When nothing changes, `changed` is `false` and no request is sent.
+
+#### Persistent effects
+
+Saves the change on the node as pending, without creating a task, and the run log in `~/.setupvibe/logs/`. The network in use does not change until `proxmox network apply` or until the node restarts. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/nodes/<node>` and `Sys.Audit` to read the nodes. Of the built-in roles, only `Administrator` has `Sys.Modify`: create your own role. From Proxmox VE 8 on, it also needs `SDN.Use` or `SDN.Audit` on `/sdn/zones/localnetwork` to see the bridges, which otherwise vanish from the reading with no error. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Without any field to change, an option of another type, an option together with its opposite, an invalid value, a port already in use, a second gateway, an interface that is only read, a field a physical card does not take or an interface on DHCP without a new fixed address: `USAGE` (2). A change that touches the management, or any change when it was not identified, without `--allow-management`: `USAGE` (2); `--dry-run` shows the plan with the warning.
+
+Unknown node or interface: `NOT_FOUND` (6). Offline node: `NETWORK_OR_API` (5). Connection with several nodes and no `--node`: `USAGE` (2).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox network list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+A physical card only takes `--comment`, `--mtu`, `--autostart` and `--no-autostart`. Proxmox saves the whole interface, so SetupVibe sends again the addresses it already has. Any change through the API turns off DHCP and the automatic address: give a fixed one with `--address` or `--address6`, or change the network file of the node. Write the empty value as `--gateway=`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox network set vmbr1 --node pve1 --address 10.0.2.1/24 --dry-run   # present and new values
+```
+
+```bash
+{{bin}} proxmox network set vmbr1 --node pve1 --ports eno2,eno3 --yes   # changes the ports of the bridge
+```
+
+```bash
+{{bin}} proxmox network set vmbr1 --node pve1 --address= --gateway= --yes   # takes the address and the gateway out
+```
+
+```bash
+{{bin}} proxmox network set eno2 --node pve1 --comment backup --yes --json   # comment on a physical card
+```
+
+```bash
+{{bin}} proxmox network set vmbr0 --node pve1 --mtu 9000 --allow-management --yes   # changes the management interface
+```
+
+### `proxmox network remove`
+
+Removes a bridge, a VLAN or a bond of a node. The interface only leaves use after `proxmox network apply`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox network remove <interface> [--connection <name>] [--node <node>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `interface` | – | text | – | yes | R, O, L, S | Name of the interface, as in `proxmox network list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the interface. Not needed when the connection has only one. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+Text with what was saved and the command that applies it. `data` carries `plan`, `changed`, `pending`, `applyCommand` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan`, with `interface` (its values), `usedBy` (guests, bridge or bond and VLANs), `warning`, `method`, `path` and `params`, and `steps`.
+
+#### Persistent effects
+
+Saves the change on the node as pending, without creating a task, and the run log in `~/.setupvibe/logs/`. The network in use does not change until `proxmox network apply` or until the node restarts. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/nodes/<node>` and `Sys.Audit` to read the nodes. Of the built-in roles, only `Administrator` has `Sys.Modify`: create your own role. From Proxmox VE 8 on, it also needs `SDN.Use` or `SDN.Audit` on `/sdn/zones/localnetwork` to see the bridges, which otherwise vanish from the reading with no error. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+Physical, read-only or management interface: `USAGE` (2). No option allows removing the management, its ports and its members. A VLAN over the interface, or an interface that is a port or a member of another: Proxmox refuses, with `NETWORK_OR_API` (5).
+
+Unknown node or interface: `NOT_FOUND` (6). Offline node: `NETWORK_OR_API` (5). Connection with several nodes and no `--node`: `USAGE` (2).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox network list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The guests on the bridge lose their network when the removal is applied, and the plan names them. Put the cards on another bridge first, with `proxmox guest nic set`. When the management was not identified, the plan only warns: check the name before applying.
+
+#### Examples
+
+```bash
+{{bin}} proxmox network remove vmbr1 --node pve1 --dry-run   # what uses the bridge
+```
+
+```bash
+{{bin}} proxmox network remove vmbr1 --node pve1 --yes   # saves the removal
+```
+
+```bash
+{{bin}} proxmox network remove vmbr0.30 --node pve1 --yes   # takes a VLAN out
+```
+
+```bash
+{{bin}} proxmox network remove bond1 --node pve2 --connection casa --yes   # bond of another connection
+```
+
+```bash
+{{bin}} proxmox network remove vmbr1 --node pve1 --yes --json   # JSON envelope
+```
+
+### `proxmox network apply`
+
+Puts the pending network changes of a node in use, reloading its network.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox network apply [--connection <name>] [--node <node>] [--allow-management] [--expect <digest>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the interface. Not needed when the connection has only one. |
+| `--allow-management` | – | flag | `false` | no | R, O, L, S | Accepts a change that touches the interface the node is reached through and may take it off the network. |
+| `--expect` `<digest>` | – | 64 hexadecimal digits | – | no | R, O, L, S | Digest of the plan that was read, the `pendingDigest` of `--dry-run --json`. The run only goes on if the pending changes are still the same. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+The plan shows the whole difference in `Changes` and its digest in `Digest`. `data` carries `plan`, `changed`, `upid`, `exitStatus`, `network` (the state of the node read again, or `null` if that read fails) and `log`. With `--dry-run`, it carries `dryRun: true`, `plan` (`connection`, `node`, `pending`, `pendingDigest`, `touchesManagement`, `warning`, `method`, `path` and `params`) and `steps`. With nothing pending, `changed` is `false` and no request is sent.
+
+#### Persistent effects
+
+Reloads the network of the node through a Proxmox task and writes the run log in `~/.setupvibe/logs/`. It applies everything that is pending on the node, also what was changed in the Proxmox interface. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/nodes/<node>` and `Sys.Audit` to read the nodes. Of the built-in roles, only `Administrator` has `Sys.Modify`: create your own role. From Proxmox VE 8 on, it also needs `SDN.Use` or `SDN.Audit` on `/sdn/zones/localnetwork` to see the bridges, which otherwise vanish from the reading with no error. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+A difference that touches the management, or a management not identified, without `--allow-management`: `USAGE` (2). `--expect` out of format or different from what is pending now: `USAGE` (2), without sending anything. Pending changes this connection cannot read: `USAGE` (2).
+
+Unknown node or interface: `NOT_FOUND` (6). Offline node: `NETWORK_OR_API` (5). Connection with several nodes and no `--node`: `USAGE` (2).
+
+A node without `ifupdown2` or a task that fails: `NETWORK_OR_API` (5). Without the package, the changes stay saved and take effect at the next start of the node. A task that takes more than 120 seconds: `NETWORK_OR_API` (5); the change may have been applied, so check the tasks of the node before repeating.
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+There is no automatic way back: if the node becomes unreachable, only its console brings the network back. On a local connection, the pending changes of another node of the cluster cannot be read, so `apply` refuses: use a connection through the API or run it on that node. `--expect` is optional here and required in the run through MCP. With `--dry-run`, a different digest does not refuse: the plan shows what is pending now.
+
+#### Examples
+
+```bash
+{{bin}} proxmox network apply --node pve1 --dry-run   # difference and digest
+```
+
+```bash
+{{bin}} proxmox network apply --node pve1   # shows the difference and asks
+```
+
+```bash
+{{bin}} proxmox network apply --node pve1 --yes --json   # applies and returns the task
+```
+
+```bash
+{{bin}} proxmox network apply --node pve1 --allow-management --yes   # accepts touching the management
+```
+
+```bash
+{{bin}} proxmox network apply --node pve1 --expect 220412f3733cc933fbe2043169d54af0af7adcff7b96819e74f9c1fd2289d9a0 --yes   # only applies what was read
+```
+
+### `proxmox network revert`
+
+Discards the pending network changes of a node. The network in use does not change.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox network revert [--connection <name>] [--node <node>] [--expect <digest>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | text | – | no | R, O, L, S | Connection to use. Not needed when only one is registered. |
+| `--node` `<node>` | – | text | – | no | R, O, L, S | Node of the interface. Not needed when the connection has only one. |
+| `--expect` `<digest>` | – | 64 hexadecimal digits | – | no | R, O, L, S | Digest of the plan that was read, the `pendingDigest` of `--dry-run --json`. The run only goes on if the pending changes are still the same. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the action without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending anything. |
+
+#### Output
+
+The plan shows the whole difference in `Changes` and its digest in `Digest`. `data` carries `plan`, `changed` and `log`. With `--dry-run`, it carries `dryRun: true`, `plan`, with `pending` and `pendingDigest`, and `steps`. With nothing pending, `changed` is `false` and no request is sent.
+
+#### Persistent effects
+
+Deletes from the node everything that is pending, also what was changed in the Proxmox interface, without creating a task, and writes the run log in `~/.setupvibe/logs/`. With `--dry-run`, nothing is sent or written.
+
+#### Permissions
+
+The token needs `Sys.Modify` on `/nodes/<node>` and `Sys.Audit` to read the nodes. Of the built-in roles, only `Administrator` has `Sys.Modify`: create your own role. From Proxmox VE 8 on, it also needs `SDN.Use` or `SDN.Audit` on `/sdn/zones/localnetwork` to see the bridges, which otherwise vanish from the reading with no error. On a local connection, `pvesh` runs as root, directly or through a passwordless `sudo` rule.
+
+#### Refusals and exit codes
+
+`--expect` out of format or different from what is pending now, or pending changes this connection cannot read: `USAGE` (2), without sending anything.
+
+Unknown node or interface: `NOT_FOUND` (6). Offline node: `NETWORK_OR_API` (5). Connection with several nodes and no `--node`: `USAGE` (2).
+
+Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130).
+
+An answer that takes more than 10 seconds: `NETWORK_OR_API` (5). The change may have been saved; check with `proxmox network list` before repeating.
+
+No registered connection or an unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Token refused, certificate not accepted, server unreachable, no answer within 10 seconds or an unexpected answer: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7). Token secret missing from the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+It discards everything at once: you cannot choose one interface. What was already applied does not come back this way; change it with `proxmox network set` and apply again. On a local connection, the pending changes of another node of the cluster cannot be read, so `revert` refuses.
+
+#### Examples
+
+```bash
+{{bin}} proxmox network revert --node pve1 --dry-run   # what would be discarded
+```
+
+```bash
+{{bin}} proxmox network revert --node pve1   # shows the difference and asks
+```
+
+```bash
+{{bin}} proxmox network revert --node pve1 --yes   # discards without asking
+```
+
+```bash
+{{bin}} proxmox network revert --node pve2 --connection casa --yes --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox network revert --node pve1 --expect 220412f3733cc933fbe2043169d54af0af7adcff7b96819e74f9c1fd2289d9a0 --yes   # only discards what was read
 ```
 
 ### `proxmox storage`

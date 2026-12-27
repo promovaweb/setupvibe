@@ -1,6 +1,6 @@
 # Proxmox
 
-The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads ISOs and templates, creates VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
+The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads ISOs and templates, creates VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
 
 The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The `macos`, `windows` and `wsl` editions do not register the `proxmox` group.
 
@@ -14,6 +14,7 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 | Storage | use and state on each node | `proxmox storage` |
 | Images | list, download and delete ISOs and container templates | `proxmox image list`, `catalog`, `download` and `remove` |
 | Bridges | list the networks of each node | `proxmox bridges` |
+| Network of the node | list, create, change and remove bridges, VLANs and bonds, and apply or discard what is pending | `proxmox network list`, `show`, `create`, `set`, `remove`, `apply` and `revert` |
 | Creation | create a VM or container | `proxmox vm create` and `proxmox ct create` |
 | Resources | change cores, memory, swap, name, description and automatic start | `proxmox guest set` |
 | Disks | grow, add, move to another storage and remove | `proxmox guest resize`, `proxmox guest disk add`, `move` and `remove` |
@@ -32,7 +33,7 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 
 Suspending, resuming, changing the media, changing the boot order and using cloud-init apply only to VMs. A VM or container template appears in the list and has no power action and its disks do not change, but it can be cloned, edited and removed.
 
-The console changes no configuration, so it has no plan. Every action shows a plan with `--dry-run`, asks for confirmation and follows the task in Proxmox to its end. The result carries the UPID, the identifier of the task. Changing a job, the notes and the protection of a backup, the resources or the network cards of a machine ends at once, without a task. A force stop cuts the power at once, so it requires the number of the machine in `--confirm`. The actions that delete data follow the same rule: going back to a snapshot and deleting a snapshot require its name, deleting a backup or taking its protection off requires its volume, deleting a job requires its ID, deleting an image requires its volume, and removing a machine or restoring over it requires its number. `--yes` does not replace this confirmation.
+The console changes no configuration, so it has no plan. Every action shows a plan with `--dry-run`, asks for confirmation and follows the task in Proxmox to its end. The result carries the UPID, the identifier of the task. Changing a job, the notes and the protection of a backup, the resources or the network cards of a machine ends at once, without a task. So does a change of the network of a node, but it stays pending until it is applied. A force stop cuts the power at once, so it requires the number of the machine in `--confirm`. The actions that delete data follow the same rule: going back to a snapshot and deleting a snapshot require its name, deleting a backup or taking its protection off requires its volume, deleting a job requires its ID, deleting an image requires its volume, and removing a machine or restoring over it requires its number. `--yes` does not replace this confirmation.
 
 ## Images
 
@@ -264,6 +265,55 @@ setupvibe linux proxmox guest nic remove 100 --nic net1 --yes
 `guest nic set` changes only what you mention and keeps the MAC address. `--vlan none` takes the VLAN out. In a container, `--ip` and `--gateway` change the address, and `--ip dhcp` also takes the gateway out. In a VM, the IP address is set inside its own system.
 
 On a running machine, the change may cut the access through the network. SetupVibe talks to Proxmox, not to the machine, so you can go back to the old values with another `guest nic set`. A card removed and created again gets another MAC.
+
+## Network of the node
+
+The network of the node connects the machines to each other and to the outside. There are four types of interface that SetupVibe changes:
+
+| Type | What it is | Name |
+| --- | --- | --- |
+| Physical | the card of the node. It is not created or removed: only comment, MTU and start change | the one of the node, such as `eno1` |
+| Bridge | a virtual switch the machines join | `vmbr` and a number, such as `vmbr1` |
+| Bond | two or more physical cards used as one | `bond` and a number, such as `bond1` |
+| VLAN | a numbered network over another interface | `vmbr0.30`, or its own name, such as `vlan30` |
+
+A bridge with a port takes the machines to the network of that card. Without a port, it only connects the machines of the node, which suits an internal network. With `--vlan-aware`, the bridge also carries the VLANs of the machines, set on the card of each one. Open vSwitch and SDN show in the list as read only.
+
+In a bond, `active-backup` uses one member and switches when it goes down, and `balance-tlb` and `balance-alb` split the load. The three work with any switch. `802.3ad` needs LACP on the switch, and `balance-rr`, the default, and `balance-xor` need the ports grouped on it. `broadcast` sends everything through every member.
+
+### Nothing is in use until you apply it
+
+Creating, changing and removing only save the change on the node. It stays **pending** until you apply it or until the node restarts. `proxmox network apply` reloads the network, and `proxmox network revert` throws away what is pending.
+
+Both actions cover the whole node and include what was changed in the Proxmox interface. So the plan shows the complete difference, the same one Proxmox works out. Applying without a restart needs the `ifupdown2` package on the node. Without it, the changes stay saved and take effect at the next start.
+
+The plan also carries a code of that difference, the `pendingDigest`. With `--expect` and that code, the run stops if someone changed the network after you read it. The TUI and the web do this by themselves, and MCP requires it.
+
+### Create an internal network
+
+This example creates a bridge without a port, checks the difference, applies it and puts VM `100` on it:
+
+```bash
+setupvibe linux proxmox network create --node pve1 --type bridge --name vmbr1 --address 10.0.1.1/24 --yes
+setupvibe linux proxmox network apply --node pve1 --dry-run
+setupvibe linux proxmox network apply --node pve1
+setupvibe linux proxmox guest nic add 100 --bridge vmbr1 --yes
+```
+
+The address is the one of the node on that network. The bridge does not hand out addresses or give a way out to the internet: set an IP inside each machine, such as `10.0.1.10/24`.
+
+### The management interface
+
+The interface the node is reached through is the **management** one, most often `vmbr0`. SetupVibe looks for it by the address of the connection, then by the address the cluster reports and, last, by the default gateway. Its ports and members, and the interface under a VLAN, count as management too.
+
+It is never removed. Changing the management, or applying a difference that touches it, needs `--allow-management`. When it is not identified, every edit and every apply need the same confirmation. There is no automatic way back: if the node becomes unreachable, only its console brings the network back. Keep that access at hand before you go on.
+
+### Limits of the network of the node
+
+- The node takes one IPv4 gateway and one IPv6, and each interface is in one bridge or bond only.
+- An interface on DHCP or with an automatic address loses that in any change through the API. SetupVibe asks for a fixed address before it goes on. To keep DHCP, change the network file of the node.
+- On a local connection, only what is pending on the node itself is known. For another node of the cluster, applying and discarding are refused: use a connection through the API or run it on that node.
+- Without `SDN.Use` or `SDN.Audit`, Proxmox hides the bridges from version 8 on and gives no error.
 
 ## Console
 
@@ -612,7 +662,7 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 | `VM.Config.HWType` | create VMs |
 | `VM.Config.Options` | create machines and change the description, the automatic start and the name of a VM |
 | `Datastore.AllocateSpace` | write, move and delete disks and write backups on the storage, and also list and delete backups and change notes and protection |
-| `Sys.Modify` | create, change and delete backup jobs, and run one that has a bandwidth limit, disk priority or performance setting |
+| `Sys.Modify` | change, apply and discard the network of a node, create, change and delete backup jobs, and run one that has a bandwidth limit, disk priority or performance setting |
 | `Datastore.AllocateTemplate` | download ISOs and templates |
 | `Datastore.Allocate` | delete ISOs and templates, create and change jobs on their storage and run one that has its own retention |
 | `Sys.AccessNetwork` | download an image by address, on the node that downloads |
@@ -650,6 +700,15 @@ pveum role add SetupVibeShell --privs "Sys.Audit Sys.Console"
 pveum acl modify /nodes/pve1 --tokens 'root@pam!setupvibe' --roles SetupVibeShell
 ```
 
+To see the network of a node, `Sys.Audit` is enough, plus, from Proxmox VE 8 on, `SDN.Use` or `SDN.Audit` on `/sdn/zones/localnetwork`, which the role above already has. To create, change, remove, apply and discard, the token needs `Sys.Modify` on the node. Give this privilege only there, with a separate role:
+
+```bash
+pveum role add SetupVibeRede --privs "Sys.Audit Sys.Modify"
+pveum acl modify /nodes/pve1 --tokens 'root@pam!setupvibe' --roles SetupVibeRede
+```
+
+To also use the shell of the same node, add `Sys.Console` to this role instead of creating another.
+
 A privileged container also needs `Sys.Modify` on `/`. With `--privileged` and `--nesting` together, Proxmox refuses any token: only `root@pam` itself can, as in local mode.
 
 To read the jobs, `Sys.Audit` is enough. To run one without its own retention, the role above is enough. To create, change and delete them, and to run the ones with a retention, add the missing privileges:
@@ -662,7 +721,7 @@ Grant these privileges only if you will use the jobs. Given on `/`, `Sys.Modify`
 
 A token without `VM.Backup` or without `Datastore.AllocateSpace` gets an empty list of backups, because Proxmox hides what the token cannot see and returns no error. If the backups exist and do not show, check these two privileges.
 
-In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover creation, resources, disks, boot order, snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Creation, adding, growing, moving and deleting disks, backups, running a job, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Creation, clone, restore and changing network cards need `PVESDNUser` as well, from Proxmox VE 8 on. Downloading a template from the catalog, deleting images and running a job with its own retention need `PVEDatastoreAdmin`. The console of a machine fits in `PVEVMUser` or `PVEVMAdmin`, and the shell of a node, in `PVESysAdmin`. Changing the CD media fits in `PVEVMUser`, with `PVEAuditor` to read the ISOs. The cloud-init, with its drive, fits in the same two roles. To download by address, only `Administrator` has `Sys.AccessNetwork`: use your own role. To read the jobs, `PVEAuditor` is enough. To change them, the only built-in role with `Sys.Modify` is `Administrator`, which allows everything: prefer your own role.
+In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover creation, resources, disks, boot order, snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Creation, adding, growing, moving and deleting disks, backups, running a job, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Creation, clone, restore and changing network cards need `PVESDNUser` as well, from Proxmox VE 8 on. Downloading a template from the catalog, deleting images and running a job with its own retention need `PVEDatastoreAdmin`. The console of a machine fits in `PVEVMUser` or `PVEVMAdmin`, and the shell of a node, in `PVESysAdmin`. Changing the CD media fits in `PVEVMUser`, with `PVEAuditor` to read the ISOs. The cloud-init, with its drive, fits in the same two roles. To download by address, only `Administrator` has `Sys.AccessNetwork`: use your own role. To read the jobs and the network of a node, `PVEAuditor` is enough. To change them, the only built-in role with `Sys.Modify` is `Administrator`, which allows everything: prefer your own role.
 
 ## Add the server
 
@@ -717,7 +776,7 @@ In the TUI, open the module with `tui --tab proxmox`. On the web, the address is
 
 ## What comes later
 
-Uploading an ISO from your computer, making a template from a cloud image, changing the own cloud-init files, creating bridges and storage, building clusters and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
+Uploading an ISO from your computer, making a template from a cloud image, changing the own cloud-init files, creating storage, changing Open vSwitch and SDN networks, building clusters and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
 
 ## Where to go next
 

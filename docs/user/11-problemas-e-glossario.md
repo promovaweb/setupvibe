@@ -85,7 +85,7 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `failed on 1 of 2 nodes` no `proxmox backup job run` | o backup falhou num nó e terminou no outro | corrigir a causa e rodar só nele, com `--node <nó>` |
 | `The backup did not finish in 14400 s` no `proxmox backup job run` | o backup passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir, e aumentar `--timeout` na próxima vez |
 | `is already in use` ao criar uma máquina no `proxmox` | o número de `--vmid` é de outra máquina | escolher outro ou deixar `--vmid` de fora |
-| `No bridge` no `proxmox` | o nó não tem uma bridge com esse nome | usar uma das que aparecem em `setupvibe linux proxmox bridges --node <nó>` |
+| `No bridge` no `proxmox` | o nó não tem uma bridge com esse nome | usar uma das que aparecem em `setupvibe linux proxmox bridges --node <nó>` ou criar com `proxmox network create` |
 | `The creation did not finish in 600 s` no `proxmox` | a criação passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir a criação |
 | um contêiner novo do Proxmox não aceita login | ele foi criado sem chave pública, e o SetupVibe não define senha | no nó, entrar com `pct enter <vmid>` e gravar a chave pública |
 | núcleos ou memória novos não aparecem na máquina | ela estava ligada durante a mudança | `setupvibe linux proxmox guest reboot <vmid>` |
@@ -101,6 +101,15 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `The console needs an interactive terminal` no `proxmox` | a entrada ou a saída não é um terminal | rodar num terminal, usar `ssh -t` ou pedir `--link` |
 | `only opens the consoles of` no `proxmox guest console` | a máquina está em outro nó, e a conexão é local | rodar no nó da máquina ou cadastrar uma conexão por token |
 | `There is no address` no `proxmox` com `--link` | a conexão local não soube o IP do nó | abrir a interface do Proxmox pelo endereço que você já usa |
+| a rede do nó não mudou depois de `proxmox network create`, `set` ou `remove` | a mudança está pendente | conferir com `setupvibe linux proxmox network apply --node <nó> --dry-run` e aplicar sem `--dry-run` |
+| `you need ifupdown2` no `proxmox network apply` | o nó não tem o pacote que recarrega a rede | no nó, `apt install ifupdown2` e aplicar de novo, ou reiniciar o nó |
+| `changed since the plan` no `proxmox network` | alguém mudou a rede do nó depois da sua leitura | ler o plano de novo e confirmar a diferença atual |
+| `Pass --allow-management` no `proxmox network` | a mudança toca a interface por onde o nó é alcançado, ou ela não foi identificada | ler o plano, ter o console do nó à mão e repetir com `--allow-management` |
+| `address by DHCP` no `proxmox network set` | a API do Proxmox desliga o DHCP em qualquer mudança | informar `--address` ou mudar o arquivo de rede do nó |
+| `cannot be read through this connection` no `proxmox network` | a conexão é local e o nó é outro do cluster | rodar naquele nó ou usar uma conexão por token |
+| uma bridge não aparece no `proxmox network list` | o token não tem `SDN.Use` nem `SDN.Audit`, e o Proxmox não avisa | dar `PVEAuditor` ou `PVESDNUser` em `/sdn/zones/localnetwork` |
+| `is already in` ou `already has the gateway` no `proxmox network` | a porta está em outra bridge ou bond, ou o nó já tem gateway | escolher outra porta ou deixar o gateway de fora |
+| mudar a rede de um nó sai com 7 | o token não tem `Sys.Modify` no nó | criar um papel com `Sys.Audit` e `Sys.Modify` e dar em `/nodes/<nó>` |
 | a lista de backups vem vazia, mas eles existem | o token não tem `VM.Backup` ou `Datastore.AllocateSpace` | dar os dois privilégios ao token no Proxmox |
 | código 30 numa ação de WSL ou QEMU | outra operação de virtualização segura a trava | espere a outra terminar |
 
@@ -218,6 +227,11 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | migração do Proxmox | mudança de uma máquina para outro nó do mesmo cluster, com `proxmox guest migrate` |
 | console do Proxmox | acesso direto a uma máquina ou a um nó, sem depender da rede dela; o de texto abre no terminal e o gráfico, no navegador |
 | porta serial | ligação de texto de uma VM com o nó, que o console de texto usa; é criada com `qm set <vmid> --serial0 socket` |
+| bridge | switch virtual do nó em que as máquinas entram; sem porta física, liga só as máquinas daquele nó |
+| VLAN | rede numerada, de 1 a 4094, que divide o mesmo cabo ou a mesma bridge |
+| bond | duas ou mais placas físicas do nó usadas como uma |
+| mudança pendente | mudança de rede gravada no nó que ainda não está em uso; `proxmox network apply` aplica e `revert` descarta |
+| interface de gerência | interface por onde o nó do Proxmox é alcançado; o SetupVibe não a remove |
 | clone ligado | máquina que usa os discos de um modelo e guarda só as diferenças; depende dele |
 | pack | conjunto de componentes visuais do Omarchy, instalado e removido com `setupvibe omarchy pack` |
 | variante | classificação da máquina: local, remota sem interface ou remota exposta |

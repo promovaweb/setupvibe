@@ -17,7 +17,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-O servidor expõe 89 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
+O servidor expõe 91 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
 
 ## Como o servidor responde
 
@@ -127,6 +127,8 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_guest_media` | põe uma ISO no leitor de CD de uma VM ou deixa o leitor vazio | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_boot` | mostra a ordem de boot de uma VM ou muda essa ordem | só com `order`, `dry_run: false` e `confirm: true` |
 | `proxmox_console` | endereço do console de uma máquina ou do shell de um nó, e o command que uma pessoa roda | não |
+| `proxmox_network` | interfaces de rede dos nós, mudanças pendentes e gerência; com `iface`, uma delas e quem a usa | não |
+| `proxmox_network_action` | cria, altera ou remove bridge, VLAN ou bond de um nó, e aplica ou descarta as pendências | sim |
 | `proxmox_guest_cloudinit` | mostra o cloud-init de uma VM ou a configuração gerada por ele | não |
 | `proxmox_guest_cloudinit_action` | muda o cloud-init de uma VM, cuida da unidade ou refaz a imagem | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
@@ -2186,7 +2188,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `Sys.Audit` e, a partir do Proxmox VE 8, de `SDN.Use` ou `SDN.Audit`: sem eles, a lista vem vazia. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
 
-**Recusas e limites.** Nó inexistente devolve `6`; nó offline em `node`, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. A tool não cria nem muda bridges.
+**Recusas e limites.** Nó inexistente devolve `6`; nó offline em `node`, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. A tool não cria nem muda bridges: use `proxmox_network_action`.
 
 **Exemplos.**
 
@@ -2576,6 +2578,80 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Trocar a bridge:** `proxmox_guest_nic { "action": "set", "vmid": 100, "nic": "net0", "bridge": "vmbr1", "dry_run": false, "confirm": true }` muda a bridge e mantém o MAC.
 - **Fixar o endereço:** `proxmox_guest_nic { "connection": "casa", "action": "set", "vmid": 200, "nic": "net0", "ip": "192.168.1.50/24", "gateway": "192.168.1.1", "dry_run": false, "confirm": true }` dá um IP fixo ao contêiner.
 - **Remover uma placa:** `proxmox_guest_nic { "action": "remove", "vmid": 100, "nic": "net1", "dry_run": false, "confirm": true }` tira a placa `net1`.
+
+### Tool `proxmox_network`
+
+**Finalidade.** Lista as interfaces de rede dos nós, as mudanças que ainda não foram aplicadas e a interface de gerência. Com `iface`, mostra uma interface e quem a usa.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `node`: string; obrigatório: não; padrão: nenhum. Só este nó. Com `iface`, dispensável quando a conexão só tem um.
+- `type`: `eth`, `bridge`, `bond`, `vlan` ou `other`; obrigatório: não; padrão: nenhum. Só interfaces deste tipo, sem `iface`. `other` é o que só se lê, como Open vSwitch.
+- `iface`: string; obrigatório: não; padrão: nenhum. Lê esta interface, com as máquinas, a bridge, o bond e as VLANs que a usam.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Sem `iface`, envelope com `data.connection`, `data.interfaces`, `data.nodes` (`node`, `pending`, `pendingKnown` e `management`) e `data.offlineNodes`. As interfaces já trazem os valores pendentes, e `pending` é a diferença para a rede em uso, ou `null`. Com `iface`, `data.connection` e `data.interface`, com os mesmos campos e `usedBy` (`guests`, `guestsNotRead`, `parent` e `vlans`).
+
+**Efeitos e permissões.** Só leitura. O token precisa de `Sys.Audit` e, para ver as bridges a partir do Proxmox VE 8, de `SDN.Use` ou `SDN.Audit` em `/sdn/zones/localnetwork`. Sem eles, o Proxmox esconde as bridges e não dá erro. `VM.Audit` mostra as máquinas que usam a interface. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
+
+**Recusas e limites.** `type` junto de `iface` devolve `2`, e um campo que a tool não conhece é recusado com o nome dele. Nó ou interface inexistente devolve `6`; nó offline, `5`; `iface` sem `node` numa conexão com vários nós, `2`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Com `pendingKnown` em `false`, a conexão local não sabe o que está pendente em outro nó do cluster: não diga que não há nada.
+
+**Exemplos.**
+
+- **Ver a rede de um nó:** `proxmox_network { "node": "pve1" }` traz as interfaces e as pendências de `pve1`.
+- **Ver só as bridges:** `proxmox_network { "node": "pve1", "type": "bridge" }` filtra pelo tipo.
+- **Saber quem usa uma bridge:** `proxmox_network { "node": "pve1", "iface": "vmbr1" }` traz as máquinas em `usedBy.guests`.
+- **Procurar pendências:** `proxmox_network { "connection": "casa" }` traz `pending` de cada nó de `casa`.
+- **Achar a gerência:** `proxmox_network { "node": "pve2" }` traz em `management` as interfaces por onde o nó é alcançado.
+
+### Tool `proxmox_network_action`
+
+**Finalidade.** Cria, altera ou remove uma bridge, uma VLAN ou um bond de um nó, e aplica ou descarta as mudanças pendentes.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
+- `node`: string; obrigatório: não; padrão: nenhum. Nó a mudar; dispensável quando a conexão só tem um.
+- `action`: `create`, `set`, `remove`, `apply` ou `revert`; obrigatório: sim; padrão: nenhum. As três primeiras gravam a mudança de uma interface; `apply` põe em uso o que está pendente; `revert` descarta.
+- `type`: `bridge`, `vlan` ou `bond`; obrigatório: não; padrão: nenhum. Só em `create`, que exige: tipo da interface nova.
+- `name`: string; obrigatório: não; padrão: nenhum. Só em `create`, que exige: `vmbr1`, `bond1`, `vmbr0.30` ou `vlan30`.
+- `iface`: string; obrigatório: não; padrão: nenhum. Só em `set` e `remove`, que exigem: interface, como em `proxmox_network`.
+- `ports`: array de string; obrigatório: não; padrão: nenhum. Portas de uma bridge. Em `set`, substituem as atuais, e uma lista vazia tira todas.
+- `members`: array de string; obrigatório: não; padrão: nenhum. Membros de um bond, dois ou mais. Em `set`, substituem os atuais.
+- `vlan_aware`: boolean; obrigatório: não; padrão: nenhum. Diz se a bridge leva as VLANs das máquinas; numa nova, não leva.
+- `bond_mode`: `balance-rr`, `active-backup`, `balance-xor`, `broadcast`, `802.3ad`, `balance-tlb` ou `balance-alb`; obrigatório: não; padrão: nenhum. Modo do bond; num novo, vale `balance-rr`.
+- `bond_primary`: string; obrigatório: não; padrão: nenhum. Membro preferido, só em `active-backup`; vazio tira.
+- `vlan_device`: string; obrigatório: não; padrão: nenhum. Interface que leva uma VLAN de nome próprio, como `vlan30`.
+- `vlan_id`: integer; obrigatório: não; padrão: nenhum. Número de uma VLAN de nome próprio, de 1 a 4094.
+- `address`: string; obrigatório: não; padrão: nenhum. IPv4 com máscara, como `10.0.1.1/24`; vazio tira.
+- `gateway`: string; obrigatório: não; padrão: nenhum. Gateway IPv4, um por nó; vazio tira.
+- `address6`: string; obrigatório: não; padrão: nenhum. IPv6 com tamanho, como `fd00::1/64`; vazio tira.
+- `gateway6`: string; obrigatório: não; padrão: nenhum. Gateway IPv6, um por nó; vazio tira.
+- `mtu`: integer ou texto vazio; obrigatório: não; padrão: nenhum. De 1280 a 65520; vazio tira.
+- `autostart`: boolean; obrigatório: não; padrão: nenhum. Diz se a interface sobe com o nó; uma nova sobe.
+- `comment`: string; obrigatório: não; padrão: nenhum. Comentário de uma linha; vazio tira.
+- `allow_management`: boolean; obrigatório: não; padrão: nenhum. Só em `set` e `apply`: aceita uma mudança que toca a gerência. Envie só quando a pessoa leu o aviso do plano e aceitou.
+- `expect`: string; obrigatório: não; padrão: nenhum. Só em `apply` e `revert`, que o exigem com `dry_run: false`: `pendingDigest` do plano que a pessoa leu.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa leu o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** No plano, envelope com `data.dryRun`, `data.plan` e `data.steps`. O plano de `apply` e `revert` traz `pending`, a diferença inteira, e `pendingDigest`. Na execução de `create`, `set` e `remove`, `data.plan`, `data.changed`, `data.pending`, `data.applyCommand` e `data.log`. Na de `apply`, `data.plan`, `data.changed`, `data.upid`, `data.exitStatus`, `data.network` e `data.log`. Na de `revert`, `data.plan`, `data.changed` e `data.log`.
+
+**Efeitos e permissões.** Com `dry_run: true`, só lê. `create`, `set` e `remove` gravam a mudança como pendente: a rede em uso só muda com outra chamada, de `apply`, que recarrega a rede do nó com tudo o que está pendente nele, também o que foi mudado no Proxmox. `revert` descarta tudo. A execução grava log em `~/.setupvibe/logs/`. O token precisa de `Sys.Modify` e `Sys.Audit` em `/nodes/<nó>` e, a partir do Proxmox VE 8, de `SDN.Use` ou `SDN.Audit` para ver as bridges.
+
+**Recusas e limites.** Sem `confirm: true` quando `dry_run: false`, recusa com `exitCode: 2`. Devolvem `2` também: campo de outra ação ou desconhecido, campo exigido que falta, `set` sem nada para mudar, `apply` e `revert` sem `expect` na execução, pendências diferentes das do plano e mudança da gerência sem `allow_management`. A gerência nunca é removida. Uma placa física só aceita `comment`, `mtu` e `autostart`, e uma interface com DHCP pede um endereço fixo. Nó ou interface inexistente devolve `6`; nó offline, falta de `ifupdown2` ou tarefa que falha, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Um erro pode tirar o nó da rede: mostre o plano à pessoa antes de cada passo.
+
+**Exemplos.**
+
+- **Ver o plano de uma bridge:** `proxmox_network_action { "action": "create", "node": "pve1", "type": "bridge", "name": "vmbr1", "address": "10.0.1.1/24" }` mostra os valores e não grava nada.
+- **Gravar a bridge:** `proxmox_network_action { "action": "create", "node": "pve1", "type": "bridge", "name": "vmbr1", "address": "10.0.1.1/24", "dry_run": false, "confirm": true }` deixa a mudança pendente.
+- **Ler o que falta aplicar:** `proxmox_network_action { "action": "apply", "node": "pve1" }` traz a diferença e o `pendingDigest`.
+- **Aplicar o que foi lido:** `proxmox_network_action { "action": "apply", "node": "pve1", "expect": "220412f3733cc933fbe2043169d54af0af7adcff7b96819e74f9c1fd2289d9a0", "dry_run": false, "confirm": true }` recarrega a rede se nada mudou desde o plano.
+- **Tirar as portas de uma bridge:** `proxmox_network_action { "action": "set", "node": "pve1", "iface": "vmbr1", "ports": [], "dry_run": false, "confirm": true }` grava a bridge sem porta.
 
 ### Resource `setupvibe://inventory`
 

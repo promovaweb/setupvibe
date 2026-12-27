@@ -279,6 +279,14 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox image download`](#proxmox-image-download) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox image remove`](#proxmox-image-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox bridges`](#proxmox-bridges) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox network`](#proxmox-network) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox network list`](#proxmox-network-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox network show`](#proxmox-network-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox network create`](#proxmox-network-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox network set`](#proxmox-network-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox network remove`](#proxmox-network-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox network apply`](#proxmox-network-apply) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox network revert`](#proxmox-network-revert) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox storage`](#proxmox-storage) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
@@ -5537,6 +5545,232 @@ Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
 ```bash
 setupvibe server proxmox bridges --node pve1
+```
+
+### `proxmox network`
+
+Leia, crie, altere ou remova as interfaces de rede de um nó e aplique ou descarte as mudanças pendentes.
+
+```bash
+setupvibe server proxmox network <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox network list
+```
+
+### `proxmox network list`
+
+Liste as interfaces de rede dos nós, com tipo, estado, endereço, portas e início, e veja o que ainda não foi aplicado.
+
+```bash
+setupvibe server proxmox network list [--connection <name>] [--node <node>] [--type <type>] [--json]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Só este nó. |
+| `--type` `<type>` | – | `eth`, `bridge`, `bond`, `vlan`, `other` | – | não | R, O, L, S | Só este tipo. `other` reúne o que é só leitura, como Open vSwitch e SDN. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox network list
+```
+
+### `proxmox network show`
+
+Veja uma interface de rede de um nó e quem a usa: máquinas, bridge, bond e VLANs.
+
+```bash
+setupvibe server proxmox network show <interface> [--connection <name>] [--node <node>] [--json]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó da interface. Dispensável quando a conexão só tem um. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox network show vmbr0 --node pve1
+```
+
+### `proxmox network create`
+
+Crie uma bridge, uma VLAN ou um bond num nó. A interface só entra em uso depois de `proxmox network apply`.
+
+```bash
+setupvibe server proxmox network create [--connection <name>] [--node <node>] --type <type> --name <name> [--ports <interfaces>] [--vlan-aware] [--members <interfaces>] [--bond-mode <mode>] [--bond-primary <interface>] [--vlan-device <interface>] [--vlan-id <number>] [--address <address>] [--gateway <address>] [--address6 <address>] [--gateway6 <address>] [--mtu <bytes>] [--no-autostart] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó da interface. Dispensável quando a conexão só tem um. |
+| `--type` `<type>` | – | `bridge`, `vlan`, `bond` | – | sim | R, O, L, S | Tipo da interface. |
+| `--name` `<name>` | – | texto | – | sim | R, O, L, S | Nome: `vmbr1` para bridge, `bond1` para bond, `vmbr0.30` ou `vlan30` para VLAN. |
+| `--ports` `<interfaces>` | – | lista por vírgula | – | não | R, O, L, S | Portas de uma bridge. Sem ela, a bridge só liga as máquinas do nó. |
+| `--vlan-aware` | – | flag | `false` | não | R, O, L, S | A bridge leva as VLANs das máquinas. |
+| `--members` `<interfaces>` | – | lista por vírgula | – | não | R, O, L, S | Membros de um bond, dois ou mais. Obrigatória para um bond. |
+| `--bond-mode` `<mode>` | – | `balance-rr`, `active-backup`, `balance-xor`, `broadcast`, `802.3ad`, `balance-tlb`, `balance-alb` | `balance-rr` | não | R, O, L, S | Modo do bond. |
+| `--bond-primary` `<interface>` | – | texto | – | não | R, O, L, S | Membro preferido, só no modo `active-backup`. |
+| `--vlan-device` `<interface>` | – | texto | – | não | R, O, L, S | Interface que leva uma VLAN de nome próprio, como `vlan30`. |
+| `--vlan-id` `<number>` | – | inteiro de 1 a 4094 | – | não | R, O, L, S | Número de uma VLAN de nome próprio. |
+| `--address` `<address>` | – | IPv4 com máscara | – | não | R, O, L, S | Endereço IPv4 do nó nesta interface, como `10.0.1.1/24`. |
+| `--gateway` `<address>` | – | IPv4 | – | não | R, O, L, S | Gateway IPv4. O nó só aceita um e ele pede um endereço. |
+| `--address6` `<address>` | – | IPv6 com tamanho | – | não | R, O, L, S | Endereço IPv6, como `fd00::1/64`. |
+| `--gateway6` `<address>` | – | IPv6 | – | não | R, O, L, S | Gateway IPv6. O nó só aceita um. |
+| `--mtu` `<bytes>` | – | inteiro de 1280 a 65520 | – | não | R, O, L, S | Tamanho máximo do pacote. |
+| `--no-autostart` | – | flag | `false` | não | R, O, L, S | A interface não sobe com o nó. Sem ela, sobe. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, que aparece também no Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox network create --node pve1 --type bridge --name vmbr1 --address 10.0.1.1/24 --dry-run
+```
+
+### `proxmox network set`
+
+Altere uma interface de rede de um nó. O que você não citar fica como está, e a mudança só entra em uso depois de `proxmox network apply`.
+
+```bash
+setupvibe server proxmox network set <interface> [--connection <name>] [--node <node>] [--ports <interfaces>] [--vlan-aware | --no-vlan-aware] [--members <interfaces>] [--bond-mode <mode>] [--bond-primary <interface>] [--vlan-device <interface>] [--vlan-id <number>] [--address <address>] [--gateway <address>] [--address6 <address>] [--gateway6 <address>] [--mtu <bytes>] [--autostart | --no-autostart] [--comment <text>] [--allow-management] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó da interface. Dispensável quando a conexão só tem um. |
+| `--ports` `<interfaces>` | – | lista por vírgula | – | não | R, O, L, S | Todas as portas de uma bridge, no lugar das atuais. Um valor vazio tira. |
+| `--vlan-aware` | – | flag | `false` | não | R, O, L, S | A bridge leva as VLANs das máquinas. |
+| `--no-vlan-aware` | – | flag | `false` | não | R, O, L, S | A bridge deixa de levar as VLANs das máquinas. |
+| `--members` `<interfaces>` | – | lista por vírgula | – | não | R, O, L, S | Todos os membros de um bond, dois ou mais, no lugar dos atuais. |
+| `--bond-mode` `<mode>` | – | `balance-rr`, `active-backup`, `balance-xor`, `broadcast`, `802.3ad`, `balance-tlb`, `balance-alb` | – | não | R, O, L, S | Modo novo do bond. Sair de `active-backup` tira a primária. |
+| `--bond-primary` `<interface>` | – | texto | – | não | R, O, L, S | Membro preferido, só no modo `active-backup`. Um valor vazio tira. |
+| `--vlan-device` `<interface>` | – | texto | – | não | R, O, L, S | Interface que leva uma VLAN de nome próprio, como `vlan30`. |
+| `--vlan-id` `<number>` | – | inteiro de 1 a 4094 | – | não | R, O, L, S | Número de uma VLAN de nome próprio. |
+| `--address` `<address>` | – | IPv4 com máscara | – | não | R, O, L, S | Endereço IPv4 do nó nesta interface, como `10.0.1.1/24`. Um valor vazio tira. |
+| `--gateway` `<address>` | – | IPv4 | – | não | R, O, L, S | Gateway IPv4. O nó só aceita um e ele pede um endereço. Um valor vazio tira. |
+| `--address6` `<address>` | – | IPv6 com tamanho | – | não | R, O, L, S | Endereço IPv6, como `fd00::1/64`. Um valor vazio tira. |
+| `--gateway6` `<address>` | – | IPv6 | – | não | R, O, L, S | Gateway IPv6. O nó só aceita um. Um valor vazio tira. |
+| `--mtu` `<bytes>` | – | inteiro de 1280 a 65520 | – | não | R, O, L, S | Tamanho máximo do pacote. Um valor vazio tira. |
+| `--autostart` | – | flag | `false` | não | R, O, L, S | A interface sobe com o nó. |
+| `--no-autostart` | – | flag | `false` | não | R, O, L, S | A interface não sobe com o nó. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, que aparece também no Proxmox. Um valor vazio tira. |
+| `--allow-management` | – | flag | `false` | não | R, O, L, S | Aceita uma mudança que toca a interface por onde o nó é alcançado e pode tirá-lo da rede. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox network set vmbr1 --node pve1 --address 10.0.2.1/24 --dry-run
+```
+
+### `proxmox network remove`
+
+Remova uma bridge, uma VLAN ou um bond de um nó. A interface só sai de uso depois de `proxmox network apply`.
+
+```bash
+setupvibe server proxmox network remove <interface> [--connection <name>] [--node <node>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó da interface. Dispensável quando a conexão só tem um. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox network remove vmbr1 --node pve1 --dry-run
+```
+
+### `proxmox network apply`
+
+Ponha em uso as mudanças de rede pendentes de um nó, recarregando a rede dele.
+
+```bash
+setupvibe server proxmox network apply [--connection <name>] [--node <node>] [--allow-management] [--expect <digest>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó da interface. Dispensável quando a conexão só tem um. |
+| `--allow-management` | – | flag | `false` | não | R, O, L, S | Aceita uma mudança que toca a interface por onde o nó é alcançado e pode tirá-lo da rede. |
+| `--expect` `<digest>` | – | 64 dígitos hexadecimais | – | não | R, O, L, S | Digest do plano lido, o `pendingDigest` de `--dry-run --json`. A execução só segue se as pendências ainda forem as mesmas. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox network apply --node pve1 --dry-run
+```
+
+### `proxmox network revert`
+
+Descarte as mudanças de rede pendentes de um nó. A rede em uso não muda.
+
+```bash
+setupvibe server proxmox network revert [--connection <name>] [--node <node>] [--expect <digest>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Nó da interface. Dispensável quando a conexão só tem um. |
+| `--expect` `<digest>` | – | 64 dígitos hexadecimais | – | não | R, O, L, S | Digest do plano lido, o `pendingDigest` de `--dry-run --json`. A execução só segue se as pendências ainda forem as mesmas. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox network revert --node pve1 --dry-run
 ```
 
 ### `proxmox storage`

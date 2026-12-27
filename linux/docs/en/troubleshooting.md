@@ -76,6 +76,15 @@ cause, the command and the exit code involved.
 | `The console needs an interactive terminal` in `proxmox` | [Console without a terminal](#console-without-a-terminal) |
 | `only opens the consoles of` or `needs a connection through the API` in `proxmox` | [Console on another node](#console-on-another-node) |
 | `There is no address` with `--link` in `proxmox` | [Console without an address](#console-without-an-address) |
+| the network of the node did not change after `proxmox network create`, `set` or `remove` | [Network change that did not take effect](#network-change-that-did-not-take-effect) |
+| `you need ifupdown2` in `proxmox network apply` | [Node without ifupdown2](#node-without-ifupdown2) |
+| `changed since the plan` or `no longer the ones shown` in `proxmox network` | [Pending changes that differ from the plan](#pending-changes-that-differ-from-the-plan) |
+| `Pass --allow-management to go on` or `is not removed: node` in `proxmox network` | [Change that touches the management](#change-that-touches-the-management) |
+| `gets its IPv4 address by DHCP` in `proxmox network set` | [Interface on DHCP](#interface-on-dhcp) |
+| `cannot be read through this connection` in `proxmox network` | [Unknown pending changes on a local connection](#unknown-pending-changes-on-a-local-connection) |
+| a bridge of the node does not show in `proxmox network list` | [Bridge that does not show in the network](#bridge-that-does-not-show-in-the-network) |
+| `is already in` or `already has the gateway` in `proxmox network` | [Port or gateway already in use](#port-or-gateway-already-in-use) |
+| `proxmox network create`, `set`, `remove`, `apply` or `revert` exits with `7` | [Token that cannot change the network](#token-that-cannot-change-the-network) |
 
 ## Sudo without a password
 
@@ -571,7 +580,7 @@ ahead of the generic footer.
 
 **Cause.** In that order: the token was deleted or its secret changed; the token lacks a privilege; the server uses the certificate Proxmox creates by itself; or, in local mode, the user is not root and has no sudo rule for `pvesh`.
 
-**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images needs `Datastore.Allocate`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
+**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing, applying or discarding the network of a node needs `Sys.Modify` on `/nodes/<node>`. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images needs `Datastore.Allocate`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -832,7 +841,7 @@ You can also allow the content in Proxmox, under **Datacenter** and **Storage**.
 {{bin}} proxmox vm create --node pve1 --name web --storage local-lvm --disk 32 --bridge vmbr1 --dry-run
 ```
 
-If the node has none, create one in Proxmox, on the node, under **System** and **Network**.
+If the node has none, create one with `{{bin}} proxmox network create` and apply it with `{{bin}} proxmox network apply`.
 
 **Exit code.** `6` in the creation; the empty list exits with `0`.
 
@@ -1397,3 +1406,148 @@ Inside the VM, `console=ttyS0` in the kernel parameters turns on the serial term
 ```
 
 **Exit code.** none; the read exits with `0`.
+
+## Network change that did not take effect
+
+**Symptom.** `proxmox network create`, `set` or `remove` ends with `✓`, but the network of the node stays as before.
+
+**Cause.** The change was only saved. It stays pending until it is applied or until the node restarts.
+
+**Command.** Read the difference and apply it, or discard everything with `revert`:
+
+```bash
+{{bin}} proxmox network apply --node pve1 --dry-run
+{{bin}} proxmox network apply --node pve1
+```
+
+**Exit code.** none; saving exits with `0`.
+
+## Node without ifupdown2
+
+**Symptom.** `proxmox network apply` ends with `you need ifupdown2 to reload network configuration`.
+
+**Cause.** The node does not have the package that reloads the network without a restart. The changes stay saved.
+
+**Command.** On the node, as root, install the package and apply again:
+
+```bash
+apt install ifupdown2
+{{bin}} proxmox network apply --node pve1
+```
+
+Without the package, the changes take effect when the node restarts. Check the difference before you restart it.
+
+**Exit code.** `5`.
+
+## Pending changes that differ from the plan
+
+**Symptom.** `apply` or `revert` ends with `changed since the plan, so nothing was sent` or `are no longer the ones shown`.
+
+**Cause.** Someone saved or discarded a network change on the node after the plan, through SetupVibe or Proxmox.
+
+**Command.** Read the plan again and use the new `pendingDigest` in `--expect`:
+
+```bash
+{{bin}} proxmox network apply --node pve1 --dry-run --json
+```
+
+On the web, use **Read again**.
+
+**Exit code.** `2`.
+
+## Change that touches the management
+
+**Symptom.** The change ends with `Pass --allow-management to go on`, or the removal with `is not removed: node pve1 is reached through it`.
+
+**Cause.** The change touches the interface the node is reached through, or that interface was not identified. A mistake there may take the node off the network.
+
+**Command.** Read the plan and keep the console of the node itself at hand. Then accept the change:
+
+```bash
+{{bin}} proxmox network apply --node pve1 --dry-run
+{{bin}} proxmox network apply --node pve1 --allow-management
+```
+
+SetupVibe never removes the management, not even with this option.
+
+**Exit code.** `2`.
+
+## Interface on DHCP
+
+**Symptom.** `proxmox network set` ends with `gets its IPv4 address by DHCP, and any change through the API of Proxmox turns that off`.
+
+**Cause.** The API of Proxmox does not save DHCP or an automatic address: any change turns them off.
+
+**Command.** Give a fixed address in the same change, or change `/etc/network/interfaces` on the node:
+
+```bash
+{{bin}} proxmox network set vmbr1 --node pve1 --address 10.0.1.1/24 --dry-run
+```
+
+A physical card on DHCP is only changed in the file of the node.
+
+**Exit code.** `2`.
+
+## Unknown pending changes on a local connection
+
+**Symptom.** The list warns `what is pending cannot be read through this connection`, and `apply` and `revert` refuse.
+
+**Cause.** The connection is local, and the node is another one of the cluster. `pvesh` does not give the difference, and SetupVibe only reads the files of the node it runs on.
+
+**Command.** Run SetupVibe on that node or use a connection through the API:
+
+```bash
+{{bin}} proxmox connection add casa --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-env PVE_TOKEN
+{{bin}} proxmox network list --connection casa --node pve2
+```
+
+**Exit code.** `2` in `apply` and `revert`; the reading exits with `0`.
+
+## Bridge that does not show in the network
+
+**Symptom.** `proxmox network list` shows the cards, but not the bridges, and gives no error.
+
+**Cause.** From Proxmox VE 8 on, a bridge only shows to those with `SDN.Use` or `SDN.Audit` on it.
+
+**Command.** In Proxmox, give the token the `PVEAuditor` role on `/sdn/zones/localnetwork` and read again:
+
+```bash
+pveum acl modify /sdn/zones/localnetwork --tokens 'root@pam!setupvibe' --roles PVEAuditor
+{{bin}} proxmox network list --node pve1 --type bridge
+```
+
+A role given on this path replaces, on it, the one that comes from `/`. If the token also creates machines, use `PVESDNUser`, which has `SDN.Use` and `SDN.Audit`.
+
+**Exit code.** none; the reading exits with `0`.
+
+## Port or gateway already in use
+
+**Symptom.** The change ends with `eno2 is already in vmbr1` or `vmbr0 already has the gateway`.
+
+**Cause.** An interface is in one bridge or bond only, and the node has one IPv4 gateway and one IPv6.
+
+**Command.** See what uses the port and choose another, or take out what is in use first. On an internal network, leave the gateway out:
+
+```bash
+{{bin}} proxmox network show eno2 --node pve1
+{{bin}} proxmox network create --node pve1 --type bridge --name vmbr2 --address 10.0.2.1/24 --dry-run
+```
+
+**Exit code.** `2`.
+
+## Token that cannot change the network
+
+**Symptom.** The list shows, but the change ends with a missing permission.
+
+**Cause.** `create`, `set`, `remove`, `apply` and `revert` need `Sys.Modify` on the node. The `PVEAuditor` role only reads.
+
+**Command.** In Proxmox, create a role just for this and give it to the token on the node. Repeat `Sys.Audit`, because the role given on the path replaces the one of `/`:
+
+```bash
+pveum role add SetupVibeRede --privs "Sys.Audit Sys.Modify"
+pveum acl modify /nodes/pve1 --tokens 'root@pam!setupvibe' --roles SetupVibeRede
+```
+
+If the token already has another role on the node, add `Sys.Modify` to it.
+
+**Exit code.** `7`.

@@ -17,7 +17,7 @@ For a real Server `install` or `update` on a graphical Linux system, send
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-The server exposes 89 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
+The server exposes 91 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
 
 ## How the server answers
 
@@ -127,6 +127,8 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `proxmox_guest_media` | puts an ISO in the CD drive of a VM or leaves the drive empty | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_boot` | shows the boot order of a VM or changes it | only with `order`, `dry_run: false` and `confirm: true` |
 | `proxmox_console` | address of the console of a machine or of the shell of a node, and the command a person runs | no |
+| `proxmox_network` | network interfaces of the nodes, pending changes and management; with `iface`, one of them and what uses it | no |
+| `proxmox_network_action` | creates, changes or removes a bridge, VLAN or bond of a node, and applies or discards what is pending | yes |
 | `proxmox_guest_cloudinit` | shows the cloud-init of a VM or the configuration it generates | no |
 | `proxmox_guest_cloudinit_action` | changes the cloud-init of a VM, takes care of its drive or makes the image again | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_nic` | adds, changes or removes a network card of a machine | only with `dry_run: false` and `confirm: true` |
@@ -2186,7 +2188,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 **Effects and permissions.** Read-only. On an API connection, the token needs `Sys.Audit` and, from Proxmox VE 8 on, `SDN.Use` or `SDN.Audit`: without them, the list comes empty. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
 
-**Refusals and limits.** An unknown node returns `6`; an offline node in `node`, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. The tool does not create or change bridges.
+**Refusals and limits.** An unknown node returns `6`; an offline node in `node`, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. The tool does not create or change bridges: use `proxmox_network_action`.
 
 **Examples.**
 
@@ -2576,6 +2578,80 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Change the bridge:** `proxmox_guest_nic { "action": "set", "vmid": 100, "nic": "net0", "bridge": "vmbr1", "dry_run": false, "confirm": true }` changes the bridge and keeps the MAC.
 - **Fix the address:** `proxmox_guest_nic { "connection": "casa", "action": "set", "vmid": 200, "nic": "net0", "ip": "192.168.1.50/24", "gateway": "192.168.1.1", "dry_run": false, "confirm": true }` gives the container a fixed IP.
 - **Remove a card:** `proxmox_guest_nic { "action": "remove", "vmid": 100, "nic": "net1", "dry_run": false, "confirm": true }` takes the `net1` card out.
+
+### Tool `proxmox_network`
+
+**Purpose.** Lists the network interfaces of the nodes, the changes not applied yet and the management interface. With `iface`, it shows one interface and what uses it.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `node`: string; required: no; default: none. Only this node. With `iface`, not needed when the connection has only one.
+- `type`: `eth`, `bridge`, `bond`, `vlan` or `other`; required: no; default: none. Only interfaces of this type, without `iface`. `other` is what is only read, such as Open vSwitch.
+- `iface`: string; required: no; default: none. Reads this interface, with the guests, the bridge, the bond and the VLANs that use it.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Without `iface`, envelope with `data.connection`, `data.interfaces`, `data.nodes` (`node`, `pending`, `pendingKnown` and `management`) and `data.offlineNodes`. The interfaces already carry the pending values, and `pending` is the difference to the network in use, or `null`. With `iface`, `data.connection` and `data.interface`, with the same fields and `usedBy` (`guests`, `guestsNotRead`, `parent` and `vlans`).
+
+**Effects and permissions.** Read-only. The token needs `Sys.Audit` and, to see the bridges from Proxmox VE 8 on, `SDN.Use` or `SDN.Audit` on `/sdn/zones/localnetwork`. Without them, Proxmox hides the bridges and gives no error. `VM.Audit` shows the guests that use the interface. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
+
+**Refusals and limits.** `type` together with `iface` returns `2`, and a field the tool does not know is refused by name. An unknown node or interface returns `6`; an offline node, `5`; `iface` without `node` on a connection with several nodes, `2`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. With `pendingKnown` as `false`, the local connection cannot tell what is pending on another node of the cluster: do not say there is nothing.
+
+**Examples.**
+
+- **See the network of a node:** `proxmox_network { "node": "pve1" }` brings the interfaces and the pending changes of `pve1`.
+- **See only the bridges:** `proxmox_network { "node": "pve1", "type": "bridge" }` filters by type.
+- **Know what uses a bridge:** `proxmox_network { "node": "pve1", "iface": "vmbr1" }` brings the guests in `usedBy.guests`.
+- **Look for pending changes:** `proxmox_network { "connection": "casa" }` brings `pending` of each node of `casa`.
+- **Find the management:** `proxmox_network { "node": "pve2" }` brings in `management` the interfaces the node is reached through.
+
+### Tool `proxmox_network_action`
+
+**Purpose.** Creates, changes or removes a bridge, a VLAN or a bond of a node, and applies or discards the pending changes.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `node`: string; required: no; default: none. Node to change; not needed when the connection has only one.
+- `action`: `create`, `set`, `remove`, `apply` or `revert`; required: yes; default: none. The first three save the change of one interface; `apply` puts what is pending in use; `revert` discards it.
+- `type`: `bridge`, `vlan` or `bond`; required: no; default: none. Only in `create`, which needs it: type of the new interface.
+- `name`: string; required: no; default: none. Only in `create`, which needs it: `vmbr1`, `bond1`, `vmbr0.30` or `vlan30`.
+- `iface`: string; required: no; default: none. Only in `set` and `remove`, which need it: interface, as in `proxmox_network`.
+- `ports`: array of string; required: no; default: none. Ports of a bridge. In `set`, they replace the present ones, and an empty list takes all out.
+- `members`: array of string; required: no; default: none. Members of a bond, two or more. In `set`, they replace the present ones.
+- `vlan_aware`: boolean; required: no; default: none. Whether the bridge carries the VLANs of the guests; a new one does not.
+- `bond_mode`: `balance-rr`, `active-backup`, `balance-xor`, `broadcast`, `802.3ad`, `balance-tlb` or `balance-alb`; required: no; default: none. Mode of the bond; on a new one, `balance-rr` applies.
+- `bond_primary`: string; required: no; default: none. Preferred member, only in `active-backup`; empty takes it out.
+- `vlan_device`: string; required: no; default: none. Interface that carries a VLAN with its own name, such as `vlan30`.
+- `vlan_id`: integer; required: no; default: none. Number of a VLAN with its own name, from 1 to 4094.
+- `address`: string; required: no; default: none. IPv4 with its mask, such as `10.0.1.1/24`; empty takes it out.
+- `gateway`: string; required: no; default: none. IPv4 gateway, one per node; empty takes it out.
+- `address6`: string; required: no; default: none. IPv6 with its size, such as `fd00::1/64`; empty takes it out.
+- `gateway6`: string; required: no; default: none. IPv6 gateway, one per node; empty takes it out.
+- `mtu`: integer or empty text; required: no; default: none. From 1280 to 65520; empty takes it out.
+- `autostart`: boolean; required: no; default: none. Whether the interface starts with the node; a new one does.
+- `comment`: string; required: no; default: none. Comment of one line; empty takes it out.
+- `allow_management`: boolean; required: no; default: none. Only in `set` and `apply`: accepts a change that touches the management. Send it only when the user read the warning of the plan and accepted it.
+- `expect`: string; required: no; default: none. Only in `apply` and `revert`, which need it with `dry_run: false`: `pendingDigest` of the plan the user read.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** In the plan, envelope with `data.dryRun`, `data.plan` and `data.steps`. The plan of `apply` and `revert` carries `pending`, the whole difference, and `pendingDigest`. In the run of `create`, `set` and `remove`, `data.plan`, `data.changed`, `data.pending`, `data.applyCommand` and `data.log`. In the one of `apply`, `data.plan`, `data.changed`, `data.upid`, `data.exitStatus`, `data.network` and `data.log`. In the one of `revert`, `data.plan`, `data.changed` and `data.log`.
+
+**Effects and permissions.** With `dry_run: true`, it only reads. `create`, `set` and `remove` save the change as pending: the network in use only changes with another call, of `apply`, which reloads the network of the node with everything that is pending on it, also what was changed in Proxmox. `revert` discards everything. The run writes the log in `~/.setupvibe/logs/`. The token needs `Sys.Modify` and `Sys.Audit` on `/nodes/<node>` and, from Proxmox VE 8 on, `SDN.Use` or `SDN.Audit` to see the bridges.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. These return `2` too: a field of another action or unknown, a needed field that is missing, `set` with nothing to change, `apply` and `revert` without `expect` in the run, pending changes that differ from the plan and a change of the management without `allow_management`. The management is never removed. A physical card only takes `comment`, `mtu` and `autostart`, and an interface on DHCP needs a fixed address. An unknown node or interface returns `6`; an offline node, a missing `ifupdown2` or a task that fails, `5`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`. A mistake may take the node off the network: show the plan to the user before each step.
+
+**Examples.**
+
+- **See the plan of a bridge:** `proxmox_network_action { "action": "create", "node": "pve1", "type": "bridge", "name": "vmbr1", "address": "10.0.1.1/24" }` shows the values and saves nothing.
+- **Save the bridge:** `proxmox_network_action { "action": "create", "node": "pve1", "type": "bridge", "name": "vmbr1", "address": "10.0.1.1/24", "dry_run": false, "confirm": true }` leaves the change pending.
+- **Read what is left to apply:** `proxmox_network_action { "action": "apply", "node": "pve1" }` brings the difference and the `pendingDigest`.
+- **Apply what was read:** `proxmox_network_action { "action": "apply", "node": "pve1", "expect": "220412f3733cc933fbe2043169d54af0af7adcff7b96819e74f9c1fd2289d9a0", "dry_run": false, "confirm": true }` reloads the network if nothing changed since the plan.
+- **Take the ports of a bridge out:** `proxmox_network_action { "action": "set", "node": "pve1", "iface": "vmbr1", "ports": [], "dry_run": false, "confirm": true }` saves the bridge without a port.
 
 ### Resource `setupvibe://inventory`
 

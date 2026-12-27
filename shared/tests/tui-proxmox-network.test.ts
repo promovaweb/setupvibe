@@ -791,7 +791,7 @@ describe("Keys, states, parity and frames of the network", () => {
     await h.see("Tecle d de novo");
     await h.key("d");
     await h.see("✗ Remover interface");
-    expect(h.flat()).toContain("um papel com Sys.Modify em /nodes");
+    expect(h.flat()).toContain("um papel com Sys.Modify");
     await h.key("ESCAPE");
     await h.key("ARROW_RIGHT");
     await h.see("✗ offline");

@@ -1,6 +1,6 @@
 # Proxmox
 
-O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa ISOs e templates, cria VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
+O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa ISOs e templates, cria VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
 
 O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As edições `macos`, `windows` e `wsl` não registram o grupo `proxmox`.
 
@@ -14,6 +14,7 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | Armazenamento | uso e estado em cada nó | `proxmox storage` |
 | Imagens | lista, baixa e apaga ISOs e templates de contêiner | `proxmox image list`, `catalog`, `download` e `remove` |
 | Bridges | lista as redes de cada nó | `proxmox bridges` |
+| Rede do nó | lista, cria, altera e remove bridges, VLANs e bonds, e aplica ou descarta o que está pendente | `proxmox network list`, `show`, `create`, `set`, `remove`, `apply` e `revert` |
 | Criação | cria uma VM ou um contêiner | `proxmox vm create` e `proxmox ct create` |
 | Recursos | muda núcleos, memória, swap, nome, descrição e início automático | `proxmox guest set` |
 | Discos | aumenta, adiciona, move para outro armazenamento e remove | `proxmox guest resize`, `proxmox guest disk add`, `move` e `remove` |
@@ -32,7 +33,7 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 
 Suspender, retomar, trocar a mídia, mudar a ordem de boot e usar o cloud-init valem só para VMs. Um modelo de VM ou de contêiner aparece na lista e não tem ação de energia nem mudança de discos, mas pode ser clonado, alterado e removido.
 
-O console não muda a configuração de nada e, por isso, não tem plano. Toda ação mostra um plano com `--dry-run`, pede confirmação e acompanha a tarefa no Proxmox até o fim. O resultado traz o UPID, o identificador da tarefa. Mudar um agendamento, as notas e a proteção de um backup, os recursos ou as placas de rede de uma máquina termina na hora, sem tarefa. Parar à força corta a energia na hora e, por isso, exige o número da máquina em `--confirm`. As ações que apagam dados seguem a mesma regra: voltar a um snapshot e apagar um snapshot exigem o nome dele, apagar um backup ou tirar a proteção dele exige o volume, apagar um agendamento exige o ID, apagar uma imagem exige o volume dela, e remover uma máquina ou restaurar por cima dela exige o número. `--yes` não substitui essa confirmação.
+O console não muda a configuração de nada e, por isso, não tem plano. Toda ação mostra um plano com `--dry-run`, pede confirmação e acompanha a tarefa no Proxmox até o fim. O resultado traz o UPID, o identificador da tarefa. Mudar um agendamento, as notas e a proteção de um backup, os recursos ou as placas de rede de uma máquina termina na hora, sem tarefa. A mudança da rede de um nó também, mas fica pendente até ser aplicada. Parar à força corta a energia na hora e, por isso, exige o número da máquina em `--confirm`. As ações que apagam dados seguem a mesma regra: voltar a um snapshot e apagar um snapshot exigem o nome dele, apagar um backup ou tirar a proteção dele exige o volume, apagar um agendamento exige o ID, apagar uma imagem exige o volume dela, e remover uma máquina ou restaurar por cima dela exige o número. `--yes` não substitui essa confirmação.
 
 ## Imagens
 
@@ -264,6 +265,55 @@ setupvibe linux proxmox guest nic remove 100 --nic net1 --yes
 `guest nic set` muda só o que você citar e mantém o endereço MAC. `--vlan none` tira a VLAN. Num contêiner, `--ip` e `--gateway` mudam o endereço, e `--ip dhcp` tira também o gateway. Numa VM, o endereço IP é configurado dentro do sistema dela.
 
 Numa máquina ligada, a mudança pode derrubar o acesso pela rede. O SetupVibe fala com o Proxmox, não com a máquina, então dá para voltar aos valores antigos com outro `guest nic set`. Uma placa removida e criada de novo recebe outro MAC.
+
+## Rede do nó
+
+A rede do nó é o que liga as máquinas entre si e ao mundo de fora. Há quatro tipos de interface que o SetupVibe muda:
+
+| Tipo | O que é | Nome |
+| --- | --- | --- |
+| Física | a placa do nó. Não é criada nem removida: mudam só comentário, MTU e início | o do nó, como `eno1` |
+| Bridge | um switch virtual em que as máquinas entram | `vmbr` e um número, como `vmbr1` |
+| Bond | duas ou mais placas físicas usadas como uma | `bond` e um número, como `bond1` |
+| VLAN | uma rede numerada sobre outra interface | `vmbr0.30`, ou um nome próprio, como `vlan30` |
+
+Uma bridge com porta leva as máquinas à rede daquela placa. Sem porta, ela só liga as máquinas do nó, o que serve para uma rede interna. Com `--vlan-aware`, a bridge leva também as VLANs das máquinas, definidas na placa de cada uma. Open vSwitch e SDN aparecem na lista como somente leitura.
+
+Num bond, `active-backup` usa um membro e troca quando ele cai, e `balance-tlb` e `balance-alb` dividem a carga. Os três funcionam com qualquer switch. `802.3ad` pede LACP no switch, e `balance-rr`, o padrão, e `balance-xor` pedem as portas agrupadas nele. `broadcast` envia tudo por todos os membros.
+
+### Nada vale até aplicar
+
+Criar, alterar e remover só gravam a mudança no nó. Ela fica **pendente** até você aplicar ou até o nó reiniciar. `proxmox network apply` recarrega a rede, e `proxmox network revert` joga fora o que está pendente.
+
+As duas ações valem para o nó inteiro e incluem o que foi mudado na interface do Proxmox. Por isso, o plano mostra a diferença completa, a mesma que o Proxmox calcula. Aplicar sem reiniciar pede o pacote `ifupdown2` no nó. Sem ele, as mudanças ficam gravadas e valem no próximo início.
+
+O plano traz também um código dessa diferença, o `pendingDigest`. Com `--expect` e esse código, a execução para se alguém mudou a rede depois da sua leitura. A TUI e a web fazem isso sozinhas, e o MCP o exige.
+
+### Criar uma rede interna
+
+Este exemplo cria uma bridge sem porta, confere a diferença, aplica e põe a VM `100` nela:
+
+```bash
+setupvibe linux proxmox network create --node pve1 --type bridge --name vmbr1 --address 10.0.1.1/24 --yes
+setupvibe linux proxmox network apply --node pve1 --dry-run
+setupvibe linux proxmox network apply --node pve1
+setupvibe linux proxmox guest nic add 100 --bridge vmbr1 --yes
+```
+
+O endereço é o do nó nessa rede. A bridge não distribui endereços nem dá saída para a internet: configure um IP dentro de cada máquina, como `10.0.1.10/24`.
+
+### A interface de gerência
+
+A interface por onde o nó é alcançado é a de **gerência**, quase sempre a `vmbr0`. O SetupVibe a procura pelo endereço da conexão, depois pelo endereço que o cluster informa e, por fim, pelo gateway padrão. As portas e os membros dela, e a interface de baixo de uma VLAN, contam como gerência também.
+
+Ela nunca é removida. Alterar a gerência, ou aplicar uma diferença que toca nela, pede `--allow-management`. Quando ela não é identificada, toda alteração e toda aplicação pedem a mesma confirmação. Não há volta automática: se o nó ficar inalcançável, só o console dele recupera a rede. Tenha esse acesso à mão antes de seguir.
+
+### Limites da rede do nó
+
+- O nó aceita um gateway IPv4 e um IPv6, e cada interface fica em uma bridge ou um bond só.
+- Uma interface com DHCP ou endereço automático perde isso em qualquer mudança pela API. O SetupVibe pede um endereço fixo antes de continuar. Para manter o DHCP, mude o arquivo de rede do nó.
+- Numa conexão local, só as pendências do próprio nó são conhecidas. Para outro nó do cluster, aplicar e descartar são recusados: use uma conexão pela API ou rode naquele nó.
+- Sem `SDN.Use` nem `SDN.Audit`, o Proxmox esconde as bridges a partir da versão 8 e não dá erro.
 
 ## Console
 
@@ -612,7 +662,7 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 | `VM.Config.HWType` | criar VMs |
 | `VM.Config.Options` | criar máquinas e mudar a descrição, o início automático e o nome de uma VM |
 | `Datastore.AllocateSpace` | gravar, mover e apagar discos e gravar backups no armazenamento, e também listar e apagar backups e mudar notas e proteção |
-| `Sys.Modify` | criar, alterar e apagar agendamentos de backup, e rodar um que tenha limite de banda, prioridade de disco ou ajuste de desempenho |
+| `Sys.Modify` | mudar, aplicar e descartar a rede de um nó, criar, alterar e apagar agendamentos de backup, e rodar um que tenha limite de banda, prioridade de disco ou ajuste de desempenho |
 | `Datastore.AllocateTemplate` | baixar ISOs e templates |
 | `Datastore.Allocate` | apagar ISOs e templates, criar e alterar agendamentos no armazenamento deles e rodar um que tenha retenção própria |
 | `Sys.AccessNetwork` | baixar uma imagem por endereço, no nó que baixa |
@@ -650,6 +700,15 @@ pveum role add SetupVibeShell --privs "Sys.Audit Sys.Console"
 pveum acl modify /nodes/pve1 --tokens 'root@pam!setupvibe' --roles SetupVibeShell
 ```
 
+Para ver a rede de um nó, bastam `Sys.Audit` e, a partir do Proxmox VE 8, `SDN.Use` ou `SDN.Audit` em `/sdn/zones/localnetwork`, que o papel acima já tem. Para criar, alterar, remover, aplicar e descartar, o token precisa de `Sys.Modify` no nó. Dê esse privilégio só nele, com um papel à parte:
+
+```bash
+pveum role add SetupVibeRede --privs "Sys.Audit Sys.Modify"
+pveum acl modify /nodes/pve1 --tokens 'root@pam!setupvibe' --roles SetupVibeRede
+```
+
+Para usar também o shell do mesmo nó, acrescente `Sys.Console` a esse papel no lugar de criar outro.
+
 Um contêiner privilegiado pede também `Sys.Modify` em `/`. Com `--privileged` e `--nesting` juntos, o Proxmox recusa qualquer token: só o próprio `root@pam` pode, como no modo local.
 
 Para ler os agendamentos, `Sys.Audit` basta. Para rodar um sem retenção própria, o papel acima já serve. Para criar, alterar, apagar e rodar os que têm retenção, acrescente os privilégios que faltam:
@@ -662,7 +721,7 @@ Dê esses privilégios só se for usar os agendamentos. Dados em `/`, `Sys.Modif
 
 Um token sem `VM.Backup` ou sem `Datastore.AllocateSpace` recebe a lista de backups vazia, porque o Proxmox esconde o que ele não pode ver e não devolve erro. Se os backups existem e não aparecem, confira esses dois privilégios.
 
-Pela interface do Proxmox, o caminho é **Datacenter**, **Permissions**, **API Tokens**, **Add**. Os papéis prontos `PVEAuditor` e `PVEVMUser`, sugeridos nas telas do SetupVibe, também funcionam, mas `PVEVMUser` libera mais do que a energia e não cobre criação, recursos, discos, ordem de boot, snapshots, clone, restauração, migração nem remoção. Para essas ações, use `PVEVMAdmin`. Criação, adição, aumento, mudança de armazenamento e exclusão de discos, backups, rodar um agendamento, clone e migração com `--target-storage` pedem também `PVEDatastoreUser`. Criar, clonar, restaurar e mudar placas de rede pedem ainda `PVESDNUser`, a partir do Proxmox VE 8. Baixar um template do catálogo, apagar imagens e rodar um agendamento com retenção própria pedem `PVEDatastoreAdmin`. O console de uma máquina cabe em `PVEVMUser` ou `PVEVMAdmin`, e o shell de um nó, em `PVESysAdmin`. Trocar a mídia de CD cabe em `PVEVMUser`, com `PVEAuditor` para ler as ISOs. O cloud-init, com a unidade, cabe nos mesmos dois papéis. Para baixar por endereço, só `Administrator` tem `Sys.AccessNetwork`: use o papel próprio. Para ler os agendamentos, `PVEAuditor` serve. Para mudá-los, o único papel pronto com `Sys.Modify` é `Administrator`, que libera tudo: prefira o papel próprio.
+Pela interface do Proxmox, o caminho é **Datacenter**, **Permissions**, **API Tokens**, **Add**. Os papéis prontos `PVEAuditor` e `PVEVMUser`, sugeridos nas telas do SetupVibe, também funcionam, mas `PVEVMUser` libera mais do que a energia e não cobre criação, recursos, discos, ordem de boot, snapshots, clone, restauração, migração nem remoção. Para essas ações, use `PVEVMAdmin`. Criação, adição, aumento, mudança de armazenamento e exclusão de discos, backups, rodar um agendamento, clone e migração com `--target-storage` pedem também `PVEDatastoreUser`. Criar, clonar, restaurar e mudar placas de rede pedem ainda `PVESDNUser`, a partir do Proxmox VE 8. Baixar um template do catálogo, apagar imagens e rodar um agendamento com retenção própria pedem `PVEDatastoreAdmin`. O console de uma máquina cabe em `PVEVMUser` ou `PVEVMAdmin`, e o shell de um nó, em `PVESysAdmin`. Trocar a mídia de CD cabe em `PVEVMUser`, com `PVEAuditor` para ler as ISOs. O cloud-init, com a unidade, cabe nos mesmos dois papéis. Para baixar por endereço, só `Administrator` tem `Sys.AccessNetwork`: use o papel próprio. Para ler os agendamentos e a rede de um nó, `PVEAuditor` serve. Para mudá-los, o único papel pronto com `Sys.Modify` é `Administrator`, que libera tudo: prefira o papel próprio.
 
 ## Cadastrar o servidor
 
@@ -717,7 +776,7 @@ Na TUI, abra o módulo com `tui --tab proxmox`. Na web, o endereço é `/proxmox
 
 ## O que fica para depois
 
-Enviar uma ISO do seu computador, criar um modelo a partir de uma imagem de nuvem, mudar os arquivos próprios de cloud-init, criar bridges e armazenamentos, montar clusters e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
+Enviar uma ISO do seu computador, criar um modelo a partir de uma imagem de nuvem, mudar os arquivos próprios de cloud-init, criar armazenamentos, mudar redes de Open vSwitch e SDN, montar clusters e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
 
 ## Para onde ir agora
 

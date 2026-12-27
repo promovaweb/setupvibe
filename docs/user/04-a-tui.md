@@ -304,11 +304,11 @@ formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
 endereço, identificador do token, segredo e certificado. O segredo aparece como
 máscara e vai cifrado para o cofre.
 
-Com um servidor conectado, a tela tem nove partes: **Resumo**, com as máquinas
+Com um servidor conectado, a tela tem dez partes: **Resumo**, com as máquinas
 ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
 **Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots**, **Backups**,
-**Agendamentos** e **Imagens**. Os dois últimos ocupam o lugar das máquinas
-quando você aperta `h` ou `y`. Num
+**Agendamentos**, **Imagens** e **Rede**. Os três últimos ocupam o lugar das
+máquinas quando você aperta `h`, `y` ou `;`. Num
 terminal com menos de 130 colunas, o armazenamento aparece dentro do Resumo. Num
 terminal baixo, os snapshots ou os backups ocupam o lugar dos detalhes quando
 você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
@@ -318,6 +318,7 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `c`, `g`, `p` e `o` | levam o foco aos servidores, às máquinas, aos snapshots e aos backups |
 | `h` | leva o foco aos agendamentos de backup do servidor |
 | `y` | abre as imagens do servidor: ISOs e templates de contêiner |
+| `;` | abre a rede de um nó: bridges, VLANs, bonds e o que falta aplicar |
 | `Tab` | alterna o foco entre os cinco painéis; nas imagens, volta aos servidores |
 | `↑` `↓` | escolhe o servidor, a máquina, o snapshot, o backup ou o agendamento |
 | `/` | filtra as máquinas por texto |
@@ -409,6 +410,17 @@ a página de conceito.
 Para mudar a rede, aperte `w`. Você adiciona, altera ou remove uma placa, com a
 bridge, a VLAN e o firewall. Numa máquina ligada, a mudança pode cortar o acesso
 a ela. Se isso acontecer, volte aos valores antigos pela mesma tecla.
+
+Para criar uma rede no nó, aperte `;`. A tela mostra as interfaces e, em
+**Pendências**, o que foi gravado e ainda não está em uso. `←` e `→` trocam de nó
+e `f` filtra por tipo. Aperte `n` e escolha bridge, VLAN ou bond, `i` para alterar
+ou `d` para remover. Uma bridge sem porta liga só as máquinas daquele nó.
+
+Essas mudanças ficam pendentes. Aperte `a` para aplicar ou `x` para descartar: as
+duas valem para tudo o que está pendente no nó, também o que foi mudado no
+Proxmox. Leia a diferença do plano antes de confirmar. A interface marcada com
+**gerência** é o caminho até o nó. Ela não pode ser removida, e mudá-la pede o
+nome do nó digitado, porque um erro ali deixa o nó fora da rede.
 
 Antes de atualizar uma máquina, aperte `n` e crie um snapshot. Numa VM ligada,
 você pode guardar também a memória. Se algo der errado, abra os snapshots com
