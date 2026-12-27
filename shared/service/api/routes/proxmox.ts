@@ -21,7 +21,9 @@
  * lists. The firewall (spec 0102, FR-004) has the reads of `proxmox firewall`,
  * with the level in `node`, `guest` or `group`. The cluster and the high
  * availability (spec 0103, FR-004) have the reads of `proxmox cluster` and
- * `proxmox ha`, without any password.
+ * `proxmox ha`, without any password. The physical disks and the pools over
+ * them (spec 0105, FR-005) have the reads of `proxmox disk`, with the disk and
+ * the pool of the detail in the query, because a path has slashes.
  *
  * `POST /api/v1/proxmox/connections` is not an operation because it takes the
  * token secret in the body, and the operations are stored. It runs the same
@@ -41,7 +43,8 @@
  * the network of the node, with what applies and discards its changes,
  * the storages without a password, the changes of the access control without a
  * secret, the changes of the firewall, the ones of the cluster and of the high
- * availability, with the plan of the entry in a cluster,
+ * availability, with the plan of the entry in a cluster, the GPT and the wipe
+ * of a disk, the creation and the removal of a pool,
  * the download and removal of images, the template made from one, the removal of a snippet, the clone, the migration and the guest removal go through
  * `POST /api/v1/operations` (shared/parity.ts).
  */
@@ -54,6 +57,7 @@ import { connectionSaver, effectivePermissions, getRole, getUser, listAcl, listG
 import { getBackupJob, KEEP_RULES, listBackupJobs, listUncoveredGuests, type KeepRule } from "../../../proxmox/backup-jobs.ts";
 import { CLOUDINIT_DUMP_TYPES, customFilesOf, dumpCloudInit, type CloudInitDump, type CloudInitDumpType } from "../../../proxmox/cloudinit.ts";
 import { CLUSTER_OPTION_NAMES, getClusterOptions, getClusterStatus, getHaGroup, getHaResource, getHaStatus, getJoinInfo, HA_STATES, listHaGroups, listHaResources, type HaResource } from "../../../proxmox/cluster.ts";
+import { DISK_POOL_KINDS, listDiskPools, listDisks, readDisk, readDiskPool, type DiskDetail, type DiskList, type DiskPoolDetail, type DiskPoolList } from "../../../proxmox/disks.ts";
 import { CONSOLE_KINDS, CONSOLE_MODES, CONSOLE_REASONS } from "../../../proxmox/console.ts";
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
@@ -746,6 +750,56 @@ async function readHaResource(input: ApiInput): Promise<{ connection: string; re
   })(input);
 }
 
+/* ------------------------------------------------------------------ Disks */
+
+/** Strict, as the others. The handler checks the values, to answer `invalid_argument`. */
+const poolKind = z.string().optional().meta({ enum: [...DISK_POOL_KINDS] });
+const disksQuery = z.strictObject({
+  node: z.string().optional().describe("Only this node; without it, every node that is online."),
+  unused: z.string().optional().meta({ enum: ["true", "false"] }).describe("true answers only the disks without any use, the ones a new pool takes."),
+});
+const diskQuery = z.strictObject({
+  node: z.string().optional().describe("Node of the disk; optional when the connection has only one."),
+  disk: z.string().optional().describe("Needed: path of the whole disk, such as /dev/sda."),
+});
+const poolsQuery = z.strictObject({
+  node: z.string().optional().describe("Only this node; without it, every node that is online."),
+  kind: poolKind.describe("Only the pools of this kind."),
+});
+const poolQuery = z.strictObject({
+  node: z.string().optional().describe("Node of the pool; needed when more than one has a pool with the name."),
+  kind: poolKind.describe("Kind of the pool; needed when more than one has the name."),
+  name: z.string().optional().describe("Needed: name of the pool."),
+  volume_group: z.string().optional().describe("Volume group of an LVM-thin pool; needed when two groups have one with the name."),
+});
+
+/** A value that the command would refuse is `invalid_argument`, with its field. */
+function diskError(e: unknown): unknown {
+  if (!(e instanceof AppError) || e.code !== ExitCode.USAGE) return e;
+  const field = String(e.details?.option ?? e.details?.argument ?? "query").replace(/^--/, "");
+  if (field === "volume-group") return apiError("invalid_argument", e.message.replace(/--volume-group/g, "volume_group").replace(/--(?=[a-z])/g, ""), { field: "volume_group" });
+  return apiError("invalid_argument", e.message.replace(/--(?=[a-z])/g, ""), { field });
+}
+
+const disksRead = <T extends object>(needed: string | undefined, read: (transport: ProxmoxTransport, query: Record<string, string | undefined>) => Promise<T>) => (input: ApiInput) => {
+  const query = input.query as Record<string, string | undefined>;
+  if (needed !== undefined && !query[needed]) throw apiError("invalid_argument", `Send ${needed}.`, { field: needed });
+  oneOf(query, "kind", DISK_POOL_KINDS);
+  oneOf(query, "unused", ["true", "false"]);
+  return connectionRead(async (transport) => {
+    try {
+      return await read(transport, query);
+    } catch (e) {
+      throw diskError(e);
+    }
+  })(input);
+};
+
+const readDisks = disksRead(undefined, (transport, { node, unused }): Promise<DiskList> => listDisks(transport, { node, unused: unused === "true" }));
+const readDiskDetail = disksRead("disk", async (transport, { node, disk }): Promise<{ disk: DiskDetail }> => ({ disk: await readDisk(transport, { node, path: disk! }) }));
+const readPools = disksRead(undefined, (transport, query): Promise<DiskPoolList> => listDiskPools(transport, { node: query.node, kind: oneOf(query, "kind", DISK_POOL_KINDS) }));
+const readPoolDetail = disksRead("name", (transport, query): Promise<{ pool: DiskPoolDetail; notes: string[] }> => readDiskPool(transport, { node: query.node, name: query.name!, kind: oneOf(query, "kind", DISK_POOL_KINDS), volumeGroup: query.volume_group }));
+
 /* ---------------------------------------------------------------- Schemas */
 
 const count = z.number().nullable();
@@ -1359,6 +1413,117 @@ const haGroupShape = z.object({
 const haSupported = z.boolean().describe("False on a server that changed the groups for rules, from Proxmox VE 9 on: no operation of groups works there.");
 const haGroupsSchema = z.object({ connection: z.string(), supported: haSupported, groups: z.array(haGroupShape).describe("By name.") });
 const haGroupSchema = z.object({ connection: z.string(), supported: haSupported, group: haGroupShape.nullable().describe("The group; null when the server has none.") });
+const diskIdentity = {
+  path: z.string().describe("Path of the disk, such as /dev/sda; it may be of another disk after a restart."),
+  model: word.describe("Model; null when it is not known."),
+  serial: word.describe("Serial number, which tells one disk from another."),
+  wwn: word.describe("World Wide Name."),
+  sizeBytes: count.describe("Size."),
+};
+const poolKindField = z.enum(DISK_POOL_KINDS).describe("Kind of the pool.");
+const diskHealth = word.describe("Health, as Proxmox writes it, such as PASSED; null when the disk does not report it.");
+const healthyField = z.boolean().nullable().describe("Whether the health is good; null when it is not reported.");
+const diskFields = {
+  ...diskIdentity,
+  node: z.string().describe("Node of the disk."),
+  vendor: word.describe("Vendor."),
+  type: z.enum(["hdd", "ssd", "nvme", "usb", "unknown"]).describe("Kind of disk."),
+  byId: word.describe("Path by which the disk is the same after a restart."),
+  used: word.describe("What Proxmox says of the disk and of its partitions, such as LVM; null without any use."),
+  unused: z.boolean().describe("Without use, partitions, mount or owner: what a GPT and a new pool take."),
+  system: z.boolean().describe("Of the system of the node: no operation writes to it."),
+  gpt: z.boolean().describe("Whether it has a GPT."),
+  mounted: z.boolean().describe("Whether the disk or one of its partitions is mounted."),
+  pool: z.object({ kind: poolKindField, name: z.string().describe("Name of the pool.") }).nullable().describe("Pool of LVM or ZFS it is part of; null when there is none."),
+  partitions: z.array(z.object({
+    path: z.string().describe("Path of the partition."),
+    sizeBytes: count.describe("Size."),
+    used: word.describe("As Proxmox tells it, such as EFI, LVM or ext4; null when it tells none."),
+    mounted: z.boolean().describe("Whether it is mounted."),
+  })).describe("Its partitions."),
+  health: diskHealth,
+  healthy: healthyField,
+  wearoutUsedPercent: count.describe("Percent of its life already used, from 0 on a new one; null when it does not report it."),
+  attention: z.array(z.enum(["health", "wearout"])).describe("What asks for attention: a bad health, or 90 percent or more of wear."),
+};
+const nodesRead = {
+  offlineNodes: z.array(z.string()).describe("Nodes that are offline, left out."),
+  nodesNotRead: z.array(z.string()).describe("Nodes that are online and did not answer."),
+};
+const disksSchema = z.object({
+  connection: z.string(),
+  disks: z.array(z.object(diskFields)).describe("By node and path."),
+  ...nodesRead,
+  healthNotRead: z.array(z.string()).describe("Nodes where SMART took too long: their disks come without health and wear."),
+});
+const diskSchema = z.object({
+  connection: z.string(),
+  disk: z.object({
+    ...diskFields,
+    smart: z.object({
+      available: z.boolean().describe("False on a disk that reports nothing."),
+      health: diskHealth,
+      healthy: healthyField,
+      type: word.describe("ata brings attributes, and text, of NVMe and SAS, the text."),
+      attributes: z.array(z.object({
+        id: count.describe("Number of the attribute."),
+        name: z.string().describe("Name of the attribute."),
+        value: count.describe("Present value."),
+        worst: count.describe("Worst value so far."),
+        threshold: count.describe("Value from which it fails."),
+        failed: word.describe("When it failed, as SMART tells it; null when it did not."),
+        raw: word.describe("Raw value."),
+        flags: word.describe("Flags."),
+      })).describe("Attributes of a SATA disk."),
+      text: word.describe("Report of an NVMe or SAS disk."),
+      reason: word.describe("Why it could not be read."),
+    }).describe("SMART of the disk."),
+  }).describe("The disk."),
+});
+const poolFields = {
+  node: z.string().describe("Node of the pool."),
+  kind: poolKindField,
+  name: z.string().describe("Name of the pool."),
+  volumeGroup: word.describe("Volume group of an LVM-thin pool; null on the other kinds."),
+  sizeBytes: count.describe("Size."),
+  freeBytes: count.describe("Free space."),
+  disks: z.array(z.object(diskIdentity)).describe("Disks it is on."),
+  disksInferred: z.boolean().describe("True on a directory whose disk is the only one that can be, because Proxmox does not tell it."),
+  health: word.describe("Health of a ZFS pool, such as ONLINE; null on the other kinds."),
+  healthy: healthyField,
+  mountPoint: word.describe("Where a directory is mounted."),
+  filesystem: word.describe("File system of a directory."),
+  logicalVolumes: count.describe("Logical volumes of an LVM group; null on the other kinds."),
+  system: z.boolean().describe("Of the system of the node, or on one of its disks: it is never removed."),
+  storages: z.array(z.object({ name: z.string().describe("Name of the storage."), type: z.string().describe("Type, as Proxmox has it."), enabled: z.boolean().describe("Whether it is on.") })).nullable().describe("Storages of Proxmox over the pool; null when they could not be read."),
+};
+const poolNotes = z.array(z.string()).describe("What could not be read, in sentences.");
+const diskPoolsSchema = z.object({ connection: z.string(), pools: z.array(z.object(poolFields)).describe("By node, kind and name."), ...nodesRead, notes: poolNotes });
+/** The tree of a ZFS pool, written out: a reference to itself would point outside the document. ZFS nests four levels at most. */
+const zfsDevice = (levels: number): z.ZodType => z.object({
+  name: z.string().describe("Name of the pool, of the group or of the device."),
+  state: word.describe("State, such as ONLINE or DEGRADED."),
+  read: count.describe("Read errors."),
+  write: count.describe("Write errors."),
+  checksum: count.describe("Checksum errors."),
+  message: word.describe("What ZFS says of it."),
+  children: z.array(levels > 1 ? zfsDevice(levels - 1) : z.record(z.string(), z.unknown())).describe("What it is made of, with the same fields."),
+});
+const diskPoolSchema = z.object({
+  connection: z.string(),
+  pool: z.object({
+    ...poolFields,
+    zfs: z.object({
+      state: word.describe("State of the pool."),
+      status: word.describe("What is wrong, when something is."),
+      action: word.describe("What ZFS says to do."),
+      scan: word.describe("Last check or repair."),
+      errors: word.describe("Data errors."),
+      devices: z.array(zfsDevice(4)).describe("Tree of the devices."),
+    }).nullable().describe("State of a ZFS pool; null on the other kinds."),
+  }).describe("The pool."),
+  notes: poolNotes,
+});
 const createdSchema = z.object({ connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }) });
 
 const available = (edition: EditionId) => EDITION_CAPABILITIES[edition].includes("proxmox");
@@ -1927,6 +2092,50 @@ export const proxmoxRoutes: ApiRoute[] = [
     data: haGroupSchema,
     errors: [400, 403, 404, 502],
     handler: connectionRead((transport, { params }) => getHaGroup(transport, params.group ?? "")),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/disks",
+    summary: "Physical disks of the nodes with model, serial, size, use, health and wear.",
+    tag: "proxmox",
+    available,
+    query: disksQuery,
+    data: disksSchema,
+    errors: [400, 403, 404, 502],
+    handler: readDisks,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/disks/detail",
+    summary: "One physical disk with its partitions and its SMART.",
+    tag: "proxmox",
+    available,
+    query: diskQuery,
+    data: diskSchema,
+    errors: [400, 403, 404, 502],
+    handler: readDiskDetail,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/disk-pools",
+    summary: "LVM groups, LVM-thin pools, ZFS pools and directories over the disks.",
+    tag: "proxmox",
+    available,
+    query: poolsQuery,
+    data: diskPoolsSchema,
+    errors: [400, 403, 404, 502],
+    handler: readPools,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/disk-pools/detail",
+    summary: "One pool with its disks and storages and, of ZFS, its state and devices.",
+    tag: "proxmox",
+    available,
+    query: poolQuery,
+    data: diskPoolSchema,
+    errors: [400, 403, 404, 502],
+    handler: readPoolDetail,
   },
   {
     method: "POST",

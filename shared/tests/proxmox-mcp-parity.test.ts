@@ -29,13 +29,14 @@ const TOOLS = [
   "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges",
   "proxmox_cluster", "proxmox_cluster_action",
   "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_console",
+  "proxmox_disks", "proxmox_disks_action",
   "proxmox_files", "proxmox_files_action",
   "proxmox_firewall", "proxmox_firewall_action",
   "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests",
   "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_network", "proxmox_network_action", "proxmox_nodes",
   "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_action", "proxmox_storage_config",
 ];
-const READS = ["proxmox_access", "proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_cluster", "proxmox_connections", "proxmox_console", "proxmox_files", "proxmox_firewall", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_network", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_config"];
+const READS = ["proxmox_access", "proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_cluster", "proxmox_connections", "proxmox_console", "proxmox_disks", "proxmox_files", "proxmox_firewall", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_network", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_config"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const SECRET = "test-secret-0000";
@@ -260,8 +261,11 @@ describe("reads and connections", () => {
       { resource: "template", action: "create", volume: "local:import/x.qcow2", name: "x", storage: "local" },
       { resource: "snippet", action: "write", path: "/tmp/x.yaml", name: "x.yaml", storage: "local" }, { resource: "snippet", action: "remove", volume: "local:snippets/x.yaml" },
     ]) await t.proxmox_files_action!.call(input);
-    // Left to a person: the content of a snippet and the secret of a token would pass through the agent, and creating a cluster, joining one and removing a node cannot be undone and are done with pvecm on the node.
-    const person = ["proxmox snippet show", "proxmox access token create", "proxmox cluster create", "proxmox cluster join", "proxmox cluster node remove"];
+    // Spec 0105: physical disks and the pools over them.
+    for (const input of [{ resource: "disks" }, { resource: "disk", disk: "/dev/sdb" }, { resource: "pools" }, { resource: "pool", name: "tank" }]) await t.proxmox_disks!.call(input);
+    for (const input of [{ resource: "disk", action: "init", disk: "/dev/sdb" }, { resource: "pool", action: "create", name: "tank", kind: "zfs", device: ["/dev/sdb"] }]) await t.proxmox_disks_action!.call(input);
+    // Left to a person: the content of a snippet and the secret of a token would pass through the agent, and creating a cluster, joining one and removing a node cannot be undone and are done with pvecm on the node. A wipe and the removal of a pool erase data, which the MCP never does.
+    const person = ["proxmox snippet show", "proxmox access token create", "proxmox cluster create", "proxmox cluster join", "proxmox cluster node remove", "proxmox disk wipe", "proxmox disk pool remove"];
     const leaves: string[] = [];
     const walk = (c: Command, path: string[]) => {
       if (c.run) leaves.push([...path, c.name].join(" "));

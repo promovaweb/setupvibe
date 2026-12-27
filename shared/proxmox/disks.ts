@@ -637,6 +637,29 @@ function requireSame(expected: Planned[] | undefined, current: Planned[]): void 
   throw error.usage(`${expected.map((d) => d.path).join(", ")} changed after the plan. It was ${list(expected)}; now it is ${list(current)}. Nothing was sent: see the disks again.`, { reason: "changed" });
 }
 
+/**
+ * The serial numbers a person saw in an earlier plan, one for each disk and in
+ * its order. `requireSame` compares the two readings of one run; this one tells
+ * a disk exchanged before the run started.
+ */
+const SERIAL_WHERE = { option: "--expect-serial" };
+
+/** What can be refused without a request; an empty number is never "no check". */
+function checkExpected(expected: string[] | undefined, count: number): void {
+  if (!expected) return;
+  if (expected.some((serial) => !serial.trim())) throw error.usage("--expect-serial is empty. Pass the serial number that the plan showed.", SERIAL_WHERE);
+  if (expected.length !== count) throw error.usage(`--expect-serial takes one serial number for each disk, in their order: there ${count === 1 ? "is 1 disk" : `are ${count} disks`}, and ${expected.length} came.`, SERIAL_WHERE);
+}
+
+function requireSerials(expected: string[] | undefined, disks: DiskInfo[]): void {
+  expected?.forEach((serial, i) => {
+    const disk = disks[i]!;
+    const wanted = serial.trim();
+    if (disk.serial === null) throw error.usage(`${disk.path} does not report a serial number, so it cannot be checked against the expected ${wanted}. Nothing was sent: look at its model and size, and leave --expect-serial out only if it is the right disk.`, { ...SERIAL_WHERE, reason: "no-serial" });
+    if (disk.serial !== wanted) throw error.usage(`${disk.path} is not the disk of the plan: expected the serial number ${wanted}, and found ${disk.serial}. Nothing was sent: see the disks again.`, { ...SERIAL_WHERE, reason: "changed" });
+  });
+}
+
 /* -------------------------------------------------------------------- Runs */
 
 export interface DiskWriteResult<P> extends FollowedTask {
@@ -676,12 +699,16 @@ export interface DiskRequest {
   node?: string;
   /** Path of the whole disk. */
   disk: string;
+  /** Serial number the disk must have, as a list of one; without it, nothing is compared with an earlier plan. */
+  expectSerials?: string[];
 }
 
 export interface DiskPlan extends InstantRequest {
   connection: string;
   node: string;
   disk: DiskInfo;
+  /** Serial number to send back in `--expect-serial`; null when the disk reports none. */
+  expectSerial: string | null;
   warning: string | null;
 }
 
@@ -693,14 +720,16 @@ export interface DiskWipePlan extends DiskPlan {
 const DISK_ARGUMENT = { argument: "disk" };
 
 /** What a new GPT would change. Never writes. */
-export async function planDiskInit(transport: ProxmoxTransport, { connection, node: asked, disk: path }: DiskRequest): Promise<DiskPlan> {
+export async function planDiskInit(transport: ProxmoxTransport, { connection, node: asked, disk: path, expectSerials }: DiskRequest): Promise<DiskPlan> {
   checkPath(path, DISK_ARGUMENT);
+  checkExpected(expectSerials, 1);
   const node = await nodeOf(transport, asked);
   const disk = requireDisk(await readInventory(transport, node), path, DISK_ARGUMENT);
+  requireSerials(expectSerials, [disk]);
   requireUnused(disk, DISK_ARGUMENT);
   if (disk.gpt) throw error.usage(`${diskLabel(disk)} is already initialized: it has a GPT and is ready for a pool.`, DISK_ARGUMENT);
   const warning = await requireNoMachine(transport, node, [disk], DISK_ARGUMENT);
-  return { connection, node, disk, warning, method: "POST", path: `/nodes/${node}/disks/initgpt`, params: { disk: path } };
+  return { connection, node, disk, expectSerial: disk.serial, warning, method: "POST", path: `/nodes/${node}/disks/initgpt`, params: { disk: path } };
 }
 
 /** Writes the GPT; `shown` is the plan that was accepted. */
@@ -708,15 +737,17 @@ export const runDiskInit = (transport: ProxmoxTransport, request: DiskRequest, o
   write(transport, request.connection, MODIFY, () => planDiskInit(transport, request), (p) => [p.disk], shown, options);
 
 /** What a wipe would erase. Never writes. */
-export async function planDiskWipe(transport: ProxmoxTransport, { connection, node: asked, disk: path }: DiskRequest): Promise<DiskWipePlan> {
+export async function planDiskWipe(transport: ProxmoxTransport, { connection, node: asked, disk: path, expectSerials }: DiskRequest): Promise<DiskWipePlan> {
   checkPath(path, DISK_ARGUMENT);
+  checkExpected(expectSerials, 1);
   const node = await nodeOf(transport, asked);
   const inventory = await readInventory(transport, node);
   const disk = requireDisk(inventory, path, DISK_ARGUMENT);
+  requireSerials(expectSerials, [disk]);
   requireOwnerless(inventory, disk, DISK_ARGUMENT);
   const hidden = await requireNoMachine(transport, node, [disk], DISK_ARGUMENT);
   return {
-    connection, node, disk, warning: sentences(["All the data of this disk and its partitions are lost.", hidden]),
+    connection, node, disk, expectSerial: disk.serial, warning: sentences(["All the data of this disk and its partitions are lost.", hidden]),
     // Only the local transport runs as root@pam itself.
     refusal: transport.nodeCommand ? null : "Proxmox lets only root@pam itself wipe a disk, and refuses every API token, also the ones of root@pam. Use SetupVibe on the node, with a connection added there with --local, or the web interface of Proxmox.",
     method: "PUT", path: `/nodes/${node}/disks/wipedisk`, params: { disk: path },
@@ -747,6 +778,8 @@ export interface DiskPoolCreateRequest {
   name: string;
   /** Paths of whole disks; only ZFS takes more than one. */
   devices: string[];
+  /** Serial number of each disk, in the order of `devices`; without it, nothing is compared with an earlier plan. */
+  expectSerials?: string[];
   /** Registers a storage of Proxmox with the same name; true when omitted. */
   addStorage?: boolean;
   raid?: ZfsRaidLevel;
@@ -761,6 +794,8 @@ export interface DiskPoolCreatePlan extends InstantRequest {
   kind: DiskPoolKind;
   name: string;
   disks: DiskInfo[];
+  /** Serial numbers to send back in `--expect-serial`, in the order of the disks; null when one of them reports none. */
+  expectSerial: string[] | null;
   addStorage: boolean;
   /** The next four are null on the kinds that do not have them. */
   raid: ZfsRaidLevel | null;
@@ -823,12 +858,14 @@ function checkCreate({ kind, name, devices, raid, ashift, compression, filesyste
 /** What a new pool would take and be. Never writes. */
 export async function planDiskPoolCreate(transport: ProxmoxTransport, request: DiskPoolCreateRequest): Promise<DiskPoolCreatePlan> {
   const { kind, raid, ashift } = checkCreate(request);
-  const { connection, name, devices, addStorage = true } = request;
+  const { connection, name, devices, addStorage = true, expectSerials } = request;
+  checkExpected(expectSerials, devices.length);
   const where = { option: "--device" };
   const node = await nodeOf(transport, request.node);
   const { storages } = await listStorages(transport, {});
   const { inventory, pools, notes } = await readPools(transport, node, storages);
   const disks = devices.map((path) => requireDisk(inventory, path, where));
+  requireSerials(expectSerials, disks);
   for (const disk of disks) requireUnused(disk, where);
   const taken = pools.find((p) => p.name === name || p.volumeGroup === name);
   if (taken) throw error.usage(`The name is already in use by the ${poolLabel(taken)} of ${node}: choose another one.`, { argument: "name", reason: "exists" });
@@ -845,6 +882,7 @@ export async function planDiskPoolCreate(transport: ProxmoxTransport, request: D
   };
   return {
     connection, node, kind, name, disks, addStorage,
+    expectSerial: disks.every((d) => d.serial !== null) ? disks.map((d) => d.serial!) : null,
     raid: zfs ? raid : null, ashift: zfs ? ashift : null, compression,
     estimatedBytes: zfs && sizes.every((s) => s !== null) ? estimateZfs(raid, sizes as number[]) : null,
     filesystem, mountPoint: kind === "directory" ? `/mnt/pve/${name}` : null,

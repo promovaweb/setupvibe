@@ -32,7 +32,7 @@ const TOOLS = ["proxmox_bridges", "proxmox_guest_config", "proxmox_guest_create"
 /** Proxmox tools up to spec 0093. */
 const BEFORE = 21;
 /** Tools of spec 0095, counted in proxmox-hardware-mcp.test.ts. */
-const AFTER = ["proxmox_guest_disk", "proxmox_guest_nic", "proxmox_image_catalog", "proxmox_image_manage", "proxmox_guest_media", "proxmox_guest_boot", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_console", "proxmox_network", "proxmox_network_action", "proxmox_storage_config", "proxmox_storage_action", "proxmox_access", "proxmox_access_action", "proxmox_firewall", "proxmox_firewall_action", "proxmox_cluster", "proxmox_cluster_action", "proxmox_files", "proxmox_files_action"];
+const AFTER = ["proxmox_guest_disk", "proxmox_guest_nic", "proxmox_image_catalog", "proxmox_image_manage", "proxmox_guest_media", "proxmox_guest_boot", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_console", "proxmox_network", "proxmox_network_action", "proxmox_storage_config", "proxmox_storage_action", "proxmox_access", "proxmox_access_action", "proxmox_firewall", "proxmox_firewall_action", "proxmox_cluster", "proxmox_cluster_action", "proxmox_files", "proxmox_files_action", "proxmox_disks", "proxmox_disks_action"];
 const READS: Record<string, string> = {
   "image list": "GET /api/v1/proxmox/:connection/images",
   bridges: "GET /api/v1/proxmox/:connection/bridges",

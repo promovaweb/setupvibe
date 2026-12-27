@@ -446,6 +446,14 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "Sends an image from this machine, downloads or deletes one, makes a VM template from a disk image, saves or deletes a cloud-init snippet and chooses the ones of a VM; dry run by default and needs confirm: true.",
       "name": "proxmox_files_action",
     },
+    {
+      "description": "Physical disks of the Proxmox nodes with model, serial, use, health and wear, one of them with its SMART, and the LVM groups, LVM-thin pools, ZFS pools and directories over them.",
+      "name": "proxmox_disks",
+    },
+    {
+      "description": "Writes a GPT on an empty physical disk of a Proxmox node, or creates an LVM group, an LVM-thin pool, a ZFS pool or a directory on empty disks; dry run by default and needs confirm: true. Never wipes a disk nor removes a pool.",
+      "name": "proxmox_disks_action",
+    },
   ],
 }
 `;

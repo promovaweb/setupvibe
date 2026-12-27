@@ -36,7 +36,10 @@
  * Those of the cluster take `--confirm-name` and `--confirm-node` from the
  * request too (spec 0103): the command checks them, and refuses the entry in a
  * cluster, which only has a plan. The proxy of the datacenter is refused here
- * with a user and a password, because operations are stored.
+ * with a user and a password, because operations are stored. Those of the
+ * physical disks take `--confirm`, of the wipe, and `--confirm-name`, of the
+ * removal of a pool, from the request as well (spec 0105): without the right
+ * one the command refuses, and the operation ends as failed with the reason.
  *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
@@ -202,7 +205,10 @@ const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze
 const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--upgrade"] });
 
 /** Options that take a text or a list of texts; the command reads one value per line. */
-const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"] });
+const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"] });
+
+/** Options that are a check: null and false are refused, because leaving them out would run without it (spec 0105). The plan of a disk without a serial number answers null. */
+const CHECK_OPTIONS: readonly string[] = Object.freeze(["--expect-serial"]);
 
 /** Options that take a text with commas or a list of names, which goes to the command with commas. */
 const COMMA_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox network create": ["--ports", "--members"], "proxmox network set": ["--ports", "--members"], "proxmox storage create": ["--content", "--nodes"], "proxmox storage set": ["--content", "--nodes"], "proxmox access user create": ["--groups"], "proxmox access user set": ["--groups"], "proxmox access role create": ["--privs"], "proxmox access role set": ["--privs", "--add-privs", "--remove-privs"], "proxmox ha group create": ["--nodes"], "proxmox ha group set": ["--nodes"] });
@@ -372,6 +378,9 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     if (key === "proxmox cluster options set") refuseProxyCredential(option, sent);
     if (!/^--[a-z][a-z0-9-]{0,40}$/.test(option) || BLOCKED_OPTIONS.includes(option) || !entry.options.includes(option)) {
       throw apiError("unknown_option", "This option is not accepted for this command through the API.", { field: "options", option: /^--[a-z][a-z0-9-]{0,40}$/.test(option) ? option : "invalid" });
+    }
+    if (CHECK_OPTIONS.includes(option) && (sent === null || sent === false)) {
+      throw apiError("invalid_argument", "This option takes the serial number that the plan showed. A disk that reports none cannot be checked: leave the option out only after looking at its model and size.", { field: "options", option });
     }
     const takesList = COMMA_OPTIONS[key]?.includes(option) === true;
     const listed = takesList && Array.isArray(sent) ? sent : undefined;

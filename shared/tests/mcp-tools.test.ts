@@ -182,7 +182,7 @@ describe("tool handlers (task 16)", () => {
       "docker_stack_adopt", "docker_stack_candidates", "docker_stack_deploy", "docker_stack_graph", "docker_stack_release", "docker_stack_remove", "docker_stack_save", "docker_stack_show", "docker_stacks",
       "docker_volume_remove", "docker_volumes",
       "doctor", "health", "init", "install", "item", "language_set", "language_versions", "languages", "list", "logs", "machine", "migrate", "migration_status",
-      "proxmox_access", "proxmox_access_action", "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges", "proxmox_cluster", "proxmox_cluster_action", "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_console", "proxmox_files", "proxmox_files_action", "proxmox_firewall", "proxmox_firewall_action", "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests", "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_network", "proxmox_network_action", "proxmox_nodes", "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_action", "proxmox_storage_config",
+      "proxmox_access", "proxmox_access_action", "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges", "proxmox_cluster", "proxmox_cluster_action", "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_console", "proxmox_disks", "proxmox_disks_action", "proxmox_files", "proxmox_files_action", "proxmox_firewall", "proxmox_firewall_action", "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests", "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_network", "proxmox_network_action", "proxmox_nodes", "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_action", "proxmox_storage_config",
       "remove", "report", "system", "tailscale", "tailscale_manage", "update", "upgrade",
     ]);
     // Spec 0049: tailscale_manage joins the four editions with the service.
@@ -205,7 +205,8 @@ describe("tool handlers (task 16)", () => {
     // Spec 0101: 2 more, for the read and the changes of the access control.
     // Spec 0102: 2 more, for the read and the changes of the firewall.
     // Spec 0104: 2 more, for the read and the changes of the files of the storages.
-    expect(catalog.tools.length).toBe(95);
+    // Spec 0105: 2 more, for the read and the changes of the physical disks, without what erases data.
+    expect(catalog.tools.length).toBe(97);
     expect(catalog.resources.map((r) => r.name)).toEqual(["inventory", "selection"]);
   });
 

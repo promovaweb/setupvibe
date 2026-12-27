@@ -4660,6 +4660,9 @@ const POOL_ARGUMENT = { name: "name", description: "Name of the pool, as shown b
 const DISK_NODE_OPTION: OptionDefinition = { name: "--node", description: "Node of the disk; optional when the connection has only one.", argument: { name: "node" } };
 const POOL_KIND_OPTION: OptionDefinition = { name: "--kind", description: "Kind of the pool; needed when two kinds have the same name.", argument: { name: "kind", values: DISK_POOL_KINDS } };
 const VOLUME_GROUP_OPTION: OptionDefinition = { name: "--volume-group", description: "Volume group of an LVM-thin pool; needed when two groups have one with this name.", argument: { name: "group" } };
+/** One number for each disk; repeated by mistake on a single disk, the core refuses it instead of taking the last one. */
+const expectSerialOption = (many: boolean): OptionDefinition => ({ name: "--expect-serial", description: many ? "Serial number each disk must have, as the plan showed it; repeat it in the order of --device. The write is refused when one is another." : "Serial number the disk must have, as the plan showed it. The write is refused when it is another.", argument: { name: "serial" }, repeatable: true });
+const expectedSerials = (ctx: Context) => textOption(ctx, "expect-serial")?.split("\n");
 const wearText = (used: number | null) => (used === null ? "-" : `${used}% used`);
 const diskUseText = (d: DiskInfo) => `${d.system ? "system: " : ""}${d.unused ? (d.gpt ? "unused, with GPT" : "unused") : (d.used ?? "in use")}${d.pool ? ` (${poolLabel(d.pool)})` : ""}`;
 const diskWarnings = (d: DiskInfo) => d.attention.map((a) => `! ${d.path} of ${d.node} ${a === "health" ? `has bad health: ${d.health}` : `has ${d.wearoutUsedPercent}% of its life used`}. Copy its data and replace it.`);
@@ -4733,11 +4736,11 @@ function diskInitCommand(deps: ProxmoxDeps): Command {
     description: "Write a GPT, an empty table of partitions, on a disk without any use.",
     longDescription: "A new pool does not need it. A disk of the system, one in use and one that already has a GPT are refused, and so is one that changed after the plan.",
     arguments: [DISK_ARGUMENT],
-    options: [CONNECTION_OPTION, DISK_NODE_OPTION, timeoutOption(DISK_TIMEOUT_MS), YES_OPTION, DRY_RUN_OPTION],
+    options: [CONNECTION_OPTION, DISK_NODE_OPTION, expectSerialOption(false), timeoutOption(DISK_TIMEOUT_MS), YES_OPTION, DRY_RUN_OPTION],
     exitCodes: ACTION_CODES,
-    examples: [`${bin} --dry-run`, `${bin} --yes`, `${bin} --yes --json`],
+    examples: [`${bin} --dry-run`, `${bin} --expect-serial WD-0001 --yes`, `${bin} --yes --json`],
     run: guarded(async (ctx) => {
-      const options = { node: textOption(ctx, "node"), disk: ctx.args[0] ?? "" };
+      const options = { node: textOption(ctx, "node"), disk: ctx.args[0] ?? "", expectSerials: expectedSerials(ctx) };
       let shown: DiskPlan | undefined;
       return runChange(ctx, deps, {
         action: "disk init",
@@ -4760,11 +4763,11 @@ function diskWipeCommand(deps: ProxmoxDeps): Command {
     description: "Erase what an old use left on a disk, so a new pool can take it.",
     longDescription: "All its data are lost. A disk of the system is refused, and so is one in a pool, mounted, in a RAID, in Ceph or given to a machine: remove that first. Proxmox lets only root@pam itself do it, so an API token is refused: through the API, only the plan is shown.",
     arguments: [DISK_ARGUMENT],
-    options: [CONNECTION_OPTION, DISK_NODE_OPTION, { name: "--confirm", description: "The path of the disk again, to confirm; --yes does not replace it.", argument: { name: "path" } }, timeoutOption(DISK_TIMEOUT_MS), IGNORED_YES_OPTION, DRY_RUN_OPTION],
+    options: [CONNECTION_OPTION, DISK_NODE_OPTION, { name: "--confirm", description: "The path of the disk again, to confirm; --yes does not replace it.", argument: { name: "path" } }, expectSerialOption(false), timeoutOption(DISK_TIMEOUT_MS), IGNORED_YES_OPTION, DRY_RUN_OPTION],
     exitCodes: ACTION_CODES,
     examples: [`${bin} --dry-run`, `${bin} --confirm /dev/sdb`, `${bin} --confirm /dev/sdb --json`],
     run: guarded(async (ctx) => {
-      const options = { node: textOption(ctx, "node"), disk: ctx.args[0] ?? "" };
+      const options = { node: textOption(ctx, "node"), disk: ctx.args[0] ?? "", expectSerials: expectedSerials(ctx) };
       let shown: DiskWipePlan | undefined;
       return runChange(ctx, deps, {
         action: "disk wipe",
@@ -4810,6 +4813,7 @@ function diskPoolCreateCommand(deps: ProxmoxDeps): Command {
       CONNECTION_OPTION, DISK_NODE_OPTION,
       { name: "--kind", description: "Kind of the pool.", argument: { name: "kind", values: DISK_POOL_KINDS } },
       { name: "--device", description: "Path of a whole disk without use, such as /dev/sdb. Repeat it for more disks, only with --kind zfs.", argument: { name: "path" }, repeatable: true },
+      expectSerialOption(true),
       { name: "--raid", description: "How ZFS uses the disks: single takes one, which is the default; mirror 2 or more, raid10 4 or more in pairs, raidz 3, raidz2 4 and raidz3 5 or more.", argument: { name: "level", values: ZFS_RAID_LEVELS } },
       { name: "--ashift", description: "Size of the sector of ZFS as a power of 2, 9 to 16 (default 12, 4 KiB).", argument: { name: "number" } },
       { name: "--compression", description: "Compression of ZFS (default on).", argument: { name: "compression", values: ZFS_COMPRESSIONS } },
@@ -4825,7 +4829,7 @@ function diskPoolCreateCommand(deps: ProxmoxDeps): Command {
     ],
     run: guarded(async (ctx) => {
       const options = {
-        node: textOption(ctx, "node"), name: ctx.args[0] ?? "", kind: choice(ctx, "kind", DISK_POOL_KINDS), devices: textOption(ctx, "device")?.split("\n") ?? [], addStorage: ctx.options["no-storage"] !== true,
+        node: textOption(ctx, "node"), name: ctx.args[0] ?? "", kind: choice(ctx, "kind", DISK_POOL_KINDS), devices: textOption(ctx, "device")?.split("\n") ?? [], expectSerials: expectedSerials(ctx), addStorage: ctx.options["no-storage"] !== true,
         raid: choice(ctx, "raid", ZFS_RAID_LEVELS), ashift: textOption(ctx, "ashift"), compression: choice(ctx, "compression", ZFS_COMPRESSIONS), filesystem: choice(ctx, "filesystem", DISK_FILESYSTEMS),
       };
       let shown: DiskPoolCreatePlan | undefined;

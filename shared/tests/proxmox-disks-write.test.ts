@@ -275,6 +275,58 @@ describe("proxmox disk wipe", () => {
   });
 });
 
+describe("--expect-serial", () => {
+  const mirror = create("fast", "zfs", ...devices("bc"), "--raid", "mirror");
+
+  // SPECSFY: AC-005
+  test("AC-005 the plan has the serial numbers to send back, and with them each write runs", async () => {
+    expect((await api("init", "/dev/sdb", "--dry-run")).data.plan.expectSerial).toBe("SN-B");
+    expect((await local("wipe", "/dev/sdg", "--dry-run")).data.plan.expectSerial).toBe("SN-G");
+    expect((await api(...mirror, "--dry-run")).data.plan.expectSerial).toEqual(["SN-B", "SN-C"]);
+    expect((await api("init", "/dev/sdb", "--expect-serial", "SN-B", "--yes")).code).toBe(0);
+    expect((await local("wipe", "/dev/sdg", "--expect-serial", "SN-G", "--confirm", "/dev/sdg")).code).toBe(0);
+    expect((await api(...mirror, "--expect-serial", "SN-B", "--expect-serial", "SN-C", "--yes")).code).toBe(0);
+    expect(pve.sent().map(([line]) => line)).toEqual(["POST /nodes/pve1/disks/initgpt", "PUT /nodes/pve1/disks/wipedisk", "POST /nodes/pve1/disks/zfs"]);
+  });
+
+  // SPECSFY: AC-005
+  test("AC-005 another serial number is refused with the expected one and the one found, in the plan and in the run", async () => {
+    for (const end of ["--dry-run", "--yes"]) {
+      await refused(["init", "/dev/sdb", "--expect-serial", "OLD-1", end], /\/dev\/sdb.*expected.*OLD-1.*found.*SN-B/);
+      // In the order of --device: the same two, exchanged, are not the same.
+      await refused([...mirror, "--expect-serial", "SN-C", "--expect-serial", "SN-B", end], /\/dev\/sdb.*expected.*SN-C.*found.*SN-B/);
+      await refused([...mirror, "--expect-serial", "SN-B", "--expect-serial", "OLD-1", end], /\/dev\/sdc.*expected.*OLD-1.*found.*SN-C/);
+    }
+    await refused(["wipe", "/dev/sdg", "--expect-serial", "OLD-1", "--confirm", "/dev/sdg"], /\/dev\/sdg.*expected.*OLD-1.*found.*SN-G/, ExitCode.USAGE, "no");
+    // The disk is another one only at the read of the write.
+    pve.onList = (reads) => { if (reads === 2) diskAt("b").serial = "OTHER"; };
+    pve.reads = 0;
+    await refused(["init", "/dev/sdb", "--expect-serial", "SN-B", "--yes"], /expected.*SN-B.*found.*OTHER/);
+  });
+
+  // SPECSFY: AC-005
+  test("AC-005 a disk without a serial number is refused with the reason, and without the option it goes on as before", async () => {
+    for (const serial of [undefined, "", "unknown"]) {
+      diskAt("b").serial = serial;
+      expect((await api("init", "/dev/sdb", "--dry-run")).data.plan.expectSerial).toBeNull();
+      expect((await api(...mirror, "--dry-run")).data.plan.expectSerial).toBeNull();
+      await refused(["init", "/dev/sdb", "--expect-serial", "SN-B", "--yes"], /\/dev\/sdb.*does not report a serial number.*SN-B/);
+      await refused([...mirror, "--expect-serial", "SN-B", "--expect-serial", "SN-C", "--yes"], /\/dev\/sdb.*does not report a serial number/);
+      // Not even the word that stands for none.
+      await refused(["init", "/dev/sdb", "--expect-serial", "unknown", "--yes"], /does not report a serial number/);
+    }
+    expect((await api("init", "/dev/sdb", "--yes")).code).toBe(0);
+  });
+
+  // SPECSFY: AC-005
+  test("AC-005 a number for each disk is needed, and an empty one is refused before any request", async () => {
+    for (const argv of [["init", "/dev/sdb", "--expect-serial=", "--yes"], ["init", "/dev/sdb", "--expect-serial", " ", "--yes"], [...mirror, "--expect-serial", "SN-B", "--expect-serial=", "--yes"]]) await refused(argv, /--expect-serial.*empty/);
+    await refused([...mirror, "--expect-serial", "SN-B", "--yes"], /2 disks.*1 came/);
+    await refused(["init", "/dev/sdb", "--expect-serial", "SN-A", "--expect-serial", "SN-B", "--yes"], /1 disk.*2 came/);
+    expect(pve.calls).toEqual([]);
+  });
+});
+
 describe("proxmox disk pool create", () => {
   // SPECSFY: AC-007
   test("AC-007 the plan of an LVM has the kind, the name, the disk and the storage", async () => {

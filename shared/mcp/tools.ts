@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | forty-four tools over `proxmox` (specs 0090 to 0103), the same on stdio and HTTP |
+ * | proxmox_* | forty-eight tools over `proxmox` (specs 0090 to 0105), the same on stdio and HTTP |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -81,6 +81,7 @@ import { BACKUP_COMPRESSIONS, BACKUP_MODES } from "../proxmox/backups.ts";
 import { CLOUDINIT_DUMP_TYPES } from "../proxmox/cloudinit.ts";
 import { CONSOLE_VIEWERS, HA_SHUTDOWN_POLICIES, HA_STATES, MIGRATION_TYPES } from "../proxmox/cluster.ts";
 import { CONNECTION_NAME_PATTERN, openTransport, resolveConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
+import { DISK_FILESYSTEMS, DISK_POOL_KINDS, ZFS_COMPRESSIONS, ZFS_RAID_LEVELS } from "../proxmox/disks.ts";
 import { GUEST_FILTERS, RULE_ACTIONS, RULE_DIRECTIONS, RULE_LOG_LEVELS } from "../proxmox/firewall.ts";
 import { DISK_BUSES, DISK_FORMATS, NIC_MODELS } from "../proxmox/guest-hardware.ts";
 import { CHECKSUM_ALGORITHMS } from "../proxmox/images.ts";
@@ -883,7 +884,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
-  // Specs 0090 to 0102: the forty-two Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  // Specs 0090 to 0105: the forty-eight Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
   const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
   const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
   const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
@@ -2329,6 +2330,97 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       return dryRun && (plan?.exists === true || (plan?.force === false && plan.usedBy?.length)) ? PVE_FILE_REPLACED : undefined;
     },
     failureNote: (failure) => (["--overwrite", "--force"].includes(String((failure as { details?: { option?: unknown } } | undefined)?.details?.option)) ? PVE_FILE_REPLACED : undefined),
+  });
+
+  // The physical disks. What erases data is never an action here: a wipe and the removal of a pool ask a person to type the name again (spec 0105, DEC-004).
+  const PVE_DISK_PERSON = `This tool erases no data: it does not wipe a disk, remove a pool or clean up its disks and storage. ${PVE_ACCESS_PERSON}`;
+  const pveDisk = z.string().regex(/^\/dev\/[A-Za-z0-9]+$/, "use the path of a whole disk, such as /dev/sdb");
+  /** The command of each read, its argument and its filters. */
+  const pvePhysicalReads: Record<string, { path: string[]; positional?: string; filters: string[] }> = {
+    disks: { path: ["disk", "list"], filters: ["node", "unused"] }, disk: { path: ["disk", "show"], positional: "disk", filters: ["node"] },
+    pools: { path: ["disk", "pool", "list"], filters: ["node", "kind"] }, pool: { path: ["disk", "pool", "show"], positional: "name", filters: ["node", "kind", "volume_group"] },
+  };
+  const pvePhysicalFilters = {
+    node: pveNode.describe("Only this node. In disk it is needed when there is more than one, because the same path is another disk on each; in pool, when more than one has the name."),
+    unused: z.boolean().optional().describe("Only with disks: only the ones without any use, which a new pool takes."),
+    disk: pveDisk.optional().describe("Only with disk, which needs it: path of the whole disk, such as /dev/sda."),
+    kind: z.enum(DISK_POOL_KINDS).optional().describe("Only with pools and pool: kind of the pool."),
+    name: z.string().regex(/^[\w+.][^\s]*$/, "use the name of a pool").optional().describe("Only with pool, which needs it: name of the pool."),
+    volume_group: z.string().regex(/^[\w+.][^\s]*$/, "use the name of a volume group").optional().describe("Only with pool: volume group of an LVM-thin pool, needed when two groups have one with the name."),
+  };
+  command({
+    name: "proxmox_disks", path: ["proxmox", "disk"], title: "Proxmox physical disks", strict: PVE_DISK_PERSON,
+    summary: "Physical disks of the Proxmox nodes with model, serial, use, health and wear, one of them with its SMART, and the LVM groups, LVM-thin pools, ZFS pools and directories over them.",
+    description: "Runs proxmox disk list (disks), disk show (disk), disk pool list (pools) or disk pool show (pool). unused true is a disk that proxmox_disks_action takes; system true is one of the system of the node, which nothing here writes to. A path may be of another disk after a restart: the serial number tells them apart. wearoutUsedPercent is the life already used. attention names what is wrong with a disk. healthNotRead has the nodes where SMART took too long. Read-only.",
+    input: {
+      connection: pveConnection,
+      resource: z.enum(["disks", "disk", "pools", "pool"]).describe("What to read: the disks, one disk with its SMART, the pools over them or one pool."),
+      ...pvePhysicalFilters,
+    },
+    annotations: { readOnlyHint: true },
+    guard: (input) => {
+      const { positional, filters } = pvePhysicalReads[String(input.resource)]!;
+      const wrong = Object.keys(pvePhysicalFilters).filter((field) => input[field] !== undefined && field !== positional && !filters.includes(field));
+      if (wrong.length) return pveRefuse(`${String(input.resource)} does not take ${wrong.join(", ")}.`);
+      return positional && input[positional] === undefined ? pveRefuse(`${String(input.resource)} needs ${positional}.`) : undefined;
+    },
+    args: (input) => {
+      const { path, positional } = pvePhysicalReads[String(input.resource)]!;
+      const { connection, node, kind, unused, volume_group } = input;
+      return ["proxmox", ...path, ...(positional ? [String(input[positional])] : []), ...pveOptions({ connection, node, kind, "volume-group": volume_group }), ...(unused === true ? ["--unused"] : [])];
+    },
+  });
+  const pveSerial = z.string().regex(/^[^\r\n]*\S[^\r\n]*$/);
+  const pvePhysicalFields = {
+    node: pveNode.describe("Node of the disk; needed when the connection has more than one, because the same path is another disk on each."),
+    disk: pveDisk.optional().describe("Only for init, which needs it: path of the whole disk, as listed by proxmox_disks."),
+    name: z.string().regex(/^[A-Za-z][\w.-]*$/, "start with a letter and use letters, digits, hyphens, underscores and dots").optional().describe("Only for create, as the next ones, and needed: name of the new pool, and of its storage."),
+    kind: z.enum(DISK_POOL_KINDS).optional().describe("Needed: kind of the pool."),
+    device: z.array(pveDisk).min(1).optional().describe("Needed: paths of whole disks without any use. Only zfs takes more than one."),
+    no_storage: z.boolean().optional().describe("Do not register a storage of Proxmox over the pool."),
+    raid: z.enum(ZFS_RAID_LEVELS).optional().describe("Only with zfs: how it uses the disks. single takes one, and is the default; mirror 2 or more, raid10 4 or more in pairs, raidz 3, raidz2 4 and raidz3 5 or more."),
+    ashift: z.number().int().min(9).max(16).optional().describe("Only with zfs: size of the sector as a power of 2 (12 by default)."),
+    compression: z.enum(ZFS_COMPRESSIONS).optional().describe("Only with zfs: compression (on by default)."),
+    filesystem: z.enum(DISK_FILESYSTEMS).optional().describe("Only with directory: file system (ext4 by default)."),
+    expect_serial: z.union([pveSerial, z.array(pveSerial).min(1)], { error: "expect_serial takes the serial number of the plan, or a list with one for each disk, never empty: a disk that reports none cannot be checked." }).optional().describe("expectSerial of the plan the user reviewed, sent back on the run: the serial number of the disk or, in create, a list in the order of device. The disk is read again, and another number is refused before any write. Leave it out only when the plan answers null."),
+    timeout: pveTimeout(600),
+  };
+  /** Per resource: its one action, the field of the argument, what else it needs and what it may take. */
+  const pvePhysicalTakes: Record<string, { action: string; path: string[]; positional: string; needed: string[]; extra: string[] }> = {
+    disk: { action: "init", path: ["disk", "init"], positional: "disk", needed: [], extra: ["node", "expect_serial", "timeout"] },
+    pool: { action: "create", path: ["disk", "pool", "create"], positional: "name", needed: ["kind", "device"], extra: ["node", "no_storage", "raid", "ashift", "compression", "filesystem", "expect_serial", "timeout"] },
+  };
+  command({
+    name: "proxmox_disks_action", path: ["proxmox", "disk"], title: "Prepare the Proxmox physical disks", strict: PVE_DISK_PERSON,
+    summary: "Writes a GPT on an empty physical disk of a Proxmox node, or creates an LVM group, an LVM-thin pool, a ZFS pool or a directory on empty disks; dry run by default and needs confirm: true. Never wipes a disk nor removes a pool.",
+    description: "Runs proxmox disk init or proxmox disk pool create, follows the Proxmox task and returns its UPID. disk takes init, and pool, create. Only a disk without any use is taken: one in use and the one of the system are refused. A new pool formats its disks and does not need init before it. Show the user the model, the serial number and the size of each disk of the plan, not only the path, which may be of another disk after a restart; send its expectSerial back in expect_serial on the run, which then refuses a disk exchanged since the plan. Wiping a disk and removing a pool are not here, because their data cannot be recovered: a person does them in the CLI, in the TUI or in the web interface. A field of the other action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      connection: pveConnection,
+      resource: z.enum(["disk", "pool"]).describe("What to prepare: a disk or a pool over disks."),
+      action: z.enum(["init", "create"], { error: ({ input }) => (input === undefined ? "Send the action: init for a disk, create for a pool." : `The action is init for a disk or create for a pool. ${PVE_DISK_PERSON}`) }).describe("init writes a GPT on a disk; create makes a pool."),
+      ...pvePhysicalFields,
+      dry_run: pveDryRun,
+      confirm: z.boolean({ error: `confirm is true or false here, not a name typed again. ${PVE_DISK_PERSON}` }).default(false).describe("The user reviewed the plan and confirmed execution."),
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const [resource, action] = [String(input.resource), String(input.action)];
+      const takes = pvePhysicalTakes[resource]!;
+      if (action !== takes.action) return pveRefuse(`${resource} takes ${takes.action}, not ${action}.`);
+      const needed = [takes.positional, ...takes.needed];
+      const wrong = Object.keys(pvePhysicalFields).filter((field) => input[field] !== undefined && ![...needed, ...takes.extra].includes(field));
+      if (wrong.length) return pveRefuse(`${resource} ${action} does not take ${wrong.join(", ")}.`);
+      const missing = needed.filter((field) => input[field] === undefined);
+      return missing.length ? pveRefuse(`${resource} ${action} needs ${missing.join(" and ")}.`) : pveGuard(resource === "disk" ? "Writing a GPT on a disk" : "Creating a pool")(input);
+    },
+    args: (input) => {
+      const { path, positional } = pvePhysicalTakes[String(input.resource)]!;
+      const { connection, node, kind, device = [], raid, ashift, compression, filesystem, timeout, no_storage, dry_run, expect_serial = [] } = input;
+      return [
+        "proxmox", ...path, String(input[positional]), ...pveOptions({ connection, node, kind }), ...[expect_serial].flat().map((serial) => `--expect-serial=${String(serial)}`), ...(device as string[]).flatMap((path) => ["--device", path]), ...pveOptions({ raid, ashift, compression, filesystem, timeout }),
+        ...(no_storage === true ? ["--no-storage"] : []), dry_run !== false ? "--dry-run" : "--yes",
+      ];
+    },
   });
 
   catalog.resources.push({ uri: `${scheme}://inventory`, name: "inventory", description: "The edition inventory (items, versions, install methods) as JSON." });
