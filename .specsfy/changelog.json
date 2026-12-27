@@ -12,6 +12,27 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.118",
+      "status": "released",
+      "date": "2026-12-27",
+      "target": null,
+      "summary": "Proxmox: envio de arquivos em fluxo, modelo a partir de imagem de nuvem e arquivos próprios de cloud-init.",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0104-01",
+          "type": "added",
+          "text": "Proxmox: enviar ISO, modelo de contêiner e imagem de disco do computador em fluxo, com progresso e cancelamento; baixar imagem de disco por URL; criar um modelo de máquina a partir de uma imagem de nuvem com um command (`proxmox image template`); e arquivos próprios de cloud-init (`proxmox snippet` e as opções `--custom-*` de `guest cloudinit set`), na CLI, na API, no MCP (95 tools), na web e na TUI.",
+          "spec": "0104",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T16:12:48Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-27T16:12:48Z"
+    },
+    {
       "version": "2.0.0-dev.117",
       "status": "released",
       "date": "2026-12-27",

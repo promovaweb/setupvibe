@@ -4,6 +4,14 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.118] - 2026-12-27
+
+Proxmox: envio de arquivos em fluxo, modelo a partir de imagem de nuvem e arquivos próprios de cloud-init.
+
+### Adicionado
+
+- Proxmox: enviar ISO, modelo de contêiner e imagem de disco do computador em fluxo, com progresso e cancelamento; baixar imagem de disco por URL; criar um modelo de máquina a partir de uma imagem de nuvem com um command (`proxmox image template`); e arquivos próprios de cloud-init (`proxmox snippet` e as opções `--custom-*` de `guest cloudinit set`), na CLI, na API, no MCP (95 tools), na web e na TUI.
+
 ## [2.0.0-dev.117] - 2026-12-27
 
 Cluster e alta disponibilidade do Proxmox, com o guia de entrada pelo pvecm (spec 0103).
