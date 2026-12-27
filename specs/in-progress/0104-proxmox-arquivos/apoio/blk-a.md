@@ -5,16 +5,16 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0104 |
 | Slug | 0104-proxmox-arquivos |
-| Status | Draft |
+| Status | Implementing |
 | Effort | 9 |
 | Effort updated at | 2026-12-27 |
 | Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0103 com o envio de arquivos em fluxo, o modelo a partir de imagem de nuvem e os arquivos próprios de cloud-init: um módulo de lógica novo, uns oito commands e quatro opções novas, rotas de leitura, uma rota de envio em fluxo e uma de conteúdo, duas tools no MCP, três diálogos e uma seção na web com mockup e Storybook, uma tela na TUI e manuais de quatro edições em dois idiomas. O envio em fluxo é o primeiro do projeto, e o conteúdo de um arquivo de cloud-init pode trazer segredo. Sem tabela nova. |
 | ClickUp Task | 17tr6jhmqk6 |
 | Milestones | |
 | Especialistas | |
-| Definition Gate | Pending |
-| Plan Gate | Pending |
-| Delivery Gate | Pending |
+| Definition Gate | Passed |
+| Plan Gate | Passed |
+| Delivery Gate | In Progress |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (seção de imagens e seção Arquivos de cloud-init na página do Proxmox, na web, e as telas correspondentes na aba Proxmox da TUI) |
 | Atualizada em | 2026-12-27 |

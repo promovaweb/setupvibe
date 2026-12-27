@@ -1,0 +1,27 @@
+{
+  "schema": "specsfy.spec/1",
+  "spec": "0104",
+  "tasks": {},
+  "stages": {},
+  "reviews": [],
+  "history": [
+    {
+      "at": "2026-12-27T13:22:33Z",
+      "from": "draft",
+      "to": "defined",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-27T13:22:33Z",
+      "from": "defined",
+      "to": "planned",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-27T13:22:33Z",
+      "from": "planned",
+      "to": "in-progress",
+      "by": "claude-code"
+    }
+  ]
+}
