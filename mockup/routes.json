@@ -249,6 +249,14 @@
       "actions": []
     },
     {
+      "path": "/proxmox/:connection/node/:node",
+      "page": "proxmox-node",
+      "data": "proxmox.node",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
       "path": "/tailscale",
       "page": "tailscale",
       "data": "tailscale.index",

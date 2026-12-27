@@ -54,6 +54,7 @@ import type {
   ProxmoxAccessReads, ProxmoxAccessRoleData, ProxmoxAccessUserData, ProxmoxEffectiveData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxTokenCreated, ProxmoxUserCreated,
   ProxmoxClusterReads, ProxmoxDiskData, ProxmoxDiskPool, ProxmoxDiskPoolData, ProxmoxDiskPoolsData, ProxmoxDisksData, ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallQuery, ProxmoxFirewallReads,
   ProxmoxNewConnection,
+  ProxmoxNodeReads,
   ProxmoxSnapshotsData,
   ProxmoxUncoveredData,
   QemuData,
@@ -330,6 +331,9 @@ export const api = {
   /** `volumeGroup` tells apart the LVM-thin pools of the same name. */
   proxmoxDiskPool: (connection: string, { node, kind, name, volumeGroup }: Pick<ProxmoxDiskPool, "node" | "kind" | "name" | "volumeGroup">) =>
     request<ProxmoxDiskPoolData>("GET", `/proxmox/${encodeURIComponent(connection)}/disk-pools/detail?${query({ node, kind, name, ...(volumeGroup ? { volume_group: volumeGroup } : {}) })}`),
+  /** One read of a node (spec 0106): its state, services, updates, DNS, time, certificates, log and tasks. */
+  proxmoxNodeRead: <K extends keyof ProxmoxNodeReads>(connection: string, node: string, resource: K, params: Record<string, string | number> = {}) =>
+    request<ProxmoxNodeReads[K]>("GET", `/proxmox/${encodeURIComponent(connection)}/nodes/${encodeURIComponent(node)}/${resource}?${query(params)}`),
   proxmoxUncovered: (connection: string) => request<ProxmoxUncoveredData>("GET", `/proxmox/${encodeURIComponent(connection)}/backup-jobs/uncovered`),
   /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */
   addProxmoxConnection: (body: ProxmoxNewConnection) =>

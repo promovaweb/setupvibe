@@ -5,6 +5,7 @@ import type { ProxmoxClusterNode, ProxmoxClusterOptionName, ProxmoxClusterReads,
 import type { ProxmoxFirewallAlias, ProxmoxFirewallFilter, ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallLevel, ProxmoxFirewallMacro, ProxmoxFirewallReads, ProxmoxFirewallRule, ProxmoxFirewallUse, ProxmoxIpsetEntry, ProxmoxPortExposure } from "../../src/lib/types.ts";
 import type { ProxmoxDisk, ProxmoxDiskData, ProxmoxDiskDetail, ProxmoxDiskIdentity, ProxmoxDiskPoolData, ProxmoxDiskPoolDetail, ProxmoxDiskPoolKind, ProxmoxDiskPoolsData, ProxmoxDisksData, ProxmoxSmartAttribute } from "../../src/lib/types.ts";
 import type { ProxmoxImage, ProxmoxImageTarget, ProxmoxImageTargetsData, ProxmoxNewSnippet, ProxmoxSnippet, ProxmoxSnippetContentData, ProxmoxSnippetsData, ProxmoxSnippetSaved, ProxmoxUploadPlan } from "../../src/lib/types.ts";
+import type { ProxmoxNodeCertificate, ProxmoxNodeDetail, ProxmoxNodeGuest, ProxmoxNodeReads, ProxmoxNodeService, ProxmoxNodeTask, ProxmoxNodeTaskDetail, ProxmoxNodeUpdate } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -2062,6 +2063,213 @@ export function proxmoxDisksAnswer(sample: ProxmoxDisksSample, command: readonly
       expectSerial: found.every((entry) => entry.serial !== null) ? found.map((entry) => entry.serial) : null, estimatedBytes: raid ? zfsEstimate(raid, sizes) : null,
       filesystem: kind === "directory" ? (word("filesystem") ?? "ext4") : null, mountPoint: kind === "directory" ? `/mnt/pve/${name}` : null,
       warning: new Set(sizes).size > 1 ? "The disks have different sizes: the capacity follows the smallest one." : null,
+    },
+  };
+}
+
+/* ------------------------------------------------------- One node, spec 0106 */
+
+/** One node with all it answers, from which the reads and the plans come. */
+export interface ProxmoxNodeSample {
+  node: ProxmoxNodeDetail;
+  services: ProxmoxNodeService[];
+  updates: ProxmoxNodeUpdate[];
+  refreshedAt: string | null;
+  dns: { servers: string[]; search: string | null };
+  time: { timezone: string | null; utc: string | null; local: string | null };
+  certificates: ProxmoxNodeCertificate[];
+  log: string[];
+  tasks: ProxmoxNodeTaskDetail[];
+  /** Machines that are on. */
+  guests: Array<ProxmoxNodeGuest & { ha: boolean | null }>;
+  haPolicy: string | null;
+  quorum: { clustered: boolean; expected: number | null; total: number | null; needed: number | null; after: number | null; kept: boolean };
+  throughNode: boolean;
+}
+
+const pveService = (name: string, description: string, extra: Partial<ProxmoxNodeService> = {}): ProxmoxNodeService => ({ name, description, state: "running", detail: "running", enabled: true, unitState: "enabled", essential: false, ...extra });
+const pveUpdate = (name: string, installed: string | null, version: string, title: string, extra: Partial<ProxmoxNodeUpdate> = {}): ProxmoxNodeUpdate => ({ package: name, title, installed, version, origin: "Proxmox", reboot: false, ...extra });
+/** The start of each task goes back from the last one; `seconds` null is one that still runs. */
+function pveTask(index: number, type: string, target: string | null, seconds: number | null, extra: Partial<ProxmoxNodeTaskDetail> = {}): ProxmoxNodeTaskDetail {
+  const start = Date.UTC(2026, 11, 27, 11, 40) - index * 97 * 60_000;
+  const running = seconds === null;
+  const user = extra.user ?? "root@pam";
+  return {
+    upid: `UPID:pve1:0000${(0x1a2b + index).toString(16).toUpperCase()}:0${(0x3c4d5e - index * 4096).toString(16).toUpperCase()}:${Math.floor(start / 1000).toString(16).toUpperCase()}:${type}:${target ?? ""}:${user}:`,
+    node: "pve1", type, target, user, startedAt: new Date(start).toISOString(), endedAt: running ? null : new Date(start + seconds * 1000).toISOString(), durationSeconds: seconds,
+    state: running ? "running" : "ok", status: running ? null : "OK", log: { lines: running ? [`starting ${type} ${target ?? ""}`.trim()] : [`starting ${type} ${target ?? ""}`.trim(), "TASK OK"], total: running ? 1 : 2 }, ...extra,
+  };
+}
+
+/** pve1 with a kernel that waits for a restart, a failed and a stopped service, six updates, a certificate that ends in 21 days and two tasks that failed. */
+export function proxmoxNodeSample(extra: Partial<ProxmoxNodeSample> = {}): ProxmoxNodeSample {
+  const essential = { essential: true };
+  return {
+    node: {
+      name: "pve1", status: "online", version: "9.1.2", kernel: "6.14.8-2-pve", newestKernel: "6.14.11-4-pve", rebootPending: true,
+      cpu: { model: "AMD Ryzen 7 5700G with Radeon Graphics", sockets: 1, cores: 8, threads: 16, used: 0.23 }, load: [1.42, 1.18, 0.97],
+      memory: { usedBytes: 40 * GIB, totalBytes: 64 * GIB }, swap: { usedBytes: 0.5 * GIB, totalBytes: 8 * GIB }, rootDisk: { usedBytes: 30 * GIB, totalBytes: 100 * GIB },
+      uptimeSeconds: 12 * 86_400 + 5 * 3600, bootMode: "efi", secureBoot: false,
+      subscription: { status: "notfound", level: null, product: null, nextDue: null, message: "There is no subscription key" },
+      repositories: [
+        { file: "/etc/apt/sources.list.d/debian.sources", enabled: true, types: ["deb"], uris: ["deb.debian.org/debian"], suites: ["trixie", "trixie-updates"], components: ["main", "contrib"], comment: null, enterprise: false },
+        { file: "/etc/apt/sources.list.d/pve-enterprise.sources", enabled: true, types: ["deb"], uris: ["enterprise.proxmox.com/debian/pve"], suites: ["trixie"], components: ["pve-enterprise"], comment: null, enterprise: true },
+        { file: "/etc/apt/sources.list.d/pve-no-subscription.sources", enabled: true, types: ["deb"], uris: ["download.proxmox.com/debian/pve"], suites: ["trixie"], components: ["pve-no-subscription"], comment: null, enterprise: false },
+      ],
+      warning: "An enterprise repository is on without an active subscription: the refresh of the list of packages fails on it. In the web interface of Proxmox, in Updates, Repositories of the node, turn it off and add the no-subscription one.", notes: [],
+    },
+    services: [
+      pveService("chrony", "chrony, an NTP client/server"),
+      pveService("corosync", "Corosync Cluster Engine", essential),
+      pveService("cron", "Regular background program processing daemon"),
+      pveService("ksmtuned", "Kernel Samepage Merging (KSM) Tuning Daemon", { state: "stopped", detail: "dead", enabled: false, unitState: "disabled" }),
+      pveService("postfix", "Postfix Mail Transport Agent", { state: "failed", detail: "failed" }),
+      pveService("pve-cluster", "The Proxmox VE cluster filesystem", essential),
+      pveService("pve-firewall", "Proxmox VE firewall"),
+      pveService("pve-ha-lrm", "PVE Local HA Resource Manager Daemon"),
+      pveService("pvedaemon", "PVE API Daemon", essential),
+      pveService("pveproxy", "PVE API Proxy Server", essential),
+      pveService("pvestatd", "PVE Status Daemon"),
+      pveService("sshd", "OpenBSD Secure Shell server", essential),
+      pveService("systemd-journald", "Journal Service", { enabled: null, unitState: "static" }),
+    ],
+    updates: [
+      pveUpdate("libpve-storage-perl", "9.0.13", "9.0.18", "Proxmox VE storage management library"),
+      pveUpdate("openssl", "3.5.1-1", "3.5.4-1~deb13u1", "Secure Sockets Layer toolkit", { origin: "Debian" }),
+      pveUpdate("proxmox-backup-client", "4.0.14-1", "4.0.20-1", "Proxmox Backup Client tools"),
+      pveUpdate("proxmox-kernel-6.17.2-1-pve-signed", null, "6.17.2-1", "Proxmox Kernel Image (signed)", { reboot: true }),
+      pveUpdate("pve-manager", "9.1.2", "9.1.4", "Proxmox Virtual Environment Management Tools"),
+      pveUpdate("qemu-server", "9.0.22", "9.1.1", "Qemu Server Tools"),
+    ],
+    refreshedAt: "2026-12-27T04:12:31.000Z",
+    dns: { servers: ["192.168.1.1", "1.1.1.1"], search: "casa.lan" },
+    time: { timezone: "America/Sao_Paulo", utc: "2026-12-27T11:58:20.000Z", local: "2026-12-27 08:58:20" },
+    certificates: [
+      { file: "pve-ssl.pem", issuer: "/CN=Proxmox Virtual Environment/OU=8f6f1c1e/O=PVE Cluster Manager CA", subject: "/OU=PVE Cluster Node/O=Proxmox Virtual Environment/CN=pve1.casa.lan", names: ["127.0.0.1", "192.168.1.10", "localhost", "pve1", "pve1.casa.lan"], notBefore: "2025-11-02T10:00:00.000Z", notAfter: "2027-11-02T10:00:00.000Z", daysLeft: 309, fingerprint: "3A:91:5C:0E:77:B2:48:D1:6F:20:9A:CC:14:E8:53:7B:02:DF:61:A4:98:35:EE:1C:B7:40:8D:F3:26:59:CA:7E", state: "ok" },
+      { file: "pveproxy-ssl.pem", issuer: "/C=US/O=Let's Encrypt/CN=R12", subject: "/CN=pve.casa.lan", names: ["pve.casa.lan"], notBefore: "2026-10-19T09:00:00.000Z", notAfter: "2027-01-17T09:00:00.000Z", daysLeft: 21, fingerprint: "C4:0B:E9:72:5D:18:A6:3F:91:DC:47:6A:F0:2E:85:BB:13:7C:D9:04:6E:A8:F5:31:9B:22:C7:50:EA:4D:88:16", state: "expiring" },
+    ],
+    log: Array.from({ length: 40 }, (_, index) => {
+      const said = [
+        "pvedaemon[1821]: <root@pam> successful auth for user 'root@pam'", "pveproxy[1904]: worker 1912 started", "systemd[1]: Starting postfix.service - Postfix Mail Transport Agent...", "postfix/master[2210]: fatal: bind 127.0.0.1 port 25: Address already in use",
+        "systemd[1]: postfix.service: Failed with result 'exit-code'.", "pvestatd[1799]: status update time (5.211 seconds)", "CRON[40122]: (root) CMD (/usr/share/proxmox-ve/pve-apt-hook --token=***)", "corosync[1602]:   [KNET  ] link: host: 3 link: 0 is up",
+      ][index % 8]!;
+      return `Dec 27 ${String(8 + Math.floor(index / 20)).padStart(2, "0")}:${String((index * 3) % 60).padStart(2, "0")}:07 pve1 ${said}`;
+    }),
+    tasks: [
+      pveTask(0, "vzdump", "101", null, { log: { lines: ["INFO: starting new backup job: vzdump 101 --storage nas --mode snapshot", "INFO: Starting Backup of VM 101 (lxc)", "INFO: creating vzdump archive"], total: 3 } }),
+      pveTask(1, "qmstart", "100", 4),
+      pveTask(2, "vzdump", "100", 312, {
+        state: "failed", status: "job errors", user: "backup@pve",
+        log: { lines: ["INFO: starting new backup job: vzdump 100 --storage nas --mode snapshot", "INFO: Starting Backup of VM 100 (qemu)", "ERROR: Backup of VM 100 failed - storage 'nas' is not online", "INFO: Backup job finished with errors", "TASK ERROR: job errors"], total: 5 },
+      }),
+      pveTask(3, "aptupdate", null, 9),
+      pveTask(4, "qmsnapshot", "100", 6),
+      pveTask(5, "vncshell", null, 421),
+      pveTask(6, "qmclone", "9000", 88, { state: "warning", status: "WARNINGS: 1" }),
+      pveTask(7, "srvstart", "postfix", 2, { state: "failed", status: "command 'systemctl start postfix' failed: exit code 1", log: { lines: ["starting service postfix: Job for postfix.service failed.", "TASK ERROR: command 'systemctl start postfix' failed: exit code 1"], total: 2 } }),
+      pveTask(8, "vzstart", "101", 3),
+      pveTask(9, "qmshutdown", "102", 41),
+      pveTask(10, "imgcopy", "local", 17),
+      pveTask(11, "startall", null, 26),
+      pveTask(12, "qmconfig", "100", 1, { user: "maria@pve" }),
+      pveTask(13, "download", "debian-13.iso", 64),
+      pveTask(14, "srvreload", "pveproxy", 2),
+    ],
+    guests: [{ vmid: 100, name: "web", type: "vm", ha: true }, { vmid: 101, name: "banco", type: "lxc", ha: false }, { vmid: 103, name: "janela", type: "vm", ha: false }],
+    haPolicy: "conditional",
+    quorum: { clustered: true, expected: 3, total: 3, needed: 2, after: 2, kept: true },
+    throughNode: false,
+    ...extra,
+  };
+}
+/** The same node with nothing to update, restart or renew, and without a service that failed. */
+export function proxmoxNodeCalm(extra: Partial<ProxmoxNodeSample> = {}): ProxmoxNodeSample {
+  const base = proxmoxNodeSample();
+  return {
+    ...base, updates: [], services: base.services.filter((service) => service.state !== "failed"), certificates: base.certificates.slice(0, 1),
+    node: { ...base.node, newestKernel: base.node.kernel, rebootPending: false, repositories: base.node.repositories!.filter((repository) => !repository.enterprise), warning: null }, ...extra,
+  };
+}
+/** The cluster has a node off already: without this one it loses the quorum. */
+export const PVE_QUORUM_LOST = { clustered: true, expected: 3, total: 2, needed: 2, after: 1, kept: false };
+
+export const PVE_NODE_ROUTE = /^(?:\/api\/v1)?\/proxmox\/([^/]+)\/nodes\/([^/]+)\/(status|services|updates|updates\/changelog|dns|time|certificates|log|tasks|tasks\/detail)$/;
+/** A read of the node; undefined when there is none. */
+export function proxmoxNodeRead(sample: ProxmoxNodeSample, resource: string, query: URLSearchParams, connection = "casa"): ProxmoxNodeReads[keyof ProxmoxNodeReads] | undefined {
+  const common = { connection, node: sample.node.name };
+  switch (resource) {
+    case "status": return { connection, node: sample.node };
+    case "services": return { ...common, services: sample.services };
+    case "updates": {
+      const { updates, refreshedAt } = sample;
+      if (query.get("plan") !== "true") return { ...common, updates, refreshedAt };
+      const reboot = updates.find((update) => update.reboot);
+      return {
+        ...common, updates, refreshedAt,
+        guide: { node: sample.node.name, updates, refreshedAt, kernel: reboot?.version ?? null, reboot: !!reboot, guests: sample.guests.map(({ ha: _ha, ...guest }) => guest), command: "apt update && apt dist-upgrade", console: `proxmox node console ${sample.node.name}`, warning: sample.node.warning, notes: [] },
+      };
+    }
+    case "updates/changelog": {
+      const update = sample.updates.find((entry) => entry.package === query.get("package"));
+      return update && { ...common, package: update.package, version: update.version, changelog: `${update.package} (${update.version}) trixie; urgency=medium\n\n  * fix a problem of the previous version.\n\n -- Proxmox Support Team  Fri, 18 Dec 2026 10:21:07 +0100` };
+    }
+    case "dns": return { ...common, dns: sample.dns };
+    case "time": return { ...common, time: sample.time };
+    case "certificates": return { ...common, certificates: sample.certificates };
+    case "log": {
+      const service = query.get("service");
+      const found = service ? sample.log.filter((line) => line.includes(service)) : sample.log;
+      const limit = Number(query.get("lines") ?? 100);
+      return { ...common, log: { lines: found.slice(-limit), truncated: found.length > limit, note: null } };
+    }
+    case "tasks": return { ...common, tasks: sample.tasks.filter((task) => query.get("errors") !== "true" || task.state === "failed").map(({ log: _log, ...task }): ProxmoxNodeTask => task) };
+    case "tasks/detail": {
+      const task = sample.tasks.find((entry) => entry.upid === query.get("upid"));
+      return task && { connection, task };
+    }
+  }
+  return undefined;
+}
+
+/** What a dry run of a command of the node answers, from what was asked: the plan or its refusal. */
+export function proxmoxNodeAnswer(sample: ProxmoxNodeSample, command: readonly string[], args: readonly string[] = [], options: Record<string, string | true> = {}): { plan?: Record<string, unknown>; refused?: string } {
+  const [, , area, action = ""] = command;
+  const node = sample.node.name;
+  const common = { connection: String(options.connection ?? "casa"), node };
+  if (area === "service") {
+    const service = sample.services.find((entry) => entry.name === args[0]);
+    if (!service) return { refused: `No service "${args[0]}" on ${node}. Existing: ${sample.services.map((entry) => entry.name).join(", ")}.` };
+    if (action === "stop" && service.essential) return { refused: `SetupVibe never stops ${service.name}, with any option: the connection with the node or the cluster depends on it. If it has to stop, do it on the node, with \`proxmox node console\`.` };
+    if (action === "reload" && service.state !== "running") return { refused: `${service.name} is not running, and Proxmox does nothing with a reload of it: use start.` };
+    const disturbs = service.essential && (action === "restart" || action === "reload");
+    const warning = [disturbs && `The connection may drop for some seconds: it, or the cluster, depends on ${service.name}.`, action === "reload" && "A service that cannot reload is restarted."].filter(Boolean).join(" ");
+    return {
+      plan: {
+        ...common, action, service, noop: (action === "start" && service.state === "running") || (action === "stop" && service.state === "stopped"),
+        refusal: disturbs && options["allow-essential"] !== true ? `The connection or the cluster depends on ${service.name}. To ${action} it anyway, pass --allow-essential.` : null, warning: warning || null,
+      },
+    };
+  }
+  if (area === "update") return { plan: { ...common, warning: sample.node.warning } };
+  if (area === "dns") {
+    const servers = typeof options.server === "string" ? options.server.split("\n") : undefined;
+    const search = typeof options.search === "string" ? options.search : undefined;
+    const current = sample.dns.servers.join(", ");
+    const changes = [
+      ...(servers && servers.join(", ") !== current ? [{ field: "servers", current: current || null, next: servers.join(", ") }] : []),
+      ...(search !== undefined && search !== sample.dns.search ? [{ field: "search", current: sample.dns.search, next: search }] : []),
+    ];
+    return { plan: { ...common, changes, warning: changes.some((change) => change.field === "servers") ? "If these servers do not answer, the node stops finding names, as the ones of its repositories." : null } };
+  }
+  if (area === "time") return { plan: { ...common, changes: options.timezone === sample.time.timezone ? [] : [{ field: "timezone", current: sample.time.timezone, next: options.timezone }], warning: "The scheduled jobs of the node, such as the backups, follow its new local time." } };
+  const { guests, haPolicy, quorum, throughNode } = sample;
+  const allowed = options["allow-quorum-loss"] === true;
+  return {
+    plan: {
+      ...common, action, guests, haPolicy, quorum, throughNode, thisMachine: false,
+      fate: guests.length ? "Proxmox shuts them down, and cuts the power of the ones that do not finish in their time limit, 180 s unless they have another." : "no machine is on",
+      refusal: quorum.kept || allowed ? null : `Without ${node}, the cluster would be without quorum: ${quorum.after} of ${quorum.expected} votes, and it needs ${quorum.needed}. Its configuration locks, and nodes with high availability may restart by themselves. Bring nodes back first, or pass --allow-quorum-loss.`,
+      warning: throughNode ? `The connection ${common.connection} goes through ${node}: it drops until the node is back.` : null,
     },
   };
 }

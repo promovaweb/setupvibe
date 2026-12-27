@@ -12,6 +12,7 @@
  */
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { FilterX, Plus, RefreshCw, SearchX, ServerOff } from "lucide-react";
+import { Link } from "wouter";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { FilterBar } from "../../components/state/FilterBar.tsx";
@@ -46,7 +47,7 @@ import { GuestCreateForm } from "./GuestCreateForm.tsx";
 import { GuestList } from "./GuestList.tsx";
 import { ImageSection } from "./ImageSection.tsx";
 import { SnippetSection, type LoadSnippets } from "./SnippetSection.tsx";
-import { guestRows, guestStateKey, share, type CreateKind } from "./model.ts";
+import { guestRows, guestStateKey, nodeHref, share, type CreateKind } from "./model.ts";
 import { JobSection, type LoadJobs } from "./JobSection.tsx";
 import { Meta } from "./Meta.tsx";
 import { NetworkSection, type LoadNetwork } from "./NetworkSection.tsx";
@@ -80,7 +81,7 @@ function ProxmoxSkeleton() {
   );
 }
 
-function NodeItem({ node, server }: { node: ProxmoxNode; server?: string }) {
+function NodeItem({ connection, node, server }: { connection: string; node: ProxmoxNode; server?: string }) {
   const { t, language } = useI18n();
   const cpu = node.cpu === null ? undefined : node.cpu * 100;
   const memory = share(node.memUsedBytes, node.memTotalBytes);
@@ -89,7 +90,9 @@ function NodeItem({ node, server }: { node: ProxmoxNode; server?: string }) {
     <li className="flex min-w-0 flex-col gap-3 rounded-md border border-rule p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-medium break-words">{node.name}</p>
+          <Link href={nodeHref(connection, node.name)} className="font-medium break-words">
+            {node.name}
+          </Link>
           <Meta className="num text-sm text-ink-2" items={[server, node.cores === null ? null : t("pve.cores", { n: node.cores }), node.uptimeSeconds === null ? null : t("pve.upFor", { time: uptime(node.uptimeSeconds) })]} />
         </div>
         <StatusBadge tone={online ? "ok" : node.status === "offline" ? "error" : "off"}>{t(online ? "pve.n.online" : node.status === "offline" ? "pve.n.offline" : "pve.state.unknown")}</StatusBadge>
@@ -279,7 +282,7 @@ export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadStorages, loa
             <PanelHeader id="sv-pve-nodes" title={t("pve.nodes")} icon={conceptIcon("host")} />
             <ul className="grid gap-3 p-4 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
               {nodes.map(({ node, server }) => (
-                <NodeItem key={`${server}/${node.name}`} node={node} server={several ? server : undefined} />
+                <NodeItem key={`${server}/${node.name}`} connection={server} node={node} server={several ? server : undefined} />
               ))}
             </ul>
           </Panel>

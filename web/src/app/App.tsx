@@ -66,6 +66,7 @@ function onDemand(load: () => Promise<{ default: ComponentType }>): ComponentTyp
   };
 }
 const ProxmoxPage = onDemand(() => import("../modules/proxmox/ProxmoxPage.tsx").then((module) => ({ default: module.ProxmoxPage })));
+const NodePage = onDemand(() => import("../modules/proxmox/NodePage.tsx").then((module) => ({ default: module.NodePage })));
 const GuestDetailPage = onDemand(() => import("../modules/proxmox/GuestDetailPage.tsx").then((module) => ({ default: module.GuestDetailPage })));
 
 /** Page of each module (spec 0034); a module the edition lacks answers with the missing-module page. */
@@ -87,6 +88,8 @@ const MODULE_ROUTES = [
   // Spec 0090: the servers and, at its own address, one VM or container.
   ["/proxmox", ofProxmox(ProxmoxPage)],
   ["/proxmox/:connection/guests/:vmid", ofProxmox(GuestDetailPage)],
+  // Spec 0106: one node of the server.
+  ["/proxmox/:connection/node/:node", ofProxmox(NodePage)],
   ["/docker/logs/:kind/:ref", ofEdition("docker", DockerLogsPage)],
   ["/docker/stacks/fontes", ofEdition("docker", StackSourcesPage)],
   ["/docker/stacks/new", ofEdition("docker", StackEditorPage)],

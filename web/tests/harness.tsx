@@ -7,7 +7,7 @@ import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
 import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "../src/lib/theme.ts";
-import { proxmoxDisksEmpty, proxmoxDisksRead, type ProxmoxDisksSample, PVE_DISKS_ROUTE, proxmoxFiles, type ProxmoxFilesSample, proxmoxFilesRoute, PVE_FILES_ROUTE, proxmoxClusterAlone, proxmoxClusterRead, type ProxmoxClusterSample, proxmoxFirewallEmpty, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxAccessEmpty, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
+import { proxmoxNodeRead, type ProxmoxNodeSample, PVE_NODE_ROUTE, proxmoxDisksEmpty, proxmoxDisksRead, type ProxmoxDisksSample, PVE_DISKS_ROUTE, proxmoxFiles, type ProxmoxFilesSample, proxmoxFilesRoute, PVE_FILES_ROUTE, proxmoxClusterAlone, proxmoxClusterRead, type ProxmoxClusterSample, proxmoxFirewallEmpty, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxAccessEmpty, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
 import type {
   ItemInfo,
   BundlesData,
@@ -179,6 +179,9 @@ export interface World {
   /** Disks and pools of each connection (spec 0105); without it, there are none. A read in `proxmoxDisksError`, such as `disk-pools`, fails, all of them with `all`. */
   proxmoxDisksState?: Record<string, ProxmoxDisksSample>;
   proxmoxDisksError?: Partial<Record<string, { status: number; code: string; details?: Record<string, unknown> }>>;
+  /** Each node by `connection/node` (spec 0106); without it, the node does not exist. A read in `proxmoxNodeError`, such as `log`, fails, all of them with `all`. */
+  proxmoxNodes?: Record<string, ProxmoxNodeSample>;
+  proxmoxNodeError?: Partial<Record<string, { status: number; code: string; details?: Record<string, unknown> }>>;
   /** Refuses a new user or token, by what the call carries. */
   onAccessCreate?: (call: Call) => { status: number; code: string; message: string; details?: Record<string, unknown> } | undefined;
   /** Defined storages of a connection (spec 0100), by its name, or how the read fails; a connection without an entry has none. */
@@ -632,6 +635,15 @@ function answer(w: World, call: Call): Response {
     const failure = w.proxmoxDisksError?.[disks[2]!] ?? w.proxmoxDisksError?.all;
     if (failure) return fail(failure.status, failure.code, {}, failure.details);
     const found = proxmoxDisksRead(w.proxmoxDisksState?.[connection] ?? proxmoxDisksEmpty(), disks[2]!, call.query, connection);
+    return found ? ok(found) : fail(404, "not_found");
+  }
+  const ofNode = call.method === "GET" ? call.path.match(PVE_NODE_ROUTE) : null;
+  if (ofNode) {
+    const failure = w.proxmoxNodeError?.[ofNode[3]!] ?? w.proxmoxNodeError?.all;
+    if (failure) return fail(failure.status, failure.code, {}, failure.details);
+    const connection = decodeURIComponent(ofNode[1]!);
+    const sample = w.proxmoxNodes?.[`${connection}/${decodeURIComponent(ofNode[2]!)}`];
+    const found = sample && proxmoxNodeRead(sample, ofNode[3]!, call.query, connection);
     return found ? ok(found) : fail(404, "not_found");
   }
   const storages = call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/storages(?:\/([^/]+?)(\/secret)?)?$/);

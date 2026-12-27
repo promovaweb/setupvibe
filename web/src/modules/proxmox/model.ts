@@ -21,6 +21,7 @@ export type GuestRow = ProxmoxGuest & { connection: string };
 export const guestRows = (connections: readonly ProxmoxConnection[]): GuestRow[] =>
   connections.flatMap((connection) => connection.guests.map((guest) => ({ ...guest, connection: connection.name })));
 
+export const nodeHref = (connection: string, node: string) => `/proxmox/${encodeURIComponent(connection)}/node/${encodeURIComponent(node)}`;
 export const guestHref = (connection: string, vmid: number) => `/proxmox/${encodeURIComponent(connection)}/guests/${vmid}`;
 
 /** The actions that make sense now; a template and a guest whose node does not answer take none. */

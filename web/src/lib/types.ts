@@ -1755,6 +1755,117 @@ export interface ProxmoxDiskPoolData {
   notes: string[];
 }
 
+/** One node of Proxmox (spec 0106): its state, services, updates, network, certificates, log and tasks. */
+export interface ProxmoxNodeUsage {
+  usedBytes: number | null;
+  totalBytes: number | null;
+}
+export interface ProxmoxNodeDetail {
+  name: string;
+  status: string;
+  version: string | null;
+  kernel: string | null;
+  newestKernel: string | null;
+  /** Null when it cannot be known, as with a kernel that is not of Proxmox. */
+  rebootPending: boolean | null;
+  cpu: { model: string | null; sockets: number | null; cores: number | null; threads: number | null; /** Fraction, 0 to 1. */ used: number | null };
+  load: number[];
+  memory: ProxmoxNodeUsage;
+  swap: ProxmoxNodeUsage;
+  rootDisk: ProxmoxNodeUsage;
+  uptimeSeconds: number | null;
+  bootMode: "efi" | "legacy-bios" | null;
+  /** Null when it did not start by EFI. */
+  secureBoot: boolean | null;
+  /** Null when it could not be read. */
+  subscription: { status: string; level: string | null; product: string | null; nextDue: string | null; message: string | null } | null;
+  repositories: Array<{ file: string; enabled: boolean; types: string[]; uris: string[]; suites: string[]; components: string[]; comment: string | null; enterprise: boolean }> | null;
+  /** An enterprise repository is on without a subscription. */
+  warning: string | null;
+  notes: string[];
+}
+export interface ProxmoxNodeService {
+  name: string;
+  description: string;
+  state: "running" | "stopped" | "failed" | "changing" | "unknown";
+  detail: string | null;
+  /** Null when systemd decides it another way, as for a static unit. */
+  enabled: boolean | null;
+  unitState: string | null;
+  /** The connection or the cluster depends on it: it never stops from here. */
+  essential: boolean;
+}
+export interface ProxmoxNodeUpdate {
+  package: string;
+  title: string | null;
+  /** Null on a package that comes new. */
+  installed: string | null;
+  version: string;
+  origin: string | null;
+  /** It only works after a restart, as a kernel. */
+  reboot: boolean;
+}
+export interface ProxmoxNodeGuest {
+  vmid: number;
+  name: string;
+  type: "vm" | "lxc";
+}
+/** How a person installs the updates on the node; nothing here installs them. */
+export interface ProxmoxUpdateGuide {
+  node: string;
+  updates: ProxmoxNodeUpdate[];
+  refreshedAt: string | null;
+  kernel: string | null;
+  reboot: boolean;
+  guests: ProxmoxNodeGuest[];
+  command: string;
+  console: string;
+  warning: string | null;
+  notes: string[];
+}
+export interface ProxmoxNodeCertificate {
+  file: string;
+  issuer: string | null;
+  subject: string | null;
+  names: string[];
+  notBefore: string | null;
+  notAfter: string | null;
+  /** Negative after it expired. */
+  daysLeft: number | null;
+  fingerprint: string | null;
+  state: "ok" | "expiring" | "expired" | "unknown";
+}
+export interface ProxmoxNodeTask {
+  upid: string;
+  node: string;
+  type: string;
+  target: string | null;
+  user: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  durationSeconds: number | null;
+  state: "running" | "ok" | "warning" | "failed" | "unknown";
+  status: string | null;
+}
+export interface ProxmoxNodeTaskDetail extends ProxmoxNodeTask {
+  log: { lines: string[]; total: number };
+}
+/** GET /api/v1/proxmox/:connection/nodes/:node/<resource>, by resource. */
+export interface ProxmoxNodeReads {
+  status: { connection: string; node: ProxmoxNodeDetail };
+  services: { connection: string; node: string; services: ProxmoxNodeService[] };
+  /** `guide` only comes with `plan=true`. */
+  updates: { connection: string; node: string; updates: ProxmoxNodeUpdate[]; refreshedAt: string | null; guide?: ProxmoxUpdateGuide };
+  "updates/changelog": { connection: string; node: string; package: string; version: string; changelog: string };
+  dns: { connection: string; node: string; dns: { servers: string[]; search: string | null } };
+  /** `local` is the clock of the node, without a zone. */
+  time: { connection: string; node: string; time: { timezone: string | null; utc: string | null; local: string | null } };
+  certificates: { connection: string; node: string; certificates: ProxmoxNodeCertificate[] };
+  log: { connection: string; node: string; log: { lines: string[]; truncated: boolean; note: string | null } };
+  tasks: { connection: string; node: string; tasks: ProxmoxNodeTask[] };
+  "tasks/detail": { connection: string; task: ProxmoxNodeTaskDetail };
+}
+
 /** The configuration that `proxmox guest set` changes, as its plan brings it (spec 0094). */
 export interface ProxmoxGuestSettings {
   /** Per socket in a VM; null in a container without a limit. */
