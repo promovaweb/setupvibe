@@ -5,16 +5,16 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0105 |
 | Slug | 0105-proxmox-discos |
-| Status | Draft |
+| Status | Implementing |
 | Effort | 8 |
 | Effort updated at | 2026-12-27 |
 | Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0104 com os discos físicos do nó: um módulo de lógica novo, oito commands, quatro rotas de leitura, quatro operações, duas tools no MCP, uma seção e quatro diálogos na web com mockup e Storybook, uma tela na TUI e manuais de quatro edições em dois idiomas. Limpar um disco e remover um pool apagam dados sem volta, e por isso as proteções pesam mais que o resto. Sem tabela nova. |
 | ClickUp Task | 17tr6jhmqrx |
 | Milestones | |
 | Especialistas | |
-| Definition Gate | Pending |
-| Plan Gate | Pending |
-| Delivery Gate | Pending |
+| Definition Gate | Passed |
+| Plan Gate | Passed |
+| Delivery Gate | In Progress |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (seção Discos na página do Proxmox, na web, e a tela dos discos na aba Proxmox da TUI) |
 | Atualizada em | 2026-12-27 |
