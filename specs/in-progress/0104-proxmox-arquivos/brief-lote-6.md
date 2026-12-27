@@ -81,6 +81,22 @@ e a TUI baixam imagem de disco por URL.
 4. Se a API ou o núcleo recusarem algo que a tela precisa, anote no
    relatório; não mude `shared/proxmox/`, a API nem o MCP.
 
+5. Três acertos pequenos, achados pelo lote dos manuais:
+   - a descrição de `timeout` em `proxmox_files_action`
+     (`shared/mcp/tools.ts`) sugere 1800 s também para criar o modelo, mas
+     `image template` usa 600 s: corrija a descrição e o snapshot que a
+     guarda;
+   - a leitura mascarada mistura idiomas: `(oculta)` nas senhas (spec
+     0097, `shared/proxmox/cloudinit.ts`) e `(private key hidden)` nas
+     chaves (`HIDDEN_KEY` em `shared/proxmox/files.ts`). Troque o segundo
+     por `(chave privada oculta)`, com os testes e a recusa de conteúdo
+     mascarado acompanhando;
+   - os manuais dizem que a janela Baixar da web não baixa imagem de disco
+     por endereço (`docs/user/12-servico-web-api-e-mcp.md`, perto da linha
+     570, e os trechos equivalentes em inglês e nos manuais das edições;
+     procure com `git grep`). Com este lote ela baixa: corrija só essas
+     frases e descreva o tipo novo no diálogo e na TUI.
+
 ## Arquivos que você pode criar ou alterar
 
 - `setupvibe/web/src/modules/proxmox/ImageDownloadDialog.tsx`, os
@@ -95,8 +111,9 @@ e a TUI baixam imagem de disco por URL.
   mínimo e liste)
 - `setupvibe/specs/in-progress/0104-proxmox-arquivos/relatorio-lote-6.md`
 
-Não toque em docs nem na spec: os manuais estão sendo escritos por outro
-lote e o orquestrador ajusta o texto depois.
+Nos manuais, só as frases do item 5. Em `shared/`, fora da TUI, só os dois arquivos do item 5 e seus testes. Não toque na spec.
+
+Rode também, um por vez: `shared/tests/proxmox-files-write.test.ts`, `proxmox-files-mcp.test.ts`, `mcp-stdio-parity.test.ts`, `docs-coverage.test.ts`, `docs-mcp-reference.test.ts`, `remote-docs.test.ts` e `bun run docs:coverage`.
 
 ## Verificações
 
