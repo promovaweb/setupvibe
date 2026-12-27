@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   R╭─ Nova regra em Datacenter ───────────────────────────────────────────────────────╮──────╮
+ │ VMs ━│                                                                                  │tado  │
+ │ pve1 │  Tipo de regra          ◉ Regra própria   ○ Usar um grupo                        │      │
+ │ local│  Sentido                ◉ entrada   ○ saída                                      │      │
+ ╰──────│  Ação                   ◉ aceitar   ○ descartar   ○ rejeitar                     │──────╯
+ ╭─   v│  O que casa             ◉ Macro   ○ Protocolo e portas                           │──────╮
+ │ ◉ Dat│  Macro · 4               ○ HTTP  WWW traffic  ↑                                  │     █│
+ │ ◉ Reg│                          ◉ HTTPS  WWW over SSL                                   │     █│
+ │ ● fir│                          ○ PMG  Proxmox Mail Gateway web  ↓                      │     █│
+ │ ◆ Ger│  Origem                 +gerencia                                   ↑↓ exemplos  │     █│
+ │ [n] N│  Destino                                                            ↑↓ exemplos  │     █│
+ │ ▌ 0 e│  Interface                                                                       │gada █│
+ │ ▌ de │  Registro no log        ‹ não registrar ›  1/10                                  │     █│
+ │ ▌ ◆ c│  Comentário                                                                      │     █│
+ │   Pos│  Entra                  ◉ no fim   ○ no começo   ○ numa posição                  │     █│
+ │   Sen│  Regra ligada           ◉ Sim   ○ Não                                            │     █│
+ │   Açã│  Endereço, rede, alias ou +nome de um conjunto. Vazio é qualquer lugar.          │     █│
+ │   Pro│                                                                                  │     █│
+ │   Por│                                                                                  │     ▀│
+ │   Ori│   Ver o plano    Cancelar                                                        │      │
+ │   Des│  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │      │
+ │   Com│                                                                                  │      │
+ │   Ger╰──────────────────────────────────────────────────────────────────────────────────╯      │
+ │   1 entrada aceitar   SSH                                                            ● ligada  │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.0.2.10:8006                │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰────────────────╭─ Nova regra em Datacenter ───────────────────────────────────────────────────────╮────────────────╯
+ ╭─   v · Firewal│                                                                                  │────────────────╮
+ │ ◉ Datacenter  ○│  Tipo de regra          ◉ Regra própria   ○ Usar um grupo                        │                │
+ │ ◉ Regras  ○ Gru│  Sentido                ◉ entrada   ○ saída                                      │                │
+ │ ○ Conjuntos de │  Ação                   ◉ aceitar   ○ descartar   ○ rejeitar                     │                │
+ │ ● firewall liga│  O que casa             ◉ Macro   ○ Protocolo e portas                           │                │
+ │ saída aceitar  │  Macro · 4               ○ Escolha                                               │                │
+ │ ◆ Gerência cobe│                          ○ HTTP  WWW traffic                                     │                │
+ │   datacenter   │                          ◉ HTTPS  WWW over SSL                                   │                │
+ │ [n] Nova regra │                          ○ PMG  Proxmox Mail Gateway web                         │                │
+ │ [>] Descer  [w]│                          ○ SSH  Secure shell traffic                             │                │
+ │ ▌ 0 entrada ace│  Origem                 +gerencia                                   ↑↓ exemplos  │pela porta      │
+ │ ▌ tcp porta 800│  Destino                                                            ↑↓ exemplos  │                │
+ │ ▌ de qualquer ·│  Interface                                                                       │                │
+ │ ▌ ◆ cobre a ger│  Registro no log        ‹ não registrar ›  1/10                                  │                │
+ │   1 entrada ace│  Comentário                                                                      │                │
+ │   SSH          │  Entra                  ◉ no fim   ○ no começo   ○ numa posição                  │                │
+ │   de +gerencia │  Regra ligada           ◉ Sim   ○ Não                                            │                │
+ │   2 entrada rej│  Endereço, rede, alias ou +nome de um conjunto. Vazio é qualquer lugar.          │                │
+ │   tcp porta 808│                                                                                  │                │
+ │   de dc/escrito│                                                                                  │                │
+ │   Painel       │   Ver o plano    Cancelar                                                        │                │
+ │   3 grupo   —  │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
+ │   web          │                                                                                  │                │
+ │   vmbr0        ╰──────────────────────────────────────────────────────────────────────────────────╯                │
+ │   4 saída   descartar          ○ desligada  │ │                                                                    │
+ │   udp porta 25                              │ │                                                                    │
+ │   de qualquer · para qualquer               │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

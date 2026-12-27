@@ -371,7 +371,7 @@ export function accessResult(job: AccessJob, { changed, savedConnection, hint }:
 /* -------------------------------------------------------------- Failures */
 
 /** `Sys.Audit on /access`, or two of them, in the language of the screen. */
-const needText = (needs: string) => needs.replaceAll(" on ", ` ${tr("px.ac.on")} `).replaceAll(", and ", ` ${tr("px.ac.and")} `);
+export const needText = (needs: string) => needs.replaceAll(" on ", ` ${tr("px.ac.on")} `).replaceAll(", and ", ` ${tr("px.ac.and")} `);
 
 /** The command says these in English. What Proxmox answered stays, under the cause. */
 export function accessFailure(failure: Failure, name = ""): Failure {

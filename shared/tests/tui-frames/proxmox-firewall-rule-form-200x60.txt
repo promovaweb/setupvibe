@@ -1,0 +1,56 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0         │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · lvmthin · images                              │ │ ▌ 192.0.2.10:8006                    │
+ │                                                                                    │ │                                                                    │ │                                      │
+ ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
+ ╭─   v · Firewall · Regras · 5 · Datacenter · casa ───────────────────╮ ╭─   Detalhes · Regra 0 ───────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ ◉ Datacenter  ○ Nó pve1  ○ web-01 (100)                              │ │ Estado         ● ligada                                                                                                   │
+ │ ◉ Regras  ○ Grupos  ○ Aliases  ○ Conjuntos de IP  ○ Opções           │ │ Posição        0                                                                                                          │
+ │ ● firewall ligado · entrada descartar · saída aceitar                │ │ Sentido        entrada                                                                                                    │
+ │ ◆ Gerência coberta: regra 0 do datacenter                            │ │ Ação           aceitar                                                                                                    │
+ │ [n] Nova regra  [i] Alterar  [<] Subir  [>] Descer  [w] Desligar     │ │ Protocolo      tcp                                                                                                        │
+ │ [d] Remover                                                          │ │ Porta destino  8006                                                                                                       │
+ │ ▌ 0 entrada aceitar   tcp porta 8006                       ● ligada  │ │ Origem         qualquer                                                                                                   │
+ │ ▌ de qualquer · para qualquer · Gerência                             │ │ Destino        qualquer                                                                                                   │
+ │ ▌ ◆ cobre a gerência                                   ╭─ Nova regra em Datacenter ───────────────────────────────────────────────────────╮                                                        │
+ │   1 entrada aceitar   SSH                              │                                                                                  │.                                                       │
+ │   de +gerencia · para qualquer                         │  Tipo de regra          ◉ Regra própria   ○ Usar um grupo                        │                                                        │
+ │   2 entrada rejeitar  tcp porta 8080                   │  Sentido                ◉ entrada   ○ saída                                      │                                                        │
+ │   de dc/escritorio · para qualquer · Painel            │  Ação                   ◉ aceitar   ○ descartar   ○ rejeitar                     │                                                        │
+ │   3 grupo   —         web                              │  O que casa             ◉ Macro   ○ Protocolo e portas                           │                                                        │
+ │   vmbr0                                                │  Macro · 4               ○ Escolha                                               │                                                        │
+ │   4 saída   descartar udp porta 25                     │                          ○ HTTP  WWW traffic                                     │                                                        │
+ │   de qualquer · para qualquer                          │                          ◉ HTTPS  WWW over SSL                                   │                                                        │
+ │                                                        │                          ○ PMG  Proxmox Mail Gateway web                         │                                                        │
+ │                                                        │                          ○ SSH  Secure shell traffic                             │                                                        │
+ │                                                        │  Origem                 +gerencia                                   ↑↓ exemplos  │                                                        │
+ │                                                        │  Destino                                                            ↑↓ exemplos  │                                                        │
+ │                                                        │  Interface                                                                       │                                                        │
+ │                                                        │  Registro no log        ‹ não registrar ›  1/10                                  │                                                        │
+ │                                                        │  Comentário                                                                      │                                                        │
+ │                                                        │  Entra                  ◉ no fim   ○ no começo   ○ numa posição                  │                                                        │
+ │                                                        │  Regra ligada           ◉ Sim   ○ Não                                            │                                                        │
+ │                                                        │  Endereço, rede, alias ou +nome de um conjunto. Vazio é qualquer lugar.          │                                                        │
+ │                                                        │                                                                                  │                                                        │
+ │                                                        │                                                                                  │                                                        │
+ │                                                        │   Ver o plano    Cancelar                                                        │                                                        │
+ │                                                        │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                                                        │
+ │                                                        │                                                                                  │                                                        │
+ │                                                        ╰──────────────────────────────────────────────────────────────────────────────────╯                                                        │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ │                                                                      │ │                                                                                                                           │
+ ╰──────────────────────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

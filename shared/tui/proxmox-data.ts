@@ -1,7 +1,7 @@
 /**
  * Data of the Proxmox screen and of its Home card (specs 0090, FR-015,
  * 0091, FR-010, 0092, FR-009, 0093, FR-010, 0094, FR-010, 0095, FR-010, and
- * 0100, FR-006).
+ * 0100, FR-006, 0101, FR-008, and 0102, FR-007).
  *
  * Reads go straight to `shared/proxmox/`, the functions the commands use.
  * Every connection is read on its own, so a server that is down does not hold
@@ -30,8 +30,10 @@ import { getNetworkInterface, listNetwork, type NetworkList, type NetworkUse } f
 import { getStorage, listStorages, type StorageDetail, type StorageList } from "../proxmox/storage.ts";
 import { listSnapshots, type ProxmoxSnapshot } from "../proxmox/snapshots.ts";
 import { ProxmoxError } from "../proxmox/transport.ts";
+import { getGroup, getIpset, getSummary, listAliases, listGroups as listSecurityGroups, listIpsets, listMacros, listRules, readLog, type FirewallScope, type RuleScope } from "../proxmox/firewall.ts";
 import { hasText, tr } from "./i18n.ts";
 import type { AccessItem, AccessMore, AccessRead, AccessTab } from "./proxmox-access.ts";
+import { CLUSTER, type WallMore, type WallRead, type WallState, type WallTab } from "./proxmox-firewall.ts";
 import { clean, type Tone } from "./virtual-details.ts";
 
 /** What a console opens on: a guest, or a node of a connection (spec 0098). */
@@ -256,6 +258,65 @@ export async function readAccessChoices(connection: string, tab: AccessTab, exis
     tab === "permissions" && !exists ? listTokens(transport).then((found) => found.tokens.filter((t) => t.privsep).map((t) => t.tokenid)) : [],
   ]);
   return { realms, groups, users, roles, tokens };
+}
+
+/** Lines of the log that its panel shows. */
+const LOG_LINES = 200;
+
+/** One of the lists of the firewall of a level or of a group (spec 0102), and only that one. The options come with the state. */
+export async function readWall(connection: string, scope: RuleScope, tab: Exclude<WallTab, "options">): Promise<WallRead> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  const none = { digest: null, notRead: [] };
+  if (tab === "rules") {
+    const { rules, digest } = await listRules(transport, connection, scope);
+    return { ...none, items: rules.map((entry) => ({ tab, entry })), digest };
+  }
+  if (tab === "groups" || scope.kind === "group") {
+    const { groups, notRead } = await listSecurityGroups(transport);
+    return { ...none, items: groups.map((entry) => ({ tab: "groups", entry })), notRead };
+  }
+  if (tab === "aliases") return { ...none, items: (await listAliases(transport, connection, scope)).map((entry) => ({ tab, entry })) };
+  return { ...none, items: (await listIpsets(transport, connection, scope)).map((entry) => ({ tab, entry })) };
+}
+
+/** State of the firewall of a level. One that is off does not tell whether the firewall of the datacenter is on, which is asked apart. */
+export async function readWallState(connection: string, scope: FirewallScope): Promise<WallState> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  const summary = await getSummary(transport, connection, scope);
+  if (scope.kind === "cluster") return { summary, cluster: summary.enabled };
+  if (summary.enabled) return { summary, cluster: summary.effective };
+  return { summary, cluster: await getSummary(transport, connection, CLUSTER).then((above) => above.enabled, () => null) };
+}
+
+/** The rules of a group or the entries of an IP set, which their lists only count. */
+export async function readWallMore(connection: string, scope: FirewallScope, tab: WallMore["tab"], name: string): Promise<WallMore> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  return tab === "groups" ? { tab, rules: (await getGroup(transport, name)).group.rules } : { tab, entries: (await getIpset(transport, connection, scope, name)).entries };
+}
+
+/** The last lines that the firewall of a node or of a guest wrote. */
+export async function readWallLog(connection: string, scope: FirewallScope): Promise<string[]> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  return (await readLog(transport, connection, scope, { lines: LOG_LINES })).lines.map(({ text }) => clean(text));
+}
+
+/** What the form of a rule offers. `count` is how many rules the list has. */
+export interface WallChoices { count: number; macros: Array<{ macro: string; description: string | null }>; groups: string[]; aliases: string[]; sets: string[] }
+
+/** What a rule or an entry can name. A list that is not read only leaves the form without its suggestions. */
+export async function readWallChoices(connection: string, scope: RuleScope, { rule }: { rule: boolean }): Promise<WallChoices> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  const or = <T>(read: Promise<T[]>): Promise<T[]> => read.catch(() => []);
+  // A node has no names of its own: it uses the ones of the datacenter.
+  const scopes: FirewallScope[] = scope.kind === "guest" ? [scope, CLUSTER] : [CLUSTER];
+  const [count, macros, groups, aliases, sets] = await Promise.all([
+    rule ? listRules(transport, connection, scope).then(({ rules }) => rules.length) : 0,
+    rule ? or(listMacros(transport)) : [],
+    rule && scope.kind !== "group" ? or(listSecurityGroups(transport).then((found) => found.groups.map((g) => g.group))) : [],
+    Promise.all(scopes.map((level) => or(listAliases(transport, connection, level)))).then((found) => found.flat().map((a) => a.name)),
+    rule ? Promise.all(scopes.map((level) => or(listIpsets(transport, connection, level)))).then((found) => found.flat().map((s) => `+${s.name}`)) : [],
+  ]);
+  return { count, macros, groups, aliases: [...new Set(aliases)], sets: [...new Set(sets)] };
 }
 
 export const connectionExists = (name: string): boolean => getConnection(name, proxmoxTuiDeps) !== undefined;

@@ -1,7 +1,7 @@
 /**
  * Proxmox screen (specs 0090, FR-015, 0091, FR-010, 0092, FR-009, 0093, FR-010, 0094,
  * FR-010, 0095, FR-010, 0096, FR-010, 0097, FR-008, 0098, FR-007,
- * 0099, FR-007, 0100, FR-006, and 0101, FR-008), in the editions with the `proxmox` capability.
+ * 0099, FR-007, 0100, FR-006, 0101, FR-008, and 0102, FR-007), in the editions with the `proxmox` capability.
  *
  *   notice, filter field or what asks for attention
  *   ┌ Summary ───────────────────┐ ┌ c · Servers · 1 ──┐
@@ -105,7 +105,7 @@ import {
   scheduleTyped, selectionWords, storageTypeOf, updateOptions, type PlannedChange, type ScheduleJob,
 } from "./proxmox-jobs.ts";
 import {
-  commandText, connectionExists, connectionsOf, connectionState, emptyView, failureOf, failureText, guestActions, guestGroups, guestRequest, guestState, osLabel, percentOf, readAccess, readAccessChoices, readAccessMore, readEffective, readBackups, readBridges, readCatalog, readGuest, readImages, readIsos, readJobGuests, readJobs, readNetwork, readNetworkUse, readPlaces, readSnapshots, readStorage, readStorages, readView, rowKey,
+  commandText, connectionExists, connectionsOf, connectionState, emptyView, failureOf, failureText, guestActions, guestGroups, guestRequest, guestState, osLabel, percentOf, readAccess, readAccessChoices, readAccessMore, readEffective, readBackups, readBridges, readCatalog, readGuest, readImages, readIsos, readJobGuests, readJobs, readNetwork, readNetworkUse, readPlaces, readSnapshots, readStorage, readStorages, readView, readWall, readWallChoices, readWallLog, readWallMore, readWallState, rowKey,
   runProxmox, storageRows, totalsOf, type AccessChoices, type BridgesRead, type CatalogRead, type CommandRequest, type ConnectionView, type ConsoleTarget, type Failure, type GuestFilters, type GuestRow, type JobsRead, type NodePlaces,
 } from "./proxmox-data.ts";
 import {
@@ -125,6 +125,14 @@ import {
   accessPaths, checkEffective, checkGrant, checkGroup, checkPropagate, checkRole, checkToken, checkUser, effectiveFields, GRANT_VALUES, grantFields, grantJob, groupFields, groupJob, groupValues, propagateFields, propagateJob, roleFields, roleJob, roleValues, tokenFields, takesUserPassword, tokenJob, tokenValues, userFields, userJob, userValues,
 } from "./proxmox-access-forms.ts";
 import type { EffectivePermissions } from "../proxmox/access.ts";
+import type { FirewallRule, FirewallScope, RuleScope } from "../proxmox/firewall.ts";
+import {
+  CLUSTER, isStaleFailure, isWallJob, managementScope, offersManagement, ruleColumns, ruleMove, ruleName, ruleSwitch, sameRule, scopeId, scopeName, wallAbout, wallChangeRefusal, wallFailure, wallHasMore, wallId, wallItemState, wallKeyOf, WALL_KEYS, wallLines, wallMade, wallMarks, wallMatches, wallMoreLines, wallName, wallNotices,
+  wallOptions, wallParts, wallPlanLines, wallRefusal, wallRemoval, wallRequest, wallRequests, wallResult, wallStateParts, wallSteps, wallSwitch, wallTabs, wallTitle, wallTyped, wallTypedText, type WallItem, type WallJob, type WallMore, type WallRead, type WallState, type WallTab,
+} from "./proxmox-firewall.ts";
+import {
+  checkEntry, checkEntryRemoval, checkName, checkOptions, checkRule, entryFields, entryJob, entryRemoveFields, entryRemoveJob, managementValues, nameFields, nameJob, nameValues, optionFields, optionsJob, optionValues, ruleFields, ruleJob, ruleValues,
+} from "./proxmox-firewall-forms.ts";
 import { proxmoxServerDialog, type NewServer, type ServerField } from "./proxmox-dialog.ts";
 import {
   checkChoice, checkDisk, checkDownload, checkNic, choiceFields, diskDefaults, diskFields, diskOptions, diskRemoval, diskRemoveFields, downloadFields, downloadName, downloadOptions, HARDWARE_KEYS, hardwareAbout, hardwareFailure, hardwareKeyOf, hardwareLines, hardwareRefusal,
@@ -171,7 +179,7 @@ const JOBS_TOP = 6;
 /** Key of each power action; `x` also removes a server when the servers have the focus. */
 const ACTION_KEYS: Record<GuestAction, string> = { start: "S", shutdown: "s", reboot: "R", suspend: "z", resume: "v", stop: "x" };
 
-type Job = { kind: "guest"; action: GuestAction; row: GuestRow } | { kind: "test" | "remove"; name: string } | LifecycleJob | BackupJob | ScheduleJob | ProvisionJob | HardwareJob | MediaJob | CloudJob | NetworkJob | StorageJob | AccessJob;
+type Job = { kind: "guest"; action: GuestAction; row: GuestRow } | { kind: "test" | "remove"; name: string } | LifecycleJob | BackupJob | ScheduleJob | ProvisionJob | HardwareJob | MediaJob | CloudJob | NetworkJob | StorageJob | AccessJob | WallJob;
 /** What the screen reads of the plan of any action. */
 type Plan = Pick<GuestActionPlan, "node" | "status" | "method" | "path" | "connection"> & NetworkPlanData & StoragePlanData & {
   noop?: boolean;
@@ -223,7 +231,7 @@ type Outcome = { ok: true; data: unknown } | { ok: false; failure: Failure };
 export function createProxmoxScreen(): Screen {
   let ctx: ScreenContext;
   let top: BoxRenderable, body: BoxRenderable, empty: ScrollBoxRenderable;
-  let summary: ScrollBoxRenderable, storage: ScrollBoxRenderable, servers: ScrollBoxRenderable, list: ScrollBoxRenderable, right: BoxRenderable, detail: ScrollBoxRenderable, snaps: ScrollBoxRenderable, backs: ScrollBoxRenderable, schedules: ScrollBoxRenderable, pictures: ScrollBoxRenderable, clouds: ScrollBoxRenderable, wires: ScrollBoxRenderable, waits: ScrollBoxRenderable, shelves: ScrollBoxRenderable, people: ScrollBoxRenderable;
+  let summary: ScrollBoxRenderable, storage: ScrollBoxRenderable, servers: ScrollBoxRenderable, list: ScrollBoxRenderable, right: BoxRenderable, detail: ScrollBoxRenderable, snaps: ScrollBoxRenderable, backs: ScrollBoxRenderable, schedules: ScrollBoxRenderable, pictures: ScrollBoxRenderable, clouds: ScrollBoxRenderable, wires: ScrollBoxRenderable, waits: ScrollBoxRenderable, shelves: ScrollBoxRenderable, people: ScrollBoxRenderable, walls: ScrollBoxRenderable;
   let status: TextRenderable, filterRow: BoxRenderable, filterInput: InputRenderable;
   let progressLine: TextRenderable | undefined;
   let editor: InputRenderable | undefined;
@@ -231,7 +239,7 @@ export function createProxmoxScreen(): Screen {
   let dialog: { close: () => void } | undefined;
 
   let mode: Mode = "browse";
-  let focus: "servers" | "guests" | "snapshots" | "backups" | "jobs" | "images" | "cloud" | "network" | "stores" | "access" = "guests";
+  let focus: "servers" | "guests" | "snapshots" | "backups" | "jobs" | "images" | "cloud" | "network" | "stores" | "access" | "firewall" = "guests";
   /** Which of the two is under the detail when only one fits. */
   let lower: "snapshots" | "backups" = "snapshots";
   let views: ConnectionView[] | undefined;
@@ -302,6 +310,30 @@ export function createProxmoxScreen(): Screen {
   /** What is in effect of a user or of a token, over the lists while it is there. `path` is the one it was asked for. */
   let held: { name: string; path: string; found?: EffectivePermissions; failure?: Failure } | undefined;
   let heldVersion = 0;
+  /** Whose firewall is on the screen, and the group whose rules are over the list of groups. */
+  let wallLevel: FirewallScope = CLUSTER;
+  let wallGroup = "";
+  /** The node that the levels offer. */
+  let wallNode = "";
+  let wallTab: WallTab = "rules";
+  let wallServer = "";
+  /** The open list, read from the server, level and list of `key`, and the line with the selection of each one. */
+  let wallList: { key: string; read?: WallRead; failure?: Failure } = { key: "" };
+  let wallPicks: Record<string, string> = {};
+  /** List whose selection a change of this screen has just set: its next read does not look for the rule of before. */
+  let wallSet = "";
+  let wallText = "";
+  /** Line the list last scrolled to, as `netAt`. */
+  let wallAt = "";
+  let wallVersion = 0;
+  let wallNow: { key: string; state?: WallState; failure?: Failure } = { key: "" };
+  let wallNowVersion = 0;
+  let wallMore: { key: string; found?: WallMore; failure?: Failure } = { key: "" };
+  let wallMoreVersion = 0;
+  let wallMoreTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Log of the level, over the lists while it is there. */
+  let wallLog: { lines?: string[]; failure?: Failure } | undefined;
+  let wallLogVersion = 0;
   /** Password that goes with the change on the screen. Nothing draws it, and it does not outlive the change. */
   let secret: string | undefined;
   let cloudPick: CloudAction = "edit";
@@ -365,11 +397,42 @@ export function createProxmoxScreen(): Screen {
   const accessRows = () => (accessRead()?.items ?? []).filter((item) => !accessText.trim() || accessMatches(item, accessText));
   const accessRow = () => accessRows().find((item) => accessId(item) === accessPick[accessTab]);
   const accessMoreKey = (item: AccessItem) => `${serverName}/${item.tab}/${accessId(item)}`;
+  /** Where the rules on the screen are: the level or the open group. */
+  const wallScope = (): RuleScope => (wallGroup ? { kind: "group", group: wallGroup } : wallLevel);
+  const wallLevelKey = () => `${serverName}/${scopeId(wallLevel)}`;
+  const wallKeyIn = (scope: RuleScope, tab: WallTab) => `${serverName}/${scopeId(scope)}/${tab}`;
+  const wallKey = () => wallKeyIn(wallScope(), wallTab);
+  const wallState = () => (wallNow.key === wallLevelKey() ? wallNow.state : undefined);
+  /** The options are part of the state, and the only list that is not read apart. */
+  const wallRead = (): WallRead | undefined => {
+    if (wallTab !== "options") return wallList.key === wallKey() ? wallList.read : undefined;
+    const state = wallState();
+    return state && { items: wallOptions(state.summary), digest: null, notRead: [] };
+  };
+  const wallRows = () => (wallRead()?.items ?? []).filter((item) => !wallText.trim() || wallMatches(item, wallText));
+  const wallRow = () => wallRows().find((item) => wallId(item) === wallPicks[wallKey()]);
+  const wallMoreKey = (item: WallItem) => `${wallKey()}/${wallId(item)}`;
+  const wallGuest = (vmid: number) => clean(server()?.guests.find((g) => g.vmid === vmid)?.name ?? "");
+  const wallNameOf = (scope: RuleScope) => scopeName(scope, scope.kind === "guest" ? wallGuest(scope.vmid) : "");
+  /** The levels to choose from: the datacenter, one node and the selected machine. */
+  const wallLevels = (): FirewallScope[] => {
+    const row = guest();
+    return [CLUSTER, ...(wallNode ? [{ kind: "node" as const, node: wallNode }] : []), ...(row?.connection === serverName ? [{ kind: "guest" as const, vmid: row.vmid }] : [])];
+  };
+  /** The node of the level, when it does not answer. */
+  const wallOffline = (): string | undefined => {
+    const level = wallLevel;
+    const name = level.kind === "node" ? level.node : level.kind === "guest" ? server()?.guests.find((g) => g.vmid === level.vmid)?.node : undefined;
+    return server()?.nodes.find((n) => n.name === name)?.status === "offline" ? name : undefined;
+  };
+  const wallBroken = (): Failure | undefined => (wallTab === "options" ? (wallNow.key === wallLevelKey() ? wallNow.failure : undefined) : wallList.key === wallKey() ? wallList.failure : undefined);
+  /** The panel of the firewall takes the whole width when there is no detail to show beside it. */
+  const wallWide = () => focus === "firewall" && (wallLog !== undefined || wallOffline() !== undefined || wallBroken() !== undefined);
   /** The jobs, the images and the storages belong to the server and take the place of the guests. */
-  const ofServer = () => focus === "jobs" || focus === "images" || focus === "stores" || focus === "access";
+  const ofServer = () => focus === "jobs" || focus === "images" || focus === "stores" || focus === "access" || focus === "firewall";
   /** These take the place of the guests. */
   const covering = () => ofServer() || focus === "cloud" || focus === "network";
-  const coveringPanel = () => (focus === "jobs" ? schedules : focus === "images" ? pictures : focus === "network" ? wires : focus === "stores" ? shelves : focus === "access" ? people : clouds);
+  const coveringPanel = () => (focus === "jobs" ? schedules : focus === "images" ? pictures : focus === "network" ? wires : focus === "stores" ? shelves : focus === "access" ? people : focus === "firewall" ? walls : clouds);
   const netKey = () => `${serverName}/${netNode}`;
   const netList = () => (network.key === netKey() ? network.list : undefined);
   /** Every interface of the node, and the ones the filter lets through. */
@@ -401,14 +464,14 @@ export function createProxmoxScreen(): Screen {
   const actionTitle = (id: GuestAction | "test" | "remove") => tr(`px.a.${id}` as TextKey);
   const isLifecycle = (current: Job): current is LifecycleJob => current.kind === "snapshot" || current.kind === "clone" || current.kind === "erase";
   const guestLabel = (row: GuestRow) => `${clean(row.name) || "-"} (${row.vmid})`;
-  const jobTitle = (current: Job) => isAccessJob(current) ? accessTitle(current) : isStorageJob(current) ? storageTitle(current) : isNetworkJob(current) ? networkTitle(current) : isCloudJob(current) ? cloudTitle(current) : isMediaJob(current) ? mediaTitle(current) : isHardwareJob(current) ? hardwareTitle(current) : isProvisionJob(current) ? provisionTitle(current) : isScheduleJob(current) ? scheduleTitle(current) : isBackupJob(current) ? backupTitle(current) : isLifecycle(current) ? lifecycleTitle(current) : actionTitle(current.kind === "guest" ? current.action : current.kind);
+  const jobTitle = (current: Job) => isWallJob(current) ? wallTitle(current) : isAccessJob(current) ? accessTitle(current) : isStorageJob(current) ? storageTitle(current) : isNetworkJob(current) ? networkTitle(current) : isCloudJob(current) ? cloudTitle(current) : isMediaJob(current) ? mediaTitle(current) : isHardwareJob(current) ? hardwareTitle(current) : isProvisionJob(current) ? provisionTitle(current) : isScheduleJob(current) ? scheduleTitle(current) : isBackupJob(current) ? backupTitle(current) : isLifecycle(current) ? lifecycleTitle(current) : actionTitle(current.kind === "guest" ? current.action : current.kind);
   const jobTarget = (current: Job) => !("row" in current) ? clean(current.name) : `${current.kind === "snapshot" ? `${current.name} · ` : ""}${guestLabel(current.row)}`;
-  const jobKey = (current: Job) => isAccessJob(current) ? accessKeyOf(current) : isStorageJob(current) ? storageKeyOf(current) : isNetworkJob(current) ? networkKeyOf(current) : isCloudJob(current) ? CLOUD_KEY : isMediaJob(current) ? mediaKeyOf(current) : isHardwareJob(current) ? hardwareKeyOf(current) : isProvisionJob(current) ? provisionKeyOf(current) : isScheduleJob(current) ? scheduleKeyOf(current) : isBackupJob(current) ? backupKeyOf(current) : isLifecycle(current) ? lifecycleKey(current) : current.kind === "guest" ? ACTION_KEYS[current.action] : "x";
+  const jobKey = (current: Job) => isWallJob(current) ? wallKeyOf(current) : isAccessJob(current) ? accessKeyOf(current) : isStorageJob(current) ? storageKeyOf(current) : isNetworkJob(current) ? networkKeyOf(current) : isCloudJob(current) ? CLOUD_KEY : isMediaJob(current) ? mediaKeyOf(current) : isHardwareJob(current) ? hardwareKeyOf(current) : isProvisionJob(current) ? provisionKeyOf(current) : isScheduleJob(current) ? scheduleKeyOf(current) : isBackupJob(current) ? backupKeyOf(current) : isLifecycle(current) ? lifecycleKey(current) : current.kind === "guest" ? ACTION_KEYS[current.action] : "x";
   /** Text the person types to confirm: a vmid, a name or a volume, for what deletes data or cuts the power. */
-  const typed = (current: Job) => isAccessJob(current) ? accessTyped(current, plan.data) : isStorageJob(current) ? storageTyped(current, plan.data) : isNetworkJob(current) ? networkTyped(current, plan.data) : isHardwareJob(current) ? hardwareTyped(current) : isCloudJob(current) || isMediaJob(current) || isProvisionJob(current) ? undefined : isScheduleJob(current) ? scheduleTyped(current) : isBackupJob(current) ? backupTyped(current) : isLifecycle(current) ? lifecycleTyped(current) : current.kind === "remove" ? current.name : current.kind === "guest" && current.action === "stop" ? String(current.row.vmid) : undefined;
+  const typed = (current: Job) => isWallJob(current) ? wallTyped(current, plan.data) : isAccessJob(current) ? accessTyped(current, plan.data) : isStorageJob(current) ? storageTyped(current, plan.data) : isNetworkJob(current) ? networkTyped(current, plan.data) : isHardwareJob(current) ? hardwareTyped(current) : isCloudJob(current) || isMediaJob(current) || isProvisionJob(current) ? undefined : isScheduleJob(current) ? scheduleTyped(current) : isBackupJob(current) ? backupTyped(current) : isLifecycle(current) ? lifecycleTyped(current) : current.kind === "remove" ? current.name : current.kind === "guest" && current.action === "stop" ? String(current.row.vmid) : undefined;
   /** Proxmox answers these at once: there is no task to follow. */
   const instant = (current: Job) => (isScheduleJob(current) && current.kind !== "jobRun") || current.kind === "editBackup";
-  const request = (current: Job): CommandRequest => isAccessJob(current) ? accessRequest(current, plan.data) : isStorageJob(current) ? storageRequest(current, plan.data) : isNetworkJob(current) ? networkRequest(current, plan.data) : isCloudJob(current) ? cloudRequest(current) : isMediaJob(current) ? mediaRequest(current) : isHardwareJob(current) ? hardwareRequest(current) : isProvisionJob(current) ? provisionRequest(current) : isScheduleJob(current) ? scheduleRequest(current) : isBackupJob(current) ? backupRequest(current) : isLifecycle(current) ? lifecycleRequest(current) : current.kind === "guest" ? guestRequest(current.row.connection, current.row.vmid, current.action)
+  const request = (current: Job): CommandRequest => isWallJob(current) ? wallRequest(current, plan.data) : isAccessJob(current) ? accessRequest(current, plan.data) : isStorageJob(current) ? storageRequest(current, plan.data) : isNetworkJob(current) ? networkRequest(current, plan.data) : isCloudJob(current) ? cloudRequest(current) : isMediaJob(current) ? mediaRequest(current) : isHardwareJob(current) ? hardwareRequest(current) : isProvisionJob(current) ? provisionRequest(current) : isScheduleJob(current) ? scheduleRequest(current) : isBackupJob(current) ? backupRequest(current) : isLifecycle(current) ? lifecycleRequest(current) : current.kind === "guest" ? guestRequest(current.row.connection, current.row.vmid, current.action)
     : { path: ["connection", current.kind], args: [current.name], options: current.kind === "remove" ? { confirm: current.name } : {} };
 
   /** What Enter brings after a failure: the form or, for what has none, the plan of now. */
@@ -434,7 +497,7 @@ export function createProxmoxScreen(): Screen {
   /** With `width` a text only breaks at spaces: `web (100)` and `Sys.Audit` stay whole. */
   function line(box: BoxRenderable, content: string | StyledText, tone?: Theme["text"], click?: () => void, selected = false, width = 0) {
     if (width && typeof content === "string") content = wrapped(content, width).join("\n");
-    const symbol = typeof content === "string" && !click ? content.match(/^([✗✓→!○…]) (.+)$/su) : null;
+    const symbol = typeof content === "string" && !click ? content.match(/^([✗✓→!○…◆]) (.+)$/su) : null;
     if (symbol) return marked(box, symbol[1]!, symbol[2]!, tone ?? ctx.theme.text);
     const node = new TextRenderable(ctx.renderer, { content, fg: tone ?? ctx.theme.text, flexShrink: 0, wrapMode: "word", selectable: !click, bg: selected ? ctx.theme.surfaceHigh : ctx.theme.surface });
     if (click) node.onMouseDown = (event) => { event.stopPropagation(); click(); };
@@ -560,13 +623,14 @@ export function createProxmoxScreen(): Screen {
       right.visible = !reads && (!onServer || split || !browsing);
       shelves.visible = focus === "stores" && (split || browsing);
       people.visible = focus === "access" && (split || browsing);
+      walls.visible = focus === "firewall" && (split || browsing);
       const onNetwork = focus === "network";
-      const lost = browsing && (onNetwork ? netLost() : storeLost() || accessWide());
+      const lost = browsing && (onNetwork ? netLost() : storeLost() || accessWide() || wallWide());
       wires.visible = onNetwork && (lost || split || (browsing && !netWaits));
       if (onNetwork && browsing) right.visible = !lost && (split || netWaits);
-      if ((storeLost() || accessWide()) && browsing) right.visible = false;
+      if ((storeLost() || accessWide() || wallWide()) && browsing) right.visible = false;
       if (reads || lost) size.listWidth = ctx.renderer.width - 2;
-      list.width = schedules.width = pictures.width = clouds.width = wires.width = shelves.width = people.width = size.listWidth;
+      list.width = schedules.width = pictures.width = clouds.width = wires.width = shelves.width = people.width = walls.width = size.listWidth;
       right.width = detail.width = snaps.width = backs.width = waits.width = detailWidth = size.detailWidth;
       const alone = !size.tall && browsing && (focus === "snapshots" || focus === "backups");
       // The notice of a console has the whole height: its address goes last and has to be seen.
@@ -594,6 +658,7 @@ export function createProxmoxScreen(): Screen {
       else if (onNetwork) paintNetwork(size, !split);
       else if (focus === "stores") paintStores(size, !split);
       else if (focus === "access") paintAccess(size, !split);
+      else if (focus === "firewall") paintWall(size, !split);
       else if (reads) paintDump(size);
       else if (focus === "cloud") paintCloud(size, !split);
       else paintList(size);
@@ -1224,6 +1289,160 @@ export function createProxmoxScreen(): Screen {
     paintAccessItem(item, detail, detailWidth - 7);
   }
 
+  /** Choices side by side, the open one marked. */
+  function chips(entries: Array<{ label: string; on: boolean; click: () => void }>, panel: BoxRenderable) {
+    const { theme, renderer } = ctx;
+    const box = new BoxRenderable(renderer, { flexDirection: "row", flexWrap: "wrap", columnGap: 2, flexShrink: 0 });
+    for (const { label, on, click } of entries) {
+      const node = new TextRenderable(renderer, { content: `${on ? "◉" : "○"} ${label}`, fg: on ? theme.accent : theme.text, bg: theme.surface, flexShrink: 0, wrapMode: "none", selectable: false });
+      node.onMouseDown = (event) => { event.stopPropagation(); click(); };
+      box.add(node);
+    }
+    panel.add(box);
+  }
+
+  /** What can be done in the list of the firewall and with its selected line. */
+  function wallButtons(item: WallItem | undefined): Array<[string, () => void]> {
+    const found = wallRead();
+    const button = (key: string, text: TextKey, click: () => void): [string, () => void] => [`[${key}] ${tr(text)}`, click];
+    const { create, edit, remove, up, down, toggle, log, entryAdd, entryRemove } = WALL_KEYS;
+    return [
+      ...(wallGroup ? [button("Esc", "px.fw.toGroups", closeWallGroup)] : []),
+      ...(found && wallTab !== "options" ? [button(create, `px.fw.new.${wallTab}`, openNewWall)] : []),
+      ...(item && !wallChangeRefusal(item) ? [button(edit, wallTab === "options" ? "px.fw.editOptions" : "px.jb.edit", editWall)] : []),
+      ...(item?.tab === "groups" ? [button("Enter", "px.fw.seeRules", () => openWallGroup(item.entry.group))] : []),
+      ...(item?.tab === "ipsets" ? [button(entryAdd, "px.fw.new.entry", () => openWallForm({ what: "entry", set: item.entry.name })), ...(item.entry.entries ? [button(entryRemove, "px.fw.takeEntry", () => openWallForm({ what: "take", set: item.entry.name }))] : [])] : []),
+      ...(item?.tab === "rules" ? [button(up, "px.fw.up", () => moveRule(-1)), button(down, "px.fw.down", () => moveRule(1)), button(toggle, item.entry.enabled ? "px.fw.turnOff" : "px.fw.turnOn", switchWall)] : []),
+      ...(item?.tab === "options" ? [button(toggle, wallState()?.summary.enabled ? "px.fw.fwOff" : "px.fw.fwOn", switchWall)] : []),
+      ...(item && item.tab !== "options" ? [button(remove, "px.a.remove", beginWallRemoval)] : []),
+      ...(wallLevel.kind === "cluster" ? [] : [button(log, "px.fw.logShow", openWallLog)]),
+    ];
+  }
+
+  /** One list of the firewall of a level, under its state. `alone` puts under the selected line what the detail would say beside it. */
+  function paintWall({ listWidth }: ReturnType<typeof layout>, alone: boolean) {
+    const { theme, renderer } = ctx;
+    const width = listWidth - 7;
+    const browsing = mode === "browse" || mode === "filter";
+    clear(walls);
+    look(walls, theme.accent, browsing);
+    if (wallLog && browsing) return paintWallLog(wallLog, listWidth);
+    const found = wallRead();
+    const shown = wallRows();
+    const total = found?.items.length ?? 0;
+    const count = !found || wallTab === "options" ? "" : wallText.trim() ? `${shown.length}/${total}` : String(total);
+    const parts = wallGroup ? [WALL_KEYS.panel, tr("px.fw.title"), wallNameOf(wallScope()), count] : [WALL_KEYS.panel, tr("px.fw.title"), tr(`px.fw.tab.${wallTab}`), count, wallNameOf(wallLevel)];
+    // The server is also marked in its own panel: it only comes along where there is room.
+    const whole = [...parts, clean(serverName)];
+    title(walls, listWidth, "security", whole.filter(Boolean).join(" · ").length <= listWidth - 9 ? whole : parts);
+    const names = (server()?.nodes ?? []).length;
+    chips(wallLevels().map((level) => ({ label: fit(wallNameOf(level), 34).trimEnd(), on: scopeId(level) === scopeId(wallLevel), click: () => showWallLevel(level) })), walls);
+    if (wallLevel.kind === "node" && names > 1) buttons([[`[${WALL_KEYS.node}] ${tr("px.fw.otherNode")}`, stepWallNode]], walls);
+    chips(wallTabs(wallLevel).map((tab) => ({ label: tr(`px.fw.tab.${tab}`), on: tab === (wallGroup ? "groups" : wallTab), click: () => showWallTab(tab) })), walls);
+    const offline = wallOffline();
+    if (offline) {
+      line(walls, `✗ ${tr("px.fw.offline", { name: clean(offline) })}`, theme.error, undefined, false, width);
+      return void line(walls, tr("px.fw.offlineBody"), theme.textDim, undefined, false, width);
+    }
+    const state = wallState();
+    const broken = wallBroken();
+    if (state) {
+      // A policy stays beside the word of it: the line only breaks between two parts.
+      const lines: Array<ReturnType<typeof wallStateParts>> = [];
+      for (const part of wallStateParts(state.summary)) {
+        const last = lines.at(-1);
+        if (last && last.reduce((sum, { text }) => sum + text.length + 3, 0) + part.text.length <= width) last.push(part);
+        else lines.push([part]);
+      }
+      for (const entry of lines) line(walls, new StyledText(entry.flatMap(({ text, tone }, i) => [fg(theme.textDim)(i ? " · " : ""), fg(color(tone))(text)])));
+      for (const { text, tone } of wallNotices(state)) line(walls, text, color(tone), undefined, false, width);
+    } else if (wallNow.key === wallLevelKey() && wallNow.failure && !broken) line(walls, `! ${tr("px.fw.unread")}: ${failureText(wallNow.failure).cause}`, theme.warn, undefined, false, width);
+    if (broken) {
+      line(walls, `✗ ${tr("px.c.failed")}`, theme.error);
+      return paintFailure(broken, walls, width);
+    }
+    const entries = wallButtons(wallRow());
+    if (entries.length) buttons(entries, walls);
+    if (!found) return void line(walls, tr("px.fw.reading"), theme.accent);
+    if (wallText.trim()) line(walls, `/${clean(wallText)}`, theme.textDim);
+    if (!total && wallTab !== "options") {
+      line(walls, tr(wallGroup ? "px.fw.groupEmpty" : `px.fw.empty.${wallTab}`), theme.textStrong, undefined, false, width);
+      return void (wallGroup || line(walls, tr(`px.fw.emptyBody.${wallTab}`), theme.textDim, undefined, false, width));
+    }
+    if (!shown.length) return void line(walls, tr("px.noMatch"), theme.textDim, undefined, false, width);
+    const inner = listWidth - 5;
+    const columns = shown.flatMap((item) => (item.tab === "rules" ? [ruleColumns(item.entry)] : []));
+    const [posWidth, directionWidth, actionWidth] = [String(total - 1).length + 1, ...(["direction", "action"] as const).map((name) => Math.max(0, ...columns.map((c) => c[name].length)) + 1)] as [number, number, number];
+    for (const item of shown) {
+      const id = wallId(item);
+      const picked = id === wallPicks[wallKey()];
+      const look = wallItemState(item);
+      const label = ` ${look.symbol} ${look.word}`;
+      const mark = fg(picked ? theme.accent : theme.border)(picked ? "▌ " : "  ");
+      const next = fg(theme.textDim)("\n");
+      const strong = picked ? theme.accent : theme.textStrong;
+      const room = inner - 2 - label.length;
+      const head: TextChunk[] = [];
+      const below: TextChunk[] = [];
+      if (item.tab === "rules") {
+        const { direction, action, tone, match } = ruleColumns(item.entry);
+        const taken = posWidth + directionWidth + actionWidth;
+        const beside = room - taken >= 24;
+        head.push(bold(fg(strong)(id.padEnd(posWidth))), fg(theme.text)(direction.padEnd(directionWidth)), bold(fg(color(tone))(action.padEnd(actionWidth))), fg(theme.textStrong)(fit(beside ? match : "", Math.max(0, room - taken))));
+        if (!beside) below.push(next, mark, fg(theme.textStrong)(fit(match, inner - 2)));
+      } else head.push(bold(fg(strong)(fit(clean(wallName(item)), room))));
+      const under = wallParts(item).reduce<string[]>((lines, part) => {
+        const longer = lines.length ? `${lines.at(-1)} · ${part}` : part;
+        return lines.length && longer.length <= inner - 2 ? [...lines.slice(0, -1), longer] : [...lines, part];
+      }, []).slice(0, 2).flatMap((text) => [next, mark, fg(theme.textDim)(fit(text, inner - 2))]);
+      const signs = wallMarks(item).flatMap(({ text, tone }) => [next, mark, fg(tone === undefined ? theme.accentSecondary : color(tone))(fit(text, inner - 2))]);
+      const node = line(walls, new StyledText([mark, ...head, fg(color(look.tone))(label), ...below, ...under, ...signs]), undefined, () => pickWall(id), picked);
+      if (picked && alone) {
+        const more = new BoxRenderable(renderer, { flexDirection: "column", flexShrink: 0, paddingLeft: 2 });
+        walls.add(more);
+        paintWallItem(item, more, width - 2);
+      }
+      const at = `${wallKey()}/${id}/${alone}`;
+      if (!picked || !walls.visible || at === wallAt) continue;
+      wallAt = at;
+      if (item === shown[0]) walls.scrollTop = 0;
+      else walls.scrollChildIntoView(node, { align: alone ? "start" : "nearest" });
+    }
+  }
+
+  /** The fields of a line of the firewall, and the rules or the entries that are read apart. */
+  function paintWallItem(item: WallItem, panel: BoxRenderable, width: number) {
+    const rows = (lines: Line[]) => { for (const { label, value, tone } of lines) field(label, wrapped(value, width - 15).join("\n"), tone, panel); };
+    rows(wallLines(item, wallLevel.kind, wallRead()?.notRead));
+    if (!wallHasMore(item)) return;
+    const label: TextKey = item.tab === "groups" ? "px.fw.tab.rules" : "px.fw.entries";
+    if (wallMore.key !== wallMoreKey(item)) field(label, tr("px.nt.useReading"), "dim", panel);
+    else if (wallMore.failure) field(label, failureText(wallMore.failure).cause, "warn", panel);
+    else rows(wallMoreLines(wallMore.found!));
+  }
+
+  function paintWallDetail() {
+    const item = wallRow();
+    if (!item) return void line(detail, wallRead() ? "-" : tr("px.fw.reading"), ctx.theme.textDim);
+    const state = wallItemState(item);
+    field("px.d.state", `${state.symbol} ${state.word}`, state.tone);
+    paintWallItem(item, detail, detailWidth - 7);
+  }
+
+  /** The last lines of the log of the level, over its lists. */
+  function paintWallLog({ lines, failure }: NonNullable<typeof wallLog>, listWidth: number) {
+    const { theme, renderer } = ctx;
+    title(walls, listWidth, "logs", [WALL_KEYS.panel, tr("px.fw.logTitle"), wallNameOf(wallLevel), lines ? String(lines.length) : ""]);
+    buttons([[tr("px.co.close"), closeWallLog], [`[u] ${tr("px.fw.logAgain")}`, openWallLog]], walls);
+    if (failure) {
+      line(walls, `✗ ${tr("px.c.failed")}`, theme.error);
+      return paintFailure(failure, walls, listWidth - 7);
+    }
+    if (!lines) return void line(walls, tr("px.fw.logReading"), theme.accent);
+    if (!lines.length) return void line(walls, tr("px.fw.logEmpty"), theme.textDim, undefined, false, listWidth - 7);
+    walls.add(new TextRenderable(renderer, { content: lines.join("\n"), fg: theme.text, bg: theme.surface, wrapMode: "char", flexShrink: 0 }));
+  }
+
   /** What waits to be applied in the node, as the difference of the two network files. */
   function paintWaits({ detailWidth }: ReturnType<typeof layout>) {
     const { theme } = ctx;
@@ -1376,7 +1595,7 @@ export function createProxmoxScreen(): Screen {
     progressLine = mismatch = purgeBox = commandLine = undefined;
     if (talk && (mode === "console" || mode === "session")) return paintConsole(talk);
     const working = job && mode !== "browse" && mode !== "filter" ? job : undefined;
-    const now = working ? `${mode === "type" ? "plan" : mode}:${jobTitle(working)}:${jobTarget(working)}` : focus === "servers" ? `server:${serverName}` : focus === "jobs" ? `job:${jobPick}` : focus === "images" ? `image:${imagePick}` : focus === "network" ? `network:${netKey()}/${netPick}` : focus === "stores" ? `storage:${storeKey()}` : focus === "access" ? `access:${accessKey()}/${accessPick[accessTab]}` : `${focus === "cloud" ? "cloud" : "guest"}:${guestKey}`;
+    const now = working ? `${mode === "type" ? "plan" : mode}:${jobTitle(working)}:${jobTarget(working)}` : focus === "servers" ? `server:${serverName}` : focus === "jobs" ? `job:${jobPick}` : focus === "images" ? `image:${imagePick}` : focus === "network" ? `network:${netKey()}/${netPick}` : focus === "stores" ? `storage:${storeKey()}` : focus === "access" ? `access:${accessKey()}/${accessPick[accessTab]}` : focus === "firewall" ? `firewall:${wallKey()}/${wallPicks[wallKey()]}` : `${focus === "cloud" ? "cloud" : "guest"}:${guestKey}`;
     if (now !== subject) detail.scrollTop = 0;
     subject = now;
     if (working) {
@@ -1391,7 +1610,7 @@ export function createProxmoxScreen(): Screen {
       return;
     }
     const row = guest();
-    title(detail, detailWidth, "details", [tr("px.details"), focus === "servers" ? serverName : focus === "jobs" ? clean(jobPick) : focus === "images" ? clean(image()?.name ?? "") : focus === "network" ? clean(netRow()?.name ?? "") : focus === "stores" ? clean(storePick) : focus === "access" ? [accessRow()].map((item) => (item ? clean(accessName(item)) : ""))[0]! : row ? clean(row.name) : ""]);
+    title(detail, detailWidth, "details", [tr("px.details"), focus === "servers" ? serverName : focus === "jobs" ? clean(jobPick) : focus === "images" ? clean(image()?.name ?? "") : focus === "network" ? clean(netRow()?.name ?? "") : focus === "stores" ? clean(storePick) : focus === "access" ? [accessRow()].map((item) => (item ? clean(accessName(item)) : ""))[0]! : focus === "firewall" ? [wallRow()].map((item) => (item ? clean(wallName(item)) : ""))[0]! : row ? clean(row.name) : ""]);
     look(detail, theme.accent, false);
     if (focus === "servers") paintServerDetail();
     else if (focus === "jobs") paintJobDetail();
@@ -1399,6 +1618,7 @@ export function createProxmoxScreen(): Screen {
     else if (focus === "network") paintInterfaceDetail();
     else if (focus === "stores") paintStorageDetail();
     else if (focus === "access") paintAccessDetail();
+    else if (focus === "firewall") paintWallDetail();
     else if (row && focus === "cloud") paintCloudFields(detail, detailWidth);
     else if (row) paintGuestDetail(row, detailWidth);
     else line(detail, views === undefined || views.some((view) => view.loading) ? tr("px.reading") : tr("px.pick"), theme.textDim);
@@ -1466,7 +1686,7 @@ export function createProxmoxScreen(): Screen {
     if (!view) return void line(detail, tr("px.reading"), theme.accent);
     const { connection, failure } = view;
     const state = connectionState(view);
-    buttons([[`[t] ${tr("px.a.test")}`, () => begin({ kind: "test", name: connection.name })], [`[x] ${tr("px.a.remove")}`, () => begin({ kind: "remove", name: connection.name })], ...(view.nodes.length ? [[`[${CONSOLE_KEY}] ${tr("px.co.shell")}`, openShell] as [string, () => void]] : []), [`[a] ${tr("px.a.add")}`, openDialog], ...(creationRefusal(view) ? [] : [[`[${PROVISION_KEYS.create}] ${tr("px.a.new")}`, openKindForm] as [string, () => void]]), [`[${JOB_KEYS.panel}] ${tr("px.jb.title")}`, openJobs], [`[${HARDWARE_KEYS.images}] ${tr("px.im.title")}`, openImages], ...(view.nodes.length ? [[`[${NETWORK_KEYS.panel}] ${tr("px.nt.title")}`, openNetwork] as [string, () => void]] : []), [`[${STORAGE_KEYS.panel}] ${tr("px.sg.title")}`, openStores], [`[${ACCESS_KEYS.panel}] ${tr("px.ac.title")}`, openAccess]]);
+    buttons([[`[t] ${tr("px.a.test")}`, () => begin({ kind: "test", name: connection.name })], [`[x] ${tr("px.a.remove")}`, () => begin({ kind: "remove", name: connection.name })], ...(view.nodes.length ? [[`[${CONSOLE_KEY}] ${tr("px.co.shell")}`, openShell] as [string, () => void]] : []), [`[a] ${tr("px.a.add")}`, openDialog], ...(creationRefusal(view) ? [] : [[`[${PROVISION_KEYS.create}] ${tr("px.a.new")}`, openKindForm] as [string, () => void]]), [`[${JOB_KEYS.panel}] ${tr("px.jb.title")}`, openJobs], [`[${HARDWARE_KEYS.images}] ${tr("px.im.title")}`, openImages], ...(view.nodes.length ? [[`[${NETWORK_KEYS.panel}] ${tr("px.nt.title")}`, openNetwork] as [string, () => void]] : []), [`[${STORAGE_KEYS.panel}] ${tr("px.sg.title")}`, openStores], [`[${ACCESS_KEYS.panel}] ${tr("px.ac.title")}`, openAccess], [`[${WALL_KEYS.panel}] ${tr("px.fw.title")}`, openWall]]);
     field("px.d.state", `${state.symbol} ${state.word}`, state.tone);
     if (failure) paintFailure(failure);
     field("px.d.address", connection.url ?? tr("px.c.local"));
@@ -1568,7 +1788,7 @@ export function createProxmoxScreen(): Screen {
     }
     if (plan.failure) {
       line(detail, tr("px.refused"), theme.error);
-      paintFailure(plan.failure, detail, isAccessJob(current) ? detailWidth - 7 : 0);
+      paintFailure(plan.failure, detail, isAccessJob(current) || isWallJob(current) ? detailWidth - 7 : 0);
       buttons([...(again ? [[againText(), reopen] as [string, () => void]] : []), [tr("px.b.cancel"), cancel]]);
       return;
     }
@@ -1577,7 +1797,7 @@ export function createProxmoxScreen(): Screen {
       buttons([[tr("px.b.back"), cancel]]);
       return;
     }
-    const about = isAccessJob(current) ? accessAbout(current, plan.data) : isStorageJob(current) ? storageAbout(current, plan.data, plannedStorage()) : isNetworkJob(current) ? networkAbout(current, plan.data, netState()) : isCloudJob(current) ? cloudAbout(current, plan.data) : isMediaJob(current) ? mediaAbout(current, plan.data) : isHardwareJob(current) ? hardwareAbout(current, plan.data, server()?.connection.name === plan.data?.connection ? server() : undefined) : isProvisionJob(current) ? provisionAbout(current, plan.data) : isScheduleJob(current) ? scheduleAbout(current, plan.data, server()?.guests) : isBackupJob(current) ? backupAbout(current, plan.data) : isLifecycle(current) ? aboutText(current, plan.data?.warning) : tr(`px.about.${current.kind === "guest" ? current.action : "remove"}` as TextKey);
+    const about = isWallJob(current) ? wallAbout(current, plan.data) : isAccessJob(current) ? accessAbout(current, plan.data) : isStorageJob(current) ? storageAbout(current, plan.data, plannedStorage()) : isNetworkJob(current) ? networkAbout(current, plan.data, netState()) : isCloudJob(current) ? cloudAbout(current, plan.data) : isMediaJob(current) ? mediaAbout(current, plan.data) : isHardwareJob(current) ? hardwareAbout(current, plan.data, server()?.connection.name === plan.data?.connection ? server() : undefined) : isProvisionJob(current) ? provisionAbout(current, plan.data) : isScheduleJob(current) ? scheduleAbout(current, plan.data, server()?.guests) : isBackupJob(current) ? backupAbout(current, plan.data) : isLifecycle(current) ? aboutText(current, plan.data?.warning) : tr(`px.about.${current.kind === "guest" ? current.action : "remove"}` as TextKey);
     line(detail, about, typed(current) === undefined && !about.startsWith("!") ? theme.text : theme.warn, undefined, false, detailWidth - 7);
     // The confirmation comes first: in a short terminal the details are the part that scrolls.
     const value = typed(current);
@@ -1598,13 +1818,14 @@ export function createProxmoxScreen(): Screen {
       line(detail, tr("px.typeVolume"), theme.warn);
       // Broken anywhere, so that no part of what has to be typed is cut.
       detail.add(new TextRenderable(ctx.renderer, { content: clean(value), fg: theme.textStrong, bg: theme.surface, wrapMode: "char", flexShrink: 0 }));
-    } else line(detail, tr(isAccessJob(current) ? "px.ac.typeConnection" : isNetworkJob(current) ? "px.typeNode" : current.kind === "remove" || current.kind === "snapshot" || isStorageJob(current) ? "px.typeName" : "px.typeId", { value }), theme.warn);
+    } else line(detail, tr(isWallJob(current) ? wallTypedText(plan.data) : isAccessJob(current) ? "px.ac.typeConnection" : isNetworkJob(current) ? "px.typeNode" : current.kind === "remove" || current.kind === "snapshot" || isStorageJob(current) ? "px.typeName" : "px.typeId", { value }), theme.warn);
     const input = new InputRenderable(ctx.renderer, { backgroundColor: theme.surfaceHigh, textColor: theme.textStrong, focusedBackgroundColor: theme.surfaceHigh, focusedTextColor: theme.textStrong, maxLength: Math.max(64, value.length + 16) });
     input.on(InputRenderableEvents.ENTER, confirmTyped);
     // The field has the keyboard: Tab does not reach the screen on its own.
     // The page keys scroll the plan, which can be longer than a short terminal.
     input.onKeyDown = (key) => {
       if (key.name === "tab" && current.kind === "erase") { key.preventDefault(); togglePurge(); }
+      if (key.name === "tab" && isWallJob(current) && offersManagement(plan.data)) { key.preventDefault(); createManagement(); }
       if (key.name === "pageup" || key.name === "pagedown") { key.preventDefault(); detail.scrollBy((key.name === "pageup" ? -1 : 1) * Math.max(1, detail.height - 3)); }
     };
     detail.add(input);
@@ -1612,7 +1833,7 @@ export function createProxmoxScreen(): Screen {
     // The key that opened the field still reaches the focused renderable in the same event.
     queueMicrotask(() => { if (live && editor === input && !input.isDestroyed) input.focus(); });
     mismatch = line(detail, " ", theme.error);
-    buttons([[tr("px.b.enter"), confirmTyped], [tr("px.b.cancel"), cancel]]);
+    buttons([[tr("px.b.enter"), confirmTyped], ...(isWallJob(current) && offersManagement(plan.data) ? [[`[Tab] ${tr("px.fw.createManagement")}`, createManagement] as [string, () => void]] : []), [tr("px.b.cancel"), cancel]]);
     if (current.kind === "erase") purgeBox = marked(detail, purgeMark(current), tr("px.rm.purge"), theme.accent, togglePurge);
     paintPlanDetails(current);
   }
@@ -1639,7 +1860,11 @@ export function createProxmoxScreen(): Screen {
   function paintPlanDetails(current: Job) {
     const { theme } = ctx;
     line(detail, tr("px.planHead"), theme.textDim);
-    if (plan.data && isAccessJob(current)) {
+    if (plan.data && isWallJob(current)) {
+      paintLines(wallPlanLines(current, plan.data).map((entry) => (entry.from === undefined ? { ...entry, value: whole(entry.value) } : entry)));
+      field("px.d.target", clean([current.name, ...(current.kind.startsWith("fwRule") && current.kind !== "fwRuleAdd" || current.name === wallNameOf(current.scope) ? [] : [wallNameOf(current.scope)]), current.connection].join(" · ")));
+      field("px.d.request", wallRequests(plan.data));
+    } else if (plan.data && isAccessJob(current)) {
       paintLines(accessPlanLines(current, plan.data).map((entry) => (entry.from === undefined ? { ...entry, value: whole(entry.value) } : entry)));
       field("px.d.target", clean(`${current.name} · ${plan.data.connection}`));
       field("px.d.request", `${plan.data.method} ${plan.data.path}`);
@@ -1681,7 +1906,7 @@ export function createProxmoxScreen(): Screen {
     }
     // Without its own breaks, the line may end between the two dashes and the name of an option.
     const command = commandText(request(current));
-    commandLine = field("px.d.command", isAccessJob(current) ? wrapped(command, detailWidth - 22).join("\n") : command);
+    commandLine = field("px.d.command", isAccessJob(current) || isWallJob(current) ? wrapped(command, detailWidth - 22).join("\n") : command);
   }
 
   const guestText = (row: { vmid: number; name: string }, type: GuestRow["type"]) => `${tr(`px.type.${type}`)} ${row.vmid} · ${clean(row.name) || "-"}`;
@@ -1779,6 +2004,7 @@ export function createProxmoxScreen(): Screen {
 
   const elapsed = () => tr("px.elapsed", { s: Math.floor((Date.now() - since) / 1000) });
   const steps = (current: Job): TextKey[] => {
+    if (isWallJob(current)) return wallSteps(current);
     if (isAccessJob(current)) return accessSteps(current);
     if (isStorageJob(current)) return storageSteps(current);
     if (isNetworkJob(current)) return networkSteps(current);
@@ -1848,7 +2074,12 @@ export function createProxmoxScreen(): Screen {
     const some = partial();
     const ok = outcome.ok && !some;
     marked(detail, ok ? "✓" : "✗", t`${bold(fg(ok ? theme.ok : theme.error)(jobTitle(current)))}${fg(theme.textDim)(` · ${jobTarget(current)} · ${some ?? tr(ok ? "px.done" : "px.failed")}`)}`, ok ? theme.ok : theme.error);
-    if (!outcome.ok) paintFailure(outcome.failure, detail, isAccessJob(current) ? detailWidth - 7 : 0);
+    if (!outcome.ok) paintFailure(outcome.failure, detail, isAccessJob(current) || isWallJob(current) ? detailWidth - 7 : 0);
+    else if (isWallJob(current)) {
+      const { changed, log } = outcome.data as { changed: boolean; log?: string };
+      line(detail, wallResult(current, changed), theme.text, undefined, false, detailWidth - 7);
+      if (log) field("px.d.log", log, "dim");
+    }
     else if (isAccessJob(current)) paintAccessResult(current, outcome.data as AccessOutcome);
     else if (isStorageJob(current)) paintStorageResult(current, outcome.data as { changed: boolean; log?: string });
     else if (isNetworkJob(current)) paintNetworkResult(current, outcome.data as NetworkOutcome);
@@ -1989,6 +2220,8 @@ export function createProxmoxScreen(): Screen {
     if (focus === "stores") refreshStores();
     if (focus === "access") refreshAccess();
     if (focus === "access" && held) readHeld();
+    if (focus === "firewall") refreshWall();
+    if (focus === "firewall" && wallLog) readWallLines();
     if (focus === "images" && (imagesStale || images.key !== serverName || Date.now() - imagesAt >= BACKUPS_MS)) refreshImages();
     paint();
     for (const { connection } of views) {
@@ -2129,6 +2362,63 @@ export function createProxmoxScreen(): Screen {
       });
     }, DETAIL_DELAY_MS);
     accessMoreTimer.unref?.();
+  }
+
+  /** Reads the state of the level and its open list; what is on the screen stays until the answers come. A node that does not answer is not asked. */
+  function refreshWall() {
+    const [connection, level, scope, tab, key, levelKey] = [serverName, wallLevel, wallScope(), wallTab, wallKey(), wallLevelKey()];
+    const version = ++wallVersion;
+    const stateVersion = ++wallNowVersion;
+    if (!connection || wallOffline()) return;
+    void readWallState(connection, level).then((state) => ({ key: levelKey, state }), (e: unknown) => ({ key: levelKey, failure: wallFailure(failureOf(e)) })).then((next) => {
+      if (stateVersion !== wallNowVersion) return;
+      wallNow = next;
+      if (tab === "options" && !("state" in next)) { walls.scrollTop = 0; wallAt = ""; }
+      if (tab === "options") settleWall();
+      paint();
+    });
+    if (tab === "options") return;
+    void readWall(connection, scope, tab).then((read) => ({ key, read }), (e: unknown) => ({ key, failure: wallFailure(failureOf(e)) })).then((next) => {
+      if (version !== wallVersion) return;
+      const before = wallRow();
+      const moved = "read" in next && next.read.digest !== wallRead()?.digest;
+      wallList = next;
+      if (!("read" in next)) { walls.scrollTop = 0; wallAt = ""; }
+      // Somebody else changed the list: the selection stays on its rule, which may have another position now.
+      if (moved && before?.tab === "rules" && wallSet !== key) {
+        const same = wallRows().filter((item) => item.tab === "rules" && sameRule(item.entry, before.entry)).map(wallId);
+        if (same.length && !same.includes(wallId(before))) wallPicks[key] = same[0]!;
+      }
+      if (wallSet === key) wallSet = "";
+      settleWall();
+      paint();
+    });
+  }
+
+  /** Keeps the selection on a line that is on the list, and reads the rest of it. */
+  function settleWall() {
+    const rows = wallRows();
+    // After the last rule is gone the one before it takes the selection.
+    if (!wallRow()) { const item = wallTab === "rules" && Number(wallPicks[wallKey()]) >= rows.length ? rows.at(-1) : rows[0]; wallPicks[wallKey()] = item ? wallId(item) : ""; }
+    readMoreWall();
+  }
+
+  /** Reads the rules of the selected group or the entries of the selected set, after a short pause. */
+  function readMoreWall() {
+    if (wallMoreTimer) clearTimeout(wallMoreTimer);
+    wallMoreTimer = undefined;
+    const version = ++wallMoreVersion;
+    const item = wallRow();
+    if (!live || !item || !wallHasMore(item)) return;
+    const [connection, level, key] = [serverName, wallLevel, wallMoreKey(item)];
+    wallMoreTimer = setTimeout(() => {
+      void readWallMore(connection, level, item.tab, wallId(item)).then((found) => ({ key, found }), (e: unknown) => ({ key, failure: wallFailure(failureOf(e)) })).then((next) => {
+        if (version !== wallMoreVersion) return;
+        wallMore = next;
+        if (mode === "browse" && focus === "firewall") paint();
+      });
+    }, DETAIL_DELAY_MS);
+    wallMoreTimer.unref?.();
   }
 
   /** Reads the jobs of the server; what is on the screen stays until the answer comes. */
@@ -2754,6 +3044,211 @@ export function createProxmoxScreen(): Screen {
     return { fields: grantFields({ connection, paths: serverPaths(), ...choices }), initial: GRANT_VALUES, submit: (values) => checkGrant(values) ?? grantJob(connection, values) };
   }
 
+  /** Gives the place of the guests to the firewall of the server, on the level and the list that were open. */
+  function openWall() {
+    if (busy() || !views?.length) return;
+    followServer();
+    beforeForm();
+    const nodes = server()?.nodes.map((n) => n.name) ?? [];
+    if (wallServer !== serverName) { wallPicks = {}; wallText = wallGroup = wallNode = ""; wallTab = "rules"; wallLevel = CLUSTER; }
+    wallServer = serverName;
+    if (wallLevel.kind !== "node" || !nodes.includes(wallNode)) wallNode = defaultNode();
+    // The selected machine may be another one by now.
+    if (!wallLevels().some((level) => scopeId(level) === scopeId(wallLevel))) { wallLevel = CLUSTER; wallText = ""; }
+    wallLog = undefined;
+    focus = "firewall";
+    wallAt = "";
+    walls.scrollTop = 0;
+    refreshWall();
+    paint();
+  }
+
+  /** Changes what is on the screen. The filter belongs to the list that it was typed for. */
+  function showWall(change: () => void) {
+    if (busy()) return;
+    beforeForm();
+    const before = wallKey();
+    change();
+    wallLog = undefined;
+    ++wallLogVersion;
+    if (!wallTabs(wallLevel).includes(wallTab)) wallTab = "rules";
+    if (wallKey() !== before) wallText = "";
+    wallAt = "";
+    walls.scrollTop = 0;
+    refreshWall();
+    paint();
+  }
+  const showWallTab = (tab: WallTab) => showWall(() => { wallGroup = ""; wallTab = tab; });
+  const showWallLevel = (level: FirewallScope) => showWall(() => { if (wallGroup) { wallGroup = ""; wallTab = "groups"; } wallLevel = level; });
+  const openWallGroup = (name: string) => showWall(() => { wallGroup = name; wallTab = "rules"; });
+  const closeWallGroup = () => showWall(() => { wallGroup = ""; wallTab = "groups"; });
+  function stepWallTab(step: number) {
+    const tabs = wallTabs(wallLevel);
+    showWallTab(tabs[(tabs.indexOf(wallGroup ? "groups" : wallTab) + step + tabs.length) % tabs.length]!);
+  }
+  function stepWallLevel() {
+    const levels = wallLevels();
+    showWallLevel(levels[(levels.findIndex((level) => scopeId(level) === scopeId(wallLevel)) + 1) % levels.length]!);
+  }
+  function stepWallNode() {
+    const names = (server()?.nodes ?? []).map((n) => n.name);
+    if (busy() || wallLevel.kind !== "node" || names.length < 2) return;
+    wallNode = names[(names.indexOf(wallNode) + 1) % names.length]!;
+    showWallLevel({ kind: "node", node: wallNode });
+  }
+
+  function pickWall(id: string) {
+    if (busy()) return;
+    if (mode !== "browse") beforeForm();
+    notice = "";
+    const changed = id !== wallPicks[wallKey()];
+    wallPicks[wallKey()] = id;
+    if (changed) readMoreWall();
+    paint();
+  }
+
+  function filterWall(text: string) {
+    wallText = text;
+    wallAt = "";
+    settleWall();
+    paint();
+  }
+
+  function readWallLines() {
+    const version = ++wallLogVersion;
+    void readWallLog(serverName, wallLevel).then((lines) => ({ lines }), (e: unknown) => ({ failure: wallFailure(failureOf(e)) })).then((next) => {
+      if (version !== wallLogVersion || !wallLog) return;
+      const first = !wallLog.lines;
+      wallLog = next;
+      if (focus !== "firewall" || mode !== "browse") return;
+      paint();
+      // The newest lines are the last ones.
+      if (first) queueMicrotask(() => { if (usable() && wallLog) walls.scrollTo(walls.scrollHeight); });
+    });
+  }
+  function openWallLog() {
+    if (busy() || wallLevel.kind === "cluster" || wallOffline()) return;
+    beforeForm();
+    wallLog = {};
+    walls.scrollTop = 0;
+    readWallLines();
+    paint();
+  }
+  function closeWallLog() {
+    wallLog = undefined;
+    ++wallLogVersion;
+    wallAt = "";
+    walls.scrollTop = 0;
+    paint();
+  }
+
+  const wallRefused = (message: string): Failure => ({ kind: "firewall-refused", message });
+  const refuseWall = (kind: WallJob["kind"], name: string, failure: Failure) => refuse({ kind, connection: serverName, scope: wallScope(), name, args: [], options: {} }, failure);
+  /** The rule with the selection and the digest of the list it is on, which every change of it carries. */
+  const wallRule = (): { entry: FirewallRule; digest: string | null } | undefined => { const item = wallRow(); return item?.tab === "rules" ? { entry: item.entry, digest: wallRead()!.digest } : undefined; };
+
+  function moveRule(step: 1 | -1) {
+    const found = wallRule();
+    if (dialog || busy() || !found) return;
+    const { entry: { pos }, digest } = found;
+    if (pos + step >= 0 && pos + step < wallRead()!.items.length) return begin(ruleMove(serverName, wallScope(), pos, step, digest));
+    beforeForm();
+    notice = tr(step < 0 ? "px.fw.first" : "px.fw.last");
+    paint();
+  }
+  /** Turns the selected rule on or off or, on the options, the firewall of the level. */
+  function switchWall() {
+    const found = wallRule();
+    const state = wallState();
+    if (dialog || busy()) return;
+    if (found) begin(ruleSwitch(serverName, wallScope(), found.entry, found.digest));
+    else if (wallTab === "options" && state) begin(wallSwitch(serverName, wallLevel, wallNameOf(wallLevel), !state.summary.enabled));
+  }
+  function beginWallRemoval() {
+    const item = wallRow();
+    if (dialog || busy() || !item || item.tab === "options") return;
+    begin(wallRemoval(serverName, wallScope(), item, wallRead()!.digest));
+  }
+  function openNewWall() {
+    if (!wallRead() || wallTab === "options") return;
+    openWallForm(wallTab === "rules" ? { what: "rule", scope: wallScope(), digest: null } : { what: "name", name: wallTab === "groups" ? "group" : wallTab === "aliases" ? "alias" : "ipset" });
+  }
+  function editWall() {
+    const item = wallRow();
+    if (dialog || busy() || !item) return;
+    const refusal = wallChangeRefusal(item);
+    if (refusal) return refuseWall(item.tab === "rules" ? "fwRuleSet" : "fwEntryAdd", item.tab === "rules" ? ruleName(wallScope(), item.entry.pos) : wallName(item), wallRefused(refusal));
+    if (item.tab === "rules") openWallForm({ what: "rule", scope: wallScope(), row: item.entry, digest: wallRead()!.digest });
+    else if (item.tab === "options") openWallForm({ what: "options" });
+    else if (item.tab !== "ipsets") openWallForm({ what: "name", name: item.tab === "groups" ? "group" : "alias", row: item.entry });
+  }
+  /** From a change that may close port 8006 to the form of the rule that keeps it open. */
+  function createManagement() {
+    if (dialog || mode !== "type" || !job || !isWallJob(job) || !offersManagement(plan.data)) return;
+    const scope = managementScope(plan.data);
+    ++planVersion;
+    openWallForm({ what: "rule", scope, digest: null }, managementValues());
+  }
+
+  type WallAsk = { what: "rule"; scope: RuleScope; row?: FirewallRule; digest: string | null } | { what: "name"; name: "group" | "alias" | "ipset"; row?: Extract<WallItem, { tab: "groups" | "aliases" }>["entry"] } | { what: "entry" | "take"; set: string } | { what: "options" };
+  interface WallForm { title: string; fields: FormField[]; initial: FormValues; submit: (values: FormValues) => FormProblem | WallJob }
+
+  /** Reads what the form offers and then opens it. `filled` is what it had when its change was refused or failed. */
+  function openWallForm(ask: WallAsk, filled?: FormValues) {
+    if (dialog || busy()) return;
+    const key = wallKey();
+    beforeForm();
+    notice = tr("px.fw.opening");
+    paint();
+    const version = ++formVersion;
+    const current = () => version === formVersion && live && !dialog && mode === "browse" && focus === "firewall" && wallKey() === key;
+    void wallForm(ask).then((form) => {
+      if (!current()) return;
+      notice = "";
+      paint();
+      if (!form) return;
+      dialog = proxmoxForm(ctx.renderer, ctx.theme, { title: form.title, fields: form.fields, initial: filled ?? form.initial, long: true }, (values) => {
+        const made = form.submit(values);
+        if ("message" in made) return made;
+        begin(made, () => openWallForm(ask, values));
+        return undefined;
+      }, () => { dialog = undefined; });
+    }, (e: unknown) => {
+      if (current()) refuseWall(ask.what === "rule" ? (ask.row ? "fwRuleSet" : "fwRuleAdd") : ask.what === "take" ? "fwEntryRemove" : "fwEntryAdd", "set" in ask ? ask.set : wallNameOf(wallScope()), wallFailure(failureOf(e)));
+    });
+  }
+
+  async function wallForm(ask: WallAsk): Promise<WallForm | undefined> {
+    const [connection, level, read] = [serverName, wallLevel, wallRead()];
+    if (ask.what === "options") {
+      const state = wallState();
+      if (!state) return undefined;
+      const form = { connection, scope: level, name: wallNameOf(level), summary: state.summary };
+      return { title: tr("px.fw.f.options", { name: heading(form.name) }), fields: optionFields(form), initial: optionValues(form.summary), submit: (values) => checkOptions(form, values) ?? optionsJob(form, values) };
+    }
+    if (ask.what === "name") {
+      const { name: what, row } = ask;
+      const form = { connection, scope: level, what, taken: (read?.items ?? []).map(wallId), ...(row ? { row } : {}) };
+      const named = tr(`px.fw.new.${what === "group" ? "groups" : what === "alias" ? "aliases" : "ipsets"}`);
+      return { title: row ? tr("px.f.editOf", { name: heading("group" in row ? row.group : row.name) }) : tr("px.ac.f.new", { what: named, name: heading(wallNameOf(level)) }), fields: nameFields(form), initial: nameValues(form), submit: (values) => checkName(form, values) ?? nameJob(form, values) };
+    }
+    if (ask.what === "rule") {
+      const { scope, digest, row } = ask;
+      const guestName = scope.kind === "guest" ? wallGuest(scope.vmid) : "";
+      const { count, macros, groups, aliases, sets } = await readWallChoices(connection, scope, { rule: true });
+      const form = { connection, scope, count, macros, groups, ends: [...aliases, ...sets], digest, ...(row ? { row } : {}) };
+      return {
+        title: row ? tr("px.f.editOf", { name: heading(ruleName(scope, row.pos)) }) : tr("px.ac.f.new", { what: tr("px.fw.new.rules"), name: heading(wallNameOf(scope)) }),
+        fields: ruleFields(form), initial: ruleValues(row), submit: (values) => checkRule(form, values) ?? ruleJob(form, values, guestName),
+      };
+    }
+    const { set } = ask;
+    const [found, { aliases }] = await Promise.all([readWallMore(connection, level, "ipsets", set), ask.what === "entry" ? readWallChoices(connection, level, { rule: false }) : { aliases: [] }]);
+    const form = { connection, scope: level, set, entries: found.tab === "ipsets" ? found.entries : [], aliases };
+    if (ask.what === "take") return { title: tr("px.fw.f.take", { name: heading(set) }), fields: entryRemoveFields(form), initial: {}, submit: (values) => checkEntryRemoval(values) ?? entryRemoveJob(form, values) };
+    return { title: tr("px.ac.f.new", { what: tr("px.fw.new.entry"), name: heading(set) }), fields: entryFields(form), initial: {}, submit: (values) => checkEntry(form, values) ?? entryJob(form, values) };
+  }
+
   /** Gives the place of the guests to the images of the server. */
   function openImages() {
     if (busy() || !views?.length) return;
@@ -2813,7 +3308,7 @@ export function createProxmoxScreen(): Screen {
     editor = undefined;
   }
 
-  const jobFailure = (current: Job, e: unknown) => (isAccessJob(current) ? accessFailure(failureOf(e), current.name) : isStorageJob(current) ? storageFailure(failureOf(e), current.name) : isNetworkJob(current) ? networkFailure(failureOf(e)) : isCloudJob(current) ? cloudFailure(failureOf(e)) : isMediaJob(current) ? mediaFailure(failureOf(e)) : isHardwareJob(current) ? hardwareFailure(current, failureOf(e)) : isProvisionJob(current) ? provisionFailure(current, failureOf(e)) : isScheduleJob(current) ? scheduleFailure(failureOf(e)) : isBackupJob(current) ? backupFailure(current, failureOf(e)) : isLifecycle(current) ? lifecycleFailure(current, failureOf(e)) : failureOf(e));
+  const jobFailure = (current: Job, e: unknown) => (isWallJob(current) ? wallFailure(failureOf(e), current.name) : isAccessJob(current) ? accessFailure(failureOf(e), current.name) : isStorageJob(current) ? storageFailure(failureOf(e), current.name) : isNetworkJob(current) ? networkFailure(failureOf(e)) : isCloudJob(current) ? cloudFailure(failureOf(e)) : isMediaJob(current) ? mediaFailure(failureOf(e)) : isHardwareJob(current) ? hardwareFailure(current, failureOf(e)) : isProvisionJob(current) ? provisionFailure(current, failureOf(e)) : isScheduleJob(current) ? scheduleFailure(failureOf(e)) : isBackupJob(current) ? backupFailure(current, failureOf(e)) : isLifecycle(current) ? lifecycleFailure(current, failureOf(e)) : failureOf(e));
 
   /** `form` opens again the form the action came from; `password` answers the input of its command. */
   function begin(next: Job, form?: () => void, password?: string) {
@@ -2836,6 +3331,8 @@ export function createProxmoxScreen(): Screen {
       const data = (result.data as { plan?: Plan }).plan;
       // These plans say that nothing changes with an empty list or with `false`.
       plan = { loading: false, data: data && (networkNoop(next, data) || accessNoop(next, data) || (data.changes?.length === 0 && !data.password) || (data.changes as unknown) === false) ? { ...data, noop: true } : data };
+      const refusal = isWallJob(next) ? wallRefusal(next, data) : undefined;
+      if (refusal) plan = { loading: false, failure: refusal };
       // The id on the plan is the one that is used, even if a lower one becomes free.
       if (next.kind === "clone" && data?.newid) next.values.newid = String(data.newid);
       if (next.kind === "create" && data?.vmid) next.values.vmid = String(data.vmid);
@@ -2846,6 +3343,8 @@ export function createProxmoxScreen(): Screen {
       plan = { loading: false, failure: jobFailure(next, e) };
     }).then(() => {
       if (version !== planVersion || mode !== "plan") return;
+      // The form would go back over a rule that is not there any more, and the list is already being read again.
+      if (plan.failure && isStaleFailure(plan.failure)) { again = undefined; refreshWall(); }
       if (!plan.failure && !plan.data?.noop && typed(next) !== undefined) mode = "type";
       paint();
     });
@@ -2932,12 +3431,15 @@ export function createProxmoxScreen(): Screen {
       if (current.kind === "netCreate") netPick = current.name;
       const made = isAccessJob(current) ? accessMade(current) : undefined;
       if (made) { accessPick[made.tab] = made.id; accessText = ""; }
+      const placed = isWallJob(current) ? wallMade(current, (result.data as { plan?: unknown }).plan) : undefined;
+      if (placed && isWallJob(current)) { wallSet = wallKeyIn(current.scope, placed.tab); wallPicks[wallSet] = placed.id; wallText = wallAt = ""; }
       if (current.kind === "storeCreate") { storePick = current.name; storeType = undefined; }
       if (isLifecycle(current) || isBackupJob(current)) drafts.delete(draftKey(current.kind, current.row));
     } catch (e) {
       const failure = jobFailure(current, e);
       outcome = { ok: false, failure };
       // Proxmox is still at it: the same form would do it twice.
+      if (isStaleFailure(failure)) again = undefined;
       if (failure.kind === "task-running") {
         again = undefined;
         if (current.kind === "create") drafts.delete(createDraft(current.guest, current.connection));
@@ -3501,12 +4003,12 @@ export function createProxmoxScreen(): Screen {
     if (row && chosen) begin({ kind: "snapshot", action, row, name: chosen.name });
   }
 
-  /** The guests and the access have a text filter each, typed in the same field. */
+  /** The guests, the access and the firewall have a text filter each, typed in the same field. */
   function openFilter() {
     mode = "filter";
-    if (focus !== "access") focus = "guests";
+    if (focus !== "access" && focus !== "firewall") focus = "guests";
     notice = "";
-    filterInput.value = focus === "access" ? accessText : filters.text;
+    filterInput.value = focus === "access" ? accessText : focus === "firewall" ? wallText : filters.text;
     paint();
     queueMicrotask(() => { if (live && mode === "filter" && !filterInput.isDestroyed) filterInput.focus(); });
   }
@@ -3516,11 +4018,13 @@ export function createProxmoxScreen(): Screen {
     filterInput.blur();
     mode = "browse";
     if (clearText && focus === "access") accessText = "";
+    else if (clearText && focus === "firewall") wallText = "";
     else if (clearText) filters.text = "";
   }
 
   function filtered() {
     if (focus === "access") return filterAccess(accessText);
+    if (focus === "firewall") return filterWall(wallText);
     const before = guestKey;
     settle();
     if (guestKey !== before) readInfo();
@@ -3531,11 +4035,11 @@ export function createProxmoxScreen(): Screen {
   const cycle = <T>(values: readonly T[], current: T | undefined): T | undefined => values[current === undefined ? 0 : values.indexOf(current) + 1];
 
   function move(delta: number) {
-    const keys = focus === "servers" ? (views ?? []).map((view) => view.connection.name) : focus === "snapshots" ? (snapshotList() ?? []).map((s) => s.name) : focus === "backups" ? (backupList() ?? []).map(backupId) : focus === "jobs" ? (jobList() ?? []).map((j) => j.id) : focus === "images" ? (imageList() ?? []).map(imageId) : focus === "network" ? netRows().map((row) => row.name) : focus === "stores" ? storeRows().map((row) => row.name) : focus === "access" ? accessRows().map(accessId) : focus === "cloud" ? cloudChoices() : rows().map(rowKey);
-    const at = keys.indexOf(focus === "servers" ? serverName : focus === "snapshots" ? snapName : focus === "backups" ? backupPick : focus === "jobs" ? jobPick : focus === "images" ? imagePick : focus === "network" ? netPick : focus === "stores" ? storePick : focus === "access" ? accessPick[accessTab]! : focus === "cloud" ? cloudPick : guestKey);
+    const keys = focus === "servers" ? (views ?? []).map((view) => view.connection.name) : focus === "snapshots" ? (snapshotList() ?? []).map((s) => s.name) : focus === "backups" ? (backupList() ?? []).map(backupId) : focus === "jobs" ? (jobList() ?? []).map((j) => j.id) : focus === "images" ? (imageList() ?? []).map(imageId) : focus === "network" ? netRows().map((row) => row.name) : focus === "stores" ? storeRows().map((row) => row.name) : focus === "access" ? accessRows().map(accessId) : focus === "firewall" ? wallRows().map(wallId) : focus === "cloud" ? cloudChoices() : rows().map(rowKey);
+    const at = keys.indexOf(focus === "servers" ? serverName : focus === "snapshots" ? snapName : focus === "backups" ? backupPick : focus === "jobs" ? jobPick : focus === "images" ? imagePick : focus === "network" ? netPick : focus === "stores" ? storePick : focus === "access" ? accessPick[accessTab]! : focus === "firewall" ? wallPicks[wallKey()]! : focus === "cloud" ? cloudPick : guestKey);
     const next = keys[Math.max(0, Math.min(keys.length - 1, at + delta))];
     if (next === undefined) return;
-    if (focus === "servers") pickServer(next); else if (focus === "snapshots") pickSnapshot(next); else if (focus === "backups") pickBackup(next); else if (focus === "jobs") pickJob(next); else if (focus === "images") pickImage(next); else if (focus === "network") pickInterface(next); else if (focus === "stores") pickStorage(next); else if (focus === "access") pickAccess(next); else if (focus === "cloud") { cloudPick = next as CloudAction; clouds.scrollTop = 0; paint(); } else pickGuest(next);
+    if (focus === "servers") pickServer(next); else if (focus === "snapshots") pickSnapshot(next); else if (focus === "backups") pickBackup(next); else if (focus === "jobs") pickJob(next); else if (focus === "images") pickImage(next); else if (focus === "network") pickInterface(next); else if (focus === "stores") pickStorage(next); else if (focus === "access") pickAccess(next); else if (focus === "firewall") pickWall(next); else if (focus === "cloud") { cloudPick = next as CloudAction; clouds.scrollTop = 0; paint(); } else pickGuest(next);
   }
 
   function filterNetwork(type: NetworkType | undefined) {
@@ -3574,7 +4078,7 @@ export function createProxmoxScreen(): Screen {
         return [...(talk.notice.open ? [hint("Enter", "px.key.enter", "return")] : []), esc, hint("u", "key.refresh", "u"), scroll];
       }
       if (mode === "filter") return [hint("Enter", "px.key.apply", "return"), hint("Esc", "px.key.clear", "escape")];
-      if (mode === "type") return [hint("Enter", "px.key.confirm", "return"), ...(job?.kind === "erase" ? [hint("Tab", "px.key.purge", "tab")] : []), esc];
+      if (mode === "type") return [hint("Enter", "px.key.confirm", "return"), ...(job?.kind === "erase" ? [hint("Tab", "px.key.purge", "tab")] : []), ...(job && isWallJob(job) && offersManagement(plan.data) ? [hint("Tab", "px.key.management", "tab")] : []), esc];
       if (mode === "plan") {
         if (plan.failure && again) return [hint("Enter", againHint(), "return"), esc];
         if (plan.loading || plan.failure || plan.data?.noop || !job) return [esc];
@@ -3586,7 +4090,7 @@ export function createProxmoxScreen(): Screen {
       if (views && !views.length) return [hint("a", "px.key.add", "a"), hint("u", "key.refresh", "u")];
       const fresh = creationRefusal(creationView()) ? [] : [hint(PROVISION_KEYS.create, "px.key.new", PROVISION_KEYS.create)];
       if (focus === "servers") {
-        return [hint("a", "px.key.add", "a"), hint("t", "px.key.test", "t"), hint("x", "px.key.remove", "x"), ...(server()?.nodes.length ? [hint(CONSOLE_KEY, "px.key.shell", CONSOLE_KEY)] : []), ...fresh, hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images), ...(server()?.nodes.length ? [hint(NETWORK_KEYS.panel, "px.key.network", NETWORK_KEYS.panel)] : []), hint(STORAGE_KEYS.panel, "px.key.storages", STORAGE_KEYS.panel), hint(ACCESS_KEYS.panel, "px.key.access", ACCESS_KEYS.panel), hint("g", "px.key.guests", "g"), hint("u", "key.refresh", "u"), hint("↑↓", "px.key.select"), hint("PgUp/Dn", "px.key.scroll")];
+        return [hint("a", "px.key.add", "a"), hint("t", "px.key.test", "t"), hint("x", "px.key.remove", "x"), ...(server()?.nodes.length ? [hint(CONSOLE_KEY, "px.key.shell", CONSOLE_KEY)] : []), ...fresh, hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images), ...(server()?.nodes.length ? [hint(NETWORK_KEYS.panel, "px.key.network", NETWORK_KEYS.panel)] : []), hint(STORAGE_KEYS.panel, "px.key.storages", STORAGE_KEYS.panel), hint(ACCESS_KEYS.panel, "px.key.access", ACCESS_KEYS.panel), hint(WALL_KEYS.panel, "px.key.firewall", WALL_KEYS.panel), hint("g", "px.key.guests", "g"), hint("u", "key.refresh", "u"), hint("↑↓", "px.key.select"), hint("PgUp/Dn", "px.key.scroll")];
       }
       const row = guest();
       const { panel, create, rollback, remove, clone, erase } = LIFECYCLE_KEYS;
@@ -3654,6 +4158,24 @@ export function createProxmoxScreen(): Screen {
           hint("Esc", accessText ? "px.key.clear" : "px.key.guests", "escape"), hint("u", "key.refresh", "u"), hint("Tab", "px.key.panel", "tab"), ...(read ? [hint("↑↓", "px.key.select")] : []), hint("PgUp/Dn", "px.key.scroll"),
         ];
       }
+      if (focus === "firewall" && wallLog) return [hint("Esc", "dk.logs.key.back", "escape"), hint("u", "key.refresh", "u"), hint("↑↓", "px.key.scroll"), hint("PgUp/Dn", "px.key.scroll")];
+      if (focus === "firewall") {
+        const chosen = wallOffline() || wallBroken() ? undefined : wallRow();
+        const read = !wallOffline() && wallRead() !== undefined;
+        const { create: add, edit, remove: drop, up, down, toggle, level, node, log, entryAdd, entryRemove, filter } = WALL_KEYS;
+        const on = chosen?.tab === "rules" ? chosen.entry.enabled : wallState()?.summary.enabled;
+        return [
+          ...(read && wallTab !== "options" ? [hint(add, "px.key.create", add)] : []), ...(chosen && !wallChangeRefusal(chosen) ? [hint(edit, "px.key.edit", edit)] : []),
+          ...(chosen?.tab === "groups" ? [hint("Enter", "px.key.rules", "return")] : []),
+          ...(chosen?.tab === "ipsets" ? [hint(entryAdd, "px.key.entryAdd", entryAdd), ...(chosen.entry.entries ? [hint(entryRemove, "px.key.entryRemove", entryRemove)] : [])] : []),
+          ...(chosen?.tab === "rules" ? [hint(up, "px.key.up", up), hint(down, "px.key.down", down)] : []),
+          ...(chosen?.tab === "rules" || chosen?.tab === "options" ? [hint(toggle, on ? "px.key.turnOff" : "px.key.turnOn", toggle)] : []),
+          ...(chosen && chosen.tab !== "options" ? [hint(drop, "px.key.remove", drop)] : []),
+          hint("←→", "px.key.list", "right"), hint(level, "px.key.level", level), ...(wallLevel.kind === "node" && (server()?.nodes.length ?? 0) > 1 ? [hint(node, "px.key.otherNode", node)] : []),
+          ...(wallLevel.kind !== "cluster" && !wallOffline() ? [hint(log, "px.key.log", log)] : []), ...(read ? [hint(filter, "key.filter", filter)] : []),
+          hint("Esc", wallText ? "px.key.clear" : wallGroup ? "px.key.groups" : "px.key.guests", "escape"), hint("u", "key.refresh", "u"), hint("Tab", "px.key.panel", "tab"), ...(read ? [hint("↑↓", "px.key.select")] : []), hint("PgUp/Dn", "px.key.scroll"),
+        ];
+      }
       if (focus === "cloud" && dump) {
         return [hint("←→", "px.key.parts", "right"), hint("Esc", "dk.logs.key.back", "escape"), hint("u", "key.refresh", "u"), hint("↑↓", "px.key.scroll"), hint("PgUp/Dn", "px.key.scroll")];
       }
@@ -3665,7 +4187,7 @@ export function createProxmoxScreen(): Screen {
         ...(row ? guestActions(row) : []).map((action): ScreenKey => ({ key: ACTION_KEYS[action], action: actionTitle(action).toLowerCase(), press: ACTION_KEYS[action] })),
         ...(row ? [hint(CONSOLE_KEY, "px.key.console", CONSOLE_KEY)] : []),
         ...(row ? [hint(panel, "px.key.snapshots", panel), hint(BACKUP_KEYS.panel, "px.key.backups", BACKUP_KEYS.panel)] : []),
-        hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images), hint(NETWORK_KEYS.panel, "px.key.network", NETWORK_KEYS.panel), hint(STORAGE_KEYS.panel, "px.key.storages", STORAGE_KEYS.panel), hint(ACCESS_KEYS.panel, "px.key.access", ACCESS_KEYS.panel),
+        hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images), hint(NETWORK_KEYS.panel, "px.key.network", NETWORK_KEYS.panel), hint(STORAGE_KEYS.panel, "px.key.storages", STORAGE_KEYS.panel), hint(ACCESS_KEYS.panel, "px.key.access", ACCESS_KEYS.panel), hint(WALL_KEYS.panel, "px.key.firewall", WALL_KEYS.panel),
         ...(takesSnapshots(row) ? [hint(create, "px.a.snap.create", create)] : []).map((entry) => ({ ...entry, action: entry.action.toLowerCase() })),
         ...(row && row.status !== "unknown" ? [hint(clone, "px.key.clone", clone), hint(BACKUP_KEYS.migrate, "px.key.migrate", BACKUP_KEYS.migrate), hint(PROVISION_KEYS.settings, "px.key.edit", PROVISION_KEYS.settings), ...(row.template ? [] : [hint(PROVISION_KEYS.resize, "px.key.disk", PROVISION_KEYS.resize), hint(HARDWARE_KEYS.disks, "px.key.disks", HARDWARE_KEYS.disks), hint(HARDWARE_KEYS.nics, "px.key.nics", HARDWARE_KEYS.nics), ...(row.type === "vm" ? [hint(MEDIA_KEYS.media, "px.key.media", MEDIA_KEYS.media), hint(MEDIA_KEYS.boot, "px.key.boot", MEDIA_KEYS.boot)] : [])]), ...(row.type === "vm" ? [hint(CLOUD_KEY, "px.key.cloud", CLOUD_KEY)] : []), hint(erase, "px.key.remove", erase)] : []),
         hint("/", "key.filter", "/"), hint("f", "px.key.type", "f"), hint("e", "px.key.state", "e"),
@@ -3684,7 +4206,7 @@ export function createProxmoxScreen(): Screen {
       filterRow = new BoxRenderable(renderer, { flexDirection: "row", height: 1, flexShrink: 0, visible: false });
       filterRow.add(new TextRenderable(renderer, { content: ` / ${tr("key.filter")} `, fg: theme.keyText, bg: theme.keyBackground, flexShrink: 0, selectable: false }));
       filterInput = new InputRenderable(renderer, { flexGrow: 1, maxLength: 64, backgroundColor: theme.surfaceHigh, textColor: theme.textStrong, focusedBackgroundColor: theme.surfaceHigh, focusedTextColor: theme.textStrong });
-      filterInput.on(InputRenderableEvents.INPUT, () => { if (focus === "access") accessText = filterInput.value; else filters.text = filterInput.value; filtered(); });
+      filterInput.on(InputRenderableEvents.INPUT, () => { if (focus === "access") accessText = filterInput.value; else if (focus === "firewall") wallText = filterInput.value; else filters.text = filterInput.value; filtered(); });
       filterInput.on(InputRenderableEvents.ENTER, () => { closeFilter(); paint(); });
       filterRow.add(filterInput);
       root.add(filterRow);
@@ -3696,7 +4218,7 @@ export function createProxmoxScreen(): Screen {
       [summary, storage, servers] = [box(), box(), box()];
       for (const node of [summary, storage, servers]) top.add(node);
       body = new BoxRenderable(renderer, { flexDirection: "row", gap: 1, flexGrow: 1, minHeight: 0 });
-      [list, detail, snaps, backs, schedules, pictures, clouds, wires, waits, shelves, people] = [box(), box(), box(), box(), box(), box(), box(), box(), box(), box(), box()];
+      [list, detail, snaps, backs, schedules, pictures, clouds, wires, waits, shelves, people, walls] = [box(), box(), box(), box(), box(), box(), box(), box(), box(), box(), box(), box()];
       body.add(list);
       body.add(schedules);
       body.add(pictures);
@@ -3704,6 +4226,7 @@ export function createProxmoxScreen(): Screen {
       body.add(wires);
       body.add(shelves);
       body.add(people);
+      body.add(walls);
       right = new BoxRenderable(renderer, { flexDirection: "column", flexShrink: 0, minHeight: 0 });
       right.add(detail);
       right.add(snaps);
@@ -3739,10 +4262,11 @@ export function createProxmoxScreen(): Screen {
       leaveEditor();
       closeFilter();
       for (const timer of [ticker, refresher]) if (timer) clearInterval(timer);
-      for (const timer of [detailTimer, netUseTimer, storeUseTimer, accessMoreTimer]) if (timer) clearTimeout(timer);
+      for (const timer of [detailTimer, netUseTimer, storeUseTimer, accessMoreTimer, wallMoreTimer]) if (timer) clearTimeout(timer);
       ++netUseVersion;
       ++storeUseVersion;
       ++accessMoreVersion;
+      ++wallMoreVersion;
       secret = undefined;
       // The secret of a new token is shown once: the result is not there on the way back.
       if (mode === "result" && carriesSecret(job)) { outcome = undefined; mode = "browse"; }
@@ -3833,6 +4357,7 @@ export function createProxmoxScreen(): Screen {
         else if (key === HARDWARE_KEYS.images) openImages();
         else if (key === STORAGE_KEYS.panel) openStores();
         else if (key === ACCESS_KEYS.panel) openAccess();
+        else if (key === WALL_KEYS.panel) openWall();
         else if (key === "left" || key === "right") stepNode(key === "left" ? -1 : 1);
         else if (["up", "down", "j", "k"].includes(key)) { const step = key === "up" || key === "k" ? -1 : 1; if (netWaits) waits.scrollBy(step); else move(step); }
         else if (key === NETWORK_KEYS.create) openNetworkKindForm();
@@ -3856,6 +4381,7 @@ export function createProxmoxScreen(): Screen {
         else if (key === HARDWARE_KEYS.images) openImages();
         else if (key === NETWORK_KEYS.panel) openNetwork();
         else if (key === ACCESS_KEYS.panel) openAccess();
+        else if (key === WALL_KEYS.panel) openWall();
         else if (["up", "down", "j", "k"].includes(key)) move(key === "up" || key === "k" ? -1 : 1);
         else if (key === STORAGE_KEYS.create) openStorageKindForm();
         else if (key === STORAGE_KEYS.type) filterStores(cycle(storageTypesOf(storeAll()), storeType));
@@ -3884,6 +4410,7 @@ export function createProxmoxScreen(): Screen {
         else if (key === HARDWARE_KEYS.images) openImages();
         else if (key === NETWORK_KEYS.panel) openNetwork();
         else if (key === STORAGE_KEYS.panel) openStores();
+        else if (key === WALL_KEYS.panel) openWall();
         else if (key === "left" || key === "right") showAccess(ACCESS_TABS[(ACCESS_TABS.indexOf(accessTab) + (key === "right" ? 1 : ACCESS_TABS.length - 1)) % ACCESS_TABS.length]!);
         else if (["up", "down", "j", "k"].includes(key)) move(key === "up" || key === "k" ? -1 : 1);
         else if (key === ACCESS_KEYS.filter && accessRead()) openFilter();
@@ -3891,6 +4418,45 @@ export function createProxmoxScreen(): Screen {
         else if (key === ACCESS_KEYS.edit && item) openAccessForm(item);
         else if (key === ACCESS_KEYS.remove && item) beginAccessRemoval();
         else if (key === ACCESS_KEYS.effective && item && accessHasEffective(item)) openHeld(accessId(item));
+        else return false;
+        return true;
+      }
+      if (focus === "firewall" && wallLog) {
+        if (global) return false;
+        if (key === "escape" || key === "backspace") closeWallLog();
+        else if (key === "u") { notice = ""; load(); }
+        else if (["up", "down", "j", "k"].includes(key)) walls.scrollBy(key === "up" || key === "k" ? -1 : 1);
+        else return false;
+        return true;
+      }
+      if (focus === "firewall") {
+        if (global) return false;
+        const item = wallOffline() || wallBroken() ? undefined : wallRow();
+        if (key === "g") pickGuest(guestKey);
+        else if (key === "escape" || key === "backspace") { if (wallText) filterWall(""); else if (wallGroup) closeWallGroup(); else pickGuest(guestKey); }
+        else if (key === "u") { notice = ""; load(); }
+        else if (key === "c" || key === "tab") pickServer(serverName);
+        else if (key === JOB_KEYS.panel) openJobs();
+        else if (key === HARDWARE_KEYS.images) openImages();
+        else if (key === NETWORK_KEYS.panel) openNetwork();
+        else if (key === STORAGE_KEYS.panel) openStores();
+        else if (key === ACCESS_KEYS.panel) openAccess();
+        else if (key === "left" || key === "right") stepWallTab(key === "left" ? -1 : 1);
+        else if (key === WALL_KEYS.level) stepWallLevel();
+        else if (key === WALL_KEYS.node) stepWallNode();
+        else if (key === WALL_KEYS.log) openWallLog();
+        else if (["up", "down", "j", "k"].includes(key)) move(key === "up" || key === "k" ? -1 : 1);
+        else if (key === WALL_KEYS.filter && wallRead()) openFilter();
+        else if (key === WALL_KEYS.create && !wallOffline()) openNewWall();
+        else if (!item) return false;
+        else if (enter && item.tab === "groups") openWallGroup(item.entry.group);
+        else if (key === WALL_KEYS.edit) editWall();
+        else if (key === WALL_KEYS.toggle) switchWall();
+        else if (key === WALL_KEYS.up) moveRule(-1);
+        else if (key === WALL_KEYS.down) moveRule(1);
+        else if (key === WALL_KEYS.remove) beginWallRemoval();
+        else if (key === WALL_KEYS.entryAdd && item.tab === "ipsets") openWallForm({ what: "entry", set: item.entry.name });
+        else if (key === WALL_KEYS.entryRemove && item.tab === "ipsets" && item.entry.entries) openWallForm({ what: "take", set: item.entry.name });
         else return false;
         return true;
       }
@@ -3905,6 +4471,7 @@ export function createProxmoxScreen(): Screen {
       else if (key === NETWORK_KEYS.panel) openNetwork();
       else if (key === STORAGE_KEYS.panel) openStores();
       else if (key === ACCESS_KEYS.panel) openAccess();
+      else if (key === WALL_KEYS.panel) openWall();
       else if (key === CONSOLE_KEY && focus === "servers") openShell();
       else if (key === "c" || (key === "tab" && focus !== "servers")) pickServer(serverName);
       else if (key === "g" || key === "tab" || ((focus === "snapshots" || focus === "backups" || ofServer()) && (key === "escape" || key === "backspace"))) pickGuest(guestKey);

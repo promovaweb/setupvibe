@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.0.2.10:8006                │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   v · Firewall · Opções · Datacenter ─────╮ ╭─   Plano · Alterar opções · Datacenter ───────────────────────────╮
+ │ ◉ Datacenter  ○ Nó pve1  ○ web-01 (100)     │ │ ! O plano foi recusado: esta mudança pode fechar a porta 8006.     │
+ │ ○ Regras  ○ Grupos  ○ Aliases               │ │   Sem ela, o SetupVibe e a interface web do Proxmox podem ficar    │
+ │ ○ Conjuntos de IP  ◉ Opções                 │ │   sem acesso, e só o console do servidor desfaz a mudança.         │
+ │ ○ firewall desligado · entrada descartar    │ │   Motivo: nenhuma regra do datacenter ou do nó aceita a porta      │
+ │ saída aceitar                               │ │   8006 vinda do SetupVibe; o próprio Proxmox aceita as portas      │
+ │ ! Gerência sem regra para a porta 8006:     │ │   8006 e 22 do conjunto management e da rede local do nó, mas      │
+ │   nenhuma regra do datacenter ou do nó      │ │   quem vem de outra rede, como a do Tailscale, precisa de uma      │
+ │   aceita a porta 8006 vinda do SetupVibe;   │ │   regra.                                                           │
+ │   o próprio Proxmox aceita as portas 8006   │ │ Digite o nome da conexão casa e tecle Enter para confirmar:        │
+ │   e 22 do conjunto management e da rede     │ │                                                                    │
+ │   local do nó, mas quem vem de outra rede,  │ │                                                                    │
+ │   como a do Tailscale, precisa de uma       │ │ [Enter] Confirmar  [Tab] Criar a regra de gerência  [Esc] Cancelar │
+ │   regra.                                    │ │ Nada foi alterado ainda.                                           │
+ │ ! O firewall do datacenter está             │ │ Firewall       desligado → ligado                                  │
+ │   desligado: as regras existem, mas não     │ │ Alvo           Datacenter · casa                                   │
+ │   valem enquanto ele não for ligado.        │ │ Pedido         PUT /cluster/firewall/options                       │
+ │ [i] Editar opções  [w] Ligar o firewall     │ │ Comando        setupvibe linux proxmox firewall options set        │
+ │ ▌ Firewall                     ○ desligado  │ │                --connection casa --enable --allow-lockout --yes    │
+ │   Entrada                      ● descartar  │ │                                                                    │
+ │   Saída                          ● aceitar  │ │                                                                    │
+ │   Conjunto management         ○ não existe  │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

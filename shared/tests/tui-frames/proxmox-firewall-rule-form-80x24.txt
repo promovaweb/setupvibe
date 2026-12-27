@@ -1,0 +1,20 @@
+ A│  Tipo de regra          ◉ Regra própria   ○ Usar um grupo                │
+ ╭│  Sentido                ◉ entrada   ○ saída                              │╮
+ ││  Ação                   ◉ aceitar   ○ descartar   ○ rejeitar             ││
+ ││  O que casa             ◉ Macro   ○ Protocolo e portas                   ││
+ ││  Macro · 4               ○ HTTP  WWW traffic  ↑                          ││
+ ╰│                          ◉ HTTPS  WWW over SSL                           │╯
+ ╭│                          ○ PMG  Proxmox Mail Gateway web  ↓              │╮
+ ││  Origem                 +gerencia                           ↑↓ exemplos  ││
+ ││  Destino                                                    ↑↓ exemplos  ││
+ ││  Interface                                                               ││
+ ││  Registro no log        ‹ não registrar ›  1/10                          ││
+ ││  Comentário                                                              ││
+ ││  Entra                  ◉ no fim   ○ no começo   ○ numa posição          ││
+ ││  Regra ligada           ◉ Sim   ○ Não                                    ││
+ ││  Endereço, rede, alias ou +nome de um conjunto. Vazio é qualquer lugar.  ││
+ ││                                                                          ││
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
+ ╰╰──────────────────────────────────────────────────────────────────────────╯╯

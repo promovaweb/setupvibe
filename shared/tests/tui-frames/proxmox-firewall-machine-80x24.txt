@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/1  Contêineres ━━━━━━━━ 0/0  │ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │ ▌ 192.0.2.10:8006          │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━  50%  │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   v · Firewall · Regras · 2 · web-01 (100) · casa ───────────────────────╮
+ │ ○ Datacenter  ○ Nó pve1  ◉ web-01 (100)                                   █│
+ │ ◉ Regras  ○ Aliases  ○ Conjuntos de IP  ○ Opções                          █│
+ │ ● firewall ligado · entrada descartar · saída aceitar                     █│
+ │ ◆ Gerência coberta: regra 0 do datacenter                                 █│
+ │ ! Placas que o firewall não alcança: net1. Ligue o firewall em cada uma   █│
+ │   delas nas placas de rede da máquina.                                    █│
+ │ [n] Nova regra  [i] Alterar  [<] Subir  [>] Descer  [w] Desligar          █│
+ │ [d] Remover  [r] Ver log                                                  █│
+ │ ▌ 0 entrada aceitar tcp porta 22                                 ● ligada  │
+ │ ▌ de casa · para qualquer                                                  │
+ │   Posição        0                                                         │
+ │   Sentido        entrada                                                   │
+ ╰────────────────────────────────────────────────────────────────────────────╯

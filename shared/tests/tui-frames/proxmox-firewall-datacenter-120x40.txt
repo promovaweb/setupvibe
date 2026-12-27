@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.0.2.10:8006                │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   v · Firewall · Regras · 5 · Datacenter ─╮ ╭─   Detalhes · Regra 0 ────────────────────────────────────────────╮
+ │ ◉ Datacenter  ○ Nó pve1  ○ web-01 (100)     │ │ Estado         ● ligada                                            │
+ │ ◉ Regras  ○ Grupos  ○ Aliases               │ │ Posição        0                                                   │
+ │ ○ Conjuntos de IP  ○ Opções                 │ │ Sentido        entrada                                             │
+ │ ● firewall ligado · entrada descartar       │ │ Ação           aceitar                                             │
+ │ saída aceitar                               │ │ Protocolo      tcp                                                 │
+ │ ◆ Gerência coberta: regra 0 do              │ │ Porta destino  8006                                                │
+ │   datacenter                                │ │ Origem         qualquer                                            │
+ │ [n] Nova regra  [i] Alterar  [<] Subir      │ │ Destino        qualquer                                            │
+ │ [>] Descer  [w] Desligar  [d] Remover       │ │ Comentário     Gerência                                            │
+ │ ▌ 0 entrada aceitar               ● ligada  │ │ Gerência       Esta regra deixa o SetupVibe entrar pela porta      │
+ │ ▌ tcp porta 8006                            │ │                8006.                                               │
+ │ ▌ de qualquer · para qualquer · Gerência    │ │                                                                    │
+ │ ▌ ◆ cobre a gerência                        │ │                                                                    │
+ │   1 entrada aceitar               ● ligada  │ │                                                                    │
+ │   SSH                                       │ │                                                                    │
+ │   de +gerencia · para qualquer              │ │                                                                    │
+ │   2 entrada rejeitar              ● ligada  │ │                                                                    │
+ │   tcp porta 8080                            │ │                                                                    │
+ │   de dc/escritorio · para qualquer          │ │                                                                    │
+ │   Painel                                    │ │                                                                    │
+ │   3 grupo   —                     ● ligada  │ │                                                                    │
+ │   web                                       │ │                                                                    │
+ │   vmbr0                                     │ │                                                                    │
+ │   4 saída   descartar          ○ desligada  │ │                                                                    │
+ │   udp porta 25                              │ │                                                                    │
+ │   de qualquer · para qualquer               │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

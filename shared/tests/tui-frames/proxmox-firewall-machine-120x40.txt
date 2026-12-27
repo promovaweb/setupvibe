@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.0.2.10:8006                │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   v · Firewall · Regras · 2 · web-01 (1… ─╮ ╭─   Detalhes · Regra 0 ────────────────────────────────────────────╮
+ │ ○ Datacenter  ○ Nó pve1  ◉ web-01 (100)     │ │ Estado         ● ligada                                            │
+ │ ◉ Regras  ○ Aliases  ○ Conjuntos de IP      │ │ Posição        0                                                   │
+ │ ○ Opções                                    │ │ Sentido        entrada                                             │
+ │ ● firewall ligado · entrada descartar       │ │ Ação           aceitar                                             │
+ │ saída aceitar                               │ │ Protocolo      tcp                                                 │
+ │ ◆ Gerência coberta: regra 0 do              │ │ Porta destino  22                                                  │
+ │   datacenter                                │ │ Origem         casa                                                │
+ │ ! Placas que o firewall não alcança:        │ │ Destino        qualquer                                            │
+ │   net1. Ligue o firewall em cada uma delas  │ │                                                                    │
+ │   nas placas de rede da máquina.            │ │                                                                    │
+ │ [n] Nova regra  [i] Alterar  [<] Subir      │ │                                                                    │
+ │ [>] Descer  [w] Desligar  [d] Remover       │ │                                                                    │
+ │ [r] Ver log                                 │ │                                                                    │
+ │ ▌ 0 entrada aceitar               ● ligada  │ │                                                                    │
+ │ ▌ tcp porta 22                              │ │                                                                    │
+ │ ▌ de casa · para qualquer                   │ │                                                                    │
+ │   1 grupo   —                     ● ligada  │ │                                                                    │
+ │   web                                       │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

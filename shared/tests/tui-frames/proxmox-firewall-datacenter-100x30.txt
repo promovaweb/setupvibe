@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━ 0/0  │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │ ▌ 192.0.2.10:8006                │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%             │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   v · Firewall · Regras · 5 · Datacenter · casa ─────────────────────────────────────────────╮
+ │ ◉ Datacenter  ○ Nó pve1  ○ web-01 (100)                                                       █│
+ │ ◉ Regras  ○ Grupos  ○ Aliases  ○ Conjuntos de IP  ○ Opções                                    █│
+ │ ● firewall ligado · entrada descartar · saída aceitar                                         █│
+ │ ◆ Gerência coberta: regra 0 do datacenter                                                     █│
+ │ [n] Nova regra  [i] Alterar  [<] Subir  [>] Descer  [w] Desligar  [d] Remover                 █│
+ │ ▌ 0 entrada aceitar   tcp porta 8006                                                 ● ligada █│
+ │ ▌ de qualquer · para qualquer · Gerência                                                      █│
+ │ ▌ ◆ cobre a gerência                                                                          █│
+ │   Posição        0                                                                            █│
+ │   Sentido        entrada                                                                      █│
+ │   Ação           aceitar                                                                      █│
+ │   Protocolo      tcp                                                                          █│
+ │   Porta destino  8006                                                                         ▀│
+ │   Origem         qualquer                                                                      │
+ │   Destino        qualquer                                                                      │
+ │   Comentário     Gerência                                                                      │
+ │   Gerência       Esta regra deixa o SetupVibe entrar pela porta 8006.                          │
+ │   1 entrada aceitar   SSH                                                            ● ligada  │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

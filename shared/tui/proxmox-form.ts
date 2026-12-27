@@ -1,6 +1,6 @@
 /**
  * Form dialog of the Proxmox screen (specs 0091, FR-010, 0092, FR-009, 0093,
- * FR-010, 0094, FR-010, 0095, FR-010, 0097, FR-008, 0100, FR-006, and 0101, FR-008): the fields of a snapshot, a clone, a
+ * FR-010, 0094, FR-010, 0095, FR-010, 0097, FR-008, 0100, FR-006, 0101, FR-008, and 0102, FR-007): the fields of a snapshot, a clone, a
  * backup, a restore, a migration, a backup job, a new guest, its resources, its
  * disks, its network cards, its cloud-init and an image, in the look of the add server dialog,
  * with the label on the left, the value on the right and a help line under it.
@@ -22,6 +22,8 @@
  * place under the fields. When not even so they fit, the fields scroll: the one
  * with the focus is always on the screen, and PgUp and PgDn go several at once.
  * A form with a list of its own and many other fields asks for that with `long`.
+ * A `list` with `search` is cut down by what is typed on it, and the first
+ * match becomes the choice.
  *
  * A `secret` field (spec 0100, FR-006) shows a dot for each character. What is
  * typed there is never one of the values: `submit` gets it apart, and it is
@@ -50,6 +52,8 @@ export interface FormField {
   list?: (values: FormValues) => Array<FormItem>;
   /** First item of a `list` that chooses nothing yet, so that no item is taken by being the first; it is not counted. */
   ask?: TextKey;
+  /** What is typed on a `list` leaves only the items that have it in the name or in the note, and chooses the first one. */
+  search?: true;
   /** Item of a `list` to go back to when the chosen one leaves it; the first one when omitted. */
   fallback?: (values: FormValues) => string;
   /** List whose marked items have an order: the value is them, from the first to the last, separated by commas. The others come under them. */
@@ -108,6 +112,8 @@ export function proxmoxForm(
   const helps: Record<string, TextRenderable> = {};
   const boxes: Record<string, BoxRenderable> = {};
   const choices: Record<string, BoxRenderable> = {};
+  /** What was typed on the list with the focus, when it takes a search. */
+  let sought = "";
   /** Item with the cursor of each list and counter with the focus of each group. */
   const cursors: Record<string, number> = {};
   const windowed = fields.some((field) => field.multi || field.list || field.order);
@@ -237,6 +243,12 @@ export function proxmoxForm(
   /** Items of a list as they are on the screen: the ones in the order first. */
   function itemsOf(field: FormField): FormItem[] {
     const items = (field.multi ?? field.list ?? field.order)!(values());
+    if (field.search && sought && field.id === current) {
+      const text = sought.toLowerCase();
+      /** The name itself comes first, then the names that start with the text, then the rest. */
+      const rank = ({ label }: FormItem) => (label.toLowerCase() === text ? 0 : label.toLowerCase().startsWith(text) ? 1 : 2);
+      return items.filter(({ label, note }) => `${label}\n${note ?? ""}`.toLowerCase().includes(text)).sort((a, b) => rank(a) - rank(b));
+    }
     if (field.ask && items.length) return [{ value: "", label: tr(field.ask) }, ...items];
     if (!field.order) return items;
     const now = marked(field.id);
@@ -280,13 +292,14 @@ export function proxmoxForm(
     const rows = Math.min(listRows, items.length);
     // The cursor stays near the middle of the window.
     const from = Math.max(0, Math.min(items.length - rows, at - Math.floor(rows / 2)));
-    labels[field.id]!.content = `${tr(field.label)} · ${field.list ? "" : `${now.length}/`}${field.ask && items.length ? items.length - 1 : items.length}`;
+    labels[field.id]!.content = `${tr(field.label)} · ${field.list ? "" : `${now.length}/`}${field.ask && items.length && items[0]!.value === "" ? items.length - 1 : items.length}`;
+    if (field.search && sought && active) labels[field.id]!.content = `${tr(field.label)} /${sought.slice(-(LABEL_WIDTH - tr(field.label).length - 4))}▏`;
     /** Room of a name of a `list`: the label, the cursor and the mark take the rest. */
     const groups = Math.max(0, ...items.map((item) => (item.group ? item.group.length + 1 : 0)));
     const widest = columns - LABEL_WIDTH - 3 - (field.order ? 8 : 0) - groups;
     /** In an order the arrows of the rows stand in one column. */
     const longest = field.order ? Math.min(widest, Math.max(0, ...items.map((item) => item.label.length))) : 0;
-    if (!items.length) text(box, tr(field.none ?? "px.f.noItems"), theme.textDim);
+    if (!items.length) text(box, tr(field.search && sought && active ? "px.noMatch" : field.none ?? "px.f.noItems"), theme.textDim);
     items.slice(from, from + rows).forEach((item, i) => {
       const lit = active && from + i === at;
       const on = now.includes(item.value);
@@ -392,6 +405,7 @@ export function proxmoxForm(
   }
 
   function focus(next: string) {
+    if (next !== current) sought = "";
     current = next;
     for (const [id, input] of Object.entries(inputs)) if (id === next) input.focus(); else input.blur();
     paint();
@@ -479,6 +493,18 @@ export function proxmoxForm(
       if (item && (key.sequence === "+" || key.sequence === "-")) return shift(field, item.value, key.sequence === "+" ? -1 : 1);
       cursors[current] = Math.max(0, Math.min(items.length - 1, cursors[current]! + (key.name === "pageup" ? -listRows : key.name === "pagedown" ? listRows : step)));
       return paint();
+    }
+    if (field?.search) {
+      const next = key.name === "backspace" ? [...sought].slice(0, -1).join("") : !step && !key.ctrl && !key.meta && !key.super && key.sequence && !/[\x00-\x1f\x7f]/.test(key.sequence) ? sought + key.sequence : undefined;
+      if (next !== undefined) {
+        sought = next;
+        const items = itemsOf(field);
+        // Without a match the choice waits: the next letters or Backspace bring one.
+        if (sought && items.length) chosen[current] = items[0]!.value;
+        error.content = " ";
+        tall = false;
+        return paint();
+      }
     }
     if (field?.list) {
       const items = itemsOf(field);

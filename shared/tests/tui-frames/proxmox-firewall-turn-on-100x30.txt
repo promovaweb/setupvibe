@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━ 0/0  │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │ ▌ 192.0.2.10:8006                │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%             │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   Plano · Alterar opções · Datacenter ───────────────────────────────────────────────────────╮
+ │ ! O plano foi recusado: esta mudança pode fechar a porta 8006. Sem ela, o SetupVibe e a        │
+ │   interface web do Proxmox podem ficar sem acesso, e só o console do servidor desfaz a         │
+ │   mudança. Motivo: nenhuma regra do datacenter ou do nó aceita a porta 8006 vinda do           │
+ │   SetupVibe; o próprio Proxmox aceita as portas 8006 e 22 do conjunto management e da rede     │
+ │   local do nó, mas quem vem de outra rede, como a do Tailscale, precisa de uma regra.          │
+ │ Digite o nome da conexão casa e tecle Enter para confirmar:                                    │
+ │                                                                                                │
+ │                                                                                                │
+ │ [Enter] Confirmar  [Tab] Criar a regra de gerência  [Esc] Cancelar                             │
+ │ Nada foi alterado ainda.                                                                       │
+ │ Firewall       desligado → ligado                                                              │
+ │ Alvo           Datacenter · casa                                                               │
+ │ Pedido         PUT /cluster/firewall/options                                                   │
+ │ Comando        setupvibe linux proxmox firewall options set --connection casa --enable         │
+ │                --allow-lockout --yes                                                           │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
