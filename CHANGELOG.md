@@ -4,6 +4,14 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.117] - 2026-12-27
+
+Cluster e alta disponibilidade do Proxmox, com o guia de entrada pelo pvecm (spec 0103).
+
+### Adicionado
+
+- Proxmox: cluster e alta disponibilidade, com quórum, nós, opções do datacenter, recursos e grupos, em `proxmox cluster` e `proxmox ha`, na API, nas tools `proxmox_cluster` e `proxmox_cluster_action`, na seção Cluster da web e na tecla `]` da TUI. Criar cluster e remover nó valem pela conexão local, e entrar num cluster é um guia com o plano e o `pvecm add`, porque o Proxmox só aceita root@pam nessas rotas.
+
 ## [2.0.0-dev.116] - 2026-12-27
 
 Firewall do Proxmox nos três níveis, com proteção contra trancar a gerência (spec 0102).

@@ -12,6 +12,27 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.117",
+      "status": "released",
+      "date": "2026-12-27",
+      "target": null,
+      "summary": "Cluster e alta disponibilidade do Proxmox, com o guia de entrada pelo pvecm (spec 0103).",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0103-01",
+          "type": "added",
+          "text": "Proxmox: cluster e alta disponibilidade, com quórum, nós, opções do datacenter, recursos e grupos, em `proxmox cluster` e `proxmox ha`, na API, nas tools `proxmox_cluster` e `proxmox_cluster_action`, na seção Cluster da web e na tecla `]` da TUI. Criar cluster e remover nó valem pela conexão local, e entrar num cluster é um guia com o plano e o `pvecm add`, porque o Proxmox só aceita root@pam nessas rotas.",
+          "spec": "0103",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T13:06:56Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-27T13:06:56Z"
+    },
+    {
       "version": "2.0.0-dev.116",
       "status": "released",
       "date": "2026-12-27",
