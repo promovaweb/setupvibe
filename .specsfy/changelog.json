@@ -12,6 +12,36 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.115",
+      "status": "released",
+      "date": "2026-12-27",
+      "target": null,
+      "summary": "Proxmox: usuários, grupos, papéis, tokens e permissões (spec 0101)",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0101-01",
+          "type": "added",
+          "text": "Proxmox: usuários, grupos, papéis, tokens de API e permissões com `proxmox access` (22 commands), permissões efetivas, o segredo de um token novo mostrado uma vez ou guardado como conexão, e a proteção do acesso da própria conexão com `--allow-self`; tools `proxmox_access` e `proxmox_access_action` (89), seção Acesso na web e tecla - na TUI.",
+          "spec": "0101",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T06:57:07Z"
+        },
+        {
+          "id": "i-0101-02",
+          "type": "fixed",
+          "text": "Testes: o caso do `doctor --fix` na web espera o botão ficar ligado antes de clicar, e o caso de textos longos dos armazenamentos na TUI tem limite de 20 s.",
+          "spec": "0101",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-27T06:57:07Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-27T06:57:07Z"
+    },
+    {
       "version": "2.0.0-dev.114",
       "status": "released",
       "date": "2026-12-26",

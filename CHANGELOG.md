@@ -4,6 +4,18 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.115] - 2026-12-27
+
+Proxmox: usuários, grupos, papéis, tokens e permissões (spec 0101)
+
+### Adicionado
+
+- Proxmox: usuários, grupos, papéis, tokens de API e permissões com `proxmox access` (22 commands), permissões efetivas, o segredo de um token novo mostrado uma vez ou guardado como conexão, e a proteção do acesso da própria conexão com `--allow-self`; tools `proxmox_access` e `proxmox_access_action` (89), seção Acesso na web e tecla - na TUI.
+
+### Corrigido
+
+- Testes: o caso do `doctor --fix` na web espera o botão ficar ligado antes de clicar, e o caso de textos longos dos armazenamentos na TUI tem limite de 20 s.
+
 ## [2.0.0-dev.114] - 2026-12-26
 
 Proxmox: armazenamentos
