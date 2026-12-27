@@ -992,7 +992,7 @@ export async function planNodeRemoval(transport: ProxmoxTransport, { connection,
   if (!node) throw new ProxmoxError("not-found", `No node "${name}". Existing: ${status.nodes.map((n) => n.name).join(", ")}.`, { node: name });
   if (node.local) throw error.usage(`${name} is the node of this connection: a node does not remove itself. Use a connection to one that stays.`, argument);
   if (node.online) throw error.usage(`${name} is online: turn it off first, and do not turn it on again in this network.`, argument);
-  if (!status.quorate) throw error.usage(`The cluster has no quorum (${status.votes.total} of ${status.votes.expected} votes, and it needs ${status.votes.needed}), and Proxmox removes no node without it. Bring nodes back first.`, argument);
+  if (!status.quorate) throw error.usage(`The cluster has no quorum (${status.votes.total} of ${status.votes.expected} votes, and it needs ${status.votes.needed}), and Proxmox removes no node without it. Bring nodes back first; in a cluster of two nodes, where that is not possible, see "pvecm expected 1" in the manual of Proxmox.`, argument);
   const votes = votesOf(status.nodes.filter((n) => n !== node));
   if (votes.total < votes.needed) throw error.usage(`Without ${name}, the cluster would have no quorum: ${votes.total} of ${votes.expected} votes are online, and it would need ${votes.needed}. Bring nodes back first.`, argument);
   const guests = (await listGuests(transport)).filter((g) => g.node === name).map(({ vmid, name: guest }) => ({ vmid, name: guest }));

@@ -4015,7 +4015,7 @@ function clusterCreateCommand(deps: ProxmoxDeps): Command {
 }
 
 function clusterJoinCommand(deps: ProxmoxDeps): Command {
-  const bin = `${manifest.bin} proxmox cluster join --hostname 10.10.0.11 --fingerprint AB:CD:...`;
+  const bin = `${manifest.bin} proxmox cluster join --hostname 10.10.0.11 --fingerprint 1B:17:1E:25:2C:33:3A:41:48:4F:56:5D:64:6B:72:79:80:87:8E:95:9C:A3:AA:B1:B8:BF:C6:CD:D4:DB:E2:E9`;
   return {
     name: "join",
     description: "Check the entry of the node of the connection in a cluster, and show the pvecm command that does it.",

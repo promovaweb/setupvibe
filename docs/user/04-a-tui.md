@@ -304,11 +304,12 @@ formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
 endereço, identificador do token, segredo e certificado. O segredo aparece como
 máscara e vai cifrado para o cofre.
 
-Com um servidor conectado, a tela tem treze partes: **Resumo**, com as máquinas
+Com um servidor conectado, a tela tem catorze partes: **Resumo**, com as máquinas
 ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
 **Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots**, **Backups**,
-**Agendamentos**, **Imagens**, **Rede**, **Armazenamentos**, **Acesso** e **Firewall**. Os seis
-últimos ocupam o lugar das máquinas quando você aperta `h`, `y`, `;`, `=`, `-` ou `[`. Num
+**Agendamentos**, **Imagens**, **Rede**, **Armazenamentos**, **Acesso**, **Firewall** e
+**Cluster**. Os sete últimos ocupam o lugar das máquinas quando você aperta `h`, `y`,
+`;`, `=`, `-`, `[` ou `]`. Num
 terminal com menos de 130 colunas, o uso do armazenamento aparece dentro do Resumo. Num
 terminal baixo, os snapshots ou os backups ocupam o lugar dos detalhes quando
 você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
@@ -322,6 +323,7 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `=` | abre os armazenamentos do servidor: tipo, conteúdo, nós, uso e quem usa |
 | `-` | abre o acesso do servidor: usuários, grupos, papéis, tokens e permissões |
 | `[` | abre o firewall do servidor: regras, grupos, aliases, conjuntos de IP e opções |
+| `]` | abre o cluster do servidor: nós, alta disponibilidade, grupos e opções do datacenter |
 | `Tab` | alterna o foco entre os cinco painéis; nas imagens, volta aos servidores |
 | `↑` `↓` | escolhe o servidor, a máquina, o snapshot, o backup ou o agendamento |
 | `/` | filtra as máquinas por texto |
@@ -474,6 +476,25 @@ isto é, se uma regra deixa o SetupVibe entrar pela porta 8006. Uma mudança que
 fechar essa porta pede o nome da conexão digitado. Antes de confirmar, aperte `Tab`: a
 tela oferece a regra que falta, já preenchida. O passo a passo para ligar o firewall
 está em [Proxmox](../conceitos/proxmox.md#ligar-o-firewall-do-datacenter-com-segurança).
+
+Para juntar servidores ou manter uma máquina no ar quando o nó dela falha, aperte `]`. A
+tela **Cluster** mostra se há quórum e quantos votos estão presentes. `←` e `→` trocam
+entre **Nós**, **Alta disponibilidade**, **Grupos** e **Opções**. Num servidor sozinho, só
+aparecem **Nós** e **Opções**.
+
+| Tecla no Cluster | O que faz |
+| --- | --- |
+| `n` | cria um cluster, põe uma máquina na alta disponibilidade ou cria um grupo |
+| `i` | altera a máquina, o grupo ou as opções |
+| `d` | remove um nó desligado, tira a máquina ou remove o grupo |
+| `e` | em **Nós**, abre **Entrar num cluster** ou mostra os **Dados de entrada** |
+| `m` `r` | migram e realocam a máquina; realocar desliga e liga no outro nó |
+| `/` | filtra a lista |
+
+A entrada num cluster termina no terminal do nó: a tela confere, mostra os avisos e o
+`pvecm add` para rodar lá. Nenhuma tela pede a senha do outro servidor. Criar um cluster e
+remover um nó só rodam quando o SetupVibe está no próprio nó, e pedem o nome digitado. O
+passo a passo está em [Proxmox](../conceitos/proxmox.md#montar-um-cluster-de-dois-servidores).
 
 Antes de atualizar uma máquina, aperte `n` e crie um snapshot. Numa VM ligada,
 você pode guardar também a memória. Se algo der errado, abra os snapshots com

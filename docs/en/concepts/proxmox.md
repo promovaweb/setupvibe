@@ -1,6 +1,6 @@
 # Proxmox
 
-The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads ISOs and templates, creates VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, defines storages, takes care of users, roles, tokens and permissions, takes care of the firewall, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
+The Proxmox module connects SetupVibe to one or more Proxmox VE servers. It shows the nodes, VMs, LXC containers and storage, downloads ISOs and templates, creates VMs and containers, changes the resources, the disks, the CD media, the boot order, the cloud-init and the network cards, takes care of the bridges, VLANs and bonds of the nodes, defines storages, takes care of users, roles, tokens and permissions, takes care of the firewall, builds clusters and takes care of the high availability, controls the power of each machine, takes snapshots, makes, schedules and restores backups, clones, migrates, removes and takes you to the console, from the CLI, the TUI, the web interface, the API and MCP.
 
 The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The `macos`, `windows` and `wsl` editions do not register the `proxmox` group.
 
@@ -15,6 +15,8 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 | Definition of the storages | list, create, change, turn on, turn off and remove | `proxmox storage list`, `show`, `create`, `set` and `remove` |
 | Access | list, create, change and remove users, groups, roles and API tokens, give and take permissions and show what is in effect | `proxmox access user`, `group`, `role`, `token`, `acl` and `permissions` |
 | Firewall | show the state, list, create, change, move and remove rules, take care of groups, aliases and IP sets, turn it on and off and read the log | `proxmox firewall show`, `rule`, `group`, `alias`, `ipset`, `options`, `macros` and `log` |
+| Cluster | show the quorum, the votes and the nodes, change the options of the datacenter, create a cluster, show how to join one and remove a node | `proxmox cluster status`, `options`, `create`, `join-info`, `join` and `node remove` |
+| High availability | show the state, add, change, migrate, relocate and take out machines, and take care of the groups of nodes | `proxmox ha status`, `resource` and `group` |
 | Images | list, download and delete ISOs and container templates | `proxmox image list`, `catalog`, `download` and `remove` |
 | Bridges | list the networks of each node | `proxmox bridges` |
 | Network of the node | list, create, change and remove bridges, VLANs and bonds, and apply or discard what is pending | `proxmox network list`, `show`, `create`, `set`, `remove`, `apply` and `revert` |
@@ -617,6 +619,191 @@ pveum acl modify / --tokens 'root@pam!firewall' --roles SetupVibeFirewall
 
 Proxmox hides from the token the machines it may not see. To remove a group, an alias or an IP set, use a token that sees them all, or its use in a hidden machine does not show in the plan.
 
+## Cluster and high availability
+
+A cluster joins several Proxmox servers in a single configuration. Each server is a node. They share users, storages, jobs and firewall, and a machine can go from one node to another. The high availability uses the cluster to start a machine again on another node when its own fails.
+
+```bash
+setupvibe linux proxmox cluster status
+setupvibe linux proxmox cluster options show
+setupvibe linux proxmox ha resource list
+```
+
+### Quorum, votes and links
+
+Each node has one vote. The cluster only takes changes with more than half of the votes present: that is the quorum. It keeps two separate parts of the network from changing different things at the same time.
+
+| Nodes | Votes needed | How many can be missing |
+| --- | --- | --- |
+| 2 | 2 | 0 |
+| 3 | 2 | 1 |
+| 4 | 3 | 1 |
+| 5 | 3 | 2 |
+
+Without quorum, the configuration is read-only and the high availability stops. The readings of SetupVibe go on and carry a warning. A node without quorum that has machines of the high availability may restart by itself, so that they do not run in two places.
+
+The nodes talk through corosync, and each network path between them is a link. The first one is `--link0`. A second one, on another network, takes over when the first fails: that is `--link1`. Corosync uses the UDP ports 5405 to 5412 and needs a network with low latency.
+
+### What only root does
+
+Proxmox only lets the user `root@pam` in person create a cluster, join one and remove a node. A token is always refused, even one of `root@pam`, and no privilege changes that.
+
+| Operation | Local connection | Connection through a token | MCP |
+| --- | --- | --- | --- |
+| create a cluster | runs it, with the name typed | shows the `pvecm create` | refuses and shows the `pvecm create` |
+| join a cluster | shows the `pvecm add` | shows the `pvecm add` | refuses and shows the `pvecm add` |
+| remove a node | runs it, with the name typed | shows the `pvecm delnode` | refuses and shows the `pvecm delnode` |
+
+SetupVibe never sends the entry. It asks for the `root` password of the other node, and `pvesh` only takes it as an argument, which every user of the machine can read. `pvecm add` asks for the password in the terminal. No screen, API route or tool has a field for it.
+
+### Build a cluster of two servers
+
+The example joins `pve1`, which already has machines, and `pve2`, just installed. Check first:
+
+- The name and the address of both servers are the final ones, because they do not change after the cluster exists.
+- The clocks are right, and both use the same major version of Proxmox VE.
+- They reach each other on the UDP ports 5405 to 5412 and on the TCP ports 22 and 8006.
+- `pve2` has no VM or container. If it does, back them up and remove them first: a node with machines does not join.
+
+1. In the terminal of `pve1`, as root, register the node itself, see the plan and create the cluster:
+
+   ```bash
+   setupvibe server proxmox connection add pve1 --local
+   setupvibe server proxmox cluster create lab --connection pve1 --link0 10.10.0.11 --dry-run
+   setupvibe server proxmox cluster create lab --connection pve1 --link0 10.10.0.11
+   ```
+
+2. Read the data to join. The answer has the `pvecm add` ready, with the address and the fingerprint of `pve1`:
+
+   ```bash
+   setupvibe server proxmox cluster join-info --connection pve1
+   ```
+
+3. In the terminal of `pve2`, as root, run the `pvecm add` that was shown. It asks for the `root` password of `pve1`. The fingerprint below is only an example:
+
+   ```bash
+   pvecm add 10.10.0.11 --fingerprint AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB --link0 10.10.0.12
+   ```
+
+   The configuration of `pve2`, with storages, users and tokens, is replaced by the one of the cluster. A connection through a token you had with it may stop working.
+
+4. Back on `pve1`, check both nodes and the quorum:
+
+   ```bash
+   setupvibe server proxmox cluster status --connection pve1
+   ```
+
+With two nodes, both votes are needed. If one server turns off, the other keeps its machines on, but takes no changes until the first is back. To tolerate a missing one, use three nodes or add an external vote, the QDevice, in the terminal of Proxmox.
+
+### Remove a node
+
+Take the machines to another node or back them up, turn the server off and run, through a local connection on a node that stays:
+
+```bash
+setupvibe server proxmox cluster node remove pve2 --connection pve1 --dry-run
+setupvibe server proxmox cluster node remove pve2 --connection pve1
+```
+
+SetupVibe refuses the node of the connection itself, a node that is online and a removal without enough votes. In a cluster of two nodes, turning one off already loses the quorum, and the removal only goes on in the terminal, with `pvecm expected 1` before the `pvecm delnode`. Never turn the removed node on again in the same network with the old installation. To use it again, reinstall Proxmox.
+
+### Options of the datacenter
+
+They apply to every node: keyboard, language, console, type and network of the migration, bandwidth limits, MAC prefix, address the notifications come from, proxy, what to do when a node is turned off, notes and tasks at the same time. `proxmox cluster options show` separates what was set from what is at the default, and an empty value goes back to the default:
+
+```bash
+setupvibe linux proxmox cluster options set --migration-network 10.10.0.0/24 --dry-run
+setupvibe linux proxmox cluster options set --migration-network= --yes
+```
+
+The secure migration encrypts the memory of the machine on its way. With `--migration-type insecure` it goes in the open: use it only in a network of your own. The proxy does not take a user and a password, because everyone who reads the options would see them.
+
+### How the high availability acts
+
+Proxmox calls each watched machine a resource. It has a requested state, which you choose, and a present state, which Proxmox reports.
+
+| Requested state | The machine | When its node fails |
+| --- | --- | --- |
+| `started` | stays on | is started on another node |
+| `stopped` | is turned off | goes to another node, still off |
+| `disabled` | is turned off | stays on the same node |
+| `ignored` | stays as it is | nothing happens |
+
+`--max-restart` tells how many times to try on the same node, and `--max-relocate`, on others. When the attempts run out, the present state becomes `error`, and the machine only leaves it when you ask for `disabled`, fix the cause and ask for `started` again.
+
+For another node to start the machine, it has to reach its disks, on a shared storage. Proxmox recommends at least three nodes: in a cluster of two, one missing node loses the quorum, and the machine is not started again.
+
+### Put a machine in the high availability
+
+1. Check the quorum and see where the disks of VM 100 are:
+
+   ```bash
+   setupvibe linux proxmox cluster status
+   setupvibe linux proxmox guest show 100
+   ```
+
+2. On Proxmox VE 8 or earlier, create a group if you have a preferred node:
+
+   ```bash
+   setupvibe linux proxmox ha group create principal --nodes pve1:2,pve2:1 --dry-run
+   setupvibe linux proxmox ha group create principal --nodes pve1:2,pve2:1
+   ```
+
+3. See the plan and add the machine. Without a group, leave `--group` out:
+
+   ```bash
+   setupvibe linux proxmox ha resource add 100 --group principal --dry-run
+   setupvibe linux proxmox ha resource add 100 --group principal
+   ```
+
+4. Follow it until the present state is the same as the requested one:
+
+   ```bash
+   setupvibe linux proxmox ha resource show 100
+   ```
+
+The default request is `started`: if the VM was off, it turns on. The plan warns about it.
+
+### Groups of nodes
+
+| Field | What it does |
+| --- | --- |
+| nodes | where the machines of the group should run |
+| priority | the number after the colon; the highest is preferred |
+| restricted | the machines only run on the nodes of the group, and stop when none is online |
+| no failback | the machine stays where it is when the preferred node is back |
+
+Proxmox VE 9 replaced the groups with affinity rules. There, `proxmox ha group list` says so, and the rules are in the Proxmox interface, in **Datacenter**, **HA**, **Affinity Rules**.
+
+### Migrate or relocate
+
+| Command | VM that is on | Container that is on |
+| --- | --- | --- |
+| `proxmox ha resource migrate` | moves without turning off | turns off and starts on the other node |
+| `proxmox ha resource relocate` | turns off and starts on the other node | turns off and starts on the other node |
+
+Both only put the request in the queue of the high availability, with no task to follow. Read the machine again with `proxmox ha resource show` to know when it is done. The target has to be online and, with a restricted group, inside it.
+
+### Privileges for the cluster
+
+| Operation | Privilege | Path |
+| --- | --- | --- |
+| read the cluster, the data to join and the high availability | `Sys.Audit` | `/` |
+| read every option of the datacenter | `Sys.Audit` | `/` |
+| change the options of the datacenter | `Sys.Modify` and `Sys.Audit` | `/` |
+| add, change, take out, migrate and relocate machines, and change groups | `Sys.Console` and `Sys.Audit` | `/` |
+| see the name and the state of the machines | `VM.Audit` | `/vms` |
+| create a cluster, join one and remove a node | only `root@pam` in person | – |
+
+Without `Sys.Audit`, Proxmox only gives part of the options of the datacenter and shows no error. The reading warns, and the change is refused.
+
+`Sys.Console` on `/` also opens the shell of every node, and `Sys.Modify` changes the network and the firewall. Use a token only for this, kept as another connection:
+
+```bash
+pveum role add SetupVibeCluster --privs "Sys.Audit Sys.Modify Sys.Console VM.Audit"
+pveum user token add root@pam cluster
+pveum acl modify / --tokens 'root@pam!cluster' --roles SetupVibeCluster
+```
+
 ## Console
 
 The console takes you to a machine that does not answer over the network. There are two kinds:
@@ -907,7 +1094,7 @@ setupvibe linux proxmox guest migrate 100 --target pve2 --yes
 
 A disk on shared storage does not have to be copied. If the VM has disks that only exist on the present node, the plan lists them, and `--with-local-disks` accepts the copy. `--target-storage` chooses where they go on the new node. A VM with a local CD image is refused until you take the image out with `proxmox guest media 100 --eject`.
 
-Under the high availability of Proxmox, the task only asks for the move. The result says when the machine is still on the source node.
+Under the high availability of Proxmox, the task only asks for the move. The result says when the machine is still on the source node. For those machines, see also [Migrate or relocate](#migrate-or-relocate).
 
 ## Removal
 
@@ -946,13 +1133,13 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 | `VM.Audit` | read the VMs, the containers and their configuration, and their firewall |
 | `VM.PowerMgmt` | start, shut down, reboot, suspend, resume and stop |
 | `Datastore.Audit` | read the storages, their definition and their use, on `/storage` |
-| `Sys.Audit` | read the state and the resources of the nodes, and the firewall of the datacenter and of the nodes |
+| `Sys.Audit` | read the state and the resources of the nodes, the firewall of the datacenter and of the nodes and, on `/`, the cluster, the options of the datacenter and the high availability |
 | `VM.Snapshot` | create and delete snapshots and go back to them |
 | `VM.Snapshot.Rollback` | go back to a snapshot, for a token without `VM.Snapshot` |
 | `VM.Clone` | clone a machine or a template |
 | `VM.Backup` | make, list, restore and delete backups, change notes and protection and run a job |
 | `VM.Console` | open the console of a machine in the terminal, on `/vms/<vmid>`, and read the log of its firewall |
-| `Sys.Console` | open the shell of a node in the terminal, on `/nodes/<node>` |
+| `Sys.Console` | open the shell of a node in the terminal, on `/nodes/<node>`, and change the high availability, on `/` |
 | `VM.Migrate` | migrate a machine to another node |
 | `VM.Allocate` | create the new machine of the clone or of the restore and remove machines |
 | `VM.Config.Disk` | create machines, add, grow, move and remove disks, change the boot order and migrate a VM with `--target-storage` |
@@ -964,7 +1151,7 @@ An API token with its own permissions limits what SetupVibe can reach. Grant onl
 | `VM.Config.HWType` | create VMs |
 | `VM.Config.Options` | create machines and change the description, the automatic start and the name of a VM |
 | `Datastore.AllocateSpace` | write, move and delete disks and write backups on the storage, and also list and delete backups and change notes and protection |
-| `Sys.Modify` | change, apply and discard the network of a node, create, change and delete backup jobs, and run one that has a bandwidth limit, disk priority or performance setting, and change the firewall, on `/` or on `/nodes/<node>` |
+| `Sys.Modify` | change, apply and discard the network of a node, create, change and delete backup jobs, and run one that has a bandwidth limit, disk priority or performance setting, and change the firewall, on `/` or on `/nodes/<node>`, and the options of the datacenter, on `/` |
 | `Sys.Syslog` | read the log of the firewall of a node, on `/nodes/<node>` |
 | `Datastore.AllocateTemplate` | download ISOs and templates |
 | `Datastore.Allocate` | create, change and remove storages, on `/storage`, delete ISOs and templates, create and change jobs on their storage and run one that has its own retention |
@@ -1032,7 +1219,7 @@ Grant these privileges only if you will use the jobs. Given on `/`, `Sys.Modify`
 
 A token without `VM.Backup` or without `Datastore.AllocateSpace` gets an empty list of backups, because Proxmox hides what the token cannot see and returns no error. If the backups exist and do not show, check these two privileges.
 
-In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover creation, resources, disks, boot order, snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Creation, adding, growing, moving and deleting disks, backups, running a job, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Creation, clone, restore and changing network cards need `PVESDNUser` as well, from Proxmox VE 8 on. Downloading a template from the catalog, deleting images, running a job with its own retention and creating, changing or removing storages need `PVEDatastoreAdmin`. The console of a machine fits in `PVEVMUser` or `PVEVMAdmin`, and the shell of a node, in `PVESysAdmin`. Changing the CD media fits in `PVEVMUser`, with `PVEAuditor` to read the ISOs. The cloud-init, with its drive, fits in the same two roles. To download by address, only `Administrator` has `Sys.AccessNetwork`: use your own role. To read the jobs and the network of a node, `PVEAuditor` is enough. To change them, the only built-in role with `Sys.Modify` is `Administrator`, which allows everything: prefer your own role.
+In the Proxmox interface, the path is **Datacenter**, **Permissions**, **API Tokens**, **Add**. The built-in roles `PVEAuditor` and `PVEVMUser`, suggested on the SetupVibe screens, also work, but `PVEVMUser` allows more than power control and does not cover creation, resources, disks, boot order, snapshots, clone, restore, migration or removal. For those actions, use `PVEVMAdmin`. Creation, adding, growing, moving and deleting disks, backups, running a job, clone and migration with `--target-storage` also need `PVEDatastoreUser`. Creation, clone, restore and changing network cards need `PVESDNUser` as well, from Proxmox VE 8 on. Downloading a template from the catalog, deleting images, running a job with its own retention and creating, changing or removing storages need `PVEDatastoreAdmin`. The console of a machine fits in `PVEVMUser` or `PVEVMAdmin`, and the shell of a node, in `PVESysAdmin`, which on `/` also changes the high availability. Changing the CD media fits in `PVEVMUser`, with `PVEAuditor` to read the ISOs. The cloud-init, with its drive, fits in the same two roles. To download by address, only `Administrator` has `Sys.AccessNetwork`: use your own role. To read the jobs and the network of a node, `PVEAuditor` is enough. To change them, the only built-in role with `Sys.Modify` is `Administrator`, which allows everything: prefer your own role.
 
 This first connection is made with `pveum` or in the Proxmox interface, because SetupVibe has no way in yet. After it, create the tokens of the other tools with [`proxmox access`](#access).
 
@@ -1089,7 +1276,7 @@ In the TUI, open the module with `tui --tab proxmox`. On the web, the address is
 
 ## What comes later
 
-Uploading an ISO from your computer, making a template from a cloud image, changing the own cloud-init files, preparing disks and pools, creating Ceph and iSCSI storages, changing Open vSwitch and SDN networks and their firewall, using the `nftables` firewall, changing the fine settings of the firewall of a node, following its log live, changing passwords of users, registering realms, building clusters and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
+Uploading an ISO from your computer, making a template from a cloud image, changing the own cloud-init files, preparing disks and pools, creating Ceph and iSCSI storages, changing Open vSwitch and SDN networks and their firewall, using the `nftables` firewall, changing the fine settings of the firewall of a node, following its log live, changing passwords of users, registering realms, changing the affinity rules of the high availability, adding a QDevice, replicating disks between nodes, building Ceph, turning a node back into a server on its own without reinstalling and having the console inside the web interface are left for future versions. Until then, use the Proxmox interface for these tasks.
 
 ## Where to go next
 

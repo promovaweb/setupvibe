@@ -143,6 +143,12 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | o agente não executa uma mudança do firewall | ela pode fechar a porta 8006 | criar antes a regra de gerência, ou fazer a mudança você mesmo |
 | o Proxmox parou de responder depois de mudar o firewall | nenhuma regra aceita o seu endereço na porta 8006 | no console do nó, seguir [Perder o acesso e voltar](../conceitos/proxmox.md#perder-o-acesso-e-voltar) |
 | `proxmox firewall` sai com 7 | falta ao token o privilégio que a mensagem cita | ver a tabela em [Proxmox](../conceitos/proxmox.md#privilégios-para-o-firewall) |
+| `Proxmox lets only root@pam itself` no `proxmox cluster` | um token nunca cria um cluster nem remove um nó | rodar o `pvecm` da mensagem no nó, como root, ou usar uma conexão local |
+| `proxmox cluster join` sempre recusa | a entrada pede a senha do outro nó, que o SetupVibe não recebe | rodar o `pvecm add` mostrado, no terminal do nó que entra |
+| `The cluster has no quorum` | faltam nós, e o Proxmox recusa as mudanças | ligar os nós que faltam e conferir a rede entre eles, com `proxmox cluster status` |
+| uma máquina da alta disponibilidade está em `error` | as tentativas de ligar acabaram | pedir `--state disabled`, corrigir a causa e pedir `--state started` |
+| `no longer has groups in the high availability` | o Proxmox VE 9 trocou os grupos por regras de afinidade | usar as regras, na interface do Proxmox |
+| `proxmox cluster` ou `proxmox ha` sai com 7 | falta ao token o privilégio que a mensagem cita | ver a tabela em [Proxmox](../conceitos/proxmox.md#privilégios-para-o-cluster) |
 | a lista de backups vem vazia, mas eles existem | o token não tem `VM.Backup` ou `Datastore.AllocateSpace` | dar os dois privilégios ao token no Proxmox |
 | código 30 numa ação de WSL ou QEMU | outra operação de virtualização segura a trava | espere a outra terminar |
 

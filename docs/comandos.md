@@ -351,6 +351,32 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox firewall options set`](#proxmox-firewall-options-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox firewall macros`](#proxmox-firewall-macros) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox firewall log`](#proxmox-firewall-log) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox cluster`](#proxmox-cluster) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox cluster status`](#proxmox-cluster-status) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox cluster options`](#proxmox-cluster-options) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox cluster options show`](#proxmox-cluster-options-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox cluster options set`](#proxmox-cluster-options-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox cluster create`](#proxmox-cluster-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox cluster join-info`](#proxmox-cluster-join-info) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox cluster join`](#proxmox-cluster-join) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox cluster node`](#proxmox-cluster-node) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox cluster node remove`](#proxmox-cluster-node-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha`](#proxmox-ha) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha status`](#proxmox-ha-status) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha resource`](#proxmox-ha-resource) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha resource list`](#proxmox-ha-resource-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha resource show`](#proxmox-ha-resource-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha resource add`](#proxmox-ha-resource-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha resource set`](#proxmox-ha-resource-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha resource remove`](#proxmox-ha-resource-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha resource migrate`](#proxmox-ha-resource-migrate) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha resource relocate`](#proxmox-ha-resource-relocate) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha group`](#proxmox-ha-group) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha group list`](#proxmox-ha-group-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha group show`](#proxmox-ha-group-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha group create`](#proxmox-ha-group-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha group set`](#proxmox-ha-group-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox ha group remove`](#proxmox-ha-group-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
 | [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
@@ -7446,6 +7472,620 @@ Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
 ```bash
 setupvibe server proxmox firewall log --node pve1
+```
+
+### `proxmox cluster`
+
+Leia o cluster, mude as opções do datacenter, crie um cluster e remova um nó.
+
+```bash
+setupvibe server proxmox cluster <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox cluster status
+```
+
+### `proxmox cluster status`
+
+Confira o quórum, os votos e os nós do cluster.
+
+```bash
+setupvibe server proxmox cluster status [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox cluster status
+```
+
+### `proxmox cluster options`
+
+Leia ou mude as opções do datacenter.
+
+```bash
+setupvibe server proxmox cluster options <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox cluster options show
+```
+
+### `proxmox cluster options show`
+
+Leia as opções do datacenter.
+
+```bash
+setupvibe server proxmox cluster options show [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox cluster options show
+```
+
+### `proxmox cluster options set`
+
+Mude as opções do datacenter.
+
+```bash
+setupvibe server proxmox cluster options set [--connection <name>] [--keyboard <layout>] [--language <language>] [--console <viewer>] [--migration-type <type>] [--migration-network <cidr>] [--bwlimit <limits>] [--mac-prefix <prefix>] [--email-from <address>] [--http-proxy <url>] [--ha-shutdown-policy <policy>] [--description <text>] [--max-workers <count>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--keyboard` `<layout>` | – | texto | – | não | R, O, L, S | Teclado do console das VMs, como `pt-br` ou `en-us`. |
+| `--language` `<language>` | – | texto | – | não | R, O, L, S | Idioma da interface web do Proxmox, como `pt_BR` ou `en`. |
+| `--console` `<viewer>` | – | `html5`, `vv`, `xtermjs` | – | não | R, O, L, S | Console que a interface web do Proxmox abre: noVNC, SPICE ou xterm.js. |
+| `--migration-type` `<type>` | – | `secure`, `insecure` | – | não | R, O, L, S | Como a memória da máquina passa de um nó ao outro. `insecure` vai sem criptografia. |
+| `--migration-network` `<cidr>` | – | texto | – | não | R, O, L, S | Rede usada nas migrações, como `10.10.0.0/24`. |
+| `--bwlimit` `<limits>` | – | texto | – | não | R, O, L, S | Limites em KiB/s para `default`, `restore`, `migration`, `clone` e `move`, separados por vírgula. |
+| `--mac-prefix` `<prefix>` | – | texto | – | não | R, O, L, S | Começo do endereço MAC das placas de rede novas. O padrão do Proxmox é `BC:24:11`. |
+| `--email-from` `<address>` | – | texto | – | não | R, O, L, S | Endereço de origem dos avisos. O padrão do Proxmox é `root` com o nome do nó. |
+| `--http-proxy` `<url>` | – | texto | – | não | R, O, L, S | Proxy dos downloads, no formato `http://host:porta`, sem usuário nem senha. |
+| `--ha-shutdown-policy` `<policy>` | – | `conditional`, `failover`, `freeze`, `migrate` | – | não | R, O, L, S | O que a alta disponibilidade faz com as máquinas de um nó que é desligado. O padrão do Proxmox é `conditional`. |
+| `--description` `<text>` | – | texto | – | não | R, O, L, S | Notas do datacenter, com até 65536 caracteres. |
+| `--max-workers` `<count>` | – | inteiro de 1 a 9999 | – | não | R, O, L, S | Quantas máquinas um nó liga, desliga ou move ao mesmo tempo. O padrão do Proxmox é `4`. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox cluster options set --migration-network 10.10.0.0/24 --migration-type secure --dry-run
+```
+
+### `proxmox cluster create`
+
+Crie um cluster com o nó da conexão local.
+
+```bash
+setupvibe server proxmox cluster create <name> [--connection <name>] [--link0 <address>] [--link1 <address>] [--confirm-name <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--link0` `<address>` | – | texto | – | não | R, O, L, S | Endereço IP deste nó para o tráfego do cluster. Sem a opção, o Proxmox usa o endereço principal do nó. |
+| `--link1` `<address>` | – | texto | – | não | R, O, L, S | Endereço IP deste nó numa segunda rede, usada quando a primeira falha. Exige `--link0`. |
+| `--confirm-name` `<name>` | – | texto | – | não | R, O, L, S | O nome do cluster de novo, para confirmar. O `--yes` não substitui esta opção. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox cluster create lab --dry-run
+```
+
+### `proxmox cluster join-info`
+
+Leia os dados que outro nó usa para entrar no cluster.
+
+```bash
+setupvibe server proxmox cluster join-info [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox cluster join-info
+```
+
+### `proxmox cluster join`
+
+Confira a entrada de um nó em um cluster e veja o `pvecm add`.
+
+```bash
+setupvibe server proxmox cluster join --hostname <address> --fingerprint <fingerprint> [--connection <name>] [--link0 <address>] [--link1 <address>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--hostname` `<address>` | – | texto | – | sim | R, O, L, S | Endereço ou nome de um nó que já está no cluster. |
+| `--fingerprint` `<fingerprint>` | – | texto | – | sim | R, O, L, S | Impressão digital SHA-256 do certificado daquele nó, com 32 pares, como em `proxmox cluster join-info`. |
+| `--link0` `<address>` | – | texto | – | não | R, O, L, S | Endereço IP deste nó para o tráfego do cluster. Sem a opção, o Proxmox usa o endereço principal do nó. |
+| `--link1` `<address>` | – | texto | – | não | R, O, L, S | Endereço IP deste nó numa segunda rede, usada quando a primeira falha. Exige `--link0`. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox cluster join --hostname 10.10.0.11 --fingerprint AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB --dry-run
+```
+
+### `proxmox cluster node`
+
+Remova um nó do cluster.
+
+```bash
+setupvibe server proxmox cluster node <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox cluster node remove pve2 --dry-run
+```
+
+### `proxmox cluster node remove`
+
+Remova do cluster um nó desligado.
+
+```bash
+setupvibe server proxmox cluster node remove <node> [--connection <name>] [--confirm-node <node>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--confirm-node` `<node>` | – | texto | – | não | R, O, L, S | O nome do nó de novo, para confirmar. O `--yes` não substitui esta opção. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox cluster node remove pve2 --dry-run
+```
+
+### `proxmox ha`
+
+Leia e mude a alta disponibilidade.
+
+```bash
+setupvibe server proxmox ha <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha status
+```
+
+### `proxmox ha status`
+
+Confira o quórum, o nó mestre e os gerentes da alta disponibilidade.
+
+```bash
+setupvibe server proxmox ha status [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha status
+```
+
+### `proxmox ha resource`
+
+Liste, ponha, altere, mova ou tire as máquinas da alta disponibilidade.
+
+```bash
+setupvibe server proxmox ha resource <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha resource list
+```
+
+### `proxmox ha resource list`
+
+Liste as máquinas da alta disponibilidade.
+
+```bash
+setupvibe server proxmox ha resource list [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha resource list
+```
+
+### `proxmox ha resource show`
+
+Leia uma máquina da alta disponibilidade.
+
+```bash
+setupvibe server proxmox ha resource show <vmid> [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha resource show 100
+```
+
+### `proxmox ha resource add`
+
+Ponha uma máquina na alta disponibilidade.
+
+```bash
+setupvibe server proxmox ha resource add <vmid> [--connection <name>] [--state <state>] [--group <group>] [--max-restart <count>] [--max-relocate <count>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--state` `<state>` | – | `started`, `stopped`, `disabled`, `ignored` | `started` | não | R, O, L, S | Estado pedido. `stopped` e `disabled` desligam a máquina, e `ignored` deixa de vigiá-la. |
+| `--group` `<group>` | – | texto | – | não | R, O, L, S | Grupo de nós em que a máquina roda. Não existe no Proxmox VE 9. |
+| `--max-restart` `<count>` | – | inteiro a partir de 0 | `1` | não | R, O, L, S | Tentativas de ligar no mesmo nó. |
+| `--max-relocate` `<count>` | – | inteiro a partir de 0 | `1` | não | R, O, L, S | Tentativas em outros nós, quando a máquina não liga no dela. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, que aparece também no Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha resource add 100 --dry-run
+```
+
+### `proxmox ha resource set`
+
+Altere uma máquina da alta disponibilidade.
+
+```bash
+setupvibe server proxmox ha resource set <vmid> [--connection <name>] [--state <state>] [--group <group>] [--max-restart <count>] [--max-relocate <count>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--state` `<state>` | – | `started`, `stopped`, `disabled`, `ignored` | – | não | R, O, L, S | Estado pedido. `stopped` e `disabled` desligam a máquina, e `ignored` deixa de vigiá-la. |
+| `--group` `<group>` | – | texto | – | não | R, O, L, S | Grupo de nós em que a máquina roda. Um valor vazio tira a máquina do grupo. Não existe no Proxmox VE 9. |
+| `--max-restart` `<count>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Tentativas de ligar no mesmo nó. |
+| `--max-relocate` `<count>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Tentativas em outros nós, quando a máquina não liga no dela. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, que aparece também no Proxmox. Um valor vazio tira. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha resource set 100 --state stopped --dry-run
+```
+
+### `proxmox ha resource remove`
+
+Tire uma máquina da alta disponibilidade.
+
+```bash
+setupvibe server proxmox ha resource remove <vmid> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha resource remove 100 --dry-run
+```
+
+### `proxmox ha resource migrate`
+
+Migre para outro nó uma máquina da alta disponibilidade.
+
+```bash
+setupvibe server proxmox ha resource migrate <vmid> --target <node> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--target` `<node>` | – | texto | – | sim | R, O, L, S | Nó de destino. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha resource migrate 100 --target pve2 --dry-run
+```
+
+### `proxmox ha resource relocate`
+
+Desligue uma máquina da alta disponibilidade e ligue-a em outro nó.
+
+```bash
+setupvibe server proxmox ha resource relocate <vmid> --target <node> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--target` `<node>` | – | texto | – | sim | R, O, L, S | Nó de destino. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha resource relocate 100 --target pve2 --dry-run
+```
+
+### `proxmox ha group`
+
+Leia, crie, altere ou remova os grupos de nós.
+
+```bash
+setupvibe server proxmox ha group <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha group list
+```
+
+### `proxmox ha group list`
+
+Liste os grupos da alta disponibilidade.
+
+```bash
+setupvibe server proxmox ha group list [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha group list
+```
+
+### `proxmox ha group show`
+
+Leia um grupo da alta disponibilidade.
+
+```bash
+setupvibe server proxmox ha group show <group> [--connection <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha group show principal
+```
+
+### `proxmox ha group create`
+
+Crie um grupo de nós.
+
+```bash
+setupvibe server proxmox ha group create <group> --nodes <nodes> [--connection <name>] [--restricted] [--nofailback] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--nodes` `<nodes>` | – | texto | – | sim | R, O, L, S | Nós do grupo, com prioridade opcional, como `pve1:2,pve2:1`. A máquina prefere o maior número. |
+| `--restricted` | – | flag | `false` | não | R, O, L, S | As máquinas do grupo só rodam nos nós dele e param quando nenhum está online. |
+| `--nofailback` | – | flag | `false` | não | R, O, L, S | A máquina fica onde está quando o nó preferido volta. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, que aparece também no Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha group create principal --nodes pve1:2,pve2:1 --dry-run
+```
+
+### `proxmox ha group set`
+
+Altere um grupo de nós.
+
+```bash
+setupvibe server proxmox ha group set <group> [--connection <name>] [--nodes <nodes>] [--restricted | --no-restricted] [--nofailback | --no-nofailback] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--nodes` `<nodes>` | – | texto | – | não | R, O, L, S | Lista completa dos nós, como `pve1:2,pve2:1`. Ela substitui a atual. |
+| `--restricted` | – | flag | – | não | R, O, L, S | As máquinas do grupo só rodam nos nós dele e param quando nenhum está online. |
+| `--no-restricted` | – | flag | – | não | R, O, L, S | As máquinas podem rodar em outro nó quando nenhum do grupo está online. |
+| `--nofailback` | – | flag | – | não | R, O, L, S | A máquina fica onde está quando o nó preferido volta. |
+| `--no-nofailback` | – | flag | – | não | R, O, L, S | A máquina volta quando o nó preferido fica online. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, que aparece também no Proxmox. Um valor vazio tira. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha group set principal --nodes pve1:1,pve2:2 --dry-run
+```
+
+### `proxmox ha group remove`
+
+Remova um grupo de nós sem uso.
+
+```bash
+setupvibe server proxmox ha group remove <group> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox ha group remove principal --dry-run
 ```
 
 ### `swarm`

@@ -115,6 +115,18 @@ code envolvido.
 | `this tool never runs it` no `proxmox_firewall_action` | [Mudança de firewall recusada pelo MCP](#mudança-de-firewall-recusada-pelo-mcp) |
 | o servidor não responde mais depois de mudar o `proxmox firewall` | [Perdi o acesso depois de mudar o firewall](#perdi-o-acesso-depois-de-mudar-o-firewall) |
 | `proxmox firewall` sai com `7` | [Token que não alcança o firewall](#token-que-não-alcança-o-firewall) |
+| `Proxmox lets only root@pam itself` no `proxmox cluster create` ou `node remove` | [Cluster que um token não cria nem altera](#cluster-que-um-token-não-cria-nem-altera) |
+| `proxmox cluster join` sempre termina com `2` e um `pvecm add` | [Entrada em cluster que não é enviada](#entrada-em-cluster-que-não-é-enviada) |
+| `The cluster has no quorum` no `proxmox cluster status` ou `ha status` | [Cluster sem quórum](#cluster-sem-quórum) |
+| `is online: turn it off first`, `is the node of this connection` ou `would have no quorum` no `proxmox cluster node remove` | [Nó que não sai do cluster](#nó-que-não-sai-do-cluster) |
+| `no longer has groups in the high availability` no `proxmox ha` | [Grupos que o servidor não tem mais](#grupos-que-o-servidor-não-tem-mais) |
+| `error` como estado atual no `proxmox ha resource list` | [Máquina em erro na alta disponibilidade](#máquina-em-erro-na-alta-disponibilidade) |
+| a máquina desligou depois de um `proxmox ha resource set` ou `relocate` | [Máquina que a alta disponibilidade desligou](#máquina-que-a-alta-disponibilidade-desligou) |
+| `Take them out of it first` no `proxmox ha group remove` | [Grupo da alta disponibilidade em uso](#grupo-da-alta-disponibilidade-em-uso) |
+| `which is restricted to its nodes` no `proxmox ha resource migrate` ou `relocate` | [Destino fora do grupo restrito](#destino-fora-do-grupo-restrito) |
+| `Proxmox only gave some of the options` no `proxmox cluster options` | [Opções do datacenter incompletas](#opções-do-datacenter-incompletas) |
+| `This tool creates no cluster`, `joins no cluster` ou `removes no node` no `proxmox_cluster_action` | [Mudança de cluster recusada pelo MCP](#mudança-de-cluster-recusada-pelo-mcp) |
+| `proxmox cluster` ou `proxmox ha` sai com `7` | [Token que não alcança o cluster](#token-que-não-alcança-o-cluster) |
 
 ## Sudo sem senha
 
@@ -543,7 +555,7 @@ conta no limite de 5 tentativas por endereço em 15 minutos.
 
 **Causa.** Nessa ordem: o token foi apagado ou o segredo mudou; falta um privilégio ao token; o servidor usa o certificado que o Proxmox cria sozinho; ou, no modo local, o usuário não é root e não tem regra de sudo para o `pvesh`.
 
-**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Abrir o console de uma máquina pede `VM.Console` nela, e abrir o shell de um nó, `Sys.Console` no nó. Mudar, aplicar ou descartar a rede de um nó pede `Sys.Modify` em `/nodes/<nó>`. Criar, alterar e remover armazenamentos pedem `Datastore.Allocate` em `/storage`, e `VM.Audit` mostra as máquinas que os usam. Mudar usuários e tokens pede `User.Modify` em `/access/groups`, criar ou remover usuário pede também `Realm.AllocateUser` em `/access/realm/<realm>`, mudar grupos, `Group.Allocate` em `/access/groups`, mudar papéis, `Sys.Modify` em `/access`, e dar ou tirar permissão, `Permissions.Modify` no caminho. Ler o firewall do datacenter pede `Sys.Audit` em `/`, e mudá-lo, `Sys.Modify` em `/`; num nó, os mesmos em `/nodes/<nó>`, com `Sys.Syslog` para o log; numa máquina, `VM.Audit` para ler, `VM.Config.Network` para mudar e `VM.Console` para o log. Trocar a mídia de CD pede `VM.Config.CDROM`. Mudar o cloud-init e refazer a imagem pedem `VM.Config.Cloudinit`, e adicionar ou remover a unidade pede também `VM.Config.CDROM`. Mudar a ordem de boot e mover discos pedem `VM.Config.Disk`, e mover pede também `Datastore.AllocateSpace` no destino. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens pede `Datastore.Allocate`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Rodar um agendamento pede `VM.Backup` e `Datastore.AllocateSpace` e, quando ele tem retenção própria, também `Datastore.Allocate`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
+**Comando.** Teste a conexão para ver a causa. No caso do token, confira no Proxmox se ele existe e tem os privilégios `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` e `Sys.Audit`. Snapshots, clone, remoção, backups e migração pedem também `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` e, no clone e na restauração a partir do Proxmox VE 8, `SDN.Use`. Criar máquinas, mudar a configuração e adicionar, aumentar ou remover discos pedem ainda `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` e `VM.Config.Options`. Placas de rede pedem `VM.Config.Network` e, a partir do Proxmox VE 8, `SDN.Use`. Abrir o console de uma máquina pede `VM.Console` nela, e abrir o shell de um nó, `Sys.Console` no nó. Mudar, aplicar ou descartar a rede de um nó pede `Sys.Modify` em `/nodes/<nó>`. Criar, alterar e remover armazenamentos pedem `Datastore.Allocate` em `/storage`, e `VM.Audit` mostra as máquinas que os usam. Mudar usuários e tokens pede `User.Modify` em `/access/groups`, criar ou remover usuário pede também `Realm.AllocateUser` em `/access/realm/<realm>`, mudar grupos, `Group.Allocate` em `/access/groups`, mudar papéis, `Sys.Modify` em `/access`, e dar ou tirar permissão, `Permissions.Modify` no caminho. Ler o firewall do datacenter pede `Sys.Audit` em `/`, e mudá-lo, `Sys.Modify` em `/`; num nó, os mesmos em `/nodes/<nó>`, com `Sys.Syslog` para o log; numa máquina, `VM.Audit` para ler, `VM.Config.Network` para mudar e `VM.Console` para o log. Ler o cluster e a alta disponibilidade pede `Sys.Audit` em `/`; mudar as opções do datacenter, também `Sys.Modify` em `/`, e mudar a alta disponibilidade, `Sys.Console` em `/`. Trocar a mídia de CD pede `VM.Config.CDROM`. Mudar o cloud-init e refazer a imagem pedem `VM.Config.Cloudinit`, e adicionar ou remover a unidade pede também `VM.Config.CDROM`. Mudar a ordem de boot e mover discos pedem `VM.Config.Disk`, e mover pede também `Datastore.AllocateSpace` no destino. Baixar imagens pede `Datastore.AllocateTemplate` e, por endereço, também `Sys.AccessNetwork` no nó; apagar imagens pede `Datastore.Allocate`. Criar, alterar e apagar agendamentos de backup pedem `Sys.Modify` em `/`; criar e alterar pedem também `Datastore.Allocate` no armazenamento. Rodar um agendamento pede `VM.Backup` e `Datastore.AllocateSpace` e, quando ele tem retenção própria, também `Datastore.Allocate`. Sem `VM.Backup` e `Datastore.AllocateSpace`, a lista de backups vem vazia, sem erro. Quando o segredo mudou, ou para aceitar o certificado numa rede de confiança, remova a conexão e adicione de novo:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -2010,5 +2022,194 @@ pveum role modify SetupVibe --append 1 --privs "Sys.Modify Sys.Syslog VM.Console
 ```
 
 Este exemplo usa o papel `SetupVibe` da página de conceito. `Sys.Modify` em `/` também permite mudar a rede dos nós e os agendamentos de backup.
+
+**Exit code.** `7`.
+
+## Cluster que um token não cria nem altera
+
+**Sintoma.** Criar um cluster ou remover um nó termina com `refuses every API token`, e a mensagem traz um `pvecm`.
+
+**Causa.** O Proxmox só aceita essas duas operações do usuário `root@pam` em pessoa. Um token de `root@pam` também é recusado, e nenhum privilégio muda isso.
+
+**Comando.** Rode o `pvecm` da mensagem no nó, como root, ou instale o SetupVibe no nó e use uma conexão local:
+
+```bash
+{{bin}} proxmox cluster create lab --dry-run
+{{bin}} proxmox connection add pve1 --local
+{{bin}} proxmox cluster create lab --connection pve1
+```
+
+**Exit code.** `2`.
+
+## Entrada em cluster que não é enviada
+
+**Sintoma.** `proxmox cluster join` recusa e mostra um `pvecm add`, mesmo numa conexão local.
+
+**Causa.** A entrada pede a senha de `root` do outro nó, e o `pvesh` só a recebe como argumento, que qualquer usuário da máquina lê. O SetupVibe não a pede nem a envia.
+
+**Comando.** Leia os dados na conexão que já está no cluster, confira os avisos com `--dry-run` na conexão que vai entrar e rode o `pvecm add` no terminal desse nó, como root:
+
+```bash
+{{bin}} proxmox cluster join-info --connection casa
+{{bin}} proxmox cluster join --help
+```
+
+**Exit code.** `2`.
+
+## Cluster sem quórum
+
+**Sintoma.** As leituras avisam `The cluster has no quorum`, e qualquer mudança no Proxmox falha.
+
+**Causa.** Menos da metade mais um dos votos está presente. O Proxmox deixa a configuração só para leitura, para que duas partes separadas não mudem coisas diferentes, e a alta disponibilidade para. As máquinas que já rodam seguem ligadas nos nós que não usam a alta disponibilidade. Um nó com máquinas dela pode reiniciar sozinho.
+
+**Comando.** Veja quais nós faltam, ligue-os e confira a rede entre eles. O corosync usa as portas UDP 5405 a 5412:
+
+```bash
+{{bin}} proxmox cluster status
+{{bin}} proxmox ha status
+```
+
+Num cluster de dois nós, a falta de um já tira o quórum.
+
+**Exit code.** `0` nas leituras.
+
+## Nó que não sai do cluster
+
+**Sintoma.** A remoção termina com `is online: turn it off first`, `a node does not remove itself` ou `the cluster would have no quorum`.
+
+**Causa.** O nó está ligado, é o próprio nó da conexão, ou os que ficam não teriam votos suficientes.
+
+**Comando.** Faça o backup das máquinas do nó, desligue-o e use uma conexão local num nó que fica. Se faltarem votos, ligue antes os outros nós:
+
+```bash
+{{bin}} proxmox cluster status
+{{bin}} proxmox cluster node remove pve2 --dry-run
+```
+
+Depois da remoção, nunca mais ligue esse nó na mesma rede com a instalação atual.
+
+**Exit code.** `2`.
+
+## Grupos que o servidor não tem mais
+
+**Sintoma.** Criar um grupo ou usar `--group` termina com `This server no longer has groups in the high availability`.
+
+**Causa.** O Proxmox VE 9 trocou os grupos por regras de afinidade, que o SetupVibe não altera.
+
+**Comando.** Ponha a máquina sem `--group` e crie a regra na interface do Proxmox, em Datacenter, HA, Affinity Rules:
+
+```bash
+{{bin}} proxmox ha group list
+{{bin}} proxmox ha resource add 100 --dry-run
+```
+
+**Exit code.** `2` nas mudanças, `0` na lista.
+
+## Máquina em erro na alta disponibilidade
+
+**Sintoma.** O estado atual da máquina é `error`, e ela não liga nem muda de nó.
+
+**Causa.** As tentativas de ligar acabaram, no nó dela e nos outros. O Proxmox deixa de mexer na máquina até alguém pedir `disabled`.
+
+**Comando.** Peça `disabled`, corrija a causa, que costuma ser um disco ou uma ISO que só existe num nó, e peça `started` de novo:
+
+```bash
+{{bin}} proxmox ha resource set 100 --state disabled
+{{bin}} proxmox ha resource show 100
+{{bin}} proxmox ha resource set 100 --state started
+```
+
+**Exit code.** `0` na leitura.
+
+## Máquina que a alta disponibilidade desligou
+
+**Sintoma.** A máquina parou logo depois de uma mudança na alta disponibilidade.
+
+**Causa.** `--state stopped` e `--state disabled` são pedidos de desligar. `relocate` desliga e liga no outro nó, e um contêiner passa pelo mesmo no `migrate`.
+
+**Comando.** Peça `started` para ligá-la. Para só deixar de vigiar, sem desligar, use `ignored` ou tire a máquina da alta disponibilidade:
+
+```bash
+{{bin}} proxmox ha resource set 100 --state started
+{{bin}} proxmox ha resource set 100 --state ignored --dry-run
+{{bin}} proxmox ha resource remove 100 --dry-run
+```
+
+**Exit code.** `0`.
+
+## Grupo da alta disponibilidade em uso
+
+**Sintoma.** A remoção do grupo termina com `is used by`, e a lista das máquinas.
+
+**Causa.** O Proxmox não remove um grupo que uma máquina usa.
+
+**Comando.** Tire cada máquina do grupo e repita:
+
+```bash
+{{bin}} proxmox ha resource set 100 --group=
+{{bin}} proxmox ha group remove principal
+```
+
+**Exit code.** `2`.
+
+## Destino fora do grupo restrito
+
+**Sintoma.** Migrar ou realocar termina com `which is restricted to its nodes`.
+
+**Causa.** O grupo da máquina é restrito, e o destino não está nele.
+
+**Comando.** Escolha um nó do grupo, ou acrescente o destino à lista de nós. A lista nova substitui a atual:
+
+```bash
+{{bin}} proxmox ha group show principal
+{{bin}} proxmox ha group set principal --nodes pve1:2,pve2:1 --dry-run
+```
+
+**Exit code.** `2`.
+
+## Opções do datacenter incompletas
+
+**Sintoma.** A leitura avisa `Proxmox only gave some of the options`, e `options set` termina com `did not give the present options`.
+
+**Causa.** Sem `Sys.Audit` em `/`, o Proxmox corta a lista sem acusar erro. O SetupVibe recusa a mudança para não gravar por cima do que não viu.
+
+**Comando.** Dê `Sys.Audit` em `/` ao token e leia de novo:
+
+```bash
+{{bin}} proxmox access permissions --path /
+{{bin}} proxmox cluster options show
+```
+
+**Exit code.** `0` na leitura, `7` na mudança.
+
+## Mudança de cluster recusada pelo MCP
+
+**Sintoma.** O agente responde com `This tool creates no cluster`, `This tool joins no cluster` ou `This tool removes no node`.
+
+**Causa.** As três operações não têm volta, e o Proxmox só as aceita do `root@pam` em pessoa. A tool também não recebe senha.
+
+**Comando.** Rode você mesmo o `pvecm` que a tool mostrou, no nó, como root. Antes, veja o plano no CLI, na TUI ou na web:
+
+```bash
+{{bin}} proxmox cluster create lab --dry-run
+{{bin}} proxmox cluster node remove pve2 --dry-run
+```
+
+**Exit code.** `2`.
+
+## Token que não alcança o cluster
+
+**Sintoma.** Ler o cluster, mudar as opções ou mudar a alta disponibilidade termina com `This needs the privilege`.
+
+**Causa.** Ler pede `Sys.Audit` em `/`. Mudar as opções do datacenter pede também `Sys.Modify` em `/`, e mudar a alta disponibilidade, `Sys.Console` em `/`. `VM.Audit` em `/vms` mostra as máquinas.
+
+**Comando.** Veja o que a conexão pode e acrescente o que falta ao papel do token, no nó:
+
+```bash
+{{bin}} proxmox access permissions --path /
+pveum role modify SetupVibe --append 1 --privs "Sys.Modify Sys.Console"
+```
+
+`Sys.Console` em `/` também abre o shell dos nós, e `Sys.Modify`, a rede e o firewall. Dê os dois só ao token que vai usá-los.
 
 **Exit code.** `7`.

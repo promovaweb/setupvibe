@@ -108,6 +108,8 @@ visible:
 | `proxmox_access_action` | changes users, groups, roles, tokens and permissions, without taking a password or creating a token | yes |
 | `proxmox_firewall` | reads the firewall of the datacenter, of a node or of a machine: state, rules, groups, aliases, IP sets, macros and log | no |
 | `proxmox_firewall_action` | changes rules, groups, aliases, IP sets and options of the firewall, without running what may close the management | yes |
+| `proxmox_cluster` | reads the cluster of Proxmox: quorum, nodes, options of the datacenter, data to join and high availability | no |
+| `proxmox_cluster_action` | changes the options of the datacenter and the machines and groups of the high availability; creates no cluster, joins none and removes no node | yes |
 | `proxmox_guest_cloudinit` | shows the cloud-init of a VM or the configuration it generates | no |
 | `proxmox_guest_cloudinit_action` | changes the cloud-init of a VM, takes care of its drive or makes the image again | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_nic` | adds, changes or removes a network card of a machine | only with `dry_run: false` and `confirm: true` |
@@ -2924,7 +2926,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 - `sport`: string; required: no; default: none. Only in `rule`: source port.
 - `dport`: string; required: no; default: none. Only in `rule`: destination port, range `8000:8100` or list. Needs `proto`.
 - `iface`: string; required: no; default: none. Only in `rule`: interface of the node or card of the machine, such as `net0`. Not in the rules of a group.
-- `log`: `emerg`, `alert`, `crit`, `err`, `warning`, `notice`, `info`, `debug`, `nolog` or vazio; required: no; default: none. Only in `rule`: log level.
+- `log`: `emerg`, `alert`, `crit`, `err`, `warning`, `notice`, `info`, `debug`, `nolog` or empty; required: no; default: none. Only in `rule`: log level.
 - `comment`: string; required: no; default: none. In everything but `options`: comment; in `set`, empty takes it out.
 - `enabled`: boolean; required: no; default: none. In `rule` and `options`: whether it is on; a new rule is.
 - `name`: string; required: no; default: none. In `alias`, `ipset` and `ipset_entry`: name of the alias or of the IP set.
@@ -2957,6 +2959,82 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Turn a rule off:** `proxmox_firewall_action { "resource": "rule", "action": "set", "pos": 2, "enabled": false, "expect": "<digest>", "dry_run": false, "confirm": true }` only goes on if the list is still the same.
 - **Put a network in an IP set:** `proxmox_firewall_action { "resource": "ipset_entry", "action": "add", "name": "gerencia", "cidr": "10.0.0.0/24", "dry_run": false, "confirm": true }` applies at once in the rules that use the IP set.
 - **Check before turning it on:** `proxmox_firewall_action { "resource": "options", "action": "set", "enabled": true }` says whether the management is covered.
+
+### Tool `proxmox_cluster`
+
+**Purpose.** Reads the cluster of Proxmox: quorum, votes and nodes, options of the datacenter, data for another node to join and the high availability, with its machines and groups.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `resource`: `status`, `options`, `join_info`, `ha_status`, `ha_resources` or `ha_groups`; required: yes; default: none. What to read: `status` has the quorum, the votes and the nodes; `options`, the options of the datacenter; `join_info`, what another node needs to join.
+- `name`: integer from 100 or string; required: no; default: none. Only in `ha_resources`, with the number of the machine, and in `ha_groups`, with the name of the group: reads a single one.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.connection` and what was asked for: `cluster`, `options` with `other` and `complete`, `join`, `ha`, `resources` or `groups` with `supported`. With `name`, `data.resource` or `data.group`. `quorate: false` says that Proxmox refuses changes. In `ha_resources`, `state` is the state asked for and `status`, the present one.
+
+**Effects and permissions.** Read-only. The token needs `Sys.Audit` on `/`, and `VM.Audit` on `/vms` to see the names of the machines. Without `Sys.Audit`, `options` comes back with `complete: false` and only part of the options. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
+
+**Refusals and limits.** `name` outside `ha_resources` and `ha_groups`, or in the wrong format, returns `2`. `join_info` on a server without a cluster, a machine outside the high availability or an unknown group returns `6`. In Proxmox VE 9, `ha_groups` has `supported: false`. No password goes through this tool. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the quorum:** `proxmox_cluster { "resource": "status" }` has the votes and the state of each node.
+- **See the options of the datacenter:** `proxmox_cluster { "resource": "options", "connection": "casa" }` has the values and the defaults.
+- **See the data to join:** `proxmox_cluster { "resource": "join_info" }` has the address and the fingerprint `pvecm add` uses.
+- **Follow a machine:** `proxmox_cluster { "resource": "ha_resources", "name": 100 }` has the state and the node of VM 100.
+- **See the groups:** `proxmox_cluster { "resource": "ha_groups" }` has the nodes, the priorities and what uses each group.
+
+### Tool `proxmox_cluster_action`
+
+**Purpose.** Changes the options of the datacenter, adds, changes, moves or takes out machines of the high availability and handles the groups of nodes.
+
+**Input.**
+
+- `connection`: string; required: no; default: none. Connection name; not needed when there is only one.
+- `resource`: `options`, `ha_resource` or `ha_group`; required: yes; default: none. What to change: the options of the datacenter, a machine of the high availability or a group of nodes.
+- `action`: `set`, `add`, `create`, `remove`, `migrate` or `relocate`; required: yes; default: none. `options` takes `set`; `ha_resource`, `add`, `set`, `remove`, `migrate` and `relocate`; `ha_group`, `create`, `set` and `remove`.
+- `keyboard`: string; required: no; default: none. Only in `options`: keyboard layout of the console of the VMs, such as `pt-br`. An empty text goes back to the default, as in the next ones.
+- `language`: string; required: no; default: none. Only in `options`: language of the Proxmox web interface, such as `pt_BR`.
+- `console`: `html5`, `vv`, `xtermjs` or empty; required: no; default: none. Only in `options`: console the Proxmox interface opens.
+- `migration_type`: `secure`, `insecure` or empty; required: no; default: none. Only in `options`: how a machine goes from one node to another; `insecure` is not encrypted.
+- `migration_network`: string; required: no; default: none. Only in `options`: network of the migrations, such as `10.10.0.0/24`.
+- `bwlimit`: string; required: no; default: none. Only in `options`: limits in KiB/s, such as `migration=102400,restore=51200`. They replace the present ones.
+- `mac_prefix`: string; required: no; default: none. Only in `options`: start of the MAC address of new cards, such as `BC:24:11`.
+- `email_from`: string; required: no; default: none. Only in `options`: address the notifications come from.
+- `http_proxy`: string; required: no; default: none. Only in `options`: proxy of the downloads, `http://host:port`, without a user or a password.
+- `ha_shutdown_policy`: `conditional`, `failover`, `freeze`, `migrate` or empty; required: no; default: none. Only in `options`: what the high availability does when a node is turned off.
+- `description`: string; required: no; default: none. Only in `options`: notes of the datacenter, which replace the present ones.
+- `max_workers`: integer from 1 to 9999 or empty; required: no; default: none. Only in `options`: how many machines a node starts, stops or moves at the same time.
+- `vmid`: integer; required: no; default: none. Only in `ha_resource`, and required there: number of the VM or container.
+- `group`: string; required: no; default: none. In `ha_group`, its name; in `add` and `set` of `ha_resource`, the group the machine runs in. In `set`, empty takes it out.
+- `state`: `started`, `stopped`, `disabled` or `ignored`; required: no; default: none. Only in `add` and `set` of `ha_resource`: the state asked for. `stopped` and `disabled` turn the machine off. A new machine gets `started`.
+- `max_restart`: integer from 0 to 999999; required: no; default: none. Only in `add` and `set` of `ha_resource`: attempts on the same node. A new machine gets 1.
+- `max_relocate`: integer from 0 to 999999; required: no; default: none. Only in `add` and `set` of `ha_resource`: attempts on other nodes. A new machine gets 1.
+- `comment`: string; required: no; default: none. In `ha_resource` and `ha_group`: comment; in `set`, empty takes it out.
+- `target`: string; required: no; default: none. Only in `migrate` and `relocate`, and required there: node the machine goes to.
+- `nodes`: array of string; required: no; default: none. Only in `ha_group`, and required in `create`: the nodes, with an optional priority, such as `pve1:2`. In `set`, they replace the present ones.
+- `restricted`: boolean; required: no; default: none. Only in `ha_group`: whether the machines only run on the nodes of the group.
+- `nofailback`: boolean; required: no; default: none. Only in `ha_group`: whether the machine stays where it is when the preferred node is back.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The user reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** In the plan, envelope with `data.dryRun`, `data.plan` and `data.steps`. In the run, `data.plan`, `data.changed` and `data.log`. In `migrate` and `relocate`, also `data.comigrated`, with the machines that go along, and `data.blocking`.
+
+**Effects and permissions.** With `dry_run: true`, it only reads. The run changes Proxmox without creating a task and writes the log in `~/.setupvibe/logs/`. The token needs `Sys.Modify` on `/`, for the options, or `Sys.Console` on `/`, for the high availability, besides `Sys.Audit` on `/` and `VM.Audit` on `/vms`. `migrate` and `relocate` only enter the queue: follow them with `proxmox_cluster`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
+
+**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. These return `2` too: a field of another action, a needed field that is missing, `set` with nothing to change, `http_proxy` with a user and password, a group in use, a target outside the restricted group and a group on Proxmox VE 9. Creating a cluster, joining one and removing a node are for a person, on the node, as root: the tool refuses and shows the `pvecm create`, the `pvecm add` or the `pvecm delnode`. No password goes through this tool. An unknown machine, group or node returns `6`. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+
+**Examples.**
+
+- **See the plan of watching a machine:** `proxmox_cluster_action { "resource": "ha_resource", "action": "add", "vmid": 100, "group": "principal" }` shows the warnings, without changing anything.
+- **Migrate a machine:** `proxmox_cluster_action { "resource": "ha_resource", "action": "migrate", "vmid": 100, "target": "pve2", "dry_run": false, "confirm": true }` queues the move.
+- **Get out of the error:** `proxmox_cluster_action { "resource": "ha_resource", "action": "set", "vmid": 100, "state": "disabled", "dry_run": false, "confirm": true }` is the first step before asking for `started` again.
+- **Create a group:** `proxmox_cluster_action { "resource": "ha_group", "action": "create", "group": "principal", "nodes": ["pve1:2", "pve2:1"], "dry_run": false, "confirm": true }` prefers pve1.
+- **Change the migration network:** `proxmox_cluster_action { "resource": "options", "action": "set", "migration_network": "10.10.0.0/24" }` shows the present value and the new one.
 
 ### Resource `setupvibe://inventory`
 

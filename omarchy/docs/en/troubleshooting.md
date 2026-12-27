@@ -116,6 +116,18 @@ cause, the command and the exit code involved.
 | `this tool never runs it` in `proxmox_firewall_action` | [Firewall change refused by the MCP](#firewall-change-refused-by-the-mcp) |
 | the server no longer answers after changing `proxmox firewall` | [I lost the access after changing the firewall](#i-lost-the-access-after-changing-the-firewall) |
 | `proxmox firewall` exits with `7` | [Token that does not reach the firewall](#token-that-does-not-reach-the-firewall) |
+| `Proxmox lets only root@pam itself` in `proxmox cluster create` or `node remove` | [Cluster a token does not create or change](#cluster-a-token-does-not-create-or-change) |
+| `proxmox cluster join` always ends with `2` and a `pvecm add` | [Entry in a cluster that is not sent](#entry-in-a-cluster-that-is-not-sent) |
+| `The cluster has no quorum` in `proxmox cluster status` or `ha status` | [Cluster without quorum](#cluster-without-quorum) |
+| `is online: turn it off first`, `is the node of this connection` or `would have no quorum` in `proxmox cluster node remove` | [Node that does not leave the cluster](#node-that-does-not-leave-the-cluster) |
+| `no longer has groups in the high availability` in `proxmox ha` | [Groups the server no longer has](#groups-the-server-no-longer-has) |
+| `error` as the present state in `proxmox ha resource list` | [Machine in error in the high availability](#machine-in-error-in-the-high-availability) |
+| the machine turned off after a `proxmox ha resource set` or `relocate` | [Machine the high availability turned off](#machine-the-high-availability-turned-off) |
+| `Take them out of it first` in `proxmox ha group remove` | [Group of the high availability in use](#group-of-the-high-availability-in-use) |
+| `which is restricted to its nodes` in `proxmox ha resource migrate` or `relocate` | [Target outside the restricted group](#target-outside-the-restricted-group) |
+| `Proxmox only gave some of the options` in `proxmox cluster options` | [Incomplete options of the datacenter](#incomplete-options-of-the-datacenter) |
+| `This tool creates no cluster`, `joins no cluster` or `removes no node` in `proxmox_cluster_action` | [Cluster change refused by the MCP](#cluster-change-refused-by-the-mcp) |
+| `proxmox cluster` or `proxmox ha` exits with `7` | [Token that does not reach the cluster](#token-that-does-not-reach-the-cluster) |
 
 ## Sudo without a password
 
@@ -615,7 +627,7 @@ fails.
 
 **Cause.** In that order: the token was deleted or its secret changed; the token lacks a privilege; the server uses the certificate Proxmox creates by itself; or, in local mode, the user is not root and has no sudo rule for `pvesh`.
 
-**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing, applying or discarding the network of a node needs `Sys.Modify` on `/nodes/<node>`. Creating, changing and removing storages need `Datastore.Allocate` on `/storage`, and `VM.Audit` shows the machines that use them. Changing users and tokens needs `User.Modify` on `/access/groups`, creating or removing a user also needs `Realm.AllocateUser` on `/access/realm/<realm>`, changing groups, `Group.Allocate` on `/access/groups`, changing roles, `Sys.Modify` on `/access`, and giving or taking a permission, `Permissions.Modify` on the path. Reading the firewall of the datacenter needs `Sys.Audit` on `/`, and changing it, `Sys.Modify` on `/`; on a node, the same ones on `/nodes/<node>`, with `Sys.Syslog` for the log; on a machine, `VM.Audit` to read, `VM.Config.Network` to change and `VM.Console` for the log. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images needs `Datastore.Allocate`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
+**Command.** Test the connection to see the cause. For the token, check it and its `VM.Audit`, `VM.PowerMgmt`, `Datastore.Audit` and `Sys.Audit` privileges in Proxmox. Snapshots, clone, removal, backups and migration also need `VM.Snapshot`, `VM.Clone`, `VM.Allocate`, `VM.Backup`, `VM.Migrate`, `Datastore.AllocateSpace` and, for the clone and the restore from Proxmox VE 8 on, `SDN.Use`. Creating machines, changing the configuration and adding, growing or removing disks also need `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.HWType` and `VM.Config.Options`. Network cards need `VM.Config.Network` and, from Proxmox VE 8 on, `SDN.Use`. Opening the console of a machine needs `VM.Console` on it, and opening the shell of a node, `Sys.Console` on the node. Changing, applying or discarding the network of a node needs `Sys.Modify` on `/nodes/<node>`. Creating, changing and removing storages need `Datastore.Allocate` on `/storage`, and `VM.Audit` shows the machines that use them. Changing users and tokens needs `User.Modify` on `/access/groups`, creating or removing a user also needs `Realm.AllocateUser` on `/access/realm/<realm>`, changing groups, `Group.Allocate` on `/access/groups`, changing roles, `Sys.Modify` on `/access`, and giving or taking a permission, `Permissions.Modify` on the path. Reading the firewall of the datacenter needs `Sys.Audit` on `/`, and changing it, `Sys.Modify` on `/`; on a node, the same ones on `/nodes/<node>`, with `Sys.Syslog` for the log; on a machine, `VM.Audit` to read, `VM.Config.Network` to change and `VM.Console` for the log. Reading the cluster and the high availability needs `Sys.Audit` on `/`; changing the options of the datacenter also needs `Sys.Modify` on `/`, and changing the high availability, `Sys.Console` on `/`. Changing the CD media needs `VM.Config.CDROM`. Changing the cloud-init and making its image again need `VM.Config.Cloudinit`, and adding or removing the drive also needs `VM.Config.CDROM`. Changing the boot order and moving disks need `VM.Config.Disk`, and moving also needs `Datastore.AllocateSpace` on the target. Downloading images needs `Datastore.AllocateTemplate` and, by address, also `Sys.AccessNetwork` on the node; deleting images needs `Datastore.Allocate`. Creating, changing and deleting backup jobs need `Sys.Modify` on `/`; creating and changing also need `Datastore.Allocate` on the storage. Running a job needs `VM.Backup` and `Datastore.AllocateSpace` and, when it has its own retention, also `Datastore.Allocate`. Without `VM.Backup` and `Datastore.AllocateSpace`, the list of backups comes empty, with no error. When the secret changed, or to accept the certificate on a trusted network, remove the connection and add it again:
 
 ```bash
 {{bin}} proxmox connection test casa
@@ -2082,5 +2094,194 @@ pveum role modify SetupVibe --append 1 --privs "Sys.Modify Sys.Syslog VM.Console
 ```
 
 This example uses the role `SetupVibe` of the concept page. `Sys.Modify` on `/` also allows changing the network of the nodes and the backup jobs.
+
+**Exit code.** `7`.
+
+## Cluster a token does not create or change
+
+**Symptom.** Creating a cluster or removing a node ends with `refuses every API token`, and the message has a `pvecm`.
+
+**Cause.** Proxmox only takes these two operations from the user `root@pam` in person. A token of `root@pam` is refused too, and no privilege changes that.
+
+**Command.** Run the `pvecm` of the message on the node, as root, or install SetupVibe on the node and use a local connection:
+
+```bash
+{{bin}} proxmox cluster create lab --dry-run
+{{bin}} proxmox connection add pve1 --local
+{{bin}} proxmox cluster create lab --connection pve1
+```
+
+**Exit code.** `2`.
+
+## Entry in a cluster that is not sent
+
+**Symptom.** `proxmox cluster join` refuses and shows a `pvecm add`, even on a local connection.
+
+**Cause.** The entry asks for the `root` password of the other node, and `pvesh` only takes it as an argument, which every user of the machine can read. SetupVibe does not ask for it or send it.
+
+**Command.** Read the data on the connection that is already in the cluster, check the warnings with `--dry-run` on the connection that will join and run the `pvecm add` in the terminal of that node, as root:
+
+```bash
+{{bin}} proxmox cluster join-info --connection casa
+{{bin}} proxmox cluster join --help
+```
+
+**Exit code.** `2`.
+
+## Cluster without quorum
+
+**Symptom.** The readings warn `The cluster has no quorum`, and any change in Proxmox fails.
+
+**Cause.** Less than half plus one of the votes is present. Proxmox makes the configuration read-only, so that two separate parts do not change different things, and the high availability stops. Machines already running stay on in the nodes that do not use the high availability. A node with machines of it may restart by itself.
+
+**Command.** See which nodes are missing, turn them on and check the network between them. Corosync uses the UDP ports 5405 to 5412:
+
+```bash
+{{bin}} proxmox cluster status
+{{bin}} proxmox ha status
+```
+
+In a cluster of two nodes, one missing node is enough to lose the quorum.
+
+**Exit code.** `0` in the readings.
+
+## Node that does not leave the cluster
+
+**Symptom.** The removal ends with `is online: turn it off first`, `a node does not remove itself` or `the cluster would have no quorum`.
+
+**Cause.** The node is on, it is the node of the connection itself, or the ones that stay would not have enough votes.
+
+**Command.** Back up the machines of the node, turn it off and use a local connection on a node that stays. If votes are missing, turn the other nodes on first:
+
+```bash
+{{bin}} proxmox cluster status
+{{bin}} proxmox cluster node remove pve2 --dry-run
+```
+
+After the removal, never turn that node on again in the same network with its present installation.
+
+**Exit code.** `2`.
+
+## Groups the server no longer has
+
+**Symptom.** Creating a group or using `--group` ends with `This server no longer has groups in the high availability`.
+
+**Cause.** Proxmox VE 9 replaced the groups with affinity rules, which SetupVibe does not change.
+
+**Command.** Add the machine without `--group` and create the rule in the Proxmox interface, in Datacenter, HA, Affinity Rules:
+
+```bash
+{{bin}} proxmox ha group list
+{{bin}} proxmox ha resource add 100 --dry-run
+```
+
+**Exit code.** `2` in the changes, `0` in the list.
+
+## Machine in error in the high availability
+
+**Symptom.** The present state of the machine is `error`, and it does not start or change node.
+
+**Cause.** The attempts to start it ran out, on its node and on the others. Proxmox stops touching the machine until somebody asks for `disabled`.
+
+**Command.** Ask for `disabled`, fix the cause, which is often a disk or an ISO that only exists on one node, and ask for `started` again:
+
+```bash
+{{bin}} proxmox ha resource set 100 --state disabled
+{{bin}} proxmox ha resource show 100
+{{bin}} proxmox ha resource set 100 --state started
+```
+
+**Exit code.** `0` in the reading.
+
+## Machine the high availability turned off
+
+**Symptom.** The machine stopped right after a change in the high availability.
+
+**Cause.** `--state stopped` and `--state disabled` are requests to turn it off. `relocate` turns it off and starts it on the other node, and a container goes through the same in `migrate`.
+
+**Command.** Ask for `started` to turn it on. To only stop watching it, without turning it off, use `ignored` or take the machine out of the high availability:
+
+```bash
+{{bin}} proxmox ha resource set 100 --state started
+{{bin}} proxmox ha resource set 100 --state ignored --dry-run
+{{bin}} proxmox ha resource remove 100 --dry-run
+```
+
+**Exit code.** `0`.
+
+## Group of the high availability in use
+
+**Symptom.** The removal of the group ends with `is used by`, and the list of machines.
+
+**Cause.** Proxmox does not remove a group that a machine uses.
+
+**Command.** Take each machine out of the group and repeat:
+
+```bash
+{{bin}} proxmox ha resource set 100 --group=
+{{bin}} proxmox ha group remove principal
+```
+
+**Exit code.** `2`.
+
+## Target outside the restricted group
+
+**Symptom.** Migrating or relocating ends with `which is restricted to its nodes`.
+
+**Cause.** The group of the machine is restricted, and the target is not in it.
+
+**Command.** Choose a node of the group, or add the target to the list of nodes. The new list replaces the present one:
+
+```bash
+{{bin}} proxmox ha group show principal
+{{bin}} proxmox ha group set principal --nodes pve1:2,pve2:1 --dry-run
+```
+
+**Exit code.** `2`.
+
+## Incomplete options of the datacenter
+
+**Symptom.** The reading warns `Proxmox only gave some of the options`, and `options set` ends with `did not give the present options`.
+
+**Cause.** Without `Sys.Audit` on `/`, Proxmox cuts the list without an error. SetupVibe refuses the change so as not to write over what it did not see.
+
+**Command.** Give the token `Sys.Audit` on `/` and read again:
+
+```bash
+{{bin}} proxmox access permissions --path /
+{{bin}} proxmox cluster options show
+```
+
+**Exit code.** `0` in the reading, `7` in the change.
+
+## Cluster change refused by the MCP
+
+**Symptom.** The agent answers with `This tool creates no cluster`, `This tool joins no cluster` or `This tool removes no node`.
+
+**Cause.** The three operations cannot be undone, and Proxmox only takes them from `root@pam` in person. The tool does not take a password either.
+
+**Command.** Run the `pvecm` the tool showed yourself, on the node, as root. Before that, see the plan in the CLI, the TUI or the web:
+
+```bash
+{{bin}} proxmox cluster create lab --dry-run
+{{bin}} proxmox cluster node remove pve2 --dry-run
+```
+
+**Exit code.** `2`.
+
+## Token that does not reach the cluster
+
+**Symptom.** Reading the cluster, changing the options or changing the high availability ends with `This needs the privilege`.
+
+**Cause.** Reading needs `Sys.Audit` on `/`. Changing the options of the datacenter also needs `Sys.Modify` on `/`, and changing the high availability, `Sys.Console` on `/`. `VM.Audit` on `/vms` shows the machines.
+
+**Command.** See what the connection can do and add what is missing to the role of the token, on the node:
+
+```bash
+{{bin}} proxmox access permissions --path /
+pveum role modify SetupVibe --append 1 --privs "Sys.Modify Sys.Console"
+```
+
+`Sys.Console` on `/` also opens the shell of the nodes, and `Sys.Modify`, the network and the firewall. Give both only to the token that will use them.
 
 **Exit code.** `7`.

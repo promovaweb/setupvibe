@@ -1,6 +1,6 @@
 # Proxmox
 
-O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa ISOs e templates, cria VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, cuida de usuários, papéis, tokens e permissões, cuida do firewall, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
+O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa ISOs e templates, cria VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, cuida de usuários, papéis, tokens e permissões, cuida do firewall, monta clusters e cuida da alta disponibilidade, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
 
 O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As edições `macos`, `windows` e `wsl` não registram o grupo `proxmox`.
 
@@ -15,6 +15,8 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | Definição dos armazenamentos | lista, cria, altera, liga, desliga e remove | `proxmox storage list`, `show`, `create`, `set` e `remove` |
 | Acesso | lista, cria, altera e remove usuários, grupos, papéis e tokens de API, dá e tira permissões e mostra o que vale de fato | `proxmox access user`, `group`, `role`, `token`, `acl` e `permissions` |
 | Firewall | mostra o estado, lista, cria, altera, move e remove regras, cuida de grupos, aliases e conjuntos de IP, liga, desliga e lê o log | `proxmox firewall show`, `rule`, `group`, `alias`, `ipset`, `options`, `macros` e `log` |
+| Cluster | mostra o quórum, os votos e os nós, muda as opções do datacenter, cria um cluster, mostra como entrar em um e remove um nó | `proxmox cluster status`, `options`, `create`, `join-info`, `join` e `node remove` |
+| Alta disponibilidade | mostra o estado, põe, altera, migra, realoca e tira máquinas, e cuida dos grupos de nós | `proxmox ha status`, `resource` e `group` |
 | Imagens | lista, baixa e apaga ISOs e templates de contêiner | `proxmox image list`, `catalog`, `download` e `remove` |
 | Bridges | lista as redes de cada nó | `proxmox bridges` |
 | Rede do nó | lista, cria, altera e remove bridges, VLANs e bonds, e aplica ou descarta o que está pendente | `proxmox network list`, `show`, `create`, `set`, `remove`, `apply` e `revert` |
@@ -617,6 +619,191 @@ pveum acl modify / --tokens 'root@pam!firewall' --roles SetupVibeFirewall
 
 O Proxmox esconde do token as máquinas que ele não pode ver. Ao remover um grupo, um alias ou um conjunto, use um token que enxergue todas, ou o uso numa máquina escondida não aparece no plano.
 
+## Cluster e alta disponibilidade
+
+Um cluster junta vários servidores Proxmox numa configuração só. Cada servidor é um nó. Eles dividem usuários, armazenamentos, agendamentos e firewall, e uma máquina pode passar de um nó para outro. A alta disponibilidade usa o cluster para religar uma máquina em outro nó quando o dela falha.
+
+```bash
+setupvibe linux proxmox cluster status
+setupvibe linux proxmox cluster options show
+setupvibe linux proxmox ha resource list
+```
+
+### Quórum, votos e enlaces
+
+Cada nó tem um voto. O cluster só aceita mudanças com mais da metade dos votos presentes: é o quórum. Ele impede que duas partes separadas da rede mudem coisas diferentes ao mesmo tempo.
+
+| Nós | Votos necessários | Quantos podem faltar |
+| --- | --- | --- |
+| 2 | 2 | 0 |
+| 3 | 2 | 1 |
+| 4 | 3 | 1 |
+| 5 | 3 | 2 |
+
+Sem quórum, a configuração fica só para leitura e a alta disponibilidade para. As leituras do SetupVibe continuam e trazem um aviso. Um nó sem quórum que tem máquinas da alta disponibilidade pode reiniciar sozinho, para que elas não rodem em dois lugares.
+
+Os nós conversam pelo corosync, e cada caminho de rede entre eles é um enlace. O primeiro é o `--link0`. Um segundo, em outra rede, assume quando o primeiro falha: é o `--link1`. O corosync usa as portas UDP 5405 a 5412 e precisa de uma rede com pouca latência.
+
+### O que só o root faz
+
+O Proxmox só deixa o usuário `root@pam` em pessoa criar um cluster, entrar em um e remover um nó. Um token é sempre recusado, mesmo o de `root@pam`, e nenhum privilégio muda isso.
+
+| Operação | Conexão local | Conexão por token | MCP |
+| --- | --- | --- | --- |
+| criar um cluster | executa, com o nome digitado | mostra o `pvecm create` | recusa e mostra o `pvecm create` |
+| entrar num cluster | mostra o `pvecm add` | mostra o `pvecm add` | recusa e mostra o `pvecm add` |
+| remover um nó | executa, com o nome digitado | mostra o `pvecm delnode` | recusa e mostra o `pvecm delnode` |
+
+A entrada nunca é enviada pelo SetupVibe. Ela pede a senha de `root` do outro nó, e o `pvesh` só a recebe como argumento, que qualquer usuário da máquina consegue ler. O `pvecm add` pede a senha no terminal. Nenhuma tela, rota da API ou tool tem um campo para ela.
+
+### Montar um cluster de dois servidores
+
+O exemplo junta `pve1`, que já tem máquinas, e `pve2`, recém-instalado. Confira antes:
+
+- O nome e o endereço dos dois servidores são os definitivos, porque não mudam depois de o cluster existir.
+- Os relógios estão certos, e os dois usam a mesma versão principal do Proxmox VE.
+- Eles se alcançam pelas portas UDP 5405 a 5412 e pelas portas TCP 22 e 8006.
+- O `pve2` não tem nenhuma VM nem contêiner. Se tiver, faça o backup e remova antes: um nó com máquinas não entra.
+
+1. No terminal do `pve1`, como root, cadastre o próprio nó, veja o plano e crie o cluster:
+
+   ```bash
+   setupvibe server proxmox connection add pve1 --local
+   setupvibe server proxmox cluster create lab --connection pve1 --link0 10.10.0.11 --dry-run
+   setupvibe server proxmox cluster create lab --connection pve1 --link0 10.10.0.11
+   ```
+
+2. Leia os dados de entrada. A resposta traz o `pvecm add` pronto, com o endereço e a impressão digital do `pve1`:
+
+   ```bash
+   setupvibe server proxmox cluster join-info --connection pve1
+   ```
+
+3. No terminal do `pve2`, como root, rode o `pvecm add` que apareceu. Ele pede a senha de `root` do `pve1`. A impressão digital abaixo é só um exemplo:
+
+   ```bash
+   pvecm add 10.10.0.11 --fingerprint AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB --link0 10.10.0.12
+   ```
+
+   A configuração do `pve2`, com armazenamentos, usuários e tokens, é trocada pela do cluster. Uma conexão por token que você tinha com ele pode parar de valer.
+
+4. De volta ao `pve1`, confira os dois nós e o quórum:
+
+   ```bash
+   setupvibe server proxmox cluster status --connection pve1
+   ```
+
+Com dois nós, os dois votos são necessários. Se um servidor desliga, o outro continua com as máquinas dele ligadas, mas não aceita mudanças até o primeiro voltar. Para tolerar a falta de um, use três nós ou acrescente um voto externo, o QDevice, pelo terminal do Proxmox.
+
+### Remover um nó
+
+Leve as máquinas para outro nó ou faça o backup delas, desligue o servidor e rode, por uma conexão local num nó que fica:
+
+```bash
+setupvibe server proxmox cluster node remove pve2 --connection pve1 --dry-run
+setupvibe server proxmox cluster node remove pve2 --connection pve1
+```
+
+O SetupVibe recusa o nó da própria conexão, um nó online e uma remoção sem votos suficientes. Num cluster de dois nós, desligar um já tira o quórum, e a remoção só segue pelo terminal, com `pvecm expected 1` antes do `pvecm delnode`. Nunca mais ligue o nó removido na mesma rede com a instalação antiga. Para usá-lo de novo, reinstale o Proxmox.
+
+### Opções do datacenter
+
+Valem para todos os nós: teclado, idioma, console, tipo e rede da migração, limites de banda, prefixo de MAC, endereço de origem dos avisos, proxy, o que fazer ao desligar um nó, notas e tarefas ao mesmo tempo. `proxmox cluster options show` separa o que foi definido do que está no padrão, e um valor vazio volta ao padrão:
+
+```bash
+setupvibe linux proxmox cluster options set --migration-network 10.10.0.0/24 --dry-run
+setupvibe linux proxmox cluster options set --migration-network= --yes
+```
+
+A migração segura criptografa a memória da máquina no caminho. Com `--migration-type insecure` ela vai aberta: use só numa rede sua. O proxy não aceita usuário e senha, porque todos os que leem as opções os veriam.
+
+### Como a alta disponibilidade age
+
+O Proxmox chama de recurso cada máquina vigiada. Ela tem um estado pedido, que você escolhe, e um estado atual, que o Proxmox informa.
+
+| Estado pedido | A máquina | Quando o nó dela falha |
+| --- | --- | --- |
+| `started` | fica ligada | é ligada em outro nó |
+| `stopped` | é desligada | vai para outro nó, desligada |
+| `disabled` | é desligada | fica no mesmo nó |
+| `ignored` | fica como está | nada acontece |
+
+`--max-restart` diz quantas vezes tentar no mesmo nó, e `--max-relocate`, em outros. Quando as tentativas acabam, o estado atual passa a `error`, e a máquina só sai dele quando você pede `disabled`, corrige a causa e pede `started` de novo.
+
+Para outro nó ligar a máquina, ele precisa alcançar os discos dela, num armazenamento compartilhado. O Proxmox recomenda ao menos três nós: num cluster de dois, a falta de um tira o quórum, e a máquina não é religada.
+
+### Pôr uma máquina na alta disponibilidade
+
+1. Confira o quórum e veja onde estão os discos da VM 100:
+
+   ```bash
+   setupvibe linux proxmox cluster status
+   setupvibe linux proxmox guest show 100
+   ```
+
+2. No Proxmox VE 8 ou anterior, crie um grupo se você tem um nó preferido:
+
+   ```bash
+   setupvibe linux proxmox ha group create principal --nodes pve1:2,pve2:1 --dry-run
+   setupvibe linux proxmox ha group create principal --nodes pve1:2,pve2:1
+   ```
+
+3. Veja o plano e ponha a máquina. Sem grupo, tire o `--group`:
+
+   ```bash
+   setupvibe linux proxmox ha resource add 100 --group principal --dry-run
+   setupvibe linux proxmox ha resource add 100 --group principal
+   ```
+
+4. Acompanhe até o estado atual ficar igual ao pedido:
+
+   ```bash
+   setupvibe linux proxmox ha resource show 100
+   ```
+
+O pedido padrão é `started`: se a VM estava desligada, ela liga. O plano avisa.
+
+### Grupos de nós
+
+| Campo | O que faz |
+| --- | --- |
+| nós | onde as máquinas do grupo devem rodar |
+| prioridade | o número depois dos dois-pontos; o maior é o preferido |
+| restrito | as máquinas só rodam nos nós do grupo e param quando nenhum está online |
+| não volta | a máquina fica onde está quando o nó preferido volta |
+
+O Proxmox VE 9 trocou os grupos por regras de afinidade. Nele, `proxmox ha group list` avisa isso, e as regras ficam na interface do Proxmox, em **Datacenter**, **HA**, **Affinity Rules**.
+
+### Migrar ou realocar
+
+| Command | VM ligada | Contêiner ligado |
+| --- | --- | --- |
+| `proxmox ha resource migrate` | muda sem desligar | desliga e liga no outro nó |
+| `proxmox ha resource relocate` | desliga e liga no outro nó | desliga e liga no outro nó |
+
+Os dois só põem o pedido na fila da alta disponibilidade, sem tarefa para acompanhar. Leia a máquina de novo com `proxmox ha resource show` para saber quando terminou. O destino precisa estar online e, com um grupo restrito, dentro dele.
+
+### Privilégios para o cluster
+
+| Operação | Privilégio | Caminho |
+| --- | --- | --- |
+| ler o cluster, os dados de entrada e a alta disponibilidade | `Sys.Audit` | `/` |
+| ler todas as opções do datacenter | `Sys.Audit` | `/` |
+| mudar as opções do datacenter | `Sys.Modify` e `Sys.Audit` | `/` |
+| pôr, alterar, tirar, migrar e realocar máquinas, e mudar grupos | `Sys.Console` e `Sys.Audit` | `/` |
+| ver o nome e o estado das máquinas | `VM.Audit` | `/vms` |
+| criar um cluster, entrar em um e remover um nó | só `root@pam` em pessoa | – |
+
+Sem `Sys.Audit`, o Proxmox entrega só uma parte das opções do datacenter e não acusa erro. A leitura avisa, e a mudança é recusada.
+
+`Sys.Console` em `/` abre também o shell de todos os nós, e `Sys.Modify` muda a rede e o firewall. Use um token só para isso, guardado como outra conexão:
+
+```bash
+pveum role add SetupVibeCluster --privs "Sys.Audit Sys.Modify Sys.Console VM.Audit"
+pveum user token add root@pam cluster
+pveum acl modify / --tokens 'root@pam!cluster' --roles SetupVibeCluster
+```
+
 ## Console
 
 O console leva você a uma máquina que não responde pela rede. Há dois tipos:
@@ -907,7 +1094,7 @@ setupvibe linux proxmox guest migrate 100 --target pve2 --yes
 
 Um disco num armazenamento compartilhado não precisa ser copiado. Se a VM tem discos que só existem no nó atual, o plano os lista, e `--with-local-disks` aceita a cópia. `--target-storage` escolhe onde eles ficam no nó novo. Uma VM com uma imagem de CD local é recusada até você tirar a imagem com `proxmox guest media 100 --eject`.
 
-Com a alta disponibilidade do Proxmox, a tarefa só pede a mudança. O resultado avisa quando a máquina ainda está no nó de origem.
+Com a alta disponibilidade do Proxmox, a tarefa só pede a mudança. O resultado avisa quando a máquina ainda está no nó de origem. Para essas máquinas, veja também [Migrar ou realocar](#migrar-ou-realocar).
 
 ## Remoção
 
@@ -946,13 +1133,13 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 | `VM.Audit` | ler as VMs, os contêineres, a configuração e o firewall deles |
 | `VM.PowerMgmt` | ligar, desligar, reiniciar, suspender, retomar e parar |
 | `Datastore.Audit` | ler os armazenamentos, a definição deles e o uso, em `/storage` |
-| `Sys.Audit` | ler o estado e os recursos dos nós, e o firewall do datacenter e dos nós |
+| `Sys.Audit` | ler o estado e os recursos dos nós, o firewall do datacenter e dos nós e, em `/`, o cluster, as opções do datacenter e a alta disponibilidade |
 | `VM.Snapshot` | criar e apagar snapshots e voltar a eles |
 | `VM.Snapshot.Rollback` | voltar a um snapshot, para um token sem `VM.Snapshot` |
 | `VM.Clone` | clonar uma máquina ou um modelo |
 | `VM.Backup` | fazer, listar, restaurar e apagar backups, mudar notas e proteção e rodar um agendamento |
 | `VM.Console` | abrir o console de uma máquina no terminal, em `/vms/<vmid>`, e ler o log do firewall dela |
-| `Sys.Console` | abrir o shell de um nó no terminal, em `/nodes/<nó>` |
+| `Sys.Console` | abrir o shell de um nó no terminal, em `/nodes/<nó>`, e mudar a alta disponibilidade, em `/` |
 | `VM.Migrate` | migrar uma máquina para outro nó |
 | `VM.Allocate` | criar a máquina nova do clone ou da restauração e remover máquinas |
 | `VM.Config.Disk` | criar máquinas, adicionar, aumentar, mover e remover discos, mudar a ordem de boot e migrar uma VM com `--target-storage` |
@@ -964,7 +1151,7 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 | `VM.Config.HWType` | criar VMs |
 | `VM.Config.Options` | criar máquinas e mudar a descrição, o início automático e o nome de uma VM |
 | `Datastore.AllocateSpace` | gravar, mover e apagar discos e gravar backups no armazenamento, e também listar e apagar backups e mudar notas e proteção |
-| `Sys.Modify` | mudar, aplicar e descartar a rede de um nó, criar, alterar e apagar agendamentos de backup, e rodar um que tenha limite de banda, prioridade de disco ou ajuste de desempenho, e mudar o firewall, em `/` ou em `/nodes/<nó>` |
+| `Sys.Modify` | mudar, aplicar e descartar a rede de um nó, criar, alterar e apagar agendamentos de backup, e rodar um que tenha limite de banda, prioridade de disco ou ajuste de desempenho, e mudar o firewall, em `/` ou em `/nodes/<nó>`, e as opções do datacenter, em `/` |
 | `Sys.Syslog` | ler o log do firewall de um nó, em `/nodes/<nó>` |
 | `Datastore.AllocateTemplate` | baixar ISOs e templates |
 | `Datastore.Allocate` | criar, alterar e remover armazenamentos, em `/storage`, apagar ISOs e templates, criar e alterar agendamentos no armazenamento deles e rodar um que tenha retenção própria |
@@ -1032,7 +1219,7 @@ Dê esses privilégios só se for usar os agendamentos. Dados em `/`, `Sys.Modif
 
 Um token sem `VM.Backup` ou sem `Datastore.AllocateSpace` recebe a lista de backups vazia, porque o Proxmox esconde o que ele não pode ver e não devolve erro. Se os backups existem e não aparecem, confira esses dois privilégios.
 
-Pela interface do Proxmox, o caminho é **Datacenter**, **Permissions**, **API Tokens**, **Add**. Os papéis prontos `PVEAuditor` e `PVEVMUser`, sugeridos nas telas do SetupVibe, também funcionam, mas `PVEVMUser` libera mais do que a energia e não cobre criação, recursos, discos, ordem de boot, snapshots, clone, restauração, migração nem remoção. Para essas ações, use `PVEVMAdmin`. Criação, adição, aumento, mudança de armazenamento e exclusão de discos, backups, rodar um agendamento, clone e migração com `--target-storage` pedem também `PVEDatastoreUser`. Criar, clonar, restaurar e mudar placas de rede pedem ainda `PVESDNUser`, a partir do Proxmox VE 8. Baixar um template do catálogo, apagar imagens, rodar um agendamento com retenção própria e criar, alterar ou remover armazenamentos pedem `PVEDatastoreAdmin`. O console de uma máquina cabe em `PVEVMUser` ou `PVEVMAdmin`, e o shell de um nó, em `PVESysAdmin`. Trocar a mídia de CD cabe em `PVEVMUser`, com `PVEAuditor` para ler as ISOs. O cloud-init, com a unidade, cabe nos mesmos dois papéis. Para baixar por endereço, só `Administrator` tem `Sys.AccessNetwork`: use o papel próprio. Para ler os agendamentos e a rede de um nó, `PVEAuditor` serve. Para mudá-los, o único papel pronto com `Sys.Modify` é `Administrator`, que libera tudo: prefira o papel próprio.
+Pela interface do Proxmox, o caminho é **Datacenter**, **Permissions**, **API Tokens**, **Add**. Os papéis prontos `PVEAuditor` e `PVEVMUser`, sugeridos nas telas do SetupVibe, também funcionam, mas `PVEVMUser` libera mais do que a energia e não cobre criação, recursos, discos, ordem de boot, snapshots, clone, restauração, migração nem remoção. Para essas ações, use `PVEVMAdmin`. Criação, adição, aumento, mudança de armazenamento e exclusão de discos, backups, rodar um agendamento, clone e migração com `--target-storage` pedem também `PVEDatastoreUser`. Criar, clonar, restaurar e mudar placas de rede pedem ainda `PVESDNUser`, a partir do Proxmox VE 8. Baixar um template do catálogo, apagar imagens, rodar um agendamento com retenção própria e criar, alterar ou remover armazenamentos pedem `PVEDatastoreAdmin`. O console de uma máquina cabe em `PVEVMUser` ou `PVEVMAdmin`, e o shell de um nó, em `PVESysAdmin`, que em `/` também muda a alta disponibilidade. Trocar a mídia de CD cabe em `PVEVMUser`, com `PVEAuditor` para ler as ISOs. O cloud-init, com a unidade, cabe nos mesmos dois papéis. Para baixar por endereço, só `Administrator` tem `Sys.AccessNetwork`: use o papel próprio. Para ler os agendamentos e a rede de um nó, `PVEAuditor` serve. Para mudá-los, o único papel pronto com `Sys.Modify` é `Administrator`, que libera tudo: prefira o papel próprio.
 
 Essa primeira conexão nasce no `pveum` ou na interface do Proxmox, porque o SetupVibe ainda não tem como entrar. Depois dela, crie os tokens das outras ferramentas por [`proxmox access`](#acesso).
 
@@ -1089,7 +1276,7 @@ Na TUI, abra o módulo com `tui --tab proxmox`. Na web, o endereço é `/proxmox
 
 ## O que fica para depois
 
-Enviar uma ISO do seu computador, criar um modelo a partir de uma imagem de nuvem, mudar os arquivos próprios de cloud-init, preparar discos e pools, criar armazenamentos Ceph e iSCSI, mudar redes de Open vSwitch e SDN e o firewall delas, usar o firewall por `nftables`, mudar os ajustes finos do firewall de um nó, acompanhar o log dele ao vivo, trocar senhas de usuários, cadastrar realms, montar clusters e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
+Enviar uma ISO do seu computador, criar um modelo a partir de uma imagem de nuvem, mudar os arquivos próprios de cloud-init, preparar discos e pools, criar armazenamentos Ceph e iSCSI, mudar redes de Open vSwitch e SDN e o firewall delas, usar o firewall por `nftables`, mudar os ajustes finos do firewall de um nó, acompanhar o log dele ao vivo, trocar senhas de usuários, cadastrar realms, mudar as regras de afinidade da alta disponibilidade, acrescentar um QDevice, replicar discos entre nós, montar o Ceph, fazer um nó voltar a ser um servidor sozinho sem reinstalar e ter o console dentro da interface web ficam para as próximas versões. Até lá, use a interface do Proxmox para essas tarefas.
 
 ## Para onde ir agora
 

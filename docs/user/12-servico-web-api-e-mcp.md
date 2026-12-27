@@ -685,6 +685,23 @@ gerência** abre o formulário já preenchido. Para seguir sem ela, ligue **Sei 
 perder o acesso a este servidor**. O passo a passo está em
 [Proxmox](../conceitos/proxmox.md#ligar-o-firewall-do-datacenter-com-segurança).
 
+A seção **Cluster** mostra se há quórum, os votos presentes e quatro abas: **Nós**, **Alta
+disponibilidade**, **Grupos** e **Opções**. Num servidor sozinho, a aba **Nós** oferece
+**Criar cluster** e **Entrar num cluster**. Num que já está em um, ela traz **Dados de
+entrada**, com o endereço e a impressão digital que outro nó usa.
+
+O guia de entrada confere o nó, mostra os avisos e termina no `pvecm add` para copiar e
+rodar no terminal dele. Não há campo de senha: quem a pede é o `pvecm add`. Criar um
+cluster e remover um nó desligado só rodam por uma conexão local e pedem o nome digitado.
+Por um token, a janela mostra o `pvecm` que faz o mesmo.
+
+**Pôr na alta disponibilidade** pede a máquina, o estado, o grupo e os limites de
+tentativas, e avisa quando ela vai ligar, desligar ou mudar de nó. **Migrar** leva uma VM
+sem desligar. **Realocar** desliga e liga no destino. As duas só põem o pedido na fila:
+acompanhe pelo **Estado atual**. No Proxmox VE 9, a aba **Grupos** diz onde ver as regras
+de afinidade. O passo a passo está em
+[Proxmox](../conceitos/proxmox.md#cluster-e-alta-disponibilidade).
+
 A seção **Snapshots** lista os snapshots do mais novo para o mais antigo.
 **Criar snapshot** pede um nome e uma descrição e, numa VM ligada, oferece
 **Guardar a memória**. Abra um snapshot para ver os dados dele e usar **Voltar a
@@ -930,6 +947,14 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/proxmox/:connection/firewall/ipsets/:name` | sessão ou chave | um conjunto com as entradas; aceita `guest`; nome desconhecido devolve 404 |
 | `GET /api/v1/proxmox/:connection/firewall/macros` | sessão ou chave | macros que uma regra pode usar |
 | `GET /api/v1/proxmox/:connection/firewall/log` | sessão ou chave | últimas linhas do log; pede `node` ou `guest` e aceita `lines`, de 1 a 999999, com 50 por padrão |
+| `GET /api/v1/proxmox/:connection/cluster/status` | sessão ou chave | nome, quórum, votos e nós do cluster; um servidor sozinho responde `clustered: false`; falta de permissão devolve 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox/:connection/cluster/options` | sessão ou chave | opções do datacenter, com o padrão de cada uma; `complete: false` diz que o token não vê todas |
+| `GET /api/v1/proxmox/:connection/cluster/join-info` | sessão ou chave | endereço e impressão digital para outro nó entrar; fora de um cluster, devolve 404 |
+| `GET /api/v1/proxmox/:connection/ha/status` | sessão ou chave | quórum, nó mestre e gerente de cada nó |
+| `GET /api/v1/proxmox/:connection/ha/resources` | sessão ou chave | máquinas da alta disponibilidade, com `state`, o estado pedido, e `status`, o atual |
+| `GET /api/v1/proxmox/:connection/ha/resources/:vmid` | sessão ou chave | uma máquina; número inválido devolve 400, e máquina fora da alta disponibilidade, 404 |
+| `GET /api/v1/proxmox/:connection/ha/groups` | sessão ou chave | grupos de nós e quem os usa; no Proxmox VE 9, `supported: false` |
+| `GET /api/v1/proxmox/:connection/ha/groups/:group` | sessão ou chave | um grupo; nome desconhecido devolve 404 |
 | `POST /api/v1/proxmox/:connection/access/users` | sessão ou chave; com `password`, só sessão | cria um usuário na hora, com `userid`, `email`, `firstname`, `lastname`, `comment`, `groups`, `expire`, `enabled` e `password` (201); com `dry_run`, devolve só o plano (200); usuário repetido devolve `409 conflict`, campo inválido, `422 invalid_field`, e a chave da API com `password`, `403 session_required` |
 | `POST /api/v1/proxmox/:connection/access/tokens` | só sessão, também no plano | cria um token na hora, com `userid`, `name`, `comment`, `expire`, `privsep` e `save_connection` (201); `secret` só existe nessa resposta e vem `null` com `save_connection`; com `dry_run`, devolve só o plano (200); token ou conexão repetidos devolvem `409 conflict` |
 | `POST /api/v1/proxmox/connections` | sessão ou chave; com `tokenSecret`, só sessão | cadastra um servidor com `name`, `mode` (`api` ou `local`), `url`, `tokenId`, `tokenSecret` e `insecure` (201); a chave da API com `tokenSecret` recebe `403 session_required` |
@@ -1014,6 +1039,14 @@ curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/firewall/ips
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/firewall/ipsets/gerencia"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/firewall/macros"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/firewall/log?node=pve1&lines=100"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/cluster/status"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/cluster/options"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/cluster/join-info"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/ha/status"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/ha/resources"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/ha/resources/100"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/ha/groups"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/ha/groups/principal"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/stats/live"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/disks"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/directories"
@@ -1301,6 +1334,21 @@ curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -
 curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","firewall","options","set"],"options":{"connection":"casa","enable":true}}' "$SV/api/v1/operations"
 ```
 
+As opções do datacenter mudam por `proxmox cluster options set`, e a alta disponibilidade,
+por `proxmox ha resource` e `proxmox ha group`. Um texto vazio volta uma opção ao padrão.
+O plano de vigiar a VM 100 e o de migrá-la para o `pve2`:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","ha","resource","add"],"args":["100"],"options":{"connection":"casa","group":"principal"}}' "$SV/api/v1/operations"
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","ha","resource","migrate"],"args":["100"],"options":{"connection":"casa","target":"pve2"}}' "$SV/api/v1/operations"
+```
+
+`proxmox cluster create` pede `confirm-name` na execução, e `proxmox cluster node remove`,
+`confirm-node`. Com uma conexão por token, o plano traz em `command` o `pvecm` para rodar
+no nó, e a execução termina em `failed`. `proxmox cluster join` só tem plano: a execução
+sempre termina em `failed`, com o `pvecm add`. Um campo `password` é recusado com
+`400 unknown_option`.
+
 O plano de baixar um template do catálogo:
 
 ```bash
@@ -1504,8 +1552,8 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 77 tools com o acesso ao Docker desligado: 71 da
-edição, entre elas as quarenta e duas do Proxmox, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 79 tools com o acesso ao Docker desligado: 73 da
+edição, entre elas as quarenta e quatro do Proxmox, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
@@ -1521,7 +1569,8 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guest_cloudinit_action`, `proxmox_guest_nic`, `proxmox_console`,
 `proxmox_network`, `proxmox_network_action`, `proxmox_storage_config`,
 `proxmox_storage_action`, `proxmox_access`, `proxmox_access_action`,
-`proxmox_firewall` e `proxmox_firewall_action`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
+`proxmox_firewall`, `proxmox_firewall_action`, `proxmox_cluster` e
+`proxmox_cluster_action`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
 command: a sessão é aberta por uma pessoa.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
@@ -1651,6 +1700,10 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | a lista de regras mudou depois da leitura | outra pessoa mudou o firewall | feche para ler de novo e refaça a mudança; na API, envie o `digest` novo |
 | um grupo, alias ou conjunto não pode ser removido | uma regra ainda o usa, ou um nó não foi lido | tire dos lugares mostrados, ou espere o nó voltar |
 | o servidor parou de responder depois de mudar o firewall | a porta 8006 foi fechada | siga [Perder o acesso e voltar](../conceitos/proxmox.md#perder-o-acesso-e-voltar) no console do nó |
+| **Criar cluster** ou **Remover nó** mostra um `pvecm` no lugar de executar | a conexão usa um token, e o Proxmox só aceita o `root@pam` em pessoa | rode o command no nó, como root, ou use uma conexão local |
+| **Remover nó** fica desligado | o nó está online ou é o da própria conexão | desligue o nó e use a conexão de um que fica |
+| a seção **Cluster** diz **sem quórum** | faltam nós, e o Proxmox recusa as mudanças | ligue os nós que faltam e confira a rede entre eles |
+| uma máquina aparece **com erro** na alta disponibilidade | as tentativas de ligar acabaram | edite para **desativada**, corrija a causa e edite para **ligada** |
 | **Rodar agora** termina com falha em um dos nós | o backup falhou só nele, e os outros terminaram | leia a mensagem no **Resultado por nó**, corrija a causa e rode de novo só nele, pelo terminal, com `proxmox backup job run <id> --node <nó>` |
 | uma criação termina com aviso de tempo esgotado | ela passou de 600 segundos e continua no Proxmox | acompanhe a tarefa pelo UPID e não repita a criação |
 | um backup termina com `job errors` | falta espaço ou o armazenamento chegou ao limite de backups | veja o log da tarefa no Proxmox; apague um backup antigo ou escolha outro armazenamento |

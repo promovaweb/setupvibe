@@ -7625,7 +7625,7 @@ Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reini
 
 ### `{{bin}} proxmox`
 
-Reúne a leitura e as ações em servidores Proxmox VE: conexões, nós, VMs, contêineres LXC, armazenamento, imagens, bridges, rede dos nós, console, energia, criação, recursos, discos, placas de rede, snapshots, backups, clone, migração e remoção. Cada servidor é uma conexão, pela API com um token ou pelo `pvesh` quando o SetupVibe roda no próprio nó.
+Reúne a leitura e as ações em servidores Proxmox VE: conexões, nós, VMs, contêineres LXC, armazenamento, imagens, bridges, rede dos nós, acesso, firewall, cluster, alta disponibilidade, console, energia, criação, recursos, discos, placas de rede, snapshots, backups, clone, migração e remoção. Cada servidor é uma conexão, pela API com um token ou pelo `pvesh` quando o SetupVibe roda no próprio nó.
 
 #### Sintaxe
 
@@ -7663,7 +7663,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Na configuração de uma máquina, muda núcleos, memória, swap, nome, descrição, início automático, discos e placas de rede. Baixa ISOs e templates da internet para o nó, mas não envia arquivos deste computador. Abre no terminal o console de texto de uma máquina e o shell de um nó; o console gráfico fica no navegador. Cria, muda e remove bridges, VLANs e bonds de um nó; Open vSwitch e SDN são só leitura.
+Na configuração de uma máquina, muda núcleos, memória, swap, nome, descrição, início automático, discos e placas de rede. Baixa ISOs e templates da internet para o nó, mas não envia arquivos deste computador. Abre no terminal o console de texto de uma máquina e o shell de um nó; o console gráfico fica no navegador. Cria, muda e remove bridges, VLANs e bonds de um nó; Open vSwitch e SDN são só leitura. A entrada em um cluster é feita com o `pvecm add`, no nó: o SetupVibe confere e mostra o command, sem receber a senha.
 
 #### Exemplos
 
@@ -18360,6 +18360,1931 @@ Só entra no log o que tem um nível de log, na regra (`--log`) ou nas opções 
 
 ```bash
 {{bin}} proxmox firewall log --guest 100 --lines 20 --json   # envelope JSON
+```
+
+### `{{bin}} proxmox cluster`
+
+Lê o cluster, muda as opções do datacenter, cria um cluster e remove um nó.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox cluster <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+| Subcommand | O que trata |
+| --- | --- |
+| `status` | nome, quórum, votos e nós |
+| `options` | opções do datacenter: `show` e `set` |
+| `create` | cria um cluster com o nó da conexão local |
+| `join-info` | o que outro nó precisa para entrar |
+| `join` | confere a entrada e mostra o `pvecm add` |
+| `node` | tira um nó do cluster: `remove` |
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Criar um cluster e remover um nó só rodam por uma conexão local. A entrada em um cluster é sempre feita com o `pvecm add`, no terminal do nó.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox cluster status   # quórum, votos e nós
+```
+
+```bash
+{{bin}} proxmox cluster options show   # opções do datacenter
+```
+
+```bash
+{{bin}} proxmox cluster join-info   # dados para outro nó entrar
+```
+
+```bash
+{{bin}} proxmox cluster create lab --dry-run   # plano de um cluster novo
+```
+
+```bash
+{{bin}} proxmox cluster --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox cluster status`
+
+Mostra o nome, o quórum e os votos do cluster, com os nós dele.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox cluster status [--connection <name>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+`Cluster`, `Quorum`, `Votes` com os votos presentes, os esperados e os necessários, e uma tabela com nó, id no corosync, endereço, estado, votos e enlaces. Fora de um cluster, `This server is not in a cluster.` e o próprio nó. `data` traz `connection` e `cluster`, com `clustered`, `name`, `quorate`, `votes` (`expected`, `total` e `needed`), `nodes` (`name`, `id`, `address`, `online`, `votes`, `local` e `links`) e `warning`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um cluster sem quórum responde à leitura e traz um aviso em `warning`: a alta disponibilidade está parada, e o Proxmox recusa mudanças até que nós suficientes voltem.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox cluster status   # com uma só conexão cadastrada
+```
+
+```bash
+{{bin}} proxmox cluster status --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox cluster status -c casa --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox cluster status --json | jq '.data.cluster.quorate'   # só o quórum
+```
+
+```bash
+{{bin}} proxmox cluster status --json | jq '.data.cluster.nodes[] | select(.online | not) | .name'   # nós fora do ar
+```
+
+### `{{bin}} proxmox cluster options`
+
+Reúne a leitura e a mudança das opções do datacenter: `show` e `set`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox cluster options <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+As opções valem para todos os nós do cluster. Um servidor sozinho também as tem.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox cluster options show   # valores e padrões
+```
+
+```bash
+{{bin}} proxmox cluster options show --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox cluster options set --max-workers 8 --dry-run   # plano de uma mudança
+```
+
+```bash
+{{bin}} proxmox cluster options set --email-from= --dry-run   # plano de voltar ao padrão
+```
+
+```bash
+{{bin}} proxmox cluster options --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox cluster options show`
+
+Mostra as opções do datacenter com o valor atual ou o padrão do Proxmox.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox cluster options show [--connection <name>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Uma linha por opção, com `(default)` no que está no padrão, e em separado as que o SetupVibe só lê. `data` traz `connection`, `options` (`name`, `value`, `default` e `isDefault`), `other` (`name` e `value`), `complete` e `warning`. Uma credencial guardada no proxy sai mascarada.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+Qualquer token lê, mas sem `Sys.Audit` em `/` o Proxmox entrega só uma parte das opções, sem acusar erro. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Com `complete: false`, uma opção mostrada como padrão pode ter outro valor no servidor. Dê `Sys.Audit` em `/` ao token para ver todas.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox cluster options show   # com uma só conexão cadastrada
+```
+
+```bash
+{{bin}} proxmox cluster options show --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox cluster options show --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox cluster options show --json | jq '.data.complete'   # se a leitura veio inteira
+```
+
+```bash
+{{bin}} proxmox cluster options show --json | jq '.data.options[] | select(.isDefault | not)'   # só o que foi definido
+```
+
+### `{{bin}} proxmox cluster options set`
+
+Muda as opções do datacenter. Um valor vazio volta ao padrão.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox cluster options set [--connection <name>] [--keyboard <layout>] [--language <language>] [--console <viewer>] [--migration-type <type>] [--migration-network <cidr>] [--bwlimit <limits>] [--mac-prefix <prefix>] [--email-from <address>] [--http-proxy <url>] [--ha-shutdown-policy <policy>] [--description <text>] [--max-workers <count>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--keyboard` `<layout>` | – | texto | – | não | R, O, L, S | Teclado do console das VMs, como `pt-br` ou `en-us`. |
+| `--language` `<language>` | – | texto | – | não | R, O, L, S | Idioma da interface web do Proxmox, como `pt_BR` ou `en`. |
+| `--console` `<viewer>` | – | `html5`, `vv`, `xtermjs` | – | não | R, O, L, S | Console que a interface web do Proxmox abre: noVNC, SPICE ou xterm.js. |
+| `--migration-type` `<type>` | – | `secure`, `insecure` | – | não | R, O, L, S | Como a memória da máquina passa de um nó ao outro. `insecure` vai sem criptografia. |
+| `--migration-network` `<cidr>` | – | texto | – | não | R, O, L, S | Rede usada nas migrações, como `10.10.0.0/24`. |
+| `--bwlimit` `<limits>` | – | texto | – | não | R, O, L, S | Limites em KiB/s para `default`, `restore`, `migration`, `clone` e `move`, separados por vírgula. |
+| `--mac-prefix` `<prefix>` | – | texto | – | não | R, O, L, S | Começo do endereço MAC das placas de rede novas. O padrão do Proxmox é `BC:24:11`. |
+| `--email-from` `<address>` | – | texto | – | não | R, O, L, S | Endereço de origem dos avisos. O padrão do Proxmox é `root` com o nome do nó. |
+| `--http-proxy` `<url>` | – | texto | – | não | R, O, L, S | Proxy dos downloads, no formato `http://host:porta`, sem usuário nem senha. |
+| `--ha-shutdown-policy` `<policy>` | – | `conditional`, `failover`, `freeze`, `migrate` | – | não | R, O, L, S | O que a alta disponibilidade faz com as máquinas de um nó que é desligado. O padrão do Proxmox é `conditional`. |
+| `--description` `<text>` | – | texto | – | não | R, O, L, S | Notas do datacenter, com até 65536 caracteres. |
+| `--max-workers` `<count>` | – | inteiro de 1 a 9999 | – | não | R, O, L, S | Quantas máquinas um nó liga, desliga ou move ao mesmo tempo. O padrão do Proxmox é `4`. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` e `steps`. O plano traz `connection`, `changes` (`field`, `current` e `next`), `warning`, `method`, `path` e `params`.
+
+#### Efeitos persistentes
+
+Grava as opções no datacenter. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Modify` e `Sys.Audit` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma opção informada, valor fora do formato ou `--http-proxy` com usuário e senha: `USAGE` (2). Token sem `Sys.Audit`, que não vê as opções atuais: `PERMISSION` (7), antes de gravar.
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox cluster options show` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só entra no pedido o que mudou. Se tudo já estiver assim, a resposta traz `changed: false`. Para voltar uma opção ao padrão, passe o valor vazio, como `--email-from=`. Com `--migration-type insecure`, a memória das máquinas passa pela rede sem criptografia.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox cluster options set --migration-network 10.10.0.0/24 --migration-type secure --dry-run   # plano da rede de migração
+```
+
+```bash
+{{bin}} proxmox cluster options set --ha-shutdown-policy migrate   # pergunta antes de mudar
+```
+
+```bash
+{{bin}} proxmox cluster options set --bwlimit migration=102400,restore=51200 --yes   # limites em KiB/s
+```
+
+```bash
+{{bin}} proxmox cluster options set --email-from= --yes   # volta ao padrão
+```
+
+```bash
+{{bin}} proxmox cluster options set --max-workers 8 --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox cluster create`
+
+Cria um cluster com o nó de uma conexão local como o primeiro.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox cluster create <name> [--connection <name>] [--link0 <address>] [--link1 <address>] [--confirm-name <name>] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do cluster: letras, dígitos e hífens, até 15, sem hífen no começo nem no fim. Não muda depois. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--link0` `<address>` | – | texto | – | não | R, O, L, S | Endereço IP deste nó para o tráfego do cluster. Sem a opção, o Proxmox usa o endereço principal do nó. |
+| `--link1` `<address>` | – | texto | – | não | R, O, L, S | Endereço IP deste nó numa segunda rede, usada quando a primeira falha. Exige `--link0`. |
+| `--confirm-name` `<name>` | – | texto | – | não | R, O, L, S | O nome do cluster de novo, para confirmar. O `--yes` não substitui esta opção. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o cluster criado e o fim da tarefa. `data` traz `plan`, `changed`, `upid`, `exitStatus` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (`connection`, `node`, `name`, `links`, `refusal`, `command`, `warning`, `method`, `path` e `params`) e `steps`. Por um token, `refusal` diz o motivo da recusa e `command` traz o `pvecm create` para rodar no nó.
+
+#### Efeitos persistentes
+
+Cria a configuração do corosync e inicia os serviços do cluster neste nó, que mantém as máquinas e a configuração dele. O log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O Proxmox só aceita esta operação do usuário `root@pam` em pessoa, e um token nunca conta como ele, nem o `root@pam!setupvibe`. Por isso ela só roda por uma conexão local. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Conexão por token, nó que já está num cluster, nome fora do formato, `--link1` sem `--link0` ou `--confirm-name` diferente do nome: `USAGE` (2). Por um token, a mensagem traz o `pvecm create`.
+
+Tarefa que falha no Proxmox ou passa do `--timeout`: `NETWORK_OR_API` (5). A tarefa segue no servidor depois do tempo; confira com `proxmox cluster status`.
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Num terminal interativo, o command pede para digitar o nome. Fora dele, exige `--yes` e `--confirm-name`. O Proxmox não troca o nome de um cluster criado.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox cluster create lab --dry-run   # plano, avisos e o pvecm
+```
+
+```bash
+{{bin}} proxmox cluster create lab   # pede o nome antes de criar
+```
+
+```bash
+{{bin}} proxmox cluster create lab --link0 10.10.0.11 --yes --confirm-name lab   # rede do cluster
+```
+
+```bash
+{{bin}} proxmox cluster create lab --link0 10.10.0.11 --link1 10.20.0.11 --dry-run   # plano com dois enlaces
+```
+
+```bash
+{{bin}} proxmox cluster create lab --yes --confirm-name lab --json   # envelope JSON
+```
+
+### `{{bin}} proxmox cluster join-info`
+
+Mostra o que outro nó precisa para entrar neste cluster.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox cluster join-info [--connection <name>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+O nome do cluster, o endereço e a impressão digital do nó por onde entrar, os nós do cluster e o `pvecm add` pronto. `data` traz `connection` e `join`, com `cluster`, `node`, `address`, `fingerprint` e `nodes` (`name`, `id`, `address`, `fingerprint` e `votes`).
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Servidor que não está num cluster: `NOT_FOUND` (6).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nada do que sai aqui é credencial: a impressão digital identifica o certificado do nó. A senha de `root` do outro nó é pedida pelo `pvecm add`, no terminal.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox cluster join-info   # endereço, impressão digital e pvecm add
+```
+
+```bash
+{{bin}} proxmox cluster join-info --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox cluster join-info --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox cluster join-info --json | jq -r '.data.join.fingerprint'   # só a impressão digital
+```
+
+```bash
+{{bin}} proxmox cluster join-info --json | jq '.data.join.nodes[] | {name, address}'   # nós por onde entrar
+```
+
+### `{{bin}} proxmox cluster join`
+
+Confere a entrada do nó da conexão em um cluster e mostra o `pvecm add` que a faz.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox cluster join --hostname <address> --fingerprint <fingerprint> [--connection <name>] [--link0 <address>] [--link1 <address>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--hostname` `<address>` | – | texto | – | sim | R, O, L, S | Endereço ou nome de um nó que já está no cluster. |
+| `--fingerprint` `<fingerprint>` | – | texto | – | sim | R, O, L, S | Impressão digital SHA-256 do certificado daquele nó, com 32 pares, como em `proxmox cluster join-info`. |
+| `--link0` `<address>` | – | texto | – | não | R, O, L, S | Endereço IP deste nó para o tráfego do cluster. Sem a opção, o Proxmox usa o endereço principal do nó. |
+| `--link1` `<address>` | – | texto | – | não | R, O, L, S | Endereço IP deste nó numa segunda rede, usada quando a primeira falha. Exige `--link0`. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Com `--dry-run`, o plano com os avisos e o `pvecm add` para rodar no nó. `data` traz `dryRun: true`, `plan` (`connection`, `node`, `hostname`, `fingerprint`, `links`, `guests`, `refusal`, `command`, `warning`, `method`, `path` e `params`) e `steps`. Sem `--dry-run`, a recusa com o mesmo `pvecm add`.
+
+#### Efeitos persistentes
+
+Nenhum. O command nunca envia a entrada.
+
+#### Permissões
+
+Para o plano, o token precisa de `Sys.Audit` em `/` e de `VM.Audit` em `/vms`. O `pvecm add` roda como root no nó que entra e pede a senha de `root` do outro nó. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--dry-run`: sempre `USAGE` (2), com o motivo e o `pvecm add`. Falta de `--hostname` ou `--fingerprint`, valor fora do formato ou nó que já está num cluster: `USAGE` (2).
+
+Ctrl+C durante a leitura do servidor: `INTERRUPTED` (130).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A senha do outro nó só poderia ir ao `pvesh` como argumento, que qualquer usuário da máquina lê. Por isso o SetupVibe não a recebe em nenhuma tela. O nó que entra não pode ter máquinas, e a configuração dele, com armazenamentos, usuários e tokens, é trocada pela do cluster. A conexão cai durante a entrada, e o token dela pode deixar de valer.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox cluster join --hostname 10.10.0.11 --fingerprint AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB --dry-run   # plano e pvecm add
+```
+
+```bash
+{{bin}} proxmox cluster join --hostname 10.10.0.11 --fingerprint AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB --link0 10.10.0.12 --dry-run   # rede do cluster
+```
+
+```bash
+{{bin}} proxmox cluster join --hostname 10.10.0.11 --fingerprint AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB --connection casa --dry-run   # escolhe o nó que entra
+```
+
+```bash
+{{bin}} proxmox cluster join --hostname 10.10.0.11 --fingerprint AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB --dry-run --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox cluster join --help   # ajuda e opções
+```
+
+### `{{bin}} proxmox cluster node`
+
+Reúne a remoção de um nó do cluster: `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox cluster node <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Os nós aparecem em `proxmox cluster status`, com o estado e os votos. A entrada de um nó é feita com o `pvecm add`, que `proxmox cluster join` mostra.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox cluster node remove pve2 --dry-run   # plano da remoção
+```
+
+```bash
+{{bin}} proxmox cluster node remove pve2   # pede o nome antes de remover
+```
+
+```bash
+{{bin}} proxmox cluster node remove pve2 --dry-run --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox cluster node remove --help   # ajuda da remoção
+```
+
+```bash
+{{bin}} proxmox cluster node --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox cluster node remove`
+
+Tira do cluster um nó desligado, por uma conexão local num nó que fica.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox cluster node remove <node> [--connection <name>] [--confirm-node <node>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Nome do nó, como em `proxmox cluster status`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--confirm-node` `<node>` | – | texto | – | não | R, O, L, S | O nome do nó de novo, para confirmar. O `--yes` não substitui esta opção. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` e `steps`. O plano traz `connection`, `node`, `removed`, `guests`, `votes`, `refusal`, `command`, `warning`, `method`, `path` e `params`.
+
+#### Efeitos persistentes
+
+Tira o nó da configuração do cluster. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O Proxmox só aceita esta operação do usuário `root@pam` em pessoa, e um token nunca conta como ele, nem o `root@pam!setupvibe`. Por isso ela só roda por uma conexão local. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Conexão por token, servidor fora de um cluster, nó da própria conexão, nó online, cluster sem quórum, remoção que deixaria o cluster sem quórum ou `--confirm-node` diferente do nome: `USAGE` (2). Por um token, a mensagem traz o `pvecm delnode`. Nó inexistente: `NOT_FOUND` (6).
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox cluster status` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Desligue o nó antes e nunca mais o ligue na mesma rede com a instalação atual: ele ainda agiria como parte do cluster. A configuração das máquinas que estavam nele se perde, então faça o backup delas antes. Num terminal interativo, o command pede para digitar o nome; fora dele, exige `--yes` e `--confirm-node`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox cluster node remove pve2 --dry-run   # votos, máquinas e avisos
+```
+
+```bash
+{{bin}} proxmox cluster node remove pve2   # pede o nome antes de remover
+```
+
+```bash
+{{bin}} proxmox cluster node remove pve2 --yes --confirm-node pve2   # sem perguntas
+```
+
+```bash
+{{bin}} proxmox cluster node remove pve2 --connection casa --dry-run   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox cluster node remove pve2 --yes --confirm-node pve2 --json   # envelope JSON
+```
+
+### `{{bin}} proxmox ha`
+
+Trata da alta disponibilidade: o estado dela, as máquinas vigiadas e os grupos de nós.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+| Subcommand | O que trata |
+| --- | --- |
+| `status` | nó mestre, gerente de cada nó e quórum |
+| `resource` | máquinas vigiadas: `list`, `show`, `add`, `set`, `remove`, `migrate` e `relocate` |
+| `group` | grupos de nós: `list`, `show`, `create`, `set` e `remove` |
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A alta disponibilidade depende do quórum. O Proxmox recomenda ao menos três nós e discos em armazenamento compartilhado, para outro nó conseguir ligar a máquina.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha status   # nó mestre e gerentes
+```
+
+```bash
+{{bin}} proxmox ha resource list   # máquinas vigiadas
+```
+
+```bash
+{{bin}} proxmox ha group list   # grupos de nós
+```
+
+```bash
+{{bin}} proxmox ha resource add 100 --dry-run   # plano de vigiar a VM 100
+```
+
+```bash
+{{bin}} proxmox ha --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox ha status`
+
+Mostra o quórum, o nó mestre e o gerente de cada nó da alta disponibilidade.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha status [--connection <name>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+`Quorum`, `Master` com o nó e o estado, ou `none yet`, e uma tabela com o gerente de cada nó. `data` traz `connection` e `ha`, com `quorate`, `master`, `masterState`, `nodes` (`node` e `state`) e `warning`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Sem nenhuma máquina na alta disponibilidade, é normal não haver nó mestre e os gerentes estarem em `idle`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha status   # com uma só conexão cadastrada
+```
+
+```bash
+{{bin}} proxmox ha status --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox ha status --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox ha status --json | jq -r '.data.ha.master'   # só o nó mestre
+```
+
+```bash
+{{bin}} proxmox ha status --json | jq '.data.ha.nodes'   # gerente de cada nó
+```
+
+### `{{bin}} proxmox ha resource`
+
+Reúne as máquinas que a alta disponibilidade vigia: `list`, `show`, `add`, `set`, `remove`, `migrate` e `relocate`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha resource <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O Proxmox chama de recurso cada máquina vigiada. Todos os subcommands usam o número dela, sem o prefixo `vm:` ou `ct:`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha resource list   # máquinas vigiadas
+```
+
+```bash
+{{bin}} proxmox ha resource show 100   # uma máquina
+```
+
+```bash
+{{bin}} proxmox ha resource add 100 --dry-run   # plano de vigiar
+```
+
+```bash
+{{bin}} proxmox ha resource migrate 100 --target pve2 --dry-run   # plano de mover
+```
+
+```bash
+{{bin}} proxmox ha resource --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox ha resource list`
+
+Lista as máquinas da alta disponibilidade, com o estado pedido e o atual.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha resource list [--connection <name>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Uma tabela com id, nome, estado pedido, estado atual, nó, grupo, limites e comentário, ou `No machine in the high availability.` `data` traz `connection`, `resources` (`sid`, `vmid`, `type`, `name`, `state`, `status`, `node`, `group`, `maxRestart`, `maxRelocate` e `comment`) e `warning`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`, e de `VM.Audit` em `/vms` para ver o nome das máquinas. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+`state` é o que foi pedido, e `status` é o que o gerente informa agora. Eles diferem enquanto a máquina liga, desliga ou muda de nó, e quando ela está em erro.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha resource list   # com uma só conexão cadastrada
+```
+
+```bash
+{{bin}} proxmox ha resource list --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox ha resource list --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox ha resource list --json | jq '.data.resources[] | select(.status == "error")'   # só as que estão em erro
+```
+
+```bash
+{{bin}} proxmox ha resource list --json | jq '.data.resources[] | {vmid, node}'   # em que nó cada uma está
+```
+
+### `{{bin}} proxmox ha resource show`
+
+Mostra uma máquina da alta disponibilidade.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha resource show <vmid> [--connection <name>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+O estado atual e o pedido, o nó, o grupo, os limites e o comentário. `data` traz `connection`, `resource`, com os mesmos campos de `proxmox ha resource list`, e `warning`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`, e de `VM.Audit` em `/vms` para ver o nome das máquinas. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Número inválido: `USAGE` (2). Máquina que não está na alta disponibilidade: `NOT_FOUND` (6), com as que estão.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Use este command para acompanhar `migrate`, `relocate` e `set`, que só põem o pedido na fila.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha resource show 100   # estado, nó e limites
+```
+
+```bash
+{{bin}} proxmox ha resource show 200 --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox ha resource show 100 --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox ha resource show 100 --json | jq -r '.data.resource.status'   # só o estado atual
+```
+
+```bash
+{{bin}} proxmox ha resource show 100 --json | jq -r '.data.resource.node'   # só o nó
+```
+
+### `{{bin}} proxmox ha resource add`
+
+Põe uma VM ou um contêiner na alta disponibilidade, que a liga em outro nó quando o dela falha.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha resource add <vmid> [--connection <name>] [--state <state>] [--group <group>] [--max-restart <count>] [--max-relocate <count>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--state` `<state>` | – | `started`, `stopped`, `disabled`, `ignored` | `started` | não | R, O, L, S | Estado pedido. `stopped` e `disabled` desligam a máquina, e `ignored` deixa de vigiá-la. |
+| `--group` `<group>` | – | texto | – | não | R, O, L, S | Grupo de nós em que a máquina roda. Não existe no Proxmox VE 9. |
+| `--max-restart` `<count>` | – | inteiro a partir de 0 | `1` | não | R, O, L, S | Tentativas de ligar no mesmo nó. |
+| `--max-relocate` `<count>` | – | inteiro a partir de 0 | `1` | não | R, O, L, S | Tentativas em outros nós, quando a máquina não liga no dela. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, que aparece também no Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` e `steps`. O plano traz `connection`, `sid`, `vmid`, `name`, `state`, `group`, `maxRestart`, `maxRelocate`, `comment`, `warning`, `method`, `path` e `params`.
+
+#### Efeitos persistentes
+
+O Proxmox passa a vigiar a máquina. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Console` e `Sys.Audit` em `/`, e de `VM.Audit` em `/vms` para ver as máquinas. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Modelo, máquina que já está na alta disponibilidade, estado ou limite inválido, ou `--group` num servidor sem grupos: `USAGE` (2). Máquina ou grupo inexistente: `NOT_FOUND` (6).
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox ha resource list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O pedido padrão é `started`, que liga uma máquina desligada. `stopped` e `disabled` desligam uma que está ligada. Se o grupo não tem o nó atual, a máquina muda de nó. O plano avisa de cada caso.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha resource add 100 --dry-run   # plano e avisos
+```
+
+```bash
+{{bin}} proxmox ha resource add 100   # pergunta antes de pôr
+```
+
+```bash
+{{bin}} proxmox ha resource add 100 --group principal --max-restart 2 --yes   # com grupo e limite
+```
+
+```bash
+{{bin}} proxmox ha resource add 200 --state ignored --comment "banco de testes" --yes   # na lista, sem vigiar
+```
+
+```bash
+{{bin}} proxmox ha resource add 100 --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox ha resource set`
+
+Muda o estado pedido, o grupo, os limites ou o comentário de uma máquina da alta disponibilidade.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha resource set <vmid> [--connection <name>] [--state <state>] [--group <group>] [--max-restart <count>] [--max-relocate <count>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--state` `<state>` | – | `started`, `stopped`, `disabled`, `ignored` | – | não | R, O, L, S | Estado pedido. `stopped` e `disabled` desligam a máquina, e `ignored` deixa de vigiá-la. |
+| `--group` `<group>` | – | texto | – | não | R, O, L, S | Grupo de nós em que a máquina roda. Um valor vazio tira a máquina do grupo. Não existe no Proxmox VE 9. |
+| `--max-restart` `<count>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Tentativas de ligar no mesmo nó. |
+| `--max-relocate` `<count>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Tentativas em outros nós, quando a máquina não liga no dela. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, que aparece também no Proxmox. Um valor vazio tira. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` e `steps`. O plano traz `changes`, com o valor atual e o novo de cada campo.
+
+#### Efeitos persistentes
+
+Grava a mudança na configuração da alta disponibilidade. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Console` e `Sys.Audit` em `/`, e de `VM.Audit` em `/vms` para ver as máquinas. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma opção informada, estado ou limite inválido, ou `--group` num servidor sem grupos: `USAGE` (2). Máquina fora da alta disponibilidade ou grupo inexistente: `NOT_FOUND` (6). Configuração alterada depois da leitura: `NETWORK_OR_API` (5), e basta repetir.
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox ha resource show <vmid>` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+`--state stopped` e `--state disabled` desligam a máquina. A diferença é que `stopped` ainda a leva para outro nó quando o dela falha. Uma máquina em erro só sai desse estado por `disabled`. Se nada mudar, a resposta traz `changed: false`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha resource set 100 --state stopped --dry-run   # aviso de que ela desliga
+```
+
+```bash
+{{bin}} proxmox ha resource set 100 --max-restart 3 --max-relocate 2 --yes   # limites
+```
+
+```bash
+{{bin}} proxmox ha resource set 100 --group= --yes   # tira do grupo
+```
+
+```bash
+{{bin}} proxmox ha resource set 100 --state disabled --yes   # primeiro passo para sair do erro
+```
+
+```bash
+{{bin}} proxmox ha resource set 100 --state started --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox ha resource remove`
+
+Tira uma máquina da alta disponibilidade. A máquina fica como está.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha resource remove <vmid> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` e `steps`. O plano traz `resource`, com a máquina e as opções que ela perde.
+
+#### Efeitos persistentes
+
+O Proxmox deixa de vigiar a máquina e apaga o estado pedido, o grupo e os limites dela. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Console` e `Sys.Audit` em `/`, e de `VM.Audit` em `/vms` para ver as máquinas. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Número inválido: `USAGE` (2). Máquina que não está na alta disponibilidade: `NOT_FOUND` (6).
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox ha resource list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nenhuma máquina é ligada, desligada nem apagada. Se o nó dela falhar depois, nada a liga em outro.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha resource remove 100 --dry-run   # o que ela perde
+```
+
+```bash
+{{bin}} proxmox ha resource remove 100   # pergunta antes de tirar
+```
+
+```bash
+{{bin}} proxmox ha resource remove 100 --yes   # tira sem perguntar
+```
+
+```bash
+{{bin}} proxmox ha resource remove 200 --connection casa --yes   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox ha resource remove 100 --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox ha resource migrate`
+
+Pede à alta disponibilidade que leve uma máquina para outro nó, sem desligar uma VM.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha resource migrate <vmid> --target <node> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--target` `<node>` | – | texto | – | sim | R, O, L, S | Nó de destino. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o pedido feito e as máquinas que vão junto. `data` traz `plan`, `changed`, `comigrated`, `blocking` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (com `action`, `from` e `target`) e `steps`.
+
+#### Efeitos persistentes
+
+O Proxmox só põe o pedido na fila e não cria tarefa. Acompanhe com `proxmox ha resource show <vmid>`. O log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Console` e `Sys.Audit` em `/`, e de `VM.Audit` em `/vms` para ver as máquinas. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Falta de `--target`, máquina que já está no destino ou destino fora do grupo restrito dela: `USAGE` (2). Máquina fora da alta disponibilidade ou nó inexistente: `NOT_FOUND` (6). Nó de destino offline ou mudança impedida por uma regra do Proxmox: `NETWORK_OR_API` (5), com o que a impede.
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox ha resource show <vmid>` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Uma VM ligada muda de nó sem parar. Um contêiner é desligado e ligado de novo. Se o grupo prefere outro nó e não tem `--nofailback`, a máquina pode voltar depois.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha resource migrate 100 --target pve2 --dry-run   # plano e avisos
+```
+
+```bash
+{{bin}} proxmox ha resource migrate 100 --target pve2   # pergunta antes de pedir
+```
+
+```bash
+{{bin}} proxmox ha resource migrate 100 --target pve2 --yes   # sem perguntar
+```
+
+```bash
+{{bin}} proxmox ha resource migrate 200 --target pve2 --connection casa --yes   # um contêiner, por outra conexão
+```
+
+```bash
+{{bin}} proxmox ha resource migrate 100 --target pve2 --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox ha resource relocate`
+
+Pede à alta disponibilidade que desligue uma máquina e a ligue de novo em outro nó.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha resource relocate <vmid> --target <node> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--target` `<node>` | – | texto | – | sim | R, O, L, S | Nó de destino. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o pedido feito e as máquinas que vão junto. `data` traz `plan`, `changed`, `comigrated`, `blocking` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` (com `action`, `from` e `target`) e `steps`.
+
+#### Efeitos persistentes
+
+O Proxmox só põe o pedido na fila e não cria tarefa. Acompanhe com `proxmox ha resource show <vmid>`. O log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Console` e `Sys.Audit` em `/`, e de `VM.Audit` em `/vms` para ver as máquinas. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Falta de `--target`, máquina que já está no destino ou destino fora do grupo restrito dela: `USAGE` (2). Máquina fora da alta disponibilidade ou nó inexistente: `NOT_FOUND` (6). Nó de destino offline ou mudança impedida por uma regra do Proxmox: `NETWORK_OR_API` (5), com o que a impede.
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox ha resource show <vmid>` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A máquina fica fora do ar entre o desligamento e a partida. Para mover uma VM ligada sem parar, use `proxmox ha resource migrate`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha resource relocate 100 --target pve2 --dry-run   # plano e avisos
+```
+
+```bash
+{{bin}} proxmox ha resource relocate 100 --target pve2   # pergunta antes de pedir
+```
+
+```bash
+{{bin}} proxmox ha resource relocate 100 --target pve2 --yes   # sem perguntar
+```
+
+```bash
+{{bin}} proxmox ha resource relocate 200 --target pve2 --connection casa --yes   # um contêiner, por outra conexão
+```
+
+```bash
+{{bin}} proxmox ha resource relocate 100 --target pve2 --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox ha group`
+
+Reúne os grupos de nós da alta disponibilidade: `list`, `show`, `create`, `set` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha group <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. As permissões do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um grupo diz em quais nós uma máquina deve rodar e qual deles é o preferido. No Proxmox VE 9, os grupos deram lugar às regras de afinidade, que o SetupVibe não altera.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha group list   # grupos e quem os usa
+```
+
+```bash
+{{bin}} proxmox ha group show principal   # um grupo
+```
+
+```bash
+{{bin}} proxmox ha group create principal --nodes pve1:2,pve2:1 --dry-run   # plano de um grupo
+```
+
+```bash
+{{bin}} proxmox ha group remove principal --dry-run   # plano da remoção
+```
+
+```bash
+{{bin}} proxmox ha group --help   # ajuda do grupo
+```
+
+### `{{bin}} proxmox ha group list`
+
+Lista os grupos com os nós, as prioridades e as máquinas que os usam.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha group list [--connection <name>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Uma tabela com grupo, nós, restrito, não volta, quem usa e comentário. `data` traz `connection`, `supported` e `groups` (`group`, `nodes` com `node` e `priority`, `restricted`, `nofailback`, `comment` e `usedBy`).
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+No Proxmox VE 9, os grupos deram lugar às regras de afinidade, que o SetupVibe não altera. Nele, a leitura sai com 0, `supported: false` e o caminho das regras na interface do Proxmox.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha group list   # com uma só conexão cadastrada
+```
+
+```bash
+{{bin}} proxmox ha group list --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox ha group list --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox ha group list --json | jq '.data.supported'   # se o servidor tem grupos
+```
+
+```bash
+{{bin}} proxmox ha group list --json | jq '.data.groups[] | {group, usedBy}'   # quem usa cada grupo
+```
+
+### `{{bin}} proxmox ha group show`
+
+Mostra um grupo da alta disponibilidade.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha group show <group> [--connection <name>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | texto | – | sim | R, O, L, S | Nome do grupo, como em `proxmox ha group list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Os nós com a prioridade, os limites, o comentário e as máquinas que usam o grupo. `data` traz `connection`, `supported` e `group`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+O token precisa de `Sys.Audit` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Grupo inexistente: `NOT_FOUND` (6), com os que existem.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+No Proxmox VE 9, os grupos deram lugar às regras de afinidade, que o SetupVibe não altera.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha group show principal   # nós e prioridades
+```
+
+```bash
+{{bin}} proxmox ha group show principal --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox ha group show principal --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox ha group show principal --json | jq '.data.group.nodes'   # só os nós
+```
+
+```bash
+{{bin}} proxmox ha group show principal --json | jq '.data.group.usedBy'   # só quem usa
+```
+
+### `{{bin}} proxmox ha group create`
+
+Cria um grupo de nós, para as máquinas que os preferem ou que só rodam neles.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha group create <group> --nodes <nodes> [--connection <name>] [--restricted] [--nofailback] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | texto | – | sim | R, O, L, S | Nome do grupo novo. Começa com letra e aceita letras, dígitos, hífen e sublinhado, com 2 caracteres ou mais. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--nodes` `<nodes>` | – | texto | – | sim | R, O, L, S | Nós do grupo, com prioridade opcional, como `pve1:2,pve2:1`. A máquina prefere o maior número. |
+| `--restricted` | – | flag | `false` | não | R, O, L, S | As máquinas do grupo só rodam nos nós dele e param quando nenhum está online. |
+| `--nofailback` | – | flag | `false` | não | R, O, L, S | A máquina fica onde está quando o nó preferido volta. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, que aparece também no Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o grupo na configuração da alta disponibilidade. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Console` e `Sys.Audit` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Falta de `--nodes`, nome ou lista fora do formato, grupo que já existe ou servidor sem grupos: `USAGE` (2). Nó inexistente: `NOT_FOUND` (6).
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox ha group list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O grupo novo não move nada: ele só vale para as máquinas postas nele com `proxmox ha resource add` ou `set`. No Proxmox VE 9, os grupos deram lugar às regras de afinidade, que o SetupVibe não altera.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha group create principal --nodes pve1:2,pve2:1 --dry-run   # plano, com o pve1 preferido
+```
+
+```bash
+{{bin}} proxmox ha group create principal --nodes pve1:2,pve2:1   # pergunta antes de criar
+```
+
+```bash
+{{bin}} proxmox ha group create principal --nodes pve1,pve2 --restricted --yes   # só nestes nós
+```
+
+```bash
+{{bin}} proxmox ha group create principal --nodes pve1:2,pve2:1 --nofailback --yes   # sem volta automática
+```
+
+```bash
+{{bin}} proxmox ha group create principal --nodes pve1:2,pve2:1 --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox ha group set`
+
+Muda os nós, os limites ou o comentário de um grupo.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha group set <group> [--connection <name>] [--nodes <nodes>] [--restricted | --no-restricted] [--nofailback | --no-nofailback] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | texto | – | sim | R, O, L, S | Nome do grupo, como em `proxmox ha group list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--nodes` `<nodes>` | – | texto | – | não | R, O, L, S | Lista completa dos nós, como `pve1:2,pve2:1`. Ela substitui a atual. |
+| `--restricted` | – | flag | – | não | R, O, L, S | As máquinas do grupo só rodam nos nós dele e param quando nenhum está online. |
+| `--no-restricted` | – | flag | – | não | R, O, L, S | As máquinas podem rodar em outro nó quando nenhum do grupo está online. |
+| `--nofailback` | – | flag | – | não | R, O, L, S | A máquina fica onde está quando o nó preferido volta. |
+| `--no-nofailback` | – | flag | – | não | R, O, L, S | A máquina volta quando o nó preferido fica online. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, que aparece também no Proxmox. Um valor vazio tira. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` e `steps`. O plano traz `changes`, com o valor atual e o novo de cada campo.
+
+#### Efeitos persistentes
+
+Grava a mudança no grupo. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Console` e `Sys.Audit` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma opção informada, uma opção junto com a oposta, lista fora do formato ou servidor sem grupos: `USAGE` (2). Grupo ou nó inexistente: `NOT_FOUND` (6).
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox ha group show <group>` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A alta disponibilidade pode mover na hora as máquinas do grupo, para seguir os nós e as prioridades novas. O plano mostra quais são. No Proxmox VE 9, os grupos deram lugar às regras de afinidade, que o SetupVibe não altera.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha group set principal --nodes pve1:1,pve2:2 --dry-run   # plano de trocar o preferido
+```
+
+```bash
+{{bin}} proxmox ha group set principal --restricted --yes   # só nos nós do grupo
+```
+
+```bash
+{{bin}} proxmox ha group set principal --no-nofailback --yes   # volta ao nó preferido
+```
+
+```bash
+{{bin}} proxmox ha group set principal --comment= --yes   # tira o comentário
+```
+
+```bash
+{{bin}} proxmox ha group set principal --nofailback --yes --json   # envelope JSON
+```
+
+### `{{bin}} proxmox ha group remove`
+
+Remove um grupo que nenhuma máquina usa.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox ha group remove <group> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | texto | – | sim | R, O, L, S | Nome do grupo, como em `proxmox ha group list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
+
+#### Saída
+
+Texto com o que mudou e os avisos. `data` traz `plan`, `changed` e `log`. Com `--dry-run`, traz `dryRun: true`, `plan` e `steps`.
+
+#### Efeitos persistentes
+
+Tira o grupo da configuração da alta disponibilidade. A mudança vale na hora, sem criar tarefa no Proxmox, e o log vai para `~/.setupvibe/logs/`. Com `--dry-run`, nada é enviado nem gravado.
+
+#### Permissões
+
+O token precisa de `Sys.Console` e `Sys.Audit` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Grupo em uso, com a lista das máquinas, ou servidor sem grupos: `USAGE` (2). Grupo inexistente: `NOT_FOUND` (6).
+
+Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130).
+
+Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido gravada; confira com `proxmox ha group list` antes de repetir.
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7). Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Antes de remover, tire cada máquina do grupo com `proxmox ha resource set <vmid> --group=`. No Proxmox VE 9, os grupos deram lugar às regras de afinidade, que o SetupVibe não altera.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox ha group remove principal --dry-run   # plano da remoção
+```
+
+```bash
+{{bin}} proxmox ha group remove principal   # pergunta antes de remover
+```
+
+```bash
+{{bin}} proxmox ha group remove principal --yes   # remove sem perguntar
+```
+
+```bash
+{{bin}} proxmox ha group remove principal --connection casa --yes   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox ha group remove principal --yes --json   # envelope JSON
 ```
 
 ### `{{bin}} about`
