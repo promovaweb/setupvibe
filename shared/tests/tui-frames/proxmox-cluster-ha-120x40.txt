@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 2/4  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/1    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.0.2.10:8006                │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
+ │ pve3  ✗ offline                                                               │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ] · Cluster · Alta disponibilidade · 2 ─╮ ╭─   Detalhes · web-01 (100) ───────────────────────────────────────╮
+ │ ○ Nós  ◉ Alta disponibilidade  ○ Grupos     │ │ Estado pedido  ligada                                              │
+ │ ○ Opções                                    │ │ Estado atual   ● ligada                                            │
+ │ ● lab · com quórum                          │ │ Nó             pve1                                                │
+ │ Votos ━━━━━━━━━━━━ 2/3                      │ │ Grupo          principal                                           │
+ │ Mestre pve2 · ● ativo                       │ │ Reinícios      2                                                   │
+ │ [n] Pôr na alta disponibilidade             │ │ Realocações    3                                                   │
+ │ [i] Alterar  [m] Migrar  [r] Realocar       │ │ Tipo           VM                                                  │
+ │ [d] Tirar                                   │ │ Comentário     Site                                                │
+ │ ▌ web-01 (100)                    ● ligada  │ │                                                                    │
+ │ ▌ pve1 · grupo principal · Site             │ │                                                                    │
+ │   banco (102)                   ✗ com erro  │ │                                                                    │
+ │   pve2 · pedido: ligada                     │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

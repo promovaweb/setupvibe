@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━ 0/0  │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │ ▌ 192.0.2.10:8006                │
+ │                                                           │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   Plano · Entrar num cluster · 10.10.0.21 ───────────────────────────────────────────────────╮
+ │ A entrada é feita no terminal do nó: o pvecm add pede a credencial do outro nó, que o          │
+ │ SetupVibe não recebe.                                                                          │
+ │ Rode no nó pve1, como root:                                                                    │
+ │ pvecm add 10.10.0.21 --fingerprint AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB │
+ │ :AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB                                                           │
+ │ [Enter] Voltar ao formulário  [Esc] Cancelar                                                   │
+ │ ! O nó pve1 não pode ter nenhuma máquina para entrar. Faça backup destas e remova-as antes:    │
+ │   web-01 (100).                                                                                │
+ │ ! A configuração deste nó, com armazenamentos, usuários e tokens, é trocada pela do            │
+ │   cluster.                                                                                     │
+ │ ! A conexão cai durante a entrada, e o token dela pode parar de valer. Leia o estado de        │
+ │   novo depois.                                                                                 │
+ │ Nó                  pve1                                                                       │
+ │ Endereço do cluster 10.10.0.21                                                                 │
+ │ Impressão digital   AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB    │
+ │                     :AB:AB:AB:AB:AB:AB:AB:AB                                                   │
+ │ Endereço do enlace  o endereço principal do nó                                                 │
+ │                                                                                                │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 2/4  Contêineres ━━━━━━━━ 0/1  │ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │ ▌ 192.0.2.10:8006          │
+ │ pve2  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │                            │
+ │ pve3  ✗ offline                             │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   ] · Cluster · Nós · 3 · casa ──────────────────────────────────────────╮
+ │ ◉ Nós  ○ Alta disponibilidade  ○ Grupos  ○ Opções                         █│
+ │ ● lab · com quórum   Votos ━━━━━━━━━━━━ 2/3                               █│
+ │ [e] Dados de entrada                                                      █│
+ │ ▌ pve1                                                           ● online █│
+ │ ▌ 10.10.0.11 · id 1 · 1 voto                                              █│
+ │ ▌ ◆ esta conexão                                                          █│
+ │   Estado         ● online                                                 ▀│
+ │   Conexão        o SetupVibe fala com o Proxmox por este nó                │
+ │   Id no corosync 1                                                         │
+ │   Endereço       10.10.0.11                                                │
+ │   Votos          1                                                         │
+ ╰────────────────────────────────────────────────────────────────────────────╯

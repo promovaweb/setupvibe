@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/0    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.0.2.10:8006                │
+ │                                                                               │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ] · Cluster · Nós · 1 · casa ───────────╮ ╭─   Plano · Entrar num cluster · 10.10.0.21 ───────────────────────╮
+ │ ◉ Nós  ○ Opções                             │ │ A entrada é feita no terminal do nó: o pvecm add pede a            │
+ │ ○ Este servidor não está num cluster        │ │ credencial do outro nó, que o SetupVibe não recebe.                │
+ │ Num cluster, os nós compartilham a          │ │ Rode no nó pve1, como root:                                        │
+ │ configuração e as máquinas migram de um     │ │ pvecm add 10.10.0.21 --fingerprint AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:A │
+ │ para outro. Crie um aqui ou entre num       │ │ B:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB   │
+ │ que já existe.                              │ │ [Enter] Voltar ao formulário  [Esc] Cancelar                       │
+ │ [n] Criar cluster  [e] Entrar num cluster   │ │ ! O nó pve1 não pode ter nenhuma máquina para entrar. Faça         │
+ │ ▌ pve1                            ● online  │ │   backup destas e remova-as antes: web-01 (100).                   │
+ │ ▌ 10.10.0.11                                │ │ ! A configuração deste nó, com armazenamentos, usuários e          │
+ │ ▌ ◆ esta conexão                            │ │   tokens, é trocada pela do cluster.                               │
+ │                                             │ │ ! A conexão cai durante a entrada, e o token dela pode parar de    │
+ │                                             │ │   valer. Leia o estado de novo depois.                             │
+ │                                             │ │ Nó                  pve1                                           │
+ │                                             │ │ Endereço do cluster 10.10.0.21                                     │
+ │                                             │ │ Impressão digital   AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:A    │
+ │                                             │ │                     B:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB    │
+ │                                             │ │                     :AB:AB:AB                                      │
+ │                                             │ │ Endereço do enlace  o endereço principal do nó                     │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

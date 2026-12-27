@@ -1,0 +1,26 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 2/4  Contêineres ━━━━━━━━━━━━━━━ 0/1  │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │ ▌ 192.0.2.10:8006                │
+ │ pve2 ╭─ Pôr na alta disponibilidade em casa ────────────────────────────────────────────╮      │
+ │ pve3 │                                                                                  │      │
+ ╰──────│  Máquina · 2             ○ Escolha                                               │──────╯
+ ╭─   ]│                          ◉ dns (101)  pve2                                       │──────╮
+ │ ○ Nós│                          ○ antiga (103)  pve3                                    │      │
+ │ ● lab│  Estado pedido          ‹ ligada ›  1/4                                          │      │
+ │ Mestr│  Grupo                  ○ Nenhum   ◉ principal   ○ vago                          │      │
+ │ [n] P│  Reinícios              1                                                        │      │
+ │ ▌ web│  Realocações            1                                                        │gada  │
+ │ ▌ pve│  Comentário                                                                      │      │
+ │   Est│  Sem grupo, vale qualquer nó.                                                    │      │
+ │   Est│                                                                                  │      │
+ │   Nó │                                                                                  │      │
+ │   Gru│   Ver o plano    Cancelar                                                        │      │
+ │   Rei│  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │      │
+ │   Rea│                                                                                  │      │
+ │   Tip╰──────────────────────────────────────────────────────────────────────────────────╯      │
+ │   Comentário     Site                                                                          │
+ │   banco (102)                                                                      ✗ com erro  │
+ │   pve2 · pedido: ligada                                                                        │
+ │                                                                                                │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

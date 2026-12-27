@@ -1,0 +1,36 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 2/4  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 0/1    │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.0.2.10:8006                │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
+ │ pve3  ✗ offline                                                               │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   ] · Cluster╭─ Pôr na alta disponibilidade em casa ────────────────────────────────────────────╮────────────────╮
+ │ ○ Nós  ◉ Alta d│                                                                                  │                │
+ │ ○ Opções       │  Máquina · 2             ○ Escolha                                               │                │
+ │ ● lab · com quó│                          ◉ dns (101)  pve2                                       │                │
+ │ Votos ━━━━━━━━━│                          ○ antiga (103)  pve3                                    │                │
+ │ Mestre pve2 · ●│                         Digite para buscar. Os modelos ficam de fora.            │                │
+ │ [n] Pôr na alta│  Estado pedido          ‹ ligada ›  1/4                                          │                │
+ │ [i] Alterar  [m│                         Fica ligada e é ligada em outro nó quando o dela falha.  │                │
+ │ [d] Tirar      │  Grupo                  ○ Nenhum   ◉ principal   ○ vago                          │                │
+ │ ▌ web-01 (100) │                         Sem grupo, vale qualquer nó.                             │                │
+ │ ▌ pve1 · grupo │  Reinícios              1                                                        │                │
+ │   banco (102)  │                         Tentativas de ligar no mesmo nó.                         │                │
+ │   pve2 · pedido│  Realocações            1                                                        │                │
+ │                │                         Tentativas em outros nós.                                │                │
+ │                │  Comentário                                                                      │                │
+ │                │                         Texto livre, em uma linha.                               │                │
+ │                │                                                                                  │                │
+ │                │   Ver o plano    Cancelar                                                        │                │
+ │                │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │                │
+ │                │                                                                                  │                │
+ │                ╰──────────────────────────────────────────────────────────────────────────────────╯                │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ │                                             │ │                                                                    │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯

@@ -1,0 +1,20 @@
+ Atualiza a cada 15 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │╭─ Pôr na alta disponibilidade em casa ────────────────────────────────────╮│
+ ││  Máquina · 2             ○ Escolha                                       ││
+ ││                          ◉ dns (101)  pve2                               ││
+ ││                          ○ antiga (103)  pve3                            ││
+ ╰│  Estado pedido          ‹ ligada ›  1/4                                  │╯
+ ╭│  Grupo                  ○ Nenhum   ◉ principal   ○ vago                  │╮
+ ││  Reinícios              1                                                ││
+ ││  Realocações            1                                                ││
+ ││  Comentário                                                              ││
+ ││  Sem grupo, vale qualquer nó.                                            ││
+ ││                                                                          ││
+ ││                                                                          ││
+ ││   Ver o plano    Cancelar                                                ││
+ ││  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela           ││
+ │╰──────────────────────────────────────────────────────────────────────────╯│
+ │   Nó             pve1                                                      │
+ │   Grupo          principal                                                 │
+ ╰────────────────────────────────────────────────────────────────────────────╯

@@ -1,7 +1,7 @@
 /**
  * Data of the Proxmox screen and of its Home card (specs 0090, FR-015,
  * 0091, FR-010, 0092, FR-009, 0093, FR-010, 0094, FR-010, 0095, FR-010, and
- * 0100, FR-006, 0101, FR-008, and 0102, FR-007).
+ * 0100, FR-006, 0101, FR-008, 0102, FR-007, and 0103, FR-007).
  *
  * Reads go straight to `shared/proxmox/`, the functions the commands use.
  * Every connection is read on its own, so a server that is down does not hold
@@ -23,6 +23,7 @@ import { getBackupJob, listBackupJobs, listUncoveredGuests, type BackupJob, type
 import { listBackups, type ProxmoxBackup } from "../proxmox/backups.ts";
 import { getConnection, listConnections, openTransport, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import type { ConsoleDeps, ConsoleEnd } from "../proxmox/console.ts";
+import { getClusterOptions, getClusterStatus, getHaStatus, getJoinInfo, listHaGroups, listHaResources, type ClusterStatus, type HaGroup, type JoinInfo } from "../proxmox/cluster.ts";
 import { listCatalog, type CatalogTemplate } from "../proxmox/images.ts";
 import { listBridges, listImages, type ImageKind, type ProxmoxBridge, type ProxmoxImage } from "../proxmox/provision.ts";
 import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
@@ -33,6 +34,7 @@ import { ProxmoxError } from "../proxmox/transport.ts";
 import { getGroup, getIpset, getSummary, listAliases, listGroups as listSecurityGroups, listIpsets, listMacros, listRules, readLog, type FirewallScope, type RuleScope } from "../proxmox/firewall.ts";
 import { hasText, tr } from "./i18n.ts";
 import type { AccessItem, AccessMore, AccessRead, AccessTab } from "./proxmox-access.ts";
+import { optionRows, type ClusterRead, type ClusterTab } from "./proxmox-cluster.ts";
 import { CLUSTER, type WallMore, type WallRead, type WallState, type WallTab } from "./proxmox-firewall.ts";
 import { clean, type Tone } from "./virtual-details.ts";
 
@@ -317,6 +319,39 @@ export async function readWallChoices(connection: string, scope: RuleScope, { ru
     rule ? Promise.all(scopes.map((level) => or(listIpsets(transport, connection, level)))).then((found) => found.flat().map((s) => `+${s.name}`)) : [],
   ]);
   return { count, macros, groups, aliases: [...new Set(aliases)], sets: [...new Set(sets)] };
+}
+
+/** State of the cluster of a server (spec 0103), with its nodes. */
+export const readClusterState = async (connection: string): Promise<ClusterStatus> => getClusterStatus(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps));
+
+/** One of the lists of the cluster, and only that one. The nodes come with the state. */
+export async function readClusterList(connection: string, tab: Exclude<ClusterTab, "nodes">): Promise<ClusterRead> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  const none = { supported: true, complete: true, manager: null };
+  if (tab === "options") {
+    const { options, other, complete } = await getClusterOptions(transport);
+    return { ...none, items: optionRows(options, other), complete };
+  }
+  if (tab === "groups") {
+    const { groups, supported } = await listHaGroups(transport);
+    return { ...none, items: groups.map((entry) => ({ tab, entry })), supported };
+  }
+  // The machines are on the screen even when the manager does not say how it is.
+  const [{ resources }, manager] = await Promise.all([listHaResources(transport), getHaStatus(transport).catch(() => null)]);
+  return { ...none, items: resources.map((entry) => ({ tab, entry })), manager };
+}
+
+/** What another node needs to join the cluster of this one. */
+export const readJoinInfo = async (connection: string): Promise<JoinInfo> => getJoinInfo(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps));
+
+/** What the forms of the high availability offer: `guests` are the machines that can still go in, and `groups` is null on a server that has none any more. */
+export interface ClusterChoices { guests: Array<{ vmid: number; name: string; node: string }>; groups: HaGroup[] | null }
+export async function readClusterChoices(connection: string, { adding }: { adding: boolean }): Promise<ClusterChoices> {
+  const transport = openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps);
+  const [guests, taken, { groups, supported }] = await Promise.all([
+    adding ? listGuests(transport) : [], adding ? listHaResources(transport).then(({ resources }) => new Set(resources.map(({ vmid }) => vmid))) : new Set<number>(), listHaGroups(transport),
+  ]);
+  return { guests: guests.filter(({ template, vmid }) => !template && !taken.has(vmid)).sort((a, b) => a.vmid - b.vmid), groups: supported ? groups : null };
 }
 
 export const connectionExists = (name: string): boolean => getConnection(name, proxmoxTuiDeps) !== undefined;
