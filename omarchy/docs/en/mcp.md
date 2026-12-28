@@ -16,7 +16,7 @@ For a real Server `install` or `update` on a graphical Linux system, send
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-On Omarchy, the server exposes 109 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
+On Omarchy, the server exposes 111 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
 
 ## How the server answers
 
@@ -142,6 +142,8 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `proxmox_node` | one node: state, services, updates, DNS, time, certificates, system log and tasks | no |
 | `proxmox_node_action` | acts on a service that is not essential, reads the list of packages again and changes the DNS or the time zone; does not restart or shut down the node | only with `dry_run: false` and `confirm: true` |
 | `proxmox_metrics` | history of use of a node, a guest or a storage, the guests that used the most and the forecast of when each storage fills | no |
+| `ansible_projects` | Ansible projects, machines, variables, names of the secrets, open passwords, state of the keys and diagnosis | no |
+| `ansible_action` | creates or registers a project, changes machines, groups and variables, generates or encrypts a secret and tests the connection | yes, with `confirm` |
 | `proxmox_guest_cloudinit` | shows the cloud-init of a VM or the configuration it generates | no |
 | `proxmox_guest_cloudinit_action` | changes the cloud-init of a VM, takes care of its drive or makes the image again | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_nic` | adds, changes or removes a network card of a machine | only with `dry_run: false` and `confirm: true` |
@@ -3354,6 +3356,84 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **See the week of a guest:** `proxmox_metrics { "resource": "guest", "vmid": 100, "timeframe": "week", "metrics": ["cpu", "memory"], "points": 56 }` also brings the series.
 - **See the used space in the month:** `proxmox_metrics { "resource": "storage", "storage": "backups", "timeframe": "month" }` brings the use with the total.
 - **Tell when it fills:** `proxmox_metrics { "resource": "forecast", "storage": "backups", "threshold": 90 }` brings the days to 90%, if it grows.
+
+### Tool `ansible_projects`
+
+**Purpose.** Reads the Ansible projects of this machine: environments, groups, machines, variables, names of the secrets, open passwords in the files, state of the keys and diagnosis. It never brings the value of a secret or a key.
+
+**Input.**
+
+- `resource`: `projects`, `project`, `inventory`, `host`, `secrets`, `secret_scan`, `keys` or `doctor`; required: yes; default: none. What to read.
+- `project`: string; required: no; default: none. Name of the project; not needed when there is only one, except in `project`, which needs it.
+- `environment`: string; required: no; default: none. Only in `inventory`, `host` and `secrets`: environment of the project; not needed when it has only one.
+- `host`: string; required: no; default: none. Only in `host`, required there, and in `secrets`: machine of the inventory.
+- `group`: string; required: no; default: none. Only in `secrets`: group that owns the secrets. It does not go with `host`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the edition of the connection applies.
+
+**Output.** Envelope with the same `data` as the command: `projects` (`ansible project list`), `project` (`project show`), `inventory` (`inventory show`), `host` (`host show`), `secrets` (`secret list`), `secret_scan` (`secret scan`), `keys` (`key list`) and `doctor`. `(secret)` takes the place of the value of a secret.
+
+**Effects and permissions.** Read-only. It reads the folder of the project and the SetupVibe vault with the account that runs the server. `inventory` and `host` need Ansible installed. It does not connect to the machines.
+
+**Refusals and limits.** The value of a secret and the key do not go through here because the agent would see them, and the conversation could keep them. To see a value, a person uses `ansible secret show --reveal` in the terminal. A field of another `resource`, a missing required field, or `group` with `host` returns `2`. A project, an environment or a machine that does not exist, or a missing Ansible, returns `6`. `doctor` returns `3` when there is a problem, with the full list.
+
+**Examples.**
+
+- **List the projects:** `ansible_projects { "resource": "projects" }` brings the name, the folder and the environments of each one.
+- **See the machines:** `ansible_projects { "resource": "inventory", "project": "infra", "environment": "production" }` brings machines, groups and names of secrets.
+- **See a machine:** `ansible_projects { "resource": "host", "host": "web-01" }` brings the variables in use and the file of each one.
+- **Find open passwords:** `ansible_projects { "resource": "secret_scan", "project": "infra" }` brings the file, the line and the reason, without the value.
+- **Check the keys:** `ansible_projects { "resource": "keys", "project": "infra" }` tells if each key opens the files and when it was copied.
+- **Diagnose:** `ansible_projects { "resource": "doctor", "project": "infra" }` brings the problems with the solution of each one.
+
+### Tool `ansible_action`
+
+**Purpose.** Registers or creates an Ansible project, changes machines, groups and open variables, generates a missing secret, encrypts an open value, tests the connection and reads the data of a machine.
+
+**Input.**
+
+- `resource`: `project`, `host`, `group`, `variable`, `secret` or `connection`; required: yes; default: none. What to change, or `connection` to reach the machines.
+- `action`: `add`, `init`, `set`, `remove`, `generate`, `protect`, `ping` or `facts`; required: yes; default: none. What to do: `add` or `init` in `project`; `add`, `set` or `remove` in `host`; `add` or `remove` in `group`; `set` or `remove` in `variable`; `generate` or `protect` in `secret`; `ping` or `facts` in `connection`.
+- `project`: string; required: no; default: none. Name of the project; not needed when there is only one. Not for `project`, which uses `name`.
+- `environment`: string; required: no; default: none. Environment of the project; not needed when it has only one. Not for `project`.
+- `host`: string; required: no; default: none. Required in `host` and in `connection facts`: the machine. In `variable` and `secret`, the machine that owns the value.
+- `group`: string; required: no; default: none. Required in `group`: the group. In `variable` and `secret`, the group that owns the value. It does not go with `host`.
+- `name`: string; required: no; default: none. Name of the variable or of the secret; required in `variable` and in `secret protect`. In `project`, the name to register; without it, the one of the folder applies.
+- `path`: string; required: no; default: none. Only in `project`, and required there: the folder, starting with `/` or `~/`.
+- `environments`: array; required: no; default: none. Only in `project init`: environments to create; without it, `production`.
+- `address`: string; required: no; default: none. Only in `host add` and `host set`: IP address or host name.
+- `user`: string; required: no; default: none. Only in `host add` and `host set`: SSH account.
+- `port`: integer; required: no; default: none. Only in `host add` and `host set`: SSH port, from 1 to 65535.
+- `groups`: array; required: no; default: none. Only in `host add` and `host set`: existing groups that receive the machine.
+- `remove_groups`: array; required: no; default: none. Only in `host set`: groups that the machine leaves.
+- `parent`: string; required: no; default: none. Only in `group add`: group that will hold the new one.
+- `value`: string; required: no; default: none. Only in `variable set`, and required there: an open value, never a secret.
+- `as`: `become` or `ssh`; required: no; default: none. Only in `secret generate`, in the place of `name`: the sudo password or the one of the login.
+- `length`: integer; required: no; default: none. Only in `secret generate`: how many letters and digits, from 12 to 512; without it, 32.
+- `file`: string; required: no; default: none. Only in `secret protect`, and required there: file with the open value, as `secret_scan` shows it.
+- `line`: integer; required: no; default: none. Only in `secret protect`: line of the name, when it repeats in the file.
+- `to`: string; required: no; default: none. Only in `secret protect`: name for the secret; without it, the one of the variable applies.
+- `limit`: string; required: no; default: none. Only in `connection ping`: only these machines or groups, such as `web` or `web:!web-02`.
+- `expect`: string; required: no; default: none. The `digest` of the plan that the person read: it refuses to write if the files changed since then. Not for `project` or `connection`.
+- `dry_run`: boolean; required: no; default: `true`. When `true`, shows the plan without changing anything.
+- `confirm`: boolean; required: no; default: `false`. It has to be `true` to apply with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the edition of the connection applies.
+
+**Output.** With `dry_run: true`, the plan: the difference of each file, the notes and `digest`, to send in `expect`. For the connection, the plan only tells what would be done. After applying, the same `data` as the command, with `changed` and `log`; in `ping`, the result of each machine; in `facts`, the data read.
+
+**Effects and permissions.** Changes the files of the project and keeps their comments. `project` writes the entry in SetupVibe. `connection` enters the machines by SSH and changes nothing on them. Nothing is applied without `dry_run: false` and `confirm: true`.
+
+**Refusals and limits.** Writing or showing the value of a secret, changing or removing a secret, removing a project and everything about keys stay out of this tool, because the agent would see the password or the key: a person does that in the CLI, in the TUI or in the web. `variable set` refuses a name or a value that looks like a secret, and `secret generate` refuses a secret that already exists. A combination that does not exist, a field of another action, a missing required field or `dry_run: false` without `confirm` returns `2`. A project, a machine or a group that does not exist returns `6`; a file that changed since the plan, `3`; an environment without the right key, `4`; a machine that did not answer, `5`.
+
+**Examples.**
+
+- **Create a project:** `ansible_action { "resource": "project", "action": "init", "path": "~/infra", "environments": ["production"] }` shows the files that would be created.
+- **Add a machine:** `ansible_action { "resource": "host", "action": "add", "host": "web-01", "address": "10.0.0.11", "user": "deploy", "groups": ["web"], "dry_run": false, "confirm": true }` writes the machine in the inventory.
+- **Set a variable:** `ansible_action { "resource": "variable", "action": "set", "name": "http_port", "value": "8080", "group": "web" }` shows the difference in the file of the group.
+- **Generate a secret:** `ansible_action { "resource": "secret", "action": "generate", "name": "db_password", "length": 40, "dry_run": false, "confirm": true }` saves a random value without showing it.
+- **Encrypt an open value:** `ansible_action { "resource": "secret", "action": "protect", "name": "smtp_password", "file": "inventory/production/group_vars/web/vars.yml" }` shows the plan of the change.
+- **Test the connection:** `ansible_action { "resource": "connection", "action": "ping", "limit": "web", "dry_run": false, "confirm": true }` brings the result of each machine of the group.
 
 ### Resource `setupvibe://inventory`
 

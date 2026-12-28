@@ -34,7 +34,7 @@ setupvibe remote config unset service.host
 | --- | --- | --- | --- |
 | `output.format` | `text` | Define se os commands imprimem texto (`text`) ou JSON (`json`) sem passar `--json`. | [`settings.json`](../../../remote/docs/configuration.md#settingsjson) |
 | `output.colors` | `true` | Liga ou desliga cores ANSI na saída de texto (`NO_COLOR=1` sempre desativa). | [`settings.json`](../../../remote/docs/configuration.md#settingsjson) |
-| `tui.initialTab` | `overview` | Escolhe a aba aberta ao iniciar `setupvibe remote tui` (`overview`, `inventory`, `users`, `doctor`, `logs`, `tailscale`, `machine`, `about`). | [`settings.json`](../../../remote/docs/configuration.md#settingsjson) |
+| `tui.initialTab` | `overview` | Escolhe a aba aberta ao iniciar `setupvibe remote tui` (`overview`, `inventory`, `users`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `ansible`). | [`settings.json`](../../../remote/docs/configuration.md#settingsjson) |
 | `tui.language` | `pt-BR` | Troca o idioma da TUI entre `pt-BR` e `en` (também alternável pela tecla `L`). | [`settings.json`](../../../remote/docs/configuration.md#settingsjson) |
 | `tui.icons` | `true` | Usa ícones Nerd Font na TUI; com `false`, usa símbolos simples compatíveis com qualquer terminal SSH. | [`settings.json`](../../../remote/docs/configuration.md#settingsjson) |
 | `tui.mouse` | `true` | Ativa ou desativa cliques e rolagem do mouse na TUI. | [`settings.json`](../../../remote/docs/configuration.md#settingsjson) |

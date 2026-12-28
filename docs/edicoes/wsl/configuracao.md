@@ -34,7 +34,7 @@ Referência: [`config list`](../../../platforms/wsl/docs/cli.md#bin-config-list)
 | --- | --- | --- | --- |
 | `output.format` | `text` | Define a saída padrão do CLI entre `text` e `json`. | [`settings.json`](../../../platforms/wsl/docs/configuration.md#settingsjson) |
 | `output.colors` | `true` | Liga ou desliga cores ANSI no PowerShell (`NO_COLOR=1` sempre desativa). | [`settings.json`](../../../platforms/wsl/docs/configuration.md#settingsjson) |
-| `tui.initialTab` | `overview` | Define a aba aberta ao iniciar `setupvibe wsl tui` (na `wsl`, aceita `overview`, `logs`, `tailscale`, `machine`, `about` e `wsl`). | [`settings.json`](../../../platforms/wsl/docs/configuration.md#settingsjson) |
+| `tui.initialTab` | `overview` | Define a aba aberta ao iniciar `setupvibe wsl tui` (na `wsl`, aceita `overview`, `logs`, `tailscale`, `machine`, `about`, `wsl` e `ansible`). | [`settings.json`](../../../platforms/wsl/docs/configuration.md#settingsjson) |
 | `tui.language` | `pt-BR` | Troca o idioma da TUI entre `pt-BR` e `en` (tecla `L`). | [`settings.json`](../../../platforms/wsl/docs/configuration.md#settingsjson) |
 | `tui.icons` | `true` | Usa ícones Nerd Font na TUI (`false` troca por símbolos simples). | [`settings.json`](../../../platforms/wsl/docs/configuration.md#settingsjson) |
 | `tui.mouse` | `true` | Ativa ou desativa cliques e rolagem do mouse na TUI. | [`settings.json`](../../../platforms/wsl/docs/configuration.md#settingsjson) |

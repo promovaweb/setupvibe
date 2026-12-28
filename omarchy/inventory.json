@@ -1593,6 +1593,36 @@
       }
     },
     {
+      "id": "ansible",
+      "name": "Ansible",
+      "category": "devops",
+      "description": {
+        "en": "Automation and configuration management.",
+        "pt-BR": "Automação e gerenciamento de configuração."
+      },
+      "details": {
+        "en": "Ansible configures many machines from YAML playbooks, over SSH and without an agent on the other side. It is installed as a Python tool by mise, with uv.",
+        "pt-BR": "O Ansible configura muitas máquinas a partir de playbooks em YAML, por SSH e sem agente do outro lado. Ele é instalado como ferramenta Python pelo mise, com o uv."
+      },
+      "homepage": "https://www.ansible.com/",
+      "docs": "https://docs.ansible.com/",
+      "version": "14.6.0",
+      "versionPolicy": "exact",
+      "default": false,
+      "requires": [
+        "uv"
+      ],
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "pipx:ansible"
+        }
+      },
+      "verify": {
+        "command": "ansible --version"
+      }
+    },
+    {
       "id": "lazydb",
       "name": "LazyDB",
       "category": "devops",

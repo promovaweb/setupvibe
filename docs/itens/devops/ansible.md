@@ -8,6 +8,7 @@
 | --- | --- | --- | --- | --- |
 | `remote` | `14.6.0` | `exact` | opcional | - |
 | `macos` | `14.6.0` | `exact` | opcional | - |
+| `omarchy` | `14.6.0` | `exact` | opcional | - |
 | `linux` | `14.6.0` | `exact` | opcional | - |
 | `server` | `14.6.0` | `exact` | opcional | - |
 
@@ -18,6 +19,7 @@
 | `mint` | `mise` | `pipx:ansible@14.6.0` | - | não |
 | `zorin` | `mise` | `pipx:ansible@14.6.0` | - | não |
 | `arch` | `mise` | `pipx:ansible@14.6.0` | - | não |
+| `omarchy` | `mise` | `pipx:ansible@14.6.0` | - | não |
 | `bluefin` | `mise` | `pipx:ansible@14.6.0` | - | não |
 | `macos` | `mise` | `pipx:ansible@14.6.0` | - | não |
 | `wsl` | `mise` | `pipx:ansible@14.6.0` | - | não |
@@ -36,6 +38,7 @@ O Ansible automatiza provisionamento de servidores, configuração de sistemas e
 ## Como o SetupVibe instala
 
 - **Edições `linux`, `remote`, `macos` e `server`:** instala `pipx:ansible@14.6.0` pelo [mise](../../conceitos/mise.md) com `mise use --global --yes`, sem sudo, usando a dependência [uv](../languages/uv.md) instalada antes.
+- **Edição `omarchy`:** instala a mesma versão pelo mise do SetupVibe, com os dados em `~/.setupvibe/omarchy/mise`, sem mexer no mise da Omarchy. O passo extra abaixo é o mesmo.
 - **Passo extra (`ansible:env`):** logo após o `mise`, o SetupVibe injeta `docker[ssh]` e `requests` no ambiente virtual do Ansible via `mise exec -- uv pip install --python <venv>/bin/python docker[ssh] requests` e cria links simbólicos de todos os executáveis `ansible*` (como `ansible`, `ansible-playbook`, `ansible-galaxy`) em `~/.local/bin/`.
 - **Windows:** o Ansible não roda como nó de controle nativo no Windows; use a edição `remote` dentro do WSL.
 - **Versão, verificação e idempotência:** a versão `14.6.0` fica fixada com política `exact`. O `verify` executa `ansible --version`. Numa segunda execução, se `verify` passar, o item é pulado (use `--force` para reinstalar).
@@ -46,11 +49,13 @@ setupvibe linux install ansible --dry-run
 
 ## Onde ficam os arquivos
 
-- **Ambiente virtual gerenciado pelo mise:** `~/.local/share/mise/installs/pipx-ansible/14.6.0/`.
+- **Ambiente virtual gerenciado pelo mise:** `~/.local/share/mise/installs/pipx-ansible/14.6.0/`; na `omarchy`, `~/.setupvibe/omarchy/mise/installs/pipx-ansible/14.6.0/`.
 - **Shims e links no `PATH`:** shims em `~/.local/share/mise/shims/` e links simbólicos `ansible*` em `~/.local/bin/`.
 - **Configuração e coleções do usuário:** `~/.ansible.cfg` (ou `ansible.cfg` no projeto) e coleções em `~/.ansible/collections/`.
 
 ## Guia prático
+
+Para criar um projeto, cadastrar máquinas e guardar senhas cifradas sem escrever os arquivos à mão, use `setupvibe linux ansible`. A página de conceito [Ansible](../../conceitos/ansible.md) explica os termos e traz um exemplo completo.
 
 Confira a versão e o caminho do ambiente Python usado pelo Ansible:
 
@@ -84,7 +89,7 @@ ansible-galaxy collection install community.docker
 
 ## Configuração
 
-O SetupVibe não grava `ansible.cfg` na sua máquina. Ele prepara apenas o ambiente virtual com os extras `docker[ssh]` e `requests` para que módulos Docker sobre SSH funcionem de imediato.
+A instalação não grava `ansible.cfg` na sua máquina; quem cria um, dentro da pasta do projeto, é `setupvibe linux ansible project init`. Ela prepara apenas o ambiente virtual com os extras `docker[ssh]` e `requests` para que módulos Docker sobre SSH funcionem de imediato.
 
 ## Remover
 
@@ -104,7 +109,7 @@ O comando executa `mise unuse --global --yes pipx:ansible`. Se o Ansible tiver s
 
 - [Site oficial do Ansible](https://www.ansible.com/) e [Documentação oficial](https://docs.ansible.com/)
 - Kit: [Docker e DevOps](../../kits/devops.md)
-- Conceitos: [mise](../../conceitos/mise.md), [Métodos de instalação](../../conceitos/metodos-de-instalacao.md)
+- Conceitos: [Ansible](../../conceitos/ansible.md), [mise](../../conceitos/mise.md), [Métodos de instalação](../../conceitos/metodos-de-instalacao.md)
 - Referência CLI: [Linux](../../../linux/docs/cli.md), [Server](../../../server/docs/cli.md)
 
 Voltar para [DevOps](README.md) ou para a [documentação principal](../../README.md).

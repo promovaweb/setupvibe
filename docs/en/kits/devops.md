@@ -12,7 +12,7 @@
 | 2 | [lazydocker](../items/devops/lazydocker.md) | DevOps | `linux`, `remote`, `macos`, `omarchy` |
 | 3 | [ctop](../items/devops/ctop.md) | DevOps | `linux`, `remote`, `macos`, `server` |
 | 4 | [Portainer](../items/devops/portainer.md) | DevOps | `linux`, `remote`, `server` |
-| 5 | [Ansible](../items/devops/ansible.md) | DevOps | `linux`, `remote`, `macos`, `server` |
+| 5 | [Ansible](../items/devops/ansible.md) | DevOps | `linux`, `remote`, `macos`, `omarchy`, `server` |
 | 6 | [GitHub CLI](../items/devops/gh.md) | DevOps | `linux`, `remote`, `macos`, `omarchy`, `server` |
 | 7 | [LazyDB](../items/devops/lazydb.md) | DevOps | `linux`, `remote`, `macos`, `omarchy`, `server` |
 | 8 | [Cloudflare CLI](../items/devops/cloudflare-cli.md) | DevOps | `linux`, `remote`, `macos`, `omarchy`, `server` |

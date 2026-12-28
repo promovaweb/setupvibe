@@ -17,6 +17,7 @@ The TUI has no tabs. It opens on **Home** (`overview`), a grid with one card per
 | 5 Tailscale | `tailscale` | state, IP, tailnet and online machines, refreshed every 15 seconds |
 | 6 System | `machine` | CPU, RAM, disk, load and CPU history, refreshed every 2 seconds |
 | 7 About | `about` | version, edition, update status, outdated items, system and language |
+| 8 Ansible | `ansible` | how many projects are registered and the state of the key of each one, with the ones that have a problem first |
 
 Above the cards sits the recommended **next step**: migrate SetupVibe 1, finish `init`, fix failed items, update versions or install items. A click on it opens the module where the step is solved.
 
@@ -34,7 +35,7 @@ Inside a module, the top shows **← Back**, the icon, the name and what the mod
 
 **Mouse.** With `tui.mouse` on (default), click a card, a category, an item, the `◻` marker, a tailnet machine, a run or a button. The wheel scrolls the lists. In macOS Terminal, hold `Option` (or `Fn` in iTerm2, depending on its settings) while dragging to select text. The keyboard stays complete.
 
-The TUI opens on Home, on the `tui.initialTab` module or on the `--tab` one: `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine` or `about`. `wsl` and `qemu` are accepted in `tui.initialTab`, but open Home on macOS. Below 110 columns or 32 rows, Inventory narrows its columns and the lists scroll.
+The TUI opens on Home, on the `tui.initialTab` module or on the `--tab` one: `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` or `ansible`. `wsl` and `qemu` are accepted in `tui.initialTab`, but open Home on macOS. Below 110 columns or 32 rows, Inventory narrows its columns and the lists scroll.
 
 ## Global keys
 
@@ -43,7 +44,7 @@ The TUI opens on Home, on the `tui.initialTab` module or on the `--tab` one: `ov
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | on Home, moves between the cards |
 | `Enter`, `space` | on Home, opens the selected card |
 | `u` | on Home, rereads the local state and refreshes the cards |
-| `1` to `7` | opens the module with that number, from anywhere |
+| `1` to `8` | opens the module with that number, from anywhere |
 | `esc`, `Backspace` | goes back to Home; on Home, `esc` quits |
 | `L` | switches the language (PT · EN) |
 | `T` | switches the brightness mode (`night`, `day` and `terminal`) without changing `tui.palette` |
@@ -96,6 +97,24 @@ With the help open, only `?`, `esc`, `Backspace` and `q` act.
 | System | `u` | reloads the system reading |
 | About | `U` | upgrades the binary from the `SEMVER` file on branch `v2` (`--dry-run` plan, `s` confirmation, progress and result) |
 | About | `u` | refreshes the version check from the `SEMVER` file |
+| Ansible | `↑` `↓`, `j` `k` | chooses the project, the machine, the group, the secret or the environment |
+| Ansible | `Enter` | opens the project; in **Diagnosis**, opens the key that is missing |
+| Ansible | `←` `→`, `h` `l` | change the part: **Machines**, **Secrets**, **Keys** and **Diagnosis** |
+| Ansible | `n` | on projects, registers a folder; in **Machines**, creates a machine; in **Secrets**, creates a secret |
+| Ansible | `i` | on projects, creates a project; in **Keys**, imports a copy of the key |
+| Ansible | `e` | on projects, points to the new folder when the old one is gone; in **Machines**, edits; in **Secrets**, changes the value |
+| Ansible | `d` | takes the project out of the list or removes the machine, the group, the secret or the key |
+| Ansible | `g` | in **Machines**, creates a group; in **Secrets** and **Keys**, generates a random value |
+| Ansible | `v`, `x` | in **Machines**, `v` sets a variable and `x` takes one out |
+| Ansible | `t` | in **Machines**, tests the connection of what is chosen; in **Keys**, changes the key or finishes a change |
+| Ansible | `f` | in **Machines**, reads the system, the memory, the disks and the addresses of the machine |
+| Ansible | `p` | in **Secrets**, encrypts an open value found in the files |
+| Ansible | `r`, `s` | in **Keys**, `r` saves the key your team already uses and `s` exports a copy |
+| Ansible | `o` | in **Machines** and **Secrets**, changes the environment |
+| Ansible | `/` | filters projects, machines or secrets; `Enter` applies and `Esc` clears |
+| Ansible | `u` | reads again |
+| Ansible | `PgUp` `PgDn` | scroll the panel or the plan |
+| Ansible | `Esc` | goes back to the list of projects; in the plan, cancels |
 
 ![macOS Inventory help, with the screen keys](../../../../docs/images/tui/en/macos-ajuda.png)
 
@@ -174,6 +193,19 @@ return to the list on the same item.
 **About.** Binary, project, license, credits and the standards the binary follows (OpenCLI, MCP, fixed exit codes).
 
 ![macOS About: version, executable and credits](../../../../docs/images/tui/en/macos-sobre.png)
+
+**Ansible.** Open card 8 or run `{{bin}} tui --tab ansible`. The module takes care of the Ansible projects registered in this edition: machines, encrypted secrets, keys and diagnosis. If you never used Ansible, the Ansible concept page has the terms and a full example.
+
+The first screen lists the projects, with the folder, the environments and the state of the key. `n` registers a folder that already exists and `i` creates a new project. `Enter` opens the project in four parts, changed with `←` and `→`:
+
+- **Machines**: the groups and the machines of the environment. The chosen machine shows the address, the groups and each variable with the file it comes from.
+- **Secrets**: the names, where each one is used and which environment does not have it. The open values in the files appear with the reason, and `p` encrypts the chosen one.
+- **Keys**: whether the key of each environment opens the files and when the last copy was made.
+- **Diagnosis**: what is missing for the project to work, with the solution of each point.
+
+Every change shows the plan first, with the difference in each file. The same key that opened the action confirms it, the arrows scroll and any other key cancels. The connection test shows the result of each machine, with the reason of the failure and what to do. After generating or changing a key, `s` exports the copy.
+
+The value of a secret, the key and the phrase are typed in a hidden field and leave the memory of the screen when the action ends. The TUI never shows a saved value: it points to the command `{{bin}} ansible secret show`, which runs in the terminal. From 110 columns on, the list of projects stays beside the open project.
 
 ## Migration
 

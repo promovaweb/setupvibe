@@ -1470,13 +1470,13 @@ Pending.
 
 #### Fase 3 — Documentação e regressão
 
-- [ ] T043 [DOC] [US-003] Documentar os commands, as tools, as telas e o cuidado com a chave nos manuais das seis edições em português e inglês, a partir de `linux/docs/cli.md`, com `docs/comandos.md` e a página nova `docs/conceitos/ansible.md` — Refs: AC-018, AC-019, AC-020, AC-021, AC-022, AC-023, US-003, FR-008, FR-009 — Depends: T030, T031, T032, T033, T034, T035, T036, T037, T038, T039, T040, T041, T042
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run docs:coverage`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T043 [DOC] [US-003] Documentar os commands, as tools, as telas e o cuidado com a chave nos manuais das seis edições em português e inglês, a partir de `linux/docs/cli.md`, com `docs/comandos.md` e a página nova `docs/conceitos/ansible.md` — Refs: AC-018, AC-019, AC-020, AC-021, AC-022, AC-023, US-003, FR-008, FR-009 — Depends: T030, T031, T032, T033, T034, T035, T036, T037, T038, T039, T040, T041, T042
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run docs:coverage`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T044 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage`, `bun run docs:coverage` e o ensaio com o Ansible real contra uma máquina descartável pelo orquestrador, com a regressão de paridade em `shared/tests/ansible-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-021, AC-023, AC-029, US-003, NFR-004 — Depends: T043
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.

@@ -34,7 +34,7 @@ Referência: [`config list`](../../../linux/docs/cli.md#bin-config-list), [`conf
 | --- | --- | --- | --- |
 | `output.format` | `text` | Define a saída padrão do CLI entre `text` e `json`. | [`settings.json`](../../../linux/docs/configuration.md#settingsjson) |
 | `output.colors` | `true` | Liga ou desliga cores ANSI na saída (`NO_COLOR=1` sempre desativa). | [`settings.json`](../../../linux/docs/configuration.md#settingsjson) |
-| `tui.initialTab` | `overview` | Define a aba aberta ao iniciar `setupvibe linux tui` (`overview`, `inventory`, `users`, `doctor`, `logs`, `tailscale`, `machine`, `about`). | [`settings.json`](../../../linux/docs/configuration.md#settingsjson) |
+| `tui.initialTab` | `overview` | Define a aba aberta ao iniciar `setupvibe linux tui` (`overview`, `inventory`, `users`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `ansible`). | [`settings.json`](../../../linux/docs/configuration.md#settingsjson) |
 | `tui.language` | `pt-BR` | Troca o idioma da TUI entre `pt-BR` e `en` (tecla `L`). | [`settings.json`](../../../linux/docs/configuration.md#settingsjson) |
 | `tui.icons` | `true` | Usa ícones Nerd Font na TUI (`false` troca por símbolos simples). | [`settings.json`](../../../linux/docs/configuration.md#settingsjson) |
 | `tui.mouse` | `true` | Ativa ou desativa cliques e rolagem do mouse na TUI. | [`settings.json`](../../../linux/docs/configuration.md#settingsjson) |

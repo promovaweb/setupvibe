@@ -9,13 +9,13 @@ The `omarchy` edition adds SetupVibe development tools, the Promovaweb pack and 
 
 ## What it installs and manages
 
-The Omarchy catalog contains 56 items organized into 9 kits:
+The Omarchy catalog contains 65 items organized into 10 kits:
 
 - **Base and isolated runtimes:** [mise](../../items/system/mise.md) (isolated folder `~/.setupvibe/omarchy/mise`), [PHP](../../items/languages/php.md), [Composer](../../items/languages/composer.md), [Laravel CLI](../../items/languages/laravel-installer.md), [Node.js](../../items/languages/node.md), [pnpm](../../items/languages/pnpm.md), [Ruby](../../items/languages/ruby.md) and the [Base](../../kits/base.md), [Laravel PHP](../../kits/laravel-php.md), [JavaScript](../../kits/javascript.md) and [Ruby](../../kits/ruby.md) kits.
 - **Agents, networking and utilities:** [Tailscale](../../items/network/tailscale.md), [Claude Code](../../items/ai/claude-code.md), [Codex](../../items/ai/codex.md), [OpenCode](../../items/ai/opencode.md) and the [AI](../../kits/ai.md), [DevOps](../../kits/devops.md), [Network](../../kits/network.md), [Documents](../../kits/documents.md) and [Promovaweb](../../kits/promovaweb.md) kits.
 - **Promovaweb pack (`pack`):** menu shortcuts, theme, wallpaper, bar plugin and tmux extension with backup and restore.
 - **Virtualization (`qemu`):** verified Debian ISO download, persistent-disk VMs and provisioning of the [Remote edition](../remote/README.md) inside the VM.
-- **Service and management:** accounts (`user`), Tailscale (`tailscale`), [Proxmox VE](../../concepts/proxmox.md) servers (`proxmox`), HTTP service with web panel and MCP (`service`, `mcp`, `skill`).
+- **Service and management:** accounts (`user`), Tailscale (`tailscale`), [Proxmox VE](../../concepts/proxmox.md) servers (`proxmox`), [Ansible](../../concepts/ansible.md) projects (`ansible`), HTTP service with web panel and MCP (`service`, `mcp`, `skill`).
 
 ## What it refuses
 

@@ -23,7 +23,7 @@ Use `config list`, `config get <key>`, `config set <key> <value>`, `config unset
 | --- | --- | --- | --- |
 | `output.format` | `enum` (`text`, `json`) | `text` | Default CLI output format when `--json` is not passed. |
 | `output.colors` | `boolean` | `true` | ANSI colors in text output (`NO_COLOR=1` always disables them). |
-| `tui.initialTab` | `enum` | `overview` | Tab opened when the TUI starts (on `wsl`, accepts only `overview`, `logs`, `tailscale`, `machine`, `about` and `wsl`). |
+| `tui.initialTab` | `enum` | `overview` | Tab opened when the TUI starts (on `wsl`, accepts only `overview`, `logs`, `tailscale`, `machine`, `about`, `wsl` and `ansible`). |
 | `tui.language` | `enum` (`pt-BR`, `en`) | `pt-BR` | TUI language (`L` key). |
 | `tui.icons` | `boolean` | `true` | Nerd Font icons in the TUI (`false` switches to plain symbols). |
 | `tui.mouse` | `boolean` | `true` | Mouse support in the TUI. |

@@ -14,7 +14,7 @@ The `wsl` edition catalog has 1 item on the Windows host ([WSL](../../items/syst
 - **WSL 2 base:** enables Windows features and creates or adopts the `Debian` distro (`init`).
 - **Distro lifecycle:** list, create, start, stop, open shell, export to `.tar`, import and remove distros (`distro list`, `distro install`, `distro start`, `distro stop`, `distro shell`, `distro export`, `distro import`, `distro remove`).
 - **Remote provisioning:** `distro provision` verifies that the guest is Debian 12 or 13, installs `/usr/local/bin/setupvibe` matching the host version and runs `setupvibe remote init`.
-- **Diagnostics and agents:** `doctor`, `check`, a 5-module TUI (Logs, Tailscale, System, About and WSL) and the stdio MCP server (`mcp`).
+- **Diagnostics and agents:** `doctor`, `check`, a 6-module TUI (Logs, Tailscale, System, About, WSL and Ansible) and the stdio MCP server (`mcp`).
 
 ## What it refuses
 

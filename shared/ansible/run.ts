@@ -301,7 +301,8 @@ const realExec: AnsibleExec = async (call) => {
 /** How this edition installs Ansible. */
 export function installHint(): string {
   const id = currentEditionId();
-  if (id === "wsl") return `run inside the distribution: ${manifest.bin} remote install ansible`;
+  // The wsl edition runs on Windows, where Ansible does not: the project belongs inside the distribution.
+  if (id === "wsl") return `${manifest.bin} remote install ansible, inside the distribution, and use ${manifest.bin} remote ansible there`;
   if ((edition().inventory as Inventory).items.some((item) => item.id === "ansible")) return `${manifest.bin} ${id} install ansible`;
   return id === "omarchy" ? "sudo pacman -S ansible" : "install the ansible package of the system";
 }

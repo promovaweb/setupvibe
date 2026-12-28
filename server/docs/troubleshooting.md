@@ -158,6 +158,9 @@ code envolvido.
 | `left out` ou `Only the first 200` no `proxmox metrics top` | [Máquinas que faltam nos maiores consumidores](#máquinas-que-faltam-nos-maiores-consumidores) |
 | `Each node has its own` no `proxmox metrics storage` | [Armazenamento com o mesmo nome em mais de um nó](#armazenamento-com-o-mesmo-nome-em-mais-de-um-nó) |
 | `This needs the privilege` no `proxmox metrics` | [Histórico de uso sem permissão](#histórico-de-uso-sem-permissão) |
+| `Ansible is not installed` | [Ansible que não está instalado](#ansible-que-não-está-instalado) |
+| `has no key in the vault` ou `does not open` no `ansible` | [Chave do Ansible ausente ou errada](#chave-do-ansible-ausente-ou-errada) |
+| `refused`, `down` ou `failed` no `ansible ping` | [Máquina do Ansible que não responde](#máquina-do-ansible-que-não-responde) |
 
 ## Sudo sem senha
 
@@ -2748,3 +2751,49 @@ pveum role modify SetupVibe --append 1 --privs "Sys.Audit VM.Audit Datastore.Aud
 ```
 
 **Exit code.** `7`.
+
+## Ansible que não está instalado
+
+**Sintoma.** `Ansible is not installed: the program ... was not found`.
+
+**Causa.** O Ansible não foi instalado, ou o terminal ainda não tem `~/.local/bin` no `PATH`.
+
+**O que fazer.** Rode o comando de instalação que a mensagem traz e abra outro terminal.
+
+```bash
+{{bin}} install ansible
+{{bin}} ansible doctor
+```
+
+**Exit code.** `6`.
+
+## Chave do Ansible ausente ou errada
+
+**Sintoma.** `has no key in the vault` ou `does not open`, ao gravar um segredo ou cadastrar uma chave. No `ansible ping`, `Attempting to decrypt but no vault secrets found`.
+
+**Causa.** A chave do ambiente não está nesta máquina, ou é de outro ambiente ou de antes de uma troca. Nada é mudado.
+
+**O que fazer.** Veja o estado, importe a cópia atual ou cadastre a chave que a equipe usa. Sem nenhuma cópia, os segredos não abrem mais.
+
+```bash
+{{bin}} ansible key list
+{{bin}} ansible key import ~/production.svkey
+```
+
+**Exit code.** `4`; no `ping`, `5`.
+
+## Máquina do Ansible que não responde
+
+**Sintoma.** O `ansible ping` mostra `refused`, `down` ou `failed` e termina com erro, com o resultado de todas as máquinas.
+
+**Causa.** `refused`: a conta ou a chave SSH não foi aceita, falta a senha do sudo, ou a identidade SSH mudou ou não é conhecida. `down`: máquina desligada, endereço errado ou porta fechada. `failed`: falta o Python 3 ou a pasta temporária não pôde ser criada.
+
+**O que fazer.** Leia a solução ao lado da máquina. Teste com `ssh`, corrija a conta ou o endereço, e grave a senha do sudo como segredo. Se a identidade mudou, confirme com quem cuida do servidor antes de esquecer a antiga: outro pode estar no lugar dele.
+
+```bash
+{{bin}} ansible ping --limit web-01
+{{bin}} ansible host set web-01 --address 10.0.0.15 --user deploy
+{{bin}} ansible secret set --as become --host web-01
+```
+
+**Exit code.** `5`.

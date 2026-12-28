@@ -24419,6 +24419,2683 @@ It is an estimate and may be wrong: a straight line over the history, weighted b
 {{bin}} proxmox metrics forecast --json | jq '.data.forecast.storages[] | select(.state == "filling") | {storage, daysLeft}'   # only the ones that are filling
 ```
 
+### `{{bin}} ansible`
+
+Takes care of Ansible projects: machines, variables, encrypted secrets, keys, connection test and diagnosis.
+
+#### Syntax
+
+```bash
+{{bin}} ansible <subcommand> [options]
+```
+
+#### Arguments and options
+
+Only global options apply.
+
+#### Output
+
+Without a subcommand, it shows the help and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+The help only reads the command tree.
+
+#### Permissions
+
+Any regular user can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand, or with one that does not exist: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Choose a subcommand (`project`, `inventory`, `host`, `group`, `var`, `secret`, `ping`, `facts`, `doctor`, `key`). It does not run playbooks, install Galaxy collections or run the lint yet: use `ansible-playbook` and `ansible-galaxy` in the folder of the project. The full example is in the Ansible concept page.
+
+#### Examples
+
+```bash
+{{bin}} ansible --help   # shows the subcommands
+```
+
+```bash
+{{bin}} ansible project init ~/infra --env production --dry-run   # plan of the first project
+```
+
+```bash
+{{bin}} ansible inventory show   # machines of the only project
+```
+
+```bash
+{{bin}} ansible ping   # tests the connection with all of them
+```
+
+```bash
+{{bin}} ansible doctor --json   # diagnosis in JSON
+```
+
+### `{{bin}} ansible project`
+
+Registers, creates, lists, shows and removes Ansible projects.
+
+#### Syntax
+
+```bash
+{{bin}} ansible project <subcommand> [options]
+```
+
+#### Arguments and options
+
+Only global options apply.
+
+#### Output
+
+Without a subcommand, it shows the help and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+The help only reads the command tree.
+
+#### Permissions
+
+Any regular user can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand, or with one that does not exist: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Choose a subcommand (`add`, `init`, `list`, `show`, `remove`).
+
+#### Examples
+
+```bash
+{{bin}} ansible project --help   # shows the subcommands
+```
+
+```bash
+{{bin}} ansible project list   # registered projects
+```
+
+```bash
+{{bin}} ansible project add ~/infra --dry-run   # plan to register a folder
+```
+
+```bash
+{{bin}} ansible project init ~/infra --dry-run   # plan of a new project
+```
+
+```bash
+{{bin}} ansible project show infra --json   # one project in JSON
+```
+
+### `{{bin}} ansible project add`
+
+Registers the folder of a project that already exists. No file of it changes.
+
+#### Syntax
+
+```bash
+{{bin}} ansible project add <folder> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `folder` | – | folder | – | yes | R, M, WS, O, L, S | Folder of the project. It has to have an `ansible.cfg`, an inventory, a playbook or a role. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--name` `<name>` | – | text | – | no | R, M, WS, O, L, S | Name of the project: up to 32 lower-case letters, digits and hyphens. Without it, the name of the folder applies. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Accepted to match the other commands. Registering asks for no confirmation. |
+
+#### Output
+
+The registered name and folder, with the diagnosis command. `data.project` has `name`, `path`, `config`, `environments`, `playbooks`, `roles`, `collections` and `warnings`. With `--dry-run`, `dryRun`, `project`, `moved` and `steps`.
+
+#### Persistent effects
+
+Writes the name and the path in `~/.setupvibe/service.db`. With the name of a project whose folder is gone, it points that project to the new folder and keeps the keys.
+
+#### Permissions
+
+Read access to the folder of the project.
+
+#### Refusals and exit codes
+
+A folder that does not look like a project or is already registered, or a name in use: `USAGE` (2). A folder that does not exist: `NOT_FOUND` (6). Unreadable state database of SetupVibe: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Each edition has its own list of projects.
+
+#### Examples
+
+```bash
+{{bin}} ansible project add ~/infra --dry-run   # plan, without registering
+```
+
+```bash
+{{bin}} ansible project add ~/infra   # uses the name of the folder
+```
+
+```bash
+{{bin}} ansible project add ~/infra --name production-servers   # chooses the name
+```
+
+```bash
+{{bin}} ansible project add ~/new-place/infra --name infra   # points to the new folder when the old one is gone
+```
+
+```bash
+{{bin}} ansible project add ~/infra --json   # result in JSON
+```
+
+### `{{bin}} ansible project init`
+
+Creates a new project, with one inventory per environment, and registers it.
+
+#### Syntax
+
+```bash
+{{bin}} ansible project init <folder> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `folder` | – | folder | – | yes | R, M, WS, O, L, S | Folder to create, or an existing one without these files. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--env` `<name>` | `-e` | text | `production` | no | R, M, WS, O, L, S | Environment to create. Repeat it to create more than one. The first becomes the default inventory of `ansible.cfg`. |
+| `--name` `<name>` | – | text | – | no | R, M, WS, O, L, S | Name of the project: up to 32 lower-case letters, digits and hyphens. Without it, the name of the folder applies. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+The plan lists the files. With `--json`, `dryRun`, `name`, `path`, `environments` and `files`, with the content of each one. After creating, `project`, `created` and `log`.
+
+#### Persistent effects
+
+Creates `ansible.cfg`, `.gitignore`, `playbooks/` and, for each environment, `inventory/<environment>/hosts.yml` and `group_vars/all/vars.yml`. Registers the project in `~/.setupvibe/service.db`. It never replaces an existing file.
+
+#### Permissions
+
+Write access to the chosen folder.
+
+#### Refusals and exit codes
+
+A folder that already has one of these files, an invalid name or one in use, or outside a terminal without `--yes`: `USAGE` (2). Failure to write: `CONFIG` (3), and nothing is left half done. A project gone while it was registered: `NOT_FOUND` (6). Confirmation refused: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It does not create the key of the environment, run `git init` or create machines. The next step is `ansible host add`.
+
+#### Examples
+
+```bash
+{{bin}} ansible project init ~/infra --dry-run   # lists the files that would be created
+```
+
+```bash
+{{bin}} ansible project init ~/infra   # creates it with the production environment, after you confirm
+```
+
+```bash
+{{bin}} ansible project init ~/infra --env production --env staging --yes   # two environments, without asking
+```
+
+```bash
+{{bin}} ansible project init ~/infra --name servers --yes   # a name other than the folder
+```
+
+```bash
+{{bin}} ansible project init ~/infra --dry-run --json   # content of each file in JSON
+```
+
+### `{{bin}} ansible project list`
+
+Lists the registered projects, with the folder and the environments.
+
+#### Syntax
+
+```bash
+{{bin}} ansible project list [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Table with `NAME`, `ENVIRONMENTS`, `FOLDER` and `NOTE`, which tells when the folder is gone. `data.projects` has `name`, `path`, `exists`, `environments`, `createdAt`, `readAt` and `keyExports`, the date of the last copy of the key of each environment.
+
+#### Persistent effects
+
+None. It only reads.
+
+#### Permissions
+
+Read access to `~/.setupvibe/service.db` by the current account.
+
+#### Refusals and exit codes
+
+Unreadable state database of SetupVibe: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Shows only the projects registered in this edition. It does not look for folders on the disk.
+
+#### Examples
+
+```bash
+{{bin}} ansible project list   # table of the projects
+```
+
+```bash
+{{bin}} ansible project list --json   # JSON envelope
+```
+
+```bash
+{{bin}} ansible project list --json | jq -r '.data.projects[].name'   # only the names
+```
+
+```bash
+{{bin}} ansible project list --json | jq '.data.projects[] | select(.exists == false)'   # projects whose folder is gone
+```
+
+```bash
+{{bin}} ansible project list --no-color   # without colors
+```
+
+### `{{bin}} ansible project show`
+
+Shows what a project has: configuration, environments, playbooks, roles and requested collections.
+
+#### Syntax
+
+```bash
+{{bin}} ansible project show <name> [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, M, WS, O, L, S | Name of the project, as in `ansible project list`. |
+
+##### Options
+
+None.
+
+#### Output
+
+One line per subject and the warnings. `data.project` has `name`, `path`, `exists`, `config`, `environments` (`name` and `sources`), `playbooks`, `roles`, `collections` and `warnings`.
+
+#### Persistent effects
+
+Does not change the project. Records the date of the last read in SetupVibe.
+
+#### Permissions
+
+Read access to the folder of the project.
+
+#### Refusals and exit codes
+
+A project that does not exist: `NOT_FOUND` (6), with the registered names. Unreadable state database of SetupVibe: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Reads the files, without calling Ansible. The collections are the ones the project asks for, not the installed ones.
+
+#### Examples
+
+```bash
+{{bin}} ansible project show infra   # summary of the project
+```
+
+```bash
+{{bin}} ansible project show infra --json   # JSON envelope
+```
+
+```bash
+{{bin}} ansible project show infra --json | jq -r '.data.project.environments[].name'   # only the environments
+```
+
+```bash
+{{bin}} ansible project show infra --json | jq '.data.project.playbooks'   # only the playbooks
+```
+
+```bash
+{{bin}} ansible project show infra --json | jq '.data.project.warnings'   # only the warnings
+```
+
+### `{{bin}} ansible project remove`
+
+Takes a project out of the list. The folder and the keys stay.
+
+#### Syntax
+
+```bash
+{{bin}} ansible project remove <name> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, M, WS, O, L, S | Name of the project, as in `ansible project list`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+Tells what was kept. `data` has `name`, `keysKept` and, in the plan, `dryRun` and `steps`; after taking it out, `removed` and `log`.
+
+#### Persistent effects
+
+Deletes the entry in `~/.setupvibe/service.db`. It deletes no file and no key: registering the folder again with the same name uses the same keys.
+
+#### Permissions
+
+Access to the SetupVibe vault by the current account.
+
+#### Refusals and exit codes
+
+A project that does not exist: `NOT_FOUND` (6). Unreadable SetupVibe vault: `CREDENTIALS` (4). Outside a terminal without `--yes`: `USAGE` (2). Confirmation refused: `INTERRUPTED` (130). Unreadable state database of SetupVibe: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+To delete a key as well, run `ansible key remove` first.
+
+#### Examples
+
+```bash
+{{bin}} ansible project remove infra --dry-run   # shows what is kept
+```
+
+```bash
+{{bin}} ansible project remove infra   # asks first
+```
+
+```bash
+{{bin}} ansible project remove infra --yes   # without asking
+```
+
+```bash
+{{bin}} ansible project remove infra --dry-run --json   # plan in JSON
+```
+
+```bash
+{{bin}} ansible project remove infra --yes --json   # result in JSON
+```
+
+### `{{bin}} ansible inventory`
+
+Reads the inventory of an environment.
+
+#### Syntax
+
+```bash
+{{bin}} ansible inventory <subcommand> [options]
+```
+
+#### Arguments and options
+
+Only global options apply.
+
+#### Output
+
+Without a subcommand, it shows the help and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+The help only reads the command tree.
+
+#### Permissions
+
+Any regular user can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand, or with one that does not exist: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Choose a subcommand (`show`).
+
+#### Examples
+
+```bash
+{{bin}} ansible inventory --help   # shows the subcommand
+```
+
+```bash
+{{bin}} ansible inventory show   # only project and only environment
+```
+
+```bash
+{{bin}} ansible inventory show infra   # one project
+```
+
+```bash
+{{bin}} ansible inventory show infra --env staging   # another environment
+```
+
+```bash
+{{bin}} ansible inventory show --json   # JSON envelope
+```
+
+### `{{bin}} ansible inventory show`
+
+Shows the machines, the tree of groups and the names of the secrets of an environment.
+
+#### Syntax
+
+```bash
+{{bin}} ansible inventory show [project] [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | text | – | no | R, M, WS, O, L, S | Name of the project. Not needed when only one is registered. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+
+#### Output
+
+Table with `MACHINE`, `ADDRESS`, `USER`, `PORT`, `GROUPS` and `NOTE`, the groups and the secrets with the file of each one. `data` has `project`, `environment`, `key` (`ok`, `missing`, `wrong`, `not-needed` or `external`), `complete`, `groups`, `hosts`, `secrets`, `sources` and `warnings`. No value of a secret is shown.
+
+#### Persistent effects
+
+Does not change the project. Records the date of the last read in SetupVibe.
+
+#### Permissions
+
+Read access to the folder of the project and to the SetupVibe vault by the current account.
+
+#### Refusals and exit codes
+
+A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. A project file that does not open: `CONFIG` (3) or `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). An inventory that Ansible does not read: `CONFIG` (3). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Without the key of the environment, or with the wrong one, it shows only what is in open text and tells you. A machine marked `read only` comes from a file that SetupVibe does not edit.
+
+#### Examples
+
+```bash
+{{bin}} ansible inventory show   # only project and only environment
+```
+
+```bash
+{{bin}} ansible inventory show infra --env production   # chosen project and environment
+```
+
+```bash
+{{bin}} ansible inventory show --project infra --env staging   # the same, only with options
+```
+
+```bash
+{{bin}} ansible inventory show infra --json   # JSON envelope
+```
+
+```bash
+{{bin}} ansible inventory show infra --json | jq -r '.data.hosts[].name'   # only the names of the machines
+```
+
+### `{{bin}} ansible host`
+
+Shows, adds, changes and removes machines of an environment.
+
+#### Syntax
+
+```bash
+{{bin}} ansible host <subcommand> [options]
+```
+
+#### Arguments and options
+
+Only global options apply.
+
+#### Output
+
+Without a subcommand, it shows the help and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+The help only reads the command tree.
+
+#### Permissions
+
+Any regular user can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand, or with one that does not exist: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Choose a subcommand (`show`, `add`, `set`, `remove`).
+
+#### Examples
+
+```bash
+{{bin}} ansible host --help   # shows the subcommands
+```
+
+```bash
+{{bin}} ansible host show web-01   # data and variables of a machine
+```
+
+```bash
+{{bin}} ansible host add web-02 --address 10.0.0.12 --group web --dry-run   # plan of a new machine
+```
+
+```bash
+{{bin}} ansible host set web-02 --port 2222 --dry-run   # plan of a change
+```
+
+```bash
+{{bin}} ansible host remove web-02 --dry-run --json   # plan of the removal in JSON
+```
+
+### `{{bin}} ansible host show`
+
+Shows the address, the groups and the variables in use of a machine, each one with the file it comes from.
+
+#### Syntax
+
+```bash
+{{bin}} ansible host show <machine> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | text | – | yes | R, M, WS, O, L, S | Name of the machine in the inventory, such as `web-01`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+
+#### Output
+
+The data and the table with `VARIABLE`, `VALUE` and `FROM`. A secret shows its name and `(secret)`. `data` has `project`, `environment`, `key` and `host`, with `variables` (`name`, `value`, `secret`, `file` and `line`).
+
+#### Persistent effects
+
+Does not change the project. Records the date of the last read in SetupVibe.
+
+#### Permissions
+
+Read access to the folder of the project and to the SetupVibe vault by the current account.
+
+#### Refusals and exit codes
+
+A machine that does not exist: `NOT_FOUND` (6). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. A project file that does not open: `CONFIG` (3) or `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Reads the files of the project, without connecting to the machine. For data of its system, use `ansible facts`.
+
+#### Examples
+
+```bash
+{{bin}} ansible host show web-01   # only project and only environment
+```
+
+```bash
+{{bin}} ansible host show web-01 --project infra --env production   # chosen project and environment
+```
+
+```bash
+{{bin}} ansible host show web-01 --json   # JSON envelope
+```
+
+```bash
+{{bin}} ansible host show web-01 --json | jq '.data.host.groups'   # only the groups
+```
+
+```bash
+{{bin}} ansible host show web-01 --json | jq '.data.host.variables[] | {name, file, line}'   # where each variable comes from
+```
+
+### `{{bin}} ansible host add`
+
+Adds a machine to the inventory file.
+
+#### Syntax
+
+```bash
+{{bin}} ansible host add <machine> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | text | – | yes | R, M, WS, O, L, S | Name of the machine in the inventory, such as `web-01`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--address` `<address>` | – | IP or host name | – | no | R, M, WS, O, L, S | Address of the machine. Without it, Ansible uses its name. |
+| `--user` `<user>` | – | text | – | no | R, M, WS, O, L, S | Account that enters the machine by SSH. |
+| `--port` `<port>` | – | integer from 1 to 65535 | – | no | R, M, WS, O, L, S | SSH port. Without it, the SSH configuration applies, usually 22. |
+| `--group` `<group>` | – | text | – | no | R, M, WS, O, L, S | Existing group that receives the machine. Repeat it to use more than one. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If the files changed since then, nothing is written. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+The plan shows the difference of each file, the notes and, at the end, `Digest`, the code to use in `--expect`. `data` has `project`, `environment`, `description`, `digest`, `files` (`path`, `action` and `diff`) and `notes`. The plan has `dryRun: true`; after writing come `changed`, `warning` and `log`.
+
+#### Persistent effects
+
+Changes only the files shown in the plan and keeps the comments and the order. After writing, Ansible reads the result; if it does not accept it, the previous files come back. Writes a log in `~/.setupvibe/logs/`.
+
+#### Permissions
+
+Write access to the folder of the project. It uses no sudo and does not connect to the machines.
+
+#### Refusals and exit codes
+
+A machine that already exists, an invalid address, account or port, or an inventory that is read only: `USAGE` (2). A group that does not exist: `NOT_FOUND` (6). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Outside a terminal without `--yes`: `USAGE` (2). A file that changed since the plan, or a result that Ansible does not accept: `CONFIG` (3), and the previous files come back. No permission to write: `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). Confirmation refused: `INTERRUPTED` (130). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It does not create the server or test the access: run `ansible ping` afterwards. The group has to exist first; create it with `ansible group add`.
+
+#### Examples
+
+```bash
+{{bin}} ansible host add web-01 --address 10.0.0.11 --user deploy --group web --dry-run   # shows the difference in the file
+```
+
+```bash
+{{bin}} ansible host add web-01 --address 10.0.0.11 --user deploy --group web --yes   # writes without asking
+```
+
+```bash
+{{bin}} ansible host add db-01 --address 10.0.0.21 --port 2222   # outside groups, with another port
+```
+
+```bash
+{{bin}} ansible host add app-01 --address 10.0.0.31 --group web --group app --env production --yes   # in two groups
+```
+
+```bash
+{{bin}} ansible host add web-02 --address 10.0.0.12 --group web --dry-run --json   # plan in JSON, with the digest
+```
+
+### `{{bin}} ansible host set`
+
+Changes the address, the account, the port or the groups of a machine.
+
+#### Syntax
+
+```bash
+{{bin}} ansible host set <machine> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | text | – | yes | R, M, WS, O, L, S | Name of the machine in the inventory, such as `web-01`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--address` `<address>` | – | IP or host name | – | no | R, M, WS, O, L, S | Address of the machine. Without it, Ansible uses its name. |
+| `--user` `<user>` | – | text | – | no | R, M, WS, O, L, S | Account that enters the machine by SSH. |
+| `--port` `<port>` | – | integer from 1 to 65535 | – | no | R, M, WS, O, L, S | SSH port. Without it, the SSH configuration applies, usually 22. |
+| `--group` `<group>` | – | text | – | no | R, M, WS, O, L, S | Group that also gets the machine. Repeat it to use more than one. |
+| `--remove-group` `<group>` | – | text | – | no | R, M, WS, O, L, S | Group that the machine leaves. Repeat it to use more than one. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If the files changed since then, nothing is written. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+The plan shows the difference of each file, the notes and, at the end, `Digest`, the code to use in `--expect`. `data` has `project`, `environment`, `description`, `digest`, `files` (`path`, `action` and `diff`) and `notes`. The plan has `dryRun: true`; after writing come `changed`, `warning` and `log`.
+
+#### Persistent effects
+
+Changes only the files shown in the plan and keeps the comments and the order. After writing, Ansible reads the result; if it does not accept it, the previous files come back. Writes a log in `~/.setupvibe/logs/`.
+
+#### Permissions
+
+Write access to the folder of the project. It uses no sudo and does not connect to the machines.
+
+#### Refusals and exit codes
+
+Nothing to change, an invalid value, a machine left in no group or written as a range, such as `web-[01:10]`: `USAGE` (2). A machine or a group that does not exist: `NOT_FOUND` (6). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Outside a terminal without `--yes`: `USAGE` (2). A file that changed since the plan, or a result that Ansible does not accept: `CONFIG` (3), and the previous files come back. No permission to write: `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). Confirmation refused: `INTERRUPTED` (130). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Changes only the inventory. The server is not altered.
+
+#### Examples
+
+```bash
+{{bin}} ansible host set web-01 --address 10.0.0.15 --dry-run   # shows the difference in the file
+```
+
+```bash
+{{bin}} ansible host set web-01 --address 10.0.0.15 --yes   # writes without asking
+```
+
+```bash
+{{bin}} ansible host set web-01 --user deploy --port 2222   # account and port
+```
+
+```bash
+{{bin}} ansible host set web-01 --group app --remove-group web --yes   # changes the group
+```
+
+```bash
+{{bin}} ansible host set web-01 --port 22 --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible host remove`
+
+Takes a machine out of every group of the inventory.
+
+#### Syntax
+
+```bash
+{{bin}} ansible host remove <machine> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | text | – | yes | R, M, WS, O, L, S | Name of the machine in the inventory, such as `web-01`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If the files changed since then, nothing is written. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+The plan shows the difference of each file, the notes and, at the end, `Digest`, the code to use in `--expect`. `data` has `project`, `environment`, `description`, `digest`, `files` (`path`, `action` and `diff`) and `notes`. The plan has `dryRun: true`; after writing come `changed`, `warning` and `log`.
+
+#### Persistent effects
+
+Changes only the files shown in the plan and keeps the comments and the order. After writing, Ansible reads the result; if it does not accept it, the previous files come back. Writes a log in `~/.setupvibe/logs/`. Its files in `host_vars` stay, and the plan names them.
+
+#### Permissions
+
+Write access to the folder of the project. It uses no sudo and does not connect to the machines.
+
+#### Refusals and exit codes
+
+A machine written as a range or in a file that is read only: `USAGE` (2). A machine that does not exist: `NOT_FOUND` (6). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Outside a terminal without `--yes`: `USAGE` (2). A file that changed since the plan, or a result that Ansible does not accept: `CONFIG` (3), and the previous files come back. No permission to write: `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). Confirmation refused: `INTERRUPTED` (130). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The server stays on and as it is. Delete the files of `host_vars` by hand if nothing else uses them.
+
+#### Examples
+
+```bash
+{{bin}} ansible host remove web-02 --dry-run   # shows the difference in the file
+```
+
+```bash
+{{bin}} ansible host remove web-02   # asks first
+```
+
+```bash
+{{bin}} ansible host remove web-02 --yes   # without asking
+```
+
+```bash
+{{bin}} ansible host remove web-02 --project infra --env staging --yes   # in another environment
+```
+
+```bash
+{{bin}} ansible host remove web-02 --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible group`
+
+Creates and removes groups of an environment.
+
+#### Syntax
+
+```bash
+{{bin}} ansible group <subcommand> [options]
+```
+
+#### Arguments and options
+
+Only global options apply.
+
+#### Output
+
+Without a subcommand, it shows the help and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+The help only reads the command tree.
+
+#### Permissions
+
+Any regular user can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand, or with one that does not exist: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Choose a subcommand (`add`, `remove`).
+
+#### Examples
+
+```bash
+{{bin}} ansible group --help   # shows the subcommands
+```
+
+```bash
+{{bin}} ansible group add web --dry-run   # plan of a new group
+```
+
+```bash
+{{bin}} ansible group add web --yes   # creates it without asking
+```
+
+```bash
+{{bin}} ansible group remove web --dry-run   # plan of the removal
+```
+
+```bash
+{{bin}} ansible group add web --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible group add`
+
+Creates an empty group in the inventory file.
+
+#### Syntax
+
+```bash
+{{bin}} ansible group add <group> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | text | – | yes | R, M, WS, O, L, S | Name of the group: letters, digits and underscores, starting with a letter. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--parent` `<group>` | – | text | – | no | R, M, WS, O, L, S | Existing group that will hold the new one. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If the files changed since then, nothing is written. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+The plan shows the difference of each file, the notes and, at the end, `Digest`, the code to use in `--expect`. `data` has `project`, `environment`, `description`, `digest`, `files` (`path`, `action` and `diff`) and `notes`. The plan has `dryRun: true`; after writing come `changed`, `warning` and `log`.
+
+#### Persistent effects
+
+Changes only the files shown in the plan and keeps the comments and the order. After writing, Ansible reads the result; if it does not accept it, the previous files come back. Writes a log in `~/.setupvibe/logs/`.
+
+#### Permissions
+
+Write access to the folder of the project. It uses no sudo and does not connect to the machines.
+
+#### Refusals and exit codes
+
+An invalid name, a group that already exists or an inventory that is read only: `USAGE` (2). A `--parent` that does not exist: `NOT_FOUND` (6). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Outside a terminal without `--yes`: `USAGE` (2). A file that changed since the plan, or a result that Ansible does not accept: `CONFIG` (3), and the previous files come back. No permission to write: `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). Confirmation refused: `INTERRUPTED` (130). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The name takes no hyphen, by a rule of Ansible itself. To put machines in the group, use `ansible host add` or `ansible host set`.
+
+#### Examples
+
+```bash
+{{bin}} ansible group add web --dry-run   # shows the difference in the file
+```
+
+```bash
+{{bin}} ansible group add web --yes   # writes without asking
+```
+
+```bash
+{{bin}} ansible group add web_cache --parent web --yes   # inside another group
+```
+
+```bash
+{{bin}} ansible group add db --project infra --env staging   # in another environment
+```
+
+```bash
+{{bin}} ansible group add web --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible group remove`
+
+Removes a group that has no machines and no other groups.
+
+#### Syntax
+
+```bash
+{{bin}} ansible group remove <group> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | text | – | yes | R, M, WS, O, L, S | Name of the group: letters, digits and underscores, starting with a letter. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If the files changed since then, nothing is written. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+The plan shows the difference of each file, the notes and, at the end, `Digest`, the code to use in `--expect`. `data` has `project`, `environment`, `description`, `digest`, `files` (`path`, `action` and `diff`) and `notes`. The plan has `dryRun: true`; after writing come `changed`, `warning` and `log`.
+
+#### Persistent effects
+
+Changes only the files shown in the plan and keeps the comments and the order. After writing, Ansible reads the result; if it does not accept it, the previous files come back. Writes a log in `~/.setupvibe/logs/`. Its files in `group_vars` stay.
+
+#### Permissions
+
+Write access to the folder of the project. It uses no sudo and does not connect to the machines.
+
+#### Refusals and exit codes
+
+A group with machines or other groups, or the groups `all` and `ungrouped`: `USAGE` (2). A group that does not exist: `NOT_FOUND` (6). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Outside a terminal without `--yes`: `USAGE` (2). A file that changed since the plan, or a result that Ansible does not accept: `CONFIG` (3), and the previous files come back. No permission to write: `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). Confirmation refused: `INTERRUPTED` (130). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It does not take the machines out of the group for you: take them out one by one with `ansible host set --remove-group`.
+
+#### Examples
+
+```bash
+{{bin}} ansible group remove web --dry-run   # shows the difference in the file
+```
+
+```bash
+{{bin}} ansible group remove web   # asks first
+```
+
+```bash
+{{bin}} ansible group remove web --yes   # without asking
+```
+
+```bash
+{{bin}} ansible group remove web --project infra --env staging --yes   # in another environment
+```
+
+```bash
+{{bin}} ansible group remove web --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible var`
+
+Sets and removes open variables of an environment, a group or a machine.
+
+#### Syntax
+
+```bash
+{{bin}} ansible var <subcommand> [options]
+```
+
+#### Arguments and options
+
+Only global options apply.
+
+#### Output
+
+Without a subcommand, it shows the help and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+The help only reads the command tree.
+
+#### Permissions
+
+Any regular user can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand, or with one that does not exist: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Choose a subcommand (`set`, `remove`). The value stays in open text in the project. For a password, use `ansible secret`.
+
+#### Examples
+
+```bash
+{{bin}} ansible var --help   # shows the subcommands
+```
+
+```bash
+{{bin}} ansible var set http_port 8080 --group web --dry-run   # plan for a group
+```
+
+```bash
+{{bin}} ansible var set http_port 8080 --group web --yes   # writes without asking
+```
+
+```bash
+{{bin}} ansible var remove http_port --group web --dry-run   # plan of the removal
+```
+
+```bash
+{{bin}} ansible var set timezone UTC --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible var set`
+
+Sets an open variable, in the file where it already is or in `group_vars` and `host_vars`.
+
+#### Syntax
+
+```bash
+{{bin}} ansible var set <name> [value] [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, M, WS, O, L, S | Name of the variable: letters, digits and underscores. |
+| `value` | – | text | – | no | R, M, WS, O, L, S | Value. If it starts with a hyphen, it goes after `--`, with the options before it. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--value` `<value>` | – | text | – | no | R, M, WS, O, L, S | The value, in the place of the argument. Write `--value=<value>` when it starts with a hyphen. |
+| `--value-stdin` | – | flag | `false` | no | R, M, WS, O, L, S | Reads the value from the standard input. A single line loses its final break. |
+| `--group` `<group>` | – | text | – | no | R, M, WS, O, L, S | Group that owns the variable. Without `--group` and `--host`, it applies to every machine of the environment. |
+| `--host` `<machine>` | – | text | – | no | R, M, WS, O, L, S | Machine that owns the variable. It does not go with `--group`. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If the files changed since then, nothing is written. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+The plan shows the difference of each file, the notes and, at the end, `Digest`, the code to use in `--expect`. `data` has `project`, `environment`, `description`, `digest`, `files` (`path`, `action` and `diff`) and `notes`. The plan has `dryRun: true`; after writing come `changed`, `warning` and `log`.
+
+#### Persistent effects
+
+Changes only the files shown in the plan and keeps the comments and the order. After writing, Ansible reads the result; if it does not accept it, the previous files come back. Writes a log in `~/.setupvibe/logs/`.
+
+#### Permissions
+
+Write access to the folder of the project. It uses no sudo and does not connect to the machines.
+
+#### Refusals and exit codes
+
+A name that looks like a secret, such as `db_password`, a value that repeats a secret of the project, or a value that is missing or given twice: `USAGE` (2). A group or a machine that does not exist: `NOT_FOUND` (6). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Outside a terminal without `--yes`: `USAGE` (2). A file that changed since the plan, or a result that Ansible does not accept: `CONFIG` (3), and the previous files come back. No permission to write: `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). Confirmation refused: `INTERRUPTED` (130). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Numbers, `true` and `false` are written with their type, and anything else as text. Lists and maps are written by hand in the file.
+
+#### Examples
+
+```bash
+{{bin}} ansible var set http_port 8080 --group web --dry-run   # shows the difference in the file
+```
+
+```bash
+{{bin}} ansible var set http_port 8080 --group web --yes   # for a group
+```
+
+```bash
+{{bin}} ansible var set timezone UTC --yes   # for every machine
+```
+
+```bash
+{{bin}} ansible var set --host web-01 --yes ansible_ssh_common_args -- "-o ProxyJump=jump.example.com"   # value that starts with a hyphen
+```
+
+```bash
+{{bin}} ansible var set motd --value-stdin --yes < motd.txt   # value from a file
+```
+
+```bash
+{{bin}} ansible var set http_port 8080 --host web-01 --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible var remove`
+
+Removes an open variable from an environment, a group or a machine.
+
+#### Syntax
+
+```bash
+{{bin}} ansible var remove <name> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, M, WS, O, L, S | Name of the variable. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--group` `<group>` | – | text | – | no | R, M, WS, O, L, S | Group that owns the variable. Without `--group` and `--host`, it applies to every machine of the environment. |
+| `--host` `<machine>` | – | text | – | no | R, M, WS, O, L, S | Machine that owns the variable. It does not go with `--group`. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If the files changed since then, nothing is written. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+The plan shows the difference of each file, the notes and, at the end, `Digest`, the code to use in `--expect`. `data` has `project`, `environment`, `description`, `digest`, `files` (`path`, `action` and `diff`) and `notes`. The plan has `dryRun: true`; after writing come `changed`, `warning` and `log`.
+
+#### Persistent effects
+
+Changes only the files shown in the plan and keeps the comments and the order. After writing, Ansible reads the result; if it does not accept it, the previous files come back. Writes a log in `~/.setupvibe/logs/`.
+
+#### Permissions
+
+Write access to the folder of the project. It uses no sudo and does not connect to the machines.
+
+#### Refusals and exit codes
+
+An encrypted variable, which leaves by `ansible secret remove`: `USAGE` (2). A variable that does not exist in this scope: `NOT_FOUND` (6). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Outside a terminal without `--yes`: `USAGE` (2). A file that changed since the plan, or a result that Ansible does not accept: `CONFIG` (3), and the previous files come back. No permission to write: `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). Confirmation refused: `INTERRUPTED` (130). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Removes it only from the requested scope. It does not look for the playbooks that use the variable.
+
+#### Examples
+
+```bash
+{{bin}} ansible var remove http_port --group web --dry-run   # shows the difference in the file
+```
+
+```bash
+{{bin}} ansible var remove http_port --group web --yes   # from a group
+```
+
+```bash
+{{bin}} ansible var remove http_port --host web-01 --yes   # from a machine
+```
+
+```bash
+{{bin}} ansible var remove timezone   # from the whole environment, asking first
+```
+
+```bash
+{{bin}} ansible var remove http_port --group web --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible secret`
+
+Creates, changes, lists, removes, finds and encrypts the secrets of an environment.
+
+#### Syntax
+
+```bash
+{{bin}} ansible secret <subcommand> [options]
+```
+
+#### Arguments and options
+
+Only global options apply.
+
+#### Output
+
+Without a subcommand, it shows the help and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+The help only reads the command tree.
+
+#### Permissions
+
+Any regular user can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand, or with one that does not exist: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Choose a subcommand (`list`, `show`, `set`, `generate`, `remove`, `scan`, `protect`). Writing a secret needs the key of the environment: create it with `ansible key generate`.
+
+#### Examples
+
+```bash
+{{bin}} ansible secret --help   # shows the subcommands
+```
+
+```bash
+{{bin}} ansible secret list   # names of the secrets
+```
+
+```bash
+{{bin}} ansible secret generate db_password --dry-run   # plan of a random secret
+```
+
+```bash
+{{bin}} ansible secret set --as become --host web-01   # sudo password, in a hidden field
+```
+
+```bash
+{{bin}} ansible secret scan --json   # open passwords, in JSON
+```
+
+### `{{bin}} ansible secret list`
+
+Lists the secrets of an environment, without the values.
+
+#### Syntax
+
+```bash
+{{bin}} ansible secret list [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--group` `<group>` | – | text | – | no | R, M, WS, O, L, S | Group that owns the secret. Without `--group` and `--host`, it applies to every machine of the environment. |
+| `--host` `<machine>` | – | text | – | no | R, M, WS, O, L, S | Machine that owns the secret. It does not go with `--group`. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+
+#### Output
+
+Table with `SECRET`, `SCOPE`, `FILE`, `USED IN` and `MISSING IN`, the environments that do not have the secret. `data` has `project`, `environment`, `key` and `secrets` (`name`, `variable`, `scope`, `file`, `kind`, `opened`, `usedIn`, `missingIn` and `unknownIn`).
+
+#### Persistent effects
+
+Does not change the project. Records the date of the last read in SetupVibe.
+
+#### Permissions
+
+Read access to the folder of the project and to the SetupVibe vault by the current account.
+
+#### Refusals and exit codes
+
+A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. A project file that does not open: `CONFIG` (3) or `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). `--group` with `--host`: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Without the key of the environment, it brings only the names that the open files cite.
+
+#### Examples
+
+```bash
+{{bin}} ansible secret list   # only project and only environment
+```
+
+```bash
+{{bin}} ansible secret list --project infra --env production   # chosen project and environment
+```
+
+```bash
+{{bin}} ansible secret list --group web   # only of a group
+```
+
+```bash
+{{bin}} ansible secret list --json   # JSON envelope
+```
+
+```bash
+{{bin}} ansible secret list --json | jq '.data.secrets[] | select(.missingIn != [])'   # the ones missing in another environment
+```
+
+### `{{bin}} ansible secret show`
+
+Shows the open value of a secret, only in a terminal and with `--reveal`.
+
+#### Syntax
+
+```bash
+{{bin}} ansible secret show [name] [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | no | R, M, WS, O, L, S | Name of the secret, such as `db_password`. Not needed with `--as`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--reveal` | – | flag | `false` | yes | R, M, WS, O, L, S | Confirms that the value may appear on the screen. |
+| `--as` `<use>` | – | `become`, `ssh` | – | no | R, M, WS, O, L, S | Takes the place of the name: `become` is the sudo password, and `ssh`, the one of the login. |
+| `--group` `<group>` | – | text | – | no | R, M, WS, O, L, S | Group that owns the secret. Without `--group` and `--host`, it applies to every machine of the environment. |
+| `--host` `<machine>` | – | text | – | no | R, M, WS, O, L, S | Machine that owns the secret. It does not go with `--group`. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+
+#### Output
+
+Only the value, on the screen. Nothing goes to the log.
+
+#### Persistent effects
+
+None. It only reads.
+
+#### Permissions
+
+Read access to the folder of the project and to the SetupVibe vault by the current account.
+
+#### Refusals and exit codes
+
+Without `--reveal`, with `--json` or with the output going to a file or another program: `USAGE` (2). A secret that does not exist in this scope: `NOT_FOUND` (6), with the scopes that have it. An environment without the right key: `CREDENTIALS` (4). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. A project file that does not open: `CONFIG` (3) or `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It does not exist in the web or in MCP: the value appears only in the terminal of this machine.
+
+#### Examples
+
+```bash
+{{bin}} ansible secret show db_password --reveal   # secret of the whole environment
+```
+
+```bash
+{{bin}} ansible secret show db_password --project infra --env production --reveal   # chosen project and environment
+```
+
+```bash
+{{bin}} ansible secret show api_token --group web --reveal   # secret of a group
+```
+
+```bash
+{{bin}} ansible secret show --as become --host web-01 --reveal   # sudo password of a machine
+```
+
+```bash
+{{bin}} ansible secret show db_password --reveal --json   # exits with 2: the value does not go to JSON
+```
+
+### `{{bin}} ansible secret set`
+
+Creates a secret or changes its value, encrypted with the key of the environment.
+
+#### Syntax
+
+```bash
+{{bin}} ansible secret set [name] [value] [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | no | R, M, WS, O, L, S | Name of the secret, such as `db_password`. Not needed with `--as`. |
+| `value` | – | text | – | no | R, M, WS, O, L, S | Always refused, because other programs would see the password. It exists to explain the right way. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--value-stdin` | – | flag | `false` | no | R, M, WS, O, L, S | Reads the value from the standard input. A single line loses its final break, and a text with several keeps them all. |
+| `--as` `<use>` | – | `become`, `ssh` | – | no | R, M, WS, O, L, S | Takes the place of the name: `become` is the sudo password, and `ssh`, the one of the login. |
+| `--group` `<group>` | – | text | – | no | R, M, WS, O, L, S | Group that owns the secret. Without `--group` and `--host`, it applies to every machine of the environment. |
+| `--host` `<machine>` | – | text | – | no | R, M, WS, O, L, S | Machine that owns the secret. It does not go with `--group`. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If the files changed since then, nothing is written. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+The value never appears: `(secret)` takes its place. The plan shows the difference of each file, the notes and, at the end, `Digest`, the code to use in `--expect`. `data` has `project`, `environment`, `description`, `digest`, `files` (`path`, `action` and `diff`) and `notes`. The plan has `dryRun: true`; after writing come `changed`, `warning` and `log`. `data.name` has the name of the secret, and each file tells if it is encrypted, in `encrypted`.
+
+#### Persistent effects
+
+Writes `vault_<name>` in the `vault.yml` of the scope, encrypted, and cites the variable in the `vars.yml` beside it. If the secret is already in another place of the project, it changes there. The other secrets keep their values. Writes a log without the value.
+
+#### Permissions
+
+Write access to the folder of the project. It uses no sudo and does not connect to the machines.
+
+#### Refusals and exit codes
+
+A value written as an argument, empty or typed differently the second time: `USAGE` (2). A group or a machine that does not exist: `NOT_FOUND` (6). An environment without a key, with the wrong key or with a half-done key change: `CREDENTIALS` (4), with the command that solves it. A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Outside a terminal without `--yes`: `USAGE` (2). A file that changed since the plan, or a result that Ansible does not accept: `CONFIG` (3), and the previous files come back. No permission to write: `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). Confirmation refused: `INTERRUPTED` (130). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Changes the value kept in the project. The password on the server or in the service stays the same until you change it there.
+
+#### Examples
+
+```bash
+{{bin}} ansible secret set db_password   # asks for the value twice, in a hidden field
+```
+
+```bash
+{{bin}} ansible secret set --as become --host web-01   # sudo password of a machine
+```
+
+```bash
+{{bin}} ansible secret set db_password --dry-run   # plan, without asking for the value
+```
+
+```bash
+{{bin}} ansible secret set tls_key --group web --value-stdin --yes < key.pem   # value from a file
+```
+
+```bash
+{{bin}} ansible secret set db_password --env staging --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible secret generate`
+
+Creates a secret with a random value, saved without being shown.
+
+#### Syntax
+
+```bash
+{{bin}} ansible secret generate [name] [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | no | R, M, WS, O, L, S | Name of the secret, such as `db_password`. Not needed with `--as`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--length` `<number>` | – | integer from 12 to 512 | `32` | no | R, M, WS, O, L, S | How many letters and digits. |
+| `--replace` | – | flag | `false` | no | R, M, WS, O, L, S | Changes the value of a secret that already exists. |
+| `--as` `<use>` | – | `become`, `ssh` | – | no | R, M, WS, O, L, S | Takes the place of the name: `become` is the sudo password, and `ssh`, the one of the login. |
+| `--group` `<group>` | – | text | – | no | R, M, WS, O, L, S | Group that owns the secret. Without `--group` and `--host`, it applies to every machine of the environment. |
+| `--host` `<machine>` | – | text | – | no | R, M, WS, O, L, S | Machine that owns the secret. It does not go with `--group`. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If the files changed since then, nothing is written. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+The plan shows the difference of each file, the notes and, at the end, `Digest`, the code to use in `--expect`. `data` has `project`, `environment`, `description`, `digest`, `files` (`path`, `action` and `diff`) and `notes`. The plan has `dryRun: true`; after writing come `changed`, `warning` and `log`. `data` also has `name` and `length`, and never the value.
+
+#### Persistent effects
+
+Writes like `ansible secret set`: the encrypted value in the `vault.yml` of the scope and the reference in `vars.yml`.
+
+#### Permissions
+
+Write access to the folder of the project. It uses no sudo and does not connect to the machines.
+
+#### Refusals and exit codes
+
+A secret that already exists, without `--replace`, or a length out of the limit: `USAGE` (2). A group or a machine that does not exist: `NOT_FOUND` (6). An environment without a key, with the wrong key or with a half-done key change: `CREDENTIALS` (4), with the command that solves it. A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Outside a terminal without `--yes`: `USAGE` (2). A file that changed since the plan, or a result that Ansible does not accept: `CONFIG` (3), and the previous files come back. No permission to write: `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). Confirmation refused: `INTERRUPTED` (130). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It does not change the password in the service that uses it. To see the value, use `ansible secret show --reveal`.
+
+#### Examples
+
+```bash
+{{bin}} ansible secret generate db_password --dry-run   # shows the files that change
+```
+
+```bash
+{{bin}} ansible secret generate db_password --yes   # 32 characters
+```
+
+```bash
+{{bin}} ansible secret generate db_password --length 64 --env production --yes   # another length
+```
+
+```bash
+{{bin}} ansible secret generate db_password --replace --yes   # changes the current value
+```
+
+```bash
+{{bin}} ansible secret generate api_token --group web --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible secret remove`
+
+Removes a secret and the variable that cites it.
+
+#### Syntax
+
+```bash
+{{bin}} ansible secret remove [name] [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | no | R, M, WS, O, L, S | Name of the secret, such as `db_password`. Not needed with `--as`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--allow-in-use` | – | flag | `false` | no | R, M, WS, O, L, S | Removes it even with places that still use it. They stop working. |
+| `--as` `<use>` | – | `become`, `ssh` | – | no | R, M, WS, O, L, S | Takes the place of the name: `become` is the sudo password, and `ssh`, the one of the login. |
+| `--group` `<group>` | – | text | – | no | R, M, WS, O, L, S | Group that owns the secret. Without `--group` and `--host`, it applies to every machine of the environment. |
+| `--host` `<machine>` | – | text | – | no | R, M, WS, O, L, S | Machine that owns the secret. It does not go with `--group`. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If the files changed since then, nothing is written. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+The plan shows the difference of each file, the notes and, at the end, `Digest`, the code to use in `--expect`. `data` has `project`, `environment`, `description`, `digest`, `files` (`path`, `action` and `diff`) and `notes`. The plan has `dryRun: true`; after writing come `changed`, `warning` and `log`. `data` also has `name` and `usedIn`, the places that use it.
+
+#### Persistent effects
+
+Takes the value out of the encrypted file and the reference out of `vars.yml`. The other secrets keep their values.
+
+#### Permissions
+
+Write access to the folder of the project. It uses no sudo and does not connect to the machines.
+
+#### Refusals and exit codes
+
+A secret in use, without `--allow-in-use`: `USAGE` (2), with the places. A secret that does not exist in this scope: `NOT_FOUND` (6). An environment without a key, with the wrong key or with a half-done key change: `CREDENTIALS` (4), with the command that solves it. A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Outside a terminal without `--yes`: `USAGE` (2). A file that changed since the plan, or a result that Ansible does not accept: `CONFIG` (3), and the previous files come back. No permission to write: `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). Confirmation refused: `INTERRUPTED` (130). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+A removed value only comes back from the Git history, with the key of that time.
+
+#### Examples
+
+```bash
+{{bin}} ansible secret remove db_password --dry-run   # shows the files and the uses
+```
+
+```bash
+{{bin}} ansible secret remove db_password --yes   # refuses if it is in use
+```
+
+```bash
+{{bin}} ansible secret remove db_password --group web --yes   # from a group
+```
+
+```bash
+{{bin}} ansible secret remove db_password --allow-in-use --yes   # even in use
+```
+
+```bash
+{{bin}} ansible secret remove db_password --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible secret scan`
+
+Looks for passwords, tokens and private keys in open text in the files of a project.
+
+#### Syntax
+
+```bash
+{{bin}} ansible secret scan [project] [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | text | – | no | R, M, WS, O, L, S | Name of the project. Not needed when only one is registered. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+
+#### Output
+
+Table with `PLACE`, `NAME`, `REASON` and `IN GIT`, which tells if the value is already in the Git history. `data` has `project`, `findings` (`file`, `line`, `name`, `reason`, `value`, always `(secret)`, `environment` and `inGit`) and `warnings`. The value is not shown.
+
+#### Persistent effects
+
+Does not change the project. Records the date of the last read in SetupVibe.
+
+#### Permissions
+
+Read access to the folder of the project and to the SetupVibe vault by the current account.
+
+#### Refusals and exit codes
+
+A project that does not exist or a folder that is gone: `NOT_FOUND` (6). More than one project without the name: `USAGE` (2). A project file that does not open: `CONFIG` (3) or `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Finding an open value is not an error: the command exits with 0, and a script reads `findings`. The search uses names and known formats, so it can miss a value with an ordinary name.
+
+#### Examples
+
+```bash
+{{bin}} ansible secret scan   # only project
+```
+
+```bash
+{{bin}} ansible secret scan infra   # one project
+```
+
+```bash
+{{bin}} ansible secret scan --project infra   # the same, with an option
+```
+
+```bash
+{{bin}} ansible secret scan infra --json   # JSON envelope
+```
+
+```bash
+{{bin}} ansible secret scan infra --json | jq '.data.findings | length'   # how many open values
+```
+
+### `{{bin}} ansible secret protect`
+
+Moves an open value to the encrypted file of the environment and leaves the reference in its place.
+
+#### Syntax
+
+```bash
+{{bin}} ansible secret protect <name> --file <path> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, M, WS, O, L, S | Name of the variable in the file, as `ansible secret scan` shows it. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--file` `<path>` | – | path | – | yes | R, M, WS, O, L, S | File with the open value, from the folder of the project or of the environment. |
+| `--line` `<number>` | – | line number | – | no | R, M, WS, O, L, S | Line of the name, when it appears more than once in the file. |
+| `--to` `<name>` | – | text | – | no | R, M, WS, O, L, S | Name for the secret. Without it, the one of the variable applies. |
+| `--group` `<group>` | – | text | – | no | R, M, WS, O, L, S | Group that receives the secret, when the file belongs to no group or machine, such as the one of a role. |
+| `--host` `<machine>` | – | text | – | no | R, M, WS, O, L, S | Machine that receives the secret, in the same case. It does not go with `--group`. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If the files changed since then, nothing is written. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+The plan shows the difference of each file, the notes and, at the end, `Digest`, the code to use in `--expect`. `data` has `project`, `environment`, `description`, `digest`, `files` (`path`, `action` and `diff`) and `notes`. The plan has `dryRun: true`; after writing come `changed`, `warning` and `log`. `data` also has `name`, `file`, `line` and `inGit`.
+
+#### Persistent effects
+
+Takes the value out of the open file, puts the reference in its place and writes the encrypted value in the `vault.yml` of the scope.
+
+#### Permissions
+
+Write access to the folder of the project. It uses no sudo and does not connect to the machines.
+
+#### Refusals and exit codes
+
+Without `--file`, a repeated name without `--line`, a value already encrypted, a secret with the same name or a file that is not of variables: `USAGE` (2). A file or a value that does not exist: `NOT_FOUND` (6). An environment without a key, with the wrong key or with a half-done key change: `CREDENTIALS` (4), with the command that solves it. A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Outside a terminal without `--yes`: `USAGE` (2). A file that changed since the plan, or a result that Ansible does not accept: `CONFIG` (3), and the previous files come back. No permission to write: `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). Confirmation refused: `INTERRUPTED` (130). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+A value that already went to Git stays in its history. Change the password in the service and save the new one with `ansible secret set`.
+
+#### Examples
+
+```bash
+{{bin}} ansible secret protect smtp_password --file inventory/production/group_vars/web/vars.yml --dry-run   # shows both files
+```
+
+```bash
+{{bin}} ansible secret protect smtp_password --file group_vars/web/vars.yml --env production --yes   # path from the environment
+```
+
+```bash
+{{bin}} ansible secret protect password --file roles/mail/defaults/main.yml --line 4 --to smtp_password --yes   # chooses the line and the name
+```
+
+```bash
+{{bin}} ansible secret protect password --file roles/mail/defaults/main.yml --to smtp_password --group web --dry-run   # value of a role, for a group
+```
+
+```bash
+{{bin}} ansible secret protect smtp_password --file group_vars/web/vars.yml --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible ping`
+
+Tests the connection with the machines and tells the reason of each failure.
+
+#### Syntax
+
+```bash
+{{bin}} ansible ping [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--limit` `<pattern>` | `-l` | machines or groups | – | no | R, M, WS, O, L, S | Tests only these machines or groups, such as `web` or `web:!web-02`. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+
+#### Output
+
+One line per machine, with `reached`, `refused`, `down` or `failed`, the time and what to do, and the total at the end. `data` has `project`, `environment`, `limit`, `reached`, `failed`, `hosts` (`host`, `status`, `reason`, `durationMs`, `message` and `solution`) and `warnings`.
+
+#### Persistent effects
+
+Nothing changes on the machines: Ansible enters by SSH, runs the `ping` module in a temporary folder and leaves. Records the date of the last read in SetupVibe.
+
+#### Permissions
+
+SSH access to the machines, with the SSH key of your account or with the saved login secret. The machines need Python 3.
+
+#### Refusals and exit codes
+
+One or more machines without an answer: `NETWORK_OR_API` (5), with the result of all of them. The key that opens the secrets is missing: `NETWORK_OR_API` (5), with the message of Ansible. An invalid `--limit`: `USAGE` (2). No machine in the environment or in `--limit`: `NOT_FOUND` (6). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. A project file that does not open: `CONFIG` (3) or `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The SSH identity check is always on. For a new machine, connect once with `ssh` and check the identity first. This `ping` is not the network one: it proves that Ansible can work on the machine.
+
+#### Examples
+
+```bash
+{{bin}} ansible ping   # every machine of the only environment
+```
+
+```bash
+{{bin}} ansible ping --project infra --env production   # chosen project and environment
+```
+
+```bash
+{{bin}} ansible ping --limit web   # only a group
+```
+
+```bash
+{{bin}} ansible ping --limit 'web:!web-02'   # a group, except one machine
+```
+
+```bash
+{{bin}} ansible ping --json | jq '.data.hosts[] | select(.status != "reached")'   # only the ones that failed
+```
+
+### `{{bin}} ansible facts`
+
+Reads the system, the processor, the memory, the disks, the addresses and the Python of a machine.
+
+#### Syntax
+
+```bash
+{{bin}} ansible facts <machine> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | text | – | yes | R, M, WS, O, L, S | Name of the machine in the inventory, such as `web-01`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+
+#### Output
+
+One line per subject and the table of the disks. `data` has `project`, `environment`, `facts` (`hostname`, `system`, `version`, `kernel`, `architecture`, `processor`, `cores`, `memoryBytes`, `memoryFreeBytes`, `disks`, `addresses` and `python`) and `warnings`.
+
+#### Persistent effects
+
+Nothing changes on the machine. Records the date of the last read in SetupVibe.
+
+#### Permissions
+
+SSH access to the machine, as in `ansible ping`.
+
+#### Refusals and exit codes
+
+A machine that did not answer: `NETWORK_OR_API` (5), with the reason and what to do. A machine that does not exist: `NOT_FOUND` (6). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. A project file that does not open: `CONFIG` (3) or `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4). Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+One machine at a time. The data is from the moment of the read and is not kept.
+
+#### Examples
+
+```bash
+{{bin}} ansible facts web-01   # only project and only environment
+```
+
+```bash
+{{bin}} ansible facts web-01 --project infra --env production   # chosen project and environment
+```
+
+```bash
+{{bin}} ansible facts web-01 --json   # JSON envelope
+```
+
+```bash
+{{bin}} ansible facts web-01 --json | jq '.data.facts | {system, version, python}'   # system and Python
+```
+
+```bash
+{{bin}} ansible facts web-01 --json | jq '.data.facts.disks'   # only the disks
+```
+
+### `{{bin}} ansible doctor`
+
+Checks Ansible, `ansible.cfg`, the environments, the keys and the collections of a project, with the solution of each problem.
+
+#### Syntax
+
+```bash
+{{bin}} ansible doctor [project] [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | text | – | no | R, M, WS, O, L, S | Name of the project. Not needed when only one is registered. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+
+#### Output
+
+One line per check, with `✓`, `!` or `✗` and the solution. `data` has `project` and `checks` (`id`, `status`, which is `ok`, `warn` or `fail`, `message` and `solution`).
+
+#### Persistent effects
+
+None. It only reads.
+
+#### Permissions
+
+Read access to the folder of the project and to the SetupVibe vault by the current account.
+
+#### Refusals and exit codes
+
+One or more problems: `CONFIG` (3), with the list. A project that does not exist: `NOT_FOUND` (6). More than one project without the name: `USAGE` (2). Unreadable SetupVibe vault: `CREDENTIALS` (4).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It does not connect to the machines or fix anything. The tested version is ansible-core 2.19 and the later ones of 2.x; outside it, a warning appears. The `ansible.posix` collection is needed for the connection test.
+
+#### Examples
+
+```bash
+{{bin}} ansible doctor   # only project
+```
+
+```bash
+{{bin}} ansible doctor infra   # one project
+```
+
+```bash
+{{bin}} ansible doctor --project infra   # the same, with an option
+```
+
+```bash
+{{bin}} ansible doctor infra --json   # JSON envelope
+```
+
+```bash
+{{bin}} ansible doctor infra --json | jq '.data.checks[] | select(.status != "ok")'   # only what needs attention
+```
+
+### `{{bin}} ansible key`
+
+Keeps the key that opens the secrets of each environment.
+
+#### Syntax
+
+```bash
+{{bin}} ansible key <subcommand> [options]
+```
+
+#### Arguments and options
+
+Only global options apply.
+
+#### Output
+
+Without a subcommand, it shows the help and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+The help only reads the command tree.
+
+#### Permissions
+
+Any regular user can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand, or with one that does not exist: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Choose a subcommand (`list`, `set`, `generate`, `rotate`, `export`, `import`, `remove`). None of them shows the key. Losing the key and its copy means losing the secrets.
+
+#### Examples
+
+```bash
+{{bin}} ansible key --help   # shows the subcommands
+```
+
+```bash
+{{bin}} ansible key list   # state of the key of each environment
+```
+
+```bash
+{{bin}} ansible key generate --env production --dry-run   # plan of the first key
+```
+
+```bash
+{{bin}} ansible key export --out ~/production.svkey --dry-run   # plan of the copy
+```
+
+```bash
+{{bin}} ansible key list --json   # JSON envelope
+```
+
+### `{{bin}} ansible key list`
+
+Shows, for each environment, if the key is saved, if it opens the files and when it was copied.
+
+#### Syntax
+
+```bash
+{{bin}} ansible key list [project] [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | text | – | no | R, M, WS, O, L, S | Name of the project. Not needed when only one is registered. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+
+#### Output
+
+Table with `ENVIRONMENT`, `KEY`, `ENCRYPTED FILES` and `COPY`, the date of the last export. `data` has `project` and `keys` (`environment`, `state`, `stored`, `encryptedFiles`, `locked`, `exportedAt` and `rotationPending`). The key is not shown.
+
+#### Persistent effects
+
+Does not change the project. Records the date of the last read in SetupVibe.
+
+#### Permissions
+
+Read access to the folder of the project and to the SetupVibe vault by the current account.
+
+#### Refusals and exit codes
+
+A project that does not exist or a folder that is gone: `NOT_FOUND` (6). More than one project without the name: `USAGE` (2). A project file that does not open: `CONFIG` (3) or `PERMISSION` (7). Unreadable SetupVibe vault: `CREDENTIALS` (4).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The date of the copy is the one of the last `ansible key export`. SetupVibe does not know if the file still exists.
+
+#### Examples
+
+```bash
+{{bin}} ansible key list   # only project
+```
+
+```bash
+{{bin}} ansible key list infra   # one project
+```
+
+```bash
+{{bin}} ansible key list --project infra   # the same, with an option
+```
+
+```bash
+{{bin}} ansible key list infra --json   # JSON envelope
+```
+
+```bash
+{{bin}} ansible key list infra --json | jq '.data.keys[] | select(.stored and .exportedAt == null)'   # keys without a copy
+```
+
+### `{{bin}} ansible key set`
+
+Saves the key that an environment already uses.
+
+#### Syntax
+
+```bash
+{{bin}} ansible key set [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--key-stdin` | – | flag | `false` | no | R, M, WS, O, L, S | Reads the key from the standard input. Without it, a terminal opens a hidden field. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+How many encrypted files the key opens. `data` has `project`, `environment`, `changed`, `encryptedFiles` and, in the plan, `dryRun`; after writing, `log`.
+
+#### Persistent effects
+
+Writes the key in the SetupVibe vault, as `ansible.<project>.<environment>`. No file of the project changes.
+
+#### Permissions
+
+Access to the SetupVibe vault by the current account.
+
+#### Refusals and exit codes
+
+A key that does not open the encrypted files of the environment: `CREDENTIALS` (4), and nothing changes. An empty key, no input or a half-done key change: `USAGE` (2). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Outside a terminal without `--yes`: `USAGE` (2). A file that does not open: `CONFIG` (3) or `PERMISSION` (7). Confirmation refused: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It is for a project that already had a Vault password. In a new environment, use `ansible key generate`. The key never goes in an argument.
+
+#### Examples
+
+```bash
+{{bin}} ansible key set   # asks for the key in a hidden field
+```
+
+```bash
+{{bin}} ansible key set --project infra --env production   # chosen project and environment
+```
+
+```bash
+{{bin}} ansible key set --env production --key-stdin --yes < ~/.vault_pass   # from a file you already have
+```
+
+```bash
+{{bin}} ansible key set --env production --key-stdin --dry-run < ~/.vault_pass   # checks it without saving
+```
+
+```bash
+{{bin}} ansible key set --env production --key-stdin --yes --json < ~/.vault_pass   # result in JSON
+```
+
+### `{{bin}} ansible key generate`
+
+Creates a random key for an environment that has no key and no encrypted file yet.
+
+#### Syntax
+
+```bash
+{{bin}} ansible key generate [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+Confirms the creation and reminds you to make the copy. `data` has `project`, `environment` and, in the plan, `dryRun`; after creating, `generated` and `log`. The key is not shown.
+
+#### Persistent effects
+
+Writes the key in the SetupVibe vault, as `ansible.<project>.<environment>`. No file of the project changes.
+
+#### Permissions
+
+Access to the SetupVibe vault by the current account.
+
+#### Refusals and exit codes
+
+An environment that already has a key or encrypted files, which a new key would not open: `USAGE` (2). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Outside a terminal without `--yes`: `USAGE` (2). A project file that does not open: `CONFIG` (3) or `PERMISSION` (7). Unreadable vault: `CREDENTIALS` (4). Confirmation refused: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The key exists only on this machine until you run `ansible key export`.
+
+#### Examples
+
+```bash
+{{bin}} ansible key generate --dry-run   # checks if the environment accepts a new key
+```
+
+```bash
+{{bin}} ansible key generate   # asks first
+```
+
+```bash
+{{bin}} ansible key generate --env production --yes   # without asking
+```
+
+```bash
+{{bin}} ansible key generate --project infra --env staging --yes   # another environment
+```
+
+```bash
+{{bin}} ansible key generate --env production --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible key rotate`
+
+Changes the key of an environment and encrypts all its files again, or leaves everything as it was.
+
+#### Syntax
+
+```bash
+{{bin}} ansible key rotate [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<environment>` | – | text | – | no | R, M, WS, O, L, S | Name of the environment, repeated to confirm. There is no `--yes` here. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+
+#### Output
+
+The plan lists the files. `data` has `project`, `environment`, `files`, `skipped`, `notes` and, in the plan, `dryRun` and `resumes`; after the change, `rotated`, `backup`, `warning` and `log`.
+
+#### Persistent effects
+
+Copies the encrypted files to `~/.setupvibe/ansible/backups/`, encrypts them again with the new key and changes the key in the vault. The old key leaves only after the new one opened everything.
+
+#### Permissions
+
+Write access to the folder of the project. It uses no sudo and does not connect to the machines.
+
+#### Refusals and exit codes
+
+Without `--confirm-name`, with another name, or with a file that another environment also uses: `USAGE` (2). A current key that does not open the files: `CREDENTIALS` (4). A file that changed meanwhile or a result that does not open: `CONFIG` (3), and the previous files come back. No permission to write: `PERMISSION` (7). An environment without a key: `NOT_FOUND` (6). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Ansible missing: `NOT_FOUND` (6), with the install command of the edition.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The previous copies and the versions in the Git history open only with the old key. If it leaked, change the saved passwords too. After the change, export the new key and take it to the other machines. An interrupted change is finished by the next run.
+
+#### Examples
+
+```bash
+{{bin}} ansible key rotate --dry-run   # lists the files
+```
+
+```bash
+{{bin}} ansible key rotate --confirm-name production   # changes the key of the only environment
+```
+
+```bash
+{{bin}} ansible key rotate --env production --confirm-name production   # chosen environment
+```
+
+```bash
+{{bin}} ansible key rotate --project infra --env staging --confirm-name staging   # another environment
+```
+
+```bash
+{{bin}} ansible key rotate --env production --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible key export`
+
+Writes a copy of the key in a file encrypted by a phrase.
+
+#### Syntax
+
+```bash
+{{bin}} ansible key export --out <file> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--out` `<file>` | – | path | – | yes | R, M, WS, O, L, S | File to create. The folder has to exist, and an existing file is never replaced. |
+| `--passphrase-stdin` | – | flag | `false` | no | R, M, WS, O, L, S | Reads the phrase from the standard input. Without it, a terminal opens a hidden field. |
+| `--allow-in-repo` | – | flag | `false` | no | R, M, WS, O, L, S | Accepts a place inside a Git repository. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+
+#### Output
+
+The path of the file. `data` has `project`, `environment`, `path` and, in the plan, `dryRun`; after writing, `exportedAt` and `log`. The key and the phrase are not shown.
+
+#### Persistent effects
+
+Creates the file, which only your account reads, and records the date of the copy, shown by `ansible key list`.
+
+#### Permissions
+
+Access to the SetupVibe vault and write access to the target folder.
+
+#### Refusals and exit codes
+
+A phrase with fewer than 12 characters, no phrase, a file that already exists or a place inside a Git repository: `USAGE` (2). An environment without a key, or a target folder that does not exist: `NOT_FOUND` (6). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Unreadable vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3). No permission to write: `PERMISSION` (7). Phrase cancelled in the terminal: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Without the phrase the file does not open, and nobody can recover it. Keep the phrase in a place other than the file.
+
+#### Examples
+
+```bash
+{{bin}} ansible key export --out ~/production.svkey   # asks for the phrase twice, in a hidden field
+```
+
+```bash
+{{bin}} ansible key export --out ~/production.svkey --dry-run   # checks the target
+```
+
+```bash
+{{bin}} ansible key export --project infra --env production --out ~/production.svkey   # chosen project and environment
+```
+
+```bash
+{{bin}} ansible key export --env staging --out ~/staging.svkey   # another environment
+```
+
+```bash
+{{bin}} ansible key export --out ~/production.svkey --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} ansible key import`
+
+Saves the key that is in an exported file.
+
+#### Syntax
+
+```bash
+{{bin}} ansible key import <file> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | path | – | yes | R, M, WS, O, L, S | File created by `ansible key export`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--passphrase-stdin` | – | flag | `false` | no | R, M, WS, O, L, S | Reads the phrase from the standard input. Without it, a terminal opens a hidden field. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+#### Output
+
+How many encrypted files the key opens. `data` has `project`, `environment`, `from` (project and environment of origin), `changed`, `encryptedFiles`, `notes` and, in the plan, `dryRun`; after writing, `log`.
+
+#### Persistent effects
+
+Writes the key in the SetupVibe vault and records the date of the copy. The imported file and the project do not change.
+
+#### Permissions
+
+Read access to the file and access to the SetupVibe vault.
+
+#### Refusals and exit codes
+
+A wrong phrase, or a key that does not open the files of this environment: `CREDENTIALS` (4), and nothing changes. A file that is not an exported key, or a half-done key change: `USAGE` (2). A file that does not exist: `NOT_FOUND` (6). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names. Outside a terminal without `--yes`: `USAGE` (2). A project file that does not open: `CONFIG` (3) or `PERMISSION` (7). Confirmation refused: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The project has to be registered on this machine first. The key does not carry the files: they come by Git.
+
+#### Examples
+
+```bash
+{{bin}} ansible key import ~/production.svkey   # asks for the phrase in a hidden field
+```
+
+```bash
+{{bin}} ansible key import ~/production.svkey --dry-run   # checks the phrase and the key without saving
+```
+
+```bash
+{{bin}} ansible key import ~/production.svkey --project infra --env production   # chosen project and environment
+```
+
+```bash
+{{bin}} ansible key import ~/staging.svkey --env staging --yes   # without the final question
+```
+
+```bash
+{{bin}} ansible key import ~/production.svkey --yes --json   # result in JSON
+```
+
+### `{{bin}} ansible key remove`
+
+Takes the key of an environment out of the vault. The files stay encrypted.
+
+#### Syntax
+
+```bash
+{{bin}} ansible key remove [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<environment>` | – | text | – | no | R, M, WS, O, L, S | Name of the environment, repeated to confirm. There is no `--yes` here. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+
+#### Output
+
+How many files stay without a key on this machine and the date of the last copy. `data` has `project`, `environment`, `encryptedFiles`, `exportedAt` and, in the plan, `dryRun` and `notes`; after taking it out, `removed` and `log`.
+
+#### Persistent effects
+
+Deletes the key from the SetupVibe vault. No file of the project changes.
+
+#### Permissions
+
+Access to the SetupVibe vault by the current account.
+
+#### Refusals and exit codes
+
+Without `--confirm-name`, or with another name: `USAGE` (2). An environment without a key: `NOT_FOUND` (6). Unreadable vault: `CREDENTIALS` (4). A project file that does not open: `CONFIG` (3) or `PERMISSION` (7). A project or an environment that does not exist, or a folder that is gone: `NOT_FOUND` (6). More than one project without `--project`, or more than one environment without `--env`: `USAGE` (2), with the names.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Without a copy, the secrets of the environment do not open anymore. Export the key first.
+
+#### Examples
+
+```bash
+{{bin}} ansible key remove --dry-run   # shows the affected files and the date of the copy
+```
+
+```bash
+{{bin}} ansible key remove --confirm-name production   # key of the only environment
+```
+
+```bash
+{{bin}} ansible key remove --env production --confirm-name production   # chosen environment
+```
+
+```bash
+{{bin}} ansible key remove --project infra --env staging --confirm-name staging   # another environment
+```
+
+```bash
+{{bin}} ansible key remove --env production --dry-run --json   # plan in JSON
+```
+
 ### `{{bin}} about`
 
 Shows version, executable, runtime, platform and credits.

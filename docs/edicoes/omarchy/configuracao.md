@@ -34,7 +34,7 @@ Referência: [`config list`](../../../omarchy/docs/cli.md#bin-config-list), [`co
 | --- | --- | --- | --- |
 | `output.format` | `text` | Define a saída padrão do CLI entre `text` e `json`. | [`settings.json`](../../../omarchy/docs/configuration.md#settingsjson) |
 | `output.colors` | `true` | Liga ou desliga cores ANSI na saída (`NO_COLOR=1` sempre desativa). | [`settings.json`](../../../omarchy/docs/configuration.md#settingsjson) |
-| `tui.initialTab` | `overview` | Define a aba aberta ao iniciar `setupvibe omarchy tui` (`overview`, `inventory`, `users`, `doctor`, `logs`, `tailscale`, `machine`, `qemu`, `about`). | [`settings.json`](../../../omarchy/docs/configuration.md#settingsjson) |
+| `tui.initialTab` | `overview` | Define a aba aberta ao iniciar `setupvibe omarchy tui` (`overview`, `inventory`, `users`, `doctor`, `logs`, `tailscale`, `machine`, `qemu`, `about`, `ansible`). | [`settings.json`](../../../omarchy/docs/configuration.md#settingsjson) |
 | `tui.language` | `pt-BR` | Troca o idioma da TUI entre `pt-BR` e `en` (tecla `L`). | [`settings.json`](../../../omarchy/docs/configuration.md#settingsjson) |
 | `tui.icons` | `true` | Usa ícones Nerd Font na TUI (`false` troca por símbolos simples). | [`settings.json`](../../../omarchy/docs/configuration.md#settingsjson) |
 | `tui.mouse` | `true` | Ativa ou desativa cliques e rolagem do mouse na TUI. | [`settings.json`](../../../omarchy/docs/configuration.md#settingsjson) |

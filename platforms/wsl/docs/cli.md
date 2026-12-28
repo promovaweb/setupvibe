@@ -2571,6 +2571,2679 @@ Nesta edição, `check` não confere itens nem aceita ids, como faz nas outras e
 {{bin}} check --no-color   # texto sem cores
 ```
 
+### `{{bin}} ansible`
+
+Cuida de projetos Ansible: máquinas, variáveis, segredos cifrados, chaves, teste de conexão e diagnóstico.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Sem subcomando ou com um que não existe: `USAGE` (2).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Escolha um subcomando (`project`, `inventory`, `host`, `group`, `var`, `secret`, `ping`, `facts`, `doctor`, `key`). Ainda não executa playbooks, não instala coleções do Galaxy e não roda o lint: use `ansible-playbook` e `ansible-galaxy` na pasta do projeto. O exemplo completo está na página de conceito Ansible.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible --help   # mostra os subcomandos
+```
+
+```powershell
+{{bin}} ansible project init ~/infra --env production --dry-run   # plano do primeiro projeto
+```
+
+```powershell
+{{bin}} ansible inventory show   # máquinas do único projeto
+```
+
+```powershell
+{{bin}} ansible ping   # testa a conexão com todas
+```
+
+```powershell
+{{bin}} ansible doctor --json   # diagnóstico em JSON
+```
+
+### `{{bin}} ansible project`
+
+Registra, cria, lista, mostra e remove projetos Ansible.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible project <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Sem subcomando ou com um que não existe: `USAGE` (2).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Escolha um subcomando (`add`, `init`, `list`, `show`, `remove`).
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible project --help   # mostra os subcomandos
+```
+
+```powershell
+{{bin}} ansible project list   # projetos registrados
+```
+
+```powershell
+{{bin}} ansible project add ~/infra --dry-run   # plano do cadastro de uma pasta
+```
+
+```powershell
+{{bin}} ansible project init ~/infra --dry-run   # plano de um projeto novo
+```
+
+```powershell
+{{bin}} ansible project show infra --json   # um projeto em JSON
+```
+
+### `{{bin}} ansible project add`
+
+Registra a pasta de um projeto que já existe. Nenhum arquivo dela muda.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible project add <folder> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `folder` | – | pasta | – | sim | R, M, WS, O, L, S | Pasta do projeto. Precisa ter um `ansible.cfg`, um inventário, um playbook ou uma role. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--name` `<name>` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto: até 32 letras minúsculas, números e hifens. Sem ela, vale o nome da pasta. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Aceita por igualdade com os outros comandos. O cadastro não pede confirmação. |
+
+#### Saída
+
+O nome e a pasta registrados, com o comando de diagnóstico. `data.project` traz `name`, `path`, `config`, `environments`, `playbooks`, `roles`, `collections` e `warnings`. Com `--dry-run`, `dryRun`, `project`, `moved` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o nome e o caminho em `~/.setupvibe/service.db`. Com o nome de um projeto cuja pasta sumiu, aponta esse projeto para a pasta nova e mantém as chaves.
+
+#### Permissões
+
+Leitura da pasta do projeto.
+
+#### Recusas e exit codes
+
+Pasta que não parece um projeto, já registrada, ou nome em uso: `USAGE` (2). Pasta que não existe: `NOT_FOUND` (6). Banco de estado do SetupVibe ilegível: `CONFIG` (3).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Cada edição tem a própria lista de projetos.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible project add ~/infra --dry-run   # plano, sem registrar
+```
+
+```powershell
+{{bin}} ansible project add ~/infra   # usa o nome da pasta
+```
+
+```powershell
+{{bin}} ansible project add ~/infra --name production-servers   # escolhe o nome
+```
+
+```powershell
+{{bin}} ansible project add ~/new-place/infra --name infra   # aponta para a pasta nova quando a antiga sumiu
+```
+
+```powershell
+{{bin}} ansible project add ~/infra --json   # resultado em JSON
+```
+
+### `{{bin}} ansible project init`
+
+Cria um projeto novo, com um inventário por ambiente, e o registra.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible project init <folder> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `folder` | – | pasta | – | sim | R, M, WS, O, L, S | Pasta a criar, ou uma que já existe sem estes arquivos. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--env` `<name>` | `-e` | texto | `production` | não | R, M, WS, O, L, S | Ambiente a criar. Repita para criar mais de um. O primeiro vira o inventário padrão do `ansible.cfg`. |
+| `--name` `<name>` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto: até 32 letras minúsculas, números e hifens. Sem ela, vale o nome da pasta. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano lista os arquivos. Com `--json`, `dryRun`, `name`, `path`, `environments` e `files`, com o conteúdo de cada um. Depois de criar, `project`, `created` e `log`.
+
+#### Efeitos persistentes
+
+Cria `ansible.cfg`, `.gitignore`, `playbooks/` e, por ambiente, `inventory/<ambiente>/hosts.yml` e `group_vars/all/vars.yml`. Registra o projeto em `~/.setupvibe/service.db`. Nunca troca um arquivo que existe.
+
+#### Permissões
+
+Escrita na pasta escolhida.
+
+#### Recusas e exit codes
+
+Pasta que já tem um destes arquivos, nome inválido ou em uso, ou fora de um terminal sem `--yes`: `USAGE` (2). Falha ao gravar: `CONFIG` (3), e nada fica pela metade. Projeto que sumiu durante o cadastro: `NOT_FOUND` (6). Confirmação recusada: `INTERRUPTED` (130).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Não cria a chave do ambiente, não roda `git init` e não cria máquinas. O próximo passo é `ansible host add`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible project init ~/infra --dry-run   # lista os arquivos que seriam criados
+```
+
+```powershell
+{{bin}} ansible project init ~/infra   # cria com o ambiente production, depois de confirmar
+```
+
+```powershell
+{{bin}} ansible project init ~/infra --env production --env staging --yes   # dois ambientes, sem perguntar
+```
+
+```powershell
+{{bin}} ansible project init ~/infra --name servers --yes   # nome diferente da pasta
+```
+
+```powershell
+{{bin}} ansible project init ~/infra --dry-run --json   # conteúdo de cada arquivo em JSON
+```
+
+### `{{bin}} ansible project list`
+
+Lista os projetos registrados, com a pasta e os ambientes.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible project list [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Tabela com `NAME`, `ENVIRONMENTS`, `FOLDER` e `NOTE`, que avisa quando a pasta sumiu. `data.projects` traz `name`, `path`, `exists`, `environments`, `createdAt`, `readAt` e `keyExports`, a data da última cópia da chave de cada ambiente.
+
+#### Efeitos persistentes
+
+Nenhum. Só lê.
+
+#### Permissões
+
+Leitura de `~/.setupvibe/service.db` pela conta atual.
+
+#### Recusas e exit codes
+
+Banco de estado do SetupVibe ilegível: `CONFIG` (3).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Mostra só os projetos registrados nesta edição. Não procura pastas no disco.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible project list   # tabela dos projetos
+```
+
+```powershell
+{{bin}} ansible project list --json   # envelope JSON
+```
+
+```powershell
+{{bin}} ansible project list --json | jq -r '.data.projects[].name'   # só os nomes
+```
+
+```powershell
+{{bin}} ansible project list --json | jq '.data.projects[] | select(.exists == false)'   # projetos com a pasta sumida
+```
+
+```powershell
+{{bin}} ansible project list --no-color   # sem cores
+```
+
+### `{{bin}} ansible project show`
+
+Mostra o que um projeto tem: configuração, ambientes, playbooks, roles e coleções pedidas.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible project show <name> [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, WS, O, L, S | Nome do projeto, como em `ansible project list`. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Uma linha por assunto e os avisos. `data.project` traz `name`, `path`, `exists`, `config`, `environments` (`name` e `sources`), `playbooks`, `roles`, `collections` e `warnings`.
+
+#### Efeitos persistentes
+
+Não muda o projeto. Anota no SetupVibe a data da última leitura.
+
+#### Permissões
+
+Leitura da pasta do projeto.
+
+#### Recusas e exit codes
+
+Projeto que não existe: `NOT_FOUND` (6), com os nomes registrados. Banco de estado do SetupVibe ilegível: `CONFIG` (3).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Lê os arquivos, sem chamar o Ansible. As coleções são as pedidas no projeto, não as instaladas.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible project show infra   # resumo do projeto
+```
+
+```powershell
+{{bin}} ansible project show infra --json   # envelope JSON
+```
+
+```powershell
+{{bin}} ansible project show infra --json | jq -r '.data.project.environments[].name'   # só os ambientes
+```
+
+```powershell
+{{bin}} ansible project show infra --json | jq '.data.project.playbooks'   # só os playbooks
+```
+
+```powershell
+{{bin}} ansible project show infra --json | jq '.data.project.warnings'   # só os avisos
+```
+
+### `{{bin}} ansible project remove`
+
+Tira um projeto da lista. A pasta e as chaves ficam.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible project remove <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, WS, O, L, S | Nome do projeto, como em `ansible project list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+Diz o que ficou guardado. `data` traz `name`, `keysKept` e, no plano, `dryRun` e `steps`; depois de tirar, `removed` e `log`.
+
+#### Efeitos persistentes
+
+Apaga o cadastro em `~/.setupvibe/service.db`. Não apaga arquivos nem chaves: registrar a pasta de novo com o mesmo nome volta a usar as mesmas chaves.
+
+#### Permissões
+
+Acesso ao cofre do SetupVibe pela conta atual.
+
+#### Recusas e exit codes
+
+Projeto que não existe: `NOT_FOUND` (6). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Fora de um terminal sem `--yes`: `USAGE` (2). Confirmação recusada: `INTERRUPTED` (130). Banco de estado do SetupVibe ilegível: `CONFIG` (3).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Para apagar também uma chave, rode `ansible key remove` antes.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible project remove infra --dry-run   # mostra o que fica guardado
+```
+
+```powershell
+{{bin}} ansible project remove infra   # pergunta antes
+```
+
+```powershell
+{{bin}} ansible project remove infra --yes   # sem perguntar
+```
+
+```powershell
+{{bin}} ansible project remove infra --dry-run --json   # plano em JSON
+```
+
+```powershell
+{{bin}} ansible project remove infra --yes --json   # resultado em JSON
+```
+
+### `{{bin}} ansible inventory`
+
+Lê o inventário de um ambiente.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible inventory <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Sem subcomando ou com um que não existe: `USAGE` (2).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Escolha um subcomando (`show`).
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible inventory --help   # mostra o subcomando
+```
+
+```powershell
+{{bin}} ansible inventory show   # único projeto e único ambiente
+```
+
+```powershell
+{{bin}} ansible inventory show infra   # um projeto
+```
+
+```powershell
+{{bin}} ansible inventory show infra --env staging   # outro ambiente
+```
+
+```powershell
+{{bin}} ansible inventory show --json   # envelope JSON
+```
+
+### `{{bin}} ansible inventory show`
+
+Mostra as máquinas, a árvore de grupos e os nomes dos segredos de um ambiente.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible inventory show [project] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto. Dispensável quando só há um registrado. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+
+#### Saída
+
+Tabela com `MACHINE`, `ADDRESS`, `USER`, `PORT`, `GROUPS` e `NOTE`, os grupos e os segredos com o arquivo de cada um. `data` traz `project`, `environment`, `key` (`ok`, `missing`, `wrong`, `not-needed` ou `external`), `complete`, `groups`, `hosts`, `secrets`, `sources` e `warnings`. Nenhum valor de segredo aparece.
+
+#### Efeitos persistentes
+
+Não muda o projeto. Anota no SetupVibe a data da última leitura.
+
+#### Permissões
+
+Leitura da pasta do projeto e do cofre do SetupVibe pela conta atual.
+
+#### Recusas e exit codes
+
+Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Arquivo do projeto que não abre: `CONFIG` (3) ou `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Inventário que o Ansible não lê: `CONFIG` (3). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Sem a chave do ambiente, ou com a errada, mostra só o que está em texto aberto e avisa. Uma máquina marcada como `read only` vem de um arquivo que o SetupVibe não edita. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible inventory show   # único projeto e único ambiente
+```
+
+```powershell
+{{bin}} ansible inventory show infra --env production   # projeto e ambiente escolhidos
+```
+
+```powershell
+{{bin}} ansible inventory show --project infra --env staging   # o mesmo, só com options
+```
+
+```powershell
+{{bin}} ansible inventory show infra --json   # envelope JSON
+```
+
+```powershell
+{{bin}} ansible inventory show infra --json | jq -r '.data.hosts[].name'   # só os nomes das máquinas
+```
+
+### `{{bin}} ansible host`
+
+Mostra, acrescenta, muda e remove máquinas de um ambiente.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible host <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Sem subcomando ou com um que não existe: `USAGE` (2).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Escolha um subcomando (`show`, `add`, `set`, `remove`).
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible host --help   # mostra os subcomandos
+```
+
+```powershell
+{{bin}} ansible host show web-01   # dados e variáveis de uma máquina
+```
+
+```powershell
+{{bin}} ansible host add web-02 --address 10.0.0.12 --group web --dry-run   # plano de uma máquina nova
+```
+
+```powershell
+{{bin}} ansible host set web-02 --port 2222 --dry-run   # plano de uma mudança
+```
+
+```powershell
+{{bin}} ansible host remove web-02 --dry-run --json   # plano da remoção em JSON
+```
+
+### `{{bin}} ansible host show`
+
+Mostra o endereço, os grupos e as variáveis em uso de uma máquina, cada uma com o arquivo de onde vem.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible host show <machine> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | texto | – | sim | R, M, WS, O, L, S | Nome da máquina no inventário, como `web-01`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+
+#### Saída
+
+Os dados e a tabela com `VARIABLE`, `VALUE` e `FROM`. Um segredo mostra o nome e `(secret)`. `data` traz `project`, `environment`, `key` e `host`, com `variables` (`name`, `value`, `secret`, `file` e `line`).
+
+#### Efeitos persistentes
+
+Não muda o projeto. Anota no SetupVibe a data da última leitura.
+
+#### Permissões
+
+Leitura da pasta do projeto e do cofre do SetupVibe pela conta atual.
+
+#### Recusas e exit codes
+
+Máquina que não existe: `NOT_FOUND` (6). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Arquivo do projeto que não abre: `CONFIG` (3) ou `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Lê os arquivos do projeto, sem conectar na máquina. Para dados do sistema dela, use `ansible facts`. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible host show web-01   # único projeto e único ambiente
+```
+
+```powershell
+{{bin}} ansible host show web-01 --project infra --env production   # projeto e ambiente escolhidos
+```
+
+```powershell
+{{bin}} ansible host show web-01 --json   # envelope JSON
+```
+
+```powershell
+{{bin}} ansible host show web-01 --json | jq '.data.host.groups'   # só os grupos
+```
+
+```powershell
+{{bin}} ansible host show web-01 --json | jq '.data.host.variables[] | {name, file, line}'   # de onde vem cada variável
+```
+
+### `{{bin}} ansible host add`
+
+Acrescenta uma máquina ao arquivo de inventário.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible host add <machine> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | texto | – | sim | R, M, WS, O, L, S | Nome da máquina no inventário, como `web-01`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--address` `<address>` | – | IP ou nome de host | – | não | R, M, WS, O, L, S | Endereço da máquina. Sem ele, o Ansible usa o nome dela. |
+| `--user` `<user>` | – | texto | – | não | R, M, WS, O, L, S | Conta que entra na máquina por SSH. |
+| `--port` `<port>` | – | inteiro de 1 a 65535 | – | não | R, M, WS, O, L, S | Porta do SSH. Sem ela, vale a configuração do SSH, em geral a 22. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo que já existe e recebe a máquina. Repita para usar mais de um. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano mostra a diferença de cada arquivo, as notas e, no fim, `Digest`, o código para usar em `--expect`. `data` traz `project`, `environment`, `description`, `digest`, `files` (`path`, `action` e `diff`) e `notes`. No plano vem `dryRun: true`; depois de gravar, `changed`, `warning` e `log`.
+
+#### Efeitos persistentes
+
+Muda só os arquivos mostrados no plano e mantém os comentários e a ordem. Depois de gravar, o Ansible lê o resultado; se não aceitar, os arquivos anteriores voltam. Grava um registro em `~/.setupvibe/logs/`.
+
+#### Permissões
+
+Escrita na pasta do projeto. Não usa sudo nem conecta nas máquinas.
+
+#### Recusas e exit codes
+
+Máquina que já existe, endereço, conta ou porta inválidos, ou inventário que só pode ser lido: `USAGE` (2). Grupo que não existe: `NOT_FOUND` (6). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Arquivo que mudou desde o plano, ou resultado que o Ansible não aceita: `CONFIG` (3), e os arquivos anteriores voltam. Sem permissão de escrita: `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Confirmação recusada: `INTERRUPTED` (130). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Não cria o servidor nem testa o acesso: depois, rode `ansible ping`. O grupo precisa existir antes; crie com `ansible group add`. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible host add web-01 --address 10.0.0.11 --user deploy --group web --dry-run   # mostra a diferença no arquivo
+```
+
+```powershell
+{{bin}} ansible host add web-01 --address 10.0.0.11 --user deploy --group web --yes   # grava sem perguntar
+```
+
+```powershell
+{{bin}} ansible host add db-01 --address 10.0.0.21 --port 2222   # fora de grupos, com outra porta
+```
+
+```powershell
+{{bin}} ansible host add app-01 --address 10.0.0.31 --group web --group app --env production --yes   # em dois grupos
+```
+
+```powershell
+{{bin}} ansible host add web-02 --address 10.0.0.12 --group web --dry-run --json   # plano em JSON, com o digest
+```
+
+### `{{bin}} ansible host set`
+
+Muda o endereço, a conta, a porta ou os grupos de uma máquina.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible host set <machine> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | texto | – | sim | R, M, WS, O, L, S | Nome da máquina no inventário, como `web-01`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--address` `<address>` | – | IP ou nome de host | – | não | R, M, WS, O, L, S | Endereço da máquina. Sem ele, o Ansible usa o nome dela. |
+| `--user` `<user>` | – | texto | – | não | R, M, WS, O, L, S | Conta que entra na máquina por SSH. |
+| `--port` `<port>` | – | inteiro de 1 a 65535 | – | não | R, M, WS, O, L, S | Porta do SSH. Sem ela, vale a configuração do SSH, em geral a 22. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo que também passa a ter a máquina. Repita para usar mais de um. |
+| `--remove-group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo de onde a máquina sai. Repita para usar mais de um. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano mostra a diferença de cada arquivo, as notas e, no fim, `Digest`, o código para usar em `--expect`. `data` traz `project`, `environment`, `description`, `digest`, `files` (`path`, `action` e `diff`) e `notes`. No plano vem `dryRun: true`; depois de gravar, `changed`, `warning` e `log`.
+
+#### Efeitos persistentes
+
+Muda só os arquivos mostrados no plano e mantém os comentários e a ordem. Depois de gravar, o Ansible lê o resultado; se não aceitar, os arquivos anteriores voltam. Grava um registro em `~/.setupvibe/logs/`.
+
+#### Permissões
+
+Escrita na pasta do projeto. Não usa sudo nem conecta nas máquinas.
+
+#### Recusas e exit codes
+
+Nada para mudar, valor inválido, máquina sem nenhum grupo no fim ou escrita como uma faixa, como `web-[01:10]`: `USAGE` (2). Máquina ou grupo que não existe: `NOT_FOUND` (6). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Arquivo que mudou desde o plano, ou resultado que o Ansible não aceita: `CONFIG` (3), e os arquivos anteriores voltam. Sem permissão de escrita: `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Confirmação recusada: `INTERRUPTED` (130). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Muda só o inventário. O servidor não é alterado. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible host set web-01 --address 10.0.0.15 --dry-run   # mostra a diferença no arquivo
+```
+
+```powershell
+{{bin}} ansible host set web-01 --address 10.0.0.15 --yes   # grava sem perguntar
+```
+
+```powershell
+{{bin}} ansible host set web-01 --user deploy --port 2222   # conta e porta
+```
+
+```powershell
+{{bin}} ansible host set web-01 --group app --remove-group web --yes   # troca de grupo
+```
+
+```powershell
+{{bin}} ansible host set web-01 --port 22 --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible host remove`
+
+Tira uma máquina de todos os grupos do inventário.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible host remove <machine> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | texto | – | sim | R, M, WS, O, L, S | Nome da máquina no inventário, como `web-01`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano mostra a diferença de cada arquivo, as notas e, no fim, `Digest`, o código para usar em `--expect`. `data` traz `project`, `environment`, `description`, `digest`, `files` (`path`, `action` e `diff`) e `notes`. No plano vem `dryRun: true`; depois de gravar, `changed`, `warning` e `log`.
+
+#### Efeitos persistentes
+
+Muda só os arquivos mostrados no plano e mantém os comentários e a ordem. Depois de gravar, o Ansible lê o resultado; se não aceitar, os arquivos anteriores voltam. Grava um registro em `~/.setupvibe/logs/`. Os arquivos dela em `host_vars` ficam, e o plano os cita.
+
+#### Permissões
+
+Escrita na pasta do projeto. Não usa sudo nem conecta nas máquinas.
+
+#### Recusas e exit codes
+
+Máquina escrita como uma faixa ou num arquivo que só pode ser lido: `USAGE` (2). Máquina que não existe: `NOT_FOUND` (6). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Arquivo que mudou desde o plano, ou resultado que o Ansible não aceita: `CONFIG` (3), e os arquivos anteriores voltam. Sem permissão de escrita: `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Confirmação recusada: `INTERRUPTED` (130). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+O servidor continua ligado e como está. Apague os arquivos de `host_vars` à mão, se nada mais os usa. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible host remove web-02 --dry-run   # mostra a diferença no arquivo
+```
+
+```powershell
+{{bin}} ansible host remove web-02   # pergunta antes
+```
+
+```powershell
+{{bin}} ansible host remove web-02 --yes   # sem perguntar
+```
+
+```powershell
+{{bin}} ansible host remove web-02 --project infra --env staging --yes   # em outro ambiente
+```
+
+```powershell
+{{bin}} ansible host remove web-02 --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible group`
+
+Cria e remove grupos de um ambiente.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible group <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Sem subcomando ou com um que não existe: `USAGE` (2).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Escolha um subcomando (`add`, `remove`).
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible group --help   # mostra os subcomandos
+```
+
+```powershell
+{{bin}} ansible group add web --dry-run   # plano de um grupo novo
+```
+
+```powershell
+{{bin}} ansible group add web --yes   # cria sem perguntar
+```
+
+```powershell
+{{bin}} ansible group remove web --dry-run   # plano da remoção
+```
+
+```powershell
+{{bin}} ansible group add web --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible group add`
+
+Cria um grupo vazio no arquivo de inventário.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible group add <group> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | texto | – | sim | R, M, WS, O, L, S | Nome do grupo: letras, números e sublinhado, começando por uma letra. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--parent` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo que já existe e passa a conter o novo. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano mostra a diferença de cada arquivo, as notas e, no fim, `Digest`, o código para usar em `--expect`. `data` traz `project`, `environment`, `description`, `digest`, `files` (`path`, `action` e `diff`) e `notes`. No plano vem `dryRun: true`; depois de gravar, `changed`, `warning` e `log`.
+
+#### Efeitos persistentes
+
+Muda só os arquivos mostrados no plano e mantém os comentários e a ordem. Depois de gravar, o Ansible lê o resultado; se não aceitar, os arquivos anteriores voltam. Grava um registro em `~/.setupvibe/logs/`.
+
+#### Permissões
+
+Escrita na pasta do projeto. Não usa sudo nem conecta nas máquinas.
+
+#### Recusas e exit codes
+
+Nome inválido, grupo que já existe ou inventário que só pode ser lido: `USAGE` (2). `--parent` que não existe: `NOT_FOUND` (6). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Arquivo que mudou desde o plano, ou resultado que o Ansible não aceita: `CONFIG` (3), e os arquivos anteriores voltam. Sem permissão de escrita: `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Confirmação recusada: `INTERRUPTED` (130). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+O nome não aceita hífen, por regra do próprio Ansible. Para pôr máquinas no grupo, use `ansible host add` ou `ansible host set`. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible group add web --dry-run   # mostra a diferença no arquivo
+```
+
+```powershell
+{{bin}} ansible group add web --yes   # grava sem perguntar
+```
+
+```powershell
+{{bin}} ansible group add web_cache --parent web --yes   # dentro de outro grupo
+```
+
+```powershell
+{{bin}} ansible group add db --project infra --env staging   # em outro ambiente
+```
+
+```powershell
+{{bin}} ansible group add web --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible group remove`
+
+Remove um grupo que está sem máquinas e sem outros grupos.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible group remove <group> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | texto | – | sim | R, M, WS, O, L, S | Nome do grupo: letras, números e sublinhado, começando por uma letra. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano mostra a diferença de cada arquivo, as notas e, no fim, `Digest`, o código para usar em `--expect`. `data` traz `project`, `environment`, `description`, `digest`, `files` (`path`, `action` e `diff`) e `notes`. No plano vem `dryRun: true`; depois de gravar, `changed`, `warning` e `log`.
+
+#### Efeitos persistentes
+
+Muda só os arquivos mostrados no plano e mantém os comentários e a ordem. Depois de gravar, o Ansible lê o resultado; se não aceitar, os arquivos anteriores voltam. Grava um registro em `~/.setupvibe/logs/`. Os arquivos dele em `group_vars` ficam.
+
+#### Permissões
+
+Escrita na pasta do projeto. Não usa sudo nem conecta nas máquinas.
+
+#### Recusas e exit codes
+
+Grupo com máquinas ou com outros grupos, ou os grupos `all` e `ungrouped`: `USAGE` (2). Grupo que não existe: `NOT_FOUND` (6). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Arquivo que mudou desde o plano, ou resultado que o Ansible não aceita: `CONFIG` (3), e os arquivos anteriores voltam. Sem permissão de escrita: `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Confirmação recusada: `INTERRUPTED` (130). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Não remove as máquinas do grupo por você: tire uma a uma com `ansible host set --remove-group`. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible group remove web --dry-run   # mostra a diferença no arquivo
+```
+
+```powershell
+{{bin}} ansible group remove web   # pergunta antes
+```
+
+```powershell
+{{bin}} ansible group remove web --yes   # sem perguntar
+```
+
+```powershell
+{{bin}} ansible group remove web --project infra --env staging --yes   # em outro ambiente
+```
+
+```powershell
+{{bin}} ansible group remove web --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible var`
+
+Define e remove variáveis abertas de um ambiente, de um grupo ou de uma máquina.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible var <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Sem subcomando ou com um que não existe: `USAGE` (2).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Escolha um subcomando (`set`, `remove`). O valor fica em texto aberto no projeto. Para uma senha, use `ansible secret`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible var --help   # mostra os subcomandos
+```
+
+```powershell
+{{bin}} ansible var set http_port 8080 --group web --dry-run   # plano para um grupo
+```
+
+```powershell
+{{bin}} ansible var set http_port 8080 --group web --yes   # grava sem perguntar
+```
+
+```powershell
+{{bin}} ansible var remove http_port --group web --dry-run   # plano da remoção
+```
+
+```powershell
+{{bin}} ansible var set timezone UTC --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible var set`
+
+Define uma variável aberta, no arquivo onde ela já está ou em `group_vars` e `host_vars`.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible var set <name> [value] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, WS, O, L, S | Nome da variável: letras, números e sublinhado. |
+| `value` | – | texto | – | não | R, M, WS, O, L, S | Valor. Se começa com hífen, vai depois de `--`, com as options antes. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--value` `<value>` | – | texto | – | não | R, M, WS, O, L, S | O valor, no lugar do argumento. Escreva `--value=<valor>` quando ele começa com hífen. |
+| `--value-stdin` | – | flag | `false` | não | R, M, WS, O, L, S | Lê o valor da entrada padrão. Uma linha só perde a quebra do fim. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo dono da variável. Sem `--group` e sem `--host`, ela vale para todas as máquinas do ambiente. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina dona da variável. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano mostra a diferença de cada arquivo, as notas e, no fim, `Digest`, o código para usar em `--expect`. `data` traz `project`, `environment`, `description`, `digest`, `files` (`path`, `action` e `diff`) e `notes`. No plano vem `dryRun: true`; depois de gravar, `changed`, `warning` e `log`.
+
+#### Efeitos persistentes
+
+Muda só os arquivos mostrados no plano e mantém os comentários e a ordem. Depois de gravar, o Ansible lê o resultado; se não aceitar, os arquivos anteriores voltam. Grava um registro em `~/.setupvibe/logs/`.
+
+#### Permissões
+
+Escrita na pasta do projeto. Não usa sudo nem conecta nas máquinas.
+
+#### Recusas e exit codes
+
+Nome que parece de um segredo, como `db_password`, valor que repete um segredo do projeto, valor ausente ou dado duas vezes: `USAGE` (2). Grupo ou máquina que não existe: `NOT_FOUND` (6). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Arquivo que mudou desde o plano, ou resultado que o Ansible não aceita: `CONFIG` (3), e os arquivos anteriores voltam. Sem permissão de escrita: `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Confirmação recusada: `INTERRUPTED` (130). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Números, `true` e `false` são gravados com o tipo deles, e o resto, como texto. Listas e mapas são escritos à mão no arquivo. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible var set http_port 8080 --group web --dry-run   # mostra a diferença no arquivo
+```
+
+```powershell
+{{bin}} ansible var set http_port 8080 --group web --yes   # para um grupo
+```
+
+```powershell
+{{bin}} ansible var set timezone UTC --yes   # para todas as máquinas
+```
+
+```powershell
+{{bin}} ansible var set ansible_ssh_common_args "--value=-o ProxyJump=jump.example.com" --host web-01 --yes   # valor que começa com hífen
+```
+
+```powershell
+{{bin}} ansible var set http_port 8080 --host web-01 --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible var remove`
+
+Remove uma variável aberta de um ambiente, de um grupo ou de uma máquina.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible var remove <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, WS, O, L, S | Nome da variável. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo dono da variável. Sem `--group` e sem `--host`, ela vale para todas as máquinas do ambiente. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina dona da variável. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano mostra a diferença de cada arquivo, as notas e, no fim, `Digest`, o código para usar em `--expect`. `data` traz `project`, `environment`, `description`, `digest`, `files` (`path`, `action` e `diff`) e `notes`. No plano vem `dryRun: true`; depois de gravar, `changed`, `warning` e `log`.
+
+#### Efeitos persistentes
+
+Muda só os arquivos mostrados no plano e mantém os comentários e a ordem. Depois de gravar, o Ansible lê o resultado; se não aceitar, os arquivos anteriores voltam. Grava um registro em `~/.setupvibe/logs/`.
+
+#### Permissões
+
+Escrita na pasta do projeto. Não usa sudo nem conecta nas máquinas.
+
+#### Recusas e exit codes
+
+Variável cifrada, que sai por `ansible secret remove`: `USAGE` (2). Variável que não existe neste alcance: `NOT_FOUND` (6). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Arquivo que mudou desde o plano, ou resultado que o Ansible não aceita: `CONFIG` (3), e os arquivos anteriores voltam. Sem permissão de escrita: `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Confirmação recusada: `INTERRUPTED` (130). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Remove só do alcance pedido. Não procura os playbooks que usam a variável. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible var remove http_port --group web --dry-run   # mostra a diferença no arquivo
+```
+
+```powershell
+{{bin}} ansible var remove http_port --group web --yes   # de um grupo
+```
+
+```powershell
+{{bin}} ansible var remove http_port --host web-01 --yes   # de uma máquina
+```
+
+```powershell
+{{bin}} ansible var remove timezone   # do ambiente todo, com pergunta
+```
+
+```powershell
+{{bin}} ansible var remove http_port --group web --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible secret`
+
+Cria, muda, lista, remove, procura e cifra os segredos de um ambiente.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible secret <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Sem subcomando ou com um que não existe: `USAGE` (2).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Escolha um subcomando (`list`, `show`, `set`, `generate`, `remove`, `scan`, `protect`). Gravar um segredo exige a chave do ambiente: crie com `ansible key generate`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible secret --help   # mostra os subcomandos
+```
+
+```powershell
+{{bin}} ansible secret list   # nomes dos segredos
+```
+
+```powershell
+{{bin}} ansible secret generate db_password --dry-run   # plano de um segredo aleatório
+```
+
+```powershell
+{{bin}} ansible secret set --as become --host web-01   # senha do sudo, em campo escondido
+```
+
+```powershell
+{{bin}} ansible secret scan --json   # senhas abertas, em JSON
+```
+
+### `{{bin}} ansible secret list`
+
+Lista os segredos de um ambiente, sem os valores.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible secret list [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo dono do segredo. Sem `--group` e sem `--host`, ele vale para todas as máquinas do ambiente. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina dona do segredo. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+
+#### Saída
+
+Tabela com `SECRET`, `SCOPE`, `FILE`, `USED IN` e `MISSING IN`, os ambientes que não têm o segredo. `data` traz `project`, `environment`, `key` e `secrets` (`name`, `variable`, `scope`, `file`, `kind`, `opened`, `usedIn`, `missingIn` e `unknownIn`).
+
+#### Efeitos persistentes
+
+Não muda o projeto. Anota no SetupVibe a data da última leitura.
+
+#### Permissões
+
+Leitura da pasta do projeto e do cofre do SetupVibe pela conta atual.
+
+#### Recusas e exit codes
+
+Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Arquivo do projeto que não abre: `CONFIG` (3) ou `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). `--group` com `--host`: `USAGE` (2).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Sem a chave do ambiente, traz só os nomes que os arquivos abertos citam.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible secret list   # único projeto e único ambiente
+```
+
+```powershell
+{{bin}} ansible secret list --project infra --env production   # projeto e ambiente escolhidos
+```
+
+```powershell
+{{bin}} ansible secret list --group web   # só de um grupo
+```
+
+```powershell
+{{bin}} ansible secret list --json   # envelope JSON
+```
+
+```powershell
+{{bin}} ansible secret list --json | jq '.data.secrets[] | select(.missingIn != [])'   # os que faltam em outro ambiente
+```
+
+### `{{bin}} ansible secret show`
+
+Mostra o valor aberto de um segredo, só num terminal e com `--reveal`.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible secret show [name] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | não | R, M, WS, O, L, S | Nome do segredo, como `db_password`. Dispensável com `--as`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--reveal` | – | flag | `false` | sim | R, M, WS, O, L, S | Confirma que o valor pode aparecer na tela. |
+| `--as` `<use>` | – | `become`, `ssh` | – | não | R, M, WS, O, L, S | Usa no lugar do nome: `become` é a senha do sudo, e `ssh`, a do login. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo dono do segredo. Sem `--group` e sem `--host`, ele vale para todas as máquinas do ambiente. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina dona do segredo. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+
+#### Saída
+
+Só o valor, na tela. Nada vai para o registro.
+
+#### Efeitos persistentes
+
+Nenhum. Só lê.
+
+#### Permissões
+
+Leitura da pasta do projeto e do cofre do SetupVibe pela conta atual.
+
+#### Recusas e exit codes
+
+Sem `--reveal`, com `--json` ou com a saída indo para um arquivo ou outro programa: `USAGE` (2). Segredo que não existe neste alcance: `NOT_FOUND` (6), com os alcances que o têm. Ambiente sem a chave certa: `CREDENTIALS` (4). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Arquivo do projeto que não abre: `CONFIG` (3) ou `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Não existe na web nem no MCP: o valor aparece só no terminal desta máquina.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible secret show db_password --reveal   # segredo do ambiente todo
+```
+
+```powershell
+{{bin}} ansible secret show db_password --project infra --env production --reveal   # projeto e ambiente escolhidos
+```
+
+```powershell
+{{bin}} ansible secret show api_token --group web --reveal   # segredo de um grupo
+```
+
+```powershell
+{{bin}} ansible secret show --as become --host web-01 --reveal   # senha do sudo de uma máquina
+```
+
+```powershell
+{{bin}} ansible secret show db_password --reveal --json   # sai com 2: o valor não vai para JSON
+```
+
+### `{{bin}} ansible secret set`
+
+Cria um segredo ou troca o valor dele, cifrado com a chave do ambiente.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible secret set [name] [value] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | não | R, M, WS, O, L, S | Nome do segredo, como `db_password`. Dispensável com `--as`. |
+| `value` | – | texto | – | não | R, M, WS, O, L, S | Sempre recusado, porque outros programas veriam a senha. Existe para explicar o caminho certo. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--value-stdin` | – | flag | `false` | não | R, M, WS, O, L, S | Lê o valor da entrada padrão. Uma linha só perde a quebra do fim, e um texto de várias mantém todas. |
+| `--as` `<use>` | – | `become`, `ssh` | – | não | R, M, WS, O, L, S | Usa no lugar do nome: `become` é a senha do sudo, e `ssh`, a do login. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo dono do segredo. Sem `--group` e sem `--host`, ele vale para todas as máquinas do ambiente. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina dona do segredo. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O valor nunca aparece: no lugar dele vem `(secret)`. O plano mostra a diferença de cada arquivo, as notas e, no fim, `Digest`, o código para usar em `--expect`. `data` traz `project`, `environment`, `description`, `digest`, `files` (`path`, `action` e `diff`) e `notes`. No plano vem `dryRun: true`; depois de gravar, `changed`, `warning` e `log`. `data.name` traz o nome do segredo, e cada arquivo diz se é cifrado, em `encrypted`.
+
+#### Efeitos persistentes
+
+Grava `vault_<nome>` no `vault.yml` do alcance, cifrado, e cita a variável no `vars.yml` ao lado. Se o segredo já está em outro lugar do projeto, muda lá. Os outros segredos mantêm o valor. Grava um registro sem o valor.
+
+#### Permissões
+
+Escrita na pasta do projeto. Não usa sudo nem conecta nas máquinas.
+
+#### Recusas e exit codes
+
+Valor escrito como argumento, vazio ou digitado diferente na segunda vez: `USAGE` (2). Grupo ou máquina que não existe: `NOT_FOUND` (6). Ambiente sem chave, com a chave errada ou com uma troca de chave pela metade: `CREDENTIALS` (4), com o comando que resolve. Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Arquivo que mudou desde o plano, ou resultado que o Ansible não aceita: `CONFIG` (3), e os arquivos anteriores voltam. Sem permissão de escrita: `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Confirmação recusada: `INTERRUPTED` (130). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Muda o valor guardado no projeto. A senha no servidor ou no serviço continua a mesma até você trocá-la lá. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible secret set db_password   # pede o valor duas vezes, em campo escondido
+```
+
+```powershell
+{{bin}} ansible secret set --as become --host web-01   # senha do sudo de uma máquina
+```
+
+```powershell
+{{bin}} ansible secret set db_password --dry-run   # plano, sem pedir o valor
+```
+
+```powershell
+{{bin}} ansible secret set api_token --group web --dry-run   # plano para um grupo
+```
+
+```powershell
+{{bin}} ansible secret set db_password --env staging --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible secret generate`
+
+Cria um segredo com um valor aleatório, gravado sem aparecer.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible secret generate [name] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | não | R, M, WS, O, L, S | Nome do segredo, como `db_password`. Dispensável com `--as`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--length` `<number>` | – | inteiro de 12 a 512 | `32` | não | R, M, WS, O, L, S | Quantas letras e números. |
+| `--replace` | – | flag | `false` | não | R, M, WS, O, L, S | Troca o valor de um segredo que já existe. |
+| `--as` `<use>` | – | `become`, `ssh` | – | não | R, M, WS, O, L, S | Usa no lugar do nome: `become` é a senha do sudo, e `ssh`, a do login. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo dono do segredo. Sem `--group` e sem `--host`, ele vale para todas as máquinas do ambiente. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina dona do segredo. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano mostra a diferença de cada arquivo, as notas e, no fim, `Digest`, o código para usar em `--expect`. `data` traz `project`, `environment`, `description`, `digest`, `files` (`path`, `action` e `diff`) e `notes`. No plano vem `dryRun: true`; depois de gravar, `changed`, `warning` e `log`. `data` traz também `name` e `length`, e nunca o valor.
+
+#### Efeitos persistentes
+
+Grava como `ansible secret set`: o valor cifrado no `vault.yml` do alcance e a citação no `vars.yml`.
+
+#### Permissões
+
+Escrita na pasta do projeto. Não usa sudo nem conecta nas máquinas.
+
+#### Recusas e exit codes
+
+Segredo que já existe, sem `--replace`, ou tamanho fora do limite: `USAGE` (2). Grupo ou máquina que não existe: `NOT_FOUND` (6). Ambiente sem chave, com a chave errada ou com uma troca de chave pela metade: `CREDENTIALS` (4), com o comando que resolve. Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Arquivo que mudou desde o plano, ou resultado que o Ansible não aceita: `CONFIG` (3), e os arquivos anteriores voltam. Sem permissão de escrita: `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Confirmação recusada: `INTERRUPTED` (130). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Não muda a senha no serviço que a usa. Para ver o valor, use `ansible secret show --reveal`. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible secret generate db_password --dry-run   # mostra os arquivos que mudam
+```
+
+```powershell
+{{bin}} ansible secret generate db_password --yes   # 32 caracteres
+```
+
+```powershell
+{{bin}} ansible secret generate db_password --length 64 --env production --yes   # outro tamanho
+```
+
+```powershell
+{{bin}} ansible secret generate db_password --replace --yes   # troca o valor atual
+```
+
+```powershell
+{{bin}} ansible secret generate api_token --group web --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible secret remove`
+
+Remove um segredo e a variável que o cita.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible secret remove [name] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | não | R, M, WS, O, L, S | Nome do segredo, como `db_password`. Dispensável com `--as`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--allow-in-use` | – | flag | `false` | não | R, M, WS, O, L, S | Remove mesmo com lugares que ainda o usam. Eles deixam de funcionar. |
+| `--as` `<use>` | – | `become`, `ssh` | – | não | R, M, WS, O, L, S | Usa no lugar do nome: `become` é a senha do sudo, e `ssh`, a do login. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo dono do segredo. Sem `--group` e sem `--host`, ele vale para todas as máquinas do ambiente. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina dona do segredo. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano mostra a diferença de cada arquivo, as notas e, no fim, `Digest`, o código para usar em `--expect`. `data` traz `project`, `environment`, `description`, `digest`, `files` (`path`, `action` e `diff`) e `notes`. No plano vem `dryRun: true`; depois de gravar, `changed`, `warning` e `log`. `data` traz também `name` e `usedIn`, os lugares que o usam.
+
+#### Efeitos persistentes
+
+Tira o valor do arquivo cifrado e a citação do `vars.yml`. Os outros segredos mantêm o valor.
+
+#### Permissões
+
+Escrita na pasta do projeto. Não usa sudo nem conecta nas máquinas.
+
+#### Recusas e exit codes
+
+Segredo em uso, sem `--allow-in-use`: `USAGE` (2), com os lugares. Segredo que não existe neste alcance: `NOT_FOUND` (6). Ambiente sem chave, com a chave errada ou com uma troca de chave pela metade: `CREDENTIALS` (4), com o comando que resolve. Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Arquivo que mudou desde o plano, ou resultado que o Ansible não aceita: `CONFIG` (3), e os arquivos anteriores voltam. Sem permissão de escrita: `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Confirmação recusada: `INTERRUPTED` (130). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+O valor removido só volta pelo histórico do Git, com a chave daquela época. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible secret remove db_password --dry-run   # mostra os arquivos e os usos
+```
+
+```powershell
+{{bin}} ansible secret remove db_password --yes   # recusa se estiver em uso
+```
+
+```powershell
+{{bin}} ansible secret remove db_password --group web --yes   # de um grupo
+```
+
+```powershell
+{{bin}} ansible secret remove db_password --allow-in-use --yes   # mesmo em uso
+```
+
+```powershell
+{{bin}} ansible secret remove db_password --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible secret scan`
+
+Procura senhas, tokens e chaves privadas em texto aberto nos arquivos de um projeto.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible secret scan [project] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto. Dispensável quando só há um registrado. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+
+#### Saída
+
+Tabela com `PLACE`, `NAME`, `REASON` e `IN GIT`, que diz se o valor já está no histórico do Git. `data` traz `project`, `findings` (`file`, `line`, `name`, `reason`, `value`, sempre `(secret)`, `environment` e `inGit`) e `warnings`. O valor não aparece.
+
+#### Efeitos persistentes
+
+Não muda o projeto. Anota no SetupVibe a data da última leitura.
+
+#### Permissões
+
+Leitura da pasta do projeto e do cofre do SetupVibe pela conta atual.
+
+#### Recusas e exit codes
+
+Projeto que não existe ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem o nome: `USAGE` (2). Arquivo do projeto que não abre: `CONFIG` (3) ou `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Encontrar um valor aberto não é erro: o comando sai com 0, e um script lê `findings`. A procura usa nomes e formatos conhecidos, então pode deixar passar um valor com nome comum.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible secret scan   # único projeto
+```
+
+```powershell
+{{bin}} ansible secret scan infra   # um projeto
+```
+
+```powershell
+{{bin}} ansible secret scan --project infra   # o mesmo, com option
+```
+
+```powershell
+{{bin}} ansible secret scan infra --json   # envelope JSON
+```
+
+```powershell
+{{bin}} ansible secret scan infra --json | jq '.data.findings | length'   # quantos valores abertos
+```
+
+### `{{bin}} ansible secret protect`
+
+Leva um valor aberto para o arquivo cifrado do ambiente e deixa a citação no lugar.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible secret protect <name> --file <path> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, WS, O, L, S | Nome da variável no arquivo, como `ansible secret scan` mostra. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--file` `<path>` | – | caminho | – | sim | R, M, WS, O, L, S | Arquivo com o valor aberto, a partir da pasta do projeto ou do ambiente. |
+| `--line` `<number>` | – | número da linha | – | não | R, M, WS, O, L, S | Linha do nome, quando ele aparece mais de uma vez no arquivo. |
+| `--to` `<name>` | – | texto | – | não | R, M, WS, O, L, S | Nome do segredo. Sem ela, vale o da variável. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo que recebe o segredo, quando o arquivo não é de um grupo nem de uma máquina, como o de uma role. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina que recebe o segredo, no mesmo caso. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano mostra a diferença de cada arquivo, as notas e, no fim, `Digest`, o código para usar em `--expect`. `data` traz `project`, `environment`, `description`, `digest`, `files` (`path`, `action` e `diff`) e `notes`. No plano vem `dryRun: true`; depois de gravar, `changed`, `warning` e `log`. `data` traz também `name`, `file`, `line` e `inGit`.
+
+#### Efeitos persistentes
+
+Tira o valor do arquivo aberto, põe a citação no lugar e grava o valor cifrado no `vault.yml` do alcance.
+
+#### Permissões
+
+Escrita na pasta do projeto. Não usa sudo nem conecta nas máquinas.
+
+#### Recusas e exit codes
+
+Sem `--file`, nome repetido sem `--line`, valor já cifrado, segredo com o mesmo nome ou arquivo que não é de variáveis: `USAGE` (2). Arquivo ou valor que não existe: `NOT_FOUND` (6). Ambiente sem chave, com a chave errada ou com uma troca de chave pela metade: `CREDENTIALS` (4), com o comando que resolve. Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Arquivo que mudou desde o plano, ou resultado que o Ansible não aceita: `CONFIG` (3), e os arquivos anteriores voltam. Sem permissão de escrita: `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Confirmação recusada: `INTERRUPTED` (130). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Um valor que já foi para o Git continua no histórico dele. Troque a senha no serviço e grave a nova com `ansible secret set`. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible secret protect smtp_password --file inventory/production/group_vars/web/vars.yml --dry-run   # mostra os dois arquivos
+```
+
+```powershell
+{{bin}} ansible secret protect smtp_password --file group_vars/web/vars.yml --env production --yes   # caminho a partir do ambiente
+```
+
+```powershell
+{{bin}} ansible secret protect password --file roles/mail/defaults/main.yml --line 4 --to smtp_password --yes   # escolhe a linha e o nome
+```
+
+```powershell
+{{bin}} ansible secret protect password --file roles/mail/defaults/main.yml --to smtp_password --group web --dry-run   # valor de uma role, para um grupo
+```
+
+```powershell
+{{bin}} ansible secret protect smtp_password --file group_vars/web/vars.yml --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible ping`
+
+Testa a conexão com as máquinas e diz o motivo de cada falha.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible ping [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--limit` `<pattern>` | `-l` | máquinas ou grupos | – | não | R, M, WS, O, L, S | Testa só estas máquinas ou grupos, como `web` ou `web:!web-02`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+
+#### Saída
+
+Uma linha por máquina, com `reached`, `refused`, `down` ou `failed`, o tempo e o que fazer, e o total no fim. `data` traz `project`, `environment`, `limit`, `reached`, `failed`, `hosts` (`host`, `status`, `reason`, `durationMs`, `message` e `solution`) e `warnings`.
+
+#### Efeitos persistentes
+
+Nada muda nas máquinas: o Ansible entra por SSH, roda o módulo `ping` numa pasta temporária e sai. Anota no SetupVibe a data da última leitura.
+
+#### Permissões
+
+Acesso por SSH às máquinas, com a chave SSH da sua conta ou com o segredo de login guardado. As máquinas precisam do Python 3.
+
+#### Recusas e exit codes
+
+Uma ou mais máquinas sem resposta: `NETWORK_OR_API` (5), com o resultado de todas. Falta da chave que abre os segredos: `NETWORK_OR_API` (5), com a mensagem do Ansible. `--limit` inválida: `USAGE` (2). Nenhuma máquina no ambiente ou em `--limit`: `NOT_FOUND` (6). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Arquivo do projeto que não abre: `CONFIG` (3) ou `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+A conferência da identidade SSH fica sempre ligada. Numa máquina nova, conecte uma vez com `ssh` e confira a identidade antes. Este `ping` não é o da rede: ele prova que o Ansible consegue trabalhar na máquina. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible ping   # todas as máquinas do único ambiente
+```
+
+```powershell
+{{bin}} ansible ping --project infra --env production   # projeto e ambiente escolhidos
+```
+
+```powershell
+{{bin}} ansible ping --limit web   # só um grupo
+```
+
+```powershell
+{{bin}} ansible ping --limit 'web:!web-02'   # um grupo, menos uma máquina
+```
+
+```powershell
+{{bin}} ansible ping --json | jq '.data.hosts[] | select(.status != "reached")'   # só as que falharam
+```
+
+### `{{bin}} ansible facts`
+
+Lê o sistema, o processador, a memória, os discos, os endereços e o Python de uma máquina.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible facts <machine> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | texto | – | sim | R, M, WS, O, L, S | Nome da máquina no inventário, como `web-01`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+
+#### Saída
+
+Uma linha por assunto e a tabela dos discos. `data` traz `project`, `environment`, `facts` (`hostname`, `system`, `version`, `kernel`, `architecture`, `processor`, `cores`, `memoryBytes`, `memoryFreeBytes`, `disks`, `addresses` e `python`) e `warnings`.
+
+#### Efeitos persistentes
+
+Nada muda na máquina. Anota no SetupVibe a data da última leitura.
+
+#### Permissões
+
+Acesso por SSH à máquina, como em `ansible ping`.
+
+#### Recusas e exit codes
+
+Máquina que não respondeu: `NETWORK_OR_API` (5), com o motivo e o que fazer. Máquina que não existe: `NOT_FOUND` (6). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Arquivo do projeto que não abre: `CONFIG` (3) ou `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Uma máquina por vez. Os dados são do momento da leitura e não ficam guardados. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible facts web-01   # único projeto e único ambiente
+```
+
+```powershell
+{{bin}} ansible facts web-01 --project infra --env production   # projeto e ambiente escolhidos
+```
+
+```powershell
+{{bin}} ansible facts web-01 --json   # envelope JSON
+```
+
+```powershell
+{{bin}} ansible facts web-01 --json | jq '.data.facts | {system, version, python}'   # sistema e Python
+```
+
+```powershell
+{{bin}} ansible facts web-01 --json | jq '.data.facts.disks'   # só os discos
+```
+
+### `{{bin}} ansible doctor`
+
+Confere o Ansible, o `ansible.cfg`, os ambientes, as chaves e as coleções de um projeto, com a solução de cada problema.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible doctor [project] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto. Dispensável quando só há um registrado. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+
+#### Saída
+
+Uma linha por conferência, com `✓`, `!` ou `✗` e a solução. `data` traz `project` e `checks` (`id`, `status`, que é `ok`, `warn` ou `fail`, `message` e `solution`).
+
+#### Efeitos persistentes
+
+Nenhum. Só lê.
+
+#### Permissões
+
+Leitura da pasta do projeto e do cofre do SetupVibe pela conta atual.
+
+#### Recusas e exit codes
+
+Um ou mais problemas: `CONFIG` (3), com a lista. Projeto que não existe: `NOT_FOUND` (6). Mais de um projeto sem o nome: `USAGE` (2). Cofre do SetupVibe ilegível: `CREDENTIALS` (4).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Não conecta nas máquinas nem corrige nada. A versão testada é o ansible-core 2.19 e as seguintes da 2.x; fora dela, aparece um aviso. A coleção `ansible.posix` é necessária para o teste de conexão.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible doctor   # único projeto
+```
+
+```powershell
+{{bin}} ansible doctor infra   # um projeto
+```
+
+```powershell
+{{bin}} ansible doctor --project infra   # o mesmo, com option
+```
+
+```powershell
+{{bin}} ansible doctor infra --json   # envelope JSON
+```
+
+```powershell
+{{bin}} ansible doctor infra --json | jq '.data.checks[] | select(.status != "ok")'   # só o que pede atenção
+```
+
+### `{{bin}} ansible key`
+
+Guarda a chave que abre os segredos de cada ambiente.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible key <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Sem subcomando ou com um que não existe: `USAGE` (2).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Escolha um subcomando (`list`, `set`, `generate`, `rotate`, `export`, `import`, `remove`). Nenhum deles mostra a chave. Quem perde a chave e a cópia dela perde os segredos.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible key --help   # mostra os subcomandos
+```
+
+```powershell
+{{bin}} ansible key list   # estado da chave de cada ambiente
+```
+
+```powershell
+{{bin}} ansible key generate --env production --dry-run   # plano da primeira chave
+```
+
+```powershell
+{{bin}} ansible key export --out ~/production.svkey --dry-run   # plano da cópia
+```
+
+```powershell
+{{bin}} ansible key list --json   # envelope JSON
+```
+
+### `{{bin}} ansible key list`
+
+Mostra, por ambiente, se a chave está guardada, se abre os arquivos e quando foi copiada.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible key list [project] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto. Dispensável quando só há um registrado. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+
+#### Saída
+
+Tabela com `ENVIRONMENT`, `KEY`, `ENCRYPTED FILES` e `COPY`, a data da última exportação. `data` traz `project` e `keys` (`environment`, `state`, `stored`, `encryptedFiles`, `locked`, `exportedAt` e `rotationPending`). A chave não aparece.
+
+#### Efeitos persistentes
+
+Não muda o projeto. Anota no SetupVibe a data da última leitura.
+
+#### Permissões
+
+Leitura da pasta do projeto e do cofre do SetupVibe pela conta atual.
+
+#### Recusas e exit codes
+
+Projeto que não existe ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem o nome: `USAGE` (2). Arquivo do projeto que não abre: `CONFIG` (3) ou `PERMISSION` (7). Cofre do SetupVibe ilegível: `CREDENTIALS` (4).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+A data da cópia é a do último `ansible key export`. O SetupVibe não sabe se o arquivo ainda existe.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible key list   # único projeto
+```
+
+```powershell
+{{bin}} ansible key list infra   # um projeto
+```
+
+```powershell
+{{bin}} ansible key list --project infra   # o mesmo, com option
+```
+
+```powershell
+{{bin}} ansible key list infra --json   # envelope JSON
+```
+
+```powershell
+{{bin}} ansible key list infra --json | jq '.data.keys[] | select(.stored and .exportedAt == null)'   # chaves sem cópia
+```
+
+### `{{bin}} ansible key set`
+
+Guarda a chave que um ambiente já usa.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible key set [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--key-stdin` | – | flag | `false` | não | R, M, WS, O, L, S | Lê a chave da entrada padrão. Sem ela, um terminal abre um campo escondido. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+Quantos arquivos cifrados a chave abre. `data` traz `project`, `environment`, `changed`, `encryptedFiles` e, no plano, `dryRun`; depois de gravar, `log`.
+
+#### Efeitos persistentes
+
+Grava a chave no cofre do SetupVibe, como `ansible.<projeto>.<ambiente>`. Nenhum arquivo do projeto muda.
+
+#### Permissões
+
+Acesso ao cofre do SetupVibe pela conta atual.
+
+#### Recusas e exit codes
+
+Chave que não abre os arquivos cifrados do ambiente: `CREDENTIALS` (4), e nada muda. Chave vazia, entrada ausente ou troca de chave pela metade: `USAGE` (2). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Arquivo que não abre: `CONFIG` (3) ou `PERMISSION` (7). Confirmação recusada: `INTERRUPTED` (130).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Serve para um projeto que já tinha uma senha do Vault. Num ambiente novo, use `ansible key generate`. A chave nunca vai em argumento.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible key set   # pede a chave em campo escondido
+```
+
+```powershell
+{{bin}} ansible key set --project infra --env production   # projeto e ambiente escolhidos
+```
+
+```powershell
+{{bin}} ansible key set --env production --dry-run   # confere sem guardar
+```
+
+```powershell
+{{bin}} ansible key set --env staging --yes   # sem a pergunta final
+```
+
+```powershell
+{{bin}} ansible key set --env production --json   # resultado em JSON
+```
+
+### `{{bin}} ansible key generate`
+
+Cria uma chave aleatória para um ambiente que ainda não tem chave nem arquivo cifrado.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible key generate [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+Confirma a criação e lembra de fazer a cópia. `data` traz `project`, `environment` e, no plano, `dryRun`; depois de criar, `generated` e `log`. A chave não aparece.
+
+#### Efeitos persistentes
+
+Grava a chave no cofre do SetupVibe, como `ansible.<projeto>.<ambiente>`. Nenhum arquivo do projeto muda.
+
+#### Permissões
+
+Acesso ao cofre do SetupVibe pela conta atual.
+
+#### Recusas e exit codes
+
+Ambiente que já tem chave ou arquivos cifrados, que uma chave nova não abriria: `USAGE` (2). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Arquivo do projeto que não abre: `CONFIG` (3) ou `PERMISSION` (7). Cofre ilegível: `CREDENTIALS` (4). Confirmação recusada: `INTERRUPTED` (130).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+A chave existe só nesta máquina até você rodar `ansible key export`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible key generate --dry-run   # confere se o ambiente aceita uma chave nova
+```
+
+```powershell
+{{bin}} ansible key generate   # pergunta antes
+```
+
+```powershell
+{{bin}} ansible key generate --env production --yes   # sem perguntar
+```
+
+```powershell
+{{bin}} ansible key generate --project infra --env staging --yes   # outro ambiente
+```
+
+```powershell
+{{bin}} ansible key generate --env production --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible key rotate`
+
+Troca a chave de um ambiente e cifra de novo todos os arquivos dele, ou deixa tudo como estava.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible key rotate [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<environment>` | – | texto | – | não | R, M, WS, O, L, S | Nome do ambiente, repetido para confirmar. `--yes` não existe aqui. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+
+#### Saída
+
+O plano lista os arquivos. `data` traz `project`, `environment`, `files`, `skipped`, `notes` e, no plano, `dryRun` e `resumes`; depois da troca, `rotated`, `backup`, `warning` e `log`.
+
+#### Efeitos persistentes
+
+Copia os arquivos cifrados para `~/.setupvibe/ansible/backups/`, cifra de novo com a chave nova e troca a chave no cofre. A chave antiga só sai depois que a nova abriu tudo.
+
+#### Permissões
+
+Escrita na pasta do projeto. Não usa sudo nem conecta nas máquinas.
+
+#### Recusas e exit codes
+
+Sem `--confirm-name`, com outro nome, ou arquivo que outro ambiente também usa: `USAGE` (2). Chave atual que não abre os arquivos: `CREDENTIALS` (4). Arquivo que mudou no meio ou resultado que não abre: `CONFIG` (3), e os arquivos anteriores voltam. Sem permissão de escrita: `PERMISSION` (7). Ambiente sem chave: `NOT_FOUND` (6). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+As cópias anteriores e as versões no histórico do Git só abrem com a chave antiga. Se ela vazou, troque também as senhas guardadas. Depois da troca, exporte a chave nova e leve-a às outras máquinas. Uma troca interrompida termina na próxima execução. O Ansible não roda no Windows, e este comando precisa dele: aqui ele sai com `NOT_FOUND` (6). Dentro da distro, instale com `setupvibe remote install ansible` e use `setupvibe remote ansible`.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible key rotate --dry-run   # lista os arquivos
+```
+
+```powershell
+{{bin}} ansible key rotate --confirm-name production   # troca a chave do único ambiente
+```
+
+```powershell
+{{bin}} ansible key rotate --env production --confirm-name production   # ambiente escolhido
+```
+
+```powershell
+{{bin}} ansible key rotate --project infra --env staging --confirm-name staging   # outro ambiente
+```
+
+```powershell
+{{bin}} ansible key rotate --env production --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible key export`
+
+Grava uma cópia da chave num arquivo cifrado por uma frase.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible key export --out <file> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--out` `<file>` | – | caminho | – | sim | R, M, WS, O, L, S | Arquivo a criar. A pasta precisa existir, e um arquivo que existe nunca é trocado. |
+| `--passphrase-stdin` | – | flag | `false` | não | R, M, WS, O, L, S | Lê a frase da entrada padrão. Sem ela, um terminal abre um campo escondido. |
+| `--allow-in-repo` | – | flag | `false` | não | R, M, WS, O, L, S | Aceita um lugar dentro de um repositório Git. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+
+#### Saída
+
+O caminho do arquivo. `data` traz `project`, `environment`, `path` e, no plano, `dryRun`; depois de gravar, `exportedAt` e `log`. A chave e a frase não aparecem.
+
+#### Efeitos persistentes
+
+Cria o arquivo, que só a sua conta lê, e anota a data da cópia, mostrada por `ansible key list`.
+
+#### Permissões
+
+Acesso ao cofre do SetupVibe e escrita na pasta de destino.
+
+#### Recusas e exit codes
+
+Frase com menos de 12 caracteres, frase ausente, arquivo que já existe ou lugar dentro de um repositório Git: `USAGE` (2). Ambiente sem chave, ou pasta de destino que não existe: `NOT_FOUND` (6). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Cofre ilegível: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3). Sem permissão de escrita: `PERMISSION` (7). Frase cancelada no terminal: `INTERRUPTED` (130).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Sem a frase, o arquivo não abre, e ninguém consegue recuperá-la. Guarde a frase num lugar diferente do arquivo.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible key export --out ~/production.svkey   # pede a frase duas vezes, em campo escondido
+```
+
+```powershell
+{{bin}} ansible key export --out ~/production.svkey --dry-run   # confere o destino
+```
+
+```powershell
+{{bin}} ansible key export --project infra --env production --out ~/production.svkey   # projeto e ambiente escolhidos
+```
+
+```powershell
+{{bin}} ansible key export --env staging --out ~/staging.svkey   # outro ambiente
+```
+
+```powershell
+{{bin}} ansible key export --out ~/production.svkey --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible key import`
+
+Guarda a chave que está num arquivo exportado.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible key import <file> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | caminho | – | sim | R, M, WS, O, L, S | Arquivo criado por `ansible key export`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--passphrase-stdin` | – | flag | `false` | não | R, M, WS, O, L, S | Lê a frase da entrada padrão. Sem ela, um terminal abre um campo escondido. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+Quantos arquivos cifrados a chave abre. `data` traz `project`, `environment`, `from` (projeto e ambiente de origem), `changed`, `encryptedFiles`, `notes` e, no plano, `dryRun`; depois de gravar, `log`.
+
+#### Efeitos persistentes
+
+Grava a chave no cofre do SetupVibe e anota a data da cópia. O arquivo importado e o projeto não mudam.
+
+#### Permissões
+
+Leitura do arquivo e acesso ao cofre do SetupVibe.
+
+#### Recusas e exit codes
+
+Frase errada, ou chave que não abre os arquivos deste ambiente: `CREDENTIALS` (4), e nada muda. Arquivo que não é uma chave exportada, ou troca de chave pela metade: `USAGE` (2). Arquivo que não existe: `NOT_FOUND` (6). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Arquivo do projeto que não abre: `CONFIG` (3) ou `PERMISSION` (7). Confirmação recusada: `INTERRUPTED` (130).
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+O projeto precisa estar registrado nesta máquina antes. A chave não leva os arquivos: eles vêm pelo Git.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible key import ~/production.svkey   # pede a frase em campo escondido
+```
+
+```powershell
+{{bin}} ansible key import ~/production.svkey --dry-run   # confere a frase e a chave sem guardar
+```
+
+```powershell
+{{bin}} ansible key import ~/production.svkey --project infra --env production   # projeto e ambiente escolhidos
+```
+
+```powershell
+{{bin}} ansible key import ~/staging.svkey --env staging --yes   # sem a pergunta final
+```
+
+```powershell
+{{bin}} ansible key import ~/production.svkey --yes --json   # resultado em JSON
+```
+
+### `{{bin}} ansible key remove`
+
+Tira a chave de um ambiente do cofre. Os arquivos continuam cifrados.
+
+#### Sintaxe
+
+```text
+{{bin}} ansible key remove [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<environment>` | – | texto | – | não | R, M, WS, O, L, S | Nome do ambiente, repetido para confirmar. `--yes` não existe aqui. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+
+#### Saída
+
+Quantos arquivos ficam sem chave nesta máquina e a data da última cópia. `data` traz `project`, `environment`, `encryptedFiles`, `exportedAt` e, no plano, `dryRun` e `notes`; depois de tirar, `removed` e `log`.
+
+#### Efeitos persistentes
+
+Apaga a chave do cofre do SetupVibe. Nenhum arquivo do projeto muda.
+
+#### Permissões
+
+Acesso ao cofre do SetupVibe pela conta atual.
+
+#### Recusas e exit codes
+
+Sem `--confirm-name`, ou com outro nome: `USAGE` (2). Ambiente sem chave: `NOT_FOUND` (6). Cofre ilegível: `CREDENTIALS` (4). Arquivo do projeto que não abre: `CONFIG` (3) ou `PERMISSION` (7). Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes.
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Sem uma cópia, os segredos do ambiente não abrem mais. Exporte a chave antes.
+
+#### Exemplos
+
+```powershell
+{{bin}} ansible key remove --dry-run   # mostra os arquivos afetados e a data da cópia
+```
+
+```powershell
+{{bin}} ansible key remove --confirm-name production   # chave do único ambiente
+```
+
+```powershell
+{{bin}} ansible key remove --env production --confirm-name production   # ambiente escolhido
+```
+
+```powershell
+{{bin}} ansible key remove --project infra --env staging --confirm-name staging   # outro ambiente
+```
+
+```powershell
+{{bin}} ansible key remove --env production --dry-run --json   # plano em JSON
+```
+
 ### `{{bin}} docs`
 
 Imprime a documentação embutida desta edição, inteira ou por tópico. Tem o mesmo efeito de `--skill`.

@@ -19,8 +19,9 @@ A TUI abre no **Início** (`overview`), um bento grid com um cartão por módulo
 | 3 Sistema | `machine` | CPU, RAM e processos do host |
 | 4 Sobre | `about` | versão, edição, atualização, sistema e idioma |
 | 5 WSL | `wsl` | distros registradas, quantas estão ativas e até cinco nomes; fica na primeira linha, ao lado da Máquina, com o dobro da largura |
+| 6 Ansible | `ansible` | quantos projetos estão registrados e o estado da chave de cada um, com os que têm problema primeiro |
 
-A WSL não tem os módulos Inventário, Usuários e Doctor das outras edições: o host não tem `install` nem `remove`, as contas ficam dentro da distro e o diagnóstico do WSL está no módulo WSL. A primeira linha do grid traz Máquina e WSL; a segunda, Tailscale, Logs e Sobre. A faixa de próximo passo aponta para o módulo WSL.
+A WSL não tem os módulos Inventário, Usuários e Doctor das outras edições: o host não tem `install` nem `remove`, as contas ficam dentro da distro e o diagnóstico do WSL está no módulo WSL. A primeira linha do grid traz Máquina, WSL e Ansible; a segunda, Tailscale, Logs e Sobre. A faixa de próximo passo aponta para o módulo WSL.
 
 Sem distro registrada, o cartão do WSL mostra `○ Nenhuma distro. Abra para instalar o Debian.`
 
@@ -65,7 +66,7 @@ Os 21 temas, na ordem do seletor:
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | no Início, move entre os cartões |
 | `enter` | no Início, abre o cartão selecionado |
 | `u` | no Início, relê o estado e atualiza os cartões |
-| `1` a `5` | abre o módulo de mesmo número, de qualquer lugar |
+| `1` a `6` | abre o módulo de mesmo número, de qualquer lugar |
 | `esc` | volta ao Início; não age no Início |
 | `E` | abre o menu de edições |
 | `L` | troca o idioma (PT · EN) |
@@ -103,6 +104,24 @@ Com a ajuda aberta, só `?`, `esc` e `q` agem. Enquanto uma ação do WSL roda, 
 | WSL | `s` | no plano, confirma e executa |
 | WSL | `Esc`, `n`, `Backspace` | no plano, cancela |
 | WSL | `Enter`, `u`, `Esc` | no resultado, volta à lista |
+| Ansible | `↑` `↓`, `j` `k` | escolhe o projeto, a máquina, o grupo, o segredo ou o ambiente |
+| Ansible | `Enter` | abre o projeto; em **Diagnóstico**, abre a chave que falta |
+| Ansible | `←` `→`, `h` `l` | trocam de parte: **Máquinas**, **Segredos**, **Chaves** e **Diagnóstico** |
+| Ansible | `n` | nos projetos, registra uma pasta; em **Máquinas**, cria uma máquina; em **Segredos**, cria um segredo |
+| Ansible | `i` | nos projetos, cria um projeto; em **Chaves**, importa uma cópia da chave |
+| Ansible | `e` | nos projetos, aponta a pasta nova quando a antiga sumiu; em **Máquinas**, edita; em **Segredos**, troca o valor |
+| Ansible | `d` | tira o projeto da lista ou remove a máquina, o grupo, o segredo ou a chave |
+| Ansible | `g` | em **Máquinas**, cria um grupo; em **Segredos** e em **Chaves**, gera um valor aleatório |
+| Ansible | `v`, `x` | em **Máquinas**, `v` define uma variável e `x` tira uma |
+| Ansible | `t` | em **Máquinas**, testa a conexão do que está escolhido; em **Chaves**, troca a chave ou termina uma troca |
+| Ansible | `f` | em **Máquinas**, lê o sistema, a memória, os discos e os endereços da máquina |
+| Ansible | `p` | em **Segredos**, cifra um valor aberto encontrado nos arquivos |
+| Ansible | `r`, `s` | em **Chaves**, `r` cadastra a chave que sua equipe já usa e `s` exporta uma cópia |
+| Ansible | `o` | em **Máquinas** e em **Segredos**, troca de ambiente |
+| Ansible | `/` | filtra projetos, máquinas ou segredos; `Enter` aplica e `Esc` limpa |
+| Ansible | `u` | lê de novo |
+| Ansible | `PgUp` `PgDn` | rolam o painel ou o plano |
+| Ansible | `Esc` | volta à lista de projetos; no plano, cancela |
 
 ## O módulo WSL
 
@@ -169,6 +188,21 @@ Toda ação que muda o host mostra antes o plano com a linha do CLI equivalente.
 **Sobre.** Binário, projeto, licença e créditos.
 
 ![Sobre na edição WSL: versão, executável e créditos](../../../docs/images/tui/wsl-sobre.png)
+
+**Ansible.** Abra o cartão 6 ou execute `{{bin}} tui --tab ansible`. O módulo cuida dos projetos Ansible registrados nesta edição: máquinas, segredos cifrados, chaves e diagnóstico. Quem nunca usou o Ansible encontra os termos e um exemplo completo na página de conceito Ansible.
+
+A primeira tela lista os projetos, com a pasta, os ambientes e o estado da chave. `n` registra uma pasta que já existe e `i` cria um projeto novo. `Enter` abre o projeto em quatro partes, trocadas com `←` e `→`:
+
+- **Máquinas**: os grupos e as máquinas do ambiente. A máquina escolhida mostra o endereço, os grupos e cada variável com o arquivo de onde vem.
+- **Segredos**: os nomes, onde cada um é usado e em qual ambiente falta. Os valores abertos nos arquivos aparecem com o motivo, e `p` cifra o escolhido.
+- **Chaves**: se a chave de cada ambiente abre os arquivos e quando foi feita a última cópia.
+- **Diagnóstico**: o que falta para o projeto funcionar, com a solução de cada ponto.
+
+Toda mudança mostra antes o plano, com a diferença em cada arquivo. A mesma tecla que abriu a ação confirma, as setas rolam e qualquer outra tecla cancela. O teste de conexão mostra o resultado de cada máquina, com o motivo da falha e o que fazer. Depois de gerar ou trocar uma chave, `s` exporta a cópia.
+
+O valor de um segredo, a chave e a frase são digitados num campo escondido e somem da memória da tela quando a ação termina. A TUI nunca mostra um valor guardado: ela indica o comando `{{bin}} ansible secret show`, que roda no terminal. A partir de 110 colunas, a lista de projetos fica ao lado do projeto aberto.
+
+O Ansible não roda no Windows. Aqui, a lista de projetos, os segredos já gravados e as chaves funcionam; ler máquinas, gravar mudanças e testar a conexão pedem o Ansible. Use `setupvibe remote tui --tab ansible` dentro da distro.
 
 ## Limites
 

@@ -139,6 +139,52 @@ This unit has no automatic repair.
 
 **What to do.** Reinstall the item with `{{bin}} install specsfy --force` and verify with `{{bin}} check specsfy`.
 
+## Ansible that is not installed
+
+**Symptom.** `Ansible is not installed: the program ... was not found`.
+
+**Cause.** Ansible was not installed, or the terminal does not have `~/.local/bin` in the `PATH` yet.
+
+**What to do.** Run the install command that the message brings and open another terminal.
+
+```bash
+{{bin}} install ansible
+{{bin}} ansible doctor
+```
+
+**Exit code.** `6`.
+
+## Ansible key missing or wrong
+
+**Symptom.** `has no key in the vault` or `does not open`, when you save a secret or a key. In `ansible ping`, `Attempting to decrypt but no vault secrets found`.
+
+**Cause.** The key of the environment is not on this machine, or it is of another environment or from before a change. Nothing is changed.
+
+**What to do.** See the state, import the current copy or save the key that the team uses. Without any copy, the secrets do not open anymore.
+
+```bash
+{{bin}} ansible key list
+{{bin}} ansible key import ~/production.svkey
+```
+
+**Exit code.** `4`; in `ping`, `5`.
+
+## Ansible machine that does not answer
+
+**Symptom.** `ansible ping` shows `refused`, `down` or `failed` and ends with an error, with the result of every machine.
+
+**Cause.** `refused`: the account or the SSH key was not accepted, the sudo password is missing, or the SSH identity changed or is not known. `down`: machine off, wrong address or closed port. `failed`: Python 3 is missing or the temporary folder could not be created.
+
+**What to do.** Read the solution beside the machine. Test with `ssh`, fix the account or the address, and save the sudo password as a secret. If the identity changed, confirm with whoever takes care of the server before forgetting the old one: another one may be in its place.
+
+```bash
+{{bin}} ansible ping --limit web-01
+{{bin}} ansible host set web-01 --address 10.0.0.15 --user deploy
+{{bin}} ansible secret set --as become --host web-01
+```
+
+**Exit code.** `5`.
+
 ## Limits
 
 Apple messages, `xcode-select` windows and extension approval change between macOS versions and are only confirmed on a real Mac.

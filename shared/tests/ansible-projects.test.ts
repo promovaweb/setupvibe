@@ -188,7 +188,10 @@ describe("ansible projects", () => {
     }
     // Each edition has its own list of projects.
     await lab.run("project add", [lab.path("infra")], { name: "infra" }, { edition: "wsl" });
-    expect((await lab.run("inventory show", [], {}, { missing: true, edition: "wsl" })).text).toContain("setupvibe remote install ansible");
+    // On Windows nothing to install would help: the hint takes the person into the distribution.
+    expect((await lab.run("inventory show", [], {}, { missing: true, edition: "wsl" })).text).toContain("Install it with: setupvibe remote install ansible, inside the distribution, and use setupvibe remote ansible there");
+    await lab.run("project add", [lab.path("infra")], { name: "infra" }, { edition: "omarchy" });
+    expect((await lab.run("inventory show", [], {}, { missing: true, edition: "omarchy" })).text).toContain("setupvibe omarchy install ansible");
     expect(lab.calls).toEqual([]);
   });
 

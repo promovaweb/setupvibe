@@ -26,8 +26,8 @@ TTY sai com 8, `NO_TTY`.
 ## Início
 
 A TUI não tem abas. Ela abre no **Início**, um painel com um cartão por módulo:
-dez na Remote, na Linux e na Server, onze na Omarchy, sete na `macos` e oito na
-`windows`. A edição `wsl` tem cinco: Logs, Tailscale, Sistema, Sobre e WSL.
+onze na Remote, na Linux e na Server, doze na Omarchy, oito na `macos` e oito na
+`windows`. A edição `wsl` tem seis: Logs, Tailscale, Sistema, Sobre, WSL e Ansible.
 Acima dos cartões fica o próximo passo recomendado: migrar uma máquina do
 SetupVibe 1, concluir o `init`, corrigir item com falha, atualizar versões ou
 instalar itens. Um clique no passo abre o módulo onde ele se resolve.
@@ -44,6 +44,7 @@ instalar itens. Um clique no passo abre o módulo onde ele se resolve.
 | WSL (cartão 8 na `windows`, cartão 5 na `wsl`) | distros do host, com contagem de ativas e paradas e até cinco nomes |
 | QEMU (cartão 8, edição `omarchy`) | host, medidor de VMs ativas, contagem de ativas e paradas e até cinco nomes |
 | Proxmox (cartão 8 na Remote, Linux e Server; sem número na Omarchy) | máquinas ligadas sobre o total e o estado de até quatro servidores Proxmox VE |
+| Ansible (cartão 8 na `macos`, 6 na `wsl`; sem número na Remote, Omarchy, Linux e Server) | quantos projetos estão registrados e o estado da chave de cada um |
 | Docker (cartão 9 na Remote, Omarchy, Linux e Server) | contêineres, quantos rodam, volumes e imagens |
 | Serviço (tecla `0` na Remote, Omarchy, Linux e Server) | atalho para o estado do serviço da web, os acessos e o tema |
 
@@ -51,9 +52,10 @@ instalar itens. Um clique no passo abre o módulo onde ele se resolve.
 
 Depois de uma mudança feita no CLI, use `u` para reler o estado. As teclas de
 número abrem o módulo correspondente a partir de qualquer tela: `1` a `9` e `0`
-na Remote, Linux, Server e Omarchy, `1` a `7` na `macos`, `1` a `8` na
-`windows` e `1` a `5` na `wsl`. A Omarchy tem um módulo a mais que as teclas:
-abra o Proxmox com as setas e `Enter` ou com um clique no cartão.
+na Remote, Linux, Server e Omarchy, `1` a `8` na `macos` e na
+`windows` e `1` a `6` na `wsl`. Quando há mais módulos que teclas, o cartão fica sem
+número: abra o Ansible e, na Omarchy, também o Proxmox com as setas e `Enter` ou com um
+clique.
 
 ## Cabeçalho, rodapé e idioma
 
@@ -598,6 +600,28 @@ Prefira `s` a `x`: desligar pelo sistema dá tempo de gravar os dados. Se um
 servidor não responde, a tela mostra a causa e o que fazer, e os outros seguem
 visíveis.
 
+## Ansible
+
+Em todas as edições menos na `windows`, o módulo **Ansible** cuida dos seus projetos:
+máquinas, segredos cifrados, chaves e diagnóstico. A página de conceito
+[Ansible](../conceitos/ansible.md) explica os termos e traz um exemplo completo.
+
+Na lista de projetos, `n` registra uma pasta que já existe e `i` cria um projeto.
+`Enter` abre o projeto, e `←` e `→` passam pelas quatro partes:
+
+- **Máquinas**: `n` cria uma máquina, `g` um grupo e `v` uma variável; `e` edita, `d`
+  remove, `t` testa a conexão e `f` lê o sistema da máquina.
+- **Segredos**: `n` cria, `g` gera um valor aleatório, `e` troca o valor, `d` remove e
+  `p` cifra uma senha que estava aberta nos arquivos.
+- **Chaves**: `g` gera, `r` cadastra a que a equipe já usa, `t` troca, `s` exporta uma
+  cópia, `i` importa e `d` remove.
+- **Diagnóstico**: mostra o que falta e como resolver.
+
+`o` muda de ambiente em **Máquinas** e em **Segredos**. Toda mudança mostra o plano, e a
+mesma tecla confirma. Senhas, chaves e frases são digitadas num campo escondido, e a
+tela nunca mostra um valor guardado. Depois de gerar uma chave, exporte a cópia: sem
+ela, perder esta máquina é perder os segredos.
+
 ## Tema, ícones e mouse
 
 A TUI separa **modo de brilho** (`tui.theme`) de **tema de cores** (`tui.palette`),
@@ -667,9 +691,10 @@ setupvibe omarchy config set tui.initialTab qemu
 
 Os valores são `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`,
 `machine` e `about`, mais `wsl` nas edições `windows` e `wsl`, `qemu` na
-`omarchy` e `proxmox`, `docker` e `service` na Remote, Omarchy, Linux e Server.
+`omarchy`, `proxmox`, `docker` e `service` na Remote, Omarchy, Linux e Server e
+`ansible` em todas, menos na `windows`.
 A edição `wsl` aceita só `overview`, `logs`, `tailscale`,
-`machine`, `about` e `wsl`, em `--tab` e em `tui.initialTab`. A option `--tab`
+`machine`, `about`, `wsl` e `ansible`, em `--tab` e em `tui.initialTab`. A option `--tab`
 aceita só os valores da edição. Em `tui.initialTab`, um módulo gravado
 numa edição que não o tem abre o Início. O nome `tab` ficou do modelo antigo por compatibilidade:
 `tui.initialTab` e `--tab` continuam com esse nome, mas a interface não tem

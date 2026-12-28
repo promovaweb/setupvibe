@@ -158,6 +158,9 @@ cause, the command and the exit code involved.
 | `left out` or `Only the first 200` in `proxmox metrics top` | [Guests missing from the top consumers](#guests-missing-from-the-top-consumers) |
 | `Each node has its own` in `proxmox metrics storage` | [Storage with the same name on more than one node](#storage-with-the-same-name-on-more-than-one-node) |
 | `This needs the privilege` in `proxmox metrics` | [History of use without permission](#history-of-use-without-permission) |
+| `Ansible is not installed` | [Ansible that is not installed](#ansible-that-is-not-installed) |
+| `has no key in the vault` or `does not open` in `ansible` | [Ansible key missing or wrong](#ansible-key-missing-or-wrong) |
+| `refused`, `down` or `failed` in `ansible ping` | [Ansible machine that does not answer](#ansible-machine-that-does-not-answer) |
 
 ## Sudo without a password
 
@@ -2815,3 +2818,49 @@ pveum role modify SetupVibe --append 1 --privs "Sys.Audit VM.Audit Datastore.Aud
 ```
 
 **Exit code.** `7`.
+
+## Ansible that is not installed
+
+**Symptom.** `Ansible is not installed: the program ... was not found`.
+
+**Cause.** Ansible was not installed, or the terminal does not have `~/.local/bin` in the `PATH` yet.
+
+**What to do.** Run the install command that the message brings and open another terminal.
+
+```bash
+{{bin}} install ansible
+{{bin}} ansible doctor
+```
+
+**Exit code.** `6`.
+
+## Ansible key missing or wrong
+
+**Symptom.** `has no key in the vault` or `does not open`, when you save a secret or a key. In `ansible ping`, `Attempting to decrypt but no vault secrets found`.
+
+**Cause.** The key of the environment is not on this machine, or it is of another environment or from before a change. Nothing is changed.
+
+**What to do.** See the state, import the current copy or save the key that the team uses. Without any copy, the secrets do not open anymore.
+
+```bash
+{{bin}} ansible key list
+{{bin}} ansible key import ~/production.svkey
+```
+
+**Exit code.** `4`; in `ping`, `5`.
+
+## Ansible machine that does not answer
+
+**Symptom.** `ansible ping` shows `refused`, `down` or `failed` and ends with an error, with the result of every machine.
+
+**Cause.** `refused`: the account or the SSH key was not accepted, the sudo password is missing, or the SSH identity changed or is not known. `down`: machine off, wrong address or closed port. `failed`: Python 3 is missing or the temporary folder could not be created.
+
+**What to do.** Read the solution beside the machine. Test with `ssh`, fix the account or the address, and save the sudo password as a secret. If the identity changed, confirm with whoever takes care of the server before forgetting the old one: another one may be in its place.
+
+```bash
+{{bin}} ansible ping --limit web-01
+{{bin}} ansible host set web-01 --address 10.0.0.15 --user deploy
+{{bin}} ansible secret set --as become --host web-01
+```
+
+**Exit code.** `5`.

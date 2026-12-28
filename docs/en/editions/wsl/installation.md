@@ -84,7 +84,7 @@ You should see the plan in `--dry-run` and, on apply, the full Linux stack insta
 
 ## 7. Open the TUI
 
-In PowerShell on the Windows host, open the TUI on the WSL screen to inspect and manage your distros (the `wsl` TUI has five modules: Logs, Tailscale, System, About and WSL).
+In PowerShell on the Windows host, open the TUI on the WSL screen to inspect and manage your distros (the `wsl` TUI has six modules: Logs, Tailscale, System, About, WSL and Ansible).
 
 ```powershell
 setupvibe wsl tui

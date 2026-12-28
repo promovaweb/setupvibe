@@ -14,7 +14,7 @@ O catálogo da edição `wsl` tem 1 item no host Windows ([WSL](../../itens/syst
 - **Base WSL 2:** habilita os recursos do Windows e cria ou adota a distro `Debian` (`init`).
 - **Ciclo de vida de distros:** listar, criar, iniciar, parar, abrir shell, exportar para `.tar`, importar e remover distros (`distro list`, `distro install`, `distro start`, `distro stop`, `distro shell`, `distro export`, `distro import`, `distro remove`).
 - **Provisionamento da Remote:** `distro provision` confere que o convidado é Debian 12 ou 13, instala `/usr/local/bin/setupvibe` na mesma versão do host e roda `setupvibe remote init`.
-- **Diagnóstico e agentes:** `doctor`, `check`, TUI de 5 módulos (Logs, Tailscale, Sistema, Sobre e WSL) e servidor MCP por stdio (`mcp`).
+- **Diagnóstico e agentes:** `doctor`, `check`, TUI de 6 módulos (Logs, Tailscale, Sistema, Sobre, WSL e Ansible) e servidor MCP por stdio (`mcp`).
 
 ## O que ela recusa
 

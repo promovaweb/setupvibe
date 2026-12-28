@@ -116,6 +116,8 @@ edição da conexão é a Remote. Uma chamada explícita mantém o alvo visível
 | `proxmox_node` | um nó: estado, serviços, atualizações, DNS, hora, certificados, registros do sistema e tarefas | não |
 | `proxmox_node_action` | age sobre um serviço não essencial, lê de novo a lista de pacotes e muda o DNS ou o fuso; não reinicia nem desliga o nó | só com `dry_run: false` e `confirm: true` |
 | `proxmox_metrics` | histórico de uso de um nó, de uma máquina ou de um armazenamento, as máquinas que mais usaram e a previsão de quando cada armazenamento enche | não |
+| `ansible_projects` | projetos Ansible, máquinas, variáveis, nomes dos segredos, senhas abertas, estado das chaves e diagnóstico | não |
+| `ansible_action` | cria ou registra um projeto, muda máquinas, grupos e variáveis, gera ou cifra um segredo e testa a conexão | sim, com `confirm` |
 | `proxmox_guest_cloudinit` | mostra o cloud-init de uma VM ou a configuração gerada por ele | não |
 | `proxmox_guest_cloudinit_action` | muda o cloud-init de uma VM, cuida da unidade ou refaz a imagem | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
@@ -3297,6 +3299,84 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Ver a semana de uma máquina:** `proxmox_metrics { "resource": "guest", "vmid": 100, "timeframe": "week", "metrics": ["cpu", "memory"], "points": 56 }` traz também a série.
 - **Ver o espaço usado no mês:** `proxmox_metrics { "resource": "storage", "storage": "backups", "timeframe": "month" }` traz o uso com o total.
 - **Prever quando enche:** `proxmox_metrics { "resource": "forecast", "storage": "backups", "threshold": 90 }` traz os dias até 90%, se ele cresce.
+
+### Tool `ansible_projects`
+
+**Finalidade.** Lê os projetos Ansible desta máquina: ambientes, grupos, máquinas, variáveis, nomes dos segredos, senhas abertas nos arquivos, estado das chaves e diagnóstico. Nunca traz o valor de um segredo nem uma chave.
+
+**Entrada.**
+
+- `resource`: `projects`, `project`, `inventory`, `host`, `secrets`, `secret_scan`, `keys` ou `doctor`; obrigatório: sim; padrão: nenhum. O que ler.
+- `project`: string; obrigatório: não; padrão: nenhum. Nome do projeto; dispensável quando só há um, menos em `project`, que o exige.
+- `environment`: string; obrigatório: não; padrão: nenhum. Só em `inventory`, `host` e `secrets`: ambiente do projeto; dispensável quando ele só tem um.
+- `host`: string; obrigatório: não; padrão: nenhum. Só em `host`, e obrigatório nele, e em `secrets`: máquina do inventário.
+- `group`: string; obrigatório: não; padrão: nenhum. Só em `secrets`: grupo dono dos segredos. Não combina com `host`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com o mesmo `data` do comando: `projects` (`ansible project list`), `project` (`project show`), `inventory` (`inventory show`), `host` (`host show`), `secrets` (`secret list`), `secret_scan` (`secret scan`), `keys` (`key list`) e `doctor`. No lugar do valor de um segredo vem `(secret)`.
+
+**Efeitos e permissões.** Só leitura. Lê a pasta do projeto e o cofre do SetupVibe pela conta que roda o servidor. `inventory` e `host` precisam do Ansible instalado. Não conecta nas máquinas.
+
+**Recusas e limites.** O valor de um segredo e a chave não passam por aqui porque o agente os veria, e a conversa poderia guardá-los. Para ver um valor, a pessoa usa `ansible secret show --reveal` no terminal. Campo de outro `resource`, campo obrigatório que falta, ou `group` com `host` devolve `2`. Projeto, ambiente ou máquina que não existe, ou Ansible ausente, devolve `6`. `doctor` devolve `3` quando há um problema, com a lista completa.
+
+**Exemplos.**
+
+- **Listar os projetos:** `ansible_projects { "resource": "projects" }` traz o nome, a pasta e os ambientes de cada um.
+- **Ver as máquinas:** `ansible_projects { "resource": "inventory", "project": "infra", "environment": "production" }` traz máquinas, grupos e nomes de segredos.
+- **Ver uma máquina:** `ansible_projects { "resource": "host", "host": "web-01" }` traz as variáveis em uso e o arquivo de cada uma.
+- **Achar senhas abertas:** `ansible_projects { "resource": "secret_scan", "project": "infra" }` traz o arquivo, a linha e o motivo, sem o valor.
+- **Conferir as chaves:** `ansible_projects { "resource": "keys", "project": "infra" }` diz se cada chave abre os arquivos e quando foi copiada.
+- **Diagnosticar:** `ansible_projects { "resource": "doctor", "project": "infra" }` traz os problemas com a solução de cada um.
+
+### Tool `ansible_action`
+
+**Finalidade.** Registra ou cria um projeto Ansible, muda máquinas, grupos e variáveis abertas, gera um segredo que falta, cifra um valor aberto, testa a conexão e lê os dados de uma máquina.
+
+**Entrada.**
+
+- `resource`: `project`, `host`, `group`, `variable`, `secret` ou `connection`; obrigatório: sim; padrão: nenhum. O que mudar, ou `connection` para alcançar as máquinas.
+- `action`: `add`, `init`, `set`, `remove`, `generate`, `protect`, `ping` ou `facts`; obrigatório: sim; padrão: nenhum. O que fazer: `add` ou `init` em `project`; `add`, `set` ou `remove` em `host`; `add` ou `remove` em `group`; `set` ou `remove` em `variable`; `generate` ou `protect` em `secret`; `ping` ou `facts` em `connection`.
+- `project`: string; obrigatório: não; padrão: nenhum. Nome do projeto; dispensável quando só há um. Não vale em `project`, que usa `name`.
+- `environment`: string; obrigatório: não; padrão: nenhum. Ambiente do projeto; dispensável quando ele só tem um. Não vale em `project`.
+- `host`: string; obrigatório: não; padrão: nenhum. Obrigatório em `host` e em `connection facts`: a máquina. Em `variable` e `secret`, a máquina dona do valor.
+- `group`: string; obrigatório: não; padrão: nenhum. Obrigatório em `group`: o grupo. Em `variable` e `secret`, o grupo dono do valor. Não combina com `host`.
+- `name`: string; obrigatório: não; padrão: nenhum. Nome da variável ou do segredo; obrigatório em `variable` e em `secret protect`. Em `project`, o nome do cadastro; sem ele, vale o da pasta.
+- `path`: string; obrigatório: não; padrão: nenhum. Só em `project`, e obrigatório nele: a pasta, começando com `/` ou `~/`.
+- `environments`: array; obrigatório: não; padrão: nenhum. Só em `project init`: ambientes a criar; sem ele, `production`.
+- `address`: string; obrigatório: não; padrão: nenhum. Só em `host add` e `host set`: IP ou nome de host.
+- `user`: string; obrigatório: não; padrão: nenhum. Só em `host add` e `host set`: conta do SSH.
+- `port`: integer; obrigatório: não; padrão: nenhum. Só em `host add` e `host set`: porta do SSH, de 1 a 65535.
+- `groups`: array; obrigatório: não; padrão: nenhum. Só em `host add` e `host set`: grupos que já existem e recebem a máquina.
+- `remove_groups`: array; obrigatório: não; padrão: nenhum. Só em `host set`: grupos de onde a máquina sai.
+- `parent`: string; obrigatório: não; padrão: nenhum. Só em `group add`: grupo que passa a conter o novo.
+- `value`: string; obrigatório: não; padrão: nenhum. Só em `variable set`, e obrigatório nele: um valor aberto, nunca um segredo.
+- `as`: `become` ou `ssh`; obrigatório: não; padrão: nenhum. Só em `secret generate`, no lugar de `name`: a senha do sudo ou a do login.
+- `length`: integer; obrigatório: não; padrão: nenhum. Só em `secret generate`: quantas letras e números, de 12 a 512; sem ele, 32.
+- `file`: string; obrigatório: não; padrão: nenhum. Só em `secret protect`, e obrigatório nele: arquivo com o valor aberto, como `secret_scan` mostra.
+- `line`: integer; obrigatório: não; padrão: nenhum. Só em `secret protect`: linha do nome, quando ele se repete no arquivo.
+- `to`: string; obrigatório: não; padrão: nenhum. Só em `secret protect`: nome do segredo; sem ele, vale o da variável.
+- `limit`: string; obrigatório: não; padrão: nenhum. Só em `connection ping`: só estas máquinas ou grupos, como `web` ou `web:!web-02`.
+- `expect`: string; obrigatório: não; padrão: nenhum. O `digest` do plano que a pessoa leu: recusa gravar se os arquivos mudaram desde então. Não vale em `project` nem em `connection`.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. Quando `true`, mostra o plano sem mudar nada.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. Precisa ser `true` para aplicar com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Com `dry_run: true`, o plano: a diferença de cada arquivo, as notas e `digest`, para enviar em `expect`. Na conexão, o plano diz só o que seria feito. Depois de aplicar, o mesmo `data` do comando, com `changed` e `log`; em `ping`, o resultado de cada máquina; em `facts`, os dados lidos.
+
+**Efeitos e permissões.** Muda os arquivos do projeto e mantém os comentários deles. `project` grava o cadastro no SetupVibe. `connection` entra nas máquinas por SSH e não muda nada nelas. Nada é aplicado sem `dry_run: false` e `confirm: true`.
+
+**Recusas e limites.** Gravar ou mostrar o valor de um segredo, trocar ou remover um segredo, remover um projeto e tudo sobre chaves ficam fora desta tool, porque o agente veria a senha ou a chave: a pessoa faz isso no CLI, na TUI ou na web. `variable set` recusa nome ou valor que parece um segredo, e `secret generate` recusa um segredo que já existe. Combinação que não existe, campo de outra ação, campo obrigatório que falta ou `dry_run: false` sem `confirm` devolve `2`. Projeto, máquina ou grupo que não existe devolve `6`; arquivo que mudou desde o plano, `3`; ambiente sem a chave certa, `4`; máquina que não respondeu, `5`.
+
+**Exemplos.**
+
+- **Criar um projeto:** `ansible_action { "resource": "project", "action": "init", "path": "~/infra", "environments": ["production"] }` mostra os arquivos que seriam criados.
+- **Acrescentar uma máquina:** `ansible_action { "resource": "host", "action": "add", "host": "web-01", "address": "10.0.0.11", "user": "deploy", "groups": ["web"], "dry_run": false, "confirm": true }` grava a máquina no inventário.
+- **Definir uma variável:** `ansible_action { "resource": "variable", "action": "set", "name": "http_port", "value": "8080", "group": "web" }` mostra a diferença no arquivo do grupo.
+- **Gerar um segredo:** `ansible_action { "resource": "secret", "action": "generate", "name": "db_password", "length": 40, "dry_run": false, "confirm": true }` grava um valor aleatório sem mostrá-lo.
+- **Cifrar um valor aberto:** `ansible_action { "resource": "secret", "action": "protect", "name": "smtp_password", "file": "inventory/production/group_vars/web/vars.yml" }` mostra o plano da mudança.
+- **Testar a conexão:** `ansible_action { "resource": "connection", "action": "ping", "limit": "web", "dry_run": false, "confirm": true }` traz o resultado de cada máquina do grupo.
 
 ### Resource `setupvibe://inventory`
 

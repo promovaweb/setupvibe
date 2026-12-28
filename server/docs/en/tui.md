@@ -16,6 +16,8 @@ exits with code 8.
 
 The TUI has no tabs. It opens on the **Home**, a bento grid with one card per
 module. The numbers follow the module order, not the grid position.
+Ansible has no number key: open it with the arrows and `Enter`, with a click or
+with `--tab ansible`.
 
 | Number and module | Grid position | What the card sums up |
 | --- | --- | --- |
@@ -27,6 +29,7 @@ module. The numbers follow the module order, not the grid position.
 | 6 System | first row, right | CPU, RAM, root disk, load, network per second and CPU history, refreshed every 2 seconds |
 | 7 About | second row, right | version, edition, update status, outdated items, system and language |
 | 8 Proxmox | third row, left | running guests over the total and up to four servers with their state, version and the highest RAM use among the nodes, or the cause of the failure |
+| Ansible (no number) | third row, beside Proxmox | how many projects are registered and the state of the key of each one, with the ones that have a problem first |
 | 9 Docker | third row, centre | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
 | 0 Service | third row, right | state of the web service, its addresses, the API and Docker accesses, the API key, the MCP URL by prefix and the active color theme; a restart notice with the command when the binary on disk is newer than the service |
 
@@ -69,7 +72,7 @@ hold `Shift` while dragging. The keyboard stays complete.
 The TUI opens on the Home, or on the module of `tui.initialTab` in
 `settings.json` or of `--tab` (`overview` is the Home; `inventory`, `user`,
 `doctor`, `logs`, `tailscale`, `machine`, `about`, `proxmox`,
-`docker` or `service`). In a terminal with fewer
+`ansible`, `docker` or `service`). In a terminal with fewer
 than 110 columns or 32 rows, the Inventory narrows the columns, shortens the
 detail panel and reduces the spacing; the lists scroll when they do not fit.
 
@@ -184,6 +187,24 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Proxmox | `Tab` in the migration plan | accepts or refuses the copy of the local disks and makes the plan again |
 | Proxmox | `Tab` in the removal plan | turns the cleanup of backup jobs, replication and loose disks on or off |
 | Proxmox | `u` | reads the servers again; the module also reads them every 15 seconds |
+| Ansible | `↑` `↓`, `j` `k` | chooses the project, the machine, the group, the secret or the environment |
+| Ansible | `Enter` | opens the project; in **Diagnosis**, opens the key that is missing |
+| Ansible | `←` `→`, `h` `l` | change the part: **Machines**, **Secrets**, **Keys** and **Diagnosis** |
+| Ansible | `n` | on projects, registers a folder; in **Machines**, creates a machine; in **Secrets**, creates a secret |
+| Ansible | `i` | on projects, creates a project; in **Keys**, imports a copy of the key |
+| Ansible | `e` | on projects, points to the new folder when the old one is gone; in **Machines**, edits; in **Secrets**, changes the value |
+| Ansible | `d` | takes the project out of the list or removes the machine, the group, the secret or the key |
+| Ansible | `g` | in **Machines**, creates a group; in **Secrets** and **Keys**, generates a random value |
+| Ansible | `v`, `x` | in **Machines**, `v` sets a variable and `x` takes one out |
+| Ansible | `t` | in **Machines**, tests the connection of what is chosen; in **Keys**, changes the key or finishes a change |
+| Ansible | `f` | in **Machines**, reads the system, the memory, the disks and the addresses of the machine |
+| Ansible | `p` | in **Secrets**, encrypts an open value found in the files |
+| Ansible | `r`, `s` | in **Keys**, `r` saves the key your team already uses and `s` exports a copy |
+| Ansible | `o` | in **Machines** and **Secrets**, changes the environment |
+| Ansible | `/` | filters projects, machines or secrets; `Enter` applies and `Esc` clears |
+| Ansible | `u` | reads again |
+| Ansible | `PgUp` `PgDn` | scroll the panel or the plan |
+| Ansible | `Esc` | goes back to the list of projects; in the plan, cancels |
 | Docker | `Tab` | switches the collection: containers, services, stacks, networks, volumes and images |
 | Docker | `j` `k`, `↓` `↑` | chooses the item of the collection |
 | Docker | `Enter` | in the Stacks collection, opens the stack detail (services, networks, configs, secrets and source file) |
@@ -410,6 +431,21 @@ In the **Backup jobs** panel, `n` creates, `i` edits, `w` turns on or off and `r
 All actions except the console run the `proxmox` command with `--dry-run` and show the plan: the same key confirms and any other key cancels. A force stop asks for the ID of the guest, and removing a server asks for its name, because the first cuts the power and the second deletes the kept token. Only the actions the state allows appear: a template has no power action and takes no new snapshot, but it can be cloned, edited and removed, only without changing disks, cards, media or boot order, and a container has no `z`, `v`, media, boot order or cloud-init. The action goes on if you leave the screen, and the result carries the identifier of the task in Proxmox.
 
 A failing server shows the cause and what to do, and the others stay visible. The web has the same module at `/proxmox`, with the same data and actions; the text console only opens in the terminal, and the web gives the address and the command.
+
+### Ansible
+
+Open card **Ansible** or run `{{bin}} tui --tab ansible`. The module takes care of the Ansible projects registered in this edition: machines, encrypted secrets, keys and diagnosis. If you never used Ansible, the Ansible concept page has the terms and a full example.
+
+The first screen lists the projects, with the folder, the environments and the state of the key. `n` registers a folder that already exists and `i` creates a new project. `Enter` opens the project in four parts, changed with `←` and `→`:
+
+- **Machines**: the groups and the machines of the environment. The chosen machine shows the address, the groups and each variable with the file it comes from.
+- **Secrets**: the names, where each one is used and which environment does not have it. The open values in the files appear with the reason, and `p` encrypts the chosen one.
+- **Keys**: whether the key of each environment opens the files and when the last copy was made.
+- **Diagnosis**: what is missing for the project to work, with the solution of each point.
+
+Every change shows the plan first, with the difference in each file. The same key that opened the action confirms it, the arrows scroll and any other key cancels. The connection test shows the result of each machine, with the reason of the failure and what to do. After generating or changing a key, `s` exports the copy.
+
+The value of a secret, the key and the phrase are typed in a hidden field and leave the memory of the screen when the action ends. The TUI never shows a saved value: it points to the command `{{bin}} ansible secret show`, which runs in the terminal. From 110 columns on, the list of projects stays beside the open project.
 
 ### Docker
 

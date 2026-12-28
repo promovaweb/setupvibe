@@ -8,6 +8,7 @@
 | --- | --- | --- | --- | --- |
 | `remote` | `14.6.0` | `exact` | optional | - |
 | `macos` | `14.6.0` | `exact` | optional | - |
+| `omarchy` | `14.6.0` | `exact` | optional | - |
 | `linux` | `14.6.0` | `exact` | optional | - |
 | `server` | `14.6.0` | `exact` | optional | - |
 
@@ -18,6 +19,7 @@
 | `mint` | `mise` | `pipx:ansible@14.6.0` | - | no |
 | `zorin` | `mise` | `pipx:ansible@14.6.0` | - | no |
 | `arch` | `mise` | `pipx:ansible@14.6.0` | - | no |
+| `omarchy` | `mise` | `pipx:ansible@14.6.0` | - | no |
 | `bluefin` | `mise` | `pipx:ansible@14.6.0` | - | no |
 | `macos` | `mise` | `pipx:ansible@14.6.0` | - | no |
 | `wsl` | `mise` | `pipx:ansible@14.6.0` | - | no |
@@ -36,6 +38,7 @@ Ansible automates server provisioning, system configuration and application depl
 ## How SetupVibe installs it
 
 - **`linux`, `remote`, `macos` and `server` editions:** installs `pipx:ansible@14.6.0` via [mise](../../concepts/mise.md) with `mise use --global --yes`, without sudo, after installing its [uv](../languages/uv.md) dependency.
+- **`omarchy` edition:** installs the same version through the mise of SetupVibe, with the data in `~/.setupvibe/omarchy/mise`, without touching the mise of Omarchy. The extra step below is the same.
 - **Post-install step (`ansible:env`):** right after `mise`, SetupVibe injects `docker[ssh]` and `requests` into Ansible's virtual environment using `mise exec -- uv pip install --python <venv>/bin/python docker[ssh] requests` and symlinks every `ansible*` executable (`ansible`, `ansible-playbook`, `ansible-galaxy`, etc.) into `~/.local/bin/`.
 - **Windows:** Ansible does not run as a native Windows control node; use the `remote` edition inside WSL.
 - **Version, verify and idempotency:** pinned to `14.6.0` (`exact` policy). Verify runs `ansible --version`. Re-running skips the item once verify passes (pass `--force` to reinstall).
@@ -46,11 +49,13 @@ setupvibe linux install ansible --dry-run
 
 ## Where the files go
 
-- **mise-managed virtual environment:** `~/.local/share/mise/installs/pipx-ansible/14.6.0/`.
+- **mise-managed virtual environment:** `~/.local/share/mise/installs/pipx-ansible/14.6.0/`; on `omarchy`, `~/.setupvibe/omarchy/mise/installs/pipx-ansible/14.6.0/`.
 - **Shims and symlinks on `PATH`:** shims in `~/.local/share/mise/shims/` and `ansible*` symlinks in `~/.local/bin/`.
 - **User config and collections:** `~/.ansible.cfg` (or project `ansible.cfg`) and `~/.ansible/collections/`.
 
 ## Practical guide
+
+To create a project, register machines and keep encrypted passwords without writing the files by hand, use `setupvibe linux ansible`. The [Ansible](../../concepts/ansible.md) concept page explains the terms and has a full example.
 
 Verify the installed version and Python interpreter:
 
@@ -84,7 +89,7 @@ ansible-galaxy collection install community.docker
 
 ## Configuration
 
-SetupVibe does not write an `ansible.cfg` file. It only prepares the virtual environment with `docker[ssh]` and `requests` so Docker modules over SSH work out of the box.
+The installation does not write an `ansible.cfg` file; `setupvibe linux ansible project init` creates one, inside the folder of the project. It only prepares the virtual environment with `docker[ssh]` and `requests` so Docker modules over SSH work out of the box.
 
 ## Remove
 
@@ -104,7 +109,7 @@ Removal runs `mise unuse --global --yes pipx:ansible`. If Ansible was already pr
 
 - [Ansible official website](https://www.ansible.com/) and [Official documentation](https://docs.ansible.com/)
 - Kit: [Docker and DevOps](../../kits/devops.md)
-- Concepts: [mise](../../concepts/mise.md), [Install methods](../../concepts/install-methods.md)
+- Concepts: [Ansible](../../concepts/ansible.md), [mise](../../concepts/mise.md), [Install methods](../../concepts/install-methods.md)
 - CLI reference: [Linux](../../../../linux/docs/en/cli.md), [Server](../../../../server/docs/en/cli.md)
 
 Back to [DevOps](README.md) or the [main documentation](../../README.md).

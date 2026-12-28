@@ -15,7 +15,9 @@ encerra com exit code 8.
 ## Início e módulos
 
 A TUI não tem abas. Ela abre no **Início**, um bento grid com um cartão por
-módulo. Os números seguem a ordem dos módulos, não a posição no grid.
+módulo. Os números seguem a ordem dos módulos, não a posição no grid. O
+Ansible não tem tecla de número: abra-o com as setas e `Enter`, com um clique ou
+com `--tab ansible`.
 
 | Número e módulo | Onde fica no grid | O que o cartão resume |
 | --- | --- | --- |
@@ -27,6 +29,7 @@ módulo. Os números seguem a ordem dos módulos, não a posição no grid.
 | 6 Sistema | primeira linha, à direita | CPU, RAM, disco raiz, carga, rede por segundo e histórico de CPU, atualizados a cada 2 segundos |
 | 7 Sobre | segunda linha, à direita | versão, edição, estado da atualização, itens desatualizados, sistema e idioma |
 | 8 Proxmox | terceira linha, à esquerda | máquinas ligadas sobre o total e até quatro servidores com o estado, a versão e a maior RAM em uso entre os nós, ou a causa da falha |
+| Ansible (sem número) | terceira linha, ao lado do Proxmox | quantos projetos estão registrados e o estado da chave de cada um, com os que têm problema primeiro |
 | 9 Docker | terceira linha, ao centro | contêineres, quantos rodam, volumes e imagens da última leitura do módulo; com o acesso desligado, o aviso |
 | 0 Serviço | terceira linha, à direita | estado do serviço da web, endereços, acessos da API e do Docker, chave da API, URL do MCP pelo prefixo e tema de cores ativo; aviso de reinício com o command quando o binário em disco é mais novo que o serviço |
 
@@ -70,7 +73,7 @@ completo.
 A TUI abre no Início, ou no módulo de `tui.initialTab` no `settings.json` ou de
 `--tab` (`overview` é o Início; `inventory`, `user`, `doctor`, `logs`,
 `tailscale`, `machine`, `about`, `proxmox`,
-`docker` ou `service`). Num terminal com menos de 110 colunas ou 32
+`ansible`, `docker` ou `service`). Num terminal com menos de 110 colunas ou 32
 linhas, o Inventário estreita as colunas, encurta o painel de detalhes e reduz
 os espaços; as listas rolam quando não cabem.
 
@@ -185,6 +188,24 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Proxmox | `Tab` no plano de migração | aceita ou recusa a cópia dos discos locais e refaz o plano |
 | Proxmox | `Tab` no plano de remoção | liga ou desliga a limpeza de backups agendados, réplicas e discos soltos |
 | Proxmox | `u` | relê os servidores; o módulo também relê sozinho a cada 15 segundos |
+| Ansible | `↑` `↓`, `j` `k` | escolhe o projeto, a máquina, o grupo, o segredo ou o ambiente |
+| Ansible | `Enter` | abre o projeto; em **Diagnóstico**, abre a chave que falta |
+| Ansible | `←` `→`, `h` `l` | trocam de parte: **Máquinas**, **Segredos**, **Chaves** e **Diagnóstico** |
+| Ansible | `n` | nos projetos, registra uma pasta; em **Máquinas**, cria uma máquina; em **Segredos**, cria um segredo |
+| Ansible | `i` | nos projetos, cria um projeto; em **Chaves**, importa uma cópia da chave |
+| Ansible | `e` | nos projetos, aponta a pasta nova quando a antiga sumiu; em **Máquinas**, edita; em **Segredos**, troca o valor |
+| Ansible | `d` | tira o projeto da lista ou remove a máquina, o grupo, o segredo ou a chave |
+| Ansible | `g` | em **Máquinas**, cria um grupo; em **Segredos** e em **Chaves**, gera um valor aleatório |
+| Ansible | `v`, `x` | em **Máquinas**, `v` define uma variável e `x` tira uma |
+| Ansible | `t` | em **Máquinas**, testa a conexão do que está escolhido; em **Chaves**, troca a chave ou termina uma troca |
+| Ansible | `f` | em **Máquinas**, lê o sistema, a memória, os discos e os endereços da máquina |
+| Ansible | `p` | em **Segredos**, cifra um valor aberto encontrado nos arquivos |
+| Ansible | `r`, `s` | em **Chaves**, `r` cadastra a chave que sua equipe já usa e `s` exporta uma cópia |
+| Ansible | `o` | em **Máquinas** e em **Segredos**, troca de ambiente |
+| Ansible | `/` | filtra projetos, máquinas ou segredos; `Enter` aplica e `Esc` limpa |
+| Ansible | `u` | lê de novo |
+| Ansible | `PgUp` `PgDn` | rolam o painel ou o plano |
+| Ansible | `Esc` | volta à lista de projetos; no plano, cancela |
 | Docker | `Tab` | troca a coleção: contêineres, serviços, stacks, redes, volumes e imagens |
 | Docker | `j` `k`, `↓` `↑` | escolhe o item da coleção |
 | Docker | `Enter` | na coleção Stacks, abre o detalhe da stack (serviços, redes, configs, segredos e arquivo fonte) |
@@ -409,6 +430,21 @@ No painel **Agendamentos**, `n` cria, `i` altera, `w` liga ou desliga e `r` roda
 Todas as ações, menos o console, rodam o command `proxmox` com `--dry-run` e mostram o plano: a mesma tecla confirma e qualquer outra cancela. Parar à força pede o ID da máquina, e remover um servidor pede o nome dele, porque a primeira corta a energia e a segunda apaga o token guardado. Só aparecem as ações que o estado permite: um modelo não tem ação de energia nem snapshot novo, mas pode ser clonado, alterado e removido, só não muda discos, placas, mídia nem ordem de boot, e contêiner não tem `z`, `v`, mídia, ordem de boot nem cloud-init. A ação continua se você sair da tela, e o resultado traz o identificador da tarefa no Proxmox.
 
 Um servidor com falha mostra a causa e o que fazer, e os outros seguem visíveis. A web tem o mesmo módulo em `/proxmox`, com os mesmos dados e ações; o console de texto só abre no terminal, e a web dá o endereço e o command.
+
+### Ansible
+
+Abra o cartão **Ansible** ou execute `{{bin}} tui --tab ansible`. O módulo cuida dos projetos Ansible registrados nesta edição: máquinas, segredos cifrados, chaves e diagnóstico. Quem nunca usou o Ansible encontra os termos e um exemplo completo na página de conceito Ansible.
+
+A primeira tela lista os projetos, com a pasta, os ambientes e o estado da chave. `n` registra uma pasta que já existe e `i` cria um projeto novo. `Enter` abre o projeto em quatro partes, trocadas com `←` e `→`:
+
+- **Máquinas**: os grupos e as máquinas do ambiente. A máquina escolhida mostra o endereço, os grupos e cada variável com o arquivo de onde vem.
+- **Segredos**: os nomes, onde cada um é usado e em qual ambiente falta. Os valores abertos nos arquivos aparecem com o motivo, e `p` cifra o escolhido.
+- **Chaves**: se a chave de cada ambiente abre os arquivos e quando foi feita a última cópia.
+- **Diagnóstico**: o que falta para o projeto funcionar, com a solução de cada ponto.
+
+Toda mudança mostra antes o plano, com a diferença em cada arquivo. A mesma tecla que abriu a ação confirma, as setas rolam e qualquer outra tecla cancela. O teste de conexão mostra o resultado de cada máquina, com o motivo da falha e o que fazer. Depois de gerar ou trocar uma chave, `s` exporta a cópia.
+
+O valor de um segredo, a chave e a frase são digitados num campo escondido e somem da memória da tela quando a ação termina. A TUI nunca mostra um valor guardado: ela indica o comando `{{bin}} ansible secret show`, que roda no terminal. A partir de 110 colunas, a lista de projetos fica ao lado do projeto aberto.
 
 ### Docker
 

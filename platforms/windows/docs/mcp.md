@@ -4,7 +4,7 @@
 stdio. Nada além do protocolo vai para stdout; diagnósticos vão para stderr. O
 mesmo `setupvibe.exe` reúne TUI, CLI e servidor MCP.
 
-No Windows, o servidor expõe 23 tools, 6 resources e 1 prompt. As tools que
+No Windows, o servidor expõe 26 tools, 6 resources e 1 prompt. As tools que
 rodam o CLI devolvem o mesmo envelope do `--json`, então o agente vê o que uma
 pessoa veria no PowerShell. Tools que alteram a máquina fazem dry run por
 padrão; `remove`, `migrate` e as escritas das tools da edição também exigem

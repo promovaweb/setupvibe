@@ -233,3 +233,33 @@ wsl.exe --shutdown   # desliga todas as distros
 ```powershell
 {{bin}} mcp --list   # tools disponíveis
 ```
+
+## Ansible que não está instalado
+
+**Sintoma.** `Ansible is not installed: the program ... was not found`.
+
+**Causa.** O Ansible não foi instalado, ou o terminal ainda não tem `~/.local/bin` no `PATH`.
+
+**O que fazer.** O Ansible não roda no Windows. Instale e use dentro da distro, com a edição Remote. Neste host, `project`, `key` e a leitura de segredos funcionam sem ele.
+
+```bash
+setupvibe remote install ansible
+setupvibe remote ansible doctor
+```
+
+**Exit code.** `6`.
+
+## Chave do Ansible ausente ou errada
+
+**Sintoma.** `has no key in the vault` ou `does not open`, ao gravar um segredo ou cadastrar uma chave. No `ansible ping`, `Attempting to decrypt but no vault secrets found`.
+
+**Causa.** A chave do ambiente não está nesta máquina, ou é de outro ambiente ou de antes de uma troca. Nada é mudado.
+
+**O que fazer.** Veja o estado, importe a cópia atual ou cadastre a chave que a equipe usa. Sem nenhuma cópia, os segredos não abrem mais.
+
+```bash
+{{bin}} ansible key list
+{{bin}} ansible key import ~/production.svkey
+```
+
+**Exit code.** `4`; no `ping`, `5`.

@@ -139,6 +139,52 @@ Esta unidade não tem reparo automático.
 
 **O que fazer.** Reinstale o item com `{{bin}} install specsfy --force` e confira com `{{bin}} check specsfy`.
 
+## Ansible que não está instalado
+
+**Sintoma.** `Ansible is not installed: the program ... was not found`.
+
+**Causa.** O Ansible não foi instalado, ou o terminal ainda não tem `~/.local/bin` no `PATH`.
+
+**O que fazer.** Rode o comando de instalação que a mensagem traz e abra outro terminal.
+
+```bash
+{{bin}} install ansible
+{{bin}} ansible doctor
+```
+
+**Exit code.** `6`.
+
+## Chave do Ansible ausente ou errada
+
+**Sintoma.** `has no key in the vault` ou `does not open`, ao gravar um segredo ou cadastrar uma chave. No `ansible ping`, `Attempting to decrypt but no vault secrets found`.
+
+**Causa.** A chave do ambiente não está nesta máquina, ou é de outro ambiente ou de antes de uma troca. Nada é mudado.
+
+**O que fazer.** Veja o estado, importe a cópia atual ou cadastre a chave que a equipe usa. Sem nenhuma cópia, os segredos não abrem mais.
+
+```bash
+{{bin}} ansible key list
+{{bin}} ansible key import ~/production.svkey
+```
+
+**Exit code.** `4`; no `ping`, `5`.
+
+## Máquina do Ansible que não responde
+
+**Sintoma.** O `ansible ping` mostra `refused`, `down` ou `failed` e termina com erro, com o resultado de todas as máquinas.
+
+**Causa.** `refused`: a conta ou a chave SSH não foi aceita, falta a senha do sudo, ou a identidade SSH mudou ou não é conhecida. `down`: máquina desligada, endereço errado ou porta fechada. `failed`: falta o Python 3 ou a pasta temporária não pôde ser criada.
+
+**O que fazer.** Leia a solução ao lado da máquina. Teste com `ssh`, corrija a conta ou o endereço, e grave a senha do sudo como segredo. Se a identidade mudou, confirme com quem cuida do servidor antes de esquecer a antiga: outro pode estar no lugar dele.
+
+```bash
+{{bin}} ansible ping --limit web-01
+{{bin}} ansible host set web-01 --address 10.0.0.15 --user deploy
+{{bin}} ansible secret set --as become --host web-01
+```
+
+**Exit code.** `5`.
+
 ## Limites
 
 Mensagens da Apple, janelas do `xcode-select` e aprovação de extensões mudam entre versões do macOS e só se confirmam num Mac real.

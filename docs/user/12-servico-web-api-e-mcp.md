@@ -829,6 +829,22 @@ backups agendados e das réplicas.
 A criação do token com a permissão mínima e o aviso de certificado estão na
 página de conceito [Proxmox](../conceitos/proxmox.md).
 
+### Ansible na web
+
+A página `/ansible` lista os projetos, com a pasta, os ambientes e o estado das chaves,
+e registra ou cria um projeto. Ao abrir um deles, em `/ansible/<projeto>`, ficam quatro
+partes: **Máquinas**, **Segredos**, **Chaves** e **Diagnóstico**. O conteúdo e as ações são
+os mesmos da TUI, com plano, confirmação e resultado.
+
+O valor de um segredo, a chave e a frase são digitados num campo escondido e enviados uma
+vez, por rotas próprias. A página não mostra um valor guardado: ela copia o comando
+`ansible secret show`, que você roda no terminal da máquina. Sem HTTPS no serviço, o que
+você digita passa em texto pela rede até chegar lá: use o endereço da tailnet.
+
+As pastas e os arquivos citados na página são da máquina onde o serviço roda, não do seu
+computador. A cópia exportada de uma chave também fica lá. A página de conceito
+[Ansible](../conceitos/ansible.md) explica os termos e traz um exemplo completo.
+
 ### Migração do SetupVibe 1
 
 Numa máquina preparada pelo SetupVibe 1, a web mostra o item **Migração** logo
@@ -1061,6 +1077,18 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `POST /api/v1/proxmox/:connection/access/users` | sessão ou chave; com `password`, só sessão | cria um usuário na hora, com `userid`, `email`, `firstname`, `lastname`, `comment`, `groups`, `expire`, `enabled` e `password` (201); com `dry_run`, devolve só o plano (200); usuário repetido devolve `409 conflict`, campo inválido, `422 invalid_field`, e a chave da API com `password`, `403 session_required` |
 | `POST /api/v1/proxmox/:connection/access/tokens` | só sessão, também no plano | cria um token na hora, com `userid`, `name`, `comment`, `expire`, `privsep` e `save_connection` (201); `secret` só existe nessa resposta e vem `null` com `save_connection`; com `dry_run`, devolve só o plano (200); token ou conexão repetidos devolvem `409 conflict` |
 | `POST /api/v1/proxmox/connections` | sessão ou chave; com `tokenSecret`, só sessão | cadastra um servidor com `name`, `mode` (`api` ou `local`), `url`, `tokenId`, `tokenSecret` e `insecure` (201); a chave da API com `tokenSecret` recebe `403 session_required` |
+| `GET /api/v1/ansible/projects` | sessão ou chave | projetos registrados, com a pasta, os ambientes, playbooks, roles e coleções |
+| `GET /api/v1/ansible/projects/:project` | sessão ou chave | um projeto; nome desconhecido devolve 404 |
+| `GET /api/v1/ansible/projects/:project/inventory` | sessão ou chave | grupos, máquinas e nomes dos segredos do ambiente `env`; 503 `ansible_missing` sem o Ansible |
+| `GET /api/v1/ansible/projects/:project/host` | sessão ou chave | a máquina `host` do ambiente `env`, com cada variável e o arquivo de onde vem |
+| `GET /api/v1/ansible/projects/:project/secrets` | sessão ou chave | nomes dos segredos, onde são usados e onde faltam; aceita `env` e `group` ou `host` |
+| `GET /api/v1/ansible/projects/:project/secrets/scan` | sessão ou chave | valores abertos nos arquivos, com a linha e o motivo, sem o valor |
+| `PUT /api/v1/ansible/projects/:project/secrets/:name` | só sessão, também no plano | cria um segredo ou troca o valor, com `value`, `env`, `group` ou `host`, `expect` e `dry_run`; o valor não volta na resposta |
+| `GET /api/v1/ansible/projects/:project/keys` | sessão ou chave | estado da chave de cada ambiente e a data da última cópia, sem a chave |
+| `PUT /api/v1/ansible/projects/:project/keys/:environment` | só sessão, também no plano | guarda a chave que o ambiente já usa, com `key` e `dry_run`; 409 quando ela não abre os arquivos |
+| `POST /api/v1/ansible/projects/:project/keys/:environment/export` | só sessão, também no plano | grava uma cópia cifrada na máquina do serviço, com `path`, `passphrase`, `allow_in_repo` e `dry_run` (201; 200 no plano) |
+| `POST /api/v1/ansible/projects/:project/keys/:environment/import` | só sessão, também no plano | guarda a chave de uma cópia que está na máquina do serviço, com `path`, `passphrase` e `dry_run` |
+| `GET /api/v1/ansible/projects/:project/doctor` | sessão ou chave | conferências do projeto com a solução de cada uma; responde 200 também quando há problema |
 | `GET /api/v1/stats/live` | sessão ou chave | última leitura: CPU, núcleos, memória, swap, carga, rede, discos, temperaturas e processos |
 | `GET /api/v1/stats/history` | sessão ou chave | histórico de uma métrica com `metric`, `period` (`24h`, `48h`, `72h` ou `7d`), `from`, `to` e `step`, em pontos com média, mínimo e máximo |
 | `GET /api/v1/stats/forecast` | sessão ou chave | projeção para as próximas 48 h (ou `horizon` de 1 a 72 h) com faixa de incerteza e data estimada de disco cheio quando houver tendência |
@@ -1088,6 +1116,10 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/events` | sessão ou chave | eventos por SSE dos tópicos pedidos |
 | `GET /api/v1/live` | sessão ou chave | WebSocket com os mesmos tópicos |
 | `GET /api/v1/openapi.json` | sessão ou chave | o documento OpenAPI 3.1 das rotas da edição |
+
+As rotas do Ansible que recebem um valor, uma chave ou uma frase recusam a chave da API
+com 403 `session_required`, e `POST /api/v1/operations` recusa os mesmos commands, porque
+as operações ficam gravadas. As outras mudanças do Ansible passam pelas operações.
 
 As rotas do Docker só respondem com o acesso ao Docker ligado. Fora de
 `/api/v1`, `GET /healthz` responde `{"ok":true,"data":{"status":"ok"}}` sem
@@ -1755,8 +1787,8 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 86 tools com o acesso ao Docker desligado: 80 da
-edição, entre elas as cinquenta e uma do Proxmox, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 114 tools com o acesso ao Docker desligado: 108 da
+edição, entre elas as cinquenta e uma do Proxmox e as duas do Ansible, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
@@ -1777,6 +1809,8 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_disks`, `proxmox_disks_action`, `proxmox_node`,
 `proxmox_node_action` e `proxmox_metrics`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
 command: a sessão é aberta por uma pessoa.
+As do Ansible são `ansible_projects`, que lê, e `ansible_action`, que muda. Nenhuma recebe
+ou mostra o valor de um segredo ou uma chave.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
 `docker_volumes` e `docker_images`), `docker_logs` (até 1000 linhas, com `since`),
@@ -1936,6 +1970,8 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | uma máquina sem backup não aparece no aviso de **Agendamentos** | ela está num agendamento desligado, e o Proxmox conta esse agendamento | ligue o agendamento ou crie outro para ela |
 | a migração diz que o servidor tem um nó só | ele não faz parte de um cluster | faça o backup e restaure no outro servidor |
 | **Remover** aparece desabilitado numa máquina | a máquina não está desligada | desligue a máquina e abra a página de novo |
+| uma rota do Ansible devolve 503 `ansible_missing` | o Ansible não está instalado na máquina do serviço, ou não está no `PATH` dele | instale com `setupvibe <edição> install ansible` e reinicie o serviço |
+| gravar um segredo ou uma chave do Ansible devolve 403 `session_required` | a chave da API não faz essas mudanças | use a interface web, a TUI ou o CLI |
 | o cliente MCP recebe 404 | a URL foi girada ou revogada | gere outra com `service mcp-url --rotate` |
 | `service url` mostra a porta das chaves, não a do `--port` | o serviço está parado e a linha final diz `From the settings` | suba o serviço ou grave `service.port` com `config set` |
 | o gráfico de histórico está vazio | o serviço acabou de subir | a primeira leitura chega em até 1 minuto |

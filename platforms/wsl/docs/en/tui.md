@@ -19,8 +19,9 @@ The TUI opens on the **Home** (`overview`), a bento grid with one card per modul
 | 3 System | `machine` | host CPU, RAM and processes |
 | 4 About | `about` | version, edition, update, system and language |
 | 5 WSL | `wsl` | registered distributions, how many are running and up to five names; it sits on the first row, next to Machine, twice as wide |
+| 6 Ansible | `ansible` | how many projects are registered and the state of the key of each one, with the ones that have a problem first |
 
-WSL does not have the Inventory, Users and Doctor modules of the other editions: the host has no `install` or `remove`, the accounts live inside the distribution and the WSL diagnosis is in the WSL module. The first grid row holds Machine and WSL; the second, Tailscale, Logs and About. The next step strip points to the WSL module.
+WSL does not have the Inventory, Users and Doctor modules of the other editions: the host has no `install` or `remove`, the accounts live inside the distribution and the WSL diagnosis is in the WSL module. The first grid row holds Machine, WSL and Ansible; the second, Tailscale, Logs and About. The next step strip points to the WSL module.
 
 With no registered distribution, the WSL card shows `○ No distribution. Open to install Debian.`
 
@@ -65,7 +66,7 @@ The 21 themes, in selector order:
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | on the Home, moves between cards |
 | `enter` | on the Home, opens the selected card |
 | `u` | on the Home, rereads the state and refreshes the cards |
-| `1` to `5` | opens the module with that number, from anywhere |
+| `1` to `6` | opens the module with that number, from anywhere |
 | `esc` | back to the Home; does nothing on the Home |
 | `E` | opens the edition menu |
 | `L` | switches the language (PT · EN) |
@@ -103,6 +104,24 @@ With the help open, only `?`, `esc` and `q` act. While a WSL action runs, only t
 | WSL | `s` | in the plan, confirms and runs |
 | WSL | `Esc`, `n`, `Backspace` | in the plan, cancels |
 | WSL | `Enter`, `u`, `Esc` | in the result, back to the list |
+| Ansible | `↑` `↓`, `j` `k` | chooses the project, the machine, the group, the secret or the environment |
+| Ansible | `Enter` | opens the project; in **Diagnosis**, opens the key that is missing |
+| Ansible | `←` `→`, `h` `l` | change the part: **Machines**, **Secrets**, **Keys** and **Diagnosis** |
+| Ansible | `n` | on projects, registers a folder; in **Machines**, creates a machine; in **Secrets**, creates a secret |
+| Ansible | `i` | on projects, creates a project; in **Keys**, imports a copy of the key |
+| Ansible | `e` | on projects, points to the new folder when the old one is gone; in **Machines**, edits; in **Secrets**, changes the value |
+| Ansible | `d` | takes the project out of the list or removes the machine, the group, the secret or the key |
+| Ansible | `g` | in **Machines**, creates a group; in **Secrets** and **Keys**, generates a random value |
+| Ansible | `v`, `x` | in **Machines**, `v` sets a variable and `x` takes one out |
+| Ansible | `t` | in **Machines**, tests the connection of what is chosen; in **Keys**, changes the key or finishes a change |
+| Ansible | `f` | in **Machines**, reads the system, the memory, the disks and the addresses of the machine |
+| Ansible | `p` | in **Secrets**, encrypts an open value found in the files |
+| Ansible | `r`, `s` | in **Keys**, `r` saves the key your team already uses and `s` exports a copy |
+| Ansible | `o` | in **Machines** and **Secrets**, changes the environment |
+| Ansible | `/` | filters projects, machines or secrets; `Enter` applies and `Esc` clears |
+| Ansible | `u` | reads again |
+| Ansible | `PgUp` `PgDn` | scroll the panel or the plan |
+| Ansible | `Esc` | goes back to the list of projects; in the plan, cancels |
 
 ## The WSL module
 
@@ -169,6 +188,21 @@ Every action that changes the host first shows the plan with the equivalent CLI 
 **About.** Binary, project, license and credits.
 
 ![WSL About: version, executable and credits](../../../../docs/images/tui/en/wsl-sobre.png)
+
+**Ansible.** Open card 6 or run `{{bin}} tui --tab ansible`. The module takes care of the Ansible projects registered in this edition: machines, encrypted secrets, keys and diagnosis. If you never used Ansible, the Ansible concept page has the terms and a full example.
+
+The first screen lists the projects, with the folder, the environments and the state of the key. `n` registers a folder that already exists and `i` creates a new project. `Enter` opens the project in four parts, changed with `←` and `→`:
+
+- **Machines**: the groups and the machines of the environment. The chosen machine shows the address, the groups and each variable with the file it comes from.
+- **Secrets**: the names, where each one is used and which environment does not have it. The open values in the files appear with the reason, and `p` encrypts the chosen one.
+- **Keys**: whether the key of each environment opens the files and when the last copy was made.
+- **Diagnosis**: what is missing for the project to work, with the solution of each point.
+
+Every change shows the plan first, with the difference in each file. The same key that opened the action confirms it, the arrows scroll and any other key cancels. The connection test shows the result of each machine, with the reason of the failure and what to do. After generating or changing a key, `s` exports the copy.
+
+The value of a secret, the key and the phrase are typed in a hidden field and leave the memory of the screen when the action ends. The TUI never shows a saved value: it points to the command `{{bin}} ansible secret show`, which runs in the terminal. From 110 columns on, the list of projects stays beside the open project.
+
+Ansible does not run on Windows. Here, the list of projects, the secrets already saved and the keys work; reading machines, writing changes and testing the connection need Ansible. Use `setupvibe remote tui --tab ansible` inside the distribution.
 
 ## Limits
 

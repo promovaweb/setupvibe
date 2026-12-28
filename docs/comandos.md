@@ -428,6 +428,45 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox metrics storage`](#proxmox-metrics-storage) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox metrics top`](#proxmox-metrics-top) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox metrics forecast`](#proxmox-metrics-forecast) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`ansible`](#ansible) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible project`](#ansible-project) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible project add`](#ansible-project-add) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible project init`](#ansible-project-init) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible project list`](#ansible-project-list) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible project show`](#ansible-project-show) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible project remove`](#ansible-project-remove) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible inventory`](#ansible-inventory) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible inventory show`](#ansible-inventory-show) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible host`](#ansible-host) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible host show`](#ansible-host-show) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible host add`](#ansible-host-add) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible host set`](#ansible-host-set) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible host remove`](#ansible-host-remove) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible group`](#ansible-group) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible group add`](#ansible-group-add) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible group remove`](#ansible-group-remove) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible var`](#ansible-var) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible var set`](#ansible-var-set) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible var remove`](#ansible-var-remove) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible secret`](#ansible-secret) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible secret list`](#ansible-secret-list) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible secret show`](#ansible-secret-show) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible secret set`](#ansible-secret-set) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible secret generate`](#ansible-secret-generate) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible secret remove`](#ansible-secret-remove) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible secret scan`](#ansible-secret-scan) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible secret protect`](#ansible-secret-protect) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible ping`](#ansible-ping) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible facts`](#ansible-facts) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible doctor`](#ansible-doctor) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible key`](#ansible-key) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible key list`](#ansible-key-list) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible key set`](#ansible-key-set) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible key generate`](#ansible-key-generate) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible key rotate`](#ansible-key-rotate) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible key export`](#ansible-key-export) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible key import`](#ansible-key-import) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible key remove`](#ansible-key-remove) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
 | [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
@@ -530,7 +569,7 @@ setupvibe <edição> tui [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows e WSL), `qemu` (Omarchy), `proxmox`, `docker` e `service` (Remote, Omarchy, Linux e Server) | `tui.initialTab` / `overview` | não | R, M, W, WS, O, L, S | Abre a TUI no módulo escolhido. A WSL aceita só `overview`, `logs`, `tailscale`, `machine`, `about` e `wsl`. |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `ansible` (todas, menos Windows), `wsl` (Windows e WSL), `qemu` (Omarchy), `proxmox`, `docker` e `service` (Remote, Omarchy, Linux e Server) | `tui.initialTab` / `overview` | não | R, M, W, WS, O, L, S | Abre a TUI no módulo escolhido. A WSL aceita só `overview`, `logs`, `tailscale`, `machine`, `about`, `wsl` e `ansible`. |
 
 Códigos de saída `0`, `1`, `2`, `8`, `11`, `12`.
 
@@ -9362,6 +9401,1081 @@ Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
 ```bash
 setupvibe server proxmox metrics forecast
+```
+
+### `ansible`
+
+Cuida de projetos Ansible: máquinas, variáveis, segredos cifrados, chaves, teste de conexão e diagnóstico.
+
+```bash
+setupvibe linux ansible <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible --help
+```
+
+### `ansible project`
+
+Registra, cria, lista, mostra e remove projetos Ansible.
+
+```bash
+setupvibe linux ansible project <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible project --help
+```
+
+### `ansible project add`
+
+Registra a pasta de um projeto que já existe. Nenhum arquivo dela muda.
+
+```bash
+setupvibe linux ansible project add <folder> [--name <name>] [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `folder` | – | pasta | – | sim | R, M, WS, O, L, S | Pasta do projeto. Precisa ter um `ansible.cfg`, um inventário, um playbook ou uma role. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--name` `<name>` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto: até 32 letras minúsculas, números e hifens. Sem ela, vale o nome da pasta. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Aceita por igualdade com os outros comandos. O cadastro não pede confirmação. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible project add ~/infra --dry-run
+```
+
+### `ansible project init`
+
+Cria um projeto novo, com um inventário por ambiente, e o registra.
+
+```bash
+setupvibe linux ansible project init <folder> [--env <name>] [--name <name>] [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `folder` | – | pasta | – | sim | R, M, WS, O, L, S | Pasta a criar, ou uma que já existe sem estes arquivos. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--env` `<name>` | `-e` | texto | `production` | não | R, M, WS, O, L, S | Ambiente a criar. Repita para criar mais de um. O primeiro vira o inventário padrão do `ansible.cfg`. |
+| `--name` `<name>` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto: até 32 letras minúsculas, números e hifens. Sem ela, vale o nome da pasta. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible project init ~/infra --dry-run
+```
+
+### `ansible project list`
+
+Lista os projetos registrados, com a pasta e os ambientes.
+
+```bash
+setupvibe linux ansible project list
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible project list
+```
+
+### `ansible project show`
+
+Mostra o que um projeto tem: configuração, ambientes, playbooks, roles e coleções pedidas.
+
+```bash
+setupvibe linux ansible project show <name>
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, WS, O, L, S | Nome do projeto, como em `ansible project list`. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible project show infra
+```
+
+### `ansible project remove`
+
+Tira um projeto da lista. A pasta e as chaves ficam.
+
+```bash
+setupvibe linux ansible project remove <name> [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, WS, O, L, S | Nome do projeto, como em `ansible project list`. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible project remove infra --dry-run
+```
+
+### `ansible inventory`
+
+Lê o inventário de um ambiente.
+
+```bash
+setupvibe linux ansible inventory <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible inventory --help
+```
+
+### `ansible inventory show`
+
+Mostra as máquinas, a árvore de grupos e os nomes dos segredos de um ambiente.
+
+```bash
+setupvibe linux ansible inventory show [project] [--project <name>] [--env <name>]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto. Dispensável quando só há um registrado. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible inventory show
+```
+
+### `ansible host`
+
+Mostra, acrescenta, muda e remove máquinas de um ambiente.
+
+```bash
+setupvibe linux ansible host <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible host --help
+```
+
+### `ansible host show`
+
+Mostra o endereço, os grupos e as variáveis em uso de uma máquina, cada uma com o arquivo de onde vem.
+
+```bash
+setupvibe linux ansible host show <machine> [--project <name>] [--env <name>]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | texto | – | sim | R, M, WS, O, L, S | Nome da máquina no inventário, como `web-01`. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible host show web-01
+```
+
+### `ansible host add`
+
+Acrescenta uma máquina ao arquivo de inventário.
+
+```bash
+setupvibe linux ansible host add <machine> [--address <address>] [--user <user>] [--port <port>] [--group <group>] [--project <name>] [--env <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | texto | – | sim | R, M, WS, O, L, S | Nome da máquina no inventário, como `web-01`. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--address` `<address>` | – | IP ou nome de host | – | não | R, M, WS, O, L, S | Endereço da máquina. Sem ele, o Ansible usa o nome dela. |
+| `--user` `<user>` | – | texto | – | não | R, M, WS, O, L, S | Conta que entra na máquina por SSH. |
+| `--port` `<port>` | – | inteiro de 1 a 65535 | – | não | R, M, WS, O, L, S | Porta do SSH. Sem ela, vale a configuração do SSH, em geral a 22. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo que já existe e recebe a máquina. Repita para usar mais de um. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible host add web-01 --address 10.0.0.11 --user deploy --group web --dry-run
+```
+
+### `ansible host set`
+
+Muda o endereço, a conta, a porta ou os grupos de uma máquina.
+
+```bash
+setupvibe linux ansible host set <machine> [--address <address>] [--user <user>] [--port <port>] [--group <group>] [--remove-group <group>] [--project <name>] [--env <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | texto | – | sim | R, M, WS, O, L, S | Nome da máquina no inventário, como `web-01`. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--address` `<address>` | – | IP ou nome de host | – | não | R, M, WS, O, L, S | Endereço da máquina. Sem ele, o Ansible usa o nome dela. |
+| `--user` `<user>` | – | texto | – | não | R, M, WS, O, L, S | Conta que entra na máquina por SSH. |
+| `--port` `<port>` | – | inteiro de 1 a 65535 | – | não | R, M, WS, O, L, S | Porta do SSH. Sem ela, vale a configuração do SSH, em geral a 22. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo que também passa a ter a máquina. Repita para usar mais de um. |
+| `--remove-group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo de onde a máquina sai. Repita para usar mais de um. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible host set web-01 --address 10.0.0.15 --dry-run
+```
+
+### `ansible host remove`
+
+Tira uma máquina de todos os grupos do inventário.
+
+```bash
+setupvibe linux ansible host remove <machine> [--project <name>] [--env <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | texto | – | sim | R, M, WS, O, L, S | Nome da máquina no inventário, como `web-01`. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible host remove web-02 --dry-run
+```
+
+### `ansible group`
+
+Cria e remove grupos de um ambiente.
+
+```bash
+setupvibe linux ansible group <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible group --help
+```
+
+### `ansible group add`
+
+Cria um grupo vazio no arquivo de inventário.
+
+```bash
+setupvibe linux ansible group add <group> [--parent <group>] [--project <name>] [--env <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | texto | – | sim | R, M, WS, O, L, S | Nome do grupo: letras, números e sublinhado, começando por uma letra. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--parent` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo que já existe e passa a conter o novo. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible group add web --dry-run
+```
+
+### `ansible group remove`
+
+Remove um grupo que está sem máquinas e sem outros grupos.
+
+```bash
+setupvibe linux ansible group remove <group> [--project <name>] [--env <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `group` | – | texto | – | sim | R, M, WS, O, L, S | Nome do grupo: letras, números e sublinhado, começando por uma letra. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible group remove web --dry-run
+```
+
+### `ansible var`
+
+Define e remove variáveis abertas de um ambiente, de um grupo ou de uma máquina.
+
+```bash
+setupvibe linux ansible var <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible var --help
+```
+
+### `ansible var set`
+
+Define uma variável aberta, no arquivo onde ela já está ou em `group_vars` e `host_vars`.
+
+```bash
+setupvibe linux ansible var set <name> [value] [--value <value>] [--value-stdin] [--group <group>] [--host <machine>] [--project <name>] [--env <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, WS, O, L, S | Nome da variável: letras, números e sublinhado. |
+| `value` | – | texto | – | não | R, M, WS, O, L, S | Valor. Se começa com hífen, vai depois de `--`, com as options antes. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--value` `<value>` | – | texto | – | não | R, M, WS, O, L, S | O valor, no lugar do argumento. Escreva `--value=<valor>` quando ele começa com hífen. |
+| `--value-stdin` | – | flag | `false` | não | R, M, WS, O, L, S | Lê o valor da entrada padrão. Uma linha só perde a quebra do fim. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo dono da variável. Sem `--group` e sem `--host`, ela vale para todas as máquinas do ambiente. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina dona da variável. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible var set http_port 8080 --group web --dry-run
+```
+
+### `ansible var remove`
+
+Remove uma variável aberta de um ambiente, de um grupo ou de uma máquina.
+
+```bash
+setupvibe linux ansible var remove <name> [--group <group>] [--host <machine>] [--project <name>] [--env <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, WS, O, L, S | Nome da variável. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo dono da variável. Sem `--group` e sem `--host`, ela vale para todas as máquinas do ambiente. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina dona da variável. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible var remove http_port --group web --dry-run
+```
+
+### `ansible secret`
+
+Cria, muda, lista, remove, procura e cifra os segredos de um ambiente.
+
+```bash
+setupvibe linux ansible secret <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible secret --help
+```
+
+### `ansible secret list`
+
+Lista os segredos de um ambiente, sem os valores.
+
+```bash
+setupvibe linux ansible secret list [--group <group>] [--host <machine>] [--project <name>] [--env <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo dono do segredo. Sem `--group` e sem `--host`, ele vale para todas as máquinas do ambiente. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina dona do segredo. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible secret list
+```
+
+### `ansible secret show`
+
+Mostra o valor aberto de um segredo, só num terminal e com `--reveal`.
+
+```bash
+setupvibe linux ansible secret show [name] [--reveal] [--as <use>] [--group <group>] [--host <machine>] [--project <name>] [--env <name>]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | não | R, M, WS, O, L, S | Nome do segredo, como `db_password`. Dispensável com `--as`. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--reveal` | – | flag | `false` | sim | R, M, WS, O, L, S | Confirma que o valor pode aparecer na tela. |
+| `--as` `<use>` | – | `become`, `ssh` | – | não | R, M, WS, O, L, S | Usa no lugar do nome: `become` é a senha do sudo, e `ssh`, a do login. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo dono do segredo. Sem `--group` e sem `--host`, ele vale para todas as máquinas do ambiente. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina dona do segredo. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible secret show db_password --reveal
+```
+
+### `ansible secret set`
+
+Cria um segredo ou troca o valor dele, cifrado com a chave do ambiente.
+
+```bash
+setupvibe linux ansible secret set [name] [value] [--value-stdin] [--as <use>] [--group <group>] [--host <machine>] [--project <name>] [--env <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | não | R, M, WS, O, L, S | Nome do segredo, como `db_password`. Dispensável com `--as`. |
+| `value` | – | texto | – | não | R, M, WS, O, L, S | Sempre recusado, porque outros programas veriam a senha. Existe para explicar o caminho certo. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--value-stdin` | – | flag | `false` | não | R, M, WS, O, L, S | Lê o valor da entrada padrão. Uma linha só perde a quebra do fim, e um texto de várias mantém todas. |
+| `--as` `<use>` | – | `become`, `ssh` | – | não | R, M, WS, O, L, S | Usa no lugar do nome: `become` é a senha do sudo, e `ssh`, a do login. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo dono do segredo. Sem `--group` e sem `--host`, ele vale para todas as máquinas do ambiente. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina dona do segredo. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible secret set db_password
+```
+
+### `ansible secret generate`
+
+Cria um segredo com um valor aleatório, gravado sem aparecer.
+
+```bash
+setupvibe linux ansible secret generate [name] [--length <number>] [--replace] [--as <use>] [--group <group>] [--host <machine>] [--project <name>] [--env <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | não | R, M, WS, O, L, S | Nome do segredo, como `db_password`. Dispensável com `--as`. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--length` `<number>` | – | inteiro de 12 a 512 | `32` | não | R, M, WS, O, L, S | Quantas letras e números. |
+| `--replace` | – | flag | `false` | não | R, M, WS, O, L, S | Troca o valor de um segredo que já existe. |
+| `--as` `<use>` | – | `become`, `ssh` | – | não | R, M, WS, O, L, S | Usa no lugar do nome: `become` é a senha do sudo, e `ssh`, a do login. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo dono do segredo. Sem `--group` e sem `--host`, ele vale para todas as máquinas do ambiente. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina dona do segredo. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible secret generate db_password --dry-run
+```
+
+### `ansible secret remove`
+
+Remove um segredo e a variável que o cita.
+
+```bash
+setupvibe linux ansible secret remove [name] [--allow-in-use] [--as <use>] [--group <group>] [--host <machine>] [--project <name>] [--env <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | não | R, M, WS, O, L, S | Nome do segredo, como `db_password`. Dispensável com `--as`. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--allow-in-use` | – | flag | `false` | não | R, M, WS, O, L, S | Remove mesmo com lugares que ainda o usam. Eles deixam de funcionar. |
+| `--as` `<use>` | – | `become`, `ssh` | – | não | R, M, WS, O, L, S | Usa no lugar do nome: `become` é a senha do sudo, e `ssh`, a do login. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo dono do segredo. Sem `--group` e sem `--host`, ele vale para todas as máquinas do ambiente. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina dona do segredo. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible secret remove db_password --dry-run
+```
+
+### `ansible secret scan`
+
+Procura senhas, tokens e chaves privadas em texto aberto nos arquivos de um projeto.
+
+```bash
+setupvibe linux ansible secret scan [project] [--project <name>]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto. Dispensável quando só há um registrado. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible secret scan
+```
+
+### `ansible secret protect`
+
+Leva um valor aberto para o arquivo cifrado do ambiente e deixa a citação no lugar.
+
+```bash
+setupvibe linux ansible secret protect <name> --file <path> [--line <number>] [--to <name>] [--group <group>] [--host <machine>] [--project <name>] [--env <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, WS, O, L, S | Nome da variável no arquivo, como `ansible secret scan` mostra. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--file` `<path>` | – | caminho | – | sim | R, M, WS, O, L, S | Arquivo com o valor aberto, a partir da pasta do projeto ou do ambiente. |
+| `--line` `<number>` | – | número da linha | – | não | R, M, WS, O, L, S | Linha do nome, quando ele aparece mais de uma vez no arquivo. |
+| `--to` `<name>` | – | texto | – | não | R, M, WS, O, L, S | Nome do segredo. Sem ela, vale o da variável. |
+| `--group` `<group>` | – | texto | – | não | R, M, WS, O, L, S | Grupo que recebe o segredo, quando o arquivo não é de um grupo nem de uma máquina, como o de uma role. |
+| `--host` `<machine>` | – | texto | – | não | R, M, WS, O, L, S | Máquina que recebe o segredo, no mesmo caso. Não combina com `--group`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se os arquivos mudaram desde então, nada é gravado. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible secret protect smtp_password --file inventory/production/group_vars/web/vars.yml --dry-run
+```
+
+### `ansible ping`
+
+Testa a conexão com as máquinas e diz o motivo de cada falha.
+
+```bash
+setupvibe linux ansible ping [--limit <pattern>] [--project <name>] [--env <name>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--limit` `<pattern>` | `-l` | máquinas ou grupos | – | não | R, M, WS, O, L, S | Testa só estas máquinas ou grupos, como `web` ou `web:!web-02`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible ping
+```
+
+### `ansible facts`
+
+Lê o sistema, o processador, a memória, os discos, os endereços e o Python de uma máquina.
+
+```bash
+setupvibe linux ansible facts <machine> [--project <name>] [--env <name>]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | texto | – | sim | R, M, WS, O, L, S | Nome da máquina no inventário, como `web-01`. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible facts web-01
+```
+
+### `ansible doctor`
+
+Confere o Ansible, o `ansible.cfg`, os ambientes, as chaves e as coleções de um projeto, com a solução de cada problema.
+
+```bash
+setupvibe linux ansible doctor [project] [--project <name>]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto. Dispensável quando só há um registrado. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible doctor
+```
+
+### `ansible key`
+
+Guarda a chave que abre os segredos de cada ambiente.
+
+```bash
+setupvibe linux ansible key <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible key --help
+```
+
+### `ansible key list`
+
+Mostra, por ambiente, se a chave está guardada, se abre os arquivos e quando foi copiada.
+
+```bash
+setupvibe linux ansible key list [project] [--project <name>]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto. Dispensável quando só há um registrado. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible key list
+```
+
+### `ansible key set`
+
+Guarda a chave que um ambiente já usa.
+
+```bash
+setupvibe linux ansible key set [--key-stdin] [--project <name>] [--env <name>] [--dry-run] [--yes]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--key-stdin` | – | flag | `false` | não | R, M, WS, O, L, S | Lê a chave da entrada padrão. Sem ela, um terminal abre um campo escondido. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible key set
+```
+
+### `ansible key generate`
+
+Cria uma chave aleatória para um ambiente que ainda não tem chave nem arquivo cifrado.
+
+```bash
+setupvibe linux ansible key generate [--project <name>] [--env <name>] [--dry-run] [--yes]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible key generate --dry-run
+```
+
+### `ansible key rotate`
+
+Troca a chave de um ambiente e cifra de novo todos os arquivos dele, ou deixa tudo como estava.
+
+```bash
+setupvibe linux ansible key rotate [--confirm-name <environment>] [--project <name>] [--env <name>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<environment>` | – | texto | – | não | R, M, WS, O, L, S | Nome do ambiente, repetido para confirmar. `--yes` não existe aqui. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible key rotate --dry-run
+```
+
+### `ansible key export`
+
+Grava uma cópia da chave num arquivo cifrado por uma frase.
+
+```bash
+setupvibe linux ansible key export --out <file> [--passphrase-stdin] [--allow-in-repo] [--project <name>] [--env <name>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--out` `<file>` | – | caminho | – | sim | R, M, WS, O, L, S | Arquivo a criar. A pasta precisa existir, e um arquivo que existe nunca é trocado. |
+| `--passphrase-stdin` | – | flag | `false` | não | R, M, WS, O, L, S | Lê a frase da entrada padrão. Sem ela, um terminal abre um campo escondido. |
+| `--allow-in-repo` | – | flag | `false` | não | R, M, WS, O, L, S | Aceita um lugar dentro de um repositório Git. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible key export --out ~/production.svkey
+```
+
+### `ansible key import`
+
+Guarda a chave que está num arquivo exportado.
+
+```bash
+setupvibe linux ansible key import <file> [--passphrase-stdin] [--project <name>] [--env <name>] [--dry-run] [--yes]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | caminho | – | sim | R, M, WS, O, L, S | Arquivo criado por `ansible key export`. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--passphrase-stdin` | – | flag | `false` | não | R, M, WS, O, L, S | Lê a frase da entrada padrão. Sem ela, um terminal abre um campo escondido. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible key import ~/production.svkey
+```
+
+### `ansible key remove`
+
+Tira a chave de um ambiente do cofre. Os arquivos continuam cifrados.
+
+```bash
+setupvibe linux ansible key remove [--confirm-name <environment>] [--project <name>] [--env <name>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<environment>` | – | texto | – | não | R, M, WS, O, L, S | Nome do ambiente, repetido para confirmar. `--yes` não existe aqui. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux ansible key remove --dry-run
 ```
 
 ### `swarm`

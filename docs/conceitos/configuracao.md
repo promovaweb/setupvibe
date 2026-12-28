@@ -23,7 +23,7 @@ Use `config list`, `config get <chave>`, `config set <chave> <valor>`, `config u
 | --- | --- | --- | --- |
 | `output.format` | `enum` (`text`, `json`) | `text` | Formato padrão do CLI quando `--json` não é passado. |
 | `output.colors` | `boolean` | `true` | Cores ANSI na saída de texto (`NO_COLOR=1` sempre desativa). |
-| `tui.initialTab` | `enum` | `overview` | Aba aberta ao iniciar a TUI (na `wsl`, aceita apenas `overview`, `logs`, `tailscale`, `machine`, `about` e `wsl`). |
+| `tui.initialTab` | `enum` | `overview` | Aba aberta ao iniciar a TUI (na `wsl`, aceita apenas `overview`, `logs`, `tailscale`, `machine`, `about`, `wsl` e `ansible`). |
 | `tui.language` | `enum` (`pt-BR`, `en`) | `pt-BR` | Idioma da TUI (tecla `L`). |
 | `tui.icons` | `boolean` | `true` | Ícones Nerd Font na TUI (`false` troca por símbolos simples). |
 | `tui.mouse` | `boolean` | `true` | Suporte a mouse na TUI. |

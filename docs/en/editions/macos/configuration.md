@@ -34,7 +34,7 @@ setupvibe macos config unset tui.theme
 | --- | --- | --- | --- |
 | `output.format` | `text` | Sets default CLI output between `text` and `json`. | [`settings.json`](../../../../platforms/macos/docs/en/configuration.md#settingsjson) |
 | `output.colors` | `true` | Enables or disables ANSI colors in terminal output (`NO_COLOR=1` always disables). | [`settings.json`](../../../../platforms/macos/docs/en/configuration.md#settingsjson) |
-| `tui.initialTab` | `overview` | Picks the initial tab of `setupvibe macos tui` (`overview`, `inventory`, `doctor`, `logs`, `tailscale`, `machine`, `about`). | [`settings.json`](../../../../platforms/macos/docs/en/configuration.md#settingsjson) |
+| `tui.initialTab` | `overview` | Picks the initial tab of `setupvibe macos tui` (`overview`, `inventory`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `ansible`). | [`settings.json`](../../../../platforms/macos/docs/en/configuration.md#settingsjson) |
 | `tui.language` | `pt-BR` | Switches TUI language between `pt-BR` and `en` (key `L`). | [`settings.json`](../../../../platforms/macos/docs/en/configuration.md#settingsjson) |
 | `tui.icons` | `true` | Uses Nerd Font icons in the TUI (`false` switches to plain symbols). | [`settings.json`](../../../../platforms/macos/docs/en/configuration.md#settingsjson) |
 | `tui.mouse` | `true` | Enables or disables mouse support in the TUI. | [`settings.json`](../../../../platforms/macos/docs/en/configuration.md#settingsjson) |

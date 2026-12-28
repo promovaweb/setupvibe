@@ -17,6 +17,7 @@ A TUI não tem abas. Ela abre no **Início** (`overview`), uma grade com um cart
 | 5 Tailscale | `tailscale` | estado, IP, tailnet e as máquinas online, atualizados a cada 15 segundos |
 | 6 Sistema | `machine` | CPU, RAM, disco, carga e histórico de CPU, atualizados a cada 2 segundos |
 | 7 Sobre | `about` | versão, edição, estado da atualização, itens desatualizados, sistema e idioma |
+| 8 Ansible | `ansible` | quantos projetos estão registrados e o estado da chave de cada um, com os que têm problema primeiro |
 
 Acima dos cartões fica o **próximo passo** recomendado: migrar o SetupVibe 1, concluir o `init`, corrigir itens com falha, atualizar versões ou instalar itens. Um clique nele abre o módulo onde o passo se resolve.
 
@@ -34,7 +35,7 @@ Dentro de um módulo, o topo mostra **← Voltar**, o ícone, o nome e o que o m
 
 **Mouse.** Com `tui.mouse` ligado (padrão), clique num cartão, numa categoria, num item, no marcador `◻`, numa máquina da tailnet, numa execução ou num botão. A roda rola as listas. No Terminal do macOS, segure `Option` (ou `Fn` no iTerm2, conforme a configuração) ao arrastar para selecionar texto. O teclado continua completo.
 
-A TUI abre no Início, no módulo de `tui.initialTab` ou no de `--tab`: `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine` ou `about`. `wsl` e `qemu` são aceitos em `tui.initialTab`, mas abrem o Início no macOS. Em menos de 110 colunas ou 32 linhas, o Inventário estreita as colunas e as listas rolam.
+A TUI abre no Início, no módulo de `tui.initialTab` ou no de `--tab`: `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` ou `ansible`. `wsl` e `qemu` são aceitos em `tui.initialTab`, mas abrem o Início no macOS. Em menos de 110 colunas ou 32 linhas, o Inventário estreita as colunas e as listas rolam.
 
 ## Teclas globais
 
@@ -43,7 +44,7 @@ A TUI abre no Início, no módulo de `tui.initialTab` ou no de `--tab`: `overvie
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | no Início, move entre os cartões |
 | `Enter`, `espaço` | no Início, abre o cartão selecionado |
 | `u` | no Início, relê o estado local e atualiza os cartões |
-| `1` a `7` | abre o módulo de mesmo número, de qualquer lugar |
+| `1` a `8` | abre o módulo de mesmo número, de qualquer lugar |
 | `esc`, `Backspace` | volta ao Início; no Início, `esc` sai |
 | `L` | troca o idioma (PT · EN) |
 | `T` | alterna o modo de brilho (`night`, `day` e `terminal`) sem alterar `tui.palette` |
@@ -96,6 +97,24 @@ Com a ajuda aberta, só `?`, `esc`, `Backspace` e `q` agem.
 | Sistema | `u` | recarrega a leitura do sistema |
 | Sobre | `U` | atualiza o binário pelo `SEMVER` da branch `v2` (plano `--dry-run`, confirmação `s`, progresso e resultado) |
 | Sobre | `u` | refaz a verificação de versão pelo arquivo `SEMVER` |
+| Ansible | `↑` `↓`, `j` `k` | escolhe o projeto, a máquina, o grupo, o segredo ou o ambiente |
+| Ansible | `Enter` | abre o projeto; em **Diagnóstico**, abre a chave que falta |
+| Ansible | `←` `→`, `h` `l` | trocam de parte: **Máquinas**, **Segredos**, **Chaves** e **Diagnóstico** |
+| Ansible | `n` | nos projetos, registra uma pasta; em **Máquinas**, cria uma máquina; em **Segredos**, cria um segredo |
+| Ansible | `i` | nos projetos, cria um projeto; em **Chaves**, importa uma cópia da chave |
+| Ansible | `e` | nos projetos, aponta a pasta nova quando a antiga sumiu; em **Máquinas**, edita; em **Segredos**, troca o valor |
+| Ansible | `d` | tira o projeto da lista ou remove a máquina, o grupo, o segredo ou a chave |
+| Ansible | `g` | em **Máquinas**, cria um grupo; em **Segredos** e em **Chaves**, gera um valor aleatório |
+| Ansible | `v`, `x` | em **Máquinas**, `v` define uma variável e `x` tira uma |
+| Ansible | `t` | em **Máquinas**, testa a conexão do que está escolhido; em **Chaves**, troca a chave ou termina uma troca |
+| Ansible | `f` | em **Máquinas**, lê o sistema, a memória, os discos e os endereços da máquina |
+| Ansible | `p` | em **Segredos**, cifra um valor aberto encontrado nos arquivos |
+| Ansible | `r`, `s` | em **Chaves**, `r` cadastra a chave que sua equipe já usa e `s` exporta uma cópia |
+| Ansible | `o` | em **Máquinas** e em **Segredos**, troca de ambiente |
+| Ansible | `/` | filtra projetos, máquinas ou segredos; `Enter` aplica e `Esc` limpa |
+| Ansible | `u` | lê de novo |
+| Ansible | `PgUp` `PgDn` | rolam o painel ou o plano |
+| Ansible | `Esc` | volta à lista de projetos; no plano, cancela |
 
 ![Ajuda do Inventário da edição macOS, com as teclas da tela](../../../docs/images/tui/macos-ajuda.png)
 
@@ -173,6 +192,19 @@ permitidas; `Esc` ou `Backspace` voltam à lista no mesmo item.
 **Sobre.** Binário, projeto, licença, créditos e os padrões que o binário segue (OpenCLI, MCP, exit codes fixos).
 
 ![Sobre na edição macOS: versão, executável e créditos](../../../docs/images/tui/macos-sobre.png)
+
+**Ansible.** Abra o cartão 8 ou execute `{{bin}} tui --tab ansible`. O módulo cuida dos projetos Ansible registrados nesta edição: máquinas, segredos cifrados, chaves e diagnóstico. Quem nunca usou o Ansible encontra os termos e um exemplo completo na página de conceito Ansible.
+
+A primeira tela lista os projetos, com a pasta, os ambientes e o estado da chave. `n` registra uma pasta que já existe e `i` cria um projeto novo. `Enter` abre o projeto em quatro partes, trocadas com `←` e `→`:
+
+- **Máquinas**: os grupos e as máquinas do ambiente. A máquina escolhida mostra o endereço, os grupos e cada variável com o arquivo de onde vem.
+- **Segredos**: os nomes, onde cada um é usado e em qual ambiente falta. Os valores abertos nos arquivos aparecem com o motivo, e `p` cifra o escolhido.
+- **Chaves**: se a chave de cada ambiente abre os arquivos e quando foi feita a última cópia.
+- **Diagnóstico**: o que falta para o projeto funcionar, com a solução de cada ponto.
+
+Toda mudança mostra antes o plano, com a diferença em cada arquivo. A mesma tecla que abriu a ação confirma, as setas rolam e qualquer outra tecla cancela. O teste de conexão mostra o resultado de cada máquina, com o motivo da falha e o que fazer. Depois de gerar ou trocar uma chave, `s` exporta a cópia.
+
+O valor de um segredo, a chave e a frase são digitados num campo escondido e somem da memória da tela quando a ação termina. A TUI nunca mostra um valor guardado: ela indica o comando `{{bin}} ansible secret show`, que roda no terminal. A partir de 110 colunas, a lista de projetos fica ao lado do projeto aberto.
 
 ## Migração
 

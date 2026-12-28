@@ -83,8 +83,8 @@ Seis tools existem só nas edições que têm o recurso. Nenhuma é registrada c
 | `edition_skills` | `remote`, `macos`, `windows`, `omarchy` | skills do catálogo por `agent` e `scope` |
 | `edition_ecosystem` | `remote`, `macos`, `windows`, `omarchy` | o catálogo de CLIs da Promovaweb e a instalação de um deles |
 
-`setupvibe <edição> mcp --list` mostra quais a edição registra: 109 tools na
-Remote e na Omarchy, 106 na Linux e na Server, 30 na macOS, 26 na Windows e 19 na
+`setupvibe <edição> mcp --list` mostra quais a edição registra: 111 tools na
+Remote e na Omarchy, 108 na Linux e na Server, 32 na macOS, 26 na Windows e 21 na
 WSL.
 
 Essas tools recebem `edition` e um objeto `operation` com o campo `action`
@@ -262,6 +262,12 @@ você, porque as máquinas e a própria conexão podem cair.
 máquinas que mais usaram e a previsão de quando cada armazenamento enche. Só o resumo e a
 tendência chegam à conversa, e o agente pede os pontos quando precisa deles, até 120 por
 métrica. A previsão é uma estimativa: peça ao agente que diga isso ao citar uma data.
+Em todas as edições menos na `windows`, `ansible_projects` lê os projetos
+[Ansible](../conceitos/ansible.md), com máquinas, nomes de segredos, senhas abertas e
+diagnóstico, e `ansible_action` cria projetos, muda máquinas e variáveis, gera um segredo
+novo, cifra um valor aberto e testa a conexão. O agente nunca vê o valor de um segredo nem
+uma chave, porque tudo o que ele lê fica na conversa. Gravar uma senha sua, removê-la e
+cuidar das chaves ficam com você, no CLI, na TUI ou na web.
 Voltar a um snapshot, apagar um snapshot, um
 backup, um agendamento, uma imagem ou o volume de um disco, tirar a proteção de
 um backup, restaurar por cima de uma máquina e remover uma máquina exigem também

@@ -233,3 +233,33 @@ wsl.exe --shutdown   # shuts every distribution down
 ```powershell
 {{bin}} mcp --list   # available tools
 ```
+
+## Ansible that is not installed
+
+**Symptom.** `Ansible is not installed: the program ... was not found`.
+
+**Cause.** Ansible was not installed, or the terminal does not have `~/.local/bin` in the `PATH` yet.
+
+**What to do.** Ansible does not run on Windows. Install and use it inside the distribution, with the Remote edition. On this host, `project`, `key` and reading secrets work without it.
+
+```bash
+setupvibe remote install ansible
+setupvibe remote ansible doctor
+```
+
+**Exit code.** `6`.
+
+## Ansible key missing or wrong
+
+**Symptom.** `has no key in the vault` or `does not open`, when you save a secret or a key. In `ansible ping`, `Attempting to decrypt but no vault secrets found`.
+
+**Cause.** The key of the environment is not on this machine, or it is of another environment or from before a change. Nothing is changed.
+
+**What to do.** See the state, import the current copy or save the key that the team uses. Without any copy, the secrets do not open anymore.
+
+```bash
+{{bin}} ansible key list
+{{bin}} ansible key import ~/production.svkey
+```
+
+**Exit code.** `4`; in `ping`, `5`.

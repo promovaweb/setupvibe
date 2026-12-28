@@ -173,6 +173,13 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | uma máquina da alta disponibilidade está em `error` | as tentativas de ligar acabaram | pedir `--state disabled`, corrigir a causa e pedir `--state started` |
 | `no longer has groups in the high availability` | o Proxmox VE 9 trocou os grupos por regras de afinidade | usar as regras, na interface do Proxmox |
 | `proxmox cluster` ou `proxmox ha` sai com 7 | falta ao token o privilégio que a mensagem cita | ver a tabela em [Proxmox](../conceitos/proxmox.md#privilégios-para-o-cluster) |
+| `Ansible is not installed` | falta o Ansible, ou ele não está no `PATH` | rodar o comando de instalação da mensagem e abrir outro terminal |
+| `has no key in the vault` no `ansible` | a chave do ambiente não está nesta máquina | importar a cópia com `ansible key import` ou cadastrar com `ansible key set` |
+| `does not open` no `ansible key set` ou `key import` | a chave é de outro ambiente ou de antes de uma troca | pedir a chave atual a quem a trocou; nada foi mudado |
+| `ansible ping` mostra `refused` | o servidor não aceitou a conta ou a chave SSH, ou falta a senha do sudo | testar com `ssh`, corrigir com `ansible host set` ou gravar a senha com `ansible secret set --as become --host <máquina>` |
+| `ansible ping` mostra `down` | máquina desligada, endereço errado ou porta fechada | conferir a máquina, o endereço e a porta |
+| `ansible ping` diz que a identidade SSH mudou | o servidor foi reinstalado, ou outro responde no lugar dele | confirmar com o responsável antes de rodar o `ssh-keygen -R` da mensagem |
+| `ansible ping` diz que falta o Python | a máquina não tem o Python 3 | instalar o pacote `python3` nela |
 | a lista de backups vem vazia, mas eles existem | o token não tem `VM.Backup` ou `Datastore.AllocateSpace` | dar os dois privilégios ao token no Proxmox |
 | código 30 numa ação de WSL ou QEMU | outra operação de virtualização segura a trava | espere a outra terminar |
 
@@ -322,6 +329,12 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | reinício pendente | situação do nó que tem um kernel mais novo instalado, mas ainda roda o antigo |
 | registro do sistema | linhas que os serviços de um nó escrevem sobre o que fazem; `proxmox node log` traz as últimas |
 | histórico de uso | medidas que o Proxmox guarda de cada nó, máquina e armazenamento por até cerca de um ano; `proxmox metrics` as lê |
+| projeto Ansible | pasta com máquinas, variáveis, segredos e playbooks; `ansible project add` registra uma |
+| playbook | arquivo do Ansible que diz o que fazer nos servidores |
+| inventário do Ansible | lista de máquinas e grupos de um ambiente, no `hosts.yml`; diferente do inventário de itens do SetupVibe |
+| ambiente do Ansible | conjunto separado de máquinas, como `production`, com os próprios segredos e a própria chave |
+| segredo do Ansible | variável com o valor cifrado no `vault.yml`; `ansible secret` cuida dela |
+| chave do ambiente | senha que abre os segredos de um ambiente, guardada no cofre desta máquina; `ansible key export` faz a cópia |
 | lacuna | trecho do histórico sem dado, como o de uma máquina desligada; não conta como zero |
 | cobertura | parte do período que tem dado, em porcentagem |
 | tendência | direção do uso no período: subindo, caindo ou estável |

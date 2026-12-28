@@ -50,7 +50,7 @@ Você deve ver o Omarchy reconhecido em `system` e o ambiente base pronto ao fim
 
 ## 5. Escolher um perfil ou kit
 
-Liste os itens e os 9 kits da Omarchy. Ferramentas já entregues pelo Omarchy aparecem como pré-instaladas em `list`.
+Liste os itens e os 10 kits da Omarchy. Ferramentas já entregues pelo Omarchy aparecem como pré-instaladas em `list`.
 
 ```bash
 setupvibe omarchy list
