@@ -26,6 +26,7 @@
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
  * | proxmox_* | fifty-one tools over `proxmox` (specs 0090 to 0107), the same on stdio and HTTP |
+ * | ansible_projects, ansible_action | `ansible` (spec 0109), the same on stdio and HTTP; no value of a secret nor key |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -65,6 +66,8 @@ import { logEvents, logFiles } from "../tui/model.ts";
 import { collect } from "../tailscale/status.ts";
 import { machineInfo } from "../system/info.ts";
 import { LiveSampler } from "../system/live.ts";
+import { holdsSecret } from "../ansible/guard.ts";
+import { looksSecret } from "../ansible/run.ts";
 import { registerEditionOperations } from "./edition-operations.ts";
 import { registerTailscaleManage } from "./tailscale-manage.ts";
 import { managedRead } from "../tailscale/manage.ts";
@@ -2587,6 +2590,154 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       if (!metrics || points !== undefined) return data;
       const { target, timeframe, cf, series, warnings } = metrics;
       return { ...rest, metrics: { target, timeframe, cf, series: series.map(({ metric, unit, total, summary, reason, trend }) => ({ metric, unit, total, summary, reason, trend })), warnings } };
+    },
+  });
+
+  // Ansible (spec 0109): an agent never receives nor sends a value or a key, and never takes away a secret or a project.
+  const ANSIBLE_PERSON = "A person does it in the CLI, in the TUI or in the web interface of SetupVibe.";
+  const ansibleClosed = `No value of a secret and no key goes through this tool, because an agent would see it, and a secret or a project is not removed here. ${ANSIBLE_PERSON}`;
+  const ansibleWord = z.string().regex(/^[^\s-][^\s\0]{0,255}$/, "use one word that does not start with a hyphen");
+  const ansibleFields = {
+    project: ansibleWord.optional().describe("Name of the project, as listed by the projects resource; optional when there is only one."),
+    environment: ansibleWord.optional().describe("Environment of the project; optional when it has only one."),
+    host: ansibleWord.optional().describe("Machine of the inventory."),
+    group: ansibleWord.optional().describe("Group of the inventory."),
+  };
+  /** `--name value` of each field that was sent; `--name=value` when it starts with a hyphen. */
+  const ansibleOptions = (input: Record<string, unknown>, fields: readonly string[], names: Record<string, string>) => fields.flatMap((field) => [input[field]].flat().filter((v) => v !== undefined).flatMap((value) => {
+    const [name, text] = [`--${names[field] ?? field}`, String(value)];
+    return text.startsWith("-") ? [`${name}=${text}`] : [name, text];
+  }));
+  /** The command of each read, its argument and the fields it takes. */
+  const ansibleReads: Record<string, { path: string[]; positional?: string; fields: string[] }> = {
+    projects: { path: ["project", "list"], fields: [] },
+    project: { path: ["project", "show"], positional: "project", fields: [] },
+    inventory: { path: ["inventory", "show"], fields: ["project", "environment"] },
+    host: { path: ["host", "show"], positional: "host", fields: ["project", "environment"] },
+    secrets: { path: ["secret", "list"], fields: ["project", "environment", "group", "host"] },
+    secret_scan: { path: ["secret", "scan"], fields: ["project"] },
+    keys: { path: ["key", "list"], fields: ["project"] },
+    doctor: { path: ["doctor"], fields: ["project"] },
+  };
+  command({
+    name: "ansible_projects", path: ["ansible"], title: "Ansible projects", strict: ansibleClosed,
+    summary: "Ansible projects of this machine: environments, groups, machines and variables, names of the secrets and where each is used, open secrets in the files, state of the keys and diagnosis. Never the value of a secret nor a key.",
+    description: "Runs ansible project list, project show, inventory show, host show, secret list, secret scan, key list or doctor. inventory brings the groups and the machines; host, the variables in effect of one machine, each with the file it comes from; secrets, the names, where each is used and the environments that do not have it; secret_scan, open passwords, tokens and private keys with the file and the line; keys, whether the key of each environment opens its files; doctor, the problems with their solutions, and it ends as an error when there is one. A secret always comes as (secret). A field of another resource is refused. Read-only.",
+    input: {
+      resource: z.enum(["projects", "project", "inventory", "host", "secrets", "secret_scan", "keys", "doctor"]).describe("What to read."),
+      ...ansibleFields,
+    },
+    annotations: { readOnlyHint: true },
+    guard: (input) => {
+      const resource = String(input.resource);
+      const { positional, fields } = ansibleReads[resource]!;
+      const wrong = Object.keys(ansibleFields).filter((field) => input[field] !== undefined && field !== positional && !fields.includes(field));
+      if (wrong.length) return pveRefuse(`${resource} does not take ${wrong.join(", ")}.`);
+      if (resource === "secrets" && input.group !== undefined && input.host !== undefined) return pveRefuse("secrets takes group or host, not both.");
+      return positional && input[positional] === undefined ? pveRefuse(`${resource} needs ${positional}.`) : undefined;
+    },
+    args: (input) => {
+      const { path, positional, fields } = ansibleReads[String(input.resource)]!;
+      return ["ansible", ...path, ...(positional ? [String(input[positional])] : []), ...ansibleOptions(input, fields, { environment: "env" })];
+    },
+  });
+
+  const ansiblePath = z.string().regex(/^(\/|~\/)[^\r\n\0]*$/, "use the whole path, starting with / or ~/");
+  const ansibleText = z.string().regex(/^[^\r\n\0]{1,1024}$/, "use one line");
+  const ansibleActionFields = {
+    ...ansibleFields,
+    name: ansibleWord.optional().describe("Name of the variable or of the secret, such as db_password. In project, the name to register it with; the one of the folder by default."),
+    path: ansiblePath.optional().describe("Only for project, which needs it: the folder, starting with / or ~/."),
+    environments: z.array(ansibleWord).min(1).optional().describe("Only for project init: environments to create (one by default)."),
+    address: ansibleText.optional().describe("Only for host add and set: IP address or host name."),
+    user: ansibleText.optional().describe("Only for host add and set: user of the SSH connection."),
+    port: z.number().int().min(1).max(65535).optional().describe("Only for host add and set: port of the SSH connection."),
+    groups: z.array(ansibleWord).min(1).optional().describe("Only for host add and set: existing groups to put the machine in."),
+    remove_groups: z.array(ansibleWord).min(1).optional().describe("Only for host set: groups to take the machine out of."),
+    parent: ansibleWord.optional().describe("Only for group add: existing group to put it under."),
+    value: ansibleText.optional().describe("Only for variable set, which needs it: an open value, never a secret."),
+    as: z.enum(["become", "ssh"]).optional().describe("Only for secret generate, in the place of name: the sudo password (become) or the one of the login (ssh)."),
+    length: z.number().int().min(12).max(512).optional().describe("Only for secret generate: number of letters and digits."),
+    file: ansibleText.optional().describe("Only for secret protect, which needs it: file with the open value, as secret_scan shows it."),
+    line: z.number().int().min(1).optional().describe("Only for secret protect: line of the name, when the file has it more than once."),
+    to: ansibleWord.optional().describe("Only for secret protect: name for the secret; the one of the variable by default."),
+    limit: ansibleText.optional().describe("Only for connection ping: only these machines or groups, such as web or web:!web-02."),
+    expect: ansibleWord.optional().describe("Digest of the plan that the user reviewed: refuses to write when the files changed since. Not for project nor connection."),
+  };
+  const ansibleWhere = ["project", "environment"];
+  /** Per resource and action: the command, its argument, what it needs and what it takes. */
+  const ansibleTakes: Record<string, Record<string, { path: string[]; positional?: string; needed: string[]; fields: string[]; what: string }>> = {
+    project: {
+      add: { path: ["project", "add"], positional: "path", needed: ["path"], fields: ["name"], what: "Registering a project" },
+      init: { path: ["project", "init"], positional: "path", needed: ["path"], fields: ["name", "environments"], what: "Creating a project" },
+    },
+    host: {
+      add: { path: ["host", "add"], positional: "host", needed: ["host"], fields: [...ansibleWhere, "address", "user", "port", "groups", "expect"], what: "Adding a machine" },
+      set: { path: ["host", "set"], positional: "host", needed: ["host"], fields: [...ansibleWhere, "address", "user", "port", "groups", "remove_groups", "expect"], what: "Changing a machine" },
+      remove: { path: ["host", "remove"], positional: "host", needed: ["host"], fields: [...ansibleWhere, "expect"], what: "Removing a machine" },
+    },
+    group: {
+      add: { path: ["group", "add"], positional: "group", needed: ["group"], fields: [...ansibleWhere, "parent", "expect"], what: "Adding a group" },
+      remove: { path: ["group", "remove"], positional: "group", needed: ["group"], fields: [...ansibleWhere, "expect"], what: "Removing a group" },
+    },
+    variable: {
+      set: { path: ["var", "set"], positional: "name", needed: ["name", "value"], fields: [...ansibleWhere, "group", "host", "expect"], what: "Setting a variable" },
+      remove: { path: ["var", "remove"], positional: "name", needed: ["name"], fields: [...ansibleWhere, "group", "host", "expect"], what: "Removing a variable" },
+    },
+    secret: {
+      generate: { path: ["secret", "generate"], positional: "name", needed: [], fields: [...ansibleWhere, "group", "host", "as", "length", "expect"], what: "Generating a secret" },
+      protect: { path: ["secret", "protect"], positional: "name", needed: ["name", "file"], fields: [...ansibleWhere, "file", "line", "to", "group", "host", "expect"], what: "Encrypting an open secret" },
+    },
+    connection: {
+      ping: { path: ["ping"], needed: [], fields: ["limit", ...ansibleWhere], what: "Connecting to the machines" },
+      facts: { path: ["facts"], positional: "host", needed: ["host"], fields: ansibleWhere, what: "Connecting to the machine" },
+    },
+  };
+  const ANSIBLE_ACTIONS = "add or init for a project; add, set or remove for a host; add or remove for a group; set or remove for a variable; generate or protect for a secret; ping or facts for the connection";
+  command({
+    name: "ansible_action", path: ["ansible"], title: "Change an Ansible project", strict: ansibleClosed,
+    summary: "Registers or creates an Ansible project, adds, changes or removes a machine, a group or an open variable, generates a missing secret, encrypts an open one, tests the connection or reads the facts of a machine; dry run by default and needs confirm: true. Never takes or shows the value of a secret nor touches a key.",
+    description: "Runs ansible project add or init, host add, set or remove, group add or remove, var set or remove, secret generate or protect, ping or facts. The edits keep the comments of the files, and the plan has the difference of each one. secret generate saves a random value without showing it, and refuses a secret that exists; secret protect moves an open value, found by secret_scan of ansible_projects, to the encrypted file. variable set writes open text, and refuses a name or a value that looks like a secret. ping and facts connect to the machines by SSH: ping ends as an error when one is not reached, with the result of all of them. Setting or showing the value of a secret, changing or removing one, removing a project and everything about a key are not here: a person does them in the CLI, in the TUI or in the web interface. A field of another action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      resource: z.enum(["project", "host", "group", "variable", "secret", "connection"], { error: ({ input }) => (input === undefined ? undefined : `The resource is project, host, group, variable, secret or connection. ${ansibleClosed}`) }).describe("What to change, or connection to reach the machines."),
+      action: z.enum(["add", "init", "set", "remove", "generate", "protect", "ping", "facts"], { error: ({ input }) => (input === undefined ? `Send the action: ${ANSIBLE_ACTIONS}.` : `The action is ${ANSIBLE_ACTIONS}. ${ansibleClosed}`) }).describe("What to do with it."),
+      ...ansibleActionFields,
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const [resource, action] = [String(input.resource), String(input.action)];
+      const label = `${resource} ${action}`;
+      const takes = ansibleTakes[resource]![action];
+      if (!takes) return pveRefuse(`${resource} takes ${Object.keys(ansibleTakes[resource]!).join(" or ")}, not ${action}. ${ansibleClosed}`);
+      const wrong = Object.keys(ansibleActionFields).filter((field) => input[field] !== undefined && field !== takes.positional && !takes.needed.includes(field) && !takes.fields.includes(field));
+      if (wrong.length) return pveRefuse(`${label} does not take ${wrong.join(", ")}.${resource === "secret" ? ` ${ansibleClosed}` : ""}`);
+      const missing = takes.needed.filter((field) => input[field] === undefined);
+      if (missing.length) return pveRefuse(`${label} needs ${missing.join(" and ")}.`);
+      if (label === "secret generate" && (input.name === undefined) === (input.as === undefined)) return pveRefuse("secret generate needs name or as, and only one.");
+      if (resource !== "host" && takes.positional !== "host" && takes.positional !== "group" && input.group !== undefined && input.host !== undefined) return pveRefuse(`${label} takes group or host, not both.`);
+      // The calls over HTTP are recorded: what has a secret stops here, and the refusal never repeats it.
+      if (label === "variable set" && looksSecret(String(input.name))) return pveRefuse(`The name of this variable looks like a secret, and this writes open text. Use secret generate for a random value; to set one, ${ANSIBLE_PERSON.toLowerCase()}`);
+      const where = { project: input.project as string | undefined, environment: input.environment as string | undefined };
+      const secret = ["value", "address", "user"].find((field) => input[field] !== undefined && holdsSecret(String(input[field]), where));
+      if (secret) return pveRefuse(`The field ${secret} is or has a secret, and this writes open text. Save it as a secret and cite its variable. ${ANSIBLE_PERSON}`);
+      return pveGuard(takes.what)(input);
+    },
+    // The connection has no dry run of its own: the plan is what it would run.
+    local: (input) => {
+      if (input.resource !== "connection" || input.dry_run === false) return undefined;
+      const { project = null, environment = null, host, limit } = input;
+      const description = input.action === "facts" ? `Connect to ${String(host)} by SSH and read its system, hardware and addresses` : `Connect to ${limit === undefined ? "every machine of the environment" : String(limit)} by SSH and test Ansible`;
+      return Promise.resolve({ dryRun: true, project, environment, steps: [{ id: `ansible-${String(input.action)}`, description }] });
+    },
+    args: (input) => {
+      const { path, positional, fields } = ansibleTakes[String(input.resource)]![String(input.action)]!;
+      const argument = positional && input[positional] !== undefined ? [String(input[positional])] : [];
+      const options = ansibleOptions(input, fields, { environment: "env", environments: "env", groups: "group", remove_groups: "remove-group" });
+      // The value goes in one word: it may start with a hyphen.
+      const value = input.value === undefined ? [] : [`--value=${String(input.value)}`];
+      return ["ansible", ...path, ...argument, ...options, ...value, ...(input.resource === "connection" ? [] : [input.dry_run !== false ? "--dry-run" : "--yes"])];
     },
   });
 

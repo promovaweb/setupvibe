@@ -42,11 +42,17 @@
  * one the command refuses, and the operation ends as failed with the reason.
  * So do `--allow-essential` of the services of a node, and `--confirm-name`
  * and `--allow-quorum-loss` of its power (spec 0106).
+ * The operations of Ansible take no value, key or phrase, nor a variable that
+ * has a secret of the project, and the change and the removal of a key need the
+ * name of the environment (spec 0109): `routes/ansible.ts` takes the values.
  *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
  * as operations and wait for the one running.
  */
+import { isAbsolute, normalize } from "node:path";
+import { holdsSecret } from "../../../ansible/guard.ts";
+import { looksSecret } from "../../../ansible/run.ts";
 import type { EditionId } from "../../../core/app/edition.ts";
 import { commandShape } from "../../../core/cli/lookup.ts";
 import { webCommandAllowed, webOperations } from "../../../parity.ts";
@@ -207,7 +213,7 @@ const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze
 const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--upgrade"] });
 
 /** Options that take a text or a list of texts; the command reads one value per line. */
-const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"], "proxmox node dns set": ["--server"] });
+const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "ansible project init": ["--env"], "ansible host add": ["--group"], "ansible host set": ["--group", "--remove-group"], "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"], "proxmox node dns set": ["--server"] });
 
 /** Options that are a check: null and false are refused, because leaving them out would run without it (spec 0105). The plan of a disk without a serial number answers null. */
 const CHECK_OPTIONS: readonly string[] = Object.freeze(["--expect-serial"]);
@@ -253,6 +259,55 @@ const FILE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
   "proxmox image upload": "An operation does not take a file: send it in the body of POST /api/v1/proxmox/:connection/images/upload.",
   "proxmox snippet write": "An operation does not take the content of a snippet, because it may have a password and operations are stored: send it to PUT /api/v1/proxmox/:connection/snippets/content.",
 });
+
+/**
+ * The commands of Ansible that take a value, a key or a phrase, or that show one
+ * (spec 0109, NFR-001): operations are stored, so each has a route of its own.
+ */
+const ANSIBLE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
+  "ansible secret set": "An operation does not take the value of a secret, because operations are stored: send it to PUT /api/v1/ansible/projects/:project/secrets/:name.",
+  "ansible secret show": "The API never shows the value of a secret: run ansible secret show in a terminal of this machine.",
+  "ansible key set": "An operation does not take a key, because operations are stored: send it to PUT /api/v1/ansible/projects/:project/keys/:environment.",
+  "ansible key export": "An operation does not take a phrase, because operations are stored: send it to POST /api/v1/ansible/projects/:project/keys/:environment/export.",
+  "ansible key import": "An operation does not take a phrase, because operations are stored: send it to POST /api/v1/ansible/projects/:project/keys/:environment/import.",
+});
+const ANSIBLE_SECRET_OPTIONS: readonly string[] = Object.freeze(["--value", "--value-stdin", "--key", "--key-stdin", "--passphrase", "--passphrase-stdin", "--password", "--password-stdin", "--secret", "--reveal"]);
+/** Commands whose argument is a folder of this machine, which may have spaces. */
+const ANSIBLE_FOLDERS: readonly string[] = Object.freeze(["ansible project add", "ansible project init"]);
+
+/** Checks the arguments of an Ansible command. No refusal repeats what came. */
+function checkAnsibleArguments(key: string, args: unknown[], accepted: number): void {
+  const refuse = (message: string, index: number) => apiError("invalid_argument", message, { field: "args", index });
+  if (args.length > accepted) throw refuse(`This command takes ${accepted} ${accepted === 1 ? "argument" : "arguments"}. A value, a key or a phrase never goes in an operation, because operations are stored.`, accepted);
+  args.forEach((arg, index) => {
+    if (ANSIBLE_FOLDERS.includes(key)) {
+      if (typeof arg !== "string" || !VALUE.test(arg) || !/^(\/|~\/)/.test(arg)) throw refuse("Send the whole path of the folder in the machine of the service, starting with / or ~/.", index);
+    } else if (key === "ansible var set" && index === 1) {
+      if (typeof arg !== "string" || !VALUE.test(arg)) throw refuse("The value of a variable is a text of one line.", index);
+    } else if (typeof arg !== "string" || !ARGUMENT.test(arg)) throw refuse("Each argument is one word that does not start with -.", index);
+  });
+}
+
+/** Refuses, before the operation is stored, what is or has a secret, a file outside the project and a change of a key without its environment. */
+function checkAnsibleOperation(key: string, args: string[], options: Record<string, string | true>, confirm: boolean): void {
+  const text = (name: string) => (typeof options[name] === "string" ? (options[name] as string) : undefined);
+  const where = { project: text("--project"), environment: text("--env") };
+  if (key === "ansible var set") {
+    if (args.length < 2) throw apiError("invalid_argument", "Send the name and the value in args.", { field: "args", index: args.length });
+    if (looksSecret(args[0]!)) throw apiError("invalid_argument", "The name of this variable looks like a secret, and this command writes open text. Send the value to PUT /api/v1/ansible/projects/:project/secrets/:name.", { field: "args", index: 0 });
+    if (holdsSecret(args[1]!, where)) throw apiError("invalid_argument", "This value is or has a secret. Save it as one, and cite its variable here.", { field: "args", index: 1 });
+  }
+  for (const option of ["--address", "--user"]) {
+    const value = text(option);
+    if (value !== undefined && holdsSecret(value, where)) throw apiError("invalid_argument", "This value is or has a secret.", { field: "options", option });
+  }
+  const file = text("--file");
+  if (file !== undefined && (isAbsolute(file) || normalize(file).split("/")[0] === "..")) throw apiError("invalid_argument", "The file is a path inside the project, from its folder or from the one of the environment.", { field: "options", option: "--file" });
+  if (key === "ansible key rotate" || key === "ansible key remove") {
+    if (where.environment === undefined) throw apiError("invalid_argument", "Send the environment of the key in env.", { field: "options", option: "--env" });
+    if (confirm && options["--confirm-name"] !== where.environment) throw apiError("invalid_argument", "This changes what opens the secrets of the environment: send the option confirm-name equal to its name, in the plan and in the run.", { field: "options", option: "--confirm-name" });
+  }
+}
 
 /** The command refuses the credential of the proxy too, but after the operation is stored (spec 0103, NFR-002): the refusal never has the value. */
 function refuseProxyCredential(option: string, value: unknown): void {
@@ -347,7 +402,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   if (path.join(" ") === TOKEN_CREATE && commandShape(edition, path)) {
     throw apiError("invalid_argument", "An operation does not create a token, because operations are stored and its secret would be too: send it to POST /api/v1/proxmox/:connection/access/tokens, which answers the secret once.", { field: "command" });
   }
-  const fileRoute = FILE_ROUTES[path.join(" ")];
+  const fileRoute = FILE_ROUTES[path.join(" ")] ?? ANSIBLE_ROUTES[path.join(" ")];
   if (fileRoute !== undefined && commandShape(edition, path)) throw apiError("invalid_argument", fileRoute, { field: "command" });
   if (FORBIDDEN_ROOTS.includes(path[0]!) || !webOperations(edition).some((a) => a.command!.join(" ") === path.join(" "))) {
     throw apiError("command_not_allowed", "This command is not one the web may run: it is outside the parity table of this edition.", { field: "command" });
@@ -357,7 +412,8 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   const rawArgs = request.args ?? [];
   if (!Array.isArray(rawArgs)) throw apiError("invalid_argument", "args takes a list of words.", { field: "args" });
   if (rawArgs.length && !entry.arguments.length) throw apiError("invalid_argument", "This command takes no arguments.", { field: "args" });
-  rawArgs.forEach((arg, index) => {
+  if (path[0] === "ansible") checkAnsibleArguments(path.join(" "), rawArgs, entry.arguments.length);
+  else rawArgs.forEach((arg, index) => {
     if (typeof arg !== "string" || !ARGUMENT.test(arg)) throw apiError("invalid_argument", "Each argument is one word that does not start with -.", { field: "args", index });
   });
   if (path[0] === "proxmox" && path[1] === "access") {
@@ -374,6 +430,9 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     if ((entry.fixed ?? []).includes(option)) continue;
     if (key.startsWith("proxmox guest cloudinit ") && PASSWORD_OPTIONS.includes(option)) {
       throw apiError("invalid_argument", "SetupVibe never takes the password of cloud-init: give a public key in ssh-key.", { field: "options", option });
+    }
+    if (path[0] === "ansible" && ANSIBLE_SECRET_OPTIONS.includes(option)) {
+      throw apiError("invalid_argument", "An operation does not take a value, a key or a phrase, because operations are stored: each has a route of its own under /api/v1/ansible/projects.", { field: "options", option });
     }
     if (key.startsWith("proxmox storage ")) refuseStorageSecret(option, sent);
     if (key.startsWith("proxmox access ")) refuseAccessSecret(key, option, sent);
@@ -411,6 +470,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   }
   const sorted = Object.fromEntries(Object.entries(options).sort(([a], [b]) => a.localeCompare(b)));
   const args = rawArgs as string[];
+  if (path[0] === "ansible") checkAnsibleOperation(key, args, sorted, request.confirm === true);
   const oneOf = ONE_OF[key];
   if (oneOf && oneOf.filter((option) => sorted[option] !== undefined).length !== 1) {
     throw apiError("invalid_argument", oneOf.length === 1 ? `This operation needs the option ${oneOf[0]!.slice(2)}.` : `This operation takes one of the options ${oneOf.map((o) => o.slice(2)).join(" and ")}, and only one.`, { field: "options", option: oneOf[0] });
@@ -422,7 +482,9 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   }
   // A value that is empty or starts with - (a description, for example) only reaches the command as --name=value.
   const optionArgs = Object.entries(sorted).flatMap(([name, value]) => (value === true ? [name] : value === "" || value.startsWith("-") ? [`${name}=${value}`] : [name, value]));
-  if (!webCommandAllowed(edition, [...path, ...args, ...optionArgs, ...(entry.fixed ?? [])])) {
+  // The value of a variable may have spaces or start with a hyphen.
+  const words = key === "ansible var set" ? [args[0]!, `--value=${args[1]}`] : args;
+  if (!webCommandAllowed(edition, [...path, ...words, ...optionArgs, ...(entry.fixed ?? [])])) {
     throw apiError("command_not_allowed", "This command is not one the web may run: it is outside the parity table of this edition.", { field: "command" });
   }
   return {
@@ -430,7 +492,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     command: path,
     args,
     options: sorted,
-    argv: (dryRun) => [edition, ...path, ...args, ...optionArgs, ...(entry.fixed ?? []), ...(dryRun ? ["--dry-run"] : []), "--json"],
+    argv: (dryRun) => [edition, ...path, ...words, ...optionArgs, ...(entry.fixed ?? []), ...(dryRun ? ["--dry-run"] : []), "--json"],
     key: JSON.stringify({ command: path, args, options: sorted }),
   };
 }

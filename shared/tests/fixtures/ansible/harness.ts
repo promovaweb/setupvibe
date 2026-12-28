@@ -13,11 +13,14 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createAnsibleCommand } from "../../../commands/ansible";
 import { AppError } from "../../../core/app/errors";
+import { exitCodeName } from "../../../core/app/exit-codes";
 import { withEdition, type EditionId } from "../../../core/app/edition";
+import { parse } from "../../../core/cli/parser";
 import type { Command, Result } from "../../../core/cli/registry";
 import { setCredential } from "../../../core/config/credentials";
 import { HOME_VARIABLE, MASTER_KEY_VARIABLE } from "../../../core/config/paths";
 import { keyCredentialName, type AnsibleCall, type AnsibleDeps } from "../../../ansible/run";
+import type { Executor } from "../../../service/api/runtime";
 
 export const KEY = "lab-key-0000";
 export const SECRET = "lab-secret-1111";
@@ -81,18 +84,26 @@ function listFromFiles(call: AnsibleCall): Answer {
 }
 
 export class Lab {
-  readonly home = realpathSync(mkdtempSync(join(tmpdir(), "sv-ansible-")));
+  readonly home: string;
+  private readonly own: boolean;
   readonly calls: AnsibleCall[] = [];
   private readonly saved = { home: process.env[HOME_VARIABLE], key: process.env[MASTER_KEY_VARIABLE] };
   exec: Exec = () => undefined;
+  /** True to answer as a machine without Ansible. */
+  missing = false;
+  /** Every argv given to `cli`. */
+  readonly argvs: string[][] = [];
 
-  constructor() {
+  /** `home` is the folder of a service that already runs, which goes on owning it. */
+  constructor(home?: string) {
+    this.own = home === undefined;
+    this.home = realpathSync(home ?? mkdtempSync(join(tmpdir(), "sv-ansible-")));
     process.env[HOME_VARIABLE] = join(this.home, ".setupvibe");
     delete process.env[MASTER_KEY_VARIABLE];
   }
 
   close(): void {
-    rmSync(this.home, { recursive: true, force: true });
+    if (this.own) rmSync(this.home, { recursive: true, force: true });
     for (const [name, value] of [[HOME_VARIABLE, this.saved.home], [MASTER_KEY_VARIABLE, this.saved.key]] as const) {
       if (value === undefined) delete process.env[name];
       else process.env[name] = value;
@@ -137,20 +148,58 @@ export class Lab {
     return Object.fromEntries(readdirSync(root, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name)).sort().map((f) => [f.slice(root.length), readFileSync(f, "latin1")]));
   }
 
-  /** Runs one `ansible` command in process, as the CLI does. */
-  async run(path: string, args: string[] = [], options: Record<string, string | boolean> = {}, extra: { deps?: AnsibleDeps; edition?: EditionId; missing?: boolean; stdin?: string; json?: boolean } = {}) {
-    const printed: string[] = [];
-    const deps: AnsibleDeps = {
-      which: extra.missing ? () => null : (program) => `/usr/bin/${program}`,
+  /** What a command receives in the place of the machine, for the routes and the tools too. */
+  deps(extra: AnsibleDeps = {}): AnsibleDeps {
+    return {
+      which: (program) => (this.missing ? null : `/usr/bin/${program}`),
       exec: async (call) => {
         this.calls.push(call);
         const answer = this.exec(call) ?? (call.argv[0]!.endsWith("ansible-vault") ? await this.encrypt(call) : undefined) ?? (call.argv[0]!.endsWith("ansible-inventory") ? listFromFiles(call) : {});
         return { code: answer.code ?? 0, stdout: answer.stdout ?? "", stderr: answer.stderr ?? "" };
       },
       self: ["/opt/setupvibe"],
-      readStdin: async () => extra.stdin ?? "",
-      ...extra.deps,
+      readStdin: async () => "",
+      ...extra,
     };
+  }
+
+  /** Runs a whole argv in process, from the edition on, and answers the lines of `--json`. */
+  async cli(argv: string[]): Promise<{ exitCode: number; lines: string[]; envelope: { ok: boolean; data?: unknown; error?: unknown } }> {
+    this.argvs.push(argv);
+    const lines: string[] = [];
+    const write = process.stdout.write;
+    const done = (exitCode: number, envelope: { ok: boolean; data?: unknown; error?: unknown }) => {
+      const plain = JSON.parse(JSON.stringify(envelope));
+      return { exitCode, envelope: plain, lines: [...lines, JSON.stringify(plain)] };
+    };
+    return withEdition(argv[0] as EditionId, async () => {
+      // The events of a run go straight to the standard output.
+      process.stdout.write = ((text: string) => { lines.push(String(text).trim()); return true; }) as typeof process.stdout.write;
+      try {
+        const root = { name: "setupvibe", description: "", subcommands: [createAnsibleCommand(this.deps())] } as Command;
+        const { command, args, options, path } = parse(root, argv.slice(1));
+        const r = (await command.run!({ args, options, json: options.json === true, path, stdout: () => {}, stderr: () => {}, interactive: false })) as Result;
+        if (!r.code) return done(0, { ok: true, data: r.data });
+        return done(r.code, { ok: false, error: new AppError(r.code, typeof r.text === "string" ? r.text : exitCodeName(r.code)).toJSON(), data: r.data });
+      } catch (e) {
+        if (!(e instanceof AppError)) throw e;
+        return done(e.code, { ok: false, error: e.toJSON() });
+      } finally {
+        process.stdout.write = write;
+      }
+    });
+  }
+
+  /** Executor of the operations that runs the command in this process. */
+  executor: Executor = (argv, onLine) => ({
+    done: this.cli(argv).then(({ exitCode, lines }) => { lines.forEach(onLine); return { exitCode, stdout: lines.join("\n") }; }),
+    kill: () => {},
+  });
+
+  /** Runs one `ansible` command in process, as the CLI does. */
+  async run(path: string, args: string[] = [], options: Record<string, string | boolean> = {}, extra: { deps?: AnsibleDeps; edition?: EditionId; missing?: boolean; stdin?: string; json?: boolean } = {}) {
+    const printed: string[] = [];
+    const deps = this.deps({ ...(extra.missing ? { which: () => null } : {}), readStdin: async () => extra.stdin ?? "", ...extra.deps });
     const id = extra.edition ?? "linux";
     return withEdition(id, async () => {
       let command: Command = createAnsibleCommand(deps);

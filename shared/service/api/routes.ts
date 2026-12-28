@@ -13,7 +13,8 @@
  * Machine changes only go through `POST /api/v1/operations`, which runs the
  * registered SetupVibe commands of the closed catalog; no route builds a
  * shell command. The addition of a Proxmox connection (spec 0090) has its own
- * route because its secret cannot be stored with an operation.
+ * route because its secret cannot be stored with an operation, and so do the
+ * values and the keys of Ansible (spec 0109).
  */
 import type { Database } from "bun:sqlite";
 import { withEdition, type EditionId } from "../../core/app/edition.ts";
@@ -28,6 +29,7 @@ import { buildOpenApi } from "./openapi.ts";
 import { operationRoutes, stopOperations } from "./operations/index.ts";
 import { spawnExecutor } from "./operations/runner.ts";
 import { pruneOperations } from "./operations/store.ts";
+import { ansibleRoutes } from "./routes/ansible.ts";
 import { dockerRoutes } from "./routes/docker.ts";
 import { proxmoxRoutes } from "./routes/proxmox.ts";
 import { migrationRoutes } from "./routes/migration.ts";
@@ -88,7 +90,7 @@ export function editionRoutes(edition: EditionId, hub: () => LiveHub = () => {
 
 /** Every declared route (before the edition filter). */
 export function apiRoutes(): ApiRoute[] {
-  return [...systemRoutes, ...moduleRoutes, ...migrationRoutes, overviewRoute, ...statsRoutes, ...dockerRoutes, ...proxmoxRoutes, ...operationRoutes];
+  return [...systemRoutes, ...moduleRoutes, ...migrationRoutes, overviewRoute, ...statsRoutes, ...dockerRoutes, ...proxmoxRoutes, ...ansibleRoutes, ...operationRoutes];
 }
 
 export interface InstallApiOptions {

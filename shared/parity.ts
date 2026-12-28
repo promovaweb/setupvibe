@@ -62,6 +62,73 @@ const ALL = PARITY_EDITIONS;
 const op = (label: string, key: string | undefined, command: string[], extra: Partial<ParityAction> = {}): ParityAction => ({ label, ...(key ? { key } : {}), command, operation: true, changes: true, ...extra });
 const read = (label: string, key: string | undefined, route: string): ParityAction => ({ label, ...(key ? { key } : {}), route, changes: false });
 
+/** Where a command of `ansible` is outside the CLI, or why it is not there. */
+interface AnsibleSurface {
+  /** Words after `ansible`. */
+  command: string;
+  label: string;
+  /** Route of the API, `operation` for the ones of the catalog, or null for what only a terminal does. */
+  web: string | null;
+  /** `<tool> <resource> [action]`. */
+  mcp?: string;
+  /** Why the MCP does not have it. */
+  mcpReason?: string;
+  required?: string[];
+  /** False when it only reads. */
+  changes?: boolean;
+}
+
+const YES = ["--yes"];
+const NO_KEY = "The key opens every secret of the environment, so an agent never handles it: a person does it in the CLI, in the TUI or in the web interface.";
+const ANSIBLE_READ = "GET /api/v1/ansible/projects";
+
+/**
+ * Every command of `ansible` for people (spec 0109, AC-023). The row of the
+ * parity table and `ansibleSurfaces` come from here. `key client` is out: only
+ * Ansible calls it, to receive a key.
+ */
+export const ANSIBLE_SURFACES: readonly AnsibleSurface[] = Object.freeze([
+  { command: "project list", label: "projects", web: ANSIBLE_READ, mcp: "ansible_projects projects", changes: false },
+  { command: "project show", label: "one project", web: `${ANSIBLE_READ}/:project`, mcp: "ansible_projects project", changes: false },
+  { command: "project add", label: "register project", web: "operation", mcp: "ansible_action project add", required: YES },
+  { command: "project init", label: "create project", web: "operation", mcp: "ansible_action project init", required: YES },
+  { command: "project remove", label: "remove project", web: "operation", mcpReason: "It forgets the project with the dates of its keys: a person does it in the CLI, in the TUI or in the web interface.", required: YES },
+  { command: "inventory show", label: "inventory", web: `${ANSIBLE_READ}/:project/inventory`, mcp: "ansible_projects inventory", changes: false },
+  { command: "host show", label: "one machine", web: `${ANSIBLE_READ}/:project/host`, mcp: "ansible_projects host", changes: false },
+  { command: "host add", label: "add machine", web: "operation", mcp: "ansible_action host add", required: YES },
+  { command: "host set", label: "change machine", web: "operation", mcp: "ansible_action host set", required: YES },
+  { command: "host remove", label: "remove machine", web: "operation", mcp: "ansible_action host remove", required: YES },
+  { command: "group add", label: "add group", web: "operation", mcp: "ansible_action group add", required: YES },
+  { command: "group remove", label: "remove group", web: "operation", mcp: "ansible_action group remove", required: YES },
+  { command: "var set", label: "set variable", web: "operation", mcp: "ansible_action variable set", required: YES },
+  { command: "var remove", label: "remove variable", web: "operation", mcp: "ansible_action variable remove", required: YES },
+  { command: "secret list", label: "secrets", web: `${ANSIBLE_READ}/:project/secrets`, mcp: "ansible_projects secrets", changes: false },
+  { command: "secret show", label: "show the value of a secret", web: null, mcpReason: "An agent never sees the value of a secret: a person shows it in a terminal.", changes: false },
+  { command: "secret set", label: "set the value of a secret", web: "PUT /api/v1/ansible/projects/:project/secrets/:name", mcpReason: "The value would go through the agent: a person sets it in the CLI, in the TUI or in the web interface. An agent can generate a missing one." },
+  { command: "secret generate", label: "generate secret", web: "operation", mcp: "ansible_action secret generate", required: YES },
+  { command: "secret remove", label: "remove secret", web: "operation", mcpReason: "The value is lost: a person removes it in the CLI, in the TUI or in the web interface.", required: YES },
+  { command: "secret scan", label: "find open secrets", web: `${ANSIBLE_READ}/:project/secrets/scan`, mcp: "ansible_projects secret_scan", changes: false },
+  { command: "secret protect", label: "encrypt an open secret", web: "operation", mcp: "ansible_action secret protect", required: YES },
+  { command: "ping", label: "test connection", web: "operation", mcp: "ansible_action connection ping", changes: false },
+  { command: "facts", label: "facts of a machine", web: "operation", mcp: "ansible_action connection facts", changes: false },
+  { command: "doctor", label: "diagnosis", web: `${ANSIBLE_READ}/:project/doctor`, mcp: "ansible_projects doctor", changes: false },
+  { command: "key list", label: "keys", web: `${ANSIBLE_READ}/:project/keys`, mcp: "ansible_projects keys", changes: false },
+  { command: "key set", label: "save key", web: "PUT /api/v1/ansible/projects/:project/keys/:environment", mcpReason: NO_KEY },
+  { command: "key generate", label: "generate key", web: "operation", mcpReason: NO_KEY, required: YES },
+  // The name of the environment comes from the request, in --confirm-name.
+  { command: "key rotate", label: "change key", web: "operation", mcpReason: NO_KEY },
+  { command: "key export", label: "export key", web: "POST /api/v1/ansible/projects/:project/keys/:environment/export", mcpReason: NO_KEY },
+  { command: "key import", label: "import key", web: "POST /api/v1/ansible/projects/:project/keys/:environment/import", mcpReason: NO_KEY },
+  { command: "key remove", label: "remove key", web: "operation", mcpReason: NO_KEY },
+]);
+
+/** The actions of the Ansible module, from the table above. */
+const ansibleActions = (): ParityAction[] => ANSIBLE_SURFACES.map(({ command, label, web, required, changes = true }) => {
+  const path = ["ansible", ...command.split(" ")];
+  if (web === null) return { label, command: path, changes, terminalOnly: true };
+  return web === "operation" ? op(label, undefined, path, { changes, ...(required ? { required } : {}) }) : { label, command: path, route: web, changes };
+});
+
 /** The parity table of section 10 of spec 0034, one row per line. */
 const ROWS: readonly ParityRow[] = Object.freeze([
   {
@@ -436,6 +503,12 @@ const ROWS: readonly ParityRow[] = Object.freeze([
     ],
   },
   {
+    // Spec 0109: the API and the MCP come first; the screens of the TUI and of the web are of the same spec.
+    tui: "ansible", kind: "module", web: "/ansible", editions: ALL, owner: "SPEC-0109",
+    data: ["projects with their environments", "groups, machines and variables with the file of each one", "names of the secrets, where each is used and where it is missing", "open secrets in the files", "state of the keys and date of the copy", "connection, facts and diagnosis"],
+    actions: ansibleActions(),
+  },
+  {
     tui: "service", kind: "module", web: "/settings", editions: ALL, owner: "SPEC-0033",
     data: ["state of the service", "URL", "API, Docker, key, MCP URL and color palette (/settings/appearance)"],
     actions: [
@@ -474,4 +547,34 @@ export function webCommandAllowed(edition: EditionId, argv: readonly string[]): 
     if (argv.length < path.length || !path.every((word, i) => argv[i] === word)) return false;
     return (action.required ?? []).every((option) => argv.includes(option));
   });
+}
+
+/** A place of a command in a surface, or the reason not to have one. */
+export interface SurfacePlace {
+  at?: string;
+  reason?: string;
+}
+
+/** Editions with Ansible: all but Windows, where Ansible does not run. */
+const ANSIBLE_EDITIONS: readonly EditionId[] = Object.freeze(["remote", "macos", "wsl", "omarchy", "linux", "server"]);
+
+/**
+ * Where each command of `ansible` is in the four surfaces of an edition (spec
+ * 0109, AC-023), with the reason of each absence. The macos and wsl editions
+ * have no service: no web interface there, and the MCP only over stdio.
+ */
+export function ansibleSurfaces(edition: EditionId): Array<{ command: string; surfaces: Record<"cli" | "tui" | "web" | "mcp", SurfacePlace> }> {
+  if (!ANSIBLE_EDITIONS.includes(edition)) return [];
+  const service = PARITY_EDITIONS.includes(edition);
+  return ANSIBLE_SURFACES.map(({ command, web, mcp, mcpReason }) => ({
+    command,
+    surfaces: {
+      cli: { at: `ansible ${command}` },
+      tui: { at: "ansible" },
+      web: !service ? { reason: "This edition has no service, so it has no web interface." }
+        : web === null ? { reason: "The value is only shown in a terminal: the web shows the command to copy." }
+        : { at: web === "operation" ? `operation ansible ${command}` : web },
+      mcp: mcp ? { at: mcp } : { reason: mcpReason! },
+    },
+  }));
 }

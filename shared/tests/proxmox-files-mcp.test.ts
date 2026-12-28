@@ -202,7 +202,7 @@ const actions = (): Array<Record<string, unknown>> => [
 
 describe("tools", () => {
   // SPECSFY: AC-015
-  test("AC-015 the four editions have the two tools, whatever the Docker access, and SetupVibe registers 100", () => {
+  test("AC-015 the four editions have the two tools, whatever the Docker access, and SetupVibe registers 102", () => {
     for (const edition of WITH) {
       for (const dockerTools of ["all", "actions", "none"] as const) {
         const listed = buildServer({ defaultEdition: edition, dockerTools }).catalog.tools.map((t) => t.name).filter((n) => n.startsWith("proxmox_"));
@@ -213,7 +213,7 @@ describe("tools", () => {
     // Without the tools of the base of the server (skill, config), as in mcp-tools.test.ts.
     const catalog = { tools: [], resources: [] };
     registerSetupVibeTools({ server: { registerTool: () => {}, registerResource: () => {} }, catalog, defaultEdition: "server" } as never);
-    expect(catalog.tools).toHaveLength(100);
+    expect(catalog.tools).toHaveLength(102);
   });
 
   // SPECSFY: AC-015

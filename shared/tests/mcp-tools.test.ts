@@ -174,7 +174,7 @@ describe("tool handlers (task 16)", () => {
   // SPECSFY: SPEC-0013 AC-008 US-003 FR-003
   test("every tool is registered and listed in the catalog", () => {
     expect(Object.keys(handlers).sort()).toEqual([
-      "bundle_install", "bundles", "check",
+      "ansible_action", "ansible_projects", "bundle_install", "bundles", "check",
       "docker_container_remove", "docker_container_restart", "docker_container_start", "docker_container_stop", "docker_containers",
       "docker_image_remove", "docker_images", "docker_info", "docker_logs",
       "docker_network_remove", "docker_networks",
@@ -208,7 +208,8 @@ describe("tool handlers (task 16)", () => {
     // Spec 0105: 2 more, for the read and the changes of the physical disks, without what erases data.
     // Spec 0106: 2 more, for the read and the changes of a node, without its power.
     // Spec 0107: 1 more, for the history of use, which only reads.
-    expect(catalog.tools.length).toBe(100);
+    // Spec 0109: 2 more, for the reads and the changes of the Ansible projects.
+    expect(catalog.tools.length).toBe(102);
     expect(catalog.resources.map((r) => r.name)).toEqual(["inventory", "selection"]);
   });
 

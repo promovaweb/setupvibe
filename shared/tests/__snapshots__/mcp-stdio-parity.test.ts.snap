@@ -466,6 +466,14 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "History of use of a Proxmox node, guest or storage with the summary and the trend of each metric, the guests that used the most and an estimate of when each storage fills. The points come only when asked for.",
       "name": "proxmox_metrics",
     },
+    {
+      "description": "Ansible projects of this machine: environments, groups, machines and variables, names of the secrets and where each is used, open secrets in the files, state of the keys and diagnosis. Never the value of a secret nor a key.",
+      "name": "ansible_projects",
+    },
+    {
+      "description": "Registers or creates an Ansible project, adds, changes or removes a machine, a group or an open variable, generates a missing secret, encrypts an open one, tests the connection or reads the facts of a machine; dry run by default and needs confirm: true. Never takes or shows the value of a secret nor touches a key.",
+      "name": "ansible_action",
+    },
   ],
 }
 `;

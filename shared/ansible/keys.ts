@@ -126,6 +126,13 @@ function requireTyped(environment: AnsibleEnvironment, typed: string | undefined
   if (typed !== environment.name) throw error.usage(`${what} To go on, pass --confirm-name ${environment.name}.`, { option: "--confirm-name", environment: environment.name });
 }
 
+/** What is lost when a key that was never exported leaves the vault, and the command that exports it before. Empty when there is a copy, or nothing encrypted. */
+export function exportFirst(project: AnsibleProject, environment: AnsibleEnvironment, use: "rotate" | "remove", files: number): string[] {
+  if (!files || project.keyExports[environment.name]) return [];
+  const lost = use === "rotate" ? "The copy of the files that the rotation makes only opens with the old key" : "The encrypted files only open with this key";
+  return [`${lost}, which was never exported. Export it before with: ${keyCommand("export", project, environment)} --out <file>`];
+}
+
 export interface KeyRemoval {
   encryptedFiles: number;
   exportedAt: string | null;
@@ -141,7 +148,7 @@ export function planRemoveKey(project: AnsibleProject, environment: AnsibleEnvir
 /** Takes the key out of the vault. The files stay encrypted. */
 export function removeKey(project: AnsibleProject, environment: AnsibleEnvironment, typed: string | undefined, deps: AnsibleDeps = {}): KeyRemoval {
   const plan = planRemoveKey(project, environment);
-  requireTyped(environment, typed, `Without the key, ${plan.encryptedFiles} encrypted ${plan.encryptedFiles === 1 ? "file does" : "files do"} not open${plan.exportedAt ? "" : ", and it has no copy"}.`);
+  requireTyped(environment, typed, `Without the key, ${plan.encryptedFiles} encrypted ${plan.encryptedFiles === 1 ? "file does" : "files do"} not open.${exportFirst(project, environment, "remove", plan.encryptedFiles).map((n) => ` ${n}.`).join("")}`);
   removeCredential(keyCredentialName(project.name, environment.name));
   recordKeyExport(project.name, environment.name, null, deps);
   return plan;
@@ -224,7 +231,7 @@ export interface RotationResult extends RotationPlan {
 /** Gives an environment a new key and encrypts everything again with it: all or nothing. */
 export async function rotateKey(project: AnsibleProject, environment: AnsibleEnvironment, typed: string | undefined, deps: AnsibleDeps = {}): Promise<RotationResult> {
   const { current, keys, targets, files, skipped, resumes } = readRotation(project, environment);
-  requireTyped(environment, typed, `This changes the key of ${environment.name} and encrypts ${targets.length} ${targets.length === 1 ? "file" : "files"} again.`);
+  requireTyped(environment, typed, `This changes the key of ${environment.name} and encrypts ${targets.length} ${targets.length === 1 ? "file" : "files"} again.${exportFirst(project, environment, "rotate", targets.length).map((n) => ` ${n}.`).join("")}`);
   if (targets.length) for (const program of ["ansible-vault", "ansible-inventory"]) requireProgram(program, deps);
   const main = keyCredentialName(project.name, environment.name);
   const spare = nextKeyName(project.name, environment.name);

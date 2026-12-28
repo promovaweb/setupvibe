@@ -84,6 +84,7 @@ export const TAGS: ReadonlyArray<{ name: string; description: string }> = [
   { name: "stats", description: "Live reading and the 7-day history of CPU, memory, disks, network and directories, collected every minute." },
   { name: "docker", description: "Docker Engine through its socket: containers, Swarm services, networks, volumes and images. Needs the Docker access on (403 docker_disabled otherwise)." },
   { name: "proxmox", description: "Proxmox VE servers registered as connections: nodes, VMs, containers, snapshots, backups, backup jobs, storage and its definitions, images, the catalog of container templates, bridges, the network of the nodes, the access control (users, groups, roles, API tokens and permissions), the firewall of the datacenter, of the nodes and of the guests, the cluster with the options of the datacenter, the high availability, the physical disks of the nodes with the pools over them, the administration of a node: services, updates, DNS, time, certificates, log, tasks and power, and the history of use of the nodes, guests and storages, with the top consumers and the forecast of when a storage fills. The token secret goes in once, to the encrypted vault, and never comes out, the password of a storage or of a user goes only to Proxmox, and the secret of a new API token is answered once and not stored." },
+  { name: "ansible", description: "Ansible projects of this machine: environments, machines, variables, names of the secrets, state of the keys and diagnosis. No answer has a value of a secret or a key. The value of a secret, a key and its phrase have routes of their own, only for a signed-in session; every other change is an operation, such as ansible host add." },
   { name: "operations", description: "The only way the API changes the machine: a SetupVibe command of the closed catalog, first planned (dry run), then run with the confirmation of the plan. Sudo, user passwords and locks stay with the service." },
   { name: "live", description: "Live topics (stats, docker, operations, overview) as server-sent events. The WebSocket /api/v1/live carries the same topics: send {\"type\":\"subscribe\",\"topics\":[\"stats\"]}." },
   { name: "auth", description: "First run, sign-in with the 6-digit PIN, sign-out and the state of the session. Only the browser session uses them." },
@@ -200,6 +201,18 @@ const SUMMARIES: Record<string, string> = {
   "GET /api/v1/proxmox/{connection}/metrics/top": "List the Proxmox guests that used the most",
   "GET /api/v1/proxmox/{connection}/metrics/forecast": "Estimate when each Proxmox storage fills",
   "POST /api/v1/proxmox/connections": "Add a Proxmox connection",
+  "GET /api/v1/ansible/projects": "List the Ansible projects",
+  "GET /api/v1/ansible/projects/{project}": "Read one Ansible project",
+  "GET /api/v1/ansible/projects/{project}/inventory": "Read the inventory of an Ansible environment",
+  "GET /api/v1/ansible/projects/{project}/host": "Read one machine of an Ansible inventory",
+  "GET /api/v1/ansible/projects/{project}/secrets": "List the secrets of an Ansible environment, without values",
+  "GET /api/v1/ansible/projects/{project}/secrets/scan": "Find open secrets in the files of an Ansible project",
+  "PUT /api/v1/ansible/projects/{project}/secrets/{name}": "Create or change an Ansible secret",
+  "GET /api/v1/ansible/projects/{project}/keys": "Read the state of the Ansible keys",
+  "PUT /api/v1/ansible/projects/{project}/keys/{environment}": "Save the key of an Ansible environment",
+  "POST /api/v1/ansible/projects/{project}/keys/{environment}/export": "Export the key of an Ansible environment to a file",
+  "POST /api/v1/ansible/projects/{project}/keys/{environment}/import": "Import the key of an Ansible environment from a file",
+  "GET /api/v1/ansible/projects/{project}/doctor": "Check an Ansible project",
   "POST /api/v1/operations": "Plan or run an operation of the catalog",
   "GET /api/v1/operations": "List the newest operations",
   "GET /api/v1/operations/{id}": "Read one operation with its events",
@@ -209,6 +222,18 @@ const SUMMARIES: Record<string, string> = {
 
 /** Text added after the summary of the route in the description, by `METHOD /path`. */
 const MORE: Record<string, string> = {
+  "GET /api/v1/ansible/projects": "Returns the data of `ansible project list --json`. Adding, creating and removing one are the operations `ansible project add`, `init` and `remove`.",
+  "GET /api/v1/ansible/projects/{project}": "Returns the data of `ansible project show <project> --json`. Answers 404 `not_found` for an unknown project.",
+  "GET /api/v1/ansible/projects/{project}/inventory": "Returns the data of `ansible inventory show <project> --json`. Answers 400 `invalid_argument` without `env` when the project has several environments, 404 `not_found` for an unknown project or environment and 503 `ansible_missing`, with the command that installs it in `details.install`, without Ansible. The changes are the operations `ansible host add`, `set` and `remove`, `group add` and `remove`, and `var set` and `remove`.",
+  "GET /api/v1/ansible/projects/{project}/host": "Returns the data of `ansible host show <host> --json`. Answers 404 `not_found` for an unknown machine and 503 `ansible_missing` without Ansible. The test of the connection and the facts are the operations `ansible ping` and `ansible facts`.",
+  "GET /api/v1/ansible/projects/{project}/secrets": "Returns the data of `ansible secret list --json`. `group` and `host` do not go together (400 `invalid_argument`). Creating a random one, encrypting an open one and removing one are the operations `ansible secret generate`, `protect` and `remove`.",
+  "GET /api/v1/ansible/projects/{project}/secrets/scan": "Returns the data of `ansible secret scan <project> --json`. Each finding has the place and the reason, never the value.",
+  "PUT /api/v1/ansible/projects/{project}/secrets/{name}": "Does what `ansible secret set <name>` does, only for a signed-in session (403 `session_required` with the API key). The value goes only to the encrypted file: no operation, log or answer has it. With `dry_run` true, it answers the plan, which needs no value; without it, the secret is saved at once. Answers 409 `credentials` without the right key, 409 `config` when the files changed since the plan in `expect`, and 503 `ansible_missing` without Ansible.",
+  "GET /api/v1/ansible/projects/{project}/keys": "Returns the data of `ansible key list <project> --json`. Creating, changing and removing a key are the operations `ansible key generate`, `rotate` and `remove`; the last two need `env` and, in the run, the same name in `confirm-name`.",
+  "PUT /api/v1/ansible/projects/{project}/keys/{environment}": "Does what `ansible key set` does, only for a signed-in session (403 `session_required` with the API key). A key that does not open the encrypted files answers 409 `credentials` and nothing changes.",
+  "POST /api/v1/ansible/projects/{project}/keys/{environment}/export": "Does what `ansible key export` does, only for a signed-in session (403 `session_required` with the API key). The file stays in the machine of the service, readable only by its user: the answer has the path and the date, never the content. A path inside a Git repository answers 400 `invalid_argument` without `allow_in_repo`.",
+  "POST /api/v1/ansible/projects/{project}/keys/{environment}/import": "Does what `ansible key import` does, only for a signed-in session (403 `session_required` with the API key). The file is read in the machine of the service. A wrong phrase, or a key that does not open the encrypted files, answers 409 `credentials`.",
+  "GET /api/v1/ansible/projects/{project}/doctor": "Returns the data of `ansible doctor <project> --json`. A problem is a check with `status` `fail` and its `solution`, and the answer is still 200, also without Ansible.",
   "GET /api/v1/bundles/{id}":
     "Returns the bundle with its bilingual `details` object (`purpose`, `whatItDoes`, `audience`, `included`, `configures`, `firstSteps`) and its ordered `items`.",
   "POST /api/v1/operations":
@@ -320,7 +345,7 @@ function shortSummary(text: string): string {
 }
 
 /** Routes that create at once, or only plan with `dry_run`. */
-const PLANNED_ROUTES = ["/api/v1/proxmox/:connection/images/upload", "/api/v1/proxmox/:connection/storages", "/api/v1/proxmox/:connection/access/users", "/api/v1/proxmox/:connection/access/tokens"];
+const PLANNED_ROUTES = ["/api/v1/ansible/projects/:project/keys/:environment/export", "/api/v1/proxmox/:connection/images/upload", "/api/v1/proxmox/:connection/storages", "/api/v1/proxmox/:connection/access/users", "/api/v1/proxmox/:connection/access/tokens"];
 
 /** One operation object of a declared API route. */
 function operation(route: ApiRoute) {

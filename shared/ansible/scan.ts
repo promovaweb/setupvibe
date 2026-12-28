@@ -62,7 +62,7 @@ function isSecretName(name: string, path: string): boolean {
 const isNoValue = (value: string) => !value.trim() || /\{\{|\{%/.test(value) || /^(<.*>|\[.*\]|[*!x.]+|\(secret\)|\$\{?\w+\}?|\$\(.*\))$/i.test(value.trim()) || WORD.test(value.trim()) || /^(~|\.{1,2})?\/[\w./-]+$/.test(value);
 
 /** Reason by the format of a value. */
-function formatOf(value: string): FindingReason | undefined {
+export function formatOf(value: string): FindingReason | undefined {
   return PRIVATE_KEY.test(value) ? "private-key" : TOKEN.test(value) ? "token" : URL_PASSWORD.test(value) ? "url" : undefined;
 }
 

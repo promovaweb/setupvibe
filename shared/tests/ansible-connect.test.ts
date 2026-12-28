@@ -248,3 +248,16 @@ describe("the Ansible process", () => {
     for (const name of odd) expect(() => setCredential(name, "x")).not.toThrow();
   });
 });
+
+describe("the identity of a machine changed", () => {
+  // SPECSFY: AC-008
+  test("AC-008 the hint has the address and the port that known_hosts keeps, and the name only without an address", async () => {
+    await lab.registered();
+    answer(ping({ "web-01": { kind: "down", msg: CHANGED }, "web-02": { kind: "down", msg: CHANGED } }), 4);
+    const r = await lab.run("ping", [], { project: "infra", env: "producao" });
+    expect(r.text).toContain('ssh-keygen -R "[10.0.0.11]:2222"');
+    expect(r.text).toContain("ssh-keygen -R web-02 and");
+    expect(r.text).not.toContain("ssh-keygen -R web-01");
+    expect(r.data.hosts[0].solution).toContain('"[10.0.0.11]:2222"');
+  });
+});

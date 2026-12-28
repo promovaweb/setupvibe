@@ -320,3 +320,36 @@ describe("editing the inventory", () => {
     expect(() => planFileChanges(lab.path("infra"), [{ path: "../fora/vars.yml", after: "" }])).toThrow("outside the project");
   });
 });
+
+describe("a value that starts with a hyphen", () => {
+  const VALUE = "-o ConnectTimeout=5";
+  const words = (...rest: string[]) => lab.cli(["linux", "ansible", "var", "set", "--project", "infra", "--env", "producao", "--group", "web", "--yes", ...rest]);
+  const written = () => lab.read("infra/inventory/producao/group_vars/web/vars.yml");
+
+  // SPECSFY: AC-006
+  test("AC-006 var set takes it after --, and in --value=", async () => {
+    await lab.registered();
+    expect((await words("ansible_ssh_common_args", "--", VALUE)).exitCode).toBe(0);
+    expect(written()).toContain(VALUE);
+    expect((await words("ansible_ssh_extra_args", "--value=-o Compression=yes")).exitCode).toBe(0);
+    expect(written()).toContain("-o Compression=yes");
+  });
+
+  // SPECSFY: AC-006
+  test("AC-006 var set reads it from the standard input, without the line break", async () => {
+    await lab.registered();
+    const r = await lab.run("var set", ["ansible_ssh_common_args"], { group: "web", "value-stdin": true, yes: true }, { stdin: `${VALUE}\n` });
+    expect(r.code).toBe(0);
+    expect(written()).toMatch(/ansible_ssh_common_args: "?-o ConnectTimeout=5"?\n/);
+  });
+
+  // SPECSFY: AC-006
+  test("AC-006 no value, two of them and an empty input are refused without repeating one", async () => {
+    await lab.registered();
+    for (const [args, options, stdin] of [[["motd"], {}, ""], [["motd", "typed-4444"], { "value-stdin": true }, "piped-5555"], [["motd", "typed-4444"], { value: "typed-6666" }, ""], [["motd"], { "value-stdin": true }, ""]] as Array<[string[], Record<string, string | boolean>, string]>) {
+      const r = await lab.run("var set", args, { yes: true, ...options }, { stdin });
+      expect(r.code).toBe(ExitCode.USAGE);
+      expect(r.all).not.toMatch(/typed-|piped-/);
+    }
+  });
+});

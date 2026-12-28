@@ -240,3 +240,37 @@ describe("exporting and importing", () => {
     expect(existsSync(inside.out)).toBe(true);
   });
 });
+
+describe("a key without a copy", () => {
+  const key = (verb: string, options: Record<string, string | boolean> = {}) => lab.run(`key ${verb}`, [], { project: "infra", env: "producao", ...options });
+  const EXPORT = "ansible key export --project infra --env producao --out <file>";
+
+  // SPECSFY: AC-016
+  test("AC-016 the plan and the refusal of rotate say that the copy needs the old key, with the command that exports it", async () => {
+    await lab.registered();
+    const plan = await key("rotate", { "dry-run": true });
+    expect(plan.text).toContain("only opens with the old key, which was never exported");
+    expect(plan.text).toContain(EXPORT);
+    expect(plan.data.notes).toHaveLength(1);
+    expect((await key("rotate")).text).toContain(EXPORT);
+  });
+
+  // SPECSFY: AC-016
+  test("AC-016 the plan and the refusal of remove say the same of the encrypted files", async () => {
+    await lab.registered();
+    const plan = await key("remove", { "dry-run": true });
+    expect(plan.text).toContain("only open with this key, which was never exported");
+    expect(plan.text).toContain(EXPORT);
+    expect((await key("remove")).text).toContain(EXPORT);
+  });
+
+  // SPECSFY: AC-016
+  test("AC-016 with an exported key nothing is said", async () => {
+    await lab.registered();
+    expect((await lab.run("key export", [], { project: "infra", env: "producao", out: lab.path("k.svkey"), "passphrase-stdin": true }, { stdin: "a long phrase of the test" })).code).toBe(0);
+    for (const verb of ["rotate", "remove"]) {
+      expect((await key(verb, { "dry-run": true })).data.notes, verb).toEqual([]);
+      expect((await key(verb)).text, verb).not.toContain("never exported");
+    }
+  });
+});

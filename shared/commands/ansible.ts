@@ -15,6 +15,8 @@
  * set|generate|remove|protect` write them encrypted, and `key` keeps the key
  * of each environment in the vault of SetupVibe. A value, a key or a phrase
  * comes from the standard input or from a hidden field, never from an argument.
+ * The API runs these same commands for its reads and for the routes that take
+ * one of them (`shared/service/api/routes/ansible.ts`).
  *
  * Only `secret show --reveal`, in a terminal, gives a value. Everything else
  * goes without one, and whatever Ansible answers goes through the mask of
@@ -27,11 +29,11 @@
  * Ansible, project, environment, machine, group, variable, secret or key not
  * found, 7 no permission on a file, 130 confirmation declined.
  */
-import { diagnose, pingHosts, readFacts, reasonHint, type HostCheck, type HostFacts } from "../ansible/connect.ts";
+import { diagnose, pingHosts, readFacts, type HostCheck, type HostFacts } from "../ansible/connect.ts";
 import { requireExpectedPlan } from "../ansible/files.ts";
 import { addGroup, addHost, applyEdit, planEdit, removeGroup, removeHost, removeVariable, setHost, setVariable, type InventoryEdit, type VariableScope } from "../ansible/inventory-edit.ts";
 import { EnvironmentFiles, readInventory, type EnvironmentInventory, type InventoryGroup, type InventoryHostDetail } from "../ansible/inventory.ts";
-import { checkGenerate, exportKey, generateKey, importKey, listKeys, MIN_PHRASE, openKeyFile, planExport, planKey, planRemoveKey, planRotation, readKeyFile, removeKey, rotateKey, saveKey } from "../ansible/keys.ts";
+import { checkGenerate, exportFirst, exportKey, generateKey, importKey, listKeys, MIN_PHRASE, openKeyFile, planExport, planKey, planRemoveKey, planRotation, readKeyFile, removeKey, rotateKey, saveKey } from "../ansible/keys.ts";
 import { addHint, addProject, createProject, DEFAULT_ENVIRONMENT, keptKeys, listProjects, planNewProject, planProject, projectAt, projectDetail, projectExists, readEnvironments, removeProject, requireFolder, requireProject, resolveEnvironment, resolveProject, touchProject, type AnsibleEnvironment, type AnsibleProject } from "../ansible/projects.ts";
 import { emitKeyAndExit, environmentKey, nextKey, requireProgram, vaultLabel, type AnsibleDeps } from "../ansible/run.ts";
 import { scanProject, type FindingReason } from "../ansible/scan.ts";
@@ -398,6 +400,18 @@ function groupCommand(deps: AnsibleDeps): Command {
   };
 }
 
+/** The value of `var set`, from one place only. A refusal never repeats it. */
+async function variableValue(ctx: Context, deps: AnsibleDeps): Promise<string> {
+  const given = [ctx.args[1], textOption(ctx, "value")].filter((v) => v !== undefined);
+  const piped = ctx.options["value-stdin"] === true;
+  if (given.length + Number(piped) !== 1) throw error.usage("Give the value once: after the name, with --value=<value> or by the standard input with --value-stdin. One that starts with a hyphen goes after --, as the last argument.", { field: "value" });
+  if (!piped) return given[0]!;
+  const text = await (deps.readStdin ?? readStdin)();
+  const value = /^[^\n]*\r?\n$/.test(text) ? text.replace(/\r?\n$/, "") : text;
+  if (!value) throw error.usage("Nothing was received by the standard input.", { option: "--value-stdin" });
+  return value;
+}
+
 function varCommand(deps: AnsibleDeps): Command {
   const bin = `${manifest.bin} ansible var`;
   const VARIABLE_ARGUMENT = { name: "name", description: "Name of the variable.", required: true } as const;
@@ -408,12 +422,12 @@ function varCommand(deps: AnsibleDeps): Command {
       {
         name: "set",
         description: "Write an open variable where it already is, or in group_vars or host_vars.",
-        longDescription: "Numbers and booleans are written as such, and anything else as text. A name that looks like a secret is refused: use ansible secret set, which encrypts the value.",
-        arguments: [VARIABLE_ARGUMENT, { name: "value", description: "Value of the variable.", required: true }],
-        options: [...SCOPE_OPTIONS, ...EDIT_OPTIONS],
+        longDescription: "Numbers and booleans are written as such, and anything else as text. A name that looks like a secret is refused: use ansible secret set, which encrypts the value. A value that starts with a hyphen, as the arguments of ssh do, goes after --, with the options before it, or by --value= or --value-stdin.",
+        arguments: [VARIABLE_ARGUMENT, { name: "value", description: "Value of the variable; after -- when it starts with a hyphen." }],
+        options: [{ name: "--value", description: "The value, in the place of the argument; written as --value=<value> when it starts with a hyphen.", argument: { name: "value" } }, { name: "--value-stdin", description: "Read the value from the standard input. One line loses its line break." }, ...SCOPE_OPTIONS, ...EDIT_OPTIONS],
         exitCodes: EDIT_CODES,
-        examples: [`${bin} set http_port 8080 --group web --dry-run`, `${bin} set http_port 8080 --group web --yes`],
-        run: (ctx) => runEdit(ctx, deps, "var set", ctx.args[0]!, setVariable(ctx.args[0]!, ctx.args[1]!, scopeOf(ctx))),
+        examples: [`${bin} set http_port 8080 --group web --dry-run`, `${bin} set http_port 8080 --group web --yes`, `${bin} set --group web --yes ansible_ssh_common_args -- "-o ProxyJump=jump.example.com"`, `${bin} set motd --value-stdin --yes < motd.txt`],
+        run: async (ctx) => runEdit(ctx, deps, "var set", ctx.args[0]!, setVariable(ctx.args[0]!, await variableValue(ctx, deps), scopeOf(ctx))),
       },
       {
         name: "remove",
@@ -440,7 +454,7 @@ async function runPing(ctx: Context, deps: AnsibleDeps): Promise<Result> {
   const width = Math.max(...result.hosts.map((h) => h.host.length));
   const lines = result.hosts.flatMap((h) => [
     `${stateMark[h.status]()} ${h.host.padEnd(width)}  ${h.status.padEnd(7)}  ${seconds(h.durationMs)}`,
-    ...(h.reason ? [`    ${reasonHint(h.reason, h.host)}`] : []),
+    ...(h.solution ? [`    ${h.solution}`] : []),
     ...(h.message ? [`    ${color.dim(h.message)}`] : []),
   ]);
   const text = [...lines, ...result.warnings.map((w) => `! ${w.message}`), `${result.reached} of ${many(result.hosts.length, "machine")} reached.`].join("\n");
@@ -761,9 +775,10 @@ async function runKeyRotate(ctx: Context, deps: AnsibleDeps): Promise<Result> {
   const { project, environment } = targetOf(ctx, deps);
   const base = keyBase(project, environment);
   const plan = planRotation(project, environment);
+  const notes = exportFirst(project, environment, "rotate", plan.files.length);
   const skipped = plan.skipped.length ? [`! Not of this key, and not changed: ${plan.skipped.join(", ")}`] : [];
   if (ctx.options["dry-run"]) {
-    return { data: { dryRun: true, ...base, ...plan }, text: [`${plan.resumes ? "Finish the rotation of" : "Change"} the key of ${environment.name} and encrypt again ${many(plan.files.length, "file")}`, ...plan.files.map((f) => `  ~ ${f}`), ...skipped].join("\n") };
+    return { data: { dryRun: true, ...base, ...plan, notes }, text: [`${plan.resumes ? "Finish the rotation of" : "Change"} the key of ${environment.name} and encrypt again ${many(plan.files.length, "file")}`, ...plan.files.map((f) => `  ~ ${f}`), ...skipped, ...notes.map((n) => `! ${n}`)].join("\n") };
   }
   const { value, log } = await logged(ctx, "key rotate", keyItem(project, environment), () => rotateKey(project, environment, textOption(ctx, "confirm-name"), deps));
   return {
@@ -812,7 +827,8 @@ async function runKeyRemove(ctx: Context, deps: AnsibleDeps): Promise<Result> {
   const base = keyBase(project, environment);
   const plan = planRemoveKey(project, environment);
   const effect = `${many(plan.encryptedFiles, "encrypted file")} ${plan.encryptedFiles === 1 ? "stays" : "stay"} without a key here${plan.exportedAt ? `; there is a copy from ${plan.exportedAt.slice(0, 10)}` : "; there is no copy of it"}`;
-  if (ctx.options["dry-run"]) return { data: { dryRun: true, ...base, ...plan }, text: `• Take the key of ${environment.name} out of the vault: ${effect}` };
+  const notes = exportFirst(project, environment, "remove", plan.encryptedFiles);
+  if (ctx.options["dry-run"]) return { data: { dryRun: true, ...base, ...plan, notes }, text: [`• Take the key of ${environment.name} out of the vault: ${effect}`, ...notes.map((n) => `! ${n}`)].join("\n") };
   const { log } = await logged(ctx, "key remove", keyItem(project, environment), () => removeKey(project, environment, textOption(ctx, "confirm-name"), deps));
   return { data: { ...base, removed: true, ...plan, log }, text: `${color.ok("✓")} Removed the key of ${environment.name} from the vault: ${effect}.` };
 }

@@ -14,7 +14,7 @@ import { manifest } from "../core/app/manifest.ts";
 import { readProjectFile } from "./files.ts";
 import { EnvironmentFiles, readInventory, sourceArgs, type InventoryReading } from "./inventory.ts";
 import { configValue, projectExists, readContent, type AnsibleEnvironment, type AnsibleProject } from "./projects.ts";
-import { ansibleFailure, environmentKey, failureText, installHint, Masker, runAnsible, type AnsibleDeps, type AnsibleResult } from "./run.ts";
+import { ansibleFailure, environmentKey, failureText, installHint, MASK, Masker, runAnsible, type AnsibleDeps, type AnsibleResult } from "./run.ts";
 
 /** `reached` answered, `refused` did not let in, `down` did not answer and `failed` let in but could not run the module. */
 export type HostStatus = "reached" | "refused" | "down" | "failed";
@@ -57,12 +57,19 @@ function classify(result: HostResult): Pick<HostCheck, "status" | "reason"> {
   return { status: "reached", reason: null };
 }
 
-/** What a person can do about each reason. */
-export function reasonHint(reason: HostReason, host: string, address: unknown = host): string {
+/** Address as `ssh-keygen -R` takes it: with brackets and the port when it is not 22, because known_hosts keeps it that way. */
+function knownHost(host: string, known: { address?: unknown; port?: unknown } | undefined): string {
+  const address = known?.address === MASK ? "<address>" : String(known?.address ?? host);
+  const port = known?.port === MASK ? "<port>" : String(known?.port ?? 22);
+  return port === "22" ? address : `"[${address}]:${port}"`;
+}
+
+/** What a person can do about each reason. `known` is the machine as the inventory has it. */
+export function reasonHint(reason: HostReason, host: string, known?: { address?: unknown; port?: unknown }): string {
   switch (reason) {
     case "access": return "The machine did not accept the login: check the user and the SSH key.";
     case "sudo": return "The machine asks for a sudo password: save it with ansible secret set.";
-    case "identity-changed": return `The SSH identity of ${host} is not the known one. It may be a new installation or someone in the middle: confirm it with whoever runs the machine, then drop the old one with ssh-keygen -R ${String(address)} and connect once with ssh.`;
+    case "identity-changed": return `The SSH identity of ${host} is not the known one. It may be a new installation or someone in the middle: confirm it with whoever runs the machine, then drop the old one with ssh-keygen -R ${knownHost(host, known)} and connect once with ssh.`;
     case "identity-unknown": return `The SSH identity of ${host} is not known yet: connect once with ssh and check it.`;
     case "unreachable": return "The machine did not answer: check that it is on, the address and the port.";
     case "no-python": return "The machine has no Python for Ansible: install python3 on it.";
@@ -148,7 +155,8 @@ export interface PingResult {
   limit: string | null;
   reached: number;
   failed: number;
-  hosts: HostCheck[];
+  /** Each machine with what to do about its reason, null when it was reached. */
+  hosts: Array<HostCheck & { solution: string | null }>;
   warnings: IdentityWarning[];
 }
 
@@ -159,7 +167,8 @@ export async function pingHosts(project: AnsibleProject, environment: AnsibleEnv
   const reading = await readInventory(project, environment, deps);
   const { hosts } = await runModule(reading, project, environment, "ping", limit, deps);
   const reached = hosts.filter((h) => h.status === "reached").length;
-  return { project: project.name, environment: environment.name, limit: limit ?? null, reached, failed: hosts.length - reached, hosts, warnings: identityWarnings(project, [reading.files]) };
+  const checks = hosts.map((h) => ({ ...h, solution: h.reason && reasonHint(h.reason, h.host, reading.host(h.host)) }));
+  return { project: project.name, environment: environment.name, limit: limit ?? null, reached, failed: hosts.length - reached, hosts: checks, warnings: identityWarnings(project, [reading.files]) };
 }
 
 export interface HostDisk {
@@ -222,7 +231,7 @@ export async function readFacts(project: AnsibleProject, environment: AnsibleEnv
   const check = hosts.find((h) => h.host === host);
   if (!check || check.status !== "reached" || !facts[host]) {
     const reason = check?.reason ?? "module";
-    throw error.network(`Could not read ${host}. ${reasonHint(reason, host, known.address)}${check?.message ? ` Ansible said: ${check.message}` : ""}`, { host, status: check?.status ?? "failed", reason });
+    throw error.network(`Could not read ${host}. ${reasonHint(reason, host, known)}${check?.message ? ` Ansible said: ${check.message}` : ""}`, { host, status: check?.status ?? "failed", reason });
   }
   return { facts: pickFacts(host, facts[host]), warnings: identityWarnings(project, [reading.files]) };
 }
