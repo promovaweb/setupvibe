@@ -564,6 +564,26 @@
       "revokedAt": null,
       "revokedBy": null,
       "spec": "0082"
+    },
+    "web/src/components/viz/TimeSeries.tsx": {
+      "story": "web/src/components/viz/TimeSeries.stories.tsx",
+      "stories": [
+        "Default",
+        "TwoSeries",
+        "Gap",
+        "Total",
+        "Compact",
+        "Empty",
+        "Error",
+        "Loading",
+        "Busy"
+      ],
+      "hash": "sha256:2608874015170b279d0a00ef57c3fee5ab5a4741bf4d4501f836746676255c0a",
+      "approvedAt": "2026-12-28T01:17:59Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0107"
     }
   },
   "componentsDir": "web/src/components",
