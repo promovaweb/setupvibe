@@ -12,6 +12,27 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.121",
+      "status": "released",
+      "date": "2026-12-27",
+      "target": null,
+      "summary": "O Proxmox mostra o histórico de uso em gráficos, com os maiores consumidores e a previsão de quando um armazenamento enche.",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0107-01",
+          "type": "added",
+          "text": "**Proxmox: histórico de uso e gráficos (spec 0107):** `proxmox metrics node`, `guest` e `storage` leem o processador, a memória, a rede, o disco e o espaço da última hora, dia, semana, mês ou ano, com mínimo, média, máximo e tendência; `metrics top` mostra os maiores consumidores e `metrics forecast` estima quando um armazenamento enche. Só leitura. Rotas `metrics/` na API, tool `proxmox_metrics` no MCP, gráficos no nó, no guest e no armazenamento da web e tela do histórico na TUI (tecla `%`).",
+          "spec": "0107",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-28T01:18:00Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-28T01:18:01Z"
+    },
+    {
       "version": "2.0.0-dev.120",
       "status": "released",
       "date": "2026-12-27",

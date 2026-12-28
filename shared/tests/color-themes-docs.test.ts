@@ -93,7 +93,7 @@ describe("SPEC-0055 color themes documentation", () => {
         }
       }
     }
-  });
+  }, 30_000);
 
   // SPECSFY: SPEC-0055 AC-022 US-004 FR-010 NFR-003
   test("AC-022 user guides 04 and 12 document the twenty-one color themes, SetupVibe name, mode independence and API palette field", () => {

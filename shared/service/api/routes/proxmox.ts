@@ -81,7 +81,8 @@ import { ProxmoxError, type ProxmoxTransport } from "../../../proxmox/transport.
 import { clientIp } from "../../auth/rate-limit.ts";
 import { HttpError, readJson } from "../../router.ts";
 import { ApiError, apiError } from "../errors.ts";
-import { actorFor, operationSchema, runInService } from "../operations/index.ts";
+import { actorFor, runInService } from "../operations/index.ts";
+import { operationSchema } from "../operations/schema.ts";
 import { Answer, type ApiInput, type ApiRoute, type ApiRuntime } from "../runtime.ts";
 
 /** Way to the servers, replaceable in tests; the database is the one of the service. */

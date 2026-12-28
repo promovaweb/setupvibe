@@ -58,6 +58,7 @@ import { ApiError, apiError } from "../errors.ts";
 import { Answer, type ApiRoute, type ApiRuntime } from "../runtime.ts";
 import { validateOperation, type ValidOperation } from "./catalog.ts";
 import { isEnvelope, lastEnvelope, parseLine, RunSlot } from "./runner.ts";
+import { operationSchema } from "./schema.ts";
 import { planSudo, SUDO_SECRET_MAX, SudoLimiter, sudoDeps } from "./sudo.ts";
 import { appendEvent, closePlan, createPlan, finishRun, getOperation, listOperations, startRun, type Operation } from "./store.ts";
 import { refreshInstalled } from "../routes/system.ts";
@@ -392,24 +393,7 @@ async function readOperationBody(ctx: RouteContext): Promise<SubmitInput> {
   return body as SubmitInput;
 }
 
-export const operationSchema = z.object({
-  id: z.string(),
-  mode: z.enum(["plan", "run"]),
-  status: z.string(),
-  command: z.array(z.string()),
-  args: z.array(z.string()),
-  options: z.record(z.string(), z.union([z.string(), z.literal(true)])),
-  actor: z.string(),
-  plan_id: z.string().nullable(),
-  plan: z.unknown(),
-  result: z.unknown(),
-  exit_code: z.number().nullable(),
-  created_at: z.string(),
-  started_at: z.string().nullable(),
-  finished_at: z.string().nullable(),
-  expires_at: z.string().nullable(),
-  events: z.array(z.object({ seq: z.number(), at: z.string(), event: z.unknown() })).optional(),
-});
+export { operationSchema };
 
 export const operationBodySchema = z.object({
   command: z.array(z.string()).describe("Command path of the catalog, such as [\"install\"]."),

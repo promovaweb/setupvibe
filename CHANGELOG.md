@@ -4,6 +4,14 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.121] - 2026-12-27
+
+O Proxmox mostra o histórico de uso em gráficos, com os maiores consumidores e a previsão de quando um armazenamento enche.
+
+### Adicionado
+
+- **Proxmox: histórico de uso e gráficos (spec 0107):** `proxmox metrics node`, `guest` e `storage` leem o processador, a memória, a rede, o disco e o espaço da última hora, dia, semana, mês ou ano, com mínimo, média, máximo e tendência; `metrics top` mostra os maiores consumidores e `metrics forecast` estima quando um armazenamento enche. Só leitura. Rotas `metrics/` na API, tool `proxmox_metrics` no MCP, gráficos no nó, no guest e no armazenamento da web e tela do histórico na TUI (tecla `%`).
+
 ## [2.0.0-dev.120] - 2026-12-27
 
 Proxmox: administração do nó (spec 0106)
