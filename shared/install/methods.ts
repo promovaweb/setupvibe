@@ -439,6 +439,11 @@ export function resolveInstallerUrl(url: string, item: Item, system: System, arc
   return withVersion(url, item).replaceAll("{os}", os).replaceAll("{arch}", normalizedArch);
 }
 
+/** PATH with ~/.local/bin and the mise shims first, where the tools installed in the same run are (Linux and macOS). */
+function userPath(home: string): string {
+  return [join(home, ".local", "bin"), miseShims(home, false), process.env.PATH ?? ""].filter(Boolean).join(":");
+}
+
 /** Folder of the mise shims: ~/.local/share/mise/shims, or %LOCALAPPDATA%\mise\shims on Windows. */
 export function miseShims(home: string, windows = process.platform === "win32"): string {
   return windows ? join(process.env.LOCALAPPDATA ?? join(home, "AppData", "Local"), "mise", "shims") : join(home, ".local", "share", "mise", "shims");
@@ -731,7 +736,8 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
         steps.push(...omarchyPathSteps(item, system, { home, exposePhp: ctx.exposePhp }));
         return steps;
       }
-      return [{ id, description: `Install ${entry.package}:${v} with Composer`, commands: [{ argv: ["composer", "global", "require", "--no-interaction", `${entry.package}:${v}`] }] }];
+      // Composer starts with `env php`, and the php of mise may be from this same run.
+      return [{ id, description: `Install ${entry.package}:${v} with Composer`, commands: [{ argv: ["composer", "global", "require", "--no-interaction", `${entry.package}:${v}`], env: { PATH: userPath(home) } }] }];
     }
     case "gem":
       return [{ id, description: `Install the ${entry.gem} gem ${v}`, commands: [{ argv: [miseCmd(home, system), "exec", "--", "gem", "install", entry.gem ?? id, "-v", v, "--no-document"] }] }];
@@ -818,7 +824,7 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
             await downloadVerified(url, tmp, { digestUrl, algorithm: entry.checksumAlgorithm }, 0o755);
             // The interpreter can be a mise tool installed in this same run
             // (php for Composer), so ~/.local/bin and the mise shims come first.
-            const path = [join(home, ".local", "bin"), miseShims(home, false), process.env.PATH ?? ""].filter(Boolean).join(":");
+            const path = userPath(home);
             const exe = Bun.which(interpreter, { PATH: path }) ?? interpreter;
             const r = await runner.exec({ argv: [exe, tmp, ...args], env: { PATH: path } });
             if (r.code !== 0) throw new Error(`Installer for ${id} exited with ${r.code}: ${r.stderr.trim().split("\n").pop()}`);

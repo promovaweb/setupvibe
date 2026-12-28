@@ -31,8 +31,9 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run build
+      # Each test starts the CLI several times, which passes the default 5 s on the Intel runner.
       - name: Contratos das edições
-        run: bun test shared/tests/platform-editions.test.ts shared/tests/edition-dispatch.test.ts
+        run: bun test --timeout 60000 shared/tests/platform-editions.test.ts shared/tests/edition-dispatch.test.ts
       - name: Ajuda e OpenCLI das sete edições
         shell: bash
         run: |
@@ -48,7 +49,7 @@ jobs:
             exit 1
           fi
       - name: Native macOS and Windows contracts
-        run: bun test shared/tests/native-hosts.test.ts shared/tests/edition-install-methods.test.ts shared/tests/windows-health.test.ts
+        run: bun test --timeout 60000 shared/tests/native-hosts.test.ts shared/tests/edition-install-methods.test.ts shared/tests/windows-health.test.ts
       - name: Edição macOS no runner macOS
         if: runner.os == 'macOS'
         run: |

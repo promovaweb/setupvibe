@@ -76,8 +76,7 @@ jobs:
       matrix:
         # Apple Silicon: Homebrew builds from source on Intel, and a source
         # build of cmake or the PHP dependencies held the release for up to six
-        # hours (dev.88 to dev.91). Intel stays in v2-edicoes.yml (init) and in
-        # the weekly v2-full.yml.
+        # hours (dev.88 to dev.91). Intel stays in v2-edicoes.yml (init).
         runner: [macos-15]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60

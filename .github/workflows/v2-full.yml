@@ -34,9 +34,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15-intel, macos-15]
+        # Apple Silicon only: Homebrew has no Intel bottles for the build
+        # dependencies of PHP, whose source build alone took two hours, and the
+        # whole inventory never ended in the limit. Intel stays in
+        # v2-edicoes.yml (macos init, twice).
+        runner: [macos-15]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 180
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

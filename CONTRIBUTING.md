@@ -303,7 +303,7 @@ que ele compartilha.
 | Workflow | Disparo | O que cobre |
 | --- | --- | --- |
 | `.github/workflows/v2.yml` | push e pull request em `v2`, tags `v2.*` e manual | `validate` (install congelado, typecheck, testes, build, cobertura e smoke da TUI nos dois binários); `containers` em Debian 12 e 13, Ubuntu 24.04, Arch e Mint 22 com a edição `linux`, mais Ubuntu 24.04 e Debian 12 server como root; macOS Apple Silicon (`macos-15`, limite de 60 minutos) com `system`, `auto --dry-run` e `auto --profile essencial` seguido de `check`; Windows 2025 com o mesmo fluxo, completion de PowerShell para `install` e `docs inventory` e o achado `windows-health`; `release` em tags com todos os ativos, SHA256SUMS, assinatura keyless do cosign, notas do CHANGELOG e SBOM |
-| `.github/workflows/v2-full.yml` | domingo às 07:41 UTC e manual | o inventory completo no macOS Intel e no Windows Server 2025, com `auto` duas vezes e `check`, em um job de 180 minutos |
+| `.github/workflows/v2-full.yml` | tags `v2.*` e pushes na `v2` que mudam o inventory ou a instalação | o inventory completo no macOS Apple Silicon, com `auto` duas vezes e `check`, em um job de 90 minutos |
 | `.github/workflows/v2-health.yml` | diário às 06:17 UTC e manual | `inventory:health` para chaves de APT, arquivos e installers, depois `inventory:bump` como relatório de versões novas |
 
 Todos os workflows fixam Bun 1.4.5 e instalam com `--frozen-lockfile`. O job
@@ -451,7 +451,7 @@ shares.
 | Workflow | Trigger | What it covers |
 | --- | --- | --- |
 | `.github/workflows/v2.yml` | push and pull request on `v2`, tags `v2.*`, manual | `validate` (frozen install, typecheck, tests, build, coverage and TUI smoke for both binaries); `containers` on Debian 12 and 13, Ubuntu 24.04, Arch and Mint 22 with the `linux` edition, plus Ubuntu 24.04 and Debian 12 server as root; macOS Apple Silicon (`macos-15`, 60-minute limit) with `system`, `auto --dry-run` and `auto --profile essencial` followed by `check`; Windows 2025 with the same flow, PowerShell completion for `install` and `docs inventory`, and the `windows-health` finding; `release` on tags with every asset, SHA256SUMS, keyless cosign signature, CHANGELOG notes and SBOM |
-| `.github/workflows/v2-full.yml` | Sunday at 07:41 UTC and manual | the whole inventory on macOS Intel and Windows Server 2025, with `auto` twice and `check`, in a 180-minute job |
+| `.github/workflows/v2-full.yml` | tags `v2.*` and pushes on `v2` that change the inventory or the installation | the whole inventory on macOS Apple Silicon, with `auto` twice and `check`, in a 90-minute job |
 | `.github/workflows/v2-health.yml` | daily at 06:17 UTC and manual | `inventory:health` for APT keys, archives and installers, then `inventory:bump` as a report of newer versions |
 
 All workflows pin Bun 1.4.5 and install with `--frozen-lockfile`. The

@@ -293,6 +293,15 @@ describe("downloads with a local transport and a simulated runner", () => {
     expect(existsSync(join(dir.home, "cache", "downloads", sha384))).toBe(false);
   });
 
+  // A new Mac has no php outside mise: the full inventory in CI stopped here with "env: php: No such file".
+  test.each(["macos", "debian"] as const)("a global Composer package on %s finds the php of mise installed in the same run", (system) => {
+    using dir = profile();
+    using path = withEnv("PATH", "/usr/bin");
+    const command = steps(item("carbon"), system, dir.home)[0]!.commands[0]!;
+    expect(command.argv).toEqual(["composer", "global", "require", "--no-interaction", `nesbot/carbon:${item("carbon").version}`]);
+    expect(command.env!.PATH).toBe([join(dir.home, ".local", "bin"), join(dir.home, ".local", "share", "mise", "shims"), "/usr/bin"].join(":"));
+  });
+
   // SPECSFY: SPEC-0015 AC-009 US-003 FR-003
   test("a Unix installer without a digest uses bash when the interpreter lookup fails", async () => {
     using dir = profile();

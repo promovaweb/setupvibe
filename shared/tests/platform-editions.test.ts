@@ -224,7 +224,7 @@ test("the CLI refuses an incompatible edition before touching the saved choice a
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
-});
+}, 30_000);
 
 test.skipIf(process.platform !== "linux")("edition shows only the saved edition, and changing it keeps no backup", () => {
   const home = mkdtempSync(join(tmpdir(), "sv-edition-"));

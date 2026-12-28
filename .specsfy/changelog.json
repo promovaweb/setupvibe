@@ -18,6 +18,15 @@
           "milestone": null,
           "mvp": [],
           "at": "2026-12-28T19:03:36Z"
+        },
+        {
+          "id": "i-0000-937",
+          "type": "fixed",
+          "text": "**Carbon numa máquina nova:** a instalação global pelo Composer agora encontra o PHP instalado na mesma execução. Antes parava com \"env: php: No such file or directory\".",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-28T20:13:22Z"
         }
       ]
     },
