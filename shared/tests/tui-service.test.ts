@@ -96,7 +96,8 @@ describe("TUI Service module", () => {
   // SPECSFY: SPEC-0033 AC-019 US-007 FR-016
   test("AC-019: the Service module is listed among the modules of the service editions, after Docker (spec 0034)", async () => {
     // The file registers only the Linux edition; this case needs the four editions with the service and one without.
-    await Promise.all([import("../../platforms/editions.ts"), import("../../server/src/edition.ts"), import("../../omarchy/src/edition.ts")]);
+    // One at a time: platforms/editions.ts reads the omarchy edition as it loads, so that one has to be registered first.
+    for (const load of [() => import("../../omarchy/src/edition.ts"), () => import("../../server/src/edition.ts"), () => import("../../platforms/editions.ts")]) await load();
     const { withEdition } = await import("../core/app/edition.ts");
     const { availableScreens } = await import("../core/tui/screens/index.ts");
     const { screenIds } = await import("../core/tui/screens/ids.ts");
