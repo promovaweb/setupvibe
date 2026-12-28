@@ -262,12 +262,12 @@ test("the registry offers the screen per edition and shares the WSL manager", ()
   // The WSL edition keeps Logs, Tailscale, Machine and About before the same WSL manager (spec 0027).
   expect(withEdition("wsl", availableScreens)[4]).toBe(windows[7]);
   expect(withEdition("omarchy", availableScreens)[7]?.id).toBe("qemu");
-  expect(withEdition("macos", availableScreens)).toHaveLength(7);
+  expect(withEdition("macos", availableScreens).map((s) => s.id).slice(6)).toEqual(["about", "ansible"]);
   // Remote, Linux and Server have Proxmox (spec 0090) as module 8, Docker (spec 0034) as module 9 and end with Service (spec 0033), opened with the key 0.
-  for (const id of ["remote", "linux", "server"] as const) expect(withEdition(id, availableScreens).map((s) => s.id).slice(-3)).toEqual(["proxmox", "docker", "service"]);
-  for (const id of ["remote", "linux", "server"] as const) expect(withEdition(id, availableScreens)).toHaveLength(10);
-  // Omarchy has eleven: QEMU, Proxmox, Docker and Service.
-  expect(withEdition("omarchy", availableScreens).map((s) => s.id).slice(-4)).toEqual(["qemu", "proxmox", "docker", "service"]);
+  for (const id of ["remote", "linux", "server"] as const) expect(withEdition(id, availableScreens).map((s) => s.id).slice(-4)).toEqual(["proxmox", "ansible", "docker", "service"]);
+  for (const id of ["remote", "linux", "server"] as const) expect(withEdition(id, availableScreens)).toHaveLength(11);
+  // Omarchy has twelve: QEMU, Proxmox, Ansible (spec 0109), Docker and Service.
+  expect(withEdition("omarchy", availableScreens).map((s) => s.id).slice(-5)).toEqual(["qemu", "proxmox", "ansible", "docker", "service"]);
 });
 
 // SPECSFY: SPEC-0023 AC-011 US-004 FR-004
@@ -288,12 +288,12 @@ test("the Home grid puts the edition card in the first row and keeps the arrows 
   expect(grid[0]!.map((cell) => cell.id)).toEqual(["inventory", "doctor", "machine", "qemu"]);
   expect(grid[0]!.at(-1)!.grow).toBe(2);
   // Proxmox (spec 0090) opens the third row. The Service card (spec 0033) closes it on Omarchy and closes the first row where no edition card sits there.
-  expect(grid[2]!.map((cell) => cell.id)).toEqual(["proxmox", "docker", "service"]);
+  expect(grid[2]!.map((cell) => cell.id)).toEqual(["proxmox", "ansible", "docker", "service"]);
   expect(moveInBento(0, 2, "right", grid)).toEqual([0, 3]);
   expect(moveInBento(0, 3, "right", grid)).toEqual([0, 3]);
   expect(moveInBento(0, 3, "down", grid)[0]).toBe(1);
   expect(withEdition("linux", () => bentoFor(availableScreens()))[0]!.map((cell) => cell.id)).toEqual(["inventory", "doctor", "machine", "service"]);
-  expect(withEdition("macos", () => bentoFor(availableScreens()))[0]).toHaveLength(3);
+  expect(withEdition("macos", () => bentoFor(availableScreens()))[0]!.map((cell) => cell.id)).toEqual(["inventory", "doctor", "machine", "ansible"]);
 });
 
 test("the Home of Omarchy shows the QEMU card as module 8 and opens it with Enter", async () => {
@@ -322,8 +322,8 @@ test("the Home of Omarchy shows the QEMU card as module 8 and opens it with Ente
 });
 
 // SPECSFY: SPEC-0027 AC-007 US-003 FR-003 NFR-001
-test("the Home of the WSL edition has only its five modules, with WSL as module 5 and the next step pointing at it (spec 0027)", async () => {
-  expect(withEdition("wsl", () => bentoFor(availableScreens())).map((row) => row.map((cell) => cell.id))).toEqual([["machine", "wsl"], ["tailscale", "logs", "about"]]);
+test("the Home of the WSL edition has only its six modules, with WSL as module 5 and the next step pointing at it (spec 0027)", async () => {
+  expect(withEdition("wsl", () => bentoFor(availableScreens())).map((row) => row.map((cell) => cell.id))).toEqual([["machine", "wsl", "ansible"], ["tailscale", "logs", "about"]]);
   environment(true);
   selectEdition("wsl");
   const ui = await createTestRenderer({ width: 130, height: 40 });

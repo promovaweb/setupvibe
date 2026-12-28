@@ -204,14 +204,14 @@ describe("Windows: list and the root help", () => {
 describe("WSL: TUI screens and tui.initialTab", () => {
   // SPECSFY: SPEC-0027 AC-007 US-003 FR-003 NFR-001
   test("the screens inherited from the Linux stack leave the WSL TUI; its own screens stay", () => {
-    expect(withEdition("wsl", () => availableScreens().map((s) => s.id))).toEqual(["logs", "tailscale", "machine", "about", "wsl"]);
+    expect(withEdition("wsl", () => availableScreens().map((s) => s.id))).toEqual(["logs", "tailscale", "machine", "about", "wsl", "ansible"]);
     expect(withEdition("windows", () => availableScreens().map((s) => s.id))).toEqual(["inventory", "user", "doctor", "logs", "tailscale", "machine", "about", "wsl"]);
   });
 
   // SPECSFY: SPEC-0027 AC-008 US-003 FR-003
   test("--tab and tui.initialTab of the WSL edition accept only its tabs", () => {
     const tabs = withEdition("wsl", () => commandAt("wsl", ["tui"])!.options![0]!.argument!.values!);
-    expect([...tabs]).toEqual(["overview", "logs", "tailscale", "machine", "about", "wsl"]);
+    expect([...tabs]).toEqual(["overview", "logs", "tailscale", "machine", "about", "wsl", "ansible"]);
     expect(withEdition("wsl", () => definitionOf("tui.initialTab")!.values)).not.toContain("qemu");
     expect(() => withEdition("wsl", () => convertValue("tui.initialTab", "qemu"))).toThrow();
     expect(() => withEdition("wsl", () => convertValue("tui.initialTab", "inventory"))).toThrow();

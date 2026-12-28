@@ -15,7 +15,9 @@
  * row gains the `wsl` card, on Omarchy the `qemu` card, filled when the
  * list of distributions or virtual machines answers. The editions with Proxmox
  * (spec 0090) have a third row, and their Proxmox card reads the registered
- * servers while the Home is shown.
+ * servers while the Home is shown. Ansible (spec 0109) sits beside it, or in
+ * the first row on macOS and WSL, and reads only the registered projects and
+ * their keys: the Home never calls Ansible.
  */
 import { BoxRenderable, StyledText, TextRenderable, bold, fg, t } from "@opentui/core";
 import { checkForUpdate, updateChannel, type UpdateStatus } from "../state/update.ts";
@@ -40,6 +42,8 @@ import { meter, usageColor } from "./style.ts";
 import { tailscaleSummary } from "./tailscale.ts";
 import { dockerSummary } from "./docker-summary.ts";
 import { connectionState, failureText, percentOf, readViews, totalsOf, type ConnectionView } from "./proxmox-data.ts";
+import { readProjects, type ProjectView } from "./ansible-data.ts";
+import { projectState } from "./ansible-panels.ts";
 import { listVirtual, type Instance } from "./virtual.ts";
 import { clean, stateOf } from "./virtual-details.ts";
 import { checklistText } from "./screens.ts";
@@ -89,11 +93,13 @@ export function bentoFor(modules: readonly Screen[]): Array<Array<{ id: string; 
   // edition already sits there (QEMU on Omarchy), it closes the second row: five cards would cut the Machine card at 100 columns.
   const service = modules.some((screen) => screen.id === "service");
   const card = { id: "service", grow: 2 };
-  const first = [...BENTO[0]!, ...(virtual ? [{ id: virtual.id, grow: 2 }] : service ? [card] : [])];
+  const proxmox = modules.some((screen) => screen.id === "proxmox");
+  // Ansible (spec 0109) goes beside Proxmox; macOS and WSL, without the third row, have room for it in the first one.
+  const ansible = modules.some((screen) => screen.id === "ansible") ? [{ id: "ansible", grow: 2 }] : [];
+  const first = [...BENTO[0]!, ...(virtual ? [{ id: virtual.id, grow: 2 }] : service ? [card] : []), ...(proxmox ? [] : ansible)];
   const last = [...(docker ? [{ id: "docker", grow: 2 }] : []), ...(service && virtual ? [card] : [])];
   // Proxmox (spec 0090) opens a third row with Docker and Service: six or seven cards in the second one would not fit 80 columns.
-  const proxmox = modules.some((screen) => screen.id === "proxmox");
-  const grid = proxmox ? [first, [...BENTO[1]!], [{ id: "proxmox", grow: 2 }, ...last]] : virtual || docker || service ? [first, [...BENTO[1]!, ...last]] : BENTO;
+  const grid = proxmox ? [first, [...BENTO[1]!], [{ id: "proxmox", grow: 2 }, ...ansible, ...last]] : virtual || docker || service || ansible.length ? [first, [...BENTO[1]!, ...last]] : BENTO;
   const ids = new Set(modules.map((screen) => screen.id));
   if (grid.every((cells) => cells.every((cell) => ids.has(cell.id)))) return grid;
   return grid.map((cells) => cells.filter((cell) => ids.has(cell.id))).filter((cells) => cells.length);
@@ -127,6 +133,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
   let pollTailscale = () => {};
   let pollVirtual = () => {};
   let pollProxmox = () => {};
+  let readAnsible = () => {};
   let sampler = new LiveSampler();
   let live: LiveReading | undefined;
   let update: UpdateStatus | undefined;
@@ -208,6 +215,8 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
       let proxmoxViews: ConnectionView[] | undefined;
       let proxmoxError = false;
       let readingProxmox = false;
+      let ansibleViews: ProjectView[] | undefined;
+      let ansibleError = false;
       let tailnetLine = "";
       let tailscaleIp = "";
       let tailscaleOnline: string[] = [];
@@ -373,6 +382,17 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
               }),
             ];
           })(),
+          // Ansible card (spec 0109): the projects of this machine and the state of their keys, the ones with a problem first.
+          ansible: (() => {
+            if (ansibleError) return [t`${fg(theme.warn)(tr("ans.t.home.failed"))}`];
+            if (!ansibleViews) return [t`${dim(tr("ans.t.reading"))}`];
+            if (!ansibleViews.length) return [t`${dim(tr("ans.t.home.empty"))}`];
+            const states = ansibleViews.map((view) => ({ name: view.project.name, ...projectState(view) }));
+            return [
+              ...states.sort((a, b) => Number(a.tone === "ok") - Number(b.tone === "ok")).slice(0, 4).map((one) => t`${fg(theme[one.tone as "ok" | "warn" | "error"])(one.symbol)} ${strong(one.name)}${dim(` · ${one.word}`)}`),
+              t`${dim(states.length === 1 ? tr("ans.t.home.one") : tr("ans.t.home.many", { n: states.length }))}`,
+            ];
+          })(),
           // Docker card: the access switch and the last counts the module read; the Home never opens the socket.
           docker: (() => {
             if (!numberOf("docker")) return [];
@@ -448,6 +468,20 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
           if (isCurrent()) paint();
         });
       };
+      readAnsible = () => {
+        if (!numberOf("ansible")) return;
+        // After the first frame, since it opens the encrypted files to say if each key works.
+        void Bun.sleep(0).then(() => {
+          if (!isCurrent()) return;
+          try {
+            ansibleViews = readProjects();
+            ansibleError = false;
+          } catch {
+            ansibleError = true;
+          }
+          paint();
+        });
+      };
       pollTailscale = () =>
         void collect().then((s) => {
           if (!isCurrent()) return;
@@ -465,6 +499,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
       refresh(true);
       pollVirtual();
       pollProxmox();
+      readAnsible();
       // Live cards: machine every 2 s, Tailscale, the virtual machines and Proxmox every 15 s, while the Home is shown.
       if (fast) clearInterval(fast);
       if (slow) clearInterval(slow);
@@ -492,6 +527,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
         refresh(true);
         pollVirtual();
         pollProxmox();
+        readAnsible();
         return true;
       }
       if (["left", "right", "up", "down", "h", "j", "k", "l"].includes(name)) {

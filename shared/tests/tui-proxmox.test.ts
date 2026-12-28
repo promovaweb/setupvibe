@@ -189,7 +189,7 @@ describe("Proxmox module of the TUI", () => {
   test("AC-020 the screen exists only in the editions with the capability, after QEMU and before Docker", () => {
     for (const id of ["remote", "server", "linux", "omarchy"] as const) {
       const ids = withEdition(id, () => availableScreens().map((s) => s.id));
-      expect(ids.slice(-3), id).toEqual(["proxmox", "docker", "service"]);
+      expect(ids.slice(-4), id).toEqual(["proxmox", "ansible", "docker", "service"]);
       expect(ids[ids.indexOf("proxmox") - 1], id).toBe(id === "omarchy" ? "qemu" : "about");
       expect(initialTabValues(id), id).toContain("proxmox");
       expect(parityRows(id).find((row) => row.tui === "proxmox")?.owner, id).toBeUndefined();

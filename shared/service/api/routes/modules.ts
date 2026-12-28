@@ -83,6 +83,8 @@ export const MODULE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
   machine: "/api/v1/machine",
   about: "/api/v1/system",
   qemu: "/api/v1/qemu",
+  // Ansible module (spec 0109): the list of projects.
+  ansible: "/api/v1/ansible/projects",
   // Docker module of the TUI (spec 0034): its collections come from the docker routes.
   docker: "/api/v1/docker/info",
   // Service module of the TUI (spec 0033): the web shows it in Settings, read by the route of the account routes.

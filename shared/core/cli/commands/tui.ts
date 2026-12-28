@@ -27,11 +27,11 @@ export function virtualTabs(id: EditionId): string[] {
 /** Builds the `tui` command with the tabs of the edition `id`. */
 export function createTuiCommand(id: EditionId): Command {
   // The Docker module (spec 0034) and the Service module (spec 0033) close the list on the editions with the service.
-  const extra = [...virtualTabs(id), ...(EDITION_CAPABILITIES[id].includes("proxmox") ? ["proxmox"] : []), ...(hasDocker(id) ? ["docker"] : []), ...(PARITY_EDITIONS.includes(id) ? ["service"] : [])];
+  const extra = [...virtualTabs(id), ...(EDITION_CAPABILITIES[id].includes("proxmox") ? ["proxmox"] : []), ...(EDITION_CAPABILITIES[id].includes("ansible") ? ["ansible"] : []), ...(hasDocker(id) ? ["docker"] : []), ...(PARITY_EDITIONS.includes(id) ? ["service"] : [])];
   const tabs = id === "wsl" ? wslTabs() : [...STANDARD_TABS, ...extra];
   const modules = id === "wsl"
-    ? ["Logs", "Tailscale", "Machine", "About", "WSL"]
-    : ["Inventory", "User", "Doctor", "Logs", "Tailscale", "Machine", "About", ...(extra.includes("wsl") ? ["WSL"] : extra.includes("qemu") ? ["QEMU"] : []), ...(extra.includes("proxmox") ? ["Proxmox"] : []), ...(extra.includes("service") ? ["Docker", "Service"] : extra.includes("docker") ? ["Docker"] : [])];
+    ? ["Logs", "Tailscale", "Machine", "About", "WSL", "Ansible"]
+    : ["Inventory", "User", "Doctor", "Logs", "Tailscale", "Machine", "About", ...(extra.includes("wsl") ? ["WSL"] : extra.includes("qemu") ? ["QEMU"] : []), ...(extra.includes("proxmox") ? ["Proxmox"] : []), ...(extra.includes("ansible") ? ["Ansible"] : []), ...(extra.includes("service") ? ["Docker", "Service"] : extra.includes("docker") ? ["Docker"] : [])];
   return {
     name: "tui",
     description: `Open the terminal interface: the Home with one card per module (${modules.join(", ")}). Requires a TTY.`,

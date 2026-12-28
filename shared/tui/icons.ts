@@ -19,6 +19,7 @@ const NERD: Record<string, string> = {
   wsl: "", // terminal
   qemu: "", // server
   proxmox: "\uf24d", // clone: the VMs and containers of Proxmox (spec 0090)
+  ansible: "\uf0e8", // sitemap: the groups and machines of an inventory (spec 0109)
   docker: "\uf308", // docker whale (spec 0034)
   service: "\uf233", // server: the Service module (spec 0033)
   about: "", // info circle
@@ -125,6 +126,7 @@ const PLAIN: Record<string, string> = {
   wsl: "❯",
   qemu: "▣",
   proxmox: "▦",
+  ansible: "⌥",
   docker: "◈",
   service: "◎",
   about: "ⓘ",
@@ -219,6 +221,7 @@ const PLAIN: Record<string, string> = {
 
 let enabled: boolean | undefined;
 const ASCII: Record<string, string> = {
+  ansible: "A",
   back: "<",
   update: "^",
   check: "x",

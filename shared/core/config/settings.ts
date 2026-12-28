@@ -40,15 +40,15 @@ export const VIRTUAL_TABS = ["wsl", "qemu"] as const;
  */
 export const WSL_HIDDEN_TABS: readonly string[] = ["inventory", "user", "doctor"];
 
-/** Tabs of the WSL edition: the standard ones it keeps and its WSL screen. */
+/** Tabs of the WSL edition: the standard ones it keeps, its WSL screen and Ansible (spec 0109). */
 export function wslTabs(): string[] {
-  return [...STANDARD_TABS.filter((tab) => !WSL_HIDDEN_TABS.includes(tab)), "wsl"];
+  return [...STANDARD_TABS.filter((tab) => !WSL_HIDDEN_TABS.includes(tab)), "wsl", "ansible"];
 }
 
 /** Values of `tui.initialTab` in an edition: the WSL edition accepts only its tabs; the others keep the whole list. */
 export function initialTabValues(id: EditionId = currentEditionId()): string[] {
-  // proxmox, docker and service: the Proxmox (spec 0090), Docker (spec 0034) and Service (spec 0033) modules of Remote, Server, Linux and Omarchy.
-  return id === "wsl" ? wslTabs() : [...STANDARD_TABS, ...VIRTUAL_TABS, "proxmox", "docker", "service"];
+  // proxmox, docker and service: the Proxmox (spec 0090), Docker (spec 0034) and Service (spec 0033) modules of Remote, Server, Linux and Omarchy. ansible (spec 0109): every edition but Windows.
+  return id === "wsl" ? wslTabs() : [...STANDARD_TABS, ...VIRTUAL_TABS, "proxmox", "ansible", "docker", "service"];
 }
 
 /** Schema of the keys the skeleton recognizes. */
@@ -71,7 +71,7 @@ export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
     type: "enum",
     default: "overview",
     get values() { return initialTabValues(); },
-    description: "Tab opened when the TUI starts; overview is the Home tab. wsl exists on the Windows and WSL editions, qemu on Omarchy, proxmox and docker on Remote, Server, Linux and Omarchy; elsewhere they open the Home. The WSL edition accepts only overview, logs, tailscale, machine, about and wsl.",
+    description: "Tab opened when the TUI starts; overview is the Home tab. wsl exists on the Windows and WSL editions, qemu on Omarchy, proxmox and docker on Remote, Server, Linux and Omarchy, ansible on every edition but Windows; elsewhere they open the Home. The WSL edition accepts only overview, logs, tailscale, machine, about, wsl and ansible.",
   },
   {
     key: "tui.language",

@@ -1,0 +1,56 @@
+ ╭─   Projetos · 1 ────────────────────────────────╮  ╭─   infra · Chaves ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ ▌ infra                          ✓ Chave confere │  │ ○ Máquinas  ○ Segredos  ◉ Chaves  ○ Diagnóstico                                                                                              │
+ │ ▌ ~/infra · homologacao, producao                │  │ [s] exportar cópia  [t] trocar chave  [r] cadastrar chave  [i] importar cópia  [d] remover chave                                             │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │   Cada ambiente tem uma chave, que abre os arquivos cifrados dele. E…    Detalhes                                                            │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │   homologacao                                             ○ Sem chave    Arquivos cifrados 2                                                 │
+ │                                                  │  │ ▌ producao                                            ✓ Chave confere    Última cópia      Nunca foi feita                                   │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                          ! Sem uma cópia, perder esta máquina é perder os segredos. Tecle s  │
+ │                                                  │  │                                                                          para exportar.                                                      │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ ╰──────────────────────────────────────────────────╯  ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

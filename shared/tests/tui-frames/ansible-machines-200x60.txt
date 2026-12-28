@@ -1,0 +1,56 @@
+ ╭─   Projetos · 1 ────────────────────────────────╮  ╭─   infra · Máquinas ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ ▌ infra                          ✓ Chave confere │  │ ◉ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico                                                                                              │
+ │ ▌ ~/infra · homologacao, producao                │  │ Ambiente  ○ homologacao  ◉ producao                                                                                                          │
+ │                                                  │  │ [n] nova máquina  [g] novo grupo  [v] variável  [e] editar  [d] remover  [x] tirar variável  [t] testar conexão  [f] informações             │
+ │                                                  │  │ [o] trocar ambiente                                                                                                                          │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │   Todas as máquinas · 3                                                  Detalhes                                                            │
+ │                                                  │  │   prod · 3                                                                                                                                   │
+ │                                                  │  │     db · 1                                                               Endereço          10.0.0.11                                         │
+ │                                                  │  │       db-01       10.0.0.21                                              Grupos            prod, web                                         │
+ │                                                  │  │     web · 2                                                                                                                                  │
+ │                                                  │  │ ▌     web-01      10.0.0.11 · deploy · 2222                              Variáveis · 11                                                      │
+ │                                                  │  │       web-02                                                             ansible_host       10.0.0.11                            hosts.yml:8 │
+ │                                                  │  │                                                                          ansible_port       2222                                hosts.yml:10 │
+ │                                                  │  │                                                                          ansible_user       deploy                               hosts.yml:9 │
+ │                                                  │  │                                                                          api_token          segredo                group_vars/web/vars.yml:1 │
+ │                                                  │  │                                                                          copy_open          segredo                group_vars/all/vars.yml:4 │
+ │                                                  │  │                                                                          db_password        {{ vault_db_password … group_vars/all/vars.yml:3 │
+ │                                                  │  │                                                                          http_port          80                     group_vars/all/vars.yml:2 │
+ │                                                  │  │                                                                          in_group           1                                   hosts.yml:13 │
+ │                                                  │  │                                                                          motd               hi                        host_vars/web-01.yml:1 │
+ │                                                  │  │                                                                          url                postgres://u:(secret)… group_vars/all/vars.yml:5 │
+ │                                                  │  │                                                                          vault_db_password  segredo               group_vars/all/vault.yml:1 │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ ╰──────────────────────────────────────────────────╯  ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
