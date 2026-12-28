@@ -14,6 +14,12 @@
   <a href="https://promovaweb.com/harness/">Harness</a> ·
   <a href="https://promovaweb.com/ferramentas/">Tools</a>
 </p>
+
+<p align="center">
+  <a href="https://cart.staycloud.com/aff?aff=343&to=vps-cloud&utm_source=afiliado&utm_campaign=promovaweb" rel="sponsored noopener"><img alt="StayCloud, patrocinadora do SetupVibe: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e disco NVMe." src="brand/sponsors/staycloud.png" width="840"></a>
+  <br>
+  <sub>Patrocínio da StayCloud. O link é de afiliado: a Promovaweb recebe comissão pelas contratações.</sub>
+</p>
 <!-- markdownlint-enable MD033 -->
 
 # SetupVibe 2

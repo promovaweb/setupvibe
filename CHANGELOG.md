@@ -4,6 +4,10 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+### Adicionado
+
+- **Patrocínio da StayCloud:** o README da v2 mostra o banner da StayCloud, patrocinadora do SetupVibe, com o aviso de link de afiliado.
+
 ## [2.0.0-dev.121] - 2026-12-27
 
 O Proxmox mostra o histórico de uso em gráficos, com os maiores consumidores e a previsão de quando um armazenamento enche.

@@ -9,7 +9,17 @@
       "target": null,
       "summary": null,
       "milestones": [],
-      "items": []
+      "items": [
+        {
+          "id": "i-0000-936",
+          "type": "added",
+          "text": "**Patrocínio da StayCloud:** o README da v2 mostra o banner da StayCloud, patrocinadora do SetupVibe, com o aviso de link de afiliado.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-28T19:03:36Z"
+        }
+      ]
     },
     {
       "version": "2.0.0-dev.121",
