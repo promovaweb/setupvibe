@@ -12,6 +12,7 @@ import { HOME_VARIABLE } from "../core/config/paths.ts";
 import { mountTui } from "../core/tui/index.ts";
 import { passesFilter } from "../tui/screens.ts";
 import type { InventoryRow } from "../tui/model.ts";
+import { readFrame } from "./tui-frame.ts";
 
 const row = (status: string, gui = false) => ({ status, item: { id: status, gui } }) as unknown as InventoryRow;
 
@@ -33,7 +34,7 @@ describe("TUI features", () => {
   let dir: string;
   let setup: TestRendererSetup;
   let closed: Promise<void>;
-  const frame = () => setup.captureCharFrame();
+  const frame = () => readFrame(setup);
   const press = async (key: string) => {
     setup.mockInput.pressKey(key);
     await setup.renderOnce();

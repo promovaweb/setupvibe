@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { ansibleKey } from "../../../tests/modules/fixtures.ts";
 import { KeyDialog } from "../../modules/ansible/KeyDialog.tsx";
-import { inAnsible, production, staging } from "./story-service.tsx";
+import { inAnsible, production, staging } from "../../../../.storybook/ansible-service.tsx";
 
 const meta: Meta<typeof KeyDialog> = {
   title: "Ansible/KeyDialog",

@@ -8,8 +8,8 @@ import { useState, type ReactNode } from "react";
 import type { Decorator } from "@storybook/react";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
-import { withMockService } from "../../../../.storybook/decorators.tsx";
-import { ansibleOutcome, ansiblePlan, ansibleRoute, ansibleSample, type AnsibleSample } from "../../../tests/modules/fixtures.ts";
+import { withMockService } from "./decorators.tsx";
+import { ansibleOutcome, ansiblePlan, ansibleRoute, ansibleSample, type AnsibleSample } from "../web/tests/modules/fixtures.ts";
 
 export interface AnsibleStory {
   sample?: AnsibleSample;

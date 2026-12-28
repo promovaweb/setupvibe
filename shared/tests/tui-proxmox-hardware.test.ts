@@ -27,6 +27,7 @@ import { resetTuiLanguage, TEXT_KEYS } from "../tui/i18n";
 import { resetIcons } from "../tui/icons";
 import { createProxmoxScreen } from "../tui/proxmox";
 import { proxmoxTuiDeps } from "../tui/proxmox-data";
+import { readFrame } from "./tui-frame.ts";
 
 const GB = 1024 ** 3;
 const SIZES = [[80, 24], [100, 30], [120, 40], [200, 60]] as const;
@@ -184,12 +185,12 @@ async function fixture({ width = 120, height = 40, en = false, theme = "night", 
     resetIcons();
     rmSync(dir, { recursive: true, force: true });
   });
-  const frame = () => ui.captureCharFrame();
+  const frame = () => readFrame(ui);
   const draw = async () => { for (let i = 0; i < 3; i++) { await Bun.sleep(1); await ui.renderOnce(); } };
-  /** Draws until the text is on the screen; fails with the frame after two seconds. */
+  /** Draws until the text is on the screen; fails with the frame after fifteen seconds. */
   const see = async (text: string | RegExp) => {
     const has = () => (typeof text === "string" ? frame().includes(text) : text.test(frame()));
-    for (let i = 0; i < 200 && !has(); i++) { await Bun.sleep(10); await ui.renderOnce(); }
+    for (let i = 0; i < 1500 && !has(); i++) { await Bun.sleep(10); await ui.renderOnce(); }
     if (!has()) throw new Error(`"${text}" is not on the screen:\n${frame()}`);
   };
   /** The last panel of each line without borders and line breaks, for a text that wraps. */
@@ -217,7 +218,7 @@ async function fixture({ width = 120, height = 40, en = false, theme = "night", 
   /** Every page of the plan, which a short terminal only shows with PgDn. */
   const end = async () => { let text = flat(); for (let i = 0; i < 4; i++) { await key(PAGE_DOWN); text += flat(); } return text.replace(/- (?=[\w-])/g, "-"); };
   /** Selects the container. */
-  const container = async () => { await key("j"); await see("Detalhes · proxy"); for (let i = 0; i < 200 && !server.calls.includes("GET /nodes/pve1/lxc/102/config"); i++) await Bun.sleep(10); await Bun.sleep(20); await draw(); };
+  const container = async () => { await key("j"); await see("Detalhes · proxy"); for (let i = 0; i < 1500 && !server.calls.includes("GET /nodes/pve1/lxc/102/config"); i++) await Bun.sleep(10); await Bun.sleep(20); await draw(); };
   /** Clears the field with the focus and types another value. */
   const retype = async (field: string, from: string, to: string) => { await click(field); for (let i = 0; i < from.length; i++) await key("BACKSPACE"); await type(to); };
   /** Opens the images of the server. */

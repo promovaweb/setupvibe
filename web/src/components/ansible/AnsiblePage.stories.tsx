@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { ansibleSample, ansibleWithKey } from "../../../tests/modules/fixtures.ts";
 import { AnsiblePage } from "../../modules/ansible/AnsiblePage.tsx";
-import { inAnsible } from "./story-service.tsx";
+import { inAnsible } from "../../../../.storybook/ansible-service.tsx";
 
 const meta: Meta<typeof AnsiblePage> = {
   title: "Ansible/AnsiblePage",

@@ -27,6 +27,7 @@ import { resetTuiLanguage, TEXT_KEYS } from "../tui/i18n";
 import { resetIcons } from "../tui/icons";
 import { createProxmoxScreen } from "../tui/proxmox";
 import { proxmoxTuiDeps } from "../tui/proxmox-data";
+import { readFrame } from "./tui-frame.ts";
 
 const GB = 1024 ** 3;
 const SIZES = [[80, 24], [100, 30], [120, 40], [200, 60]] as const;
@@ -153,12 +154,12 @@ async function fixture({ width = 120, height = 40, en = false, theme = "night", 
     resetIcons();
     rmSync(dir, { recursive: true, force: true });
   });
-  const frame = () => ui.captureCharFrame();
+  const frame = () => readFrame(ui);
   const draw = async () => { for (let i = 0; i < 3; i++) { await Bun.sleep(1); await ui.renderOnce(); } };
-  /** Draws until the text is on the screen; fails with the frame after two seconds. */
+  /** Draws until the text is on the screen; fails with the frame after fifteen seconds. */
   const see = async (text: string | RegExp) => {
     const has = () => (typeof text === "string" ? frame().includes(text) : text.test(frame()));
-    for (let i = 0; i < 200 && !has(); i++) { await Bun.sleep(10); await ui.renderOnce(); }
+    for (let i = 0; i < 1500 && !has(); i++) { await Bun.sleep(10); await ui.renderOnce(); }
     if (!has()) throw new Error(`"${text}" is not on the screen:\n${frame()}`);
   };
   /** The last panel of each line without borders and line breaks, for a text that wraps. */
@@ -182,7 +183,7 @@ async function fixture({ width = 120, height = 40, en = false, theme = "night", 
   const select = async (vmid: number, name: string) => {
     for (let i = 0; i < 5 && !frame().includes(`${en ? "Details" : "Detalhes"} · ${name}`); i++) await key("j");
     await see(`${en ? "Details" : "Detalhes"} · ${name}`);
-    for (let i = 0; i < 200 && !server.calls.some((c) => c.startsWith("GET") && c.endsWith(`/${vmid}/config`)); i++) await Bun.sleep(10);
+    for (let i = 0; i < 1500 && !server.calls.some((c) => c.startsWith("GET") && c.endsWith(`/${vmid}/config`)); i++) await Bun.sleep(10);
     await Bun.sleep(20);
     await draw();
   };

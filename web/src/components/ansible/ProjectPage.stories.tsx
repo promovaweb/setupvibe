@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { ansibleInfra, ansibleSample } from "../../../tests/modules/fixtures.ts";
 import { ProjectPage } from "../../modules/ansible/ProjectPage.tsx";
-import { inAnsible } from "./story-service.tsx";
+import { inAnsible } from "../../../../.storybook/ansible-service.tsx";
 
 const bare = ansibleInfra();
 bare.detail = { ...bare.detail, environments: [] };

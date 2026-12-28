@@ -1,7 +1,7 @@
 /** Storybook stories for VarDialog (spec 0109, T040). The component lives in web/src/modules/ansible/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { VarDialog } from "../../modules/ansible/VarDialog.tsx";
-import { inAnsible, production, places } from "./story-service.tsx";
+import { inAnsible, production, places } from "../../../../.storybook/ansible-service.tsx";
 
 const meta: Meta<typeof VarDialog> = {
   title: "Ansible/VarDialog",

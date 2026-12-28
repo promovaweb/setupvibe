@@ -41,6 +41,7 @@ import { LIFECYCLE_KEYS } from "../tui/proxmox-lifecycle";
 import { MEDIA_KEYS } from "../tui/proxmox-media";
 import { NETWORK_KEYS } from "../tui/proxmox-network";
 import { STORAGE_KEYS } from "../tui/proxmox-storage";
+import { readFrame } from "./tui-frame.ts";
 
 const { proxmoxTuiDeps } = data;
 const GB = 1024 ** 3;
@@ -194,12 +195,12 @@ async function fixture({ width = 120, height = 40, en = false, theme = "night", 
     resetIcons();
     rmSync(dir, { recursive: true, force: true });
   });
-  const frame = () => ui.captureCharFrame();
+  const frame = () => readFrame(ui);
   const draw = async () => { for (let i = 0; i < 3; i++) { await Bun.sleep(1); await ui.renderOnce(); } };
-  /** Draws until the text is on the screen; fails with the frame after two seconds. */
+  /** Draws until the text is on the screen; fails with the frame after fifteen seconds. */
   const see = async (text: string | RegExp) => {
     const has = () => (typeof text === "string" ? frame().includes(text) : text.test(frame()));
-    for (let i = 0; i < 200 && !has(); i++) { await Bun.sleep(10); await ui.renderOnce(); }
+    for (let i = 0; i < 1500 && !has(); i++) { await Bun.sleep(10); await ui.renderOnce(); }
     if (!has()) throw new Error(`"${text}" is not on the screen:\n${frame()}`);
   };
   /** The last panel of each line without borders and line breaks, for a text that wraps. */

@@ -12,6 +12,7 @@ import * as linux from "../users/accounts";
 import * as model from "../tui/model";
 import { sudoCommand } from "../commands/user";
 import * as execution from "../commands/execute";
+import { readFrame } from "./tui-frame.ts";
 
 // SPECSFY: SPEC-0018 AC-001 US-001 FR-001 NFR-001
 test("a enumeração conserva root, serviços e contas externas sem expor campos de senha", () => {
@@ -264,7 +265,7 @@ for (const [width, height] of [[80, 24], [100, 30], [130, 40], [200, 60]] as con
       return { primary: "equipe", groups: ["equipe", "wheel"], rules: ["(ALL) NOPASSWD: ALL"], password: "P",
         changed: "2026-11-27", expires: "never", inactive: "never", accountExpires: "never", minDays: "0", maxDays: "90", warnDays: "7" };
     });
-    const frame = () => ui.captureCharFrame();
+    const frame = () => readFrame(ui);
     try {
       ui.renderer.root.add(view.box);
       await view.enter();

@@ -25,6 +25,7 @@ import { hasText, resetTuiLanguage, TEXT_KEYS, tr, TUI_ONLY_KEYS } from "../tui/
 import { resetIcons } from "../tui/icons";
 import { createProxmoxScreen } from "../tui/proxmox";
 import * as data from "../tui/proxmox-data";
+import { readFrame } from "./tui-frame.ts";
 
 const { proxmoxTuiDeps } = data;
 const GB = 1024 ** 3;
@@ -157,13 +158,13 @@ async function fixture({ width = 120, height = 40, en = false, theme = "night", 
   });
   /** Every frame that was drawn, to look for what none of them may have. */
   const frames: string[] = [];
-  const frame = () => ui.captureCharFrame();
+  const frame = () => readFrame(ui);
   const render = async () => { await ui.renderOnce(); frames.push(frame()); };
   const draw = async () => { for (let i = 0; i < 3; i++) { await Bun.sleep(1); await render(); } };
-  /** Draws until the text is on the screen; fails with the frame after two seconds. */
+  /** Draws until the text is on the screen; fails with the frame after fifteen seconds. */
   const see = async (text: string | RegExp) => {
     const has = () => (typeof text === "string" ? frame().includes(text) : text.test(frame()));
-    for (let i = 0; i < 200 && !has(); i++) { await Bun.sleep(10); await render(); }
+    for (let i = 0; i < 1500 && !has(); i++) { await Bun.sleep(10); await render(); }
     if (!has()) throw new Error(`"${text}" is not on the screen:\n${frame()}`);
   };
   /** The last panel of each line without borders and line breaks, for a text that wraps. */

@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { ansibleInfra, ansibleSample, ansibleWithKey } from "../../../tests/modules/fixtures.ts";
 import { SecretsTab } from "../../modules/ansible/SecretsTab.tsx";
-import { inAnsible, production } from "./story-service.tsx";
+import { inAnsible, production } from "../../../../.storybook/ansible-service.tsx";
 
 const meta: Meta<typeof SecretsTab> = {
   title: "Ansible/SecretsTab",

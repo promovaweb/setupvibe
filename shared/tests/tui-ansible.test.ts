@@ -32,6 +32,7 @@ import { bentoFor } from "../tui/home";
 import { resetTuiLanguage, TEXT_KEYS, tr, TUI_ONLY_KEYS } from "../tui/i18n";
 import { resetIcons } from "../tui/icons";
 import { fixture as recorded, INLINE, KEY, Lab, SECRET } from "./fixtures/ansible/harness";
+import { readFrame } from "./tui-frame.ts";
 
 const SIZES = [[80, 24], [100, 30], [120, 40], [200, 60]] as const;
 /** Values that only these tests type. */
@@ -77,7 +78,7 @@ async function open({ width = 120, height = 40, en = false, theme = "night", key
   });
   /** Every frame that was drawn, to look for what none of them may have. */
   const frames: string[] = [];
-  const frame = () => ui.captureCharFrame();
+  const frame = () => readFrame(ui);
   const render = async () => { await ui.renderOnce(); frames.push(frame()); };
   const draw = async () => { for (let i = 0; i < 3; i++) { await Bun.sleep(1); await render(); } };
   const has = (text: string | RegExp) => (typeof text === "string" ? frame().includes(text) : text.test(frame()));

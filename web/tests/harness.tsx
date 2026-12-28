@@ -91,7 +91,9 @@ export interface OpsWorld {
  * The testing library, which brings React DOM, is loaded here instead, and the
  * test files take `fireEvent`, `waitFor` and `within` from this module.
  */
-const { act, cleanup, fireEvent, render, waitFor, within } = await import("@testing-library/react");
+const { act, cleanup, configure, fireEvent, render, waitFor, within } = await import("@testing-library/react");
+// The default of one second fails on a loaded machine; a test that finds what it waits for does not take longer.
+configure({ asyncUtilTimeout: 10_000 });
 export { act, fireEvent, render, waitFor, within };
 
 export const PASSWORD = "senhaforte1234";

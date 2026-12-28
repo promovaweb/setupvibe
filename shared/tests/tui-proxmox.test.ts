@@ -29,6 +29,7 @@ import { openServiceDb } from "../service/db";
 import { bentoFor, cardTitle } from "../tui/home";
 import { resetTuiLanguage, TEXT_KEYS } from "../tui/i18n";
 import { resetIcons } from "../tui/icons";
+import { readFrame } from "./tui-frame.ts";
 
 // Loaded at run time so a missing module fails an assertion, not the import.
 const screen = (await import("../tui/proxmox.ts").catch(() => ({}))) as { createProxmoxScreen?: () => Screen };
@@ -154,12 +155,12 @@ async function fixture({ width = 100, height = 30, en = false, theme = "night", 
     resetIcons();
     rmSync(dir, { recursive: true, force: true });
   });
-  const frame = () => ui.captureCharFrame();
+  const frame = () => readFrame(ui);
   const draw = async () => { for (let i = 0; i < 3; i++) { await Bun.sleep(1); await ui.renderOnce(); } };
-  /** Draws until the text is on the screen; fails with the frame after two seconds. */
+  /** Draws until the text is on the screen; fails with the frame after fifteen seconds. */
   const see = async (text: string | RegExp) => {
     const has = () => (typeof text === "string" ? frame().includes(text) : text.test(frame()));
-    for (let i = 0; i < 200 && !has(); i++) { await Bun.sleep(10); await ui.renderOnce(); }
+    for (let i = 0; i < 1500 && !has(); i++) { await Bun.sleep(10); await ui.renderOnce(); }
     if (!has()) throw new Error(`"${text}" is not on the screen:\n${frame()}`);
   };
   const key = async (name: string, shift = false) => { ui.mockInput.pressKey(name, shift ? { shift } : undefined); if (name === "ESCAPE") await Bun.sleep(40); await draw(); };

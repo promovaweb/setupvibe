@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { ansibleInfra } from "../../../tests/modules/fixtures.ts";
 import { HostDialog } from "../../modules/ansible/HostDialog.tsx";
-import { inAnsible, production, places } from "./story-service.tsx";
+import { inAnsible, production, places } from "../../../../.storybook/ansible-service.tsx";
 
 const host = ansibleInfra().environments[0]!.hosts.find((entry) => entry.name === "web-01")!;
 

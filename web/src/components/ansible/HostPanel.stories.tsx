@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { ansibleInfra, ansibleSample } from "../../../tests/modules/fixtures.ts";
 import { HostPanel } from "../../modules/ansible/HostPanel.tsx";
-import { inAnsible, production } from "./story-service.tsx";
+import { inAnsible, production } from "../../../../.storybook/ansible-service.tsx";
 
 const inventory = ansibleInfra().environments[0]!;
 const host = (name: string) => inventory.hosts.find((entry) => entry.name === name)!;

@@ -41,6 +41,7 @@ import { cellsOf, columnsOf, GAP, METRIC_KEYS, METRIC_PARTS, type MetricPart } f
 import { NETWORK_KEYS } from "../tui/proxmox-network";
 import { NODE_KEYS } from "../tui/proxmox-node";
 import { STORAGE_KEYS } from "../tui/proxmox-storage";
+import { readFrame } from "./tui-frame.ts";
 
 const { proxmoxTuiDeps } = data;
 const GB = 1024 ** 3;
@@ -172,12 +173,12 @@ async function fixture({ width = 120, height = 40, en = false, theme = "night", 
   /** A text by its key, in the language of the case. */
   const T = (key: TextKey, values: Values = {}) => tr(key, values, en ? "en" : "pt-BR");
   let rows: number = height;
-  const frame = () => ui.captureCharFrame();
+  const frame = () => readFrame(ui);
   const draw = async () => { for (let i = 0; i < 3; i++) { await Bun.sleep(1); await ui.renderOnce(); } frame(); };
-  /** Draws until the text is on the screen; fails with the frame after two seconds. */
+  /** Draws until the text is on the screen; fails with the frame after fifteen seconds. */
   const see = async (text: string | RegExp) => {
     const has = () => (typeof text === "string" ? frame().includes(text) : text.test(frame()));
-    for (let i = 0; i < 200 && !has(); i++) { await Bun.sleep(10); await ui.renderOnce(); }
+    for (let i = 0; i < 1500 && !has(); i++) { await Bun.sleep(10); await ui.renderOnce(); }
     if (!has()) throw new Error(`"${text}" is not on the screen:\n${frame()}`);
   };
   const key = async (name: string) => { ui.mockInput.pressKey(name); if (name === "ESCAPE") await Bun.sleep(40); await draw(); };

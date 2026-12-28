@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { ansibleInfra, ansibleSample } from "../../../tests/modules/fixtures.ts";
 import { DoctorTab } from "../../modules/ansible/DoctorTab.tsx";
-import { inAnsible } from "./story-service.tsx";
+import { inAnsible } from "../../../../.storybook/ansible-service.tsx";
 
 const meta: Meta<typeof DoctorTab> = {
   title: "Ansible/DoctorTab",

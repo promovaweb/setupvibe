@@ -4,7 +4,7 @@ import { ansibleFacts, ansiblePing, ANSIBLE_INSTALL } from "../../../tests/modul
 import type { AnsibleFileChange, OperationRequest } from "../../lib/types.ts";
 import { CheckList, HostFacts } from "../../modules/ansible/ConnectionDialog.tsx";
 import { WriteDialog } from "../../modules/ansible/WriteDialog.tsx";
-import { inAnsible } from "./story-service.tsx";
+import { inAnsible } from "../../../../.storybook/ansible-service.tsx";
 
 const request: OperationRequest = { command: ["ansible", "host", "add"], args: ["web-03"], options: { project: "infra", env: "producao", address: "10.0.0.13", group: "web" } };
 const files: AnsibleFileChange[] = [{ path: "inventory/producao/hosts.yml", action: "update", diff: "@@ -4,3 +4,5 @@\n       hosts:\n         web-01:\n-        web-02:\n+        web-02:\n+        web-03:\n+          ansible_host: 10.0.0.13\n" }];

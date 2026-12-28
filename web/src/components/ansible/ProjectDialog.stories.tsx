@@ -1,7 +1,7 @@
 /** Storybook stories for ProjectDialog (spec 0109, T040). The component lives in web/src/modules/ansible/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { ProjectDialog } from "../../modules/ansible/ProjectDialog.tsx";
-import { inAnsible } from "./story-service.tsx";
+import { inAnsible } from "../../../../.storybook/ansible-service.tsx";
 
 const meta: Meta<typeof ProjectDialog> = {
   title: "Ansible/ProjectDialog",

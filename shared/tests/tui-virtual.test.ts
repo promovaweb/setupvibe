@@ -25,6 +25,7 @@ import { resetTuiLanguage } from "../tui/i18n.ts";
 import { createVirtualScreen, type VirtualExecute } from "../tui/virtual.ts";
 import { commandLine, virtualActions, virtualRequest, type Provider } from "../tui/virtual-actions.ts";
 import { detailText, planSteps, resultDetail } from "../tui/virtual-details.ts";
+import { readFrame } from "./tui-frame.ts";
 
 const cleanup: Array<() => void | Promise<void>> = [];
 afterEach(async () => { while (cleanup.length) await cleanup.pop()!(); });
@@ -58,7 +59,7 @@ async function fixture(provider: Provider, run: VirtualExecute, width = 100, hei
     await closed;
     registry.splice(registry.indexOf(screen), 1);
   });
-  const frame = () => ui.captureCharFrame();
+  const frame = () => readFrame(ui);
   const draw = async () => { for (let i = 0; i < 3; i++) { await Bun.sleep(1); await ui.renderOnce(); } };
   const click = async (text: string) => {
     const lines = frame().split("\n");

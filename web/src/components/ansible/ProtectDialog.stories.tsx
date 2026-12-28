@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { ansibleInfra } from "../../../tests/modules/fixtures.ts";
 import { ProtectDialog } from "../../modules/ansible/ProtectDialog.tsx";
-import { inAnsible, production } from "./story-service.tsx";
+import { inAnsible, production } from "../../../../.storybook/ansible-service.tsx";
 
 const finding = { ...ansibleInfra().findings[0]!, name: "smtp_password" };
 

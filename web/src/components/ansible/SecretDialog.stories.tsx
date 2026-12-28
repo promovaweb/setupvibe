@@ -1,7 +1,7 @@
 /** Storybook stories for SecretDialog (spec 0109, T041). The component lives in web/src/modules/ansible/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { SecretDialog } from "../../modules/ansible/SecretDialog.tsx";
-import { inAnsible, production, places } from "./story-service.tsx";
+import { inAnsible, production, places } from "../../../../.storybook/ansible-service.tsx";
 
 const meta: Meta<typeof SecretDialog> = {
   title: "Ansible/SecretDialog",

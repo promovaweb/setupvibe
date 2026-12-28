@@ -17,6 +17,7 @@ import { resetTuiLanguage } from "../tui/i18n.ts";
 import type { ScreenContext } from "../core/tui/screen.ts";
 import { currentTheme } from "../core/tui/theme.ts";
 import { serviceScreen, setServiceRunner, type ServiceRunner } from "../tui/service.ts";
+import { readFrame } from "./tui-frame.ts";
 
 const KEY = "svk_3f9a1c7e5b2d4f6a8c0e1b3d5f7a9c2e4b6d8f0a";
 /** New PIN typed on the screen (spec 0039): six digits, not weak. */
@@ -44,7 +45,7 @@ describe("TUI Service module", () => {
   let dir: string;
   let setup: TestRendererSetup;
   const runs: Run[] = [];
-  const frame = () => setup.captureCharFrame();
+  const frame = () => readFrame(setup);
   const press = async (key: string) => {
     if (key === "return") setup.mockInput.pressEnter();
     else setup.mockInput.pressKey(key);
