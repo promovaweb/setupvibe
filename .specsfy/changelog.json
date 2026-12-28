@@ -12,6 +12,27 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.123",
+      "status": "released",
+      "date": "2026-12-28",
+      "target": null,
+      "summary": "O Carbon volta a instalar, na versão 3.17.0, que corrige duas falhas de segurança.",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0000-942",
+          "type": "fixed",
+          "text": "**Carbon 3.17.0:** o Composer recusava a versão 3.16.0, que tem duas falhas de segurança publicadas, e a instalação parava com erro. A 3.17.0 corrige as duas.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-28T23:00:24Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-28T23:00:25Z"
+    },
+    {
       "version": "2.0.0-dev.122",
       "status": "released",
       "date": "2026-12-28",

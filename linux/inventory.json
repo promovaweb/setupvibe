@@ -4009,7 +4009,7 @@
       },
       "homepage": "https://carbon.nesbot.com/",
       "docs": "https://carbon.nesbot.com/docs/",
-      "version": "3.16.0",
+      "version": "3.17.0",
       "versionPolicy": "exact",
       "default": false,
       "requires": [
@@ -4027,7 +4027,7 @@
       },
       "verify": {
         "command": "composer global show nesbot/carbon",
-        "expect": "3.16.0"
+        "expect": "3.17.0"
       }
     },
     {

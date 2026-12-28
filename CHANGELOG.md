@@ -4,6 +4,14 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.123] - 2026-12-28
+
+O Carbon volta a instalar, na versão 3.17.0, que corrige duas falhas de segurança.
+
+### Corrigido
+
+- **Carbon 3.17.0:** o Composer recusava a versão 3.16.0, que tem duas falhas de segurança publicadas, e a instalação parava com erro. A 3.17.0 corrige as duas.
+
 ## [2.0.0-dev.122] - 2026-12-28
 
 O SetupVibe cuida de projetos Ansible: máquinas, variáveis, segredos cifrados e chaves, na CLI, na API, no MCP, na web e na TUI.

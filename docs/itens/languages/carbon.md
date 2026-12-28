@@ -6,10 +6,10 @@
 
 | Edição | Versão | Política | Seleção | Perfis |
 | --- | --- | --- | --- | --- |
-| `remote` | `3.16.0` | `exact` | opcional | - |
-| `macos` | `3.16.0` | `exact` | opcional | - |
-| `omarchy` | `3.16.0` | `exact` | opcional | - |
-| `linux` | `3.16.0` | `exact` | opcional | - |
+| `remote` | `3.17.0` | `exact` | opcional | - |
+| `macos` | `3.17.0` | `exact` | opcional | - |
+| `omarchy` | `3.17.0` | `exact` | opcional | - |
+| `linux` | `3.17.0` | `exact` | opcional | - |
 
 | Sistema | Método | Pacote, ferramenta ou origem | Checksum | Sudo |
 | --- | --- | --- | --- | --- |
@@ -24,7 +24,7 @@
 | `wsl` | `composer` | `nesbot/carbon` | - | não |
 
 - **Dependências:** [Composer](./composer.md)
-- **Verificação:** (`remote`, `macos`, `linux`) `composer global show nesbot/carbon` (saída esperada: `3.16.0`); (`omarchy`) `p="$HOME/.setupvibe/omarchy/mise/installs/php/8.6.0/bin"; PATH="$p:$PATH" "$p/composer" global show nesbot/carbon` (saída esperada: `3.16.0`)
+- **Verificação:** (`remote`, `macos`, `linux`) `composer global show nesbot/carbon` (saída esperada: `3.17.0`); (`omarchy`) `p="$HOME/.setupvibe/omarchy/mise/installs/php/8.6.0/bin"; PATH="$p:$PATH" "$p/composer" global show nesbot/carbon` (saída esperada: `3.17.0`)
 - **Kits:** [Laravel PHP](../../kits/laravel-php.md)
 - **Links oficiais:** [Site oficial](https://carbon.nesbot.com/), [Documentação oficial](https://carbon.nesbot.com/docs/)
 
@@ -36,12 +36,12 @@ O Carbon CLI instala globalmente via Composer o pacote `nesbot/carbon`, a biblio
 
 ## Como o SetupVibe instala
 
-O SetupVibe instala `nesbot/carbon:3.16.0` com `composer global require --no-interaction` em `linux`, `remote`, `macos` e `omarchy`, sem exigir `sudo`. No Windows nativo o item fica `unsupported` porque o PHP roda dentro do WSL.
+O SetupVibe instala `nesbot/carbon:3.17.0` com `composer global require --no-interaction` em `linux`, `remote`, `macos` e `omarchy`, sem exigir `sudo`. No Windows nativo o item fica `unsupported` porque o PHP roda dentro do WSL.
 
 - **Dependências:** `composer` (que depende de `php`).
 - **Na Omarchy:** executa o `composer` embutido no PHP isolado em `~/.setupvibe/omarchy/mise/installs/php/8.6.0/bin/composer`.
-- **Verificação:** executa `composer global show nesbot/carbon` e espera `3.16.0`.
-- **Idempotência:** repetir o comando mantém a versão `3.16.0` instalada no Composer global.
+- **Verificação:** executa `composer global show nesbot/carbon` e espera `3.17.0`.
+- **Idempotência:** repetir o comando mantém a versão `3.17.0` instalada no Composer global.
 
 ```bash
 setupvibe linux install carbon --dry-run
