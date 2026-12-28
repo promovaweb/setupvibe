@@ -5,7 +5,7 @@
  * `ansible-inventory` to read the result and puts the files back when it does
  * not. A secret is never written here: it goes by `ansible secret set`.
  */
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { error } from "../core/app/errors.ts";
 import { applyFileChanges, planFileChanges, projectPath, readProjectFile, type FilePlan } from "./files.ts";
 import { EnvironmentFiles, listedHosts, listInventory, variableFiles, type SourceFile, type VariableOrigin } from "./inventory.ts";
@@ -14,18 +14,26 @@ import { addIniGroup, addIniHost, isRange, removeIniGroup, removeIniGroupVariabl
 import { expandRange, removeYaml, setYaml, yamlGroupPaths, yamlHostPaths } from "./source-yaml.ts";
 
 /** The new text of each file, starting from the disk, so one edit may touch the same file twice. */
-class Draft {
-  private readonly texts = new Map<string, string>();
+export class Draft {
+  private readonly texts = new Map<string, string | null>();
+  private readonly modes = new Map<string, number>();
   readonly notes: string[] = [];
   constructor(private readonly root: string) {}
   read(path: string): string {
-    return this.texts.get(path) ?? readProjectFile(this.root, path) ?? "";
+    return (this.texts.has(path) ? this.texts.get(path) : readProjectFile(this.root, path)) ?? "";
+  }
+  /** Gives a file another path, with the same content and permissions. */
+  move(from: string, to: string): void {
+    const text = this.read(from);
+    this.texts.set(from, null);
+    this.texts.set(to, text);
+    this.modes.set(to, statSync(projectPath(this.root, from)).mode & 0o777);
   }
   change(path: string, edit: (text: string) => string): void {
     this.texts.set(path, edit(this.read(path)));
   }
   wanted() {
-    return [...this.texts].map(([path, after]) => ({ path, after }));
+    return [...this.texts].map(([path, after]) => ({ path, after, ...(this.modes.has(path) ? { mode: this.modes.get(path)! } : {}) }));
   }
 }
 
@@ -45,8 +53,8 @@ export function planEdit(files: EnvironmentFiles, edit: InventoryEdit): EditPlan
   return { ...plan, description, notes: draft.notes };
 }
 
-/** Writes a plan and checks the result with Ansible. Returns a warning when the check could not open the secrets. */
-export async function applyEdit(files: EnvironmentFiles, plan: EditPlan, deps: AnsibleDeps = {}): Promise<string | null> {
+/** Writes a plan and checks the result with Ansible, after the `check` of the caller. Returns a warning when Ansible could not open the secrets. */
+export async function applyEdit(files: EnvironmentFiles, plan: FilePlan, deps: AnsibleDeps = {}, check?: (after: EnvironmentFiles) => void): Promise<string | null> {
   if (!plan.files.length) return null;
   requireProgram("ansible-inventory", deps);
   let warning: string | null = null;
@@ -55,6 +63,7 @@ export async function applyEdit(files: EnvironmentFiles, plan: EditPlan, deps: A
     const refuse = (why: string) => error.config(`Ansible did not accept the change, and the previous files are back: ${why}`, { reason: "invalid-result" });
     const broken = after.sources.find((s) => s.problem && !files.sources.some((b) => b.path === s.path && b.problem));
     if (broken) throw refuse(broken.problem!);
+    check?.(after);
     const result = await listInventory(after, deps);
     if (isVaultFailure(result) && after.locked().length) {
       warning = `Ansible could not check the result: the key of ${files.environment.name} is missing or does not open its files.`;
@@ -267,19 +276,19 @@ export function removeGroup(group: string): InventoryEdit {
 /** Where a variable goes: a machine, a group, or every machine with the group `all`. */
 export type VariableScope = { kind: "group" | "host"; name: string };
 
-const scopeText = (scope: VariableScope) => (scope.kind === "host" ? `the machine ${scope.name}` : scope.name === "all" ? "every machine" : `the group ${scope.name}`);
+export const scopeText = (scope: VariableScope) => (scope.kind === "host" ? `the machine ${scope.name}` : scope.name === "all" ? "every machine" : `the group ${scope.name}`);
 
-function requireScope(files: EnvironmentFiles, scope: VariableScope): void {
+export function requireScope(files: EnvironmentFiles, scope: VariableScope): void {
   if (scope.kind === "host") requireHost(files, scope.name);
   else requireGroup(files, scope.name);
 }
 
-function validateVariableName(name: string): void {
+export function validateVariableName(name: string): void {
   if (!/^[A-Za-z_]\w*$/.test(name)) throw error.usage("Invalid variable name. Use letters, digits and underscores, starting with a letter.", { field: "name" });
 }
 
 /** Changes a variable in the place where it is written. */
-function replaceDefinition(files: EnvironmentFiles, draft: Draft, kind: "group" | "host", owner: string, origin: VariableOrigin, value: string): void {
+export function replaceDefinition(files: EnvironmentFiles, draft: Draft, kind: "group" | "host", owner: string, origin: VariableOrigin, value: string): void {
   if (origin.encrypted) throw error.usage(`${origin.name} is encrypted in ${origin.file}: change it with ansible secret set ${origin.name}.`, { name: origin.name, path: origin.file, reason: "secret" });
   if (origin.file.endsWith(".json")) throw error.usage(`${origin.name} is in ${origin.file}, a JSON file: edit it in the file.`, { path: origin.file, reason: "unsupported" });
   draft.change(origin.file, (text) => {

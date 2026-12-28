@@ -126,6 +126,33 @@ export function inlineSecrets(text: string, path: string): Array<{ name: string;
   return found;
 }
 
+/** An open value under a key, at any depth. The items of a list have the name of the list. */
+export interface YamlLeaf {
+  name: string;
+  line: number;
+  /** As Ansible reads it. */
+  value: string | number;
+  /** As written, for a number such as `0123`. */
+  source: string;
+  /** False for an item of a list, which `replaceYamlLeaf` does not change. */
+  keyed: boolean;
+}
+
+/** Every open text and number of a file, in the order of the file. */
+export function yamlLeaves(text: string, path: string): YamlLeaf[] {
+  const found: YamlLeaf[] = [];
+  const { doc, line } = parseYaml(text, path);
+  const visit = (node: unknown, name: string, at: number, keyed: boolean) => {
+    if (isMap(node)) for (const p of pairsOf(node)) visit(p.value, keyText(p), p.key.range[0], true);
+    else if (isSeq(node)) for (const item of node.items as Array<ParsedNode | null>) visit(item, name, item?.range[0] ?? at, false);
+    else if (isScalar(node) && !isVault(node) && (typeof node.value === "string" || typeof node.value === "number")) {
+      found.push({ name, line: line(at), value: node.value, source: typeof node.value === "string" ? node.value : String((node as Scalar).source ?? node.value), keyed });
+    }
+  };
+  visit(doc.contents, "", 0, false);
+  return found;
+}
+
 /** True when the file is the configuration of an inventory plugin. */
 export function isPluginConfig(text: string, path: string): boolean {
   return findPair(parseYaml(text, path).doc.contents, "plugin") !== undefined;
@@ -344,6 +371,77 @@ export function setYaml(text: string, keys: string[], value: YamlValue, path: st
     node = pair.value;
   }
   return text;
+}
+
+/** Puts another text in the place of the open value of a key at a line, at any depth. */
+export function replaceYamlLeaf(text: string, name: string, line: number, value: string, path: string): string {
+  const parsed = parseYaml(text, path);
+  let result = text;
+  const visit = (node: unknown, inFlow: boolean) => {
+    if (isSeq(node)) for (const item of node.items) visit(item, inFlow || node.flow === true);
+    if (!isMap(node)) return;
+    for (const pair of pairsOf(node)) {
+      const flow = inFlow || node.flow === true;
+      if (keyText(pair) === name && parsed.line(pair.key.range[0]) === line && isScalar(pair.value)) result = replaceValue(text, pair, value, flow, path);
+      else visit(pair.value, flow);
+    }
+  };
+  visit(parsed.doc.contents, false);
+  return checked(result, path);
+}
+
+const quoted = (value: string) => JSON.stringify(value).replace(/[\u007f-\u009f\u2028\u2029\ufeff\ufffe\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
+/**
+ * Writes a secret in the open text of an encrypted file: always a text, never
+ * a number or a boolean, and out of the reach of the templates of Ansible,
+ * which would evaluate a password with `{{`.
+ */
+export function setYamlSecret(text: string, name: string, value: string, path: string): string {
+  const unsafe = /\{[{%#]/.test(value) ? "!unsafe " : "";
+  return throughMark(text, name, path, (before) => (before.endsWith("!unsafe ") ? "" : unsafe) + quoted(value));
+}
+
+/** Writes a value with `!vault` under a key of a file of variables that has none yet, or an open one. */
+export function setYamlInline(text: string, name: string, encrypted: string, path: string): string {
+  return throughMark(text, name, path, (before, after) => {
+    const alone = before.slice(before.lastIndexOf("\n") + 1) === `${name}: ` && /^[ \t]*(\r?\n|$)/.test(after);
+    return alone ? `!vault |${indented(encrypted, "  ", eolOf(text))}` : `!vault ${JSON.stringify(encrypted)}`;
+  });
+}
+
+const indented = (encrypted: string, indent: string, eol: string) => encrypted.trimEnd().split(/\r?\n/).map((l) => eol + indent + l).join("");
+
+/** `setYaml` with a mark in the place of the value, which `write` then turns into text. */
+function throughMark(text: string, name: string, path: string, write: (before: string, after: string) => string): string {
+  let mark = "setupvibe_value_mark";
+  while (text.includes(mark)) mark += "_";
+  const marked = setYaml(text, [name], mark, path);
+  const found = new RegExp(`(["']?)${mark}\\1`).exec(marked)!;
+  const before = marked.slice(0, found.index);
+  const after = marked.slice(found.index + found[0].length);
+  return checked(before + write(before, after) + after, path);
+}
+
+/** Changes the encrypted text of the `!vault` values; `change` receives their order in the file and answers undefined to keep one. */
+export function replaceInlineSecrets(text: string, path: string, change: (name: string, index: number) => string | undefined): string {
+  const edits: Array<{ start: number; end: number; next: string }> = [];
+  let index = 0;
+  const visit = (node: unknown, name: string) => {
+    if (isVault(node)) {
+      const next = change(name, index++);
+      if (next === undefined) return;
+      const [start, end] = (node as ParsedNode).range;
+      const old = text.slice(start, end);
+      const block = /^[|>][^\r\n]*\r?\n/.exec(old);
+      if (!block) return void edits.push({ start, end, next: JSON.stringify(next) });
+      const indent = /^[ \t]*(?=\S)/m.exec(old.slice(block[0].length))![0];
+      edits.push({ start, end, next: `|${block[0].trimEnd().slice(1)}${indented(next, indent, eolOf(text))}${/\s*$/.exec(old)![0]}` });
+    } else if (isMap(node)) for (const p of pairsOf(node)) visit(p.value, keyText(p));
+    else if (isSeq(node)) for (const item of node.items) visit(item, name);
+  };
+  visit(parseYaml(text, path).doc.contents, "");
+  return checked(edits.reverse().reduce((t, e) => t.slice(0, e.start) + e.next + t.slice(e.end), text), path);
 }
 
 /** Takes a key and everything under it out of the text. The text stays the same when the key is not there. */

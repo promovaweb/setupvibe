@@ -7,6 +7,7 @@
  * `vault.yml.txt` (`vault_db_password: lab-secret-1111`) and the inline value
  * of `inline.yml.txt` (`lab-inline-2222`).
  */
+import { createCipheriv, createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -51,6 +52,19 @@ db_password: "{{ vault_db_password }}"
 copy_open: ${SECRET}
 url: "postgres://u:${SECRET}@h/x"
 `;
+
+/** What ansible-vault writes for a text (format 1.2), so the tests encrypt without running it. */
+export function vaultEncrypt(open: string | Uint8Array, key: string, label = "producao"): string {
+  const salt = randomBytes(32);
+  const derived = pbkdf2Sync(key, salt, 10_000, 80, "sha256");
+  const bytes = Buffer.from(open as Uint8Array);
+  const pad = 16 - (bytes.length % 16);
+  const cipher = createCipheriv("aes-256-ctr", derived.subarray(0, 32), derived.subarray(64, 80));
+  const data = Buffer.concat([cipher.update(Buffer.concat([bytes, Buffer.alloc(pad, pad)])), cipher.final()]);
+  const mac = createHmac("sha256", derived.subarray(32, 64)).update(data).digest("hex");
+  const hex = Buffer.from([salt.toString("hex"), mac, data.toString("hex")].join("\n")).toString("hex");
+  return `$ANSIBLE_VAULT;${label ? `1.2;AES256;${label}` : "1.1;AES256"}\n${hex.match(/.{1,80}/g)!.join("\n")}\n`;
+}
 
 export interface Answer { code?: number; stdout?: string; stderr?: string }
 export type Exec = (call: AnsibleCall) => Answer | undefined;
@@ -124,16 +138,17 @@ export class Lab {
   }
 
   /** Runs one `ansible` command in process, as the CLI does. */
-  async run(path: string, args: string[] = [], options: Record<string, string | boolean> = {}, extra: { deps?: AnsibleDeps; edition?: EditionId; missing?: boolean } = {}) {
+  async run(path: string, args: string[] = [], options: Record<string, string | boolean> = {}, extra: { deps?: AnsibleDeps; edition?: EditionId; missing?: boolean; stdin?: string; json?: boolean } = {}) {
     const printed: string[] = [];
     const deps: AnsibleDeps = {
       which: extra.missing ? () => null : (program) => `/usr/bin/${program}`,
       exec: async (call) => {
         this.calls.push(call);
-        const answer = this.exec(call) ?? (call.argv[0]!.endsWith("ansible-inventory") ? listFromFiles(call) : {});
+        const answer = this.exec(call) ?? (call.argv[0]!.endsWith("ansible-vault") ? await this.encrypt(call) : undefined) ?? (call.argv[0]!.endsWith("ansible-inventory") ? listFromFiles(call) : {});
         return { code: answer.code ?? 0, stdout: answer.stdout ?? "", stderr: answer.stderr ?? "" };
       },
       self: ["/opt/setupvibe"],
+      readStdin: async () => extra.stdin ?? "",
       ...extra.deps,
     };
     const id = extra.edition ?? "linux";
@@ -141,7 +156,7 @@ export class Lab {
       let command: Command = createAnsibleCommand(deps);
       for (const name of path.split(" ")) command = command.subcommands!.find((c) => c.name === name)!;
       try {
-        const r = (await command.run!({ args, options, json: false, path: ["ansible", ...path.split(" ")], stdout: (t) => { printed.push(t); }, stderr: (t) => { printed.push(t); }, interactive: false })) as Result;
+        const r = (await command.run!({ args, options, json: extra.json ?? false, path: ["ansible", ...path.split(" ")], stdout: (t) => { printed.push(t); }, stderr: (t) => { printed.push(t); }, interactive: false })) as Result;
         const text = typeof r.text === "function" ? r.text() : r.text;
         return { code: r.code ?? 0, data: r.data as any, text, all: [text, JSON.stringify(r.data), ...printed].join("\n") };
       } catch (e) {
@@ -151,8 +166,23 @@ export class Lab {
     });
   }
 
-  /** What the executor received, as text, to look for a value that should not be there. */
-  received(): string { return JSON.stringify(this.calls); }
+  /** `ansible-vault encrypt`, with the key asked to the real client command as Ansible does. */
+  private async encrypt(call: AnsibleCall): Promise<Answer> {
+    const id = call.argv[call.argv.indexOf("--vault-id") + 1]!;
+    const at = id.indexOf("@");
+    const next = readFileSync(id.slice(at + 1), "utf8").includes("'--next'");
+    let key: string | undefined;
+    const r = await this.run("key client", [], { "vault-id": id.slice(0, at), ...(next ? { next: true } : {}) }, { deps: { cwd: () => call.cwd, stdoutIsTty: () => false, emitKey: (k) => { key = k; } } });
+    if (key === undefined) return { code: 1, stderr: r.text };
+    return { stdout: vaultEncrypt(call.input!, key, call.argv[call.argv.indexOf("--encrypt-vault-id") + 1]) };
+  }
+
+  /**
+   * What the executor received, as text, to look for a value that should not
+   * be there. The standard input of `ansible-vault encrypt` is the one way in
+   * of a value, so only that is left out.
+   */
+  received(): string { return JSON.stringify(this.calls.map(({ input, ...call }) => (call.argv[0]!.endsWith("ansible-vault") && call.argv[1] === "encrypt" ? call : { ...call, input }))); }
   logs(): string {
     try { return Object.values(this.snapshot(".setupvibe/logs")).join("\n"); } catch { return ""; }
   }

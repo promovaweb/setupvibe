@@ -12,7 +12,7 @@ import { AppError, error } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { readProjectFile } from "./files.ts";
-import { readInventory, sourceArgs, type InventoryReading } from "./inventory.ts";
+import { EnvironmentFiles, readInventory, sourceArgs, type InventoryReading } from "./inventory.ts";
 import { configValue, projectExists, readContent, type AnsibleEnvironment, type AnsibleProject } from "./projects.ts";
 import { ansibleFailure, environmentKey, failureText, installHint, Masker, runAnsible, type AnsibleDeps, type AnsibleResult } from "./run.ts";
 
@@ -105,6 +105,43 @@ async function runModule(reading: InventoryReading, project: AnsibleProject, env
   return { result, hosts: hosts.sort((a, b) => (a.host < b.host ? -1 : 1)), facts };
 }
 
+/** A line of the project that turns the SSH identity check off, over what SetupVibe asks. */
+export interface IdentityWarning {
+  file: string;
+  line: number;
+  message: string;
+}
+
+const SSH_ARGUMENTS = /^(ansible_)?(ssh_args|ssh_common_args|ssh_extra_args|scp_extra_args|sftp_extra_args)$/;
+const CHECK_OFF = /StrictHostKeyChecking["']?[\s=]+["']?(no|off)\b|UserKnownHostsFile["']?[\s=]+["']?\/dev\/null/i;
+const VARIABLE_OFF = /^ansible_(ssh_)?host_key_checking$/;
+
+/**
+ * Lines of ansible.cfg and of the files of the environments that turn the SSH
+ * identity check off. The arguments of ssh and the variables of a machine win
+ * over `ANSIBLE_HOST_KEY_CHECKING`, so a person has to know. The value is not
+ * repeated: it may hold more than this option.
+ */
+export function identityWarnings(project: AnsibleProject, environments: EnvironmentFiles[]): IdentityWarning[] {
+  const found = new Map<string, IdentityWarning>();
+  const add = (file: string, line: number, name: string) => {
+    found.set(`${file}:${line}`, { file, line, message: `${file}:${line} turns the SSH identity check off (${name}), and it wins over SetupVibe: another server can answer in the place of yours.` });
+  };
+  let option = "";
+  for (const [i, line] of (readProjectFile(project.path, "ansible.cfg") ?? "").split(/\r?\n/).entries()) {
+    if (/^\s*[#;]/.test(line) || !line.trim()) continue;
+    // An indented line goes on with the option above.
+    if (!/^\s/.test(line)) option = /^([\w-]+)\s*[=:]/.exec(line)?.[1] ?? "";
+    if (SSH_ARGUMENTS.test(option) && CHECK_OFF.test(line)) add("ansible.cfg", i + 1, option);
+  }
+  for (const files of environments) {
+    for (const v of files.everyVariable()) {
+      if (SSH_ARGUMENTS.test(v.name) ? CHECK_OFF.test(String(v.value)) : VARIABLE_OFF.test(v.name) && /^(false|no|off|0)$/i.test(String(v.value))) add(v.file, v.line, v.name);
+    }
+  }
+  return [...found.values()];
+}
+
 export interface PingResult {
   project: string;
   environment: string;
@@ -112,6 +149,7 @@ export interface PingResult {
   reached: number;
   failed: number;
   hosts: HostCheck[];
+  warnings: IdentityWarning[];
 }
 
 /** Tests the connection with every machine, or with the ones of `limit`. */
@@ -121,7 +159,7 @@ export async function pingHosts(project: AnsibleProject, environment: AnsibleEnv
   const reading = await readInventory(project, environment, deps);
   const { hosts } = await runModule(reading, project, environment, "ping", limit, deps);
   const reached = hosts.filter((h) => h.status === "reached").length;
-  return { project: project.name, environment: environment.name, limit: limit ?? null, reached, failed: hosts.length - reached, hosts };
+  return { project: project.name, environment: environment.name, limit: limit ?? null, reached, failed: hosts.length - reached, hosts, warnings: identityWarnings(project, [reading.files]) };
 }
 
 export interface HostDisk {
@@ -176,7 +214,7 @@ function pickFacts(host: string, f: Record<string, any>): HostFacts {
 }
 
 /** Reads the system, the hardware and the addresses of one machine. */
-export async function readFacts(project: AnsibleProject, environment: AnsibleEnvironment, host: string, deps: AnsibleDeps = {}): Promise<HostFacts> {
+export async function readFacts(project: AnsibleProject, environment: AnsibleEnvironment, host: string, deps: AnsibleDeps = {}): Promise<{ facts: HostFacts; warnings: IdentityWarning[] }> {
   const reading = await readInventory(project, environment, deps);
   const known = reading.host(host);
   if (!known) throw error.notFound(`No machine "${host}" in ${environment.name}.`, { host });
@@ -186,7 +224,7 @@ export async function readFacts(project: AnsibleProject, environment: AnsibleEnv
     const reason = check?.reason ?? "module";
     throw error.network(`Could not read ${host}. ${reasonHint(reason, host, known.address)}${check?.message ? ` Ansible said: ${check.message}` : ""}`, { host, status: check?.status ?? "failed", reason });
   }
-  return pickFacts(host, facts[host]);
+  return { facts: pickFacts(host, facts[host]), warnings: identityWarnings(project, [reading.files]) };
 }
 
 /* ------------------------------------------------------------------ Doctor */
@@ -245,6 +283,19 @@ export async function diagnose(project: AnsibleProject, deps: AnsibleDeps = {}):
   }
   content.warnings.forEach((message, i) => add(`inventory-path:${i + 1}`, "warn", message, "Keep the inventory inside the project."));
   if (!content.environments.length) add("environments", "fail", "The project has no inventory.", "Create inventory/<environment>/hosts.yml.");
+
+  const readable = content.environments.flatMap((environment) => {
+    try {
+      const files = new EnvironmentFiles(project, environment);
+      identityWarnings(project, [files]);
+      return [files];
+    } catch (e) {
+      // The check of the environment, below, tells what is wrong with it.
+      if (!(e instanceof AppError)) throw e;
+      return [];
+    }
+  });
+  identityWarnings(project, readable).forEach((w, i) => add(`ssh-identity:${i + 1}`, "warn", w.message, "Take the option out of that line and connect once with ssh to each new server."));
 
   for (const environment of content.environments) {
     const { name } = environment;

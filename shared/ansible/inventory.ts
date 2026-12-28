@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { AppError, error } from "../core/app/errors.ts";
 import { projectPath, readProjectFile } from "./files.ts";
 import { inventoryEntries, readEnvironments, SKIPPED_FOLDERS, type AnsibleEnvironment, type AnsibleProject } from "./projects.ts";
-import { environmentKey, failureText, isVaultFailure, isVaultText, MASK, Masker, runAnsible, vaultDecrypt, type AnsibleDeps, type AnsibleResult } from "./run.ts";
+import { environmentKey, failureText, isVaultFailure, isVaultText, looksSecret, MASK, Masker, runAnsible, vaultDecrypt, type AnsibleDeps, type AnsibleResult } from "./run.ts";
 import { readIniInventory } from "./source-ini.ts";
 import { expandRange, inlineSecrets, isPluginConfig, isYamlMap, readYamlInventory, readYamlVariables, type RawInventory, type RawVariable } from "./source-yaml.ts";
 
@@ -27,17 +27,19 @@ export interface EncryptedItem {
   /** Variables: every one of the file when it opens, or the one of the value. */
   names: string[];
   opened: boolean;
+  /** True when the file is of this environment; false when it is of the whole project, such as one of a role. */
+  own: boolean;
 }
 
 const MAX_FILES = 5000;
-const MAX_FILE_BYTES = 1024 * 1024;
+export const MAX_FILE_BYTES = 1024 * 1024;
 
 /** Text files of the project, relative to it. Links are not followed. */
-function projectFiles(root: string): string[] {
+export function projectFiles(root: string, limit = MAX_FILES): string[] {
   const files: string[] = [];
   const visit = (folder: string) => {
     for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
-      if (files.length >= MAX_FILES) return;
+      if (files.length >= limit) return;
       const path = folder ? `${folder}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
         if (!SKIPPED_FOLDERS.has(entry.name)) visit(path);
@@ -56,8 +58,13 @@ function openWith(keys: string[], text: string): string | null {
   return null;
 }
 
+/** True when the file is of one environment, or of a project that has only this one. */
+export function ofOwn(path: string, environment: AnsibleEnvironment, all: AnsibleEnvironment[]): boolean {
+  return all.length < 2 || environment.sources.some((s) => path === s || path.startsWith(`${s}/`));
+}
+
 /** True when the file belongs to another environment of the project. */
-function ofAnother(path: string, environment: AnsibleEnvironment, all: AnsibleEnvironment[]): boolean {
+export function ofAnother(path: string, environment: AnsibleEnvironment, all: AnsibleEnvironment[]): boolean {
   const inside = (e: AnsibleEnvironment) => e.sources.some((s) => path === s || path.startsWith(`${s}/`));
   return !inside(environment) && all.some((e) => e.name !== environment.name && inside(e));
 }
@@ -66,7 +73,12 @@ function ofAnother(path: string, environment: AnsibleEnvironment, all: AnsibleEn
  * Finds what is encrypted in the project and teaches the mask: the names and,
  * with the keys of the vault, the values. The open text never leaves here.
  */
-function learnSecrets(project: AnsibleProject, environment: AnsibleEnvironment, masker: Masker): EncryptedItem[] {
+function learnSecrets(project: AnsibleProject, environment: AnsibleEnvironment, masker: Masker, vaulted: Masker): EncryptedItem[] {
+  const learn = (value: unknown, name: string) => {
+    masker.addValue(value);
+    // Not everything in an encrypted file is a secret: a user or a short word would show up everywhere.
+    if (typeof value === "string" && value.length >= 6 && looksSecret(name.replace(/^vault_/, ""))) vaulted.addValue(value);
+  };
   const environments = readEnvironments(project.path).environments;
   const keys = environments.map((e) => environmentKey(project.name, e.name)).filter((k): k is string => k !== undefined);
   const items: EncryptedItem[] = [];
@@ -84,10 +96,11 @@ function learnSecrets(project: AnsibleProject, environment: AnsibleEnvironment, 
     if (isVaultText(text)) {
       const opened = openWith(keys, text);
       const variables = opened === null ? [] : safeVariables(opened, path);
-      if (opened !== null) masker.addValue(variables.length ? variables.map((v) => v.value) : opened);
+      if (variables.length) for (const v of variables) learn(v.value, v.name);
+      else if (opened !== null) masker.addValue(opened);
       if (!mine) continue;
       for (const v of variables) masker.addName(v.name);
-      items.push({ path, kind: "file", names: variables.map((v) => v.name), opened: opened !== null });
+      items.push({ path, kind: "file", names: variables.map((v) => v.name), opened: opened !== null, own: ofOwn(path, environment, environments) });
       continue;
     }
     let inline: Array<{ name: string; encrypted: string }>;
@@ -98,10 +111,10 @@ function learnSecrets(project: AnsibleProject, environment: AnsibleEnvironment, 
     }
     for (const { name, encrypted } of inline) {
       const opened = openWith(keys, encrypted);
-      if (opened !== null) masker.addValue(opened);
+      if (opened !== null) learn(opened, name);
       if (!mine) continue;
       masker.addName(name);
-      items.push({ path, kind: "inline", names: [name], opened: opened !== null });
+      items.push({ path, kind: "inline", names: [name], opened: opened !== null, own: ofOwn(path, environment, environments) });
     }
   }
   return items;
@@ -162,12 +175,14 @@ export class EnvironmentFiles {
   /** Every machine written in the files. */
   readonly hosts = new Set<string>();
   readonly masker = new Masker();
+  /** Knows only the values of what is encrypted, to find an open copy of them. */
+  readonly vaulted = new Masker();
   readonly encrypted: EncryptedItem[];
   private readonly keys: string[];
   private readonly loaded = new Map<string, VariableOrigin[]>();
 
   constructor(readonly project: AnsibleProject, readonly environment: AnsibleEnvironment) {
-    this.encrypted = learnSecrets(project, environment, this.masker);
+    this.encrypted = learnSecrets(project, environment, this.masker, this.vaulted);
     const key = environmentKey(project.name, environment.name);
     this.keys = key === undefined ? [] : [key];
     for (const source of environment.sources) this.readSource(source);
@@ -267,9 +282,14 @@ export class EnvironmentFiles {
     return [...written, ...this.variableBases().flatMap((base) => variableFiles(this.project.path, base, kind, name)).flatMap((path) => this.fileVariables(path))];
   }
 
-  private *everyVariable(): Generator<VariableOrigin> {
-    for (const name of this.groups.keys()) yield* this.definitions("group", name);
-    for (const name of this.hosts) yield* this.definitions("host", name);
+  /** Every group and machine, `all` first. */
+  scopes(): Array<{ kind: "group" | "host"; name: string }> {
+    const groups = [...this.groups.keys()].sort((a, b) => Number(b === "all") - Number(a === "all") || (a < b ? -1 : 1));
+    return [...groups.map((name) => ({ kind: "group" as const, name })), ...[...this.hosts].sort().map((name) => ({ kind: "host" as const, name }))];
+  }
+
+  *everyVariable(): Generator<VariableOrigin> {
+    for (const { kind, name } of this.scopes()) yield* this.definitions(kind, name);
   }
 
   /** Groups of a machine, with the ones above them, without `all` and `ungrouped`. `more` adds what only Ansible knows. */

@@ -38,7 +38,7 @@ export interface AnsibleCall {
   cwd: string;
   /** The whole environment of the process, not only what is added. */
   env: Record<string, string>;
-  input?: string;
+  input?: string | Uint8Array;
   timeoutMs: number;
 }
 export type AnsibleExec = (call: AnsibleCall) => Promise<CmdResult>;
@@ -58,6 +58,11 @@ export interface AnsibleDeps {
   cwd?: () => string;
   stdoutIsTty?: () => boolean;
   emitKey?: (key: string) => void;
+  /** Ways in of a secret, a key or a phrase: standard input and a hidden field of the terminal. */
+  readStdin?: () => Promise<string>;
+  readHidden?: (label: string) => Promise<string>;
+  /** Way out of the value of `ansible secret show --reveal`, only to a terminal. */
+  emitSecret?: (value: string) => void;
 }
 
 /* -------------------------------------------------------------------- Mask */
@@ -162,6 +167,11 @@ export function isVaultText(text: string): boolean {
  * memory. Null when the key does not open it or the text is damaged.
  */
 export function vaultDecrypt(text: string, key: string): string | null {
+  return vaultDecryptBytes(text, key)?.toString("utf8") ?? null;
+}
+
+/** The same with the exact bytes, for an encrypted file that is not text. */
+export function vaultDecryptBytes(text: string, key: string): Buffer | null {
   const clean = text.trimStart();
   const header = VAULT_HEADER.exec(clean);
   if (!header) return null;
@@ -173,7 +183,7 @@ export function vaultDecrypt(text: string, key: string): string | null {
     if (expected.length !== mac.length || !timingSafeEqual(expected, mac)) return null;
     const cipher = createDecipheriv("aes-256-ctr", derived.subarray(0, 32), derived.subarray(64, 80));
     const padded = Buffer.concat([cipher.update(data), cipher.final()]);
-    return padded.subarray(0, padded.length - padded[padded.length - 1]!).toString("utf8");
+    return padded.subarray(0, padded.length - padded[padded.length - 1]!);
   } catch {
     return null;
   }
@@ -190,15 +200,26 @@ export function keyCredentialName(project: string, environment: string): string 
   return `${base}h.${hash}`;
 }
 
+/** Name of the credential with the other key of a rotation that is running, or that was cut in the middle. */
+export function nextKeyName(project: string, environment: string): string {
+  return `ansible.${project}.n.${createHash("sha256").update(environment).digest("hex").slice(0, 10)}`;
+}
+
 /** The label of the environment in Ansible Vault (DEC-002): its name, without what `--vault-id` cannot carry. */
 export function vaultLabel(environment: string): string {
   return environment.replace(/[^\w.-]/g, "_");
 }
 
+const storedCredential = (name: string) => (listCredentials().includes(name) ? getCredential(name) : undefined);
+
 /** The key of an environment, or undefined when the vault has none. */
 export function environmentKey(project: string, environment: string): string | undefined {
-  const name = keyCredentialName(project, environment);
-  return listCredentials().includes(name) ? getCredential(name) : undefined;
+  return storedCredential(keyCredentialName(project, environment));
+}
+
+/** The other key of a rotation that did not end, or undefined. */
+export function nextKey(project: string, environment: string): string | undefined {
+  return storedCredential(nextKeyName(project, environment));
 }
 
 /** This binary, or bun with the entry script when not compiled. */
@@ -213,12 +234,13 @@ const shellQuote = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
  * Writes the client program that Ansible calls for the key and returns its
  * path. It is the owner's only, holds no key and finds the project by the
  * folder Ansible runs in. The name must end in `-client`: that is how Ansible
- * knows to pass `--vault-id`.
+ * knows to pass `--vault-id`. With `next`, the program gives the new key of
+ * a rotation.
  */
-export function ensureKeyClient(deps: AnsibleDeps = {}): string {
+export function ensureKeyClient(deps: AnsibleDeps = {}, next = false): string {
   const folder = join(paths.base(), "ansible");
-  const file = join(folder, `setupvibe-${currentEditionId()}-client`);
-  const command = [...(deps.self ?? selfArgv()), currentEditionId(), "ansible", "key", "client"].map(shellQuote).join(" ");
+  const file = join(folder, `setupvibe-${currentEditionId()}${next ? "-next" : ""}-client`);
+  const command = [...(deps.self ?? selfArgv()), currentEditionId(), "ansible", "key", "client", ...(next ? ["--next"] : [])].map(shellQuote).join(" ");
   const text = `#!/bin/sh\n# Written by SetupVibe: gives Ansible the key of an environment from the encrypted vault.\nexec ${command} "$@"\n`;
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   if (!existsSync(file) || readFileSync(file, "utf8") !== text) {
@@ -262,7 +284,7 @@ export function ansibleEnv(base: Record<string, string | undefined> = process.en
 }
 
 const realExec: AnsibleExec = async (call) => {
-  const child = Bun.spawn(call.argv, { cwd: call.cwd, env: call.env, stdin: call.input === undefined ? "ignore" : new Blob([call.input]), stdout: "pipe", stderr: "pipe" });
+  const child = Bun.spawn(call.argv, { cwd: call.cwd, env: call.env, stdin: call.input === undefined ? "ignore" : new Blob([typeof call.input === "string" ? call.input : new Uint8Array(call.input)]), stdout: "pipe", stderr: "pipe" });
   const kill = () => child.kill("SIGTERM");
   let late = false;
   const timer = setTimeout(() => { late = true; kill(); }, call.timeoutMs);
@@ -304,8 +326,14 @@ export interface AnsibleTarget {
 
 export interface RunOptions {
   masker: Masker;
+  /** Subcommand of the program, which comes before the key, as in `ansible-vault encrypt`. */
+  subcommand?: string;
+  /** Gives the new key of a rotation instead of the current one. */
+  next?: boolean;
+  /** Sees the output before the mask, which could change an encrypted text. It never holds an open value in this case. */
+  raw?: (stdout: string) => void;
   env?: Record<string, string>;
-  input?: string;
+  input?: string | Uint8Array;
   timeoutMs?: number;
   /** What the JSON is, so the names of groups and machines are not taken for variables. */
   shape?: "inventory" | "play";
@@ -359,21 +387,31 @@ function parseJson(stdout: string): unknown {
 export async function runAnsible(program: string, args: string[], target: AnsibleTarget, options: RunOptions, deps: AnsibleDeps = {}): Promise<AnsibleResult> {
   const { masker } = options;
   const executable = requireProgram(program, deps);
-  const key = target.environment === undefined ? undefined : environmentKey(target.project, target.environment);
+  const key = target.environment === undefined ? undefined : (options.next ? nextKey : environmentKey)(target.project, target.environment);
   if (key !== undefined) masker.addValue(key);
   // The client needs the master key when it comes from the environment; the facts of this machine could show it.
   masker.addValue((deps.env ?? process.env)[MASTER_KEY_VARIABLE]);
-  const identity = key === undefined ? [] : ["--vault-id", `${vaultLabel(target.environment!)}@${ensureKeyClient(deps)}`];
+  const identity = key === undefined ? [] : ["--vault-id", `${vaultLabel(target.environment!)}@${ensureKeyClient(deps, options.next)}`];
   const result = await (deps.exec ?? realExec)({
-    argv: [executable, ...identity, ...args],
+    argv: [executable, ...(options.subcommand === undefined ? [] : [options.subcommand]), ...identity, ...args],
     cwd: target.path,
     env: { ...ansibleEnv(deps.env), ...options.env },
     ...(options.input === undefined ? {} : { input: options.input }),
     timeoutMs: options.timeoutMs ?? ANSIBLE_TIMEOUT_MS,
   });
+  options.raw?.(result.stdout);
   const open = parseJson(result.stdout);
   if (open !== undefined) options.learn?.(open, masker);
   return { code: result.code, stdout: masker.text(result.stdout), stderr: masker.text(result.stderr), json: open === undefined ? undefined : maskJson(open, masker, options.shape) };
+}
+
+/** Runs `git` in a folder and returns its open output, which must not be shown. Null without git or when it fails. */
+export async function runGit(folder: string, args: string[], deps: AnsibleDeps = {}): Promise<string | null> {
+  const git = (deps.which ?? ((program) => Bun.which(program)))("git");
+  if (!git) return null;
+  const env = Object.fromEntries(Object.entries(deps.env ?? process.env).filter((e): e is [string, string] => e[1] !== undefined && !e[0].startsWith("GIT_")));
+  const result = await (deps.exec ?? realExec)({ argv: [git, "--no-pager", ...args], cwd: folder, env: { ...env, GIT_TERMINAL_PROMPT: "0", GIT_OPTIONAL_LOCKS: "0" }, timeoutMs: 60_000 });
+  return result.code === 0 ? result.stdout : null;
 }
 
 /** The lines of a failure that say what went wrong, already masked by `runAnsible`. */

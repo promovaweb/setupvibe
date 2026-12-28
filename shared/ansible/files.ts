@@ -139,6 +139,8 @@ export function unifiedDiff(before: string, after: string, mask: (line: string) 
 export interface WantedFile {
   path: string;
   after: string | null;
+  /** Permissions of a file that does not exist yet, when it takes the place of another. */
+  mode?: number;
 }
 
 export interface FileChange {
@@ -155,6 +157,7 @@ interface PlannedFile {
   real: string;
   before: string | null;
   after: string | null;
+  mode?: number;
 }
 
 export interface FilePlan {
@@ -170,10 +173,10 @@ const hash = (text: string | null) => (text === null ? "none" : createHash("sha2
 /** Compares what is wanted with the disk. Files that would stay the same are left out. */
 export function planFileChanges(root: string, wanted: WantedFile[], mask?: (line: string) => string): FilePlan {
   const files: PlannedFile[] = [];
-  for (const { path, after } of wanted) {
+  for (const { path, after, mode } of wanted) {
     const real = projectPath(root, path);
     const before = readProjectFile(root, path) ?? null;
-    if (before !== after) files.push({ path, real, before, after });
+    if (before !== after) files.push({ path, real, before, after, ...(mode === undefined ? {} : { mode }) });
   }
   return {
     root,
@@ -237,7 +240,7 @@ export async function applyFileChanges(plan: FilePlan, verify?: () => Promise<vo
       if (f.after === null) unlinkSync(f.real);
       else {
         folders.push(...createFolders(dirname(f.real)));
-        replaceFile(f.real, f.after, kept.mode, kept.owner);
+        replaceFile(f.real, f.after, kept.mode ?? f.mode, kept.owner);
       }
       done.push({ ...f, ...kept });
     }

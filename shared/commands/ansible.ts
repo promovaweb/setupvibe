@@ -11,26 +11,38 @@
  * plan that was read, and refuses when a file changed since. `--project` and
  * `--env` may be left out when there is only one.
  *
- * No output has the value of a secret: whatever Ansible answers goes through
- * the mask of `shared/ansible/run.ts`. `key client` is not for people: Ansible
- * calls it to receive the key of an environment, and it refuses a terminal.
+ * `secret list|scan` read the secrets without a value, `secret
+ * set|generate|remove|protect` write them encrypted, and `key` keeps the key
+ * of each environment in the vault of SetupVibe. A value, a key or a phrase
+ * comes from the standard input or from a hidden field, never from an argument.
+ *
+ * Only `secret show --reveal`, in a terminal, gives a value. Everything else
+ * goes without one, and whatever Ansible answers goes through the mask of
+ * `shared/ansible/run.ts`. `key client` is not for people: Ansible calls it to
+ * receive the key of an environment, and it refuses a terminal.
  *
  * Exit codes: 2 invalid input or missing confirmation, 3 the files changed, or
- * Ansible refused the inventory or the result, 4 the vault does not open, 5 a
- * machine did not answer, 6 Ansible, project, environment, machine, group or
- * variable not found, 7 no permission on a file, 130 confirmation declined.
+ * Ansible refused the inventory or the result, 4 the vault does not open, or
+ * the key or the phrase is missing or wrong, 5 a machine did not answer, 6
+ * Ansible, project, environment, machine, group, variable, secret or key not
+ * found, 7 no permission on a file, 130 confirmation declined.
  */
 import { diagnose, pingHosts, readFacts, reasonHint, type HostCheck, type HostFacts } from "../ansible/connect.ts";
 import { requireExpectedPlan } from "../ansible/files.ts";
 import { addGroup, addHost, applyEdit, planEdit, removeGroup, removeHost, removeVariable, setHost, setVariable, type InventoryEdit, type VariableScope } from "../ansible/inventory-edit.ts";
 import { EnvironmentFiles, readInventory, type EnvironmentInventory, type InventoryGroup, type InventoryHostDetail } from "../ansible/inventory.ts";
+import { checkGenerate, exportKey, generateKey, importKey, listKeys, MIN_PHRASE, openKeyFile, planExport, planKey, planRemoveKey, planRotation, readKeyFile, removeKey, rotateKey, saveKey } from "../ansible/keys.ts";
 import { addHint, addProject, createProject, DEFAULT_ENVIRONMENT, keptKeys, listProjects, planNewProject, planProject, projectAt, projectDetail, projectExists, readEnvironments, removeProject, requireFolder, requireProject, resolveEnvironment, resolveProject, touchProject, type AnsibleEnvironment, type AnsibleProject } from "../ansible/projects.ts";
-import { emitKeyAndExit, environmentKey, vaultLabel, type AnsibleDeps } from "../ansible/run.ts";
+import { emitKeyAndExit, environmentKey, nextKey, requireProgram, vaultLabel, type AnsibleDeps } from "../ansible/run.ts";
+import { scanProject, type FindingReason } from "../ansible/scan.ts";
+import { applySecret, DEFAULT_LENGTH, listSecrets, planProtect, planRemoveSecret, planSetSecret, randomSecret, readValue, revealSecret, type SecretPlan, type SecretRow } from "../ansible/secrets.ts";
+import { keyCommand } from "../ansible/vault-files.ts";
 import { error } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { color } from "../core/cli/format.ts";
-import { confirm } from "../core/cli/input.ts";
+import { confirm, readSecret, readStdin } from "../core/cli/input.ts";
+import { output } from "../core/cli/output.ts";
 import type { Command, Context, OptionDefinition, Result } from "../core/cli/registry.ts";
 import { openRunLog } from "../state/log.ts";
 import { formatBytes } from "../tailscale/status.ts";
@@ -431,7 +443,7 @@ async function runPing(ctx: Context, deps: AnsibleDeps): Promise<Result> {
     ...(h.reason ? [`    ${reasonHint(h.reason, h.host)}`] : []),
     ...(h.message ? [`    ${color.dim(h.message)}`] : []),
   ]);
-  const text = [...lines, `${result.reached} of ${many(result.hosts.length, "machine")} reached.`].join("\n");
+  const text = [...lines, ...result.warnings.map((w) => `! ${w.message}`), `${result.reached} of ${many(result.hosts.length, "machine")} reached.`].join("\n");
   return { ...(result.failed ? { code: ExitCode.NETWORK_OR_API } : {}), data: result, text };
 }
 
@@ -450,9 +462,9 @@ function factsText(f: HostFacts): string {
 
 async function runFacts(ctx: Context, deps: AnsibleDeps): Promise<Result> {
   const { project, environment } = targetOf(ctx, deps);
-  const facts = await readFacts(project, environment, ctx.args[0]!, deps);
+  const { facts, warnings } = await readFacts(project, environment, ctx.args[0]!, deps);
   touchProject(project.name, deps);
-  return { data: { project: project.name, environment: environment.name, facts }, text: factsText(facts) };
+  return { data: { project: project.name, environment: environment.name, facts, warnings }, text: [factsText(facts), ...warnings.map((w) => `! ${w.message}`)].join("\n") };
 }
 
 async function runDoctor(ctx: Context, deps: AnsibleDeps): Promise<Result> {
@@ -467,7 +479,343 @@ async function runDoctor(ctx: Context, deps: AnsibleDeps): Promise<Result> {
   };
 }
 
+/* ----------------------------------------------------------------- Secrets */
+
+const SECRET_ARGUMENT = { name: "name", description: "Name of the secret, such as db_password.", required: true } as const;
+const SECRET_SCOPE_OPTIONS: OptionDefinition[] = [
+  { name: "--group", description: "Group the secret belongs to; every machine of the environment by default.", argument: { name: "group" } },
+  { name: "--host", description: "Machine the secret belongs to.", argument: { name: "machine" } },
+];
+const ACCESS = {
+  become: { names: ["ansible_become_password", "ansible_become_pass"], what: "sudo" },
+  ssh: { names: ["ansible_password", "ansible_ssh_pass", "ansible_ssh_password"], what: "SSH" },
+} as const;
+const AS_OPTION: OptionDefinition = { name: "--as", description: "In the place of the name: become for the sudo password of the scope, ssh for the one of the login.", argument: { name: "use", values: Object.keys(ACCESS) } };
+
+/** A value, a key or a phrase, from the standard input or from a hidden field; the value is never in a message. */
+async function hiddenInput(ctx: Context, deps: AnsibleDeps, option: string, label: string, twice: boolean, other = ""): Promise<string> {
+  if (ctx.options[`${option}-stdin`] === true) return (deps.readStdin ?? readStdin)();
+  if (!ctx.interactive) throw error.usage(`Nothing was received. Send the ${label.toLowerCase()} by the standard input with --${option}-stdin, or run this in a terminal to type it in a hidden field${other}.`, { option: `--${option}-stdin` });
+  const read = deps.readHidden ?? readSecret;
+  const value = await read(label);
+  if (twice && (await read(`${label}, again`)) !== value) throw error.usage("The two values are different. Nothing was changed.", { reason: "mismatch" });
+  return value;
+}
+
+/** Name of the secret: the argument, or the variable Ansible expects with `--as`. */
+function secretName(ctx: Context, files: EnvironmentFiles, scope: VariableScope): string {
+  const as = textOption(ctx, "as") as keyof typeof ACCESS | undefined;
+  if (as === undefined) {
+    if (ctx.args[0] === undefined) throw error.usage("Give the name of the secret, or --as become or --as ssh.", { field: "name" });
+    return ctx.args[0];
+  }
+  if (ctx.args[0] !== undefined) throw error.usage("Use a name or --as, not both.", { option: "--as" });
+  // The scope may already use another name that Ansible also accepts.
+  const written = new Set(files.definitions(scope.kind, scope.name).map((v) => v.name));
+  return ACCESS[as].names.find((name) => written.has(name)) ?? ACCESS[as].names[0];
+}
+
+/** Plan, confirmation, write and result of every change of a secret. `value` is only asked for when it will be written. */
+async function runSecretEdit(ctx: Context, deps: AnsibleDeps, files: EnvironmentFiles, action: string, name: string, plan: SecretPlan, value: () => Promise<string | undefined>, extra: { data?: object; notes?: string[] } = {}): Promise<Result> {
+  const { project, environment } = files;
+  const where = `${project.name} / ${environment.name}`;
+  const notes = [...plan.notes, ...(extra.notes ?? [])];
+  const base = { project: project.name, environment: environment.name, name, description: plan.description, digest: plan.digest, files: plan.changes, notes, ...extra.data };
+  const text = [`${plan.description} in ${where}`, ...plan.changes.flatMap((c) => [`${c.action} ${c.path}${c.encrypted ? " (encrypted)" : ""}`, c.diff.trimEnd()]), ...notes.map((n) => `! ${n}`)].join("\n");
+  if (ctx.options["dry-run"]) return { data: { dryRun: true, ...base }, text: `${text}\nDigest ${plan.digest}` };
+  const expected = textOption(ctx, "expect");
+  if (expected !== undefined && expected !== plan.digest) throw error.config("The files changed since the plan. Nothing was written: read the plan again and confirm it.", { reason: "changed", digest: plan.digest });
+  requireProgram("ansible-vault", deps);
+  const secret = await value();
+  if (ctx.interactive && ctx.options.yes !== true) ctx.stderr(text);
+  if (!(await confirmed(ctx, `${plan.description} in ${where}?`))) return CANCELLED;
+  const { value: warning, log } = await logged(ctx, action, `${project.name}/${environment.name}/${name}`, () => applySecret(files, plan, secret, deps));
+  return {
+    data: { ...base, changed: true, warning, log },
+    text: [`${color.ok("✓")} ${plan.description} in ${where}: ${plan.changes.map((c) => c.path).join(", ")}.`, ...(warning ? [`! ${warning}`] : []), ...notes.map((n) => `! ${n}`)].join("\n"),
+  };
+}
+
+function secretFiles(ctx: Context, deps: AnsibleDeps): EnvironmentFiles {
+  const { project, environment } = targetOf(ctx, deps);
+  return new EnvironmentFiles(project, environment);
+}
+
+const scopeShown = (row: SecretRow) => (row.scope === null ? "-" : row.scope.name === "all" ? "all" : `${row.scope.kind} ${row.scope.name}`);
+
+function runSecretList(ctx: Context, deps: AnsibleDeps): Result {
+  const files = secretFiles(ctx, deps);
+  const scoped = textOption(ctx, "group") !== undefined || textOption(ctx, "host") !== undefined;
+  const list = listSecrets(files, scoped ? scopeOf(ctx) : undefined);
+  touchProject(files.project.name, deps);
+  const rows = list.secrets.map((s) => [s.name, scopeShown(s), s.file ?? "-", s.usedIn.length ? many(s.usedIn.length, "place") : "-", [...s.missingIn, ...s.unknownIn.map((e) => `${e} (not known)`)].join(", ") || "-"]);
+  return {
+    data: list,
+    text: [
+      `${list.project} / ${list.environment}: ${many(list.secrets.length, "secret")}`,
+      ...(list.key === "missing" ? [`! The key of ${list.environment} is missing, so only the names in open text are here. Save it with: ${keyCommand("set", files.project, files.environment)} --key-stdin`] : []),
+      ...(list.key === "wrong" ? [`! The key of ${list.environment} does not open every file. Save the right one with: ${keyCommand("set", files.project, files.environment)} --key-stdin`] : []),
+      ...(rows.length ? ["", table(["SECRET", "SCOPE", "FILE", "USED IN", "MISSING IN"], rows)] : []),
+    ].join("\n"),
+  };
+}
+
+function runSecretShow(ctx: Context, deps: AnsibleDeps): Result {
+  if (ctx.options.reveal !== true) throw error.usage("This shows the open value. If that is what you want, pass --reveal; to see the names, use ansible secret list.", { option: "--reveal" });
+  if (ctx.json || !(deps.stdoutIsTty ?? (() => Boolean(process.stdout.isTTY)))()) throw error.usage("A value is only shown in a terminal: not with --json, and not to a file or another program.", { reason: "not-a-terminal" });
+  const files = secretFiles(ctx, deps);
+  const scope = scopeOf(ctx);
+  const name = secretName(ctx, files, scope);
+  (deps.emitSecret ?? ((value) => output.stdout(`${value}\n`)))(revealSecret(files, scope, name));
+  return { data: {}, text: "" };
+}
+
+async function runSecretSet(ctx: Context, deps: AnsibleDeps): Promise<Result> {
+  if (ctx.args.length > 1) throw error.usage("A value is not accepted as an argument, where other programs could see it. Use --value-stdin, type it in a terminal, or create one with ansible secret generate.", { option: "--value-stdin" });
+  const files = secretFiles(ctx, deps);
+  const scope = scopeOf(ctx);
+  const name = secretName(ctx, files, scope);
+  return runSecretEdit(ctx, deps, files, "secret set", name, planSetSecret(files, scope, name), async () => readValue(await hiddenInput(ctx, deps, "value", "Value", true, ", or create a random one with ansible secret generate")));
+}
+
+async function runSecretGenerate(ctx: Context, deps: AnsibleDeps): Promise<Result> {
+  const length = textOption(ctx, "length");
+  const value = randomSecret(length === undefined ? DEFAULT_LENGTH : Number(length));
+  const files = secretFiles(ctx, deps);
+  const scope = scopeOf(ctx);
+  const name = secretName(ctx, files, scope);
+  const plan = planSetSecret(files, scope, name, { onlyNew: ctx.options.replace !== true });
+  return runSecretEdit(ctx, deps, files, "secret generate", name, plan, async () => value, { data: { length: value.length }, notes: [`A random value of ${value.length} characters, saved without being shown.`] });
+}
+
+async function runSecretRemove(ctx: Context, deps: AnsibleDeps): Promise<Result> {
+  const files = secretFiles(ctx, deps);
+  const scope = scopeOf(ctx);
+  const name = secretName(ctx, files, scope);
+  const plan = planRemoveSecret(files, scope, name, ctx.options["allow-in-use"] === true);
+  return runSecretEdit(ctx, deps, files, "secret remove", name, plan, async () => undefined, { data: { usedIn: plan.usedIn } });
+}
+
+const REASONS: Record<FindingReason, string> = { name: "the name says it is a secret", "private-key": "private key", token: "known format of a token", url: "URL with a password", copy: "open copy of an encrypted value" };
+
+async function runSecretScan(ctx: Context, deps: AnsibleDeps): Promise<Result> {
+  const project = resolveProject(ctx.args[0] ?? textOption(ctx, "project"), deps);
+  const result = await scanProject(project, deps);
+  touchProject(project.name, deps);
+  const inGit = result.findings.some((f) => f.inGit);
+  return {
+    data: result,
+    text: [
+      ...(result.findings.length ? [table(["PLACE", "NAME", "REASON", "IN GIT"], result.findings.map((f) => [`${f.file}:${f.line}`, f.name ?? "-", REASONS[f.reason], f.inGit === null ? "-" : f.inGit ? "yes" : "no"])), ""] : []),
+      ...result.warnings.map((w) => `! ${w}`),
+      result.findings.length ? `${many(result.findings.length, "open value")} found. Move each one with ansible secret protect <name> --file <file>.` : "No open secret found.",
+      ...(inGit ? ["! What is in the history of Git stays there after it is protected: change those passwords."] : []),
+    ].join("\n"),
+  };
+}
+
+async function runSecretProtect(ctx: Context, deps: AnsibleDeps): Promise<Result> {
+  const files = secretFiles(ctx, deps);
+  const line = textOption(ctx, "line");
+  if (line !== undefined && !/^[1-9]\d{0,6}$/.test(line)) throw error.usage("Invalid --line. Use the number of the line.", { option: "--line" });
+  const scoped = textOption(ctx, "group") !== undefined || textOption(ctx, "host") !== undefined;
+  const name = ctx.args[0]!;
+  const found = await planProtect(files, name, { file: textOption(ctx, "file")!, line: line === undefined ? undefined : Number(line), to: textOption(ctx, "to"), scope: scoped ? scopeOf(ctx) : undefined }, deps);
+  const notes = found.inGit ? ["This value is already in the history of Git, and stays there: change the password, and then save the new one with ansible secret set."] : [];
+  return runSecretEdit(ctx, deps, files, "secret protect", name, found.plan, async () => found.value, { data: { file: found.file, line: found.line, inGit: found.inGit }, notes });
+}
+
+function secretCommand(deps: AnsibleDeps): Command {
+  const bin = `${manifest.bin} ansible secret`;
+  const NAME_OR_AS = { name: "name", description: "Name of the secret, such as db_password; optional with --as." } as const;
+  return {
+    name: "secret",
+    description: "Create, change, list, remove, find and encrypt the secrets of an environment.",
+    subcommands: [
+      {
+        name: "list",
+        description: "Secrets of an environment, with the file, the places that use each one and the environments that do not have it.",
+        longDescription: "No value is shown. Without the key of the environment, it brings the names that the open files cite.",
+        options: [...SECRET_SCOPE_OPTIONS, ...TARGET_OPTIONS],
+        exitCodes: READ_CODES,
+        examples: [`${bin} list --project infra --env production`, `${bin} list --group web --json`],
+        run: (ctx) => runSecretList(ctx, deps),
+      },
+      {
+        name: "show",
+        description: "Show the open value of a secret, only in a terminal and with --reveal.",
+        longDescription: "It refuses --json and an output that goes to a file or to another program. The value goes to no log.",
+        arguments: [NAME_OR_AS],
+        options: [{ name: "--reveal", description: "Confirm that the open value may be shown." }, AS_OPTION, ...SECRET_SCOPE_OPTIONS, ...TARGET_OPTIONS],
+        exitCodes: READ_CODES,
+        examples: [`${bin} show db_password --reveal`, `${bin} show db_password --project infra --env production --reveal`],
+        run: (ctx) => runSecretShow(ctx, deps),
+      },
+      {
+        name: "set",
+        description: "Create a secret or change its value, encrypted with the key of the environment.",
+        longDescription: "The value comes from the standard input or from a hidden field, never from an argument. It goes to vault.yml of the scope as vault_<name>, and vars.yml cites it; a project organized in another way keeps its own. The other secrets keep their values.",
+        arguments: [NAME_OR_AS, { name: "value", description: "Always refused, so a password typed here by mistake gets an explanation. Use --value-stdin." }],
+        options: [{ name: "--value-stdin", description: "Read the value from the standard input. One line loses its line break, and a text of several keeps it." }, AS_OPTION, ...SECRET_SCOPE_OPTIONS, ...EDIT_OPTIONS],
+        exitCodes: EDIT_CODES,
+        examples: [`${bin} set db_password --project infra --env production`, `${bin} set tls_key --group web --value-stdin --yes < key.pem`, `${bin} set --as become --host web-01`],
+        run: (ctx) => runSecretSet(ctx, deps),
+      },
+      {
+        name: "generate",
+        description: "Create a secret with a random value, which is saved without being shown.",
+        arguments: [NAME_OR_AS],
+        options: [{ name: "--length", description: `Number of letters and digits, from 12 to 512 (default ${DEFAULT_LENGTH}).`, argument: { name: "number" } }, { name: "--replace", description: "Change the value of a secret that already exists." }, AS_OPTION, ...SECRET_SCOPE_OPTIONS, ...EDIT_OPTIONS],
+        exitCodes: EDIT_CODES,
+        examples: [`${bin} generate db_password --length 40 --dry-run`, `${bin} generate db_password --replace --yes`],
+        run: (ctx) => runSecretGenerate(ctx, deps),
+      },
+      {
+        name: "remove",
+        description: "Remove a secret and its reference; one that is in use is refused.",
+        arguments: [NAME_OR_AS],
+        options: [{ name: "--allow-in-use", description: "Remove it even with places that still use it." }, AS_OPTION, ...SECRET_SCOPE_OPTIONS, ...EDIT_OPTIONS],
+        exitCodes: EDIT_CODES,
+        examples: [`${bin} remove db_password --dry-run`, `${bin} remove db_password --group web --yes`],
+        run: (ctx) => runSecretRemove(ctx, deps),
+      },
+      {
+        name: "scan",
+        description: "Look for open passwords, tokens and private keys in the files of a project.",
+        longDescription: "Each finding has the file, the line, the name and the reason, and tells whether the value is already in the history of Git. The value is not shown.",
+        arguments: [{ name: "project", description: "Project name; optional when there is only one." }],
+        options: [PROJECT_OPTION],
+        exitCodes: READ_CODES,
+        examples: [`${bin} scan infra`, `${bin} scan infra --json`],
+        run: (ctx) => runSecretScan(ctx, deps),
+      },
+      {
+        name: "protect",
+        description: "Move an open value to the vault of the environment, leaving the reference in its place.",
+        arguments: [{ ...SECRET_ARGUMENT, description: "Name of the variable in the file." }],
+        options: [
+          { name: "--file", description: "File with the open value, from the project or from the folder of the environment.", argument: { name: "path" }, required: true },
+          { name: "--line", description: "Line of the name, when the file has it more than once.", argument: { name: "number" } },
+          { name: "--to", description: "Name for the secret; the one of the variable by default.", argument: { name: "name" } },
+          { name: "--group", description: "Group for a value whose file has no scope, such as the defaults of a role; every machine by default.", argument: { name: "group" } },
+          { name: "--host", description: "Machine for a value whose file has no scope.", argument: { name: "machine" } },
+          ...EDIT_OPTIONS,
+        ],
+        exitCodes: EDIT_CODES,
+        examples: [`${bin} protect db_password --file group_vars/all/vars.yml --env production --dry-run`, `${bin} protect password --file roles/mail/defaults/main.yml --line 4 --to smtp_password --yes`],
+        run: (ctx) => runSecretProtect(ctx, deps),
+      },
+    ],
+  };
+}
+
 /* --------------------------------------------------------------------- Key */
+
+const CONFIRM_NAME_OPTION: OptionDefinition = { name: "--confirm-name", description: "Name of the environment, typed to confirm; --yes does not replace it.", argument: { name: "environment" } };
+const PHRASE_OPTION: OptionDefinition = { name: "--passphrase-stdin", description: "Read the phrase from the standard input." };
+
+const keyBase = (project: AnsibleProject, environment: AnsibleEnvironment) => ({ project: project.name, environment: environment.name });
+const keyItem = (project: AnsibleProject, environment: AnsibleEnvironment) => `${project.name}/${environment.name}`;
+const copyNote = (project: AnsibleProject, environment: AnsibleEnvironment) => `Make a copy now: without this key the secrets do not open. ${keyCommand("export", project, environment)} --out <file>`;
+
+function runKeyList(ctx: Context, deps: AnsibleDeps): Result {
+  const project = resolveProject(ctx.args[0] ?? textOption(ctx, "project"), deps);
+  const keys = listKeys(project);
+  touchProject(project.name, deps);
+  const states = { ok: "opens the files", wrong: "does not open the files", missing: "missing", "not-needed": "" };
+  return {
+    data: { project: project.name, keys },
+    text: keys.length
+      ? [table(["ENVIRONMENT", "KEY", "ENCRYPTED FILES", "COPY"], keys.map((k) => [k.environment, states[k.state] || (k.stored ? "saved, nothing encrypted yet" : "-"), String(k.encryptedFiles), k.exportedAt?.slice(0, 10) ?? (k.stored ? "never exported" : "-")])),
+        ...keys.filter((k) => k.locked.length).map((k) => `! ${k.environment} does not open: ${k.locked.join(", ")}`),
+        ...keys.filter((k) => k.rotationPending).map((k) => `! A rotation of ${k.environment} did not end: run ansible key rotate --env ${k.environment} --confirm-name ${k.environment}`)].join("\n")
+      : `${project.name} has no environment yet.`,
+  };
+}
+
+async function runKeySet(ctx: Context, deps: AnsibleDeps): Promise<Result> {
+  const { project, environment } = targetOf(ctx, deps);
+  const base = keyBase(project, environment);
+  const key = await hiddenInput(ctx, deps, "key", "Key", false);
+  const plan = planKey(project, environment, key);
+  const opens = plan.encryptedFiles ? `it opens ${many(plan.encryptedFiles, "encrypted file")}` : "there is nothing encrypted yet to try it on";
+  if (ctx.options["dry-run"]) return { data: { dryRun: true, ...base, ...plan }, text: `• Save the key of ${environment.name}: ${opens}` };
+  if (!plan.changed) return { data: { ...base, ...plan }, text: `• The vault already has this key of ${environment.name}.` };
+  if (!(await confirmed(ctx, `Save this key of ${environment.name} (${opens})?`))) return CANCELLED;
+  const { log } = await logged(ctx, "key set", keyItem(project, environment), () => saveKey(project, environment, key, deps));
+  return { data: { ...base, ...plan, log }, text: `${color.ok("✓")} Saved the key of ${environment.name}: ${opens}.\n! ${copyNote(project, environment)}` };
+}
+
+async function runKeyGenerate(ctx: Context, deps: AnsibleDeps): Promise<Result> {
+  const { project, environment } = targetOf(ctx, deps);
+  const base = keyBase(project, environment);
+  checkGenerate(project, environment);
+  const step = `Create a random key for ${environment.name} and save it in the vault of SetupVibe`;
+  if (ctx.options["dry-run"]) return { data: { dryRun: true, ...base, steps: [{ id: "ansible-key-generate", description: step }] }, text: `• ${step}` };
+  if (!(await confirmed(ctx, `${step}?`))) return CANCELLED;
+  const { log } = await logged(ctx, "key generate", keyItem(project, environment), () => generateKey(project, environment, deps));
+  return { data: { ...base, generated: true, log }, text: `${color.ok("✓")} Created the key of ${environment.name}.\n! ${copyNote(project, environment)}` };
+}
+
+async function runKeyRotate(ctx: Context, deps: AnsibleDeps): Promise<Result> {
+  const { project, environment } = targetOf(ctx, deps);
+  const base = keyBase(project, environment);
+  const plan = planRotation(project, environment);
+  const skipped = plan.skipped.length ? [`! Not of this key, and not changed: ${plan.skipped.join(", ")}`] : [];
+  if (ctx.options["dry-run"]) {
+    return { data: { dryRun: true, ...base, ...plan }, text: [`${plan.resumes ? "Finish the rotation of" : "Change"} the key of ${environment.name} and encrypt again ${many(plan.files.length, "file")}`, ...plan.files.map((f) => `  ~ ${f}`), ...skipped].join("\n") };
+  }
+  const { value, log } = await logged(ctx, "key rotate", keyItem(project, environment), () => rotateKey(project, environment, textOption(ctx, "confirm-name"), deps));
+  return {
+    data: { ...base, rotated: true, ...value, log },
+    text: [
+      `${color.ok("✓")} ${environment.name} has a new key, and ${many(value.files.length, "file")} ${value.files.length === 1 ? "was" : "were"} encrypted again.`,
+      ...(value.warning ? [`! ${value.warning}`] : []),
+      ...(value.backup ? [`The files as they were are in ${value.backup}. Only the old key opens them, and it is not in the vault anymore.`] : []),
+      ...skipped,
+      `! ${copyNote(project, environment)}`,
+      "! The old key still opens the versions in the history of Git: if it leaked, change the secrets too.",
+    ].join("\n"),
+  };
+}
+
+async function runKeyExport(ctx: Context, deps: AnsibleDeps): Promise<Result> {
+  const { project, environment } = targetOf(ctx, deps);
+  const base = keyBase(project, environment);
+  const allow = ctx.options["allow-in-repo"] === true;
+  const out = textOption(ctx, "out")!;
+  const path = planExport(project, environment, out, allow);
+  if (ctx.options["dry-run"]) return { data: { dryRun: true, ...base, path }, text: `• Write the key of ${environment.name}, encrypted by a phrase, to ${path}` };
+  const phrase = await hiddenInput(ctx, deps, "passphrase", "Phrase", true);
+  const { value, log } = await logged(ctx, "key export", keyItem(project, environment), () => exportKey(project, environment, out, phrase, allow, deps));
+  return { data: { ...base, ...value, log }, text: `${color.ok("✓")} Wrote the key of ${environment.name} to ${value.path}, readable only by you. Keep the phrase in another place: the file does not open without it.` };
+}
+
+async function runKeyImport(ctx: Context, deps: AnsibleDeps): Promise<Result> {
+  const { project, environment } = targetOf(ctx, deps);
+  const base = keyBase(project, environment);
+  const file = readKeyFile(ctx.args[0]!);
+  const opened = openKeyFile(file, await hiddenInput(ctx, deps, "passphrase", "Phrase", false));
+  const plan = planKey(project, environment, opened.key);
+  const from = { project: String(opened.project), environment: String(opened.environment) };
+  const other = from.environment === environment.name ? [] : [`This key was exported from ${from.project} / ${from.environment}.`];
+  const opens = plan.encryptedFiles ? `it opens ${many(plan.encryptedFiles, "encrypted file")}` : "there is nothing encrypted yet to try it on";
+  if (ctx.options["dry-run"]) return { data: { dryRun: true, ...base, from, ...plan, notes: other }, text: [`• Save the key of ${environment.name}: ${opens}`, ...other.map((n) => `! ${n}`)].join("\n") };
+  for (const note of other) if (ctx.interactive && ctx.options.yes !== true) ctx.stderr(`! ${note}`);
+  if (!(await confirmed(ctx, `Save the key of ${environment.name} (${opens})?`))) return CANCELLED;
+  const { log } = await logged(ctx, "key import", keyItem(project, environment), () => importKey(project, environment, opened, deps));
+  return { data: { ...base, from, ...plan, notes: other, log }, text: [`${color.ok("✓")} Saved the key of ${environment.name}: ${opens}.`, ...other.map((n) => `! ${n}`)].join("\n") };
+}
+
+async function runKeyRemove(ctx: Context, deps: AnsibleDeps): Promise<Result> {
+  const { project, environment } = targetOf(ctx, deps);
+  const base = keyBase(project, environment);
+  const plan = planRemoveKey(project, environment);
+  const effect = `${many(plan.encryptedFiles, "encrypted file")} ${plan.encryptedFiles === 1 ? "stays" : "stay"} without a key here${plan.exportedAt ? `; there is a copy from ${plan.exportedAt.slice(0, 10)}` : "; there is no copy of it"}`;
+  if (ctx.options["dry-run"]) return { data: { dryRun: true, ...base, ...plan }, text: `• Take the key of ${environment.name} out of the vault: ${effect}` };
+  const { log } = await logged(ctx, "key remove", keyItem(project, environment), () => removeKey(project, environment, textOption(ctx, "confirm-name"), deps));
+  return { data: { ...base, removed: true, ...plan, log }, text: `${color.ok("✓")} Removed the key of ${environment.name} from the vault: ${effect}.` };
+}
 
 /** Gives Ansible the key of an environment of the project it runs in. */
 function runKeyClient(ctx: Context, deps: AnsibleDeps): Result {
@@ -478,7 +826,7 @@ function runKeyClient(ctx: Context, deps: AnsibleDeps): Result {
   requireFolder(project);
   const environment = readEnvironments(project.path).environments.find((e) => vaultLabel(e.name) === label);
   if (!environment) throw error.notFound(`The project ${project.name} has no environment "${label}".`, { environment: label });
-  const key = environmentKey(project.name, environment.name);
+  const key = (ctx.options.next === true ? nextKey : environmentKey)(project.name, environment.name);
   if (key === undefined) throw error.credentials(`The key of ${environment.name} is not in the vault.`, { environment: environment.name });
   (deps.emitKey ?? emitKeyAndExit)(key);
   return { data: {}, text: "" };
@@ -489,7 +837,7 @@ export function createAnsibleCommand(deps: AnsibleDeps = {}): Command {
   const bin = `${manifest.bin} ansible`;
   return {
     name: "ansible",
-    description: "Ansible projects: machines, variables, connection test and diagnosis.",
+    description: "Ansible projects: machines, variables, secrets, keys, connection test and diagnosis.",
     subcommands: [
       projectCommand(deps),
       {
@@ -511,6 +859,7 @@ export function createAnsibleCommand(deps: AnsibleDeps = {}): Command {
       hostCommand(deps),
       groupCommand(deps),
       varCommand(deps),
+      secretCommand(deps),
       {
         name: "ping",
         description: "Test the connection with the machines, each with its state and reason.",
@@ -540,14 +889,74 @@ export function createAnsibleCommand(deps: AnsibleDeps = {}): Command {
       },
       {
         name: "key",
-        description: "Keys of the environments.",
-        hidden: true,
+        description: "Keep the key that opens the secrets of each environment.",
         subcommands: [
+          {
+            name: "list",
+            description: "State of the key of each environment: if it is saved, if it opens the files and when it was exported.",
+            arguments: [{ name: "project", description: "Project name; optional when there is only one." }],
+            options: [PROJECT_OPTION],
+            exitCodes: READ_CODES,
+            examples: [`${bin} key list infra`, `${bin} key list --json`],
+            run: (ctx) => runKeyList(ctx, deps),
+          },
+          {
+            name: "set",
+            description: "Save the key that an environment already uses; it has to open the encrypted files.",
+            longDescription: "The key comes from the standard input or from a hidden field, never from an argument.",
+            options: [{ name: "--key-stdin", description: "Read the key from the standard input." }, ...TARGET_OPTIONS, DRY_RUN_OPTION, YES_OPTION],
+            exitCodes: EDIT_CODES,
+            examples: [`${bin} key set --project infra --env production`, `${bin} key set --env production --key-stdin --yes < ~/.vault_pass`],
+            run: (ctx) => runKeySet(ctx, deps),
+          },
+          {
+            name: "generate",
+            description: "Create a random key for an environment that has no key and nothing encrypted.",
+            options: [...TARGET_OPTIONS, DRY_RUN_OPTION, YES_OPTION],
+            exitCodes: EDIT_CODES,
+            examples: [`${bin} key generate --project infra --env production --dry-run`, `${bin} key generate --env production --yes`],
+            run: (ctx) => runKeyGenerate(ctx, deps),
+          },
+          {
+            name: "rotate",
+            description: "Change the key of an environment and encrypt all its files again, or leave everything as it was.",
+            longDescription: "It copies the encrypted files first, includes the values with !vault and tells where the copy is. The old key only leaves the vault after the new one opened everything. A rotation that was cut in the middle is finished by the next one.",
+            options: [CONFIRM_NAME_OPTION, ...TARGET_OPTIONS, DRY_RUN_OPTION],
+            exitCodes: READ_CODES,
+            examples: [`${bin} key rotate --env production --dry-run`, `${bin} key rotate --project infra --env production --confirm-name production`],
+            run: (ctx) => runKeyRotate(ctx, deps),
+          },
+          {
+            name: "export",
+            description: "Write a copy of the key in a file encrypted by a phrase.",
+            longDescription: `The phrase needs at least ${MIN_PHRASE} characters. The file is readable only by its owner, and an existing one is never overwritten.`,
+            options: [{ name: "--out", description: "File to create.", argument: { name: "file" }, required: true }, PHRASE_OPTION, { name: "--allow-in-repo", description: "Accept a place inside a Git repository." }, ...TARGET_OPTIONS, DRY_RUN_OPTION],
+            exitCodes: EDIT_CODES,
+            examples: [`${bin} key export --env production --out ~/production.svkey`, `${bin} key export --env production --out ~/production.svkey --passphrase-stdin < phrase.txt`],
+            run: (ctx) => runKeyExport(ctx, deps),
+          },
+          {
+            name: "import",
+            description: "Save a key from an exported file; it has to open the encrypted files.",
+            arguments: [{ name: "file", description: "File written by key export.", required: true }],
+            options: [PHRASE_OPTION, ...TARGET_OPTIONS, DRY_RUN_OPTION, YES_OPTION],
+            exitCodes: EDIT_CODES,
+            examples: [`${bin} key import ~/production.svkey --env production`, `${bin} key import ~/production.svkey --env production --passphrase-stdin --yes < phrase.txt`],
+            run: (ctx) => runKeyImport(ctx, deps),
+          },
+          {
+            name: "remove",
+            description: "Take the key of an environment out of the vault; the files stay encrypted.",
+            options: [CONFIRM_NAME_OPTION, ...TARGET_OPTIONS, DRY_RUN_OPTION],
+            exitCodes: READ_CODES,
+            examples: [`${bin} key remove --env production --dry-run`, `${bin} key remove --env production --confirm-name production`],
+            run: (ctx) => runKeyRemove(ctx, deps),
+          },
           {
             name: "client",
             description: "Called by Ansible to receive the key of an environment.",
             hidden: true,
-            options: [{ name: "--vault-id", description: "Environment asked for by Ansible.", argument: { name: "environment" }, required: true }],
+            options: [{ name: "--vault-id", description: "Environment asked for by Ansible.", argument: { name: "environment" }, required: true }, { name: "--next", description: "Give the new key of a rotation.", hidden: true }],
             exitCodes: [ExitCode.CONFIG, ExitCode.CREDENTIALS, ExitCode.NOT_FOUND],
             run: (ctx) => runKeyClient(ctx, deps),
           },

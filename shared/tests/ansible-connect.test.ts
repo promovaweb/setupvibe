@@ -136,6 +136,39 @@ describe("facts and doctor", () => {
   });
 });
 
+describe("identity check turned off by the project", () => {
+  // SPECSFY: AC-009
+  test("AC-009 doctor, ping and facts tell the file and the line that turn the SSH identity check off, and change nothing", async () => {
+    await lab.registered();
+    lab.write("infra/ansible.cfg", "[defaults]\ninventory = inventory/producao\n\n[ssh_connection]\n# ssh_args = -o StrictHostKeyChecking=no\nssh_args = -o ControlMaster=auto\n  -o UserKnownHostsFile=/dev/null\n");
+    lab.write("infra/inventory/producao/group_vars/db.yml", "a: 1\nansible_ssh_common_args: '-o StrictHostKeyChecking=no'\n");
+    const before = lab.snapshot("infra");
+    const places = [["ansible.cfg", 7], ["inventory/producao/group_vars/db.yml", 2]];
+    const doctor = await lab.run("doctor", ["infra"]);
+    const checks = doctor.data.checks.filter((c: { id: string }) => c.id.startsWith("ssh-identity"));
+    expect(checks.map((c: { status: string }) => c.status)).toEqual(["warn", "warn"]);
+    for (const [i, [file, line]] of places.entries()) expect(checks[i].message).toContain(`${file}:${line}`);
+    answer(ping({ "web-01": { kind: "ok" } }));
+    const r = await lab.run("ping");
+    expect(r.data.warnings.map((w: { file: string; line: number }) => [w.file, w.line])).toEqual(places);
+    expect(r.text).toContain("ansible.cfg:7");
+    answer(fixture("facts.json"));
+    const facts = await lab.run("facts", ["web-01"]);
+    expect(facts.data.warnings).toHaveLength(2);
+    expect(facts.text).toContain("group_vars/db.yml:2");
+    expect(lab.snapshot("infra")).toEqual(before);
+  });
+
+  // SPECSFY: AC-009
+  test("AC-009 a project that keeps the check brings no warning", async () => {
+    await lab.registered();
+    lab.write("infra/ansible.cfg", "[defaults]\ninventory = inventory/producao\n[ssh_connection]\nssh_args = -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=~/.ssh/other\n");
+    answer(ping({ "web-01": { kind: "ok" } }));
+    expect((await lab.run("ping")).data.warnings).toEqual([]);
+    expect((await lab.run("doctor", ["infra"])).data.checks.filter((c: { id: string }) => c.id.startsWith("ssh-identity"))).toEqual([]);
+  });
+});
+
 describe("the Ansible process", () => {
   // SPECSFY: AC-010
   test("AC-010 the key goes by a client program and is in no argument, environment, file or output", async () => {
