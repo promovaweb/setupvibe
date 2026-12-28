@@ -27,7 +27,7 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "ea4a2aab1e8d034c613cd2044f09dda919a563d8da246d230b5e47b233254062"
+    "hash": "5e279392977ffff596a978b7b5868c087fa40803bc069ec4bce91bb4d9d404dd"
   },
   {
     "file": "linux-list.png",
@@ -77,7 +77,7 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "d10cb0fecf83d9aec4ca587709b743c8c612f2f64d2a895b15479736f58ba963"
+    "hash": "fb427280c204a5d14b4e68cbb22ac7a8a8fc6802964f03cbc1bca9c857f975cd"
   },
   {
     "file": "macos-list.png",
@@ -107,7 +107,7 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "0a25dbd62bb873f5b0934cc9d90a57e2bededf7f0c85c676e27a7f8d3d381a1e"
+    "hash": "0adf0cd2ed20cf473cce12a3f479ca8ab5deb53b52ba9d1c9a121b4a4309d1f9"
   },
   {
     "file": "omarchy-list.png",
@@ -117,7 +117,7 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "8d37420542c49f4c8435ce7095c5dfb0e9b4716e740fe33fbce6f250560f8030"
+    "hash": "4ed3f1dcf0c18a0b26467b049906700184ee370202d05b498d7b3c1c39984d48"
   },
   {
     "file": "omarchy-qemu.png",
@@ -157,7 +157,7 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "8cc85da1c1a79f4fcb94b3b93ae08754d9b7b6e29ffbecea2e29130e3af2df9c"
+    "hash": "1766fa606232a282becd4e8a162630e7c443ddb84f141ef5a46b04425c235d43"
   },
   {
     "file": "remote-list.png",
@@ -197,7 +197,7 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "38855f93ff34a76fada65ee57afbb243c57d77943cb6588eb0c326ea2b31660c"
+    "hash": "b0bb171b420a10e0d7ec9e2bdfe927738e9e56fe3521dfb96573ea5582bcd8d8"
   },
   {
     "file": "server-list.png",
@@ -267,7 +267,7 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "e51ae7843690380cff203650ea8fd38b2c6132c9fe898f72cc47e86386ddc378"
+    "hash": "5006f5457f81170b0acc3a987ae37a69ccedf1960c40a4d279d652e991d7d283"
   },
   {
     "file": "wsl-wsl.png",
@@ -277,6 +277,6 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "59fe370717a7ae59bf11cce5f4a6999616829b36d3fa78eec49a6626ba2527b1"
+    "hash": "2d34aeead3f258fa3590ba0358e866b479a824c5d68e1e2429cc1bf7a0688e10"
   }
 ]
