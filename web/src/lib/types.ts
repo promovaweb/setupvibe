@@ -2294,3 +2294,210 @@ export interface MigrationStatus {
   migrated?: { at: string; edition: string | null };
   command: string;
 }
+
+/* ------------------------------------------------------- Ansible (spec 0109) */
+
+/** Whether the key in the vault opens the encrypted files of an environment. */
+export type AnsibleKeyState = "ok" | "missing" | "wrong" | "not-needed" | "external";
+/** Group or machine a variable or a secret belongs to; the whole environment is the group `all`. */
+export interface AnsibleScope {
+  kind: "group" | "host";
+  name: string;
+}
+/** One project of GET /api/v1/ansible/projects. */
+export interface AnsibleProject {
+  name: string;
+  path: string;
+  /** False when the folder is gone. */
+  exists: boolean;
+  createdAt: string;
+  readAt: string | null;
+  environments: string[];
+  /** Date of the last copy of the key of each environment. */
+  keyExports: Record<string, string>;
+}
+export interface AnsibleProjectsData {
+  projects: AnsibleProject[];
+}
+export type AnsibleProjectDetail = Omit<AnsibleProject, "environments"> & {
+  config: string | null;
+  environments: Array<{ name: string; sources: string[] }>;
+  playbooks: string[];
+  roles: string[];
+  collections: Array<{ name: string; version: string | null }>;
+  warnings: string[];
+};
+export interface AnsibleGroup {
+  name: string;
+  /** Machines written directly in the group. */
+  hosts: string[];
+  children: AnsibleGroup[];
+}
+export interface AnsibleHost {
+  name: string;
+  address: unknown;
+  user: unknown;
+  port: unknown;
+  groups: string[];
+  /** It comes from a script or a plugin, so there is no line to edit. */
+  readOnly: boolean;
+}
+export interface AnsibleVariable {
+  name: string;
+  /** `(secret)` in the place of a secret. */
+  value: unknown;
+  secret: boolean;
+  file: string | null;
+  line: number | null;
+}
+export interface AnsibleInventoryData {
+  project: string;
+  environment: string;
+  key: AnsibleKeyState;
+  /** False when the answer comes only from the files, without Ansible. */
+  complete: boolean;
+  groups: AnsibleGroup[];
+  hosts: AnsibleHost[];
+  secrets: Array<{ name: string; file: string | null; kind: string }>;
+  sources: Array<{ path: string; format: string }>;
+  warnings: string[];
+}
+export interface AnsibleHostData {
+  project: string;
+  environment: string;
+  key: AnsibleKeyState;
+  host: AnsibleHost & { variables: AnsibleVariable[] };
+}
+/** A secret without its value. */
+export interface AnsibleSecret {
+  name: string;
+  variable: string;
+  scope: AnsibleScope | null;
+  file: string | null;
+  kind: "file" | "inline" | "reference";
+  opened: boolean;
+  usedIn: Array<{ file: string; line: number }>;
+  missingIn: string[];
+  unknownIn: string[];
+}
+export interface AnsibleSecretsData {
+  project: string;
+  environment: string;
+  key: AnsibleKeyState;
+  secrets: AnsibleSecret[];
+}
+/** An open value found in the files; `value` is always the mask. */
+export interface AnsibleFinding {
+  file: string;
+  line: number;
+  name: string | null;
+  reason: "name" | "private-key" | "token" | "url" | "copy";
+  value: string;
+  environment: string | null;
+  inGit: boolean | null;
+  /** Command that moves it to the vault; null when it is done by hand. */
+  fix: string | null;
+}
+export interface AnsibleScanData {
+  project: string;
+  findings: AnsibleFinding[];
+  warnings: string[];
+}
+export interface AnsibleKey {
+  environment: string;
+  state: Exclude<AnsibleKeyState, "external">;
+  stored: boolean;
+  encryptedFiles: number;
+  /** Files the key should open and does not. */
+  locked: string[];
+  exportedAt: string | null;
+  rotationPending: boolean;
+}
+export interface AnsibleKeysData {
+  project: string;
+  keys: AnsibleKey[];
+}
+export interface AnsibleCheck {
+  id: string;
+  status: "ok" | "warn" | "fail";
+  message: string;
+  solution: string | null;
+}
+export interface AnsibleDoctorData {
+  project: string;
+  checks: AnsibleCheck[];
+}
+/** Difference of one file, with the secrets masked. */
+export interface AnsibleFileChange {
+  path: string;
+  action: "create" | "update" | "delete";
+  diff: string;
+  encrypted?: boolean;
+}
+/** Answer of PUT /api/v1/ansible/projects/:project/secrets/:name, the plan included. */
+export interface AnsibleSecretChange {
+  dryRun?: boolean;
+  project: string;
+  environment: string;
+  name: string;
+  description: string;
+  digest: string;
+  files: AnsibleFileChange[];
+  notes: string[];
+  changed?: boolean;
+  warning?: string | null;
+}
+export interface AnsibleNewSecret {
+  value?: string;
+  env: string;
+  group?: string;
+  host?: string;
+  expect?: string;
+  dry_run?: boolean;
+}
+export interface AnsibleKeyAccepted {
+  dryRun?: boolean;
+  changed: boolean;
+  encryptedFiles: number;
+  from?: { project: string; environment: string };
+  notes?: string[];
+}
+export interface AnsibleKeyExported {
+  dryRun?: boolean;
+  path: string;
+  exportedAt?: string;
+}
+/** Result of `ansible ping` for one machine. */
+export interface AnsibleHostCheck {
+  host: string;
+  status: "reached" | "refused" | "down" | "failed";
+  reason: "access" | "sudo" | "identity-changed" | "identity-unknown" | "unreachable" | "no-python" | "remote-folder" | "module" | null;
+  durationMs: number | null;
+  message: string | null;
+  solution: string | null;
+}
+export interface AnsibleHostFacts {
+  host: string;
+  hostname: string | null;
+  system: string | null;
+  version: string | null;
+  kernel: string | null;
+  architecture: string | null;
+  processor: string | null;
+  cores: number | null;
+  memoryBytes: number | null;
+  memoryFreeBytes: number | null;
+  disks: Array<{ mount: string; device: string; type: string; sizeBytes: number; freeBytes: number }>;
+  addresses: string[];
+  python: string | null;
+}
+/** The reads of one project, by the last part of the address; `project` is the address itself. */
+export interface AnsibleReads {
+  project: { project: AnsibleProjectDetail };
+  inventory: AnsibleInventoryData;
+  host: AnsibleHostData;
+  secrets: AnsibleSecretsData;
+  "secrets/scan": AnsibleScanData;
+  keys: AnsibleKeysData;
+  doctor: AnsibleDoctorData;
+}

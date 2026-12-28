@@ -32,8 +32,8 @@ import { LogsPage } from "../modules/logs/LogsPage.tsx";
 import { MigratePage } from "../modules/migrate/MigratePage.tsx";
 import { ApiPage } from "../features/api/ApiPage.tsx";
 import { MachinePage } from "../modules/machine/MachinePage.tsx";
+import { ofAnsible } from "../modules/ansible/gate.tsx";
 import { ofProxmox } from "../modules/proxmox/gate.tsx";
-import { QemuPage } from "../modules/qemu/QemuPage.tsx";
 import { TailscalePage } from "../modules/tailscale/TailscalePage.tsx";
 import { NewUserPage } from "../modules/users/NewUserPage.tsx";
 import { UserDetailPage } from "../modules/users/UserDetailPage.tsx";
@@ -69,6 +69,13 @@ const ProxmoxPage = onDemand(() => import("../modules/proxmox/ProxmoxPage.tsx").
 const NodePage = onDemand(() => import("../modules/proxmox/NodePage.tsx").then((module) => ({ default: module.NodePage })));
 const GuestDetailPage = onDemand(() => import("../modules/proxmox/GuestDetailPage.tsx").then((module) => ({ default: module.GuestDetailPage })));
 
+// Ansible (spec 0109) comes the same way: its texts and its forms are not in the first load.
+const AnsiblePage = onDemand(() => import("../modules/ansible/AnsiblePage.tsx").then((module) => ({ default: module.AnsiblePage })));
+const AnsibleProjectPage = onDemand(() => import("../modules/ansible/ProjectPage.tsx").then((module) => ({ default: module.ProjectPage })));
+
+// QEMU is of one edition only (Omarchy): out of the first load too, to give room to the item of Ansible (spec 0109).
+const QemuPage = onDemand(() => import("../modules/qemu/QemuPage.tsx").then((module) => ({ default: module.QemuPage })));
+
 /** Page of each module (spec 0034); a module the edition lacks answers with the missing-module page. */
 const MODULE_ROUTES = [
   ["/inventory", ofEdition("inventory", InventoryPage)],
@@ -90,6 +97,9 @@ const MODULE_ROUTES = [
   ["/proxmox/:connection/guests/:vmid", ofProxmox(GuestDetailPage)],
   // Spec 0106: one node of the server.
   ["/proxmox/:connection/node/:node", ofProxmox(NodePage)],
+  // Spec 0109: the projects and one of them.
+  ["/ansible", ofAnsible(AnsiblePage)],
+  ["/ansible/:project", ofAnsible(AnsibleProjectPage)],
   ["/docker/logs/:kind/:ref", ofEdition("docker", DockerLogsPage)],
   ["/docker/stacks/fontes", ofEdition("docker", StackSourcesPage)],
   ["/docker/stacks/new", ofEdition("docker", StackEditorPage)],

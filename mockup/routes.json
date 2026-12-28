@@ -257,6 +257,22 @@
       "actions": []
     },
     {
+      "path": "/ansible",
+      "page": "ansible",
+      "data": "ansible.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/ansible/:project",
+      "page": "ansible-project",
+      "data": "ansible.project",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
       "path": "/tailscale",
       "page": "tailscale",
       "data": "tailscale.index",

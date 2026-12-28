@@ -1314,29 +1314,29 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T024 [TEST] [TDD] [US-003] Escrever o teste RED de AC-024 (web: projetos e máquinas) em `web/tests/modules/ansible.test.tsx`, com o marcador `SPECSFY: AC-024` — Refs: AC-024, US-003, FR-002, FR-003, FR-010, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/ansible.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T024 [TEST] [TDD] [US-003] Escrever o teste RED de AC-024 (web: projetos e máquinas) em `web/tests/modules/ansible.test.tsx`, com o marcador `SPECSFY: AC-024` — Refs: AC-024, US-003, FR-002, FR-003, FR-010, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/ansible.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T025 [TEST] [TDD] [US-002] Escrever o teste RED de AC-025 (web: segredos) em `web/tests/modules/ansible.test.tsx`, com o marcador `SPECSFY: AC-025` — Refs: AC-025, US-002, US-003, FR-006, FR-010, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/ansible.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T025 [TEST] [TDD] [US-002] Escrever o teste RED de AC-025 (web: segredos) em `web/tests/modules/ansible.test.tsx`, com o marcador `SPECSFY: AC-025` — Refs: AC-025, US-002, US-003, FR-006, FR-010, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/ansible.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T026 [TEST] [TDD] [US-003] Escrever o teste RED de AC-026 (web: estados e proteções) em `web/tests/modules/ansible.test.tsx`, com o marcador `SPECSFY: AC-026` — Refs: AC-026, US-003, FR-010, NFR-001, NFR-002, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/ansible.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T026 [TEST] [TDD] [US-003] Escrever o teste RED de AC-026 (web: estados e proteções) em `web/tests/modules/ansible.test.tsx`, com o marcador `SPECSFY: AC-026` — Refs: AC-026, US-003, FR-010, NFR-001, NFR-002, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/ansible.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T027 [TEST] [TDD] [US-003] Escrever o teste RED de AC-027 (tui: projetos e máquinas) em `shared/tests/tui-ansible.test.ts`, com o marcador `SPECSFY: AC-027` — Refs: AC-027, US-003, FR-011 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1436,29 +1436,29 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T039 [CODE] [US-003] Implementar a página de projetos em `web/src/modules/ansible/AnsiblePage.tsx`, com a listagem em `DataGrid` em largura total com a coluna ID e a linha inteira como link que abre a tela de detalhe do projeto em `web/src/modules/ansible/ProjectPage.tsx`, com story e os dados em `mockup/data/ansible.ts` — Refs: AC-003, AC-007, AC-009, AC-014, AC-017, AC-020, AC-023, AC-024, AC-025, AC-026, AC-029, US-003, FR-010, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/ansible.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T039 [CODE] [US-003] Implementar a página de projetos em `web/src/modules/ansible/AnsiblePage.tsx`, com a listagem em `DataGrid` em largura total com a coluna ID e a linha inteira como link que abre a tela de detalhe do projeto em `web/src/modules/ansible/ProjectPage.tsx`, com story e os dados em `mockup/data/ansible.ts` — Refs: AC-003, AC-007, AC-009, AC-014, AC-017, AC-020, AC-023, AC-024, AC-025, AC-026, AC-029, US-003, FR-010, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/ansible.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T040 [CODE] [US-003] Implementar os formulários de criar e de editar projeto, máquina, grupo e variável, com a diferença do arquivo, em `web/src/modules/ansible/ProjectDialog.tsx`, `HostDialog.tsx` e `VarDialog.tsx`, e a ação independente de apagar em `RemoveDialog.tsx`, com story — Refs: AC-002, AC-003, AC-006, AC-007, AC-009, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, AC-024, AC-025, AC-026, AC-029, US-003, FR-010, NFR-001, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/ansible.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T040 [CODE] [US-003] Implementar os formulários de criar e de editar projeto, máquina, grupo e variável, com a diferença do arquivo, em `web/src/modules/ansible/ProjectDialog.tsx`, `HostDialog.tsx` e `VarDialog.tsx`, e a ação independente de apagar em `RemoveDialog.tsx`, com story — Refs: AC-002, AC-003, AC-006, AC-007, AC-009, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, AC-024, AC-025, AC-026, AC-029, US-003, FR-010, NFR-001, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/ansible.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T041 [CODE] [US-002] Implementar as abas de segredos, chaves e diagnóstico em `web/src/modules/ansible/SecretsTab.tsx`, `SecretDialog.tsx`, `KeysTab.tsx` e `DoctorTab.tsx`, com story, a leitura em `web/src/lib/api.ts` e os textos em `web/src/modules/ansible/messages.ts` — Refs: AC-002, AC-003, AC-005, AC-006, AC-007, AC-009, AC-010, AC-011, AC-012, AC-014, AC-015, AC-016, AC-017, AC-018, AC-019, AC-020, AC-021, AC-022, AC-023, AC-024, AC-025, AC-026, AC-028, AC-029, US-002, FR-010, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/ansible.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T041 [CODE] [US-002] Implementar as abas de segredos, chaves e diagnóstico em `web/src/modules/ansible/SecretsTab.tsx`, `SecretDialog.tsx`, `KeysTab.tsx` e `DoctorTab.tsx`, com story, a leitura em `web/src/lib/api.ts` e os textos em `web/src/modules/ansible/messages.ts` — Refs: AC-002, AC-003, AC-005, AC-006, AC-007, AC-009, AC-010, AC-011, AC-012, AC-014, AC-015, AC-016, AC-017, AC-018, AC-019, AC-020, AC-021, AC-022, AC-023, AC-024, AC-025, AC-026, AC-028, AC-029, US-002, FR-010, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/ansible.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T042 [CODE] [US-003] Implementar a aba Ansible da TUI em `shared/tui/ansible.ts`, com os formulários, os textos em `shared/tui/i18n.ts` e os quadros de referência — Refs: AC-002, AC-003, AC-005, AC-006, AC-007, AC-009, AC-010, AC-011, AC-012, AC-014, AC-015, AC-016, AC-017, AC-018, AC-019, AC-020, AC-021, AC-022, AC-023, AC-024, AC-025, AC-026, AC-027, AC-028, AC-029, US-003, FR-011, NFR-001, NFR-002, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.

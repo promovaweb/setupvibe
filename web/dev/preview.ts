@@ -9,7 +9,7 @@
  * session, settings and secrets are simulated; nothing is written to disk
  * and no command runs.
  *
- *   bun run web/dev/preview.ts [--port 7391] [--state setup|login|ready] [--hold throttled|locked] [--empty] [--theme night|day|terminal] [--lang pt-BR|en] [--sudo] [--insecure] [--local]
+ *   bun run web/dev/preview.ts [--port 7391] [--state setup|login|ready] [--hold throttled|locked] [--empty] [--theme night|day|terminal] [--lang pt-BR|en] [--sudo] [--insecure] [--local] [--ansible no-ansible|missing-key|wrong-key]
  *
  * The first run starts at `--state setup` with the code K7Q2M-9XH4P. The
  * sign-in takes the PIN 482915 (spec 0039); `--hold throttled` answers the
@@ -26,6 +26,9 @@
  * and writes the content of cloud-init (spec 0104); without it, a token. The
  * upload of an image is received slowly and thrown away, so its progress is
  * seen, and a template with the name `parado` stops in the middle.
+ *
+ * `--ansible` gives another state to the Ansible projects (spec 0109): without
+ * Ansible on the machine, or with the key of `producao` missing or wrong.
  */
 import "../../linux/src/edition.ts";
 import { mkdtempSync } from "node:fs";
@@ -49,6 +52,13 @@ const flag = (name: string) => {
 };
 const port = Number(flag("port") ?? 7391);
 const empty = process.argv.includes("--empty");
+/** The Ansible projects of the preview (spec 0109). */
+const ansibleStates = {
+  "no-ansible": () => sample.ansibleSample({ installed: false }),
+  "missing-key": () => sample.ansibleWithKey("producao", { state: "missing", stored: false, exportedAt: null }),
+  "wrong-key": () => sample.ansibleWithKey("producao", { state: "wrong", locked: ["inventory/producao/group_vars/web/vault.yml"] }),
+} as Record<string, () => sample.AnsibleSample>;
+const ansible = ansibleStates[flag("ansible") ?? ""]?.() ?? sample.ansibleSample(empty ? { projects: [] } : {});
 /** The cluster of the preview (spec 0103); empty, a server alone. */
 const clusterSample = () => (empty ? sample.proxmoxClusterAlone() : sample.proxmoxClusterSample());
 /** The disks of the preview (spec 0105); empty, none. `--local` wipes them. */
@@ -80,7 +90,7 @@ const state = {
 };
 
 let operationStarted = 0;
-let operationRan: { command: string[]; options: Record<string, string> } = { command: [], options: {} };
+let operationRan: { command: string[]; args: string[]; options: Record<string, string> } = { command: [], args: [], options: {} };
 /** Proxmox (spec 0104): the files of the first server, which only a local connection reads and writes. */
 const local = process.argv.includes("--local");
 const files = sample.proxmoxFiles({ token: !local, ...(empty ? { snippets: [], images: [] } : {}) });
@@ -361,6 +371,7 @@ async function api(request: Request, url: URL): Promise<Response> {
       return json(empty ? { ...data, cards: [] } : data);
     }
     case "POST /operations": {
+      if (body.dry_run && body.command[0] === "ansible") return json({ id: "op-preview", status: "planned", plan: sample.ansiblePlan(ansible, body.command, body.args, body.options), expires_at: new Date(Date.now() + 300_000).toISOString() }, 201);
       const what = `${body.command.join(" ")} ${(body.args ?? []).join(" ")}`.trim();
       // Spec 0100: the plan of a storage comes from what was asked, and one with disks of machines is refused.
       const storage = body.dry_run && body.command[1] === "storage" ? sample.proxmoxStorageAnswer(body.command[2], body.args[0], body.options) : undefined;
@@ -392,7 +403,7 @@ async function api(request: Request, url: URL): Promise<Response> {
       sudoErrors = 0;
       if (body.command[0] === "edition") state.defaultEdition = body.args[0];
       operationStarted = Date.now();
-      operationRan = { command: body.command, options: body.options ?? {} };
+      operationRan = { command: body.command, args: body.args ?? [], options: body.options ?? {} };
       return json({ id: "op-preview", status: "running", events: [] }, 202);
     }
     case "GET /operations/op-preview": {
@@ -401,10 +412,13 @@ async function api(request: Request, url: URL): Promise<Response> {
         const stopped = operationRan.options.name === "parado";
         return json({ id: "op-preview", status: stopped ? "failed" : "succeeded", exit_code: stopped ? 5 : 0, events: [], result: stopped ? { ok: false, data: sample.proxmoxTemplateStopped(), error: { code: 5, message: "The template stopped." } } : { ok: true, data: sample.proxmoxTemplateMade() } });
       }
+      if (done && operationRan.command[0] === "ansible") return json({ id: "op-preview", events: [], ...sample.ansibleOutcome(ansible, operationRan.command, operationRan.args, operationRan.options) });
       const events = [{ seq: 1, at: new Date(operationStarted).toISOString(), event: { item: "check", action: "run", status: "ok" } }];
       return json(done ? { id: "op-preview", status: "succeeded", exit_code: 0, events, result: { ok: true, data: { results: [{ id: "check", status: "ok" }, { id: "apply", status: "ok" }] } } } : { id: "op-preview", status: "running", events });
     }
     default: {
+      const automation = sample.ansibleRoute(ansible, request.method, url.pathname, url.searchParams, body);
+      if (automation) return automation.status < 400 ? json(automation.data, automation.status) : json({ ok: false, error: { code: automation.code, message: automation.message, details: automation.details } }, automation.status);
       if (route.startsWith("GET /bundles/")) {
         const id = decodeURIComponent(route.slice("GET /bundles/".length));
         const all = sample.bundles();

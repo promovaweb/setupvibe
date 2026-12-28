@@ -22,7 +22,7 @@ import {
   themeFromTui,
 } from "../../../web/src/lib/theme.ts";
 import type { ItemInfo, ProxmoxNewStorage, ProxmoxNewToken, ProxmoxNewUser, ProxmoxStoragesData, ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxImagesData, ProxmoxNetworkData, ProxmoxSnapshotsData, ProxmoxUncoveredData } from "../../../web/src/lib/types.ts";
-import { proxmoxAccessAnswer, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxClusterAnswer, proxmoxClusterRead, type ProxmoxClusterSample, proxmoxDisksAnswer, proxmoxDisksRead, type ProxmoxDisksSample, PVE_DISKS_ROUTE, proxmoxMetricsRead, type ProxmoxMetricsSample, PVE_METRICS_ROUTE, proxmoxNodeAnswer, proxmoxNodeRead, type ProxmoxNodeSample, PVE_NODE_ROUTE, proxmoxFilesAnswer, proxmoxFilesRoute, type ProxmoxFilesSample, proxmoxTemplateMade, PVE_FILES_ROUTE, proxmoxFirewallAnswer, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxInterface, proxmoxJob, proxmoxJobRun, proxmoxNetworkPlans, proxmoxSettings, proxmoxStorage, proxmoxStorageAnswer, proxmoxStorageCreated } from "../../../web/tests/modules/fixtures.ts";
+import { ansibleOutcome, ansiblePlan, ansibleRoute, type AnsibleSample, proxmoxAccessAnswer, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxClusterAnswer, proxmoxClusterRead, type ProxmoxClusterSample, proxmoxDisksAnswer, proxmoxDisksRead, type ProxmoxDisksSample, PVE_DISKS_ROUTE, proxmoxMetricsRead, type ProxmoxMetricsSample, PVE_METRICS_ROUTE, proxmoxNodeAnswer, proxmoxNodeRead, type ProxmoxNodeSample, PVE_NODE_ROUTE, proxmoxFilesAnswer, proxmoxFilesRoute, type ProxmoxFilesSample, proxmoxTemplateMade, PVE_FILES_ROUTE, proxmoxFirewallAnswer, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxInterface, proxmoxJob, proxmoxJobRun, proxmoxNetworkPlans, proxmoxSettings, proxmoxStorage, proxmoxStorageAnswer, proxmoxStorageCreated } from "../../../web/tests/modules/fixtures.ts";
 import type { MockupWorldData } from "../../../mockup/lib/world.ts";
 
 interface Originals {
@@ -77,6 +77,13 @@ let activeNode: ProxmoxNodeSample | null = null;
 export function setMockupNode(node: ProxmoxNodeSample | null): void {
   activeNode = node;
 }
+/** Projects of Ansible (spec 0109), given by its pages; the plans and the results come from the same sample. */
+let activeAnsible: AnsibleSample | null = null;
+export function setMockupAnsible(sample: AnsibleSample | null): void {
+  activeAnsible = sample;
+}
+/** The last Ansible command that ran, whose result the next read brings. */
+let ranAnsible: { command: string[]; args: string[]; options: Record<string, string | true> } | null = null;
 /** `?mode=local`: the first server is a local connection, which reads and writes the content of cloud-init. */
 export const isLocalMode = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mode") === "local";
 /** The last command that ran, whose result the next read brings. */
@@ -249,6 +256,14 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       const command = Array.isArray(body.command) ? body.command.join(" ") : "action";
       const args = Array.isArray(body.args) ? body.args.join(" ") : "";
       const summary = `${command} ${args}`.trim();
+      // Spec 0109: the plans of Ansible carry the difference of the files, flat in the data.
+      ranAnsible = null;
+      if (activeAnsible && command.startsWith("ansible ")) {
+        const ask = { command: body.command as string[], args: (body.args ?? []) as string[], options: (body.options ?? {}) as Record<string, string | true> };
+        if (body.dry_run) return ok({ id: "op-mockup-1", status: "planned", plan: ansiblePlan(activeAnsible, ask.command, ask.args, ask.options), expires_at: "2026-12-18T12:10:00.000Z" }, 201);
+        ranAnsible = ask;
+        return ok({ id: "op-mockup-1", mode: "run", status: "running", events: [] }, 202);
+      }
       // Specs 0091, 0092 and 0094 to 0096: the forms of Proxmox read what they offer from the plan.
       // Spec 0100: the plan of a storage comes from what was asked, and one with disks of machines is refused.
       const storage = command.startsWith("proxmox storage ") ? proxmoxStorageAnswer(command.slice("proxmox storage ".length), args, body.options as Record<string, string | true>) : undefined;
@@ -293,6 +308,8 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
     }
   }
 
+  const ansible = activeAnsible ? ansibleRoute(activeAnsible, method, pathname, query, body) : undefined;
+  if (ansible) return ansible.status < 400 ? ok(ansible.data, ansible.status) : jsonResponse(ansible.status, { ok: false, error: { code: ansible.code, message: ansible.message, details: ansible.details } });
   if (method === "GET" && /^\/api\/v1\/proxmox\/[^/]+\/backups$/.test(pathname)) {
     if (!activeBackups) return fail(404, "connection_not_found");
     const vmid = query.get("vmid");
@@ -391,6 +408,9 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
     return dump ? ok(dump) : fail(404, "guest_not_found");
   }
 
+  if (method === "GET" && pathname.startsWith("/api/v1/operations/") && activeAnsible && ranAnsible) {
+    return ok({ id: "op-mockup-1", events: [], ...ansibleOutcome(activeAnsible, ranAnsible.command, ranAnsible.args, ranAnsible.options) });
+  }
   if (method === "GET" && pathname.startsWith("/api/v1/operations/")) {
     return ok({
       id: decodeURIComponent(pathname.slice("/api/v1/operations/".length)),

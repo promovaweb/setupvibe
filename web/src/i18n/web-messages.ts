@@ -1149,6 +1149,8 @@ const pt = {
   // Proxmox (spec 0090).
   "tab.proxmox": "Proxmox",
   "sub.proxmox": "Nós, VMs, contêineres e armazenamento dos seus servidores Proxmox",
+  "tab.ansible": "Ansible",
+  "sub.ansible": "Projetos, máquinas e segredos cifrados dos seus playbooks",
   "pve.server": "Servidor",
   "pve.servers": "Servidores",
   "pve.node": "Nó",
@@ -3084,6 +3086,8 @@ const en: Record<WebKey, string> = {
   // Proxmox (spec 0090).
   "tab.proxmox": "Proxmox",
   "sub.proxmox": "Nodes, VMs, containers and storage of your Proxmox servers",
+  "tab.ansible": "Ansible",
+  "sub.ansible": "Projects, machines and encrypted secrets of your playbooks",
   "pve.server": "Server",
   "pve.servers": "Servers",
   "pve.node": "Node",

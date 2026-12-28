@@ -7,6 +7,7 @@ import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
 import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "../src/lib/theme.ts";
+import { ansibleOutcome, ansiblePlan, ansibleRoute, type AnsibleSample } from "./modules/fixtures.ts";
 import { proxmoxMetricsEmpty, proxmoxMetricsRead, type ProxmoxMetricsSample, PVE_METRICS_ROUTE, proxmoxNodeRead, type ProxmoxNodeSample, PVE_NODE_ROUTE, proxmoxDisksEmpty, proxmoxDisksRead, type ProxmoxDisksSample, PVE_DISKS_ROUTE, proxmoxFiles, type ProxmoxFilesSample, proxmoxFilesRoute, PVE_FILES_ROUTE, proxmoxClusterAlone, proxmoxClusterRead, type ProxmoxClusterSample, proxmoxFirewallEmpty, proxmoxFirewallRead, type ProxmoxFirewallSample, proxmoxAccessEmpty, proxmoxAccessRead, proxmoxEffective, proxmoxTokenCreated, proxmoxUserCreated, type ProxmoxAccessSample, proxmoxCloudInitDump, proxmoxInterface, proxmoxJob, proxmoxStorage, proxmoxStorageCreated } from "./modules/fixtures.ts";
 import type {
   ItemInfo,
@@ -141,6 +142,8 @@ export interface World {
   netcheck?: NetcheckResult;
   machine?: MachineData;
   qemu?: QemuData;
+  /** Ansible projects (spec 0109); absent, none was added. The plans and the results come from it, unless the test gives its own. */
+  ansible?: AnsibleSample;
   /** Answer of GET /api/v1/proxmox (spec 0090); absent, no connection was added. */
   proxmox?: ProxmoxData;
   /** Details of GET /api/v1/proxmox/:connection/guests/:vmid, by "connection/vmid". */
@@ -303,6 +306,11 @@ function operate(w: World, body: any): Response {
     ops.count += 1;
     if (ops.refuse) return ok({ id: `plan-${ops.count}`, status: "failed", plan: null, result: ops.refuse, expires_at: null }, 201);
     if (ops.noPreview) return ok({ id: `plan-${ops.count}`, status: "planned", plan: { preview: false, argv: ops.noPreview }, expires_at: "2026-12-06T12:10:00.000Z" }, 201);
+    if (w.ansible && body.command[0] === "ansible") {
+      const { preview, data } = ansiblePlan(w.ansible, body.command, body.args, body.options);
+      const given = typeof ops.planPayload === "function" ? ops.planPayload(body) : ops.planPayload;
+      return ok({ id: `plan-${ops.count}`, status: "planned", plan: preview ? { preview, data: { ...data, ...given } } : { preview, argv: body.command }, expires_at: "2026-12-06T12:10:00.000Z" }, 201);
+    }
     return ok({ id: `plan-${ops.count}`, status: "planned", plan: { preview: true, data: { dryRun: true, steps: ops.steps, ...(ops.planPayload ? { plan: typeof ops.planPayload === "function" ? ops.planPayload(body) : ops.planPayload } : {}) }, ...(ops.sudo ? { sudo: ops.sudo } : {}) }, expires_at: "2026-12-06T12:10:00.000Z" }, 201);
   }
   // The service keeps every plan until it expires: any id it gave is good (spec 0091 reads a plan before the dialog does).
@@ -311,6 +319,7 @@ function operate(w: World, body: any): Response {
   // Spec 0036: a refused sudo password keeps the plan, and too many of them answer 429.
   if (body.sudo_secret !== undefined && ops.sudoWait) return fail(429, "too_many_attempts", { "Retry-After": String(ops.sudoWait) });
   if (body.sudo_secret !== undefined && ops.sudoPassword !== undefined && body.sudo_secret !== ops.sudoPassword) return fail(403, "sudo_denied");
+  if (w.ansible && body.command[0] === "ansible") ops.outcome = ansibleOutcome(w.ansible, body.command, body.args, body.options);
   ops.onRun?.(body);
   return ok({ id: `run-${ops.count}`, mode: "run", status: "running", command: body.command, args: body.args, options: body.options, plan_id: body.plan_id }, 202);
 }
@@ -656,6 +665,11 @@ function answer(w: World, call: Call): Response {
     const sample = w.proxmoxNodes?.[`${connection}/${decodeURIComponent(ofNode[2]!)}`];
     const found = sample && proxmoxNodeRead(sample, ofNode[3]!, call.query, connection);
     return found ? ok(found) : fail(404, "not_found");
+  }
+  if (call.path.startsWith("/api/v1/ansible/")) {
+    const found = ansibleRoute(w.ansible ?? { projects: [], installed: true }, call.method, call.path, call.query, call.body);
+    if (!found) return fail(404, "not_found");
+    return found.code ? json(found.status, { ok: false, error: { code: found.code, message: found.message, details: found.details } }) : ok(found.data, found.status);
   }
   const storages = call.path.match(/^\/api\/v1\/proxmox\/([^/]+)\/storages(?:\/([^/]+?)(\/secret)?)?$/);
   if (storages) {

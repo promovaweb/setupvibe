@@ -7,6 +7,7 @@ import type { ProxmoxDisk, ProxmoxDiskData, ProxmoxDiskDetail, ProxmoxDiskIdenti
 import type { ProxmoxImage, ProxmoxImageTarget, ProxmoxImageTargetsData, ProxmoxNewSnippet, ProxmoxSnippet, ProxmoxSnippetContentData, ProxmoxSnippetsData, ProxmoxSnippetSaved, ProxmoxUploadPlan } from "../../src/lib/types.ts";
 import type { ProxmoxNodeCertificate, ProxmoxNodeDetail, ProxmoxNodeGuest, ProxmoxNodeReads, ProxmoxNodeService, ProxmoxNodeTask, ProxmoxNodeTaskDetail, ProxmoxNodeUpdate } from "../../src/lib/types.ts";
 import type { ProxmoxMetricHistory, ProxmoxMetricName, ProxmoxMetricReads, ProxmoxMetricSeries, ProxmoxStorageForecast, ProxmoxTimeframe, ProxmoxTopConsumer, ProxmoxTopMetric } from "../../src/lib/types.ts";
+import type { AnsibleCheck, AnsibleFileChange, AnsibleFinding, AnsibleGroup, AnsibleHost, AnsibleHostCheck, AnsibleHostFacts, AnsibleKey, AnsibleProjectDetail, AnsibleSecret, AnsibleVariable, CliEnvelope } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -2424,4 +2425,244 @@ export function proxmoxMetricsRead(sample: ProxmoxMetricsSample, resource: strin
     case "forecast": return { connection, forecast: { timeframe: (query.get("timeframe") ?? "month") as ProxmoxTimeframe, threshold: 100, estimate: true, note: "This is an estimate from a straight line over the history, and it may be wrong.", storages, warnings: [] } };
   }
   return undefined;
+}
+
+/* ------------------------------------------------------- Ansible (spec 0109) */
+
+/** One environment of a sample project. */
+export interface AnsibleEnvironmentSample {
+  name: string;
+  key: AnsibleKey;
+  groups: AnsibleGroup[];
+  hosts: Array<AnsibleHost & { variables: AnsibleVariable[] }>;
+  secrets: AnsibleSecret[];
+  warnings?: string[];
+}
+export interface AnsibleProjectSample {
+  detail: AnsibleProjectDetail;
+  environments: AnsibleEnvironmentSample[];
+  findings: AnsibleFinding[];
+  checks: AnsibleCheck[];
+}
+type AnsibleRefusal = { status: number; code: string; message?: string; details?: Record<string, unknown> };
+export interface AnsibleSample {
+  projects: AnsibleProjectSample[];
+  /** False when Ansible is not on the machine: the inventory and the facts are refused with the way to install it. */
+  installed: boolean;
+  /** How a read fails, by its resource (`projects` for the list), `all` for every one. */
+  fails?: Record<string, AnsibleRefusal>;
+  /** Refusal of the routes that take a value, a key or a phrase. */
+  refuse?: (method: string, path: string, body: any) => AnsibleRefusal | undefined;
+}
+
+export const ANSIBLE_INSTALL = "setupvibe server install ansible";
+const ansibleVariable = (name: string, value: unknown, file: string | null, line: number | null, secret = false): AnsibleVariable => ({ name, value: secret ? "(secret)" : value, secret, file, line });
+const ansibleHost = (name: string, address: string, groups: string[], variables: AnsibleVariable[] = [], more: Partial<AnsibleHost> = {}) => ({ name, address, user: "deploy", port: 22, groups, readOnly: false, variables, ...more });
+const ansibleSecret = (name: string, scope: AnsibleSecret["scope"], file: string, more: Partial<AnsibleSecret> = {}): AnsibleSecret => ({ name, variable: name.startsWith("ansible_") ? name : `vault_${name}`, scope, file, kind: "file", opened: true, usedIn: [], missingIn: [], unknownIn: [], ...more });
+export const ansibleKey = (environment: string, more: Partial<AnsibleKey> = {}): AnsibleKey => ({ environment, state: "ok", stored: true, encryptedFiles: 2, locked: [], exportedAt: null, rotationPending: false, ...more });
+
+const ansibleDetail = (name: string, environments: string[], more: Partial<AnsibleProjectDetail> = {}): AnsibleProjectDetail => ({
+  name, path: `/home/ana/projetos/${name}`, exists: true, createdAt: "2026-12-10T12:00:00.000Z", readAt: "2026-12-28T09:30:00.000Z", keyExports: {},
+  config: "ansible.cfg", environments: environments.map((env) => ({ name: env, sources: [`inventory/${env}/hosts.yml`] })),
+  playbooks: ["site.yml", "backup.yml"], roles: ["nginx", "postgres"], collections: [{ name: "community.docker", version: "4.1.0" }], warnings: [], ...more,
+});
+
+function ansibleProduction(): AnsibleEnvironmentSample {
+  const web = "inventory/producao/group_vars/web/vars.yml";
+  const web01 = [ansibleVariable("app_dir", "/srv/app", web, 3), ansibleVariable("db_password", null, "inventory/producao/group_vars/web/vars.yml", 4, true), ansibleVariable("nginx_workers", 4, "inventory/producao/host_vars/web-01.yml", 1)];
+  return {
+    name: "producao",
+    key: ansibleKey("producao", { encryptedFiles: 3, exportedAt: "2026-12-20T15:00:00.000Z" }),
+    groups: [{ name: "app", hosts: [], children: [{ name: "web", hosts: ["web-01", "web-02"], children: [] }, { name: "db", hosts: ["db-01"], children: [] }] }, { name: "staycloud", hosts: ["vps-01"], children: [] }],
+    hosts: [
+      ansibleHost("db-01", "10.0.0.21", ["app", "db"], [ansibleVariable("ansible_become_password", null, "inventory/producao/group_vars/db/vault.yml", 2, true)]),
+      ansibleHost("vps-01", "203.0.113.10", ["staycloud"], [ansibleVariable("provider", "staycloud", "inventory/producao/group_vars/staycloud.yml", 1)]),
+      ansibleHost("web-01", "10.0.0.11", ["app", "web"], web01),
+      ansibleHost("web-02", "10.0.0.12", ["app", "web"], web01.slice(0, 2), { port: 2222 }),
+    ],
+    secrets: [
+      ansibleSecret("db_password", { kind: "group", name: "web" }, "inventory/producao/group_vars/web/vault.yml", { usedIn: [{ file: web, line: 4 }, { file: "roles/postgres/templates/app.env.j2", line: 7 }] }),
+      ansibleSecret("api_token", { kind: "group", name: "all" }, "inventory/producao/group_vars/all/vault.yml", { missingIn: ["homologacao"] }),
+      ansibleSecret("ansible_become_password", { kind: "group", name: "db" }, "inventory/producao/group_vars/db/vault.yml", { usedIn: [{ file: "site.yml", line: 12 }] }),
+    ],
+  };
+}
+function ansibleStaging(): AnsibleEnvironmentSample {
+  return {
+    name: "homologacao",
+    key: ansibleKey("homologacao", { encryptedFiles: 1 }),
+    groups: [{ name: "web", hosts: ["hml-web-01"], children: [] }, { name: "db", hosts: ["hml-db-01"], children: [] }],
+    hosts: [ansibleHost("hml-db-01", "10.0.1.21", ["db"]), ansibleHost("hml-web-01", "10.0.1.11", ["web"])],
+    secrets: [ansibleSecret("db_password", { kind: "group", name: "web" }, "inventory/homologacao/group_vars/web/vault.yml", { usedIn: [{ file: "inventory/homologacao/group_vars/web/vars.yml", line: 2 }] })],
+  };
+}
+const ansibleChecks = (): AnsibleCheck[] => [
+  { id: "ansible", status: "ok", message: "ansible-core 2.19.4, tested with ansible-core 2.19 and later 2.x.", solution: null },
+  { id: "config", status: "ok", message: "ansible.cfg found.", solution: null },
+  { id: "environment:producao", status: "ok", message: "4 machines in inventory/producao/hosts.yml.", solution: null },
+  { id: "key:producao", status: "ok", message: "The key of producao opens its files; exported on 2026-12-20.", solution: null },
+  { id: "environment:homologacao", status: "ok", message: "2 machines in inventory/homologacao/hosts.yml.", solution: null },
+  { id: "key:homologacao", status: "warn", message: "The key of homologacao has no copy: without it the secrets do not open.", solution: "Export it with: setupvibe server ansible key export --project infra --env homologacao --out <file>" },
+  { id: "collection:ansible.posix", status: "fail", message: "The collection ansible.posix is missing.", solution: "Install it with: ansible-galaxy collection install ansible.posix" },
+];
+
+/** `infra`: two environments with their keys, six machines, secrets and open values. */
+export const ansibleInfra = (more: Partial<AnsibleProjectSample> = {}): AnsibleProjectSample => ({
+  detail: ansibleDetail("infra", ["producao", "homologacao"], { keyExports: { producao: "2026-12-20T15:00:00.000Z" } }),
+  environments: [ansibleProduction(), ansibleStaging()],
+  findings: [
+    { file: "inventory/producao/group_vars/all.yml", line: 6, name: "smtp_password", reason: "name", value: "(secret)", environment: "producao", inGit: true, fix: "setupvibe server ansible secret protect smtp_password --project infra --env producao --file inventory/producao/group_vars/all.yml --line 6" },
+    { file: "files/deploy.pem", line: 1, name: null, reason: "private-key", value: "(secret)", environment: null, inGit: false, fix: null },
+  ],
+  checks: ansibleChecks(),
+  ...more,
+});
+/** `loja`: a project that still has no key, no machine and no secret. */
+export const ansibleLoja = (): AnsibleProjectSample => ({
+  detail: ansibleDetail("loja", ["producao"], { readAt: null, playbooks: ["site.yml"], roles: [], collections: [] }),
+  environments: [{ name: "producao", key: ansibleKey("producao", { state: "not-needed", stored: false, encryptedFiles: 0 }), groups: [], hosts: [], secrets: [] }],
+  findings: [],
+  checks: [{ id: "ansible", status: "ok", message: "ansible-core 2.19.4, tested with ansible-core 2.19 and later 2.x.", solution: null }, { id: "config", status: "warn", message: "There is no ansible.cfg.", solution: "Create one with [defaults] and the inventory, so the project also works without SetupVibe." }],
+});
+/** `antigo`: its folder is gone. */
+export const ansibleGone = (): AnsibleProjectSample => ({
+  detail: ansibleDetail("antigo", [], { exists: false, config: null, playbooks: [], roles: [], collections: [] }),
+  environments: [],
+  findings: [],
+  checks: [{ id: "folder", status: "fail", message: "The folder is gone: /home/ana/projetos/antigo.", solution: "Point to the new place with: setupvibe server ansible project add <folder> --name antigo" }],
+});
+export const ansibleSample = (more: Partial<AnsibleSample> = {}): AnsibleSample => ({ installed: true, projects: [ansibleInfra(), ansibleLoja(), ansibleGone()], ...more });
+/** `infra` with another state of the key of an environment. */
+export function ansibleWithKey(environment: string, key: Partial<AnsibleKey>): AnsibleSample {
+  const infra = ansibleInfra();
+  const found = infra.environments.find((entry) => entry.name === environment)!;
+  found.key = { ...found.key, ...key };
+  if (key.state === "missing" || key.state === "wrong") found.secrets = found.secrets.map((secret) => ({ ...secret, opened: false, file: null, kind: "reference" }));
+  return ansibleSample({ projects: [infra] });
+}
+
+export const ANSIBLE_ROUTE = /^(?:\/api\/v1)?\/ansible\/projects(?:\/([^/]+)(?:\/(.+))?)?$/;
+type AnsibleAnswer = { status: number; data?: unknown; code?: string; message?: string; details?: Record<string, unknown> };
+const ansibleRefused = ({ status, code, message, details }: AnsibleRefusal): AnsibleAnswer => ({ status, code, message: message ?? code, details });
+const ANSIBLE_MISSING: AnsibleRefusal = { status: 503, code: "ansible_missing", message: "Ansible is not installed: the program ansible-inventory was not found.", details: { program: "ansible-inventory", install: ANSIBLE_INSTALL } };
+
+/** Difference of a file where these lines come in. */
+const ansibleAdded = (path: string, lines: string[], action: AnsibleFileChange["action"] = "update"): AnsibleFileChange => ({ path, action, diff: [`@@ -4,${action === "create" ? 0 : 1} +4,${lines.length + (action === "create" ? 0 : 1)} @@`, ...(action === "create" ? [] : ["       hosts:"]), ...lines.map((line) => `+${line}`), ""].join("\n") });
+const ansibleRemoved = (path: string, lines: string[]): AnsibleFileChange => ({ path, action: "update", diff: [`@@ -4,${lines.length + 1} +4,1 @@`, "       hosts:", ...lines.map((line) => `-${line}`), ""].join("\n") });
+const ansibleScopeFolder = (options: Record<string, unknown>) => (options.host ? `host_vars/${options.host}` : `group_vars/${options.group ?? "all"}`);
+const ansibleSecretFiles = (env: string, options: Record<string, unknown>, name: string): AnsibleFileChange[] => {
+  const folder = `inventory/${env}/${ansibleScopeFolder(options)}`;
+  if (name.startsWith("ansible_")) return [{ ...ansibleAdded(`${folder}/vault.yml`, [`${name}: (secret)`]), encrypted: true }];
+  return [{ ...ansibleAdded(`${folder}/vault.yml`, [`vault_${name}: (secret)`]), encrypted: true }, { ...ansibleAdded(`${folder}/vars.yml`, [`${name}: "{{ vault_${name} }}"`]), encrypted: false }];
+};
+
+/** A route of Ansible, as the service answers it; undefined for an address that is not of it. */
+export function ansibleRoute(sample: AnsibleSample, method: string, path: string, query: URLSearchParams, body: any): AnsibleAnswer | undefined {
+  const match = ANSIBLE_ROUTE.exec(path);
+  if (!match) return undefined;
+  const ok = (data: unknown, status = 200): AnsibleAnswer => ({ status, data });
+  const [, rawName, resource = "project"] = match;
+  if (method === "GET") {
+    const failure = sample.fails?.[rawName === undefined ? "projects" : resource] ?? sample.fails?.all;
+    if (failure) return ansibleRefused(failure);
+  }
+  if (rawName === undefined) return ok({ projects: sample.projects.map(({ detail }) => ({ ...detail, environments: detail.environments.map((env) => env.name) })) });
+  const name = decodeURIComponent(rawName);
+  const project = sample.projects.find((entry) => entry.detail.name === name);
+  if (!project) return ansibleRefused({ status: 404, code: "not_found", message: `No Ansible project "${name}".` });
+  if (resource === "project") return ok({ project: project.detail });
+  if (!project.detail.exists && resource !== "doctor") return ansibleRefused({ status: 404, code: "not_found", message: `The folder of ${name} is gone.`, details: { reason: "folder-gone", path: project.detail.path } });
+  if (method !== "GET") {
+    const refusal = sample.refuse?.(method, path, body);
+    if (refusal) return ansibleRefused(refusal);
+    const [kind, rawTarget, action] = resource.split("/");
+    const target = decodeURIComponent(rawTarget ?? "");
+    if (kind === "secrets") {
+      const files = ansibleSecretFiles(body.env, body, target);
+      return ok({ ...(body.dry_run ? { dryRun: true } : { changed: true, warning: null }), project: name, environment: body.env, name: target, description: `Save ${target}`, digest: "digest-1", files, notes: [] });
+    }
+    const encryptedFiles = project.environments.find((env) => env.name === target)?.key.encryptedFiles ?? 0;
+    if (action === "export") return ok({ ...(body.dry_run ? { dryRun: true } : { exportedAt: "2026-12-28T12:00:00.000Z" }), project: name, environment: target, path: body.path }, body.dry_run ? 200 : 201);
+    return ok({ ...(body.dry_run ? { dryRun: true } : {}), project: name, environment: target, changed: true, encryptedFiles, ...(action === "import" ? { from: { project: name, environment: target }, notes: [] } : {}) });
+  }
+  if (resource === "secrets/scan") return ok({ project: name, findings: project.findings, warnings: [] });
+  if (resource === "keys") return ok({ project: name, keys: project.environments.map((env) => env.key) });
+  if (resource === "doctor") return ok({ project: name, checks: sample.installed ? project.checks : [{ id: "ansible", status: "fail", message: "Ansible is not installed.", solution: `Install it with: ${ANSIBLE_INSTALL}` }, ...project.checks.slice(1)] });
+  const env = project.environments.find((entry) => entry.name === query.get("env")) ?? project.environments[0];
+  if (!env) return ansibleRefused({ status: 404, code: "not_found" });
+  const base = { project: name, environment: env.name, key: env.key.state };
+  if (resource === "secrets") return ok({ ...base, secrets: env.secrets });
+  if (!sample.installed) return ansibleRefused(ANSIBLE_MISSING);
+  if (resource === "inventory") return ok({ ...base, complete: true, groups: env.groups, hosts: env.hosts.map(({ variables: _variables, ...host }) => host), secrets: env.secrets.map(({ name: secret, file, kind }) => ({ name: secret, file, kind })), sources: [{ path: `inventory/${env.name}/hosts.yml`, format: "yaml" }], warnings: env.warnings ?? [] });
+  if (resource === "host") {
+    const host = env.hosts.find((entry) => entry.name === query.get("host"));
+    return host ? ok({ ...base, host }) : ansibleRefused({ status: 404, code: "not_found" });
+  }
+  return undefined;
+}
+
+/** The data of the plan of an Ansible command, or that it has no preview. */
+export function ansiblePlan(sample: AnsibleSample, command: string[], args: string[] = [], options: Record<string, string | true> = {}): { data?: Record<string, unknown>; preview: boolean } {
+  const key = command.slice(1).join(" ");
+  const env = String(options.env ?? "producao");
+  const project = sample.projects.find((entry) => entry.detail.name === options.project);
+  const keyRow = project?.environments.find((entry) => entry.name === env)?.key;
+  const hosts = `inventory/${env}/hosts.yml`;
+  const name = args[0] ?? "";
+  const text = (value: unknown) => String(value ?? "");
+  const edit = (files: AnsibleFileChange[], more: Record<string, unknown> = {}) => ({ preview: true, data: { dryRun: true, project: text(options.project), environment: env, description: `${key} ${name}`, digest: "digest-1", files, notes: [], ...more } });
+  const steps = (data: Record<string, unknown>) => ({ preview: true, data: { dryRun: true, ...data } });
+  const variable = `inventory/${env}/${ansibleScopeFolder(options)}.yml`;
+  const notes = keyRow?.exportedAt ? [] : ["The encrypted files only open with this key, which was never exported."];
+  switch (key) {
+    case "project add": return steps({ project: { name: options.name ?? name.split("/").at(-1), path: name }, moved: sample.projects.find((entry) => entry.detail.name === options.name && !entry.detail.exists)?.detail.path ?? null, steps: [{ id: "ansible-project-add", description: "Register" }] });
+    case "project init": return steps({ name: options.name ?? name.split("/").at(-1), path: name, environments: text(options.env).split("\n"), files: [{ path: "ansible.cfg", action: "create", content: "[defaults]\ninventory = inventory\n" }, ...text(options.env).split("\n").map((entry) => ({ path: `inventory/${entry}/hosts.yml`, action: "create", content: "all:\n  hosts: {}\n" }))] });
+    case "project remove": return steps({ name, keysKept: (sample.projects.find((entry) => entry.detail.name === name)?.environments ?? []).filter((entry) => entry.key.stored).map((entry) => entry.name), steps: [] });
+    case "host add": return edit([ansibleAdded(hosts, [`        ${name}:`, ...(options.address ? [`          ansible_host: ${options.address}`] : [])])]);
+    case "host set": return edit([ansibleAdded(hosts, Object.entries({ ansible_host: options.address, ansible_user: options.user, ansible_port: options.port }).flatMap(([field, value]) => (value ? [`          ${field}: ${value}`] : [])))]);
+    case "host remove": return edit([ansibleRemoved(hosts, [`        ${name}:`])], { notes: [`inventory/${env}/host_vars/${name}.yml stays: delete it if nothing else uses it.`] });
+    case "group add": return edit([ansibleAdded(hosts, [`    ${name}:`])]);
+    case "group remove": return edit([ansibleRemoved(hosts, [`    ${name}:`])]);
+    case "var set": return edit([ansibleAdded(variable, [`${name}: ${args[1]}`])]);
+    case "var remove": return edit([ansibleRemoved(variable, [`${name}: /srv/app`])]);
+    case "secret generate": {
+      const secret = options.as ? (options.as === "ssh" ? "ansible_password" : "ansible_become_password") : name;
+      return edit(ansibleSecretFiles(env, options, secret), { name: secret, length: Number(options.length ?? 32) });
+    }
+    case "secret protect": return edit([{ ...ansibleAdded(`inventory/${env}/group_vars/all/vault.yml`, [`vault_${name}: (secret)`]), encrypted: true }, { path: text(options.file), action: "update", diff: `@@ -6,1 +6,1 @@\n-${name}: (secret)\n+${name}: "{{ vault_${name} }}"\n` }], { name });
+    case "secret remove": return edit([ansibleRemoved(`inventory/${env}/${ansibleScopeFolder(options)}/vault.yml`, [`vault_${name}: (secret)`])], { name, usedIn: [] });
+    case "key generate": return steps({ project: options.project, environment: env, steps: [{ id: "ansible-key-generate", description: `Create a random key for ${env}` }] });
+    case "key rotate": return steps({ project: options.project, environment: env, files: [`inventory/${env}/group_vars/all/vault.yml`, `inventory/${env}/group_vars/web/vault.yml`], skipped: [], resumes: keyRow?.rotationPending ?? false, notes });
+    case "key remove": return steps({ project: options.project, environment: env, encryptedFiles: keyRow?.encryptedFiles ?? 0, exportedAt: keyRow?.exportedAt ?? null, notes });
+    default: return { preview: false };
+  }
+}
+
+/** Result of the test of the connection: `db-01` did not answer and `web-02` refused the login. */
+export const ansiblePing = (sample: AnsibleSample = ansibleSample(), options: Record<string, string | true> = {}) => {
+  const env = sample.projects.find((entry) => entry.detail.name === (options.project ?? "infra"))?.environments.find((entry) => entry.name === (options.env ?? "producao"));
+  const down: Record<string, Partial<AnsibleHostCheck>> = {
+    "db-01": { status: "down", reason: "unreachable", message: "ssh: connect to host 10.0.0.21 port 22: Connection timed out", solution: "The machine did not answer: check that it is on, the address and the port." },
+    "web-02": { status: "refused", reason: "access", message: "Permission denied (publickey).", solution: "The machine did not accept the login: check the user and the SSH key." },
+  };
+  const wanted = (env?.hosts ?? []).filter((host) => options.limit === undefined || host.name === options.limit || host.groups.includes(String(options.limit)));
+  const hosts = wanted.map((host): AnsibleHostCheck => ({ host: host.name, status: "reached", reason: null, durationMs: 840, message: null, solution: null, ...down[host.name] }));
+  const failed = hosts.filter((host) => host.status !== "reached").length;
+  return { project: String(options.project ?? "infra"), environment: env?.name ?? "producao", limit: options.limit ?? null, reached: hosts.length - failed, failed, hosts, warnings: [] };
+};
+export const ansibleFacts = (host = "web-01"): AnsibleHostFacts => ({
+  host, hostname: host, system: "Debian", version: "13", kernel: "6.12.74-amd64", architecture: "x86_64", processor: "AMD EPYC 7543", cores: 4, memoryBytes: 8_589_934_592, memoryFreeBytes: 3_221_225_472,
+  disks: [{ mount: "/", device: "/dev/vda1", type: "ext4", sizeBytes: 107_374_182_400, freeBytes: 64_424_509_440 }], addresses: ["10.0.0.11"], python: "3.13.5",
+});
+/** How the run of an Ansible command ends. */
+export function ansibleOutcome(sample: AnsibleSample, command: string[], args: string[] = [], options: Record<string, string | true> = {}): { status: "succeeded" | "failed"; exit_code: number; result: CliEnvelope } {
+  const key = command.slice(1).join(" ");
+  if (key === "ping") {
+    const data = ansiblePing(sample, options);
+    return { status: data.failed ? "failed" : "succeeded", exit_code: data.failed ? 5 : 0, result: { ok: !data.failed, data } };
+  }
+  if (key === "facts") return { status: "succeeded", exit_code: 0, result: { ok: true, data: { project: options.project, environment: options.env, facts: ansibleFacts(args[0]), warnings: [] } } };
+  const { data = {} } = ansiblePlan(sample, command, args, options);
+  const { dryRun: _dryRun, ...rest } = data;
+  return { status: "succeeded", exit_code: 0, result: { ok: true, data: { ...rest, changed: true, warning: null, ...(key === "key rotate" ? { rotated: true, backup: "~/.setupvibe/ansible/backups/infra-producao" } : {}) } } };
 }

@@ -97,6 +97,9 @@ export const TAILSCALE_MANAGERS: ReadonlySet<string> = new Set(["remote", "serve
 /** Editions that manage Proxmox (capability `proxmox`, spec 0090): Remote, Omarchy, Linux and Server. */
 export const PROXMOX_EDITIONS: ReadonlySet<string> = new Set(["remote", "omarchy", "linux", "server"]);
 
+/** Editions that manage Ansible projects (capability `ansible`, spec 0109): every one but Windows, where Ansible does not run. */
+export const ANSIBLE_EDITIONS: ReadonlySet<string> = new Set(["remote", "macos", "wsl", "omarchy", "linux", "server"]);
+
 /** The views of a module at its route, or none; `edition` picks the Tailscale views of a manager edition. */
 export function viewsOf(id: string, route: string, edition?: string): NavView[] | undefined {
   const key = id === "tailscale" && edition && TAILSCALE_MANAGERS.has(edition) ? "tailscale-manager" : id;
@@ -132,6 +135,7 @@ const GROUPS: Record<string, NavGroup> = {
   about: "machine",
   qemu: "virtual",
   proxmox: "virtual",
+  ansible: "virtual",
   wsl: "virtual",
   docker: "virtual",
   settings: "service",
@@ -169,10 +173,15 @@ export function navItems(modules: readonly ModuleEntry[], dockerEnabled: boolean
   if (edition && PROXMOX_EDITIONS.has(edition) && !numbered.some((item) => item.id === "proxmox")) {
     numbered.push({ id: "proxmox", route: "/proxmox", labelKey: "tab.proxmox", subKey: "sub.proxmox", icon: conceptIcon("proxmox") });
   }
+  // Spec 0109: the same for Ansible.
+  if (edition && ANSIBLE_EDITIONS.has(edition) && !numbered.some((item) => item.id === "ansible")) {
+    numbered.push({ id: "ansible", route: "/ansible", labelKey: "tab.ansible", subKey: "sub.ansible", icon: conceptIcon("ansible") });
+  }
   numbered.push({ id: "docker", route: "/docker", labelKey: "nav.docker", subKey: "sub.docker", icon: conceptIcon("docker"), disabled: !dockerEnabled });
   numbered.push({ id: "settings", route: "/settings", labelKey: "nav.settings", subKey: "settings.sub", icon: conceptIcon("settings") });
-  // Ten digits for the keys: with eleven items (Omarchy, spec 0090) the newest one, Proxmox, stays without, and the others keep theirs.
-  const keyed = numbered.length > 10 ? numbered.filter((item) => item.id !== "proxmox") : numbered;
+  // Ten digits for the keys, and none moves when a module arrives: Ansible (spec 0109) takes one only after all the others, and with more than ten of them (Omarchy, spec 0090) Proxmox stays without.
+  const older = numbered.filter((item) => item.id !== "ansible");
+  const keyed = older.length > 10 ? older.filter((item) => item.id !== "proxmox") : [...older, ...numbered.filter((item) => item.id === "ansible")].slice(0, 10);
   let group: NavGroup = "env";
   return [
     { id: "dashboard", route: "/", labelKey: "nav.dashboard", subKey: "dash.sub", icon: conceptIcon("dashboard"), key: "Esc", group: "home" },
