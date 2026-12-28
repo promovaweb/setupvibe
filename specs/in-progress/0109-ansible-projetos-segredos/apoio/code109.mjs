@@ -1,0 +1,21 @@
+const CODE = [
+  [30, "US-001", "[MIGRATION] Criar a migração `migrations/service/0008_ansible_projects.ts` e registrá-la em `migrations/service/index.ts`, aplicando no banco de teste com a consulta de estado", ["FR-001"], FILES.pr, 0],
+  [31, "US-001", "Implementar o cadastro, o reconhecimento e a criação de projetos em `shared/ansible/projects.ts`", ["FR-001", "NFR-001", "NFR-003"], FILES.pr, 0],
+  [32, "US-001", "Implementar a leitura com a máscara e a edição do inventário, com comentários preservados, em `shared/ansible/inventory.ts` e `shared/ansible/files.ts`", ["FR-002", "FR-003", "NFR-001", "NFR-002", "NFR-003"], FILES.inv, 0],
+  [33, "US-001", "Implementar a chamada do Ansible com o cliente da chave, a máscara da saída, o teste de conexão, os fatos e o diagnóstico em `shared/ansible/run.ts` e `shared/ansible/connect.ts`", ["FR-004", "NFR-001", "NFR-002"], FILES.con, 0],
+  [34, "US-002", "Implementar os segredos, a procura e a proteção de senhas abertas em `shared/ansible/secrets.ts` e `shared/ansible/scan.ts`", ["FR-005", "FR-006", "NFR-001", "NFR-002"], FILES.sec, 0],
+  [35, "US-002", "Implementar a chave de cada ambiente, com troca, cópia, exportação e importação, em `shared/ansible/keys.ts`", ["FR-007", "NFR-001", "NFR-002", "NFR-003"], FILES.key, 0],
+  [36, "US-002", "Registrar os commands de `ansible` em `shared/commands/ansible.ts` e a capacidade nas seis edições em `shared/core/app/edition.ts`", ["FR-001", "FR-002", "FR-003", "FR-004", "FR-005", "FR-006", "FR-007"], FILES.sec, 0],
+  [37, "US-003", "Expor as rotas em `shared/service/api/routes/ansible.ts`, as operações em `shared/service/api/operations/catalog.ts` e a descrição em `shared/service/api/openapi.ts`", ["FR-008", "NFR-001", "NFR-002", "NFR-003"], FILES.api, 0],
+  [38, "US-003", "Registrar as tools `ansible_projects` e `ansible_action` em `shared/mcp/tools.ts` e os commands em `shared/parity.ts`", ["FR-009", "NFR-002", "NFR-003", "NFR-004"], FILES.mcp, 0],
+  [39, "US-003", "Implementar a página de projetos em `web/src/modules/ansible/AnsiblePage.tsx`, com a listagem em `DataGrid` em largura total com a coluna ID e a linha inteira como link que abre a tela de detalhe do projeto em `web/src/modules/ansible/ProjectPage.tsx`, com story e os dados em `mockup/data/ansible.ts`", ["FR-010", "NFR-001"], FILES.web, 1],
+  [40, "US-003", "Implementar os formulários de criar e de editar projeto, máquina, grupo e variável, com a diferença do arquivo, em `web/src/modules/ansible/ProjectDialog.tsx`, `HostDialog.tsx` e `VarDialog.tsx`, e a ação independente de apagar em `RemoveDialog.tsx`, com story", ["FR-010", "NFR-001", "NFR-003"], FILES.web, 1],
+  [41, "US-002", "Implementar as abas de segredos, chaves e diagnóstico em `web/src/modules/ansible/SecretsTab.tsx`, `SecretDialog.tsx`, `KeysTab.tsx` e `DoctorTab.tsx`, com story, a leitura em `web/src/lib/api.ts` e os textos em `web/src/modules/ansible/messages.ts`", ["FR-010", "NFR-001", "NFR-002", "NFR-003"], FILES.web, 1],
+  [42, "US-003", "Implementar a aba Ansible da TUI em `shared/tui/ansible.ts`, com os formulários, os textos em `shared/tui/i18n.ts` e os quadros de referência", ["FR-011", "NFR-001", "NFR-002", "NFR-003", "NFR-004"], FILES.tui, 1],
+];
+const code = CODE.map(([n, us, text, ids, verify, vis]) => { return `- [ ] T${pad(n)} [CODE] [${us}] ${text} — Refs: ${acsOf(...ids)}, ${us}, ${ids.join(", ")} — Depends: ${allTdd}\n${sub("bun test " + verify, vis)}`; }).join("\n");
+const allCode = CODE.map(([n]) => `T${pad(n)}`).join(", ");
+const tail = `- [ ] T043 [DOC] [US-003] Documentar os commands, as tools, as telas e o cuidado com a chave nos manuais das seis edições em português e inglês, a partir de \`linux/docs/cli.md\`, com \`docs/comandos.md\` e a página nova \`docs/conceitos/ansible.md\` — Refs: ${acsOf("FR-008", "FR-009")}, US-003, FR-008, FR-009 — Depends: ${allCode}
+${sub("bun run docs:coverage", 1)}
+- [ ] T044 [TEST] [US-003] Rodar \`bun run validate\`, \`bun run coverage\`, \`bun run docs:coverage\` e o ensaio com o Ansible real contra uma máquina descartável pelo orquestrador, com a regressão de paridade em \`${FILES.mcp}\`, e registrar a evidência na seção 12 — Refs: ${acsOf("NFR-004")}, US-003, NFR-004 — Depends: T043
+${sub("bun run validate", 0)}`;
