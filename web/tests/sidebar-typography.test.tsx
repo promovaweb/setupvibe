@@ -58,7 +58,7 @@ test("AC-001: redesigned sidebar removes the old 2px left bar and uses icon-badg
 });
 
 // SPECSFY: SPEC-0056 US-001 US-002 US-003 FR-001 FR-002 FR-003 FR-004 FR-005 FR-006 NFR-001 NFR-002 NFR-003 NFR-004 AC-002
-test("AC-002: Space Grotesk OFL is embedded locally and the typography scale steps up to 17px body", () => {
+test("AC-002: Space Grotesk OFL is embedded locally and the typography scale is the one of the Agentfy panel", () => {
   expect(existsRoot("brand/fonts/space-grotesk-latin.woff2")).toBe(true);
   expect(existsRoot("brand/fonts/space-grotesk-latin-ext.woff2")).toBe(true);
   expect(existsRoot("brand/fonts/OFL-SpaceGrotesk.txt")).toBe(true);
@@ -80,12 +80,12 @@ test("AC-002: Space Grotesk OFL is embedded locally and the typography scale ste
   expect(theme).toMatch(/--font-body:\s*"Inter"/);
   expect(theme).toMatch(/--font-mono:\s*"JetBrains Mono"/);
   expect(theme).toMatch(/--text-xs:\s*0\.8125rem/);
-  expect(theme).toMatch(/--text-sm:\s*0\.9375rem/);
-  expect(theme).toMatch(/--text-base:\s*1\.0625rem/);
-  expect(theme).toMatch(/--text-lg:\s*1\.1875rem/);
-  expect(theme).toMatch(/--text-xl:\s*1\.375rem/);
-  expect(theme).toMatch(/--text-2xl:\s*1\.625rem/);
-  expect(theme).toMatch(/--text-figure:\s*1\.3125rem/);
+  expect(theme).toMatch(/--text-sm:\s*0\.875rem/);
+  expect(theme).toMatch(/--text-base:\s*0\.9375rem/);
+  expect(theme).toMatch(/--text-lg:\s*1\.0625rem/);
+  expect(theme).toMatch(/--text-xl:\s*1\.1875rem/);
+  expect(theme).toMatch(/--text-2xl:\s*1\.375rem/);
+  expect(theme).toMatch(/--text-figure:\s*1\.1875rem/);
   expect(theme).toMatch(/--sidebar:\s*17rem/);
 });
 

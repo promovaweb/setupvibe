@@ -612,9 +612,12 @@ e comandos (`kbd`, `code`, `samp`, `[data-figure]` e a classe `num`), com
 algarismos tabulares em tabela e figura. As três vêm do Google Fonts (licença
 SIL Open Font License 1.1, texto em `brand/fonts/OFL-*.txt`) e são servidas
 pelo próprio binário em woff2 latin e latin-ext, sem CDN e com a CSP intacta.
-Escala elevada um degrau a partir de corpo 17 px (`--text-base: 1.0625rem`,
-`--text-sm: 0.9375rem`, `--text-2xl: 1.625rem`, `--text-figure: 1.3125rem`,
-spec 0056). Três pesos: 400 no texto, 600 em figura e rótulo forte, 700 em título.
+Escala do painel do Agentfy, pedida pelo Luiz em 28/12/2026 no lugar da escala
+de corpo 17 px da spec 0056: leitura de 15 px (`--text-base: 0.9375rem`),
+controles e tabelas de 14 px (`--text-sm: 0.875rem`), apoio de 13 px
+(`--text-xs: 0.8125rem`), título de página de 22 px (`--text-2xl: 1.375rem`) e
+figura de 19 px (`--text-figure: 1.1875rem`). Com ponteiro grosso, os campos
+ficam em 16 px, para o navegador do celular não ampliar a página. Três pesos: 400 no texto, 600 em figura e rótulo forte, 700 em título.
 Raio por nível: `sm` 6 px (pílula, chave), `md` 8 px (controle), `lg` 12 px
 (cartão). Espaço entre cartões de 20 px (`--spacing-gutter`). Largura da barra
 lateral expandida em `--sidebar: 17rem` (272 px).

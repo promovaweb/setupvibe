@@ -8,6 +8,10 @@ All notable changes to **SetupVibe** are documented in this file.
 
 - **Patrocínio da StayCloud:** o README da v2 mostra o banner da StayCloud, patrocinadora do SetupVibe, com o aviso de link de afiliado.
 
+### Alterado
+
+- **Letras menores na web:** o painel usa a escala de letras do Agentfy, com 14 px em botões e tabelas e 22 px no título da página. No celular, os campos seguem em 16 px para a página não ampliar sozinha.
+
 ### Corrigido
 
 - **Carbon numa máquina nova:** a instalação global pelo Composer agora encontra o PHP instalado na mesma execução. Antes parava com "env: php: No such file or directory".

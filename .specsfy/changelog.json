@@ -27,6 +27,15 @@
           "milestone": null,
           "mvp": [],
           "at": "2026-12-28T20:13:22Z"
+        },
+        {
+          "id": "i-0000-938",
+          "type": "changed",
+          "text": "**Letras menores na web:** o painel usa a escala de letras do Agentfy, com 14 px em botões e tabelas e 22 px no título da página. No celular, os campos seguem em 16 px para a página não ampliar sozinha.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-28T20:58:56Z"
         }
       ]
     },
