@@ -43,7 +43,7 @@ test("the seven editions are registered in order, with the core capabilities", (
     expect(MIN_DISK_GB[id]).toBeGreaterThan(0);
   }
   expect(edition("windows").capabilities).toEqual(["inventory", "migrate", "wsl"]);
-  expect(edition("wsl").capabilities).toEqual(["wsl"]);
+  expect(edition("wsl").capabilities).toEqual(["wsl", "ansible"]);
 });
 
 // SPECSFY: SPEC-0023 AC-006 US-002 FR-002
@@ -157,7 +157,7 @@ test("the command tree follows the capabilities of each edition", () => {
   for (const [capability, command] of [["shell", "shell"], ["user", "user"], ["migrate", "migrate"], ["security", "security"], ["swarm", "swarm"], ["tailscale-serve", "tailscale"]] as const) {
     for (const id of EDITIONS) expect(tree[id]!.includes(command)).toBe(EDITION_CAPABILITIES[id].includes(capability));
   }
-  expect(tree.wsl).toEqual(["edition", "tui", "system", "upgrade", "report", "about", "config", "credentials", "mcp", "doctor", "init", "distro", "list", "check", "docs", "completion"]);
+  expect(tree.wsl).toEqual(["edition", "tui", "system", "upgrade", "report", "about", "config", "credentials", "mcp", "doctor", "init", "distro", "list", "check", "ansible", "docs", "completion"]);
   for (const id of WSL_LINUX_COMMANDS) expect(tree.wsl).not.toContain(id);
   expect(withEdition("wsl", () => root.subcommands!.find((c) => c.name === "config")!.subcommands!.map((c) => c.name)))
     .not.toEqual(expect.arrayContaining(["import"]));

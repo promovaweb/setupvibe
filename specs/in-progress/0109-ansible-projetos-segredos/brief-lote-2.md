@@ -103,6 +103,23 @@ T011 a T017 e T034 a T036 da seção 14.
    `rotate` e `remove` pedem `--confirm-name <ambiente>`.
 5. T036: os commands e a ajuda, em português e inglês onde o módulo já faz.
 
+## Do que veio do lote 1
+
+- Reaproveite as funções listadas em "Para o lote 2" do relatório do lote 1.
+  Não crie outra máscara, outra escrita de arquivo nem outra chamada do
+  Ansible.
+- `key` está oculto e só tem `client`: mostre o grupo e mantenha só o
+  `client` escondido.
+- As mensagens já citam `ansible key set --key-stdin`, `ansible key export
+  --out`, `ansible secret set` e `ansible secret remove`: use esses nomes.
+- **Um ajuste no lote 1**: `ANSIBLE_HOST_KEY_CHECKING=True` não vence um
+  `ansible.cfg` com `StrictHostKeyChecking=no` (ou `UserKnownHostsFile=/dev/null`)
+  em `ssh_args`, `ssh_common_args` ou `ssh_extra_args`, nem a mesma opção
+  numa variável `ansible_ssh_*_args` do inventário. Não mude o arquivo do
+  operador: faça o `doctor` avisar disso, dizendo o arquivo e a linha, e
+  `ping` e `facts` trazerem o mesmo aviso. Com teste, em
+  `ansible-connect.test.ts`.
+
 ## Arquivos que você pode criar ou alterar
 
 - `setupvibe/shared/ansible/` e `setupvibe/shared/commands/ansible.ts`

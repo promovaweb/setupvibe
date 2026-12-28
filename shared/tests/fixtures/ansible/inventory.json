@@ -1,0 +1,66 @@
+{
+    "_meta": {
+        "hostvars": {
+            "db-01": {
+                "ansible_host": "10.0.0.21",
+                "copy_open": "lab-secret-1111",
+                "db_password": "{{ vault_db_password }}",
+                "http_port": 80,
+                "url": "postgres://u:lab-secret-1111@h/x",
+                "vault_db_password": "lab-secret-1111"
+            },
+            "web-01": {
+                "ansible_host": "10.0.0.11",
+                "ansible_port": 2222,
+                "ansible_user": "deploy",
+                "api_token": {
+                    "__ansible_vault": "$ANSIBLE_VAULT;1.2;AES256;producao\n30303137626165323062653662303863363062646361656137356466313332656230326430613335\n6635623632613964643134323636326136313161346162390a333264643838336364303461396433\n61613466303833363735633063356464323764343931616665646662613430333330376137316632\n3536303966323466610a663136346638363038346133316161616464656161326336623331373061\n3863\n"
+                },
+                "copy_open": "lab-secret-1111",
+                "db_password": "{{ vault_db_password }}",
+                "http_port": 80,
+                "in_group": 1,
+                "motd": "hi",
+                "url": "postgres://u:lab-secret-1111@h/x",
+                "vault_db_password": "lab-secret-1111"
+            },
+            "web-02": {
+                "api_token": {
+                    "__ansible_vault": "$ANSIBLE_VAULT;1.2;AES256;producao\n30303137626165323062653662303863363062646361656137356466313332656230326430613335\n6635623632613964643134323636326136313161346162390a333264643838336364303461396433\n61613466303833363735633063356464323764343931616665646662613430333330376137316632\n3536303966323466610a663136346638363038346133316161616464656161326336623331373061\n3863\n"
+                },
+                "copy_open": "lab-secret-1111",
+                "db_password": "{{ vault_db_password }}",
+                "http_port": 80,
+                "in_group": 1,
+                "url": "postgres://u:lab-secret-1111@h/x",
+                "vault_db_password": "lab-secret-1111"
+            }
+        },
+        "profile": "inventory_legacy"
+    },
+    "all": {
+        "children": [
+            "ungrouped",
+            "web",
+            "db",
+            "prod"
+        ]
+    },
+    "db": {
+        "hosts": [
+            "db-01"
+        ]
+    },
+    "prod": {
+        "children": [
+            "web",
+            "db"
+        ]
+    },
+    "web": {
+        "hosts": [
+            "web-01",
+            "web-02"
+        ]
+    }
+}

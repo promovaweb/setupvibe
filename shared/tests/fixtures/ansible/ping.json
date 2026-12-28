@@ -1,0 +1,97 @@
+{
+    "custom_stats": {},
+    "global_custom_stats": {},
+    "plays": [
+        {
+            "play": {
+                "duration": {
+                    "end": "2026-12-28T18:50:08.002764Z",
+                    "start": "2026-12-28T18:50:07.640236Z"
+                },
+                "id": "bc241132-2bfc-0f84-d4d2-000000000005",
+                "name": "Ansible Ad-Hoc",
+                "path": ""
+            },
+            "tasks": [
+                {
+                    "hosts": {
+                        "down-01": {
+                            "_ansible_no_log": false,
+                            "action": "ping",
+                            "changed": false,
+                            "exception": "(traceback unavailable)",
+                            "msg": "Task failed: Failed to create temporary directory. In some cases, you may have been able to authenticate and did not have permissions on the target directory. Consider changing the remote tmp path in ansible.cfg to a path rooted in \"/tmp\", for more error information use -vvv. Failed command was: _ShellCommand(command='( umask 77 && mkdir -p \"` echo /proc/nope/tmp `\"&& mkdir \"` echo /proc/nope/tmp/ansible-tmp-1798483807.6833649-2151202-170440550763231 `\" && echo ansible-tmp-1798483807.6833649-2151202-170440550763231=\"` echo /proc/nope/tmp/ansible-tmp-1798483807.6833649-2151202-170440550763231 `\" )', input_data=None), exited with result 1",
+                            "unreachable": true
+                        },
+                        "nopy-01": {
+                            "_ansible_no_log": false,
+                            "action": "ping",
+                            "changed": false,
+                            "exception": "(traceback unavailable)",
+                            "failed": true,
+                            "module_stderr": "/bin/sh: 1: /nonexistent/python3: not found\n",
+                            "module_stdout": "",
+                            "msg": "The module interpreter '/nonexistent/python3' was not found.",
+                            "rc": 127
+                        },
+                        "ok-01": {
+                            "_ansible_no_log": false,
+                            "action": "ping",
+                            "ansible_facts": {
+                                "discovered_interpreter_python": "/usr/bin/python3.13"
+                            },
+                            "changed": false,
+                            "invocation": {
+                                "module_args": {
+                                    "data": "pong"
+                                }
+                            },
+                            "ping": "pong",
+                            "warnings": [
+                                "Host 'ok-01' is using the discovered Python interpreter at '/usr/bin/python3.13', but future installation of another Python interpreter could cause a different interpreter to be discovered."
+                            ]
+                        }
+                    },
+                    "task": {
+                        "duration": {
+                            "end": "2026-12-28T18:50:08.002764Z",
+                            "start": "2026-12-28T18:50:07.664524Z"
+                        },
+                        "id": "bc241132-2bfc-0f84-d4d2-000000000007",
+                        "name": "ping",
+                        "path": ""
+                    }
+                }
+            ]
+        }
+    ],
+    "stats": {
+        "down-01": {
+            "changed": 0,
+            "failures": 0,
+            "ignored": 0,
+            "ok": 0,
+            "rescued": 0,
+            "skipped": 0,
+            "unreachable": 1
+        },
+        "nopy-01": {
+            "changed": 0,
+            "failures": 1,
+            "ignored": 0,
+            "ok": 0,
+            "rescued": 0,
+            "skipped": 0,
+            "unreachable": 0
+        },
+        "ok-01": {
+            "changed": 0,
+            "failures": 0,
+            "ignored": 0,
+            "ok": 1,
+            "rescued": 0,
+            "skipped": 0,
+            "unreachable": 0
+        }
+    }
+}

@@ -24,7 +24,7 @@
  * Remote, Server, Linux and Omarchy add `service` and the root option
  * `--service` (spec 0029, `SERVICE_EDITIONS`), and `docker` (spec 0034,
  * `DOCKER_EDITIONS`). The same four have the `proxmox` capability and command
- * (spec 0090).
+ * (spec 0090). Every edition but Windows has `ansible` (spec 0109).
  */
 import { edition } from "../app/edition.ts";
 import { catalogCommands, ecosystemSkillCommand } from "../../commands/ecosystem.ts";
@@ -59,6 +59,7 @@ import { editionCommand } from "../../commands/edition.ts";
 import { hasService, SERVICE_OPTION, serviceCommand } from "../../commands/service.ts";
 import { dockerCommand, hasDocker } from "../../commands/docker.ts";
 import { proxmoxCommand } from "../../commands/proxmox.ts";
+import { ansibleCommand } from "../../commands/ansible.ts";
 import type { Command } from "./registry.ts";
 import { startupCodes } from "../../startup.ts";
 import type { EditionId } from "../app/edition.ts";
@@ -90,7 +91,7 @@ function editionCommands(): Command[] {
   if (id === "wsl") {
     // The host keeps its settings, but the Linux stack import and export belong to the Remote edition in the distribution.
     const settings: Command = { ...configCommand, subcommands: configCommand.subcommands?.filter((cmd) => !["import", "export"].includes(cmd.name)) };
-    return [editionCommand, createTuiCommand(id), systemCommand, upgradeCommand, reportCommand, aboutCommand, settings, credentialsCommand, mcpCommand, ...wslHostCommands, createSkillCommand(() => root), createCompletionCommand(() => root)];
+    return [editionCommand, createTuiCommand(id), systemCommand, upgradeCommand, reportCommand, aboutCommand, settings, credentialsCommand, mcpCommand, ...wslHostCommands, ...(has("ansible") ? [ansibleCommand] : []), createSkillCommand(() => root), createCompletionCommand(() => root)];
   }
   const catalog = id === "remote" || id === "macos" || id === "omarchy";
   const catalogSkills = catalog || id === "windows";
@@ -112,6 +113,7 @@ function editionCommands(): Command[] {
     ...(hasService(id) ? [serviceCommand] : []),
     ...(hasDocker(id) ? [dockerCommand] : []),
     ...(has("proxmox") ? [proxmoxCommand] : []),
+    ...(has("ansible") ? [ansibleCommand] : []),
     aboutCommand, configCommand, credentialsCommand, mcpCommand, createSkillCommand(() => root), doctorCommand, createCompletionCommand(() => root),
   ];
   if (id !== "macos" && id !== "windows") return commands;
