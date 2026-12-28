@@ -8,15 +8,42 @@
   </a>
 </p>
 
+<h1 align="center">SetupVibe 2</h1>
+
 <p align="center">
-  <a href="https://promovaweb.com/setupvibe/">Project website</a> ·
-  <a href="https://promovaweb.com/docs/setupvibe/">Documentation</a> ·
+  Prepara ambientes de desenvolvimento e servidores com um único executável, pelo terminal, pela web ou por agentes de IA.
+</p>
+
+<p align="center">Um projeto da <a href="https://promovaweb.com">Promovaweb</a></p>
+
+<p align="center">
+  <a href="https://github.com/promovaweb/setupvibe/releases"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/promovaweb/setupvibe?include_prereleases&filter=v2.*"></a>
+  <a href="#instalação"><img alt="Sistemas: Linux, macOS e Windows" src="https://img.shields.io/badge/sistemas-Linux%20%7C%20macOS%20%7C%20Windows-blue"></a>
+  <a href="LICENSE"><img alt="Licença GPL-3.0" src="https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-blue"></a>
+</p>
+
+<p align="center">
+  <a href="https://promovaweb.com/discord"><img alt="Discord: obter ajuda e conversar com a Comunidade" src="https://img.shields.io/badge/Discord-Obter%20ajuda%20e%20conversar%20com%20a%20Comunidade-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
+</p>
+
+<p align="center">
+  <a href="https://promovaweb.com/setupvibe/">Site do SetupVibe</a> ·
+  <a href="https://promovaweb.com/docs/setupvibe/">Documentação</a> ·
   <a href="https://promovaweb.com/harness/">Harness</a> ·
-  <a href="https://promovaweb.com/ferramentas/">Tools</a>
+  <a href="https://promovaweb.com/ferramentas/">Ferramentas</a> ·
+  <a href="https://promovaweb.com/discord">Discord</a> ·
+  <a href="https://promovaweb.com/planos?utm_source=github&utm_medium=readme&utm_campaign=setupvibe">Planos da Promovaweb</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+<p align="center">
+  <a href="https://cart.staycloud.com/aff?aff=343&to=vps-cloud&utm_source=afiliado&utm_campaign=promovaweb" rel="sponsored noopener"><img alt="StayCloud, patrocinadora do SetupVibe: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e disco NVMe." src="brand/sponsors/staycloud.png" width="840"></a>
+  <br>
+  <sub>Patrocínio da StayCloud. O link é de afiliado: a Promovaweb recebe comissão pelas contratações.</sub>
 </p>
 <!-- markdownlint-enable MD033 -->
 
-# SetupVibe 2
+## O que é
 
 O SetupVibe prepara ambientes de desenvolvimento e servidores com um único
 executável. Esta branch distribui a v2 em pré-release. Você pode consultar o
