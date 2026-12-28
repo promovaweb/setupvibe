@@ -111,8 +111,8 @@
 | 104 | 0105-proxmox-discos | Complete | — |
 | 105 | 0106-proxmox-no | Complete | — |
 | 106 | 0107-proxmox-historico | Complete | — |
-| 107 | 0108-proxmox-grupos | Implementing | — |
-| 108 | 0109-ansible-projetos-segredos | Implementing | — |
+| 107 | 0109-ansible-projetos-segredos | Complete | — |
+| 108 | 0108-proxmox-grupos | Implementing | — |
 
 ## Marcos
 

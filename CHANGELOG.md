@@ -4,9 +4,16 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.122] - 2026-12-28
+
+O SetupVibe cuida de projetos Ansible: máquinas, variáveis, segredos cifrados e chaves, na CLI, na API, no MCP, na web e na TUI.
+
 ### Adicionado
 
 - **Patrocínio da StayCloud:** o README da v2 mostra o banner da StayCloud, patrocinadora do SetupVibe, com o aviso de link de afiliado.
+- **Ansible: projetos, máquinas e segredos (spec 0109):** o módulo novo existe na CLI (`ansible`), na API, no MCP (`ansible_projects` e `ansible_action`), na web e na TUI, em todas as edições menos `windows`. Ele registra ou cria projetos, edita máquinas, grupos e variáveis nos arquivos do próprio Ansible sem perder comentários, testa a conexão por SSH, lê informações das máquinas e traz um diagnóstico com a solução de cada problema.
+- **Segredos do Ansible:** cada valor fica cifrado no projeto pelo Ansible Vault, e a chave de cada ambiente fica no cofre do SetupVibe. Dá para gerar, trocar e procurar senhas em texto aberto, exportar uma cópia cifrada da chave e trocá-la sem deixar arquivos pela metade. O MCP nunca vê um valor. O `ansible-playbook` abre os segredos pelo programa `setupvibe-<edição>-client`; executar playbooks pelo SetupVibe vem numa próxima versão.
+- **Ansible na Omarchy:** o inventário ganhou o item `ansible`, opcional, instalado pelo mise.
 
 ### Alterado
 
