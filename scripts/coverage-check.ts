@@ -29,7 +29,8 @@ function write(stream: NodeJS.WriteStream, text: string): Promise<void> {
  * whatever is still in the buffer when the output is a pipe (CI).
  */
 async function main(): Promise<number> {
-  const proc = Bun.spawn(["bun", "test", "--coverage"], { stdout: "pipe", stderr: "pipe", env: process.env });
+  // The runners of the CI are several times slower than a workstation, and the default of 5 s failed tests that only took longer.
+  const proc = Bun.spawn(["bun", "test", "--timeout", "30000", "--coverage"], { stdout: "pipe", stderr: "pipe", env: process.env });
   const [out, err] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
   const code = await proc.exited;
   await write(process.stdout, out);
