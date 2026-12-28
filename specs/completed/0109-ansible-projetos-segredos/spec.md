@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0109 |
 | Slug | 0109-ansible-projetos-segredos |
-| Status | Implementing |
+| Status | Complete |
 | Effort | 9 |
 | Effort updated at | 2026-12-28 |
 | Effort rationale | Módulo novo com projetos, edição de inventário que preserva comentários, segredos do Ansible Vault e chaves por ambiente, em cinco superfícies e seis edições, com uma tabela nova e tratamento de segredo em todas as camadas. |
@@ -14,7 +14,7 @@
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | In Progress |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (módulo Ansible na web e aba Ansible na TUI) |
 | Atualizada em | 2026-12-28 |
@@ -1085,25 +1085,27 @@ uma máquina descartável.
 
 Cada lote registra no relatório o RED observado e o GREEN de cada cenário.
 
+Ensaio do orquestrador em 28/12/2026, com ansible-core 2.19.4 e um contêiner Debian 13 por SSH: projeto, grupo, máquina, `ping`, `facts`, chave, senha do sudo, segredo gerado, `ansible-playbook` com `become` pelo cliente da chave e troca da chave, seguida de novo `ping` e playbook. O valor da senha não apareceu em nenhuma saída nem arquivo. O MCP simulou por padrão e recusou conectar sem `confirm`.
+
 ### 12. Plano de testes e rastreabilidade
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001, AC-002, AC-003 | Unidade | `shared/tests/ansible-projects.test.ts` | Pending |
-| FR-002 | AC-004, AC-005, AC-024 | Unidade | `shared/tests/ansible-inventory.test.ts` | Pending |
-| FR-003 | AC-006, AC-007, AC-024 | Unidade | `shared/tests/ansible-inventory.test.ts` | Pending |
-| FR-004 | AC-008, AC-009, AC-010 | Unidade | `shared/tests/ansible-connect.test.ts` | Pending |
-| FR-005 | AC-011, AC-012, AC-014 | Unidade | `shared/tests/ansible-secrets.test.ts` | Pending |
-| FR-006 | AC-013, AC-014, AC-025 | Unidade | `shared/tests/ansible-secrets.test.ts` | Pending |
-| FR-007 | AC-015, AC-016, AC-017 | Unidade | `shared/tests/ansible-keys.test.ts` | Pending |
-| FR-008 | AC-018, AC-019, AC-020 | Integração | `shared/tests/ansible-api.test.ts` | Pending |
-| FR-009 | AC-021, AC-022, AC-023 | Integração | `shared/tests/ansible-mcp.test.ts` | Pending |
-| FR-010 | AC-024, AC-025, AC-026 | Componente | `web/tests/modules/ansible.test.tsx` | Pending |
-| FR-011 | AC-027, AC-028, AC-029 | Componente | `shared/tests/tui-ansible.test.ts` | Pending |
-| NFR-001 | AC-003, AC-007, AC-009, AC-014, AC-017, AC-020, AC-023, AC-026, AC-029 | Unidade | `shared/tests/ansible-projects.test.ts` | Pending |
-| NFR-002 | AC-005, AC-010, AC-011, AC-012, AC-014, AC-015, AC-017, AC-018, AC-019, AC-021, AC-023, AC-025, AC-026, AC-028 | Unidade | `shared/tests/ansible-inventory.test.ts` | Pending |
-| NFR-003 | AC-002, AC-006, AC-007, AC-016, AC-019, AC-022, AC-024, AC-026, AC-029 | Unidade | `shared/tests/ansible-projects.test.ts` | Pending |
-| NFR-004 | AC-021, AC-023, AC-029 | Integração | `shared/tests/ansible-mcp.test.ts` | Pending |
+| FR-001 | AC-001, AC-002, AC-003 | Unidade | `shared/tests/ansible-projects.test.ts` | Passed: `bun test shared/tests/ansible-projects.test.ts` com 17 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
+| FR-002 | AC-004, AC-005, AC-024 | Unidade | `shared/tests/ansible-inventory.test.ts` | Passed: `bun test shared/tests/ansible-inventory.test.ts` com 24 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
+| FR-003 | AC-006, AC-007, AC-024 | Unidade | `shared/tests/ansible-inventory.test.ts` | Passed: `bun test shared/tests/ansible-inventory.test.ts` com 24 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
+| FR-004 | AC-008, AC-009, AC-010 | Unidade | `shared/tests/ansible-connect.test.ts` | Passed: `bun test shared/tests/ansible-connect.test.ts` com 18 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
+| FR-005 | AC-011, AC-012, AC-014 | Unidade | `shared/tests/ansible-secrets.test.ts` | Passed: `bun test shared/tests/ansible-secrets.test.ts` com 21 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
+| FR-006 | AC-013, AC-014, AC-025 | Unidade | `shared/tests/ansible-secrets.test.ts` | Passed: `bun test shared/tests/ansible-secrets.test.ts` com 21 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
+| FR-007 | AC-015, AC-016, AC-017 | Unidade | `shared/tests/ansible-keys.test.ts` | Passed: `bun test shared/tests/ansible-keys.test.ts` com 16 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
+| FR-008 | AC-018, AC-019, AC-020 | Integração | `shared/tests/ansible-api.test.ts` | Passed: `bun test shared/tests/ansible-api.test.ts` com 13 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
+| FR-009 | AC-021, AC-022, AC-023 | Integração | `shared/tests/ansible-mcp.test.ts` | Passed: `bun test shared/tests/ansible-mcp.test.ts` com 14 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
+| FR-010 | AC-024, AC-025, AC-026 | Componente | `web/tests/modules/ansible.test.tsx` | Passed: `bun test web/tests/modules/ansible.test.tsx` com 26 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
+| FR-011 | AC-027, AC-028, AC-029 | Componente | `shared/tests/tui-ansible.test.ts` | Passed: `bun test shared/tests/tui-ansible.test.ts` com 50 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
+| NFR-001 | AC-003, AC-007, AC-009, AC-014, AC-017, AC-020, AC-023, AC-026, AC-029 | Unidade | `shared/tests/ansible-projects.test.ts` | Passed: `bun test shared/tests/ansible-projects.test.ts` com 17 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
+| NFR-002 | AC-005, AC-010, AC-011, AC-012, AC-014, AC-015, AC-017, AC-018, AC-019, AC-021, AC-023, AC-025, AC-026, AC-028 | Unidade | `shared/tests/ansible-inventory.test.ts` | Passed: `bun test shared/tests/ansible-inventory.test.ts` com 24 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
+| NFR-003 | AC-002, AC-006, AC-007, AC-016, AC-019, AC-022, AC-024, AC-026, AC-029 | Unidade | `shared/tests/ansible-projects.test.ts` | Passed: `bun test shared/tests/ansible-projects.test.ts` com 17 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
+| NFR-004 | AC-021, AC-023, AC-029 | Integração | `shared/tests/ansible-mcp.test.ts` | Passed: `bun test shared/tests/ansible-mcp.test.ts` com 14 casos e 0 falhas; suíte completa com 5412 passando e 0 falhas em 28/12/2026 |
 
 ### 13. Validações
 
@@ -1371,6 +1373,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T030","refs":["AC-001","AC-002","AC-003","US-001","FR-001"],"files":["migrations/service/0008_ansible_projects.ts","migrations/service/index.ts"],"commands":[{"run":"bun test shared/tests/ansible-projects.test.ts shared/tests/ansible-inventory.test.ts shared/tests/ansible-connect.test.ts","exit":0},{"run":"bun test shared/tests/service-db.test.ts","exit":0},{"run":"SETUPVIBE_HOME=~/.cache/tmp/sv109-migr/dados dist/setupvibe linux service status --json","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T031 [CODE] [US-001] Implementar o cadastro, o reconhecimento e a criação de projetos em `shared/ansible/projects.ts` — Refs: AC-001, AC-002, AC-003, AC-006, AC-007, AC-009, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, AC-024, AC-026, AC-029, US-001, FR-001, NFR-001, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1379,6 +1382,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T031","refs":["AC-001","AC-002","AC-003","AC-006","AC-007","AC-009","AC-014","AC-016","AC-017","AC-019","AC-020","AC-022","AC-023","AC-024","AC-026","AC-029","US-001","FR-001","NFR-001","NFR-003"],"files":["shared/ansible/projects.ts"],"commands":[{"run":"bun test shared/tests/ansible-projects.test.ts shared/tests/ansible-inventory.test.ts shared/tests/ansible-connect.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T032 [CODE] [US-001] Implementar a leitura com a máscara e a edição do inventário, com comentários preservados, em `shared/ansible/inventory.ts` e `shared/ansible/files.ts` — Refs: AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-009, AC-010, AC-011, AC-012, AC-014, AC-015, AC-016, AC-017, AC-018, AC-019, AC-020, AC-021, AC-022, AC-023, AC-024, AC-025, AC-026, AC-028, AC-029, US-001, FR-002, FR-003, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1387,6 +1391,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T032","refs":["AC-002","AC-003","AC-004","AC-005","AC-006","AC-007","AC-009","AC-010","AC-011","AC-012","AC-014","AC-015","AC-016","AC-017","AC-018","AC-019","AC-020","AC-021","AC-022","AC-023","AC-024","AC-025","AC-026","AC-028","AC-029","US-001","FR-002","FR-003","NFR-001","NFR-002","NFR-003"],"files":["shared/ansible/inventory.ts","shared/ansible/files.ts"],"commands":[{"run":"bun test shared/tests/ansible-projects.test.ts shared/tests/ansible-inventory.test.ts shared/tests/ansible-connect.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T033 [CODE] [US-001] Implementar a chamada do Ansible com o cliente da chave, a máscara da saída, o teste de conexão, os fatos e o diagnóstico em `shared/ansible/run.ts` e `shared/ansible/connect.ts` — Refs: AC-003, AC-005, AC-007, AC-008, AC-009, AC-010, AC-011, AC-012, AC-014, AC-015, AC-017, AC-018, AC-019, AC-020, AC-021, AC-023, AC-025, AC-026, AC-028, AC-029, US-001, FR-004, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1395,6 +1400,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T033","refs":["AC-003","AC-005","AC-007","AC-008","AC-009","AC-010","AC-011","AC-012","AC-014","AC-015","AC-017","AC-018","AC-019","AC-020","AC-021","AC-023","AC-025","AC-026","AC-028","AC-029","US-001","FR-004","NFR-001","NFR-002"],"files":["shared/ansible/run.ts","shared/ansible/connect.ts"],"commands":[{"run":"bun test shared/tests/ansible-projects.test.ts shared/tests/ansible-inventory.test.ts shared/tests/ansible-connect.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T034 [CODE] [US-002] Implementar os segredos, a procura e a proteção de senhas abertas em `shared/ansible/secrets.ts` e `shared/ansible/scan.ts` — Refs: AC-003, AC-005, AC-007, AC-009, AC-010, AC-011, AC-012, AC-013, AC-014, AC-015, AC-017, AC-018, AC-019, AC-020, AC-021, AC-023, AC-025, AC-026, AC-028, AC-029, US-002, FR-005, FR-006, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1403,6 +1409,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T034","refs":["AC-003","AC-005","AC-007","AC-009","AC-010","AC-011","AC-012","AC-013","AC-014","AC-015","AC-017","AC-018","AC-019","AC-020","AC-021","AC-023","AC-025","AC-026","AC-028","AC-029","US-002","FR-005","FR-006","NFR-001","NFR-002"],"files":["shared/ansible/secrets.ts","shared/ansible/scan.ts"],"commands":[{"run":"bun test shared/tests/ansible-secrets.test.ts shared/tests/ansible-keys.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T035 [CODE] [US-002] Implementar a chave de cada ambiente, com troca, cópia, exportação e importação, em `shared/ansible/keys.ts` — Refs: AC-002, AC-003, AC-005, AC-006, AC-007, AC-009, AC-010, AC-011, AC-012, AC-014, AC-015, AC-016, AC-017, AC-018, AC-019, AC-020, AC-021, AC-022, AC-023, AC-024, AC-025, AC-026, AC-028, AC-029, US-002, FR-007, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1411,6 +1418,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T035","refs":["AC-002","AC-003","AC-005","AC-006","AC-007","AC-009","AC-010","AC-011","AC-012","AC-014","AC-015","AC-016","AC-017","AC-018","AC-019","AC-020","AC-021","AC-022","AC-023","AC-024","AC-025","AC-026","AC-028","AC-029","US-002","FR-007","NFR-001","NFR-002","NFR-003"],"files":["shared/ansible/keys.ts"],"commands":[{"run":"bun test shared/tests/ansible-secrets.test.ts shared/tests/ansible-keys.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T036 [CODE] [US-002] Registrar os commands de `ansible` em `shared/commands/ansible.ts` e a capacidade nas seis edições em `shared/core/app/edition.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-012, AC-013, AC-014, AC-015, AC-016, AC-017, AC-024, AC-025, US-002, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1419,6 +1427,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T036","refs":["AC-001","AC-002","AC-003","AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","AC-010","AC-011","AC-012","AC-013","AC-014","AC-015","AC-016","AC-017","AC-024","AC-025","US-002","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","FR-007"],"files":["shared/commands/ansible.ts","shared/core/app/edition.ts"],"commands":[{"run":"bun test shared/tests/ansible-secrets.test.ts shared/tests/ansible-keys.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T037 [CODE] [US-003] Expor as rotas em `shared/service/api/routes/ansible.ts`, as operações em `shared/service/api/operations/catalog.ts` e a descrição em `shared/service/api/openapi.ts` — Refs: AC-002, AC-003, AC-005, AC-006, AC-007, AC-009, AC-010, AC-011, AC-012, AC-014, AC-015, AC-016, AC-017, AC-018, AC-019, AC-020, AC-021, AC-022, AC-023, AC-024, AC-025, AC-026, AC-028, AC-029, US-003, FR-008, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1427,6 +1436,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T037","refs":["AC-002","AC-003","AC-005","AC-006","AC-007","AC-009","AC-010","AC-011","AC-012","AC-014","AC-015","AC-016","AC-017","AC-018","AC-019","AC-020","AC-021","AC-022","AC-023","AC-024","AC-025","AC-026","AC-028","AC-029","US-003","FR-008","NFR-001","NFR-002","NFR-003"],"files":["shared/service/api/routes/ansible.ts","shared/service/api/operations/catalog.ts","shared/service/api/openapi.ts"],"commands":[{"run":"bun test shared/tests/ansible-api.test.ts shared/tests/ansible-mcp.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T038 [CODE] [US-003] Registrar as tools `ansible_projects` e `ansible_action` em `shared/mcp/tools.ts` e os commands em `shared/parity.ts` — Refs: AC-002, AC-005, AC-006, AC-007, AC-010, AC-011, AC-012, AC-014, AC-015, AC-016, AC-017, AC-018, AC-019, AC-021, AC-022, AC-023, AC-024, AC-025, AC-026, AC-028, AC-029, US-003, FR-009, NFR-002, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1435,6 +1445,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T038","refs":["AC-002","AC-005","AC-006","AC-007","AC-010","AC-011","AC-012","AC-014","AC-015","AC-016","AC-017","AC-018","AC-019","AC-021","AC-022","AC-023","AC-024","AC-025","AC-026","AC-028","AC-029","US-003","FR-009","NFR-002","NFR-003","NFR-004"],"files":["shared/mcp/tools.ts","shared/parity.ts"],"commands":[{"run":"bun test shared/tests/ansible-api.test.ts shared/tests/ansible-mcp.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T039 [CODE] [US-003] Implementar a página de projetos em `web/src/modules/ansible/AnsiblePage.tsx`, com a listagem em `DataGrid` em largura total com a coluna ID e a linha inteira como link que abre a tela de detalhe do projeto em `web/src/modules/ansible/ProjectPage.tsx`, com story e os dados em `mockup/data/ansible.ts` — Refs: AC-003, AC-007, AC-009, AC-014, AC-017, AC-020, AC-023, AC-024, AC-025, AC-026, AC-029, US-003, FR-010, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1443,6 +1454,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T039","refs":["AC-003","AC-007","AC-009","AC-014","AC-017","AC-020","AC-023","AC-024","AC-025","AC-026","AC-029","US-003","FR-010","NFR-001"],"files":["web/src/modules/ansible/AnsiblePage.tsx","web/src/modules/ansible/ProjectPage.tsx","mockup/data/ansible.ts"],"commands":[{"run":"bun test web/tests/modules/ansible.test.tsx","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T040 [CODE] [US-003] Implementar os formulários de criar e de editar projeto, máquina, grupo e variável, com a diferença do arquivo, em `web/src/modules/ansible/ProjectDialog.tsx`, `HostDialog.tsx` e `VarDialog.tsx`, e a ação independente de apagar em `RemoveDialog.tsx`, com story — Refs: AC-002, AC-003, AC-006, AC-007, AC-009, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, AC-024, AC-025, AC-026, AC-029, US-003, FR-010, NFR-001, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1451,6 +1463,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T040","refs":["AC-002","AC-003","AC-006","AC-007","AC-009","AC-014","AC-016","AC-017","AC-019","AC-020","AC-022","AC-023","AC-024","AC-025","AC-026","AC-029","US-003","FR-010","NFR-001","NFR-003"],"files":["web/src/modules/ansible/ProjectDialog.tsx"],"commands":[{"run":"bun test web/tests/modules/ansible.test.tsx","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T041 [CODE] [US-002] Implementar as abas de segredos, chaves e diagnóstico em `web/src/modules/ansible/SecretsTab.tsx`, `SecretDialog.tsx`, `KeysTab.tsx` e `DoctorTab.tsx`, com story, a leitura em `web/src/lib/api.ts` e os textos em `web/src/modules/ansible/messages.ts` — Refs: AC-002, AC-003, AC-005, AC-006, AC-007, AC-009, AC-010, AC-011, AC-012, AC-014, AC-015, AC-016, AC-017, AC-018, AC-019, AC-020, AC-021, AC-022, AC-023, AC-024, AC-025, AC-026, AC-028, AC-029, US-002, FR-010, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1459,6 +1472,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T041","refs":["AC-002","AC-003","AC-005","AC-006","AC-007","AC-009","AC-010","AC-011","AC-012","AC-014","AC-015","AC-016","AC-017","AC-018","AC-019","AC-020","AC-021","AC-022","AC-023","AC-024","AC-025","AC-026","AC-028","AC-029","US-002","FR-010","NFR-001","NFR-002","NFR-003"],"files":["web/src/modules/ansible/SecretsTab.tsx","web/src/lib/api.ts","web/src/modules/ansible/messages.ts"],"commands":[{"run":"bun test web/tests/modules/ansible.test.tsx","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 - [x] T042 [CODE] [US-003] Implementar a aba Ansible da TUI em `shared/tui/ansible.ts`, com os formulários, os textos em `shared/tui/i18n.ts` e os quadros de referência — Refs: AC-002, AC-003, AC-005, AC-006, AC-007, AC-009, AC-010, AC-011, AC-012, AC-014, AC-015, AC-016, AC-017, AC-018, AC-019, AC-020, AC-021, AC-022, AC-023, AC-024, AC-025, AC-026, AC-027, AC-028, AC-029, US-003, FR-011, NFR-001, NFR-002, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1467,6 +1481,7 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T042","refs":["AC-002","AC-003","AC-005","AC-006","AC-007","AC-009","AC-010","AC-011","AC-012","AC-014","AC-015","AC-016","AC-017","AC-018","AC-019","AC-020","AC-021","AC-022","AC-023","AC-024","AC-025","AC-026","AC-027","AC-028","AC-029","US-003","FR-011","NFR-001","NFR-002","NFR-003","NFR-004"],"files":["shared/tui/ansible.ts","shared/tui/i18n.ts"],"commands":[{"run":"bun test shared/tests/tui-ansible.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 #### Fase 3 — Documentação e regressão
 
@@ -1477,14 +1492,15 @@ Pending.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T043","refs":["AC-018","AC-019","AC-020","AC-021","AC-022","AC-023","US-003","FR-008","FR-009"],"files":["linux/docs/cli.md","docs/comandos.md","docs/conceitos/ansible.md"],"commands":[{"run":"bun run docs:coverage","exit":0},{"run":"bun run validate","exit":0}]} -->
 
-- [ ] T044 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage`, `bun run docs:coverage` e o ensaio com o Ansible real contra uma máquina descartável pelo orquestrador, com a regressão de paridade em `shared/tests/ansible-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-021, AC-023, AC-029, US-003, NFR-004 — Depends: T043
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run validate`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T044 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage`, `bun run docs:coverage` e o ensaio com o Ansible real contra uma máquina descartável pelo orquestrador, com a regressão de paridade em `shared/tests/ansible-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-021, AC-023, AC-029, US-003, NFR-004 — Depends: T043
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run validate`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 ### 15. Ordem de execução
 
@@ -1552,13 +1568,13 @@ release.
 
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 ## Effort history
 
 | Data | Effort | Motivo |
