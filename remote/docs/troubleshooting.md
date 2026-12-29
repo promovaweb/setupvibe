@@ -23,6 +23,8 @@ fica em `~/.setupvibe/logs/`.
 | Alterações do shell não aparecem | [PATH e bloco do shell](#path-e-bloco-do-shell) |
 | Código de configuração ou PIN recusado no serviço | [Acesso ao serviço](#acesso-ao-serviço) |
 | `refused the API token`, `is not trusted` ou `cannot run pvesh as root` no `proxmox` | [Servidor Proxmox recusado](#servidor-proxmox-recusado) |
+| `has no permission to see what is there` no `proxmox`, ou um servidor `! sem permissão` | [Servidor conectado sem permissão](#servidor-conectado-sem-permissão) |
+| `is the VM where SetupVibe runs` no `proxmox` | [Ação recusada nesta máquina](#ação-recusada-nesta-máquina) |
 | `snapshot feature is not available`, `The clone did not finish`, `shut it down before removing it`, `job errors`, `invalid calendar event`, `exists on more than one node`, `The restore did not finish`, `has local disks`, `has one node only`, `There is no ISO`, `does not take`, `is already in use`, `No bridge`, `The creation did not finish`, `The catalog of node ... is empty`, `The download did not finish`, `already exists on node`, `is the boot disk of`, `it does not show as an unused disk`, `container that is on`, `failed on 1 of 2 nodes`, `the image was not regenerated`, `the size of the network goes from`, `refuse a console opened with an API token`, `has no text console`, `needs an interactive terminal`, `only opens the consoles of`, `There is no address`, `you need ifupdown2`, `changed since the plan`, `Pass --allow-management`, `is not removed: node`, `address by DHCP`, `cannot be read through this connection`, `is already in`, `already has the gateway`, `inactive`, `This connection is local`, `Invalid --fingerprint`, `these machines have disks in it`, `of a storage after it is created`, `does not take the change of a password`, `does not keep the password in Proxmox`, `pvesh only takes the password as an argument`, `A new token has a secret`, `pass --allow-self`, `of this connection: it is not removed`, `comes with Proxmox`, `it is in use on`, `These may not be all`, `may become unreachable`, `pass --allow-lockout`, `changed since they were read`, `detected modified configuration`, `needs --proto`, `has no ports`, `already define in macro`, `is in use:`, `could not be read, and may use it`, `pass --force`, `a node has no policy of its own`, `this tool never runs it`, `SetupVibe never stops`, `pass --allow-essential`, `its task could not be followed`, `An enterprise repository is on without an active subscription`, `the cluster would be without quorum`, `To go on, pass --confirm-name`, `yes, for the kernel`, `Only the last 5000 lines`, `No line to show`, `There is no data in the period`, `not enough history`, `Only the first 200`, `Each node has its own`, `This needs the privilege` ou `This tool does not restart or turn off a node` no `proxmox` | [Ação do Proxmox recusada](#ação-do-proxmox-recusada) |
 | `Ansible is not installed`, `has no key in the vault`, `does not open`, `refused` ou `down` no `ansible` | [Projeto Ansible com problema](#projeto-ansible-com-problema) |
 
@@ -240,6 +242,37 @@ exec $SHELL -l
 ```bash
 {{bin}} install specsfy --force && {{bin}} check specsfy
 ```
+
+## Servidor conectado sem permissão
+
+**Sintoma.** `proxmox connection test` começa com `!` e diz `but the token has no permission to see what is there`; a web e a TUI mostram o servidor **Sem permissão**, e a lista de VMs vem vazia.
+
+**Causa.** O token entra, mas não tem papel em `/`. Um token com separação de privilégios só tem o que recebeu ele mesmo; sem separação, ele tem o que o usuário dono tem. O SetupVibe lê isso das permissões do próprio token, sem pedir nada a mais.
+
+**Comando.** A saída já traz o comando com o ID do token, para rodar no shell do Proxmox. `PVEAuditor` só deixa ver; `PVEAdmin` deixa ver e gerenciar as máquinas, mas não desliga o nó nem muda a rede dele, os usuários ou as permissões. Pelo painel: **Datacenter → Permissões → Adicionar → Permissão de token de API**, caminho `/`.
+
+```bash
+pveum acl modify / --tokens 'painel@pve!setupvibe' --roles PVEAuditor
+{{bin}} proxmox connection test casa
+```
+
+Quando o próprio usuário também não tem o papel, a saída traz uma segunda linha com `--users`. O valor do token nunca aparece.
+
+**Exit code.** 0: a conexão funciona, só falta a permissão.
+
+## Ação recusada nesta máquina
+
+**Sintoma.** Desligar, parar, reiniciar, suspender, voltar um snapshot com a VM ligada ou migrar com reinício sai com `is the VM where SetupVibe runs`. Num lote ou numa ação no nó, ela fica de fora com o motivo **esta máquina**.
+
+**Causa.** O MAC de uma placa da VM é o de uma placa desta máquina: o SetupVibe roda nela. Se ela parar, o painel cai e, desligada, só volta pelo Proxmox.
+
+**Comando.** Faça sozinha, pela web, pela CLI ou pela TUI, digitando o nome dela. Pelo MCP e pelos lotes não há como.
+
+```bash
+{{bin}} proxmox guest shutdown 100 --this-machine srv-painel --dry-run
+```
+
+**Exit code.** 2 (`USAGE`), com `details.reason` igual a `this-machine`.
 
 ## Servidor Proxmox recusado
 

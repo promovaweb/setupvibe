@@ -1997,6 +1997,29 @@ On the node itself, the name of the connection is enough:
 setupvibe server proxmox connection add pve1 --local
 ```
 
+## The state of each server
+
+Each server has one state only, the same in the CLI, the API, the MCP, the TUI and the web: **connected**, **no permission** or **no answer**. SetupVibe reads the permissions of the token itself (`GET /access/permissions`) and says "no VM" only when the token can see the machines.
+
+Without permission, the screen and `proxmox connection test` carry the path in the Proxmox panel and the command, with the token ID filled in, to give it a role on `/`:
+
+```bash
+pveum acl modify / --tokens 'panel@pve!setupvibe' --roles PVEAuditor
+```
+
+| Role | What it lets you do | What is left out |
+| --- | --- | --- |
+| `PVEAuditor` | view servers, VMs, containers, storages and backups | any change |
+| `PVEAdmin` | view and manage the machines, disks, backups and storages | shutting down or rebooting the node (`Sys.PowerMgmt`), changing its network, DNS and services (`Sys.Modify`), creating login realms (`Realm.Allocate`) and granting permissions (`Permissions.Modify`) |
+
+A token with privilege separation only has what it got itself; without separation, it has what its owner user has, and the fix goes to the user (`--users`). When the user lacks the role too, both lines show. Without permission to create, **New VM** and **New container** disappear. The token ID is not a secret; the value never shows.
+
+### This machine
+
+When SetupVibe runs on a VM of the Proxmox itself, it recognizes it by the MAC of its cards (the VM configuration against the cards of this machine, with no extra privilege), never by the name. It carries **This machine** in the list, on the VM page, in the CLI, the API, the MCP and the TUI.
+
+Shutting it down, stopping, rebooting, suspending, rolling back a snapshot while it runs and migrating with a restart ask for its name typed (`--this-machine <name>` in the CLI), because the panel goes down and, once off, it only comes back from Proxmox. Groups, node actions and the MCP refuse. Starting the other machines stays the same.
+
 ## Where the secret is kept
 
 - The token secret stays in the encrypted vault, `~/.setupvibe/credentials.json`, under the name `proxmox.<name>`.
@@ -2012,7 +2035,7 @@ Adding a server with its secret through the API requires a web session. The API 
 Proxmox creates its own certificate, which SetupVibe refuses by default. There are two ways out:
 
 - **Install a valid certificate** in Proxmox, the recommended path.
-- **Accept it unverified**, with `--insecure` when adding the server. The connection keeps this choice and shows a permanent warning.
+- **Accept it unverified**, with `--insecure` when adding the server. The connection keeps this choice and shows a small notice. When a real read with the check on passes, the notice says the certificate is already valid and offers **Turn checking on**, which uses the same path as `proxmox connection edit` and tests before saving.
 
 Without the check, someone on the path can pose as the server and receive the token. Use `--insecure` only on a network you trust.
 
@@ -2028,7 +2051,7 @@ setupvibe linux proxmox guest shutdown 100 --yes
 
 With a single connection, `--connection` is optional. With several, the lists bring them all together, and a failing connection does not hide the others.
 
-In the TUI, open the module with `tui --tab proxmox`. On the web, the address is `/proxmox`.
+In the TUI, open the module with `tui --tab proxmox`. On the web, the address is `/proxmox`: one card per server, with the VMs and containers right under it. The page of each server gathers the sections in five groups, **Machines**, **Storage**, **Backups**, **Network** and **Advanced**, at the usual addresses (`/proxmox/home/storage`, `/proxmox/home/backups`, `/proxmox/home/network` and `/proxmox/home/access`).
 
 ## What comes later
 

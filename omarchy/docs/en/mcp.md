@@ -1882,7 +1882,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-**Output.** Envelope with `data.connection` and `data.guests`: `vmid`, `name`, `type`, `node`, `status`, use measurements, `tags` and `template`.
+**Output.** Envelope with `data.connection` and `data.guests`: `vmid`, `name`, `type`, `node`, `status`, use measurements, `tags`, `template` and `thisMachine`, `true` on the VM where SetupVibe runs, recognized by the MAC of its cards (never by the name).
 
 **Effects and permissions.** Read-only. On an API connection, the token needs `VM.Audit`, `Datastore.Audit` and `Sys.Audit`. On a local connection, `pvesh` runs as root or through a passwordless `sudo` rule.
 
@@ -2016,7 +2016,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-**Output.** Envelope with `data.connection`, `data.version`, `data.release`, `data.nodes` and `data.testedAt`.
+**Output.** Envelope with `data.connection`, `data.version`, `data.release`, `data.nodes`, `data.testedAt`, `data.state` (`connected`, `no-permission` or `unreachable`) and `data.access`, read from the permissions of the token itself: `tokenId`, `user`, `privsep`, `canSeeGuests`, `canSeeNodes`, `canSeeStorage`, `canCreate`, `canPower`, `missing` and `userMissing`. Without permission, the text carries the `pveum acl modify` command with the token ID and the role (`PVEAuditor` to view, `PVEAdmin` to manage). The token value never shows.
 
 **Effects and permissions.** Writes the version and the date to the local registry. The server does not change, so the tool has no `dry_run` or `confirm`.
 
@@ -2076,7 +2076,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 **Effects and permissions.** With `dry_run: true`, it only reads the current state. In the real run, sends the action to Proxmox and writes the log in `~/.setupvibe/logs/`. The token needs `VM.PowerMgmt`, plus `VM.Audit` and `Sys.Audit`.
 
-**Refusals and limits.** Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. `stop` also refuses without `confirm_name` equal to the `vmid`. An action that does not fit the state, a container in `suspend` or `resume` and a template return `2`. A failed task or a timeout returns `5`, with the UPID. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
+**Refusals and limits.** The VM where SetupVibe runs is always refused in `shutdown`, `stop`, `reboot` and `suspend`, with `exitCode: 2` and `details.reason` set to `this-machine`: the MCP has no way to confirm this machine; do it from the web, the CLI or the TUI, typing its name. Without `confirm: true` when `dry_run: false`, refuses with `exitCode: 2`. `stop` also refuses without `confirm_name` equal to the `vmid`. An action that does not fit the state, a container in `suspend` or `resume` and a template return `2`. A failed task or a timeout returns `5`, with the UPID. An unknown connection returns `6`. More than one connection without `connection` returns `2`, with the names. A refused token, TLS or a server that does not answer returns `5`; missing permission, `7`; a secret missing from the vault, `4`.
 
 **Examples.**
 

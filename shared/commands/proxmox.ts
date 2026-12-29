@@ -118,6 +118,8 @@ import { confirm, readStdin } from "../core/cli/input.ts";
 import { color } from "../core/cli/format.ts";
 import type { Command, Context, OptionDefinition, Result } from "../core/cli/registry.ts";
 import { alreadyGranted, connectionSaver, effectivePermissions, getRole, getUser, listAcl, listGroups, listRoles, listTokens, listUsers, passwordChangeRefused, planAclGrant, planAclRevoke, planGroupCreate, planGroupRemoval, planGroupSet, planRoleCreate, planRoleRemoval, planRoleSet, planTokenCreate, planTokenRemoval, planTokenSet, planUserCreate, planUserRemoval, planUserSet, requireAllowSelf, runAclGrant, runAclRevoke, runGroupCreate, runGroupRemoval, runGroupSet, runRoleCreate, runRoleRemoval, runRoleSet, runTokenCreate, runTokenRemoval, runTokenSet, runUserCreate, runUserRemoval, runUserSet, subjectText, type AccessToken, type AccessUserDetail, type AclEntry, type AclGrantPlan, type AclRevokePlan, type GroupRemovalPlan, type RoleSetPlan, type UserRemovalPlan, type UserValues } from "../proxmox/access.ts";
+import { permissionText as tokenFixText } from "../proxmox/permission-state.ts";
+import { markThisMachine, matchOf, requireThisMachine, thisMachineByVmid, thisMachineOf, THIS_MACHINE_OPTION } from "../proxmox/this-machine.ts";
 import { ACTION_TIMEOUT_MS, planGuestAction, runGuestAction, type GuestAction, type GuestActionOptions, type GuestActionPlan } from "../proxmox/actions.ts";
 import { getBackupJob, JOB_RUN_TIMEOUT_MS, KEEP_RULES, listBackupJobs, listUncoveredGuests, planJobCreation, planJobRemoval, planJobRun, planJobUpdate, retentionText, runJobCreation, runJobRemoval, runJobRun, runJobUpdate, selectionText, type BackupJob, type JobCreateRequest, type JobGuest, type JobNodeResult, type JobOptions, type JobRetention, type JobRunRequest, type JobUpdateRequest } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBackup, planBackupRemoval, planBackupUpdate, planRestore, runBackup, runBackupRemoval, runBackupUpdate, runRestore, type BackupCreateRequest, type BackupRestoreRequest, type BackupUpdateRequest, type FieldChange, type InstantRequest, type ProxmoxBackup } from "../proxmox/backups.ts";
@@ -417,7 +419,10 @@ function connectionCommand(deps: ProxmoxDeps): Command {
         examples: [`${bin} test home`, `${bin} test home --json`],
         run: guarded(async (ctx) => {
           const tested = await testConnection(ctx.args[0]!, deps);
-          return { data: tested, text: `✓ ${tested.connection}: Proxmox VE ${tested.version}, ${tested.nodes} ${tested.nodes === 1 ? "node" : "nodes"}.` };
+          const line = `${tested.connection}: Proxmox VE ${tested.version}, ${tested.nodes} ${tested.nodes === 1 ? "node" : "nodes"}`;
+          // Spec 0121: a token that signs in without permission is not "connected" with zero VMs.
+          if (tested.state === "no-permission") return { data: tested, text: `! ${line}, but the token has no permission to see what is there.\n${tokenFixText(tested.access!)}` };
+          return { data: tested, text: `✓ ${line}.${tested.access?.checked === false ? "\n  The permissions of the token could not be read." : ""}` };
         }),
       },
       {
@@ -502,6 +507,9 @@ const ACTION_TEXT: Record<GuestAction, { verb: string; description: string }> = 
   resume: { verb: "Resume", description: "Resume a paused VM." },
 };
 
+/** Actions that take this machine down when it is the guest (spec 0121). */
+const GUARDED_ACTIONS: readonly GuestAction[] = ["shutdown", "stop", "reboot", "suspend"];
+
 const targetText = (p: GuestActionPlan) => `${p.type} ${p.vmid} (${p.name || "no name"})`;
 
 async function runAction(ctx: Context, deps: ProxmoxDeps, action: GuestAction): Promise<Result> {
@@ -510,7 +518,10 @@ async function runAction(ctx: Context, deps: ProxmoxDeps, action: GuestAction): 
   const connection = resolveConnection(textOption(ctx, "connection"), deps);
   const transport = openTransport(connection, deps, { writeTimeoutMs: timeoutMs });
   const request = { connection: connection.name, vmid, action };
-  const plan = await planGuestAction(transport, request);
+  const found = await planGuestAction(transport, request);
+  // Spec 0121: the VM where SetupVibe runs is recognised by its MAC before an action that takes it down.
+  const mac = GUARDED_ACTIONS.includes(action) && !found.noop ? await thisMachineOf(transport, found) : null;
+  const plan = mac ? { ...found, thisMachine: true, mac } : found;
   const { verb } = ACTION_TEXT[action];
   const unchanged = `${targetText(plan)} is already ${plan.status}: nothing to do.`;
 
@@ -522,9 +533,11 @@ async function runAction(ctx: Context, deps: ProxmoxDeps, action: GuestAction): 
       `  Node        ${plan.node}`,
       `  Status      ${plan.status}`,
       `  Request     ${plan.method} ${plan.path}`,
+      ...(mac ? [`! This is this machine, the VM where SetupVibe runs (card ${mac}): the panel goes down. The run asks its name with --this-machine.`] : []),
     ];
     return { data: { dryRun: true, plan, steps }, text: lines.join("\n") };
   }
+  if (mac) requireThisMachine({ vmid, name: plan.name, type: plan.type, mac }, action, textOption(ctx, "this-machine"));
   if (plan.noop) return { data: { plan, changed: false, upid: null, exitStatus: null, status: plan.status }, text: `• ${unchanged}` };
 
   if (action === "stop") {
@@ -554,9 +567,9 @@ function actionCommand(deps: ProxmoxDeps, action: GuestAction): Command {
     name: action,
     description: ACTION_TEXT[action].description,
     arguments: [VMID_ARGUMENT],
-    options: [CONNECTION_OPTION, timeoutOption(ACTION_TIMEOUT_MS), confirmation, DRY_RUN_OPTION],
+    options: [CONNECTION_OPTION, timeoutOption(ACTION_TIMEOUT_MS), confirmation, ...(GUARDED_ACTIONS.includes(action) ? [THIS_MACHINE_OPTION] : []), DRY_RUN_OPTION],
     exitCodes: ACTION_CODES,
-    examples: [`${bin} --dry-run`, `${bin} ${action === "stop" ? "--confirm 100" : "--yes"} --json`],
+    examples: [`${bin} --dry-run`, `${bin} ${action === "stop" ? "--confirm 100" : "--yes"} --json`, ...(action === "shutdown" ? [`${bin} --yes --this-machine painel`] : [])],
     run: guarded((ctx) => runAction(ctx, deps, action)),
   };
 }
@@ -676,6 +689,8 @@ interface Change<P extends ChangePlan, R extends WriteResult> {
   typed?: string | ((plan: P) => string | undefined);
   /** Option that brings it, when it is not `--confirm`. */
   typedOption?: "--confirm-name";
+  /** Spec 0121: the guarded action when the plan would take down the VM where SetupVibe runs; null when it would not. */
+  thisMachine?(plan: P): string | null;
   /** `shown` is the plan the person accepted at the prompt. */
   run(transport: ProxmoxTransport, connection: string, options: GuestActionOptions, shown?: P): Promise<R>;
   /** Exit code and text of a result where a part failed; undefined when all of it worked. */
@@ -687,7 +702,10 @@ async function runChange<P extends ChangePlan, R extends WriteResult>(ctx: Conte
   const { action, timeoutMs } = change;
   const connection = resolveConnection(textOption(ctx, "connection"), deps);
   const transport = openTransport(connection, deps, { writeTimeoutMs: timeoutMs });
-  const plan = await change.plan(transport, connection.name);
+  const planned = await change.plan(transport, connection.name);
+  const guard = change.thisMachine?.(planned) ?? null;
+  const mine = guard && planned.vmid != null ? await thisMachineByVmid(transport, connection.name, planned.vmid) : null;
+  const plan: P = mine ? { ...planned, thisMachine: true, mac: mine.mac } : planned;
   const description = change.describe(plan);
   const typed = typeof change.typed === "function" ? change.typed(plan) : change.typed;
   const unchanged = change.unchanged?.(plan);
@@ -699,11 +717,12 @@ async function runChange<P extends ChangePlan, R extends WriteResult>(ctx: Conte
     const sent: ChangePlan = plan;
     const requests = "runs" in sent ? sent.runs : [sent];
     const details: Array<[string, string]> = [["Connection", plan.connection], ...(plan.node ? [["Node", plan.node] as [string, string]] : []), ...change.details(plan), ...requests.map((r): [string, string] => ["Request", `${r.method} ${r.path}`])];
-    const lines = [`• ${description}`, ...details.map(([label, value]) => `  ${label.padEnd(11)} ${value}`), ...(plan.warning ? [`! ${plan.warning}`] : [])];
+    const lines = [`• ${description}`, ...details.map(([label, value]) => `  ${label.padEnd(11)} ${value}`), ...(plan.warning ? [`! ${plan.warning}`] : []), ...(mine ? [`! This is this machine, the VM where SetupVibe runs (card ${mine.mac}): the panel goes down. The run asks its name with --this-machine.`] : [])];
     return { data: { dryRun: true, plan, steps: [{ id: `proxmox-${action.replaceAll(" ", "-")}`, description }] }, text: lines.join("\n") };
   }
 
   change.check?.(plan);
+  if (mine) requireThisMachine(mine, guard!, textOption(ctx, "this-machine"));
   let shown: P | undefined;
   if (typed !== undefined) {
     const option = change.typedOption ?? "--confirm";
@@ -757,6 +776,7 @@ function runSnapshot(ctx: Context, deps: ProxmoxDeps, action: SnapshotAction): P
       ...(action === "create" ? [["Description", p.description ?? "-"], ["Memory", p.vmstate ? "kept" : "not kept"]] as Array<[string, string]> : []),
     ],
     typed: action === "create" ? undefined : name,
+    thisMachine: (p) => (action === "rollback" && p.status === "running" ? "rollback" : null),
     run: (transport, connection, options) => runSnapshotAction(transport, request(connection), options),
     done: ({ plan, status }) => `${done} ${plan.name} of ${guestLabel(plan.type, plan.vmid, plan.guestName)}${status ? `, now ${status}` : ""}.`,
   });
@@ -777,6 +797,7 @@ function snapshotActionCommand(deps: ProxmoxDeps, action: SnapshotAction): Comma
       ] : []),
       timeoutOption(ACTION_TIMEOUT_MS),
       ...(create ? [YES_OPTION] : [{ name: "--confirm", description: "The snapshot name again, to confirm; --yes does not replace it.", argument: { name: "name" } }, IGNORED_YES_OPTION]),
+      ...(action === "rollback" ? [THIS_MACHINE_OPTION] : []),
       DRY_RUN_OPTION,
     ],
     exitCodes: ACTION_CODES,
@@ -908,6 +929,7 @@ function migrateCommand(deps: ProxmoxDeps): Command {
       { name: "--target-storage", description: "Storage of the disks on the target; the same as now by default.", argument: { name: "storage" } },
       timeoutOption(COPY_TIMEOUT_MS),
       YES_OPTION,
+      THIS_MACHINE_OPTION,
       DRY_RUN_OPTION,
     ],
     exitCodes: ACTION_CODES,
@@ -922,6 +944,8 @@ function migrateCommand(deps: ProxmoxDeps): Command {
         timeoutMs: timeoutOf(ctx, COPY_TIMEOUT_MS),
         plan: (transport, connection) => planMigration(transport, request(connection)),
         check: requireLocalDisksOption,
+        // An online migration keeps the VM running; a container restarts on the way.
+        thisMachine: (p) => (p.mode === "restart" ? "migrate" : null),
         describe: (p) => `Migrate ${guestLabel(p.type, p.vmid, p.name)} from ${p.node} to ${p.target}, ${p.mode}`,
         details: (p) => [
           ["Status", p.status], ["Target", p.target], ["Mode", p.mode], ["Storage", p.targetStorage ?? "same as the source"],
@@ -5639,11 +5663,12 @@ export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Comm
         examples: [`${bin} guests`, `${bin} guests --type lxc --status stopped`, `${bin} guests --tag web`, `${bin} guests --node pve1 --json`],
       }, async (transport, connection, ctx) => {
         const filter: GuestFilter = { node: textOption(ctx, "node"), type: choice(ctx, "type", GUEST_TYPES), status: choice(ctx, "status", GUEST_STATUSES), tag: textOption(ctx, "tag") };
-        const guests = await listGuests(transport, filter);
+        // Spec 0121: the VM where SetupVibe runs comes marked, recognised by the MAC of its cards.
+        const guests = await markThisMachine(transport, await listGuests(transport, filter));
         return {
           data: { connection, guests },
           text: table(["VMID", "NAME", "TYPE", "NODE", "STATUS", "CPU", "MEMORY", "DISK", "UPTIME", "TAGS"], guests.map((g) => [
-            String(g.vmid), g.name || "-", g.template ? `${g.type} template` : g.type, g.node, g.status, cpuText(g.cpu, g.cores),
+            String(g.vmid), g.thisMachine ? `${g.name || "-"} (this machine)` : g.name || "-", g.template ? `${g.type} template` : g.type, g.node, g.status, cpuText(g.cpu, g.cores),
             // Proxmox does not measure the use inside the disk of a VM: only the size is real there.
             usageText(g.memUsedBytes, g.memTotalBytes), g.type === "vm" ? bytes(g.diskTotalBytes) : usageText(g.diskUsedBytes, g.diskTotalBytes), uptimeText(g.uptimeSeconds), g.tags.join(",") || "-",
           ])),
@@ -5659,8 +5684,10 @@ export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Comm
             arguments: [VMID_ARGUMENT],
             examples: [`${bin} guest show 100`, `${bin} guest show 100 --json`],
           }, async (transport, connection, ctx) => {
-            const guest = await getGuest(transport, connection, vmidOf(ctx));
-            return { data: { connection, guest }, text: guestText(guest) };
+            const found = await getGuest(transport, connection, vmidOf(ctx));
+            const mine = matchOf({ ...Object.fromEntries(found.networks.map((n) => [n.id, `virtio=${n.mac ?? ""}`])) });
+            const guest = { ...found, thisMachine: Boolean(mine) && found.status === "running", mac: mine };
+            return { data: { connection, guest }, text: guest.thisMachine ? `${guestText(found)}\n! This is this machine: SetupVibe runs here (card ${mine}).` : guestText(found) };
           }),
           guestConsoleCommand(deps),
           ...(Object.keys(ACTION_TEXT) as GuestAction[]).map((action) => actionCommand(deps, action)),

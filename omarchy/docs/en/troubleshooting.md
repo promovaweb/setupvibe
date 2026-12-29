@@ -28,6 +28,8 @@ cause, the command and the exit code involved.
 | `Wrong PIN.`, HTTP 429 or HTTP 423 on the service sign-in | [Forgotten service PIN or locked entry](#forgotten-service-pin-or-locked-entry) |
 | the first screen of the service asks for a setup code | [Service setup code](#service-setup-code) |
 | `refused the API token`, `is not trusted` or `cannot run pvesh as root` in `proxmox` | [Proxmox server refused](#proxmox-server-refused) |
+| `has no permission to see what is there` in `proxmox`, or a server `! no permission` | [Server connected without permission](#server-connected-without-permission) |
+| `is the VM where SetupVibe runs` in `proxmox` | [Action refused on this machine](#action-refused-on-this-machine) |
 | `snapshot feature is not available` in `proxmox` | [Snapshot refused by the storage](#snapshot-refused-by-the-storage) |
 | `The clone did not finish` in `proxmox` | [Clone that exceeds the time](#clone-that-exceeds-the-time) |
 | `shut it down before removing it` in `proxmox` | [Removal refused with the machine running](#removal-refused-with-the-machine-running) |
@@ -654,6 +656,37 @@ the inventory options:
 
 **Exit code.** 0 when the item passes its check; 10 (`PARTIAL`) when a step
 fails.
+
+## Server connected without permission
+
+**Symptom.** `proxmox connection test` starts with `!` and says `but the token has no permission to see what is there`; the web and the TUI show the server **No permission**, and the list of VMs is empty.
+
+**Cause.** The token gets in but has no role on `/`. A token with privilege separation only has what it got itself; without separation, it has what its owner user has. SetupVibe reads this from the permissions of the token itself, asking for nothing more.
+
+**Command.** The output already carries the command with the token ID, to run in the Proxmox shell. `PVEAuditor` only lets it view; `PVEAdmin` lets it view and manage the machines, but not shut the node down nor change its network, the users or the permissions. In the panel: **Datacenter → Permissions → Add → API Token Permission**, path `/`.
+
+```bash
+pveum acl modify / --tokens 'panel@pve!setupvibe' --roles PVEAuditor
+{{bin}} proxmox connection test home
+```
+
+When the user itself lacks the role too, the output carries a second line with `--users`. The token value never shows.
+
+**Exit code.** 0: the connection works, only the permission is missing.
+
+## Action refused on this machine
+
+**Symptom.** Shutting down, stopping, rebooting, suspending, rolling back a snapshot with the VM running or migrating with a restart exits with `is the VM where SetupVibe runs`. In a group or a node action, it is left out with the reason **this machine**.
+
+**Cause.** The MAC of a card of the VM is the one of a card of this machine: SetupVibe runs on it. If it stops, the panel goes down and, once off, it only comes back from Proxmox.
+
+**Command.** Do it alone, from the web, the CLI or the TUI, typing its name. The MCP and groups have no way to.
+
+```bash
+{{bin}} proxmox guest shutdown 100 --this-machine panel-vm --dry-run
+```
+
+**Exit code.** 2 (`USAGE`), with `details.reason` set to `this-machine`.
 
 ## Proxmox server refused
 

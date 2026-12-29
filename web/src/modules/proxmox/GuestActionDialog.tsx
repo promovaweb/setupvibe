@@ -18,25 +18,32 @@ export interface GuestAsk {
   vmid: number;
   name: string;
   action: GuestAction;
+  /** The name of the VM where SetupVibe runs (spec 0121): it goes in `--this-machine`. */
+  thisMachine?: string;
+  /** The name was already typed in the confirmation of this machine. */
+  typed?: boolean;
 }
 
 interface GuestActionDialogProps extends GuestAsk {
   onClose(changed: boolean): void;
 }
 
-export function GuestActionDialog({ connection, vmid, name, action, onClose }: GuestActionDialogProps) {
+export function GuestActionDialog({ connection, vmid, name, action, thisMachine, typed, onClose }: GuestActionDialogProps) {
   const { t } = useI18n();
   const ask = useMemo<OperationAsk>(() => {
     const id = String(vmid);
     const force = action === "stop";
+    const mine = thisMachine && action !== "start" && action !== "resume" ? thisMachine : undefined;
     return {
       title: t("pve.op.title", { action: t(`pve.a.${action}`), name, id }),
-      request: { command: ["proxmox", "guest", action], args: [id], options: { connection, ...(force ? { confirm: id } : {}) }, ...(force ? {} : { fixed: ["--yes"] }) },
+      request: { command: ["proxmox", "guest", action], args: [id], options: { connection, ...(force ? { confirm: id } : {}), ...(mine ? { "this-machine": mine } : {}) }, ...(force ? {} : { fixed: ["--yes"] }) },
       ...(force ? { warning: t("pve.w.stop"), alert: true, confirmName: { expected: id, label: t("pve.w.stopType"), help: t("pve.w.stopTypeHelp", { id, name }) } } : {}),
+      // This machine: the panel goes down; the name is typed here unless the dialog of this machine already asked it.
+      ...(mine ? { warning: t("pve.tm.warn", { name }), alert: true, ...(typed ? {} : { confirmName: { expected: mine, label: t("pve.tm.type", { name: mine }) } }) } : {}),
       done: t(`pve.done.${action}`, { name }),
       summary: (view) => taskLines(view, t),
     };
-  }, [connection, vmid, name, action, t]);
+  }, [connection, vmid, name, action, thisMachine, typed, t]);
   // The UPID is one long word: it may break anywhere, so a phone never scrolls sideways.
   return (
     <div className="contents wrap-anywhere">

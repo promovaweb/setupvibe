@@ -980,7 +980,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   command({
     name: "proxmox_guests", path: ["proxmox", "guests"], title: "Proxmox VMs and containers",
     summary: "VMs and LXC containers with vmid, node, state, CPU, memory, disk, uptime and tags; filters by node, type and status.",
-    description: "Runs proxmox guests. A guest on an offline node has the status unknown. Read-only.",
+    description: "Runs proxmox guests. A guest on an offline node has the status unknown. thisMachine marks the VM where SetupVibe runs, found by the MAC of its cards. Read-only.",
     input: {
       connection: pveConnection,
       node: pveNode,
@@ -1049,7 +1049,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   command({
     name: "proxmox_connection_test", path: ["proxmox", "connection", "test"], title: "Test Proxmox connection",
     summary: "Reads the version and the nodes of a server and records the date of the test.",
-    description: "Runs proxmox connection test <name>. It changes nothing in the server; the connection keeps the version and the date.",
+    description: "Runs proxmox connection test <name>. It changes nothing in the server; the connection keeps the version and the date. state is no-permission when the token signs in but may not see the VMs, nodes or storage: then access names what is missing and the text has the command that gives the role on the Proxmox shell.",
     input: { name: pveName.describe("Connection name.") },
     args: ({ name }) => ["proxmox", "connection", "test", String(name)],
   });
@@ -1065,7 +1065,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   command({
     name: "proxmox_guest_action", path: ["proxmox", "guest"], title: "Power action on a Proxmox guest",
     summary: "Starts, shuts down, stops, reboots, suspends or resumes a VM or container; dry run by default and needs confirm: true.",
-    description: "Runs proxmox guest <action> <vmid>, follows the Proxmox task and returns its UPID and the new state. Prefer shutdown: stop cuts the power at once and also needs confirm_name with the vmid. suspend and resume are only for VMs. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    description: "Runs proxmox guest <action> <vmid>, follows the Proxmox task and returns its UPID and the new state. Prefer shutdown: stop cuts the power at once and also needs confirm_name with the vmid. suspend and resume are only for VMs. Shutdown, stop, reboot and suspend of the VM where SetupVibe runs are refused here: the user does it alone in the web, the CLI or the TUI, typing its name. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
     input: {
       connection: pveConnection,
       vmid: pveVmid,

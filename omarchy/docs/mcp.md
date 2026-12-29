@@ -1881,7 +1881,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com `data.connection` e `data.guests`: `vmid`, `name`, `type`, `node`, `status`, medidas de uso, `tags` e `template`.
+**Saída.** Envelope com `data.connection` e `data.guests`: `vmid`, `name`, `type`, `node`, `status`, medidas de uso, `tags`, `template` e `thisMachine`, `true` na VM onde o SetupVibe roda, reconhecida pelo MAC das placas (nunca pelo nome).
 
 **Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
 
@@ -2015,7 +2015,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com `data.connection`, `data.version`, `data.release`, `data.nodes` e `data.testedAt`.
+**Saída.** Envelope com `data.connection`, `data.version`, `data.release`, `data.nodes`, `data.testedAt`, `data.state` (`connected`, `no-permission` ou `unreachable`) e `data.access`, lido das permissões do próprio token: `tokenId`, `user`, `privsep`, `canSeeGuests`, `canSeeNodes`, `canSeeStorage`, `canCreate`, `canPower`, `missing` e `userMissing`. Sem permissão, o texto traz o comando `pveum acl modify` com o ID do token e o papel (`PVEAuditor` para ver, `PVEAdmin` para gerenciar). O valor do token nunca aparece.
 
 **Efeitos e permissões.** Grava a versão e a data no cadastro local. O servidor não muda, por isso a tool não tem `dry_run` nem `confirm`.
 
@@ -2075,7 +2075,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, envia a ação ao Proxmox e grava o registro em `~/.setupvibe/logs/`. O token precisa de `VM.PowerMgmt`, além de `VM.Audit` e `Sys.Audit`.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `stop` também recusa sem `confirm_name` igual ao `vmid`. Ação incompatível com o estado, container em `suspend` ou `resume` e modelo devolvem `2`. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+**Recusas e limites.** A VM onde o SetupVibe roda é sempre recusada em `shutdown`, `stop`, `reboot` e `suspend`, com `exitCode: 2` e `details.reason` igual a `this-machine`: pelo MCP não há como confirmar esta máquina; faça pela web, pela CLI ou pela TUI, digitando o nome. Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `stop` também recusa sem `confirm_name` igual ao `vmid`. Ação incompatível com o estado, container em `suspend` ou `resume` e modelo devolvem `2`. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
 
 **Exemplos.**
 

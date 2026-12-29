@@ -3,7 +3,7 @@
   "files": {
     "lib/api.ts": "1bfb945c059fb326d37833f2324aa5d8bf6d4f055b4a7210e0c4af06702ffdda",
     "lib/operations.ts": "08cd8e40f847b2a18558d3ead384d67a2c09ccf004785910040ec85e2b46181a",
-    "lib/types.ts": "f221b2a9a2436c438e936d41bc893e039109e2518f5f9ce3628fea15a8b40d44"
+    "lib/types.ts": "db5150e843edd4f749918e0c175c74bc1cfe88d451ee661fd7e7780381b0a485"
   },
   "routes": [
     "DELETE /operations/",

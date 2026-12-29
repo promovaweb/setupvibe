@@ -126,7 +126,7 @@ test("AC-016: a container in the shell mode, one that is off and a VM do not spe
 
 // SPECSFY: SPEC-0098 AC-017 US-003 FR-006
 test("AC-017: each online node offers Abrir shell, which opens its address in another tab", async () => {
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa", linux());
   for (const name of ["pve1", "pve3"]) {
     const link = await (await node(ui, name)).findByRole("link", { name: shell(name) });
     expect([link.getAttribute("href"), link.getAttribute("target")]).toEqual([proxmoxNodeConsole(name).url, "_blank"]);
@@ -135,7 +135,7 @@ test("AC-017: each online node offers Abrir shell, which opens its address in an
 
 // SPECSFY: SPEC-0098 AC-017 US-003 FR-006
 test("AC-017: the command of the shell is in a detail the person opens, with the button that copies it", async () => {
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa", linux());
   const item = await node(ui, "pve1");
   const command = await item.findByText("setupvibe proxmox node console pve1");
   const detail = command.closest("details")!;
@@ -148,7 +148,7 @@ test("AC-017: the command of the shell is in a detail the person opens, with the
 
 // SPECSFY: SPEC-0098 AC-017 US-003 FR-006
 test("AC-017: an offline node offers neither the shell nor its command", async () => {
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa", linux());
   await (await node(ui, "pve1")).findByRole("link", { name: shell("pve1") });
   const item = await node(ui, "pve2");
   expect([noLinks(item, /^Abrir shell/), isGone(item.queryByText(/node console/))]).toEqual([true, true]);
@@ -200,7 +200,7 @@ test("AC-018: no link hands the page of origin to the new tab, on the guest and 
   await region(guest);
   const rels = (await guest.findAllByRole("link", { name: OPEN })).map((link) => link.getAttribute("rel"));
   reset();
-  const page = mount("/proxmox", linux());
+  const page = mount("/proxmox/casa", linux());
   await node(page, "pve1");
   const shells = (await page.findAllByRole("link", { name: /^Abrir shell/ })).map((link) => link.getAttribute("rel"));
   expect([rels, shells]).toEqual([Array(2).fill("noopener noreferrer"), Array(2).fill("noopener noreferrer")]);
@@ -208,7 +208,7 @@ test("AC-018: no link hands the page of origin to the new tab, on the guest and 
 
 // SPECSFY: SPEC-0098 AC-018 US-003 FR-006 NFR-001
 test("AC-018: the name of each link starts with its visible text and says it opens another tab", async () => {
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa", linux());
   const link = await (await node(ui, "pve1")).findByRole("link", { name: shell("pve1") });
   expect([link.getAttribute("aria-label")!.startsWith(link.textContent!.trim()), link.textContent!.trim()]).toEqual([true, "Abrir shell"]);
 });
@@ -226,7 +226,7 @@ test("AC-018: without an address the block explains it and shows only the comman
 test("AC-018: a node without an address explains it and shows only the command", async () => {
   const cluster = proxmoxCluster();
   const nodes = cluster.nodes.map((entry) => (entry.name === "pve1" ? { ...entry, console: proxmoxNodeConsole("pve1", { address: false }) } : entry));
-  const ui = mount("/proxmox", linux({ proxmox: proxmox({ ...cluster, nodes }) }));
+  const ui = mount("/proxmox/casa", linux({ proxmox: proxmox({ ...cluster, nodes }) }));
   const item = await node(ui, "pve1");
   await item.findByText(NO_ADDRESS);
   item.getByText("setupvibe proxmox node console pve1");

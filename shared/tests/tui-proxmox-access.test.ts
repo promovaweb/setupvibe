@@ -121,6 +121,8 @@ function cluster() {
         const from = (at: string): Record<string, number> => held[at] ?? (at === "/" ? {} : from(at.slice(0, at.lastIndexOf("/")) || "/"));
         return ok(form.path ? { [form.path]: from(form.path) } : held);
       }
+      // The token reads its own permissions with no path (spec 0121): it sees and manages everything here.
+      if (path === "/access/permissions" && !form.path) return ok({ "/": { "VM.Audit": 1, "Sys.Audit": 1, "Datastore.Audit": 1, "VM.Allocate": 1, "VM.PowerMgmt": 1 } });
       if (path === "/access/permissions") return ok({ [form.path!]: self.audit ? { "Sys.Audit": 1 } : {} });
       if (path === "/nodes") return ok([{ node: "pve1", status: "online", cpu: 0.24, maxcpu: 8, mem: 10 * GB, maxmem: 16 * GB }]);
       if (path === "/cluster/status") return ok([{ type: "node", name: "pve1", ip: "192.168.1.10", local: 1, online: 1 }]);
@@ -137,7 +139,8 @@ function cluster() {
       const at = new URL(url);
       const path = decodeURIComponent(at.pathname.replace("/api2/json", ""));
       if (init.method !== "GET") await self.hold;
-      else if (path.startsWith("/access/")) await self.holdReads;
+      // The read of the own permissions of the token (spec 0121, no path) belongs to the list of servers, not to the access screen.
+      else if (path.startsWith("/access/") && !(path === "/access/permissions" && !at.searchParams.has("path")) && !path.includes("/token/")) await self.holdReads;
       const { status, body } = self.reply(init.method, path, Object.fromEntries(new URLSearchParams(init.body ?? at.search)), url);
       return Response.json(body, { status: status ?? 200 });
     },

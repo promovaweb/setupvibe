@@ -26,6 +26,7 @@ import { offlineError, unknownNode } from "./provision.ts";
 import { configSchema, findGuest, flag, listGuests, listNodes, num, read, text, type ProxmoxGuest } from "./resources.ts";
 import { sendTask } from "./snapshots.ts";
 import { clean } from "./storage.ts";
+import { refuseThisMachine } from "./this-machine.ts";
 import { ProxmoxError, type ProxmoxParams, type ProxmoxTransport } from "./transport.ts";
 
 const AUDIT = "Sys.Audit on /";
@@ -550,6 +551,8 @@ function checkValues({ state, maxRestart, maxRelocate, comment }: HaResourceValu
 }
 
 const turnsOff = (state: string | undefined) => state === "stopped" || state === "disabled";
+/** Spec 0121: the high availability does not turn off the VM where SetupVibe runs. */
+const keepThisMachine = async (transport: ProxmoxTransport, vmid: number, action: "ha-off" | "ha-move") => refuseThisMachine(transport, (await listGuests(transport)).filter((g) => g.vmid === vmid), action);
 const joined = (...warnings: Array<string | false | null | undefined>) => warnings.filter(Boolean).join(" ") || null;
 const IGNORED = "While it is ignored, the high availability neither watches it nor moves it.";
 /** The manager takes a resource to a node of its group. */
@@ -562,6 +565,7 @@ export async function planHaResourceAdd(transport: ProxmoxTransport, request: Ha
   const guest = await findGuest(transport, connection, vmid);
   const sid = `${guest.type === "vm" ? "vm" : "ct"}:${vmid}`;
   if (guest.template) throw error.usage(`${vmid} is a template: it is never turned on, so the high availability does not take it.`, { argument: "vmid" });
+  if (turnsOff(state)) await keepThisMachine(transport, vmid, "ha-off");
   const { resources } = await readResources(transport, [guest]);
   if (resources.some((r) => r.vmid === vmid)) throw error.usage(`${vmid} is already in the high availability. Change it with ha resource set ${vmid}.`, { argument: "vmid", reason: "exists" });
   const group = groupName ? requireGroup(await readGroups(transport, resources), groupName) : null;
@@ -612,6 +616,7 @@ export async function planHaResourceSet(transport: ProxmoxTransport, request: Ha
   if (gone.length) params.delete = gone.join(",");
   if (resource.digest) params.digest = resource.digest;
   const newState = changes.find((c) => c.field === "state")?.next;
+  if (newState && turnsOff(newState)) await keepThisMachine(transport, vmid, "ha-off");
   return {
     connection, sid: resource.sid, vmid, name: resource.name, changes,
     warning: joined(
@@ -676,6 +681,7 @@ export async function planHaMove(transport: ProxmoxTransport, { connection, vmid
   if (group?.restricted && !group.nodes.some((n) => n.node === target)) {
     throw error.usage(`${resource.sid} is in the group ${group.group}, which is restricted to its nodes: ${group.nodes.map((n) => n.node).join(", ")}. Choose one of them.`, { option: "--target" });
   }
+  if (action === "relocate" || resource.type === "ct") await keepThisMachine(transport, vmid, "ha-move");
   return {
     connection, sid: resource.sid, vmid, name: resource.name, action, from: resource.node, target,
     warning: action === "relocate" ? `The machine is turned off and started again on ${target}.` : resource.type === "ct" ? `A container does not move while it runs: it is turned off and started again on ${target}.` : null,

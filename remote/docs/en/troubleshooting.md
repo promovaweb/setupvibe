@@ -23,6 +23,8 @@ is in `~/.setupvibe/logs/`.
 | Shell changes do not appear | [PATH and shell block](#path-and-shell-block) |
 | Setup code or PIN refused on the service | [Service access](#service-access) |
 | `refused the API token`, `is not trusted` or `cannot run pvesh as root` in `proxmox` | [Proxmox server refused](#proxmox-server-refused) |
+| `has no permission to see what is there` in `proxmox`, or a server `! no permission` | [Server connected without permission](#server-connected-without-permission) |
+| `is the VM where SetupVibe runs` in `proxmox` | [Action refused on this machine](#action-refused-on-this-machine) |
 | `snapshot feature is not available`, `The clone did not finish`, `shut it down before removing it`, `job errors`, `invalid calendar event`, `exists on more than one node`, `The restore did not finish`, `has local disks`, `has one node only`, `There is no ISO`, `does not take`, `is already in use`, `No bridge`, `The creation did not finish`, `The catalog of node ... is empty`, `The download did not finish`, `already exists on node`, `is the boot disk of`, `it does not show as an unused disk`, `container that is on`, `failed on 1 of 2 nodes`, `the image was not regenerated`, `the size of the network goes from`, `refuse a console opened with an API token`, `has no text console`, `needs an interactive terminal`, `only opens the consoles of`, `There is no address`, `you need ifupdown2`, `changed since the plan`, `Pass --allow-management`, `is not removed: node`, `address by DHCP`, `cannot be read through this connection`, `is already in`, `already has the gateway`, `inactive`, `This connection is local`, `Invalid --fingerprint`, `these machines have disks in it`, `of a storage after it is created`, `does not take the change of a password`, `does not keep the password in Proxmox`, `pvesh only takes the password as an argument`, `A new token has a secret`, `pass --allow-self`, `of this connection: it is not removed`, `comes with Proxmox`, `it is in use on`, `These may not be all`, `may become unreachable`, `pass --allow-lockout`, `changed since they were read`, `detected modified configuration`, `needs --proto`, `has no ports`, `already define in macro`, `is in use:`, `could not be read, and may use it`, `pass --force`, `a node has no policy of its own`, `this tool never runs it`, `SetupVibe never stops`, `pass --allow-essential`, `its task could not be followed`, `An enterprise repository is on without an active subscription`, `the cluster would be without quorum`, `To go on, pass --confirm-name`, `yes, for the kernel`, `Only the last 5000 lines`, `No line to show`, `There is no data in the period`, `not enough history`, `Only the first 200`, `Each node has its own`, `This needs the privilege` or `This tool does not restart or turn off a node` in `proxmox` | [Proxmox action refused](#proxmox-action-refused) |
 | `Ansible is not installed`, `has no key in the vault`, `does not open`, `refused` or `down` in `ansible` | [Ansible project with a problem](#ansible-project-with-a-problem) |
 
@@ -240,6 +242,37 @@ exec $SHELL -l
 ```bash
 {{bin}} install specsfy --force && {{bin}} check specsfy
 ```
+
+## Server connected without permission
+
+**Symptom.** `proxmox connection test` starts with `!` and says `but the token has no permission to see what is there`; the web and the TUI show the server **No permission**, and the list of VMs is empty.
+
+**Cause.** The token gets in but has no role on `/`. A token with privilege separation only has what it got itself; without separation, it has what its owner user has. SetupVibe reads this from the permissions of the token itself, asking for nothing more.
+
+**Command.** The output already carries the command with the token ID, to run in the Proxmox shell. `PVEAuditor` only lets it view; `PVEAdmin` lets it view and manage the machines, but not shut the node down nor change its network, the users or the permissions. In the panel: **Datacenter → Permissions → Add → API Token Permission**, path `/`.
+
+```bash
+pveum acl modify / --tokens 'panel@pve!setupvibe' --roles PVEAuditor
+{{bin}} proxmox connection test home
+```
+
+When the user itself lacks the role too, the output carries a second line with `--users`. The token value never shows.
+
+**Exit code.** 0: the connection works, only the permission is missing.
+
+## Action refused on this machine
+
+**Symptom.** Shutting down, stopping, rebooting, suspending, rolling back a snapshot with the VM running or migrating with a restart exits with `is the VM where SetupVibe runs`. In a group or a node action, it is left out with the reason **this machine**.
+
+**Cause.** The MAC of a card of the VM is the one of a card of this machine: SetupVibe runs on it. If it stops, the panel goes down and, once off, it only comes back from Proxmox.
+
+**Command.** Do it alone, from the web, the CLI or the TUI, typing its name. The MCP and groups have no way to.
+
+```bash
+{{bin}} proxmox guest shutdown 100 --this-machine panel-vm --dry-run
+```
+
+**Exit code.** 2 (`USAGE`), with `details.reason` set to `this-machine`.
 
 ## Proxmox server refused
 

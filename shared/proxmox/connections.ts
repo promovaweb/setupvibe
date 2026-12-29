@@ -20,6 +20,7 @@ import { error } from "../core/app/errors.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { getCredential, listCredentials, removeCredential, setCredential } from "../core/config/credentials.ts";
 import { openServiceDb, serviceDbPath } from "../service/db.ts";
+import { readTokenAccess, stateOf, type ServerState, type TokenAccess } from "./permission-state.ts";
 import { apiTransport, localTransport, PROXMOX_PORT, ProxmoxError, type ApiTransportOptions, type ProxmoxFetch, type ProxmoxTransport, type ProxmoxUpload, type PveshRun, type UploadOptions } from "./transport.ts";
 
 export const CONNECTION_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -386,15 +387,20 @@ export interface ConnectionTest {
   release: string | null;
   nodes: number;
   testedAt: string;
+  /** The one state of the server, read from the permissions of its own token (spec 0121). */
+  state?: ServerState;
+  access?: TokenAccess;
 }
 
 const versionSchema = z.object({ version: z.string(), release: z.string().nullish() });
 
-/** Reads the version and the nodes and records the success on the connection. */
+/** Reads the version, the nodes and the permissions of the token, and records the success on the connection. */
 export async function testConnection(name: string, deps: ProxmoxDeps = {}): Promise<ConnectionTest> {
-  const tested = await probe(openTransport(requireConnection(name, deps), deps), name, deps);
+  const transport = openTransport(requireConnection(name, deps), deps);
+  const tested = await probe(transport, name, deps);
   writing(deps, (db) => db.query("UPDATE proxmox_connections SET tested_at = ?, version = ? WHERE name = ?").run(tested.testedAt, tested.version, name));
-  return tested;
+  const access = await readTokenAccess(transport);
+  return { ...tested, state: stateOf(null, access), access };
 }
 
 /** Reads the version and the nodes through a transport, without writing. */

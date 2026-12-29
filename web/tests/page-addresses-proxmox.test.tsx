@@ -67,8 +67,8 @@ test("AC-009: /proxmox lists servers and opens /proxmox/:connection and each sec
   expect(location.pathname).toBe("/proxmox/casa");
   expect(location.search).toBe("");
 
-  // Switching to Storage section navigates to /proxmox/casa/storage and loads storages only.
-  const storageTab = await ui.findByRole("tab", { name: "Armazenamentos" });
+  // Switching to the Armazenamento group (spec 0121) navigates to /proxmox/casa/storage and loads storages only.
+  const storageTab = await ui.findByRole("tab", { name: "Armazenamento" });
   fireEvent.click(storageTab);
   await waitFor(() => expect(location.pathname).toBe("/proxmox/casa/storage"));
   expect(location.search).toBe("");
@@ -190,11 +190,12 @@ test("AC-011: phone section selector, not-found states with back link, and conne
 
 // SPECSFY: SPEC-0111 AC-011 US-002 FR-002 NFR-001
 test("AC-011: guest filter on /proxmox stays in history.state without modifying the address", async () => {
-  const ui = mount("/proxmox", proxmoxWorld());
+  // Spec 0121: the full list with its filters lives on the page of the server.
+  const ui = mount("/proxmox/casa", proxmoxWorld());
   const search = await ui.findByLabelText("Filtrar por nome ou ID");
   fireEvent.change(search, { target: { value: "web" } });
   await waitFor(() => expect((search as HTMLInputElement).value).toBe("web"));
-  expect(location.pathname).toBe("/proxmox");
+  expect(location.pathname).toBe("/proxmox/casa");
   expect(location.search).toBe("");
   const grid = within(await ui.findByRole("grid", { name: /VMs e containers/i }));
   expect(grid.getAllByRole("row").some((row) => row.textContent?.includes("web"))).toBe(true);

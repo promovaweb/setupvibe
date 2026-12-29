@@ -2,24 +2,23 @@
  * One Proxmox server and each of its sections (`/proxmox/:connection` and
  * `/proxmox/:connection/:section`, spec 0111, Lote U3).
  *
- * Replaces the single giant page that loaded all ten sections at once: each
- * section has its own URL and only reads its own data. On desktop a strip of
- * tab links switches sections; on phones (< 40rem) a `<select>` keeps section
- * switching at hand without horizontal scroll. The key `u` reads again.
+ * Since spec 0121 the sections come in five groups (Máquinas, Armazenamento,
+ * Backups, Rede, Avançado): each group is a link to the first section it has,
+ * and a row of links (a `<select>` on phones) opens the others. Every
+ * address of today keeps working, without a query string. The facts of the
+ * server (use, address, version, last test, certificate) sit above the
+ * groups. The key `u` reads again.
  */
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, FilterX, Pencil, PlugZap, Plus, RefreshCw, SearchX, Trash2, TriangleAlert, ShieldAlert } from "lucide-react";
+import { ArrowLeft, FilterX, Pencil, Plus, SearchX, TriangleAlert } from "lucide-react";
 import { Link, useLocation, useParams } from "wouter";
-import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { FilterBar } from "../../components/state/FilterBar.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
-import { StatusBadge } from "../../components/state/StatusBadge.tsx";
-import { Alert, AlertDescription } from "../../components/ui/alert.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { Field, Select } from "../../components/ui/field.tsx";
 import { Panel, PanelHeader } from "../../components/ui/misc.tsx";
-import { TabPanel, Tabs, tabId, useTabsId } from "../../components/ui/tabs.tsx";
+import { useTabsId } from "../../components/ui/tabs.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
@@ -44,30 +43,21 @@ import type { ReadGroups } from "./groups.ts";
 import { GuestList, usePhone } from "./GuestList.tsx";
 import { ImageSection } from "./ImageSection.tsx";
 import { JobSection, type LoadJobs } from "./JobSection.tsx";
-import { Meta } from "./Meta.tsx";
 import { NetworkSection, type LoadNetwork } from "./NetworkSection.tsx";
 import { NodeItem, ProxmoxSkeleton, StorageItem } from "./ProxmoxPage.tsx";
+import { simpleServer } from "./simple/adapt.ts";
+import { ServerStateBadge } from "./simple/Badges.tsx";
+import { simpleText } from "./simple/messages.ts";
+import { GROUP_SECTIONS, SERVER_GROUPS, groupOf } from "./simple/model.ts";
+import { ServerMenu, type ServerAction } from "./simple/ServerCard.tsx";
+import { GroupTabs, ServerFacts } from "./simple/ServerPage.tsx";
 import { SnippetSection, type LoadSnippets } from "./SnippetSection.tsx";
 import { StorageSection, type LoadStorages } from "./StorageSection.tsx";
-import { failureKey, guestRows, guestStateKey, type CreateKind } from "./model.ts";
+import { failureKey, guestRows, guestStateKey, nodeHref, type CreateKind } from "./model.ts";
 import { SERVER_SECTIONS, connectionEditHref, serverHref, type ServerSection } from "./routes.ts";
 
 const STATES = ["running", "stopped", "paused", "suspended", "unknown"] as const;
 
-const SECTION_ICONS: Record<ServerSection, string> = {
-  overview: "details",
-  groups: "bundles",
-  storage: "storage",
-  disks: "disk",
-  access: "security",
-  firewall: "security",
-  cluster: "stacks",
-  network: "network",
-  images: "download",
-  snippets: "logs",
-  backups: "history",
-  jobs: "runs",
-};
 
 interface ParsedServerPath {
   section: ServerSection;
@@ -130,7 +120,7 @@ export function ProxmoxServerPage({
   loadJobs,
   loadGroups,
 }: ProxmoxServerPageProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [path, navigate] = useLocation();
   const params = useParams<{ connection?: string }>();
   const screen = useScreenState();
@@ -153,6 +143,20 @@ export function ProxmoxServerPage({
   const [creating, setCreating] = useState<CreateKind>();
 
   const server = useMemo(() => data.data?.connections.find((entry) => entry.name === connection), [data.data, connection]);
+  const simple = useMemo(() => (server ? simpleServer(server) : undefined), [server]);
+  const group = groupOf(section);
+  const groupLabel = simpleText(language, `g.${group}`);
+  const onServerAction = (action: ServerAction) => {
+    if (!server) return;
+    if (action === "edit") navigate(connectionEditHref(server.name));
+    else if (action === "test") setTesting(true);
+    else if (action === "remove") setRemoving(true);
+    else if (action === "retry") reload();
+    else if (action === "shell") {
+      const node = server.nodes.find((entry) => entry.status === "online") ?? server.nodes[0];
+      if (node) navigate(nodeHref(server.name, node.name));
+    } else if (action === "tls") api.editProxmoxConnection(server.name, { insecure: false }).then(reload, () => navigate(connectionEditHref(server.name)));
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -163,16 +167,9 @@ export function ProxmoxServerPage({
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  // On desktop/tablet keep the active section tab scrolled into view inside the strip.
-  useEffect(() => {
-    const open = document.getElementById(tabId(tabsId, section));
-    const strip = open?.closest<HTMLElement>("[data-proxmox-tabs]");
-    if (open && strip && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = open.offsetLeft - (strip.clientWidth - open.offsetWidth) / 2;
-  }, [tabsId, section]);
 
   const guests = useMemo(() => (server ? guestRows([server]) : []), [server]);
   const nodes = server?.nodes ?? [];
-  const storage = server?.storage ?? [];
   const nodeNames = [...new Set(nodes.map((node) => node.name))].sort();
   const filter = { q: (screen.get("q") ?? "").trim().toLowerCase(), node: screen.get("node") ?? "", type: screen.get("type") ?? "", state: screen.get("state") ?? "" };
   const visible = guests.filter(
@@ -183,8 +180,6 @@ export function ProxmoxServerPage({
       (!filter.state || guestStateKey(guest.status) === `pve.state.${filter.state}`),
   );
   const picked = useGuestSelection(guests);
-  const running = guests.filter((guest) => guest.status === "running").length;
-  const online = nodes.filter((node) => node.status === "online").length;
 
   const choice = (name: "node" | "type" | "state", label: string, all: string, options: ReadonlyArray<readonly [value: string, label: string]>) => (
     <Select aria-label={label} value={filter[name]} onChange={(event) => screen.set({ [name]: event.target.value })} className="w-full sm:w-auto">
@@ -210,23 +205,7 @@ export function ProxmoxServerPage({
       </div>
     ) : section === "overview" ? (
       <div className="flex flex-col gap-gutter">
-        {server.mode === "api" && !server.tlsVerify ? (
-          <Alert variant="warning">
-            <ShieldAlert aria-hidden="true" />
-            <AlertDescription>{t("pve.tls.warn")}</AlertDescription>
-          </Alert>
-        ) : null}
-        <SummaryStrip
-          label={t("pve.summary")}
-          style={enter(1)}
-          className="enter-rise"
-          figures={[
-            { label: t("pve.nodes"), icon: conceptIcon("host"), value: `${online}/${nodes.length}`, detail: t("pve.sum.online"), tone: online < nodes.length ? "warn" : "ok" },
-            { label: t("pve.guests"), icon: conceptIcon("vm"), value: `${running}/${guests.length}`, detail: t("pve.sum.running") },
-            { label: t("pve.storage"), icon: conceptIcon("storage"), value: storage.length, detail: t("pve.sum.storage", { n: storage.filter((entry) => entry.active).length }) },
-          ]}
-        />
-        {nodes.length ? (
+        {nodes.length > 1 ? (
           <Panel aria-labelledby="sv-pve-nodes" style={enter(2)} className="enter-rise h-auto">
             <PanelHeader id="sv-pve-nodes" title={t("pve.nodes")} icon={conceptIcon("host")} />
             <ul className="grid gap-3 p-4 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
@@ -239,7 +218,7 @@ export function ProxmoxServerPage({
         <Panel aria-labelledby="sv-pve-guests" style={enter(3)} className="enter-rise h-auto">
           <PanelHeader id="sv-pve-guests" title={t("pve.guests")} icon={conceptIcon("vm")}>
             <div className="flex flex-wrap gap-2">
-              {(["vm", "ct"] as const).map((kind) => (
+              {(simple?.canCreate === false ? [] : (["vm", "ct"] as const)).map((kind) => (
                 <Button key={kind} onClick={() => setCreating(kind)}>
                   <Plus size={16} aria-hidden="true" />
                   {t(`pve.cr.new.${kind}`)}
@@ -320,14 +299,7 @@ export function ProxmoxServerPage({
       <PageHeader
         title={connection}
         icon={conceptIcon("proxmox")}
-        meta={
-          server ? (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
-              <StatusBadge tone={server.error ? "error" : "ok"}>{t(server.error ? "pve.c.failed" : "pve.c.connected")}</StatusBadge>
-              <Meta items={[server.url ?? t("pve.mode.local"), server.version ? `Proxmox VE ${server.version}` : null]} />
-            </div>
-          ) : undefined
-        }
+        meta={simple ? <ServerStateBadge state={simple.state} /> : undefined}
         actions={
           <>
             <Button asChild>
@@ -336,12 +308,8 @@ export function ProxmoxServerPage({
                 <ActionText>{t("pve.back")}</ActionText>
               </Link>
             </Button>
-            {server ? (
+            {server && simple ? (
               <>
-                <Button aria-label={t("pve.testOf", { name: server.name })} onClick={() => setTesting(true)}>
-                  <PlugZap size={16} aria-hidden="true" />
-                  <ActionText>{t("pve.test")}</ActionText>
-                </Button>
                 {server.mode === "api" ? (
                   <Button asChild>
                     <Link href={connectionEditHref(server.name)} aria-label={t("pve.ed.of", { name: server.name })}>
@@ -350,14 +318,7 @@ export function ProxmoxServerPage({
                     </Link>
                   </Button>
                 ) : null}
-                <Button onClick={reload}>
-                  <RefreshCw size={16} aria-hidden="true" />
-                  <ActionText>{t("mod.reload")}</ActionText>
-                </Button>
-                <Button variant="danger" aria-label={t("pve.removeOf", { name: server.name })} onClick={() => setRemoving(true)}>
-                  <Trash2 size={16} aria-hidden="true" />
-                  <ActionText>{t("pve.removeShort")}</ActionText>
-                </Button>
+                <ServerMenu labelled server={simple} onAction={onServerAction} />
               </>
             ) : null}
           </>
@@ -372,43 +333,49 @@ export function ProxmoxServerPage({
         errorHint={t("pve.errorHint")}
         onRetry={data.reload}
       >
-        {server ? (
-          phone ? (
-            <div className="flex min-w-0 flex-col gap-gutter">
+        {server && simple ? (
+          <div className="flex min-w-0 flex-col gap-gutter">
+            <ServerFacts server={simple} onAction={onServerAction} />
+            {/* On a phone one select holds every section, grouped, so nothing scrolls sideways. */}
+            {phone ? (
               <Field label={t("pve.sec.pick")} reserve={false}>
                 {(tie) => (
                   <Select {...tie} value={section} onChange={(event) => navigate(serverHref(connection, event.target.value as ServerSection))}>
-                    {SERVER_SECTIONS.map((id) => (
-                      <option key={id} value={id}>
-                        {t(`pve.sec.${id}`)}
-                      </option>
+                    {SERVER_GROUPS.map((id) => (
+                      <optgroup key={id} label={simpleText(language, `g.${id}`)}>
+                        {GROUP_SECTIONS[id].map((entry) => (
+                          <option key={entry} value={entry}>
+                            {t(`pve.sec.${entry}`)}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </Select>
                 )}
               </Field>
+            ) : (
+              <GroupTabs base={tabsId} server={connection} group={group} />
+            )}
+            <div {...(phone ? {} : { role: "tabpanel", id: `${tabsId}-panel`, "aria-labelledby": `${tabsId}-tab-${group}` })} className="flex min-w-0 flex-col gap-gutter">
+              {GROUP_SECTIONS[group].length > 1 && !phone ? (
+                (
+                  <nav aria-label={t("pve.sec.group", { group: groupLabel, name: connection })} className="flex flex-wrap gap-2">
+                    {GROUP_SECTIONS[group].map((id) => (
+                      <Link
+                        key={id}
+                        href={serverHref(connection, id)}
+                        aria-current={id === section ? "page" : undefined}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-rule px-3 text-sm text-ink-2 no-underline transition-colors duration-(--dur-micro) hover:bg-well hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[current=page]:border-ink aria-[current=page]:bg-well aria-[current=page]:font-medium aria-[current=page]:text-ink"
+                      >
+                        {t(`pve.sec.${id}`)}
+                      </Link>
+                    ))}
+                  </nav>
+                )
+              ) : null}
               {sectionContent}
             </div>
-          ) : (
-            <div className="flex min-w-0 flex-col gap-gutter">
-              <div style={enter(1)} className="enter-rise min-w-0">
-                <Tabs
-                  base={tabsId}
-                  marker="data-proxmox-tabs"
-                  label={t("pve.sec.tabs", { name: connection })}
-                  value={section}
-                  items={SERVER_SECTIONS.map((id) => ({
-                    id,
-                    label: t(`pve.sec.${id}`),
-                    href: serverHref(connection, id),
-                    icon: conceptIcon(SECTION_ICONS[id]),
-                  }))}
-                />
-              </div>
-              <TabPanel base={tabsId} value={section}>
-                {sectionContent}
-              </TabPanel>
-            </div>
-          )
+          </div>
         ) : (
           <EmptyNote
             icon={SearchX}

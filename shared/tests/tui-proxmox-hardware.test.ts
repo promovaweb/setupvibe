@@ -82,6 +82,8 @@ function cluster() {
     },
     reply(method: string, path: string, params: Params): unknown {
       const use = { cpu: 0.24, maxcpu: 8, mem: 10 * GB, maxmem: 16 * GB };
+      // The token reads its own permissions with no path (spec 0121): it sees and manages everything here.
+      if (path === "/access/permissions" && !params.path) return { "/": { "VM.Audit": 1, "Sys.Audit": 1, "Datastore.Audit": 1, "VM.Allocate": 1, "VM.PowerMgmt": 1 } };
       if (path === "/nodes") return [{ node: "pve1", status: "online", ...use }, { node: "pve2", status: "online", ...use }];
       if (path === "/cluster/resources" && params.type === "storage") {
         const store = (node: string, storage: string, plugintype: string, content: string) => ({ storage, node, plugintype, content, disk: 200 * GB, maxdisk: 400 * GB, status: "available", shared: 0 });
@@ -218,7 +220,8 @@ async function fixture({ width = 120, height = 40, en = false, theme = "night", 
   /** Every page of the plan, which a short terminal only shows with PgDn. */
   const end = async () => { let text = flat(); for (let i = 0; i < 4; i++) { await key(PAGE_DOWN); text += flat(); } return text.replace(/- (?=[\w-])/g, "-"); };
   /** Selects the container. */
-  const container = async () => { await key("j"); await see("Detalhes · proxy"); for (let i = 0; i < 1500 && !server.calls.includes("GET /nodes/pve1/lxc/102/config"); i++) await Bun.sleep(10); await Bun.sleep(20); await draw(); };
+  // The list also reads the config of running guests to find this machine (spec 0121), so wait for the read of the detail, after the key.
+  const container = async () => { const from = server.calls.length; await key("j"); await see("Detalhes · proxy"); for (let i = 0; i < 1500 && !server.calls.slice(from).includes("GET /nodes/pve1/lxc/102/config"); i++) await Bun.sleep(10); await Bun.sleep(20); await draw(); };
   /** Clears the field with the focus and types another value. */
   const retype = async (field: string, from: string, to: string) => { await click(field); for (let i = 0; i < from.length; i++) await key("BACKSPACE"); await type(to); };
   /** Opens the images of the server. */

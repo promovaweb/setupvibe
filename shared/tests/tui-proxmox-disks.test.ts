@@ -124,6 +124,8 @@ function cluster() {
       if (path === "/nodes") return ok(["pve1", "pve2", "pve3"].map((node) => (node === "pve3" ? { node, status: "offline" } : { node, status: "online", cpu: 0.24, maxcpu: 8, mem: 10 * GB, maxmem: 16 * GB })));
       if (path === "/cluster/resources") return ok(form.type === "storage" ? self.storages.map((s) => ({ node: "pve1", storage: s.storage, plugintype: s.type, content: s.content, shared: 0, status: "available", disk: 200 * GB, maxdisk: 400 * GB })) : self.guests.map((g) => ({ cpu: 0.05, maxcpu: 2, mem: 2 * GB, maxmem: 4 * GB, maxdisk: 32 * GB, uptime: 3600, ...g })));
       if (path === "/storage") return ok(self.storages);
+      // The token reads its own permissions with no path (spec 0121): it sees and manages everything here.
+      if (path === "/access/permissions" && !form.path) return ok({ "/": { "VM.Audit": 1, "Sys.Audit": 1, "Datastore.Audit": 1, "VM.Allocate": 1, "VM.PowerMgmt": 1 } });
       if (path === "/access/permissions") return ok({ [form.path]: { "VM.Audit": 1, "Datastore.Audit": 1 } });
       if (path.includes("/tasks/")) return ok({ status: "stopped", exitstatus: self.exitstatus });
       const [, node = "", rest = ""] = path.match(/^\/nodes\/(pve[12])\/(.+)$/) ?? [];

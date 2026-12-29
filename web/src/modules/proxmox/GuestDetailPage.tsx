@@ -35,6 +35,7 @@ import type { ProxmoxData, ProxmoxGuestData, ProxmoxSnapshotsData } from "../../
 import { decodeSegment } from "../../lib/url.ts";
 import { uptime } from "../machine/MachinePage.tsx";
 import { ACTION_ICONS, GuestActionDialog } from "./GuestActionDialog.tsx";
+import { ThisMachineNotice } from "./simple/GuestPage.tsx";
 import { BackupSection, type LoadBackups } from "./BackupSection.tsx";
 import { CloneDialog } from "./CloneDialog.tsx";
 import { ConsoleAccess, ConsoleLink } from "./ConsoleAccess.tsx";
@@ -259,6 +260,11 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
           <TabPanel base={tabsId} value={tab}>
             {tab === "summary" ? (
               <div data-layout="fluid" className="grid gap-gutter xl:grid-cols-12">
+                {guest.thisMachine ? (
+                  <div className="xl:col-span-12">
+                    <ThisMachineNotice mac={guest.mac ?? ""} />
+                  </div>
+                ) : null}
                 {/* On a phone the actions come first: they are why most people open a guest. */}
                 <Panel aria-labelledby="sv-pve-actions" style={enter(1)} className="enter-rise h-auto xl:order-2 xl:col-span-4">
             <PanelHeader id="sv-pve-actions" title={t("pve.actions")} icon={Zap} />
@@ -613,7 +619,7 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
           }}
         />
       ) : guest && action && action !== "edit" && action !== "clone" && action !== "migrate" && action !== "remove" ? (
-        <GuestActionDialog connection={connection} vmid={guest.vmid} name={guest.name} action={action} onClose={close} />
+        <GuestActionDialog connection={connection} vmid={guest.vmid} name={guest.name} action={action} {...(guest.thisMachine ? { thisMachine: guest.name || String(guest.vmid) } : {})} onClose={close} />
       ) : null}
     </>
   );

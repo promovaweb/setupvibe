@@ -16,6 +16,7 @@ import { maskLines, maskText } from "./node.ts";
 import { offlineError, unknownNode } from "./provision.ts";
 import { configSchema, flag, guestPath, listGuests, listNodes, num, read, text, type GuestStatus, type GuestType } from "./resources.ts";
 import { ProxmoxError, type ProxmoxParams, type ProxmoxTransport } from "./transport.ts";
+import { findThisMachine, localMachine, matchOf } from "./this-machine.ts";
 import {
   BULK_ACTIONS, BULK_PARALLEL_DEFAULT, BULK_PARALLEL_MAX, NODE_GUEST_ACTIONS, NODE_GUESTS_TIMEOUT_MS,
   NODE_MIGRATE_ALL, NODE_POWER_ALL, POOL_ALLOCATE, VM_OPTIONS, VM_POWER,
@@ -471,12 +472,27 @@ export async function planBulkAction(transport: ProxmoxTransport, request: BulkA
   const [haRes, configs] = await Promise.all([
     listHaResources(transport).catch(() => ({ resources: [] })),
     Promise.all(eligible.map(async (g) => {
-      const cfg = await read(transport, configSchema, `${guestPath(g)}/config`).catch(() => ({} as Record<string, unknown>));
-      return [g.vmid, cfg] as const;
+      const cfg = await read(transport, configSchema, `${guestPath(g)}/config`).catch(() => null);
+      return [g.vmid, cfg as Record<string, unknown> | null] as const;
     })),
   ]);
   const haSet = new Set(haRes.resources.map((r) => r.vmid));
-  const cfgMap = new Map(configs);
+  const cfgMap = new Map(configs.map(([vmid, cfg]) => [vmid, cfg ?? {}] as const));
+  const unread = new Set(configs.filter(([, cfg]) => cfg === null).map(([vmid]) => vmid));
+  // Spec 0121: the VM where SetupVibe runs never goes in a batch that takes it down; alone, it asks its name.
+  const macs = transport.origin?.url === null ? [] : localMachine.macs();
+  for (const g of [...eligible]) {
+    if (!macs.length || g.status !== "running") continue;
+    if (unread.has(g.vmid)) {
+      eligible.splice(eligible.indexOf(g), 1);
+      excluded.push({ vmid: g.vmid, name: g.name, type: g.type, node: g.node, status: g.status, reason: "unreachable", detail: "Its configuration could not be read, so it is not known whether SetupVibe runs on it" });
+      continue;
+    }
+    const mac = matchOf(cfgMap.get(g.vmid) ?? {}, macs);
+    if (!mac) continue;
+    eligible.splice(eligible.indexOf(g), 1);
+    excluded.push({ vmid: g.vmid, name: g.name, type: g.type, node: g.node, status: g.status, reason: "this-machine", detail: `The VM where SetupVibe runs (card ${mac}): do it alone, typing its name` });
+  }
 
   const targets: BulkTarget[] = eligible.map((g) => {
     const cfg = cfgMap.get(g.vmid) ?? {};
@@ -677,6 +693,15 @@ export async function planNodeGuests(transport: ProxmoxTransport, request: NodeG
     if (cond.local_resources?.length) reasons.push(`Local devices attached (${cond.local_resources.join(", ")})`);
     return { vmid: g.vmid, name: g.name, type: g.type, status: g.status, mode, canMigrate: reasons.length === 0, reason: reasons.join("; ") || null };
   }));
+
+  // Spec 0121: stopping every guest, or migrating them with restarts, would take this machine down too.
+  if (action !== "start") {
+    const mine = await findThisMachine(transport, rawGuests);
+    const moved = guests.find((g) => g.vmid === mine?.vmid);
+    if (mine && moved && (action === "stop" || moved.mode === "restart")) {
+      throw error.usage(`Node ${node} runs ${moved.type} ${moved.vmid} (${moved.name || "no name"}), the VM where SetupVibe runs (card ${mine.mac}): ${action === "stop" ? "stopping every guest" : "migrating every guest"} takes the panel down. Act on the other guests by group, or on this one alone typing its name.`, { reason: "this-machine", vmid: moved.vmid, mac: mine.mac });
+    }
+  }
 
   const route = action === "start" ? "startall" : action === "stop" ? "stopall" : "migrateall";
   const params: ProxmoxParams = action === "start"

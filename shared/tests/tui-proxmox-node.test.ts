@@ -122,6 +122,8 @@ function cluster() {
       if (path === "/cluster/config/nodes") return ok(names.map((name, i) => ({ name, nodeid: i + 1, quorum_votes: String(self.votes[name]), ring0_addr: `192.0.2.1${i}` })));
       if (path === "/cluster/resources") return ok(form.type === "storage" ? [{ node: "pve1", storage: "local", plugintype: "dir", content: "iso", shared: 0, status: "available", disk: 200 * GB, maxdisk: 400 * GB }] : self.guests.map((g) => ({ cpu: 0.05, maxcpu: 2, mem: 2 * GB, maxmem: 4 * GB, maxdisk: 32 * GB, uptime: 3600, ...g })));
       if (path === "/cluster/options") return ok({ mac_prefix: "BC:24:11" });
+      // The token reads its own permissions with no path (spec 0121): it sees and manages everything here.
+      if (path === "/access/permissions" && !form.path) return ok({ "/": { "VM.Audit": 1, "Sys.Audit": 1, "Datastore.Audit": 1, "VM.Allocate": 1, "VM.PowerMgmt": 1 } });
       if (path === "/access/permissions") return ok({ [form.path]: { "VM.Audit": 1, "Datastore.Audit": 1 } });
       const [, node = "", rest = ""] = path.match(/^\/nodes\/(pve\d)\/(.+)$/) ?? [];
       if (method === "PUT") return ok();

@@ -17,6 +17,7 @@ import { conceptIcon } from "../../lib/icons.ts";
 import { ACTION_ICONS, type GuestAsk } from "./GuestActionDialog.tsx";
 import { actionsFor, guestHref, guestStateKey, guestTone, type GuestRow } from "./model.ts";
 import { Meta } from "./Meta.tsx";
+import { ThisMachineBadge } from "./simple/Badges.tsx";
 
 const PHONE = "(max-width: 40rem)";
 
@@ -57,7 +58,12 @@ export function GuestList({ rows, servers, onAction, selection, label }: GuestLi
   const narrow = useMedia(NARROW) && selection !== undefined;
   const memory = (guest: GuestRow) => (guest.memTotalBytes === null ? "—" : guest.memUsedBytes === null ? bytes(guest.memTotalBytes, language) : t("pve.of", { used: bytes(guest.memUsedBytes, language), total: bytes(guest.memTotalBytes, language) }));
   const cpu = (guest: GuestRow) => (guest.cpu === null ? "—" : percent(guest.cpu * 100));
-  const state = (guest: GuestRow) => (guest.template ? <StatusBadge tone="off">{t("pve.template")}</StatusBadge> : <StatusBadge tone={guestTone(guest.status)}>{t(guestStateKey(guest.status))}</StatusBadge>);
+  const state = (guest: GuestRow) => (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      {guest.template ? <StatusBadge tone="off">{t("pve.template")}</StatusBadge> : <StatusBadge tone={guestTone(guest.status)}>{t(guestStateKey(guest.status))}</StatusBadge>}
+      {guest.thisMachine ? <ThisMachineBadge /> : null}
+    </span>
+  );
   const menu = (guest: GuestRow) => {
     const actions = actionsFor(guest);
     if (!actions.length) return null;
@@ -65,7 +71,7 @@ export function GuestList({ rows, servers, onAction, selection, label }: GuestLi
       <DropdownMenu
         label={t("mod.actionsOf", { name: guest.name })}
         trigger={<Ellipsis size={16} aria-hidden="true" />}
-        items={actions.map((action) => ({ label: t(`pve.a.${action}`), icon: ACTION_ICONS[action], onSelect: () => onAction({ connection: guest.connection, vmid: guest.vmid, name: guest.name, action }) }))}
+        items={actions.map((action) => ({ label: t(`pve.a.${action}`), icon: ACTION_ICONS[action], onSelect: () => onAction({ connection: guest.connection, vmid: guest.vmid, name: guest.name, action, ...(guest.thisMachine ? { thisMachine: guest.name || String(guest.vmid) } : {}) }) }))}
       />
     );
   };

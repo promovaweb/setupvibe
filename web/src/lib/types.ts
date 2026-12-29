@@ -752,6 +752,10 @@ export interface ProxmoxGuest {
   uptimeSeconds: number | null;
   tags: string[];
   template: boolean;
+  /** The VM where SetupVibe runs, recognised by the MAC of its cards (spec 0121). */
+  thisMachine?: boolean;
+  /** The MAC that matched this machine. */
+  mac?: string | null;
 }
 
 export interface ProxmoxStorage {
@@ -777,6 +781,27 @@ export interface ProxmoxConnection {
   guests: ProxmoxGuest[];
   storage: ProxmoxStorage[];
   error: ProxmoxFailure | null;
+  /** The one state of spec 0121, from the permissions of the token itself; absent on an older service. */
+  state?: "connected" | "no-permission" | "unreachable";
+  /** What the token may see and do; null when the server did not answer. */
+  access?: ProxmoxTokenAccess | null;
+  /** The check of the certificate and, when it is off, whether the certificate passed a real check (null: unknown). */
+  tls?: { verify: boolean; validCertificate: boolean | null };
+}
+
+/** Permissions of the token of a server (GET /api/v1/proxmox, spec 0121). The ID is not a secret; the value never comes. */
+export interface ProxmoxTokenAccess {
+  checked: boolean;
+  tokenId: string | null;
+  user: string | null;
+  privsep: boolean | null;
+  canSeeGuests: boolean;
+  canSeeNodes: boolean;
+  canSeeStorage: boolean;
+  canCreate: boolean;
+  canPower: boolean;
+  missing: string[];
+  userMissing: boolean;
 }
 
 export interface ProxmoxData {

@@ -35,6 +35,8 @@ import type { SnippetChoices } from "./proxmox-files.ts";
 import type { MetricReads, MetricRequest } from "./proxmox-metrics.ts";
 import type { LogFilter, NodeMore, NodeNotices, NodePart, NodeReads } from "./proxmox-node.ts";
 import { getGuest, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxGuestDetail, type ProxmoxNode, type ProxmoxStorage } from "../proxmox/resources.ts";
+import { grantCommands, readTokenAccess, stateOf, type TokenAccess } from "../proxmox/permission-state.ts";
+import { markThisMachine } from "../proxmox/this-machine.ts";
 import { listNodeCertificates, listNodeServices, listNodeTasks, listNodeUpdates, readNode, readNodeDns, readNodeLog, readNodeTask, readNodeTime, readPackageChangelog, readUpdateGuide } from "../proxmox/node.ts";
 import { forecastStorage, readGuestMetrics, readNodeMetrics, readStorageMetrics, topConsumers } from "../proxmox/metrics.ts";
 import { getNetworkInterface, listNetwork, type NetworkList, type NetworkUse } from "../proxmox/network.ts";
@@ -71,8 +73,11 @@ export interface ConnectionView {
   /** No answer yet since the screen opened. */
   loading: boolean;
   nodes: ProxmoxNode[];
-  guests: ProxmoxGuest[];
+  /** `thisMachine` marks the VM where SetupVibe runs (spec 0121). */
+  guests: Array<ProxmoxGuest & { thisMachine?: boolean; mac?: string | null }>;
   storage: ProxmoxStorage[];
+  /** What the token may see, from the same module as the CLI, the API and the MCP; absent before the first read. */
+  access?: TokenAccess;
   failure?: Failure;
 }
 
@@ -112,8 +117,12 @@ export const connectionsOf = (): ProxmoxConnection[] => listConnections(proxmoxT
 export async function readView(connection: ProxmoxConnection): Promise<ConnectionView> {
   try {
     const transport = openTransport(connection, proxmoxTuiDeps);
-    const [nodes, guests, storage] = await Promise.all([listNodes(transport), listGuests(transport), listStorage(transport)]);
-    return { connection, loading: false, nodes, guests, storage };
+    const [nodes, listed, storage, access] = await Promise.all([
+      listNodes(transport), listGuests(transport), listStorage(transport),
+      connection.mode === "local" ? undefined : readTokenAccess(transport),
+    ]);
+    const guests = await markThisMachine(transport, listed);
+    return { connection, loading: false, nodes, guests, storage, ...(access ? { access } : {}) };
   } catch (e) {
     return { ...emptyView(connection), loading: false, failure: failureOf(e) };
   }
@@ -503,16 +512,23 @@ export function commandText({ path, args, options }: CommandRequest): string {
 }
 
 /** `stop` cuts the power: its confirmation is the vmid, typed by the person. */
-export const guestRequest = (connection: string, vmid: number, action: GuestAction): CommandRequest => ({
+export const guestRequest = (connection: string, vmid: number, action: GuestAction, thisMachine?: string): CommandRequest => ({
   path: ["guest", action],
   args: [String(vmid)],
-  options: { connection, ...(action === "stop" ? { confirm: String(vmid) } : { yes: true }) },
+  options: { connection, ...(action === "stop" ? { confirm: String(vmid) } : { yes: true }), ...(thisMachine ? { "this-machine": thisMachine } : {}) },
 });
+
+/** Actions that take this machine down (spec 0121): alone, they ask its name typed. */
+const GUARDED: readonly GuestAction[] = ["shutdown", "stop", "reboot", "suspend"];
+
+/** The name to type before an action on the VM where SetupVibe runs; undefined when the action does not take it down. */
+export const thisMachineTyped = (row: Pick<GuestRow, "name" | "vmid"> & { thisMachine?: boolean }, action: GuestAction): string | undefined =>
+  row.thisMachine && GUARDED.includes(action) ? row.name || String(row.vmid) : undefined;
 
 /* ----------------------------------------------------------------- Models */
 
 /** A guest with the connection it came from. */
-export type GuestRow = ProxmoxGuest & { connection: string };
+export type GuestRow = ProxmoxGuest & { connection: string; thisMachine?: boolean };
 export const rowKey = (row: Pick<GuestRow, "connection" | "vmid">) => `${row.connection}/${row.vmid}`;
 
 /** The actions that make sense now, the same rule as the web (web/src/modules/proxmox/model.ts). */
@@ -611,7 +627,24 @@ export function guestState(guest: Pick<ProxmoxGuest, "status" | "template">): St
 export function connectionState(view: ConnectionView): StateLook {
   if (view.failure) return { symbol: "✗", word: tr("px.c.failed"), tone: "error" };
   if (view.loading) return { symbol: "…", word: tr("px.c.reading"), tone: undefined };
+  if (stateOf(null, view.access ?? null) === "no-permission") return { symbol: "!", word: tr("px.c.noPermission"), tone: "warn" };
   return { symbol: "✓", word: tr("px.c.connected"), tone: "ok" };
+}
+
+/** The lines of the fix of a token without permission, with the commands of both roles; empty when nothing is missing. */
+export function permissionFixLines(view: ConnectionView): string[] {
+  const access = view.access;
+  if (!access || stateOf(null, access) !== "no-permission") return [];
+  return [
+    tr("px.perm.title", { name: view.connection.name }),
+    tr("px.perm.where"),
+    tr("px.perm.view"),
+    ...grantCommands(access, "PVEAuditor").map((command) => `  ${command}`),
+    tr("px.perm.manage"),
+    ...grantCommands(access, "PVEAdmin").map((command) => `  ${command}`),
+    tr("px.perm.leaves"),
+    tr("px.perm.again"),
+  ];
 }
 
 /** The system as people know it: Proxmox names the ones of a VM by a code, such as "l26". */

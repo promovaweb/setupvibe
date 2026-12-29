@@ -412,7 +412,7 @@ export interface ExcludedGuest {
   type: GuestType;
   node: string;
   status: GuestStatus;
-  reason: "template" | "already-in-state" | "locked" | "unsupported-type" | "unreachable";
+  reason: "template" | "already-in-state" | "locked" | "unsupported-type" | "unreachable" | "this-machine";
   detail: string;
 }
 

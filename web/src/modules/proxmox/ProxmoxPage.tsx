@@ -1,25 +1,19 @@
 /**
- * Proxmox servers list of the web (`/proxmox`, spec 0090, spec 0111): the
- * servers that were added, each linking to its own page (`/proxmox/:connection`),
- * plus the nodes and VMs/containers across all servers with filters stored in
- * `history.state` (`useScreenState`). Heavy server sections (storage, disks,
- * access, firewall, cluster, network, images, cloud-init, backups, schedules)
- * live on their own pages under `/proxmox/:connection/:section` so `/proxmox`
- * only reads `/api/v1/proxmox`.
+ * Proxmox servers list of the web (`/proxmox`, specs 0090, 0111 and 0121):
+ * the simple screen of ProxmoxHome over `/api/v1/proxmox`, plus the node
+ * and storage pieces the page of a server reuses. The sections of a server
+ * live on their own pages under `/proxmox/:connection/:section`.
  *
- * Keys: `/` filters, `n` adds a server and `u` reads again.
+ * Keys: `n` adds a server and `u` reads again.
  */
 import { useEffect, useMemo, useState } from "react";
-import { FilterX, Plus, RefreshCw, SearchX, ServerOff } from "lucide-react";
-import { Link } from "wouter";
-import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
+import { RefreshCw, ServerOff } from "lucide-react";
+import { Link, useLocation } from "wouter";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
-import { FilterBar } from "../../components/state/FilterBar.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { Dialog } from "../../components/ui/dialog.tsx";
-import { Select } from "../../components/ui/field.tsx";
 import { Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
 import { MeterRow } from "../../components/viz/MeterRow.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
@@ -28,20 +22,24 @@ import { bytes } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import { isTextTarget } from "../../lib/shortcuts.ts";
-import type { ProxmoxData, ProxmoxNode, ProxmoxStorage } from "../../lib/types.ts";
-import { useScreenState } from "../../lib/url.ts";
+import type { ProxmoxConnection, ProxmoxData, ProxmoxNode, ProxmoxStorage } from "../../lib/types.ts";
 import { uptime } from "../machine/MachinePage.tsx";
-import { ConnectionCard, ConnectionRemoveDialog, ConnectionTestDialog } from "./ConnectionCard.tsx";
+import { ConnectionRemoveDialog, ConnectionTestDialog } from "./ConnectionCard.tsx";
 import { ConnectionForm } from "./ConnectionForm.tsx";
 import { ConsoleAccess } from "./ConsoleAccess.tsx";
 import { GuestActionDialog, type GuestAsk } from "./GuestActionDialog.tsx";
 import { GuestCreateForm } from "./GuestCreateForm.tsx";
-import { GuestList } from "./GuestList.tsx";
 import { Meta } from "./Meta.tsx";
-import { guestRows, guestStateKey, nodeHref, share, type CreateKind } from "./model.ts";
+import { failureKey, nodeHref, share, type CreateKind } from "./model.ts";
+import { connectionEditHref } from "./routes.ts";
+import { simpleServer, stateOf } from "./simple/adapt.ts";
+import type { GuestAction } from "./simple/GuestTable.tsx";
+import type { SimpleGuest, SimpleServer } from "./simple/model.ts";
+import { ProxmoxHome } from "./simple/ProxmoxHome.tsx";
+import type { ServerAction } from "./simple/ServerCard.tsx";
+import { ShutdownThisMachine } from "./simple/ShutdownThisMachine.tsx";
 import "./routes.ts";
 
-const STATES = ["running", "stopped", "paused", "suspended", "unknown"] as const;
 const CARDS = "grid gap-gutter sm:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]";
 
 /** The page while the servers are read: they answer over the network, so it may take a few seconds. */
@@ -119,9 +117,15 @@ interface ProxmoxPageProps {
   load?(): Promise<ProxmoxData>;
 }
 
+/**
+ * The simple `/proxmox` of spec 0121: the fix of a token without permission
+ * first, one card per server and the VMs right under it (ProxmoxHome), with
+ * the dialogs of today for adding, testing, removing, creating and the power
+ * actions. The VM where SetupVibe runs asks its name typed before a shutdown.
+ */
 export function ProxmoxPage({ load = api.proxmox }: ProxmoxPageProps) {
   const { t } = useI18n();
-  const screen = useScreenState();
+  const [, navigate] = useLocation();
   const data = useResource(load, []);
   const reload = () => {
     data.reload();
@@ -131,25 +135,13 @@ export function ProxmoxPage({ load = api.proxmox }: ProxmoxPageProps) {
   const [removing, setRemoving] = useState<string>();
   const [ask, setAsk] = useState<GuestAsk>();
   const [creating, setCreating] = useState<CreateKind>();
+  const [shutting, setShutting] = useState<SimpleGuest>();
+  const [verifying, setVerifying] = useState<string>();
 
   const connections = useMemo(() => data.data?.connections ?? [], [data.data]);
-  const several = connections.length > 1;
-  const reachable = connections.filter((connection) => !connection.error);
-  const guests = useMemo(() => guestRows(connections), [connections]);
-  const nodes = connections.flatMap((connection) => connection.nodes.map((node) => ({ node, server: connection.name })));
-  const storage = connections.flatMap((connection) => connection.storage.map((entry) => ({ entry, server: connection.name })));
-  const nodeNames = [...new Set(nodes.map(({ node }) => node.name))].sort();
-  const filter = { q: (screen.get("q") ?? "").trim().toLowerCase(), node: screen.get("node") ?? "", type: screen.get("type") ?? "", state: screen.get("state") ?? "" };
-  const visible = guests.filter(
-    (guest) =>
-      (!filter.q || guest.name.toLowerCase().includes(filter.q) || String(guest.vmid).includes(filter.q)) &&
-      (!filter.node || guest.node === filter.node) &&
-      (!filter.type || guest.type === filter.type) &&
-      (!filter.state || guestStateKey(guest.status) === `pve.state.${filter.state}`),
-  );
-  const running = guests.filter((guest) => guest.status === "running").length;
-  const online = nodes.filter(({ node }) => node.status === "online").length;
-  const answering = connections.filter((connection) => !connection.error).length;
+  const describe = (error: NonNullable<ProxmoxConnection["error"]>) => ({ cause: t(failureKey(error.kind, error.reason)), fix: t(`${failureKey(error.kind, error.reason)}.fix`) });
+  const servers = useMemo(() => connections.map((connection) => simpleServer(connection, describe)), [connections, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reachable = connections.filter((connection) => stateOf(connection) === "connected");
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -169,130 +161,85 @@ export function ProxmoxPage({ load = api.proxmox }: ProxmoxPageProps) {
     close();
     if (changed) data.reload();
   };
-  const choice = (name: "node" | "type" | "state", label: string, all: string, options: ReadonlyArray<readonly [value: string, label: string]>) => (
-    <Select aria-label={label} value={filter[name]} onChange={(event) => screen.set({ [name]: event.target.value })} className="w-full sm:w-auto">
-      <option value="">{all}</option>
-      {options.map(([value, text]) => (
-        <option key={value} value={value}>
-          {text}
-        </option>
-      ))}
-    </Select>
+
+  const onServerAction = (server: SimpleServer, action: ServerAction) => {
+    if (action === "edit") navigate(connectionEditHref(server.name));
+    else if (action === "test") setTesting(server.name);
+    else if (action === "remove") setRemoving(server.name);
+    else if (action === "retry") reload();
+    else if (action === "shell") {
+      const node = server.nodes.find((entry) => entry.online) ?? server.nodes[0];
+      navigate(node ? nodeHref(server.name, node.name) : connectionEditHref(server.name));
+    } else if (action === "tls") {
+      // The path of PE1: the same edit, which tests the address with the check on before it saves.
+      setVerifying(server.name);
+      api.editProxmoxConnection(server.name, { insecure: false }).then(
+        () => {
+          setVerifying(undefined);
+          reload();
+        },
+        () => {
+          setVerifying(undefined);
+          navigate(connectionEditHref(server.name));
+        },
+      );
+    }
+  };
+  const onGuestAction = (guest: SimpleGuest, action: GuestAction) => {
+    if (action === "shutdown" && guest.thisMachine) setShutting(guest);
+    else setAsk({ connection: guest.server, vmid: guest.vmid, name: guest.name, action });
+  };
+  const shuttingServer = shutting ? servers.find((server) => server.name === shutting.server) : undefined;
+
+  const header = (
+    <PageHeader
+      title={t("tab.proxmox")}
+      description={t("sub.proxmox")}
+      icon={conceptIcon("proxmox")}
+      actions={
+        <Button onClick={reload}>
+          <RefreshCw size={16} aria-hidden="true" />
+          <ActionText>{t("mod.reload")}</ActionText>
+        </Button>
+      }
+    />
   );
 
   return (
     <>
-      <PageHeader
-        title={t("tab.proxmox")}
-        description={t("sub.proxmox")}
-        icon={conceptIcon("proxmox")}
-        actions={
-          <>
-            <Button onClick={reload}>
-              <RefreshCw size={16} aria-hidden="true" />
-              <ActionText>{t("mod.reload")}</ActionText>
-            </Button>
-            {connections.length ? (
-              <Button variant="primary" onClick={() => setAdding(true)}>
-                <Plus size={16} aria-hidden="true" />
-                {t("pve.add")}
-              </Button>
-            ) : null}
-          </>
-        }
-      />
-      <RegionState
-        loading={data.loading}
-        failed={data.failed}
-        ready={!!data.data}
-        empty={!connections.length}
-        skeleton={<ProxmoxSkeleton />}
-        error={t("pve.error")}
-        errorHint={t("pve.errorHint")}
-        onRetry={data.reload}
-        whenEmpty={
-          <div style={enter(1)} className="enter-rise flex flex-col gap-gutter">
-            <EmptyNote icon={ServerOff} title={t("pve.none")} body={t("pve.noneBody")} className="max-w-none" />
-            <Panel aria-labelledby="sv-pve-add" className="h-auto">
-              <PanelHeader id="sv-pve-add" title={t("pve.add")} icon={conceptIcon("proxmox")} />
-              <div className="p-4">
-                <ConnectionForm onAdded={added} />
+      {(data.data && connections.length) || (data.loading && !data.data) ? (
+        // One tree for loading and loaded, so the header and its buttons stay the same nodes when the data arrives.
+        <div aria-busy={verifying || data.loading ? true : undefined} className="contents">
+          <ProxmoxHome servers={servers} loading={!data.data} onAdd={() => setAdding(true)} onReload={reload} onServerAction={onServerAction} onGuestAction={onGuestAction} onCreate={(kind) => setCreating(kind)} />
+        </div>
+      ) : (
+        <>
+          {header}
+          <RegionState
+            loading={data.loading}
+            failed={data.failed}
+            ready={!!data.data}
+            empty={!connections.length}
+            skeleton={<ProxmoxSkeleton />}
+            error={t("pve.error")}
+            errorHint={t("pve.errorHint")}
+            onRetry={data.reload}
+            whenEmpty={
+              <div style={enter(1)} className="enter-rise flex flex-col gap-gutter">
+                <EmptyNote icon={ServerOff} title={t("pve.none")} body={t("pve.noneBody")} className="max-w-none" />
+                <Panel aria-labelledby="sv-pve-add" className="h-auto">
+                  <PanelHeader id="sv-pve-add" title={t("pve.add")} icon={conceptIcon("proxmox")} />
+                  <div className="p-4">
+                    <ConnectionForm onAdded={added} />
+                  </div>
+                </Panel>
               </div>
-            </Panel>
-          </div>
-        }
-      >
-        <SummaryStrip
-          label={t("pve.summary")}
-          style={enter(1)}
-          className="enter-rise"
-          figures={[
-            { label: t("pve.servers"), icon: conceptIcon("proxmox"), value: `${answering}/${connections.length}`, detail: t("pve.sum.answering"), tone: answering < connections.length ? "error" : "ok" },
-            { label: t("pve.nodes"), icon: conceptIcon("host"), value: `${online}/${nodes.length}`, detail: t("pve.sum.online"), tone: online < nodes.length ? "warn" : undefined },
-            { label: t("pve.guests"), icon: conceptIcon("vm"), value: `${running}/${guests.length}`, detail: t("pve.sum.running") },
-            { label: t("pve.storage"), icon: conceptIcon("storage"), value: storage.length, detail: t("pve.sum.storage", { n: storage.filter(({ entry }) => entry.active).length }) },
-          ]}
-        />
-        <section aria-label={t("pve.servers")} style={enter(2)} className={`enter-rise ${CARDS}`}>
-          {connections.map((connection) => (
-            <ConnectionCard key={connection.name} connection={connection} onTest={() => setTesting(connection.name)} onRemove={() => setRemoving(connection.name)} />
-          ))}
-        </section>
-
-        {nodes.length ? (
-          <Panel aria-labelledby="sv-pve-nodes" style={enter(3)} className="enter-rise h-auto">
-            <PanelHeader id="sv-pve-nodes" title={t("pve.nodes")} icon={conceptIcon("host")} />
-            <ul className="grid gap-3 p-4 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
-              {nodes.map(({ node, server }) => (
-                <NodeItem key={`${server}/${node.name}`} connection={server} node={node} server={several ? server : undefined} />
-              ))}
-            </ul>
-          </Panel>
-        ) : null}
-
-        {reachable.length ? (
-          <Panel aria-labelledby="sv-pve-guests" style={enter(4)} className="enter-rise h-auto">
-            <PanelHeader id="sv-pve-guests" title={t("pve.guests")} icon={conceptIcon("vm")}>
-              <div className="flex flex-wrap gap-2">
-                {(["vm", "ct"] as const).map((kind) => (
-                  <Button key={kind} onClick={() => setCreating(kind)}>
-                    <Plus size={16} aria-hidden="true" />
-                    {t(`pve.cr.new.${kind}`)}
-                  </Button>
-                ))}
-              </div>
-            </PanelHeader>
-            {guests.length ? (
-              <div className="px-4 pt-3">
-                <FilterBar param="q" label={t("pve.filter.text")} placeholder={t("pve.filter.text")} aside={t("pve.count", { n: visible.length, m: guests.length })}>
-                  {choice("node", t("pve.filter.node"), t("pve.filter.allNodes"), nodeNames.map((name) => [name, name] as const))}
-                  {choice("type", t("pve.filter.type"), t("pve.filter.allTypes"), [["vm", t("pve.type.vm")], ["lxc", t("pve.type.lxc")]])}
-                  {choice("state", t("pve.filter.state"), t("pve.filter.allStates"), STATES.map((value) => [value, t(`pve.state.${value}`)] as const))}
-                </FilterBar>
-              </div>
-            ) : null}
-            {visible.length ? (
-              <GuestList rows={visible} servers={several} onAction={setAsk} />
-            ) : (
-              <EmptyNote
-                framed={false}
-                className="p-4"
-                icon={guests.length ? SearchX : conceptIcon("vmStopped")}
-                title={t(guests.length ? "pve.noMatch" : "pve.noGuests")}
-                body={t(guests.length ? "pve.noMatchBody" : "pve.noGuestsBody")}
-                action={
-                  guests.length ? (
-                    <Button onClick={() => screen.set({ q: null, node: null, type: null, state: null })}>
-                      <FilterX size={16} aria-hidden="true" />
-                      {t("pve.filter.clear")}
-                    </Button>
-                  ) : undefined
-                }
-              />
-            )}
-          </Panel>
-        ) : null}
-      </RegionState>
+            }
+          >
+            {null}
+          </RegionState>
+        </>
+      )}
 
       {adding ? (
         <Dialog variant="wide" title={t("pve.add")} onClose={() => setAdding(false)} closeLabel={t("detail.close")}>
@@ -308,6 +255,17 @@ export function ProxmoxPage({ load = api.proxmox }: ProxmoxPageProps) {
           onClose={(changed) => {
             setCreating(undefined);
             if (changed) reload();
+          }}
+        />
+      ) : null}
+      {shutting ? (
+        <ShutdownThisMachine
+          guest={shutting}
+          serverUrl={shuttingServer?.url ?? ""}
+          onCancel={() => setShutting(undefined)}
+          onConfirm={() => {
+            setShutting(undefined);
+            setAsk({ connection: shutting.server, vmid: shutting.vmid, name: shutting.name, action: "shutdown", thisMachine: shutting.name, typed: true });
           }}
         />
       ) : null}

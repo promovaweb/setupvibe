@@ -117,7 +117,7 @@ describe("proxmox reads", () => {
     add("casa");
     const { data, text } = await run("guests");
     expect(data.guests.map((g: { vmid: number }) => g.vmid)).toEqual([100, 200, 300]);
-    expect(data.guests[0]).toEqual({ vmid: 100, name: "web", type: "vm", node: "pve1", status: "running", cpu: 0.05, cores: 4, memUsedBytes: 3 * GIB, memTotalBytes: 4 * GIB, diskUsedBytes: 0, diskTotalBytes: 32 * GIB, uptimeSeconds: 7200, tags: ["prod", "web"], template: false });
+    expect(data.guests[0]).toEqual({ vmid: 100, name: "web", type: "vm", node: "pve1", status: "running", cpu: 0.05, cores: 4, memUsedBytes: 3 * GIB, memTotalBytes: 4 * GIB, diskUsedBytes: 0, diskTotalBytes: 32 * GIB, uptimeSeconds: 7200, tags: ["prod", "web"], template: false, thisMachine: false, mac: null });
     expect(data.guests[1]).toMatchObject({ vmid: 200, name: "db", type: "lxc", status: "stopped" });
     expect(text).toContain("web");
     expect(text).toContain("db");

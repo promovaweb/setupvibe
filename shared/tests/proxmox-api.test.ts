@@ -82,7 +82,7 @@ describe("GET /api/v1/proxmox", () => {
     const reply = await fx.call("GET", "/api/v1/proxmox");
     expect(reply.status, reply.text).toBe(200);
     const [casa] = reply.json.data.connections;
-    expect(Object.keys(casa).sort()).toEqual(["error", "guests", "mode", "name", "nodes", "storage", "testedAt", "tlsVerify", "tokenId", "url", "version"]);
+    expect(Object.keys(casa).sort()).toEqual(["access", "error", "guests", "mode", "name", "nodes", "state", "storage", "testedAt", "tls", "tlsVerify", "tokenId", "url", "version"]);
     expect(casa).toMatchObject({ name: "casa", mode: "api", url: "https://casa.example.com:8006", tokenId: TOKEN_ID, tlsVerify: true, testedAt: null, version: null, error: null });
     expect(casa.nodes).toEqual(((await cli(["nodes"], [])) as { nodes: unknown }).nodes);
     expect(casa.guests).toEqual(((await cli(["guests"], [])) as { guests: unknown }).guests);

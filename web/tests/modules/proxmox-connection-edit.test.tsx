@@ -16,10 +16,12 @@ const type = (field: HTMLElement, value: string) => fireEvent.change(field, { ta
 const saved = (body: any) => ({ status: 200, data: { changed: true, tested: body.test === false ? null : { version: "9.1.2", nodes: 2 }, connection: { name: "casa", mode: "api", url: body.url ?? "https://pve.casa.lan:8006", tokenId: body.tokenId ?? "root@pam!setupvibe", tlsVerify: !body.insecure, testedAt: null, version: null } } });
 
 // SPECSFY: SPEC-0120 AC-007
-test("AC-007: Editar on the card opens the page of its own, filled in, with the secret empty", async () => {
+test("AC-007: Editar in the menu of the card opens the page of its own, filled in, with the secret empty", async () => {
   const ui = mount("/proxmox", linux());
+  // Spec 0121: on the card, editing sits in the menu of the server; the page of the server keeps its Editar button.
   const card = within(await ui.findByRole("article", { name: "casa" }));
-  fireEvent.click(card.getByRole("link", { name: "Editar servidor casa" }));
+  fireEvent.click(card.getByRole("button", { name: "Ações de casa" }));
+  fireEvent.click(within(await ui.findByRole("menu", { name: "Ações de casa" })).getByRole("menuitem", { name: "Editar conexão" }));
   await ui.findByRole("heading", { level: 1, name: "Editar casa" });
   expect(location.pathname + location.search).toBe(PAGE);
   const form = within(await ui.findByRole("form", { name: "Editar servidor" }));

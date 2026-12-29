@@ -28,7 +28,8 @@ const allowedHosts: true | string[] =
       ];
 
 const config: StorybookConfig = {
-  stories: ["../web/src/components/**/*.stories.tsx"],
+  // Spec 0121: the stories of a module (the simple Proxmox screens) live beside its components.
+  stories: ["../web/src/components/**/*.stories.tsx", "../web/src/modules/**/*.stories.tsx"],
   addons: ["@storybook/addon-a11y", "@storybook/addon-docs"],
   framework: {
     name: "@storybook/react-vite",

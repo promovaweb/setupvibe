@@ -10236,7 +10236,9 @@ Nenhuma.
 
 #### Saída
 
-Texto com `✓`, o nome da conexão, a versão do Proxmox VE e a quantidade de nós. `data` traz `connection`, `version`, `release`, `nodes` e `testedAt`.
+Texto com `✓`, o nome da conexão, a versão do Proxmox VE e a quantidade de nós. `data` traz `connection`, `version`, `release`, `nodes`, `testedAt`, `state` e `access`.
+
+`state` é um só por servidor: `connected`, `no-permission` (o token entra, mas não pode ver as VMs, os nós ou os armazenamentos) ou `unreachable`. Ele vem das permissões do próprio token (`GET /access/permissions`), o mesmo módulo que a API, o MCP, a TUI e a web usam. Sem permissão, o texto começa com `!` e traz o caminho no painel do Proxmox e o comando `pveum acl modify / --tokens '<id do token>' --roles PVEAuditor` (só ver) ou `PVEAdmin` (ver e gerenciar). Um token sem separação de privilégios recebe o comando do usuário dono (`--users`); com separação, quando falta, o do usuário vem junto. `access` traz `tokenId`, `user`, `privsep`, `canSeeGuests`, `canSeeNodes`, `canSeeStorage`, `canCreate`, `canPower`, `missing` e `userMissing`. O ID do token aparece; o valor nunca.
 
 #### Efeitos persistentes
 
@@ -13364,7 +13366,7 @@ Pede ao sistema da máquina que encerre com cuidado. Antes de executar, lê o es
 #### Sintaxe
 
 ```bash
-{{bin}} proxmox guest shutdown <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+{{bin}} proxmox guest shutdown <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--this-machine <name>] [--dry-run]
 ```
 
 #### Argumentos e options
@@ -13382,6 +13384,7 @@ Pede ao sistema da máquina que encerre com cuidado. Antes de executar, lê o es
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--this-machine` `<name>` | – | texto | – | só na VM desta máquina | R, O, L, S | O nome da VM onde o SetupVibe roda, digitado de novo, para agir nela: o painel cai e, desligada, ela só volta pelo Proxmox. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
 
 #### Saída
@@ -13397,6 +13400,8 @@ Muda o estado de energia da máquina no Proxmox e grava o registro da execução
 O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
 
 #### Recusas e exit codes
+
+Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações no nó e o MCP nunca mandam essa opção, então recusam esta máquina.
 
 Quando o sistema da máquina não atende ao pedido, a tarefa falha ou passa do tempo e o comando sai com `NETWORK_OR_API` (5). Modelo de VM ou container: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
 
@@ -13441,7 +13446,7 @@ Corta a energia de uma VM ou de um container na hora. O que não foi salvo se pe
 #### Sintaxe
 
 ```bash
-{{bin}} proxmox guest stop <vmid> [--connection <name>] [--timeout <seconds>] --confirm <vmid> [--dry-run]
+{{bin}} proxmox guest stop <vmid> [--connection <name>] [--timeout <seconds>] --confirm <vmid> [--this-machine <name>] [--dry-run]
 ```
 
 #### Argumentos e options
@@ -13459,6 +13464,7 @@ Corta a energia de uma VM ou de um container na hora. O que não foi salvo se pe
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
 | `--confirm` `<vmid>` | – | texto | – | sim, salvo com `--dry-run` | R, O, L, S | O número da máquina outra vez, para confirmar o corte. Dispensável só com `--dry-run`. |
+| `--this-machine` `<name>` | – | texto | – | só na VM desta máquina | R, O, L, S | O nome da VM onde o SetupVibe roda, digitado de novo, para agir nela: o painel cai e, desligada, ela só volta pelo Proxmox. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
 
 #### Saída
@@ -13474,6 +13480,8 @@ Muda o estado de energia da máquina no Proxmox e grava o registro da execução
 O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
 
 #### Recusas e exit codes
+
+Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações no nó e o MCP nunca mandam essa opção, então recusam esta máquina.
 
 Sem `--confirm` com o mesmo número da máquina: `USAGE` (2), também num terminal interativo. Ctrl+C: `INTERRUPTED` (130). Modelo de VM ou container: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó.
 
@@ -13518,7 +13526,7 @@ Reinicia uma VM ou um container ligado, com desligamento limpo. Antes de executa
 #### Sintaxe
 
 ```bash
-{{bin}} proxmox guest reboot <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+{{bin}} proxmox guest reboot <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--this-machine <name>] [--dry-run]
 ```
 
 #### Argumentos e options
@@ -13536,6 +13544,7 @@ Reinicia uma VM ou um container ligado, com desligamento limpo. Antes de executa
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--this-machine` `<name>` | – | texto | – | só na VM desta máquina | R, O, L, S | O nome da VM onde o SetupVibe roda, digitado de novo, para agir nela: o painel cai e, desligada, ela só volta pelo Proxmox. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
 
 #### Saída
@@ -13551,6 +13560,8 @@ Muda o estado de energia da máquina no Proxmox e grava o registro da execução
 O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
 
 #### Recusas e exit codes
+
+Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações no nó e o MCP nunca mandam essa opção, então recusam esta máquina.
 
 Máquina parada: `USAGE` (2), com a indicação de usar `start`. Modelo de VM ou container: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
 
@@ -13595,7 +13606,7 @@ Pausa uma VM na memória até você retomar. Antes de executar, lê o estado atu
 #### Sintaxe
 
 ```bash
-{{bin}} proxmox guest suspend <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
+{{bin}} proxmox guest suspend <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--this-machine <name>] [--dry-run]
 ```
 
 #### Argumentos e options
@@ -13613,6 +13624,7 @@ Pausa uma VM na memória até você retomar. Antes de executar, lê o estado atu
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--this-machine` `<name>` | – | texto | – | só na VM desta máquina | R, O, L, S | O nome da VM onde o SetupVibe roda, digitado de novo, para agir nela: o painel cai e, desligada, ela só volta pelo Proxmox. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
 
 #### Saída
@@ -13628,6 +13640,8 @@ Muda o estado de energia da máquina no Proxmox e grava o registro da execução
 O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
 
 #### Recusas e exit codes
+
+Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações no nó e o MCP nunca mandam essa opção, então recusam esta máquina.
 
 Container LXC: `USAGE` (2), porque a ação só existe para VMs. VM parada: `USAGE` (2), com a indicação de usar `start`. Modelo de VM ou container: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
 
@@ -15155,7 +15169,7 @@ Leva uma VM ou um container para outro nó do mesmo cluster. Uma VM ligada muda 
 #### Sintaxe
 
 ```bash
-{{bin}} proxmox guest migrate <vmid> --target <node> [--connection <name>] [--with-local-disks] [--target-storage <storage>] [--timeout <seconds>] [--yes] [--dry-run]
+{{bin}} proxmox guest migrate <vmid> --target <node> [--connection <name>] [--with-local-disks] [--target-storage <storage>] [--timeout <seconds>] [--yes] [--this-machine <name>] [--dry-run]
 ```
 
 #### Argumentos e options
@@ -15176,6 +15190,7 @@ Leva uma VM ou um container para outro nó do mesmo cluster. Uma VM ligada muda 
 | `--target-storage` `<storage>` | – | texto | o de mesmo nome | não | R, O, L, S | Armazenamento dos discos no nó novo. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `1800` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--this-machine` `<name>` | – | texto | – | só na VM desta máquina | R, O, L, S | O nome da VM onde o SetupVibe roda, digitado de novo, para agir nela: o painel cai e, desligada, ela só volta pelo Proxmox. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
 
 #### Saída
@@ -15191,6 +15206,8 @@ Muda a máquina de nó no Proxmox e grava o registro da execução em `~/.setupv
 O token precisa de `VM.Migrate` na máquina, além de `VM.Audit`, `Datastore.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Com `--target-storage`, precisa também de `Datastore.AllocateSpace` no armazenamento de destino e, numa VM, de `VM.Config.Disk`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
 
 #### Recusas e exit codes
+
+Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações no nó e o MCP nunca mandam essa opção, então recusam esta máquina.
 
 Sem `--target`, destino igual ao nó atual, servidor com um nó só ou `--with-local-disks` num container: `USAGE` (2). VM com disco local e sem `--with-local-disks`: `USAGE` (2), com a lista de discos; com `--dry-run`, o plano aparece com o aviso. VM com um CD local ou nó que o Proxmox não aceita para ela: `USAGE` (2), com o motivo; tire o CD com `proxmox guest media --eject`. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina, nó ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
 
@@ -15841,7 +15858,7 @@ Volta uma VM ou um container ao estado de um snapshot. Tudo o que mudou depois d
 #### Sintaxe
 
 ```bash
-{{bin}} proxmox snapshot rollback <vmid> <name> --confirm <name> [--connection <name>] [--timeout <seconds>] [--dry-run]
+{{bin}} proxmox snapshot rollback <vmid> <name> --confirm <name> [--connection <name>] [--timeout <seconds>] [--this-machine <name>] [--dry-run]
 ```
 
 #### Argumentos e options
@@ -15860,6 +15877,7 @@ Volta uma VM ou um container ao estado de um snapshot. Tudo o que mudou depois d
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `120` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
 | `--confirm` `<name>` | – | texto | – | sim, salvo com `--dry-run` | R, O, L, S | O nome do snapshot outra vez. `--yes` não substitui. |
+| `--this-machine` `<name>` | – | texto | – | só na VM desta máquina | R, O, L, S | O nome da VM onde o SetupVibe roda, digitado de novo, para agir nela: o painel cai e, desligada, ela só volta pelo Proxmox. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
 
 #### Saída
@@ -15875,6 +15893,8 @@ Troca os discos e a configuração da máquina pelos do snapshot e grava o regis
 O token precisa de `VM.Snapshot.Rollback` ou `VM.Snapshot` na máquina, além de `VM.Audit` e `Sys.Audit` para ler o estado e acompanhar a tarefa. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
 
 #### Recusas e exit codes
+
+Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações no nó e o MCP nunca mandam essa opção, então recusam esta máquina.
 
 Sem `--confirm` com o mesmo nome do snapshot: `USAGE` (2), também com `--yes` e num terminal interativo. Ctrl+C: `INTERRUPTED` (130). Snapshot inexistente: `NOT_FOUND` (6), com os nomes que existem. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó.
 

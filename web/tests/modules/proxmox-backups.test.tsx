@@ -183,7 +183,8 @@ test("AC-021: a server that fails says why inside the section and the rest of th
   const region = await section(ui);
   await region.findByText("O servidor demorou demais para responder.");
   ui.getByRole("heading", { level: 1, name: "casa" });
-  ui.getByRole("tab", { name: "Agendamentos" });
+  // Spec 0121: the schedules are a link of the Backups group.
+  ui.getByRole("link", { name: "Agendamentos" });
   w.proxmoxBackups = { casa: proxmoxBackups() };
   fireEvent.click(region.getByRole("button", { name: "Tentar de novo" }));
   await ui.findByRole("grid", { name: "Backups de casa" });

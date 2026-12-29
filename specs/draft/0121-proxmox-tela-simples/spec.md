@@ -201,6 +201,81 @@ Feature: Esta máquina
     And o botão só age depois de digitar srv-painel
 ```
 
+#### AC-004 — O mesmo estado em todas as interfaces
+
+**Cobre**: US-002, FR-008, NFR-002
+
+```gherkin
+@US-002 @FR-008 @NFR-002 @AC-004
+Feature: Paridade do estado do servidor
+
+  Scenario: o mesmo token sem permissão em cada interface
+    Given um servidor cujo token entra sem permissão
+    When a pessoa roda proxmox connection test, abre a API, o MCP ou a TUI
+    Then todas dizem "sem permissão" pelo mesmo módulo
+    And trazem o comando com o ID do token, nunca o valor
+```
+
+#### AC-005 — Esta máquina fora dos lotes e do MCP
+
+**Cobre**: US-003, FR-009, NFR-003
+
+```gherkin
+@US-003 @FR-009 @NFR-003 @AC-005
+Feature: Proteção de esta máquina
+
+  Scenario: desligar a VM onde o SetupVibe roda por outro caminho
+    Given a VM reconhecida pelo MAC como esta máquina
+    When um lote, uma ação no nó ou o MCP pedem para desligá-la
+    Then o pedido é recusado com o motivo
+    And sozinha, pela web, pela CLI ou pela TUI, ela pede o nome digitado
+```
+
+#### AC-006 — Token do root sem separação de privilégios
+
+**Cobre**: US-002, FR-010, NFR-002
+
+```gherkin
+@US-002 @FR-010 @NFR-002 @AC-006
+Feature: Token com os direitos do usuário
+
+  Scenario: o token root@pam!setupvibe sem separação de privilégios
+    Given um token do root sem separação de privilégios
+    When o SetupVibe lê as permissões do próprio token
+    Then o servidor fica conectado e pode criar e ligar
+    And um token sem separação de outro usuário recebe só o comando do usuário
+```
+
+#### AC-007 — Certificado sem verificação
+
+**Cobre**: US-001, FR-011, NFR-001
+
+```gherkin
+@US-001 @FR-011 @NFR-001 @AC-007
+Feature: Verificação do certificado
+
+  Scenario: a verificação desligada num certificado que já vale
+    Given um servidor com a verificação desligada
+    When o certificado passou numa leitura real com a verificação ligada
+    Then o aviso pequeno diz que ele já é válido e oferece "Ligar a verificação"
+    And sem essa leitura o aviso não afirma nada sobre o certificado
+```
+
+#### AC-008 — Continuar e grupos nos endereços de hoje
+
+**Cobre**: US-001, FR-007, NFR-001
+
+```gherkin
+@US-001 @FR-007 @NFR-001 @AC-008
+Feature: Página do servidor e VM pausada
+
+  Scenario: abrir os grupos e continuar uma VM pausada
+    Given um servidor com uma VM pausada
+    When a pessoa abre a página do servidor
+    Then vê Máquinas, Armazenamento, Backups, Rede e Avançado em endereços que já existiam
+    And a VM pausada oferece "Continuar", que retoma a VM
+```
+
 ### 7. Requisitos
 
 #### Funcionais
@@ -219,7 +294,21 @@ Feature: Esta máquina
 - **FR-006**: Desligar esta máquina pede o nome digitado e explica a
   consequência.
 - **FR-007**: A página do servidor tem os grupos Máquinas, Armazenamento,
-  Backups, Rede e Avançado, cada um com endereço próprio.
+  Backups, Rede e Avançado, cada um no endereço da primeira seção que já
+  existia; a VM pausada ou suspensa oferece "Continuar", nunca "Ligar".
+- **FR-008**: O estado vem de um módulo só (`shared/proxmox/permission-state.ts`)
+  e aparece igual na CLI (`proxmox connection test`), na API
+  (`GET /api/v1/proxmox`), no MCP (leitura do mesmo comando) e na TUI.
+- **FR-009**: A VM desta máquina é reconhecida pelo MAC das placas, nunca só
+  pelo nome. Desligar, parar, reiniciar, suspender, voltar snapshot com ela
+  ligada e migrar com parada pedem `--this-machine <nome>`; lotes, ações no
+  nó e o MCP recusam.
+- **FR-010**: Um token sem separação de privilégios recebe os direitos do
+  usuário: a correção dá o papel ao usuário; com separação, ao token e,
+  quando falta, também ao usuário.
+- **FR-011**: "O certificado do servidor já é válido" só aparece depois de
+  uma leitura real de `/version` com a verificação ligada; "Ligar a
+  verificação" usa o mesmo `PATCH` do PE1 com `insecure: false`.
 
 #### Não funcionais
 
@@ -245,50 +334,94 @@ Feature: Esta máquina
 
 | Especialista | Modo | Sinal que o puxou | Fases |
 | --- | --- | --- | --- |
+| specsfy-specialist-interface | screens | três telas da web e a TUI | tasks, implement |
+| specsfy-specialist-react | components | componentes React em `web/src/modules/proxmox/simple/` | implement |
 
 As fases listadas (`specify`, `tasks`, `implement` e `validate`) carregam a
 skill especialista no modo indicado.
 
 #### Contexto existente
 
-- [Stack, arquitetura e convenções encontradas no repositório.]
+- Bun 1.4 e TypeScript; o binário único tem CLI (`shared/commands/proxmox.ts`),
+  API do serviço (`shared/service/api/routes/proxmox.ts`), operações
+  (`POST /api/v1/operations` roda o mesmo comando), MCP
+  (`shared/mcp/tools.ts`, que monta os argumentos do comando) e TUI
+  (`shared/tui/proxmox.ts`, `shared/tui/proxmox-data.ts`).
+- O transporte já lê `GET /access/permissions` (`shared/proxmox/access.ts`,
+  `effectivePermissions`) e as placas da VM (`networksOf` em
+  `shared/proxmox/resources.ts`).
+- O PE1 (spec 0120) deixou o `PATCH /api/v1/proxmox/connections/:name`, que
+  testa antes de salvar, e a página `/proxmox/:connection/connection/edit`.
 
 #### Arquitetura e módulos
 
-- [Componentes, responsabilidades, persistência e pontos de extensão.]
+- `shared/proxmox/permission-state.ts`: `readTokenAccess` (permissões do
+  próprio token e, quando o token pode ler, a separação de privilégios),
+  `accessOf`, `stateOf`, `grantCommands`, `permissionText` e
+  `ROLE_LEAVES_OUT` (o que o PVEAdmin não tem: Sys.PowerMgmt, Sys.Modify,
+  Realm.Allocate, Permissions.Modify).
+- `shared/proxmox/this-machine.ts`: `localMachine.macs` (placas desta
+  máquina, trocável nos testes), `macsOf`, `matchOf`, `findThisMachine`,
+  `markThisMachine`, `thisMachineByVmid`, `requireThisMachine` e
+  `THIS_MACHINE_OPTION`.
+- CLI: `connection test` diz o estado e o comando; `guests` e `guest show`
+  marcam esta máquina; `guest shutdown|stop|reboot|suspend`,
+  `snapshot rollback` (VM ligada) e `guest migrate` com reinício pedem
+  `--this-machine <nome>`.
+- Lotes (`shared/proxmox/groups-write.ts`): `planBulkAction` deixa esta
+  máquina de fora com o motivo `this-machine`; `planNodeGuests` recusa parar
+  ou migrar com reinício o nó onde ela roda.
+- API: `GET /api/v1/proxmox` ganha `state`, `access`, `tls` e, por VM,
+  `thisMachine` e `mac`; a página da VM ganha `thisMachine` e `mac`.
+- MCP: nenhuma tool nova; as leituras trazem o estado e a marca, e
+  `proxmox_guest_action` nunca manda `--this-machine`, então a ação em esta
+  máquina é recusada.
+- TUI: `connectionState` usa o mesmo módulo ("sem permissão"), o detalhe do
+  servidor traz os comandos da correção e os cinco grupos, a linha marca
+  "esta máquina" e a ação nela pede o nome digitado.
+- Web: `ProxmoxPage` compõe `ProxmoxHome` pelo adaptador `simple/adapt.ts`;
+  `ProxmoxServerPage` usa `ServerFacts`, `GroupTabs` e a lista de seções do
+  grupo; `GuestDetailPage` mostra `ThisMachineNotice`; `GuestActionDialog`
+  leva `--this-machine`.
 
 #### Migrations
 
-- [Mudança de schema, ordem, rollback e compatibilidade ou “Não aplicável”.]
+- Não aplicável: nada muda no banco do serviço.
 
 #### Models
 
-- [Model, responsabilidade, invariantes e arquivo.]
+- `TokenAccess` e `ServerState` (núcleo) e `SimpleServer`, `SimpleGuest` e
+  `PermissionGap` (web, `simple/model.ts`).
 
 #### Controllers e casos de uso
 
-- [Controller/handler/use case, entrada, saída, autorização e arquivo.]
+- `GET /api/v1/proxmox` (leitura, sessão ou chave de API), `GET
+  /api/v1/proxmox/:connection/guests/:vmid` e `POST /api/v1/operations` com
+  `--this-machine`.
 
 #### Views e experiência
 
-- [Tela/componente, estados loading/empty/error/success, acessibilidade e arquivo.]
+- `/proxmox`, `/proxmox/:servidor[/:seção]` e `/proxmox/:servidor/guests/:vmid`,
+  com os estados da seção 10.
 
 #### Queries e repositórios
 
-- [Query/repository, filtros, paginação, índices, consistência e arquivo.]
+- Não aplicável: as leituras vão ao Proxmox pelo transporte de hoje.
 
 #### Jobs e processamento assíncrono
 
-- [Job/event consumer, retry, idempotência e dead-letter ou “Não aplicável”.]
+- Não aplicável.
 
 #### Estrutura de arquivos
 
 ```text
-specs/draft/0121-proxmox-tela-simples/
-  spec.md
-  research/
-src/
-tests/
+shared/proxmox/permission-state.ts
+shared/proxmox/this-machine.ts
+shared/tests/proxmox-simple-state.test.ts
+shared/tests/tui-proxmox-simple.test.ts
+web/src/modules/proxmox/simple/adapt.ts
+web/tests/modules/proxmox-simple.test.tsx
+mockup/proxmox-simple/
 ```
 
 ### 9. Modelo de dados
@@ -297,17 +430,19 @@ tests/
 
 | Entidade | Identidade | Atributos e regras | Relações |
 | --- | --- | --- | --- |
-| [Entidade] | [chave] | [campos, validações] | [cardinalidade] |
+| TokenAccess | tokenId | checked, privsep, canSee*, canCreate, canPower, missing, userMissing; lido a cada leitura, nunca gravado | 1 por conexão |
+| Esta máquina | vmid + MAC | só VM ou container ligado cujo MAC está numa placa desta máquina | 0 ou 1 por conexão |
 
 #### Estados e transições
 
 | Entidade | Estado atual | Evento | Próximo estado | Invariantes |
 | --- | --- | --- | --- | --- |
-| [Entidade] | [estado] | [evento] | [estado] | [regra] |
+| Servidor | sem permissão | papel dado e "Conferir de novo" | conectado | o valor do token nunca aparece |
+| Servidor | conectado | leitura falha | sem resposta | a lista dele sai da tela |
 
 #### Migração e retenção
 
-- [Estratégia ou “Não aplicável”.]
+- Não aplicável.
 
 ### 10. Interfaces e contratos
 
@@ -329,8 +464,10 @@ quebra `md`: `sm` 40rem, `lg` 60rem, `xl` 80rem.
 - `/proxmox`: estado dos servidores e as VMs e containers
   (`simple/ProxmoxHome.tsx`, `ServerCard.tsx`, `PermissionFix.tsx`,
   `GuestTable.tsx`).
-- `/proxmox/:servidor[/armazenamento|/backups|/rede|/avancado]`: facts,
-  uso e os cinco grupos (`simple/ServerPage.tsx`).
+- `/proxmox/:servidor[/:seção]`: fatos, uso e os cinco grupos, cada um no
+  endereço da primeira seção que já existia (`/storage`, `/backups`,
+  `/network`, `/access`), com as demais seções do grupo numa linha de links
+  (`simple/ServerPage.tsx`, `ProxmoxServerPage.tsx`).
 - `/proxmox/:servidor/guests/:vmid`: ligar e desligar, tela, uso, endereço
   e os demais grupos (`simple/GuestPage.tsx`,
   `simple/ShutdownThisMachine.tsx`).
@@ -359,7 +496,8 @@ são abas com endereço próprio.
 #### Composição e disposição
 
 Mockup do lote PE2a, servido por
-`web/src/modules/proxmox/simple/mockup/serve.ts`, um endereço por cenário:
+`mockup/proxmox-simple/serve.ts` (fora de `web/src` desde o PE2), um
+endereço por cenário:
 
 | Cenário | Endereço |
 | --- | --- |
@@ -369,7 +507,7 @@ Mockup do lote PE2a, servido por
 | Sem resposta | `/proxmox/estados/sem-resposta` |
 | Vários servidores | `/proxmox/estados/varios` |
 | Carregando | `/proxmox/estados/carregando` |
-| Servidor, por grupo | `/proxmox/pve-oficina` e `/armazenamento`, `/backups`, `/rede`, `/avancado` |
+| Servidor, por grupo | `/proxmox/pve-oficina` e `/storage`, `/backups`, `/network`, `/access` |
 | VM ligada | `/proxmox/pve-galpao/guests/201` |
 | VM desligada | `/proxmox/pve-oficina/guests/101` |
 | Esta máquina | `/proxmox/pve-oficina/guests/100` |
@@ -443,32 +581,45 @@ componentes de base.
 
 ### 11. Estratégia TDD
 
-- **Unidade**: [regras e componentes].
-- **Integração/contrato**: [fronteiras].
-- **BDD/aceite**: [Gherkin de referência que orienta o entendimento e o desenho dos testes TDD].
-- **Runner TDD**: [PHP = Pest; Node = decisão confirmada com o usuário e
-  materializada em `test:tdd`; outra stack = runner existente ou decisão explícita].
-- **E2E**: [jornadas essenciais ou “Não aplicável”.]
-- **Verificação manual**: [somente o inevitável, com motivo].
+- **Unidade**: `accessOf`, `stateOf`, `grantCommands`, `macsOf`, `matchOf`
+  e `requireThisMachine`.
+- **Integração/contrato**: CLI em processo com `fetch` falso, API pelo
+  `startApiFixture`, MCP pelo `InMemoryTransport`, TUI pelo renderizador de
+  teste e web pelo `harness.tsx`.
+- **BDD/aceite**: AC-001 a AC-008 da seção 6.
+- **Runner TDD**: `bun test --timeout 30000`, o runner do projeto.
+- **E2E**: capturas reais da web em 1920, 1280, 768 e 390 px, claro e escuro.
+- **Verificação manual**: uma leitura de `proxmox access permissions --json`
+  no servidor do Luiz, só para conferir o formato, sem copiar dados.
 
 #### Evidência RED-GREEN-REFACTOR
 
 | IDs | BDD de referência | Teste TDD informado pelo BDD | RED observado | GREEN observado | Refactor/regressão |
 | --- | --- | --- | --- | --- | --- |
-| US-001, FR-001, NFR-001, AC-001 | [AC-001 na seção 6] | [caso 1 em tests/Feature/RecursoTest.php com marcador próprio `SPECSFY:`] | Pending | Pending | Pending |
-| US-001, FR-001, NFR-001, AC-002 | [AC-002 na seção 6] | [caso 2 em tests/Feature/RecursoTest.php com marcador próprio `SPECSFY:`] | Pending | Pending | Pending |
-| US-001, FR-001, NFR-001, AC-003 | [AC-003 na seção 6] | [caso 3 em tests/Feature/RecursoTest.php com marcador próprio `SPECSFY:`] | Pending | Pending | Pending |
+| US-001, FR-001, FR-002, FR-003, AC-001 | AC-001 | `web/tests/modules/proxmox-simple.test.tsx` (AC-001) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
+| US-002, FR-004, NFR-002, AC-002 | AC-002 | `shared/tests/proxmox-simple-state.test.ts` e `web/tests/modules/proxmox-simple.test.tsx` (AC-002) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
+| US-003, FR-005, FR-006, AC-003 | AC-003 | `web/tests/modules/proxmox-simple.test.tsx` (AC-003) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
+| US-002, FR-008, AC-004 | AC-004 | `shared/tests/proxmox-simple-state.test.ts` e `shared/tests/tui-proxmox-simple.test.ts` (AC-004) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
+| US-003, FR-009, NFR-003, AC-005 | AC-005 | `shared/tests/proxmox-simple-state.test.ts` e `shared/tests/tui-proxmox-simple.test.ts` (AC-005) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
+| US-002, FR-010, AC-006 | AC-006 | `shared/tests/proxmox-simple-state.test.ts` (AC-006) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
+| US-001, FR-011, AC-007 | AC-007 | `web/tests/modules/proxmox-simple.test.tsx` (AC-007) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
+| US-001, FR-007, AC-008 | AC-008 | `web/tests/modules/proxmox-simple.test.tsx` e `shared/tests/tui-proxmox-simple.test.ts` (AC-008) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
 
 ### 12. Plano de testes e rastreabilidade
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001 | Unidade | [tests/arquivo] | Pending |
-| FR-001 | AC-002 | [nível] | [tests/arquivo] | Pending |
-| FR-001 | AC-003 | [nível] | [tests/arquivo] | Pending |
-| NFR-001 | AC-001 | [nível] | [comando] | Pending |
-| NFR-001 | AC-002 | [nível] | [comando] | Pending |
-| NFR-001 | AC-003 | [nível] | [comando] | Pending |
+| FR-001, FR-004 | AC-002 | Unidade | `shared/tests/proxmox-simple-state.test.ts` | Pending |
+| FR-002, FR-003 | AC-001 | Interface | `web/tests/modules/proxmox-simple.test.tsx` | Pending |
+| FR-005, FR-006 | AC-003 | Interface | `web/tests/modules/proxmox-simple.test.tsx` | Pending |
+| FR-007 | AC-008 | Interface | `web/tests/modules/proxmox-simple.test.tsx`, `shared/tests/tui-proxmox-simple.test.ts` | Pending |
+| FR-008 | AC-004 | Integração | `shared/tests/proxmox-simple-state.test.ts`, `shared/tests/tui-proxmox-simple.test.ts` | Pending |
+| FR-009 | AC-005 | Integração | `shared/tests/proxmox-simple-state.test.ts`, `shared/tests/tui-proxmox-simple.test.ts` | Pending |
+| FR-010 | AC-006 | Unidade | `shared/tests/proxmox-simple-state.test.ts` | Pending |
+| FR-011 | AC-007 | Interface | `web/tests/modules/proxmox-simple.test.tsx` | Pending |
+| NFR-001 | AC-001, AC-007, AC-008 | Captura | `~/.cache/tmp/pe2-shots` | Pending |
+| NFR-002 | AC-002, AC-004, AC-006 | Integração | `shared/tests/proxmox-simple-state.test.ts` (o valor não aparece) | Pending |
+| NFR-003 | AC-003, AC-005 | Integração | `shared/tests/proxmox-simple-state.test.ts` (nenhum pedido de energia sai) | Pending |
 
 ### 13. Validações
 
@@ -476,110 +627,132 @@ componentes de base.
 
 - **Resultado**: Pending
 - **Comando**: `node .agents/skills/specsfy-04-validate/scripts/validate_spec.mjs specs/draft/0121-proxmox-tela-simples/spec.md`
-- **Achados**: [Pending.]
-- Findings especializados, quando aplicáveis, seguem `FIND-PROD|ARCH|SEC-NNN`,
-  severidade `P1|P2|P3`, estado `Open|Resolved|Accepted`, refs e evidência.
+- **Achados**: Pending. Os AC-004 a AC-008 e os FR-008 a FR-011 entraram no lote PE2 e pedem a validação do orquestrador.
 
 #### Gate do Ato II — Plano
 
 - **Resultado**: Pending
 - **Comando**: `node .agents/skills/specsfy-05-tasks/scripts/validate_tasks.mjs specs/draft/0121-proxmox-tela-simples/spec.md`
-- **Achados**: [Pending.]
+- **Achados**: Pending.
 
 #### Gate do Ato III — Entrega
 
 - **Resultado**: Pending
 - **Comando**: `node .agents/skills/specsfy-06-implement/scripts/check_traceability.mjs specs/draft/0121-proxmox-tela-simples/spec.md .`
-- **Achados**: [Pending.]
+- **Achados**: Pending.
 
 ### 14. Tarefas
 
 Formato:
 `- [ ] TNNN [P?] [TIPO] [US-NNN?] Ação com caminho — Refs: IDs — Depends: IDs|none`
 
-Quando aplicável, inclua logo abaixo da linha da tarefa um item sem checkbox
-`Especialista: specsfy-specialist-<nome> (<modo>)` para cada especialista.
-
-Cada tarefa possui exatamente este checklist, atualizado durante a execução:
-
-```markdown
-  - [ ] **PREP**: Confirmar escopo, IDs, dependências e baseline.
-  - [ ] **EXECUTE**: Produzir a entrega no caminho declarado.
-  - [ ] **VERIFY**: Executar a verificação focal adequada.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia do sistema; se não houver interface, registrar `Não aplicável` e o motivo.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
-  - [ ] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
-```
-
 #### Fase 1 — RED TDD informado pelo BDD
 
-- [ ] T001 [TEST] [TDD] [US-001] Derivar do AC-001 um caso Pest falhando em tests/Feature/RecursoTest.php — Refs: US-001, FR-001, NFR-001, AC-001 — Depends: none
+- [ ] T001 [TEST] [TDD] [US-002] Derivar do AC-002, AC-004, AC-005 e AC-006 os casos do núcleo, da CLI, da API e do MCP em shared/tests/proxmox-simple-state.test.ts — Refs: US-002, US-003, FR-004, FR-008, FR-009, FR-010, NFR-002, NFR-003, AC-002, AC-004, AC-005, AC-006 — Depends: none
   - [ ] **PREP**: Ler o Gherkin da spec e confirmar regra, IDs e nível de teste.
-  - [ ] **EXECUTE**: Escrever o caso TDD com marcador próprio `SPECSFY:`, sem criar ou executar `.feature`.
+  - [ ] **EXECUTE**: Escrever os casos com marcador próprio `SPECSFY:`, servidor falso e placas falsas.
   - [ ] **VERIFY**: Observar RED válido.
-  - [ ] **VISUAL**: Conferir a interface afetada ou registrar `Não aplicável` porque a tarefa só materializa teste.
+  - [ ] **VISUAL**: `Não aplicável`: a tarefa só materializa teste.
   - [ ] **EVIDENCE**: Registrar comando e causa do RED.
   - [ ] **IMPROVE**: Revisar a cobertura e registrar aprendizado.
 
-- [ ] T002 [TEST] [TDD] [US-001] Derivar do AC-002 um caso Pest falhando em tests/Feature/RecursoTest.php — Refs: US-001, FR-001, NFR-001, AC-002 — Depends: none
+- [ ] T002 [TEST] [TDD] [US-003] Derivar do AC-004, AC-005 e AC-008 os casos da TUI em shared/tests/tui-proxmox-simple.test.ts — Refs: US-002, US-003, FR-007, FR-008, FR-009, AC-004, AC-005, AC-008 — Depends: none
   - [ ] **PREP**: Ler o Gherkin da spec e confirmar regra, IDs e nível de teste.
-  - [ ] **EXECUTE**: Escrever o caso TDD com marcador próprio `SPECSFY:`, sem criar ou executar `.feature`.
+  - [ ] **EXECUTE**: Escrever os casos com marcador próprio `SPECSFY:`.
   - [ ] **VERIFY**: Observar RED válido.
-  - [ ] **VISUAL**: Conferir a interface afetada ou registrar `Não aplicável` porque a tarefa só materializa teste.
+  - [ ] **VISUAL**: `Não aplicável`: a tarefa só materializa teste.
   - [ ] **EVIDENCE**: Registrar comando e causa do RED.
   - [ ] **IMPROVE**: Revisar a cobertura e registrar aprendizado.
 
-- [ ] T003 [TEST] [TDD] [US-001] Derivar do AC-003 um caso Pest falhando em tests/Feature/RecursoTest.php — Refs: US-001, FR-001, NFR-001, AC-003 — Depends: none
+- [ ] T003 [TEST] [TDD] [US-001] Derivar do AC-001, AC-002, AC-003, AC-007 e AC-008 os casos da web em web/tests/modules/proxmox-simple.test.tsx — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-005, FR-006, FR-007, FR-011, NFR-001, AC-001, AC-002, AC-003, AC-007, AC-008 — Depends: none
   - [ ] **PREP**: Ler o Gherkin da spec e confirmar regra, IDs e nível de teste.
-  - [ ] **EXECUTE**: Escrever o caso TDD com marcador próprio `SPECSFY:`, sem criar ou executar `.feature`.
+  - [ ] **EXECUTE**: Escrever os casos com marcador próprio `SPECSFY:`.
   - [ ] **VERIFY**: Observar RED válido.
-  - [ ] **VISUAL**: Conferir a interface afetada ou registrar `Não aplicável` porque a tarefa só materializa teste.
+  - [ ] **VISUAL**: `Não aplicável`: a tarefa só materializa teste.
   - [ ] **EVIDENCE**: Registrar comando e causa do RED.
   - [ ] **IMPROVE**: Revisar a cobertura e registrar aprendizado.
 
-#### Fase 2 — US-001 [título] (P1)
+#### Fase 2 — Núcleo, CLI, API e MCP (P1)
 
-**Objetivo**: [valor entregue].
-**Teste independente**: [comando e resultado].
+**Objetivo**: um estado só por servidor e esta máquina protegida em todo caminho.
+**Teste independente**: `bun test --timeout 30000 shared/tests/proxmox-simple-state.test.ts`.
 
-- [ ] T004 [CODE] [US-001] Implementar comportamento em app/Services/RecursoService.php — Refs: US-001, FR-001, NFR-001, AC-001, AC-002, AC-003 — Depends: T001, T002, T003
+- [ ] T004 [CODE] [US-002] Implementar shared/proxmox/permission-state.ts e o estado em connection test e em GET /api/v1/proxmox — Refs: US-002, FR-001, FR-004, FR-008, FR-010, NFR-002, AC-002, AC-004, AC-006 — Depends: T001
   - [ ] **PREP**: Confirmar RED TDD e dependências.
   - [ ] **EXECUTE**: Implementar a menor mudança.
-  - [ ] **VERIFY**: Executar testes focais e regressão.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia do sistema na interface afetada; registrar `Não aplicável` com motivo quando não houver superfície visual.
+  - [ ] **VERIFY**: Executar testes focais e regressão do Proxmox.
+  - [ ] **VISUAL**: `Não aplicável`: núcleo e API sem tela.
   - [ ] **EVIDENCE**: Registrar GREEN e arquivos alterados.
   - [ ] **IMPROVE**: Aplicar melhoria de processo ou justificar nenhuma.
-  <!-- specsfy:evidence {"task":"T004","refs":["US-001","FR-001","NFR-001","AC-001","AC-002","AC-003"],"files":["app/Services/RecursoService.php"],"commands":[{"run":"comando focal","exit":0}]} -->
 
-**Checkpoint**: [como demonstrar a história isoladamente].
+- [ ] T005 [CODE] [US-003] Implementar shared/proxmox/this-machine.ts, a guarda na CLI, nos lotes, no nó e a marca na API e no MCP — Refs: US-003, FR-005, FR-009, NFR-003, AC-005 — Depends: T001
+  - [ ] **PREP**: Confirmar RED TDD e dependências.
+  - [ ] **EXECUTE**: Implementar a menor mudança, sem tool nova no MCP.
+  - [ ] **VERIFY**: Executar testes focais e regressão do Proxmox.
+  - [ ] **VISUAL**: `Não aplicável`: núcleo, CLI e MCP sem tela.
+  - [ ] **EVIDENCE**: Registrar GREEN e arquivos alterados.
+  - [ ] **IMPROVE**: Aplicar melhoria de processo ou justificar nenhuma.
 
 #### Fase de interface
 
-- [ ] T005 [CODE] [US-001] Implementar a tela de [responsabilidade] com DataGrid e coluna ID em src/features/recurso/ListaRecurso.tsx — Refs: US-001, FR-001, NFR-001, AC-001, AC-002, AC-003 — Depends: T001, T002, T003
-  - Especialista: specsfy-specialist-ui-components (components)
-  - [ ] **PREP**: Confirmar stack, tela atual, fluxo, formulário e estados definidos na seção 10.
-  - [ ] **EXECUTE**: Implementar os blocos React, tela, ações e formulário conforme a composição acordada; registrar cada bloco e componente em `INTERFACE.md`.
-  - [ ] **VERIFY**: Exercitar Breadcrumb, navegação, validações, feedback e teclado.
-  - [ ] **VISUAL**: Conferir PageHeader reutilizado, DataGrid em largura total, coluna `ID`, bordas, espaçamentos, margens, padding e tipografia. Conforme `Operações:` no Contrato CRUD, confira link de linha para `consultar`, ação de edição para `editar` e exclusão para `apagar`.
-  - [ ] **EVIDENCE**: Registrar arquivos, comando e resultado da interação.
+- [ ] T006 [CODE] [US-001] Ligar ProxmoxHome, ServerCard, PermissionFix e GuestTable em web/src/modules/proxmox/ProxmoxPage.tsx pelo adaptador simple/adapt.ts — Refs: US-001, US-002, FR-001, FR-002, FR-003, FR-004, FR-011, NFR-001, NFR-002, AC-001, AC-002, AC-007 — Depends: T003, T004
+  - Especialista: specsfy-specialist-react (components)
+  - [ ] **PREP**: Confirmar a seção 10 e o mockup aceito.
+  - [ ] **EXECUTE**: Compor os componentes sem redesenhar; registrar em `INTERFACE.md`.
+  - [ ] **VERIFY**: Exercitar navegação, menu, permissão, certificado e teclado.
+  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 1920, 1280, 768 e 390 px, claro e escuro.
+  - [ ] **EVIDENCE**: Registrar arquivos, comando e resultado.
   - [ ] **IMPROVE**: Aplicar melhoria de interface ou justificar nenhuma.
-  <!-- specsfy:evidence {"task":"T005","refs":["US-001","FR-001","NFR-001","AC-001","AC-002","AC-003"],"files":["src/features/recurso/ListaRecurso.tsx"],"commands":[{"run":"comando focal","exit":0}]} -->
+
+- [ ] T007 [CODE] [US-001] Levar os cinco grupos a web/src/modules/proxmox/ProxmoxServerPage.tsx e "Continuar" à VM pausada — Refs: US-001, FR-007, NFR-001, AC-008 — Depends: T003
+  - Especialista: specsfy-specialist-react (components)
+  - [ ] **PREP**: Confirmar os endereços de hoje de cada seção.
+  - [ ] **EXECUTE**: Usar `ServerFacts`, `GroupTabs` e a lista de seções do grupo; no celular, um seletor agrupado.
+  - [ ] **VERIFY**: Abrir cada endereço de hoje direto e conferir o grupo ativo.
+  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos quatro tamanhos.
+  - [ ] **EVIDENCE**: Registrar arquivos, comando e resultado.
+  - [ ] **IMPROVE**: Aplicar melhoria de interface ou justificar nenhuma.
+
+- [ ] T008 [CODE] [US-003] Marcar esta máquina e pedir o nome em web/src/modules/proxmox/GuestDetailPage.tsx, GuestList.tsx e GuestActionDialog.tsx — Refs: US-003, FR-005, FR-006, NFR-003, AC-003 — Depends: T003, T005
+  - Especialista: specsfy-specialist-react (components)
+  - [ ] **PREP**: Confirmar a confirmação do mockup (`ShutdownThisMachine`).
+  - [ ] **EXECUTE**: Mandar `--this-machine` com o nome digitado.
+  - [ ] **VERIFY**: Exercitar a confirmação e o teclado.
+  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia.
+  - [ ] **EVIDENCE**: Registrar arquivos, comando e resultado.
+  - [ ] **IMPROVE**: Aplicar melhoria de interface ou justificar nenhuma.
+
+- [ ] T009 [CODE] [US-002] Levar o estado, a correção, esta máquina e os grupos a shared/tui/proxmox.ts e shared/tui/proxmox-data.ts — Refs: US-002, US-003, FR-007, FR-008, FR-009, AC-004, AC-005, AC-008 — Depends: T002, T004, T005
+  - [ ] **PREP**: Ler `TUI.md` e as telas atuais.
+  - [ ] **EXECUTE**: Implementar a menor mudança.
+  - [ ] **VERIFY**: Executar os testes da TUI do Proxmox.
+  - [ ] **VISUAL**: Conferir o quadro da TUI em 150 colunas.
+  - [ ] **EVIDENCE**: Registrar arquivos, comando e resultado.
+  - [ ] **IMPROVE**: Aplicar melhoria ou justificar nenhuma.
 
 #### Fase final — Qualidade
 
-- [ ] T006 [TEST] Executar regressão e rastreabilidade em tests/Feature/RecursoTest.php — Refs: US-001, FR-001, NFR-001, AC-001, AC-002, AC-003 — Depends: T004, T005
+- [ ] T010 [DOC] Atualizar os manuais pt-BR e en de CLI, MCP, TUI e problemas comuns das edições com Proxmox — Refs: FR-008, FR-009, FR-010 — Depends: T004, T005, T009
+  - [ ] **PREP**: Seguir a skill `setupvibe-docs`.
+  - [ ] **EXECUTE**: Documentar estado, `--this-machine` e a correção do token.
+  - [ ] **VERIFY**: `bun run docs:coverage`.
+  - [ ] **VISUAL**: `Não aplicável`: documentação.
+  - [ ] **EVIDENCE**: Registrar a cobertura.
+  - [ ] **IMPROVE**: Registrar melhoria ou justificar nenhuma.
+
+- [ ] T011 [TEST] Executar regressão do Proxmox, testes do módulo web, tsc, docs:coverage e as capturas — Refs: US-001, US-002, US-003, NFR-001, AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008 — Depends: T004, T005, T006, T007, T008, T009, T010
   - [ ] **PREP**: Identificar suites, checks e gates.
-  - [ ] **EXECUTE**: Executar regressão e rastreabilidade.
+  - [ ] **EXECUTE**: Executar a regressão pela fila de comandos pesados.
   - [ ] **VERIFY**: Confirmar ausência de gaps.
-  - [ ] **VISUAL**: Repassar a conferência visual final ou registrar `Não aplicável` com motivo concreto.
+  - [ ] **VISUAL**: Capturas em `~/.cache/tmp/pe2-shots`.
   - [ ] **EVIDENCE**: Registrar contagens e comandos finais.
   - [ ] **IMPROVE**: Registrar retrospectiva do processo.
 
 ### 15. Ordem de execução
 
-- Caminho crítico: T001/T002/T003 → T004 → T005 → T006.
-- Tarefas paralelas: [IDs e motivo, ou “Nenhuma”.]
-- Estratégia de MVP: [menor conjunto de histórias entregável].
+- Caminho crítico: T001/T002/T003 → T004/T005 → T006/T007/T008/T009 → T010 → T011.
+- Tarefas paralelas: T004 e T005 (arquivos separados); T006, T007 e T008 depois deles.
+- Estratégia de MVP: AC-001, AC-002 e AC-003 na web, com o estado e a guarda no núcleo.
 
 ## Ato III — Entregar e validar
 

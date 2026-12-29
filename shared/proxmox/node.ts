@@ -27,6 +27,7 @@ import { offlineError, unknownNode } from "./provision.ts";
 import { flag, listGuests, listNodes, num, read, text, type GuestType, type ProxmoxNode } from "./resources.ts";
 import { sendTask } from "./snapshots.ts";
 import { clean, guestsHidden } from "./storage.ts";
+import { refuseThisMachine } from "./this-machine.ts";
 import { ProxmoxError, type ProxmoxParams, type ProxmoxTransport } from "./transport.ts";
 
 export const SERVICE_ACTIONS = ["start", "stop", "restart", "reload"] as const;
@@ -982,6 +983,8 @@ function haFate(policy: string, action: PowerAction): string {
 export async function planNodePower(transport: ProxmoxTransport, { connection, node: asked, action, allowQuorumLoss = false }: PowerRequest): Promise<PowerPlan> {
   if (!POWER_ACTIONS.includes(action)) throw error.usage(`Unknown action "${action}". Use ${POWER_ACTIONS.join(" or ")}.`, { action });
   const { name: node } = await nodeOf(transport, asked);
+  // Spec 0121: the node that runs the VM of SetupVibe does not go down from here.
+  await refuseThisMachine(transport, await guarded("VM.Audit on /vms", () => listGuests(transport, { node })), "node-power");
   // Without the state of the cluster there is no plan: what is not known is not risked.
   const status = await guarded("Sys.Audit on /", () => getClusterStatus(transport));
   const notes: string[] = [];

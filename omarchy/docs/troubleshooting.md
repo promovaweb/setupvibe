@@ -28,6 +28,8 @@ code envolvido.
 | `Wrong PIN.`, HTTP 429 ou HTTP 423 na entrada do serviço | [PIN do serviço esquecido ou entrada travada](#pin-do-serviço-esquecido-ou-entrada-travada) |
 | a primeira tela do serviço pede um código de configuração | [Código de configuração do serviço](#código-de-configuração-do-serviço) |
 | `refused the API token`, `is not trusted` ou `cannot run pvesh as root` no `proxmox` | [Servidor Proxmox recusado](#servidor-proxmox-recusado) |
+| `has no permission to see what is there` no `proxmox`, ou um servidor `! sem permissão` | [Servidor conectado sem permissão](#servidor-conectado-sem-permissão) |
+| `is the VM where SetupVibe runs` no `proxmox` | [Ação recusada nesta máquina](#ação-recusada-nesta-máquina) |
 | `snapshot feature is not available` no `proxmox` | [Snapshot recusado pelo armazenamento](#snapshot-recusado-pelo-armazenamento) |
 | `The clone did not finish` no `proxmox` | [Clone que passa do tempo](#clone-que-passa-do-tempo) |
 | `shut it down before removing it` no `proxmox` | [Remoção recusada com a máquina ligada](#remoção-recusada-com-a-máquina-ligada) |
@@ -650,6 +652,37 @@ com as opções do inventário:
 
 **Exit code.** 0 quando o item passa na conferência; 10 (`PARTIAL`) quando
 algum passo falha.
+
+## Servidor conectado sem permissão
+
+**Sintoma.** `proxmox connection test` começa com `!` e diz `but the token has no permission to see what is there`; a web e a TUI mostram o servidor **Sem permissão**, e a lista de VMs vem vazia.
+
+**Causa.** O token entra, mas não tem papel em `/`. Um token com separação de privilégios só tem o que recebeu ele mesmo; sem separação, ele tem o que o usuário dono tem. O SetupVibe lê isso das permissões do próprio token, sem pedir nada a mais.
+
+**Comando.** A saída já traz o comando com o ID do token, para rodar no shell do Proxmox. `PVEAuditor` só deixa ver; `PVEAdmin` deixa ver e gerenciar as máquinas, mas não desliga o nó nem muda a rede dele, os usuários ou as permissões. Pelo painel: **Datacenter → Permissões → Adicionar → Permissão de token de API**, caminho `/`.
+
+```bash
+pveum acl modify / --tokens 'painel@pve!setupvibe' --roles PVEAuditor
+{{bin}} proxmox connection test casa
+```
+
+Quando o próprio usuário também não tem o papel, a saída traz uma segunda linha com `--users`. O valor do token nunca aparece.
+
+**Exit code.** 0: a conexão funciona, só falta a permissão.
+
+## Ação recusada nesta máquina
+
+**Sintoma.** Desligar, parar, reiniciar, suspender, voltar um snapshot com a VM ligada ou migrar com reinício sai com `is the VM where SetupVibe runs`. Num lote ou numa ação no nó, ela fica de fora com o motivo **esta máquina**.
+
+**Causa.** O MAC de uma placa da VM é o de uma placa desta máquina: o SetupVibe roda nela. Se ela parar, o painel cai e, desligada, só volta pelo Proxmox.
+
+**Comando.** Faça sozinha, pela web, pela CLI ou pela TUI, digitando o nome dela. Pelo MCP e pelos lotes não há como.
+
+```bash
+{{bin}} proxmox guest shutdown 100 --this-machine srv-painel --dry-run
+```
+
+**Exit code.** 2 (`USAGE`), com `details.reason` igual a `this-machine`.
 
 ## Servidor Proxmox recusado
 

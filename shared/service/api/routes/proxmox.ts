@@ -79,7 +79,7 @@ import { FORECAST_THRESHOLD, forecastStorage, GUEST_METRICS, METRIC_CONSOLIDATIO
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, editConnection, getConnection, listConnections, normalizeUrl, openTransport, planConnection, requireConnection, type ConnectionEditResult, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
 import { getGroup, getIpset, getSummary, GUEST_FILTERS, listAliases, listGroups as listFirewallGroups, listIpsets, listMacros, listRules, readLog, type FirewallScope, type RuleScope } from "../../../proxmox/firewall.ts";
-import { BOOT_KINDS, getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
+import { BOOT_KINDS, getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, read, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
 import { getNetworkInterface, listNetwork, NETWORK_TYPES, type NetworkInterfaceDetail, type NetworkList, type NetworkType } from "../../../proxmox/network.ts";
 import { ALL_IMAGE_KINDS, listBridges, listImages, type AnyImageKind } from "../../../proxmox/provision.ts";
 import { CHECKSUM_ALGORITHMS, listCatalog, type ChecksumAlgorithm } from "../../../proxmox/images.ts";
@@ -87,6 +87,8 @@ import { FILE_CONTENTS, listSnippets, listUploadTargets, planImageUpload, planSn
 import { listSnapshots, type ProxmoxSnapshot } from "../../../proxmox/snapshots.ts";
 import { EDITABLE_STORAGE_TYPES, getStorage, listStorages, PASSWORD_WAYS, planStorageCreate, planStorageSet, runStorageCreate, runStorageSet, SMB_VERSIONS, STORAGE_CONTENTS, STORAGE_TYPES, type StorageCreatePlan, type StorageCreateRequest, type StorageList, type StorageType } from "../../../proxmox/storage.ts";
 import { ProxmoxError, type ProxmoxTransport } from "../../../proxmox/transport.ts";
+import { accessOf, readTokenAccess, SERVER_STATES, stateOf, type ServerState, type TokenAccess } from "../../../proxmox/permission-state.ts";
+import { markThisMachine, matchOf } from "../../../proxmox/this-machine.ts";
 import { clientIp } from "../../auth/rate-limit.ts";
 import { HttpError, readJson } from "../../router.ts";
 import { ApiError, apiError } from "../errors.ts";
@@ -103,10 +105,40 @@ const depsOf = (runtime: ApiRuntime): ProxmoxDeps => ({ db: runtime.db(), ...pro
 const CONNECTION_BODY_LIMIT = 16 * 1024;
 
 export interface ProxmoxConnectionView extends Pick<ProxmoxConnection, "name" | "mode" | "url" | "tokenId" | "tlsVerify" | "testedAt" | "version"> {
+  /** The one state of spec 0121, from the permissions of the token itself. */
+  state: ServerState;
+  /** What the token may see and do; null when the server did not answer. */
+  access: TokenAccess | null;
+  /** The check of the certificate and, when it is off, whether the certificate would pass it: null when unknown. */
+  tls: { verify: boolean; validCertificate: boolean | null };
   nodes: ProxmoxNode[];
-  guests: ProxmoxGuest[];
+  guests: Array<ProxmoxGuest & { thisMachine: boolean; mac: string | null }>;
   storage: ProxmoxStorage[];
   error: { kind: string; message: string; reason?: string } | null;
+}
+
+/** A local connection runs pvesh as root on the node: it sees everything. */
+const LOCAL_ACCESS = accessOf([{ path: "/", privs: ["VM.Audit", "Sys.Audit", "Datastore.Audit", "VM.Allocate", "VM.PowerMgmt"] }], { tokenId: null, privsep: null });
+
+/** How long a check of the certificate holds, so the overview does not repeat it on every read. */
+const CERTIFICATE_TTL_MS = 10 * 60_000;
+const certificates = new Map<string, { at: number; valid: boolean | null }>();
+
+/**
+ * Whether the certificate of a server whose check is off would pass the check
+ * (spec 0121, FR-007): one read of `/version` with the check on. A TLS
+ * failure is "not valid", any other failure is "unknown"; only a real success
+ * lets the screen say that the certificate is already valid.
+ */
+async function certificateOf(connection: ProxmoxConnection, deps: ProxmoxDeps): Promise<boolean | null> {
+  if (connection.mode !== "api" || connection.tlsVerify) return null;
+  const key = `${connection.name} ${connection.url}`;
+  const now = Date.now();
+  const cached = certificates.get(key);
+  if (cached && now - cached.at < CERTIFICATE_TTL_MS) return cached.valid;
+  const valid = await read(openTransport({ ...connection, tlsVerify: true }, deps), z.unknown(), "/version").then(() => true, (e: unknown) => (e instanceof ProxmoxError && e.kind === "tls" ? false : null));
+  certificates.set(key, { at: now, valid });
+  return valid;
 }
 
 /** `kind` of a Proxmox failure, or the name of the exit code (`credentials` without the secret in the vault). */
@@ -122,10 +154,16 @@ async function readConnection(connection: ProxmoxConnection, deps: ProxmoxDeps):
   const view = { name, mode, url, tokenId, tlsVerify, testedAt, version };
   try {
     const transport = openTransport(connection, deps);
-    const [nodes, guests, storage] = await Promise.all([listNodes(transport), listGuests(transport), listStorage(transport)]);
-    return { ...view, nodes, guests, storage, error: null };
+    const [nodes, listed, storage, access, validCertificate] = await Promise.all([
+      listNodes(transport), listGuests(transport), listStorage(transport),
+      mode === "local" ? LOCAL_ACCESS : readTokenAccess(transport),
+      certificateOf(connection, deps),
+    ]);
+    const guests = await markThisMachine(transport, listed);
+    return { ...view, state: stateOf(null, access), access, tls: { verify: tlsVerify, validCertificate }, nodes, guests, storage, error: null };
   } catch (e) {
-    return { ...view, nodes: [], guests: [], storage: [], error: failure(e) };
+    const failed = failure(e);
+    return { ...view, state: "unreachable", access: null, tls: { verify: tlsVerify, validCertificate: null }, nodes: [], guests: [], storage: [], error: failed };
   }
 }
 
@@ -991,12 +1029,27 @@ const nodeSchema = z.object({
 });
 const guestFields = { vmid: z.number(), name: z.string(), type: z.enum(GUEST_TYPES), node: z.string(), status: z.enum(GUEST_STATUSES), ...usage, tags: z.array(z.string()), template: z.boolean() };
 const storageSchema = z.object({ name: z.string(), node: z.string(), type: z.string(), content: z.array(z.string()), usedBytes: count, totalBytes: count, active: z.boolean(), shared: z.boolean() });
-const connectionFields = { name: z.string(), mode: z.enum(["api", "local"]), url: word, tokenId: word, tlsVerify: z.boolean(), testedAt: word, version: word };
+const accessSchema = z.object({
+  checked: z.boolean().describe("False when the permissions of the token could not be read: then nothing is claimed."),
+  tokenId: word, user: word, privsep: z.boolean().nullable(),
+  canSeeGuests: z.boolean(), canSeeNodes: z.boolean(), canSeeStorage: z.boolean(), canCreate: z.boolean(), canPower: z.boolean(),
+  missing: z.array(z.string()).describe("Privileges to see that the token holds on no path."),
+  userMissing: z.boolean().describe("The fix also gives the role to the user of the token."),
+});
+const connectionFields = {
+  name: z.string(), mode: z.enum(["api", "local"]), url: word, tokenId: word, tlsVerify: z.boolean(), testedAt: word, version: word,
+};
+const overviewFields = {
+  state: z.enum(SERVER_STATES).describe("connected, no-permission (signs in but the token sees nothing) or unreachable."),
+  access: accessSchema.nullable(),
+  tls: z.object({ verify: z.boolean(), validCertificate: z.boolean().nullable().describe("With the check off: whether the certificate passed a real check; null when unknown.") }),
+};
 const overviewSchema = z.object({
   connections: z.array(z.object({
     ...connectionFields,
+    ...overviewFields,
     nodes: z.array(nodeSchema),
-    guests: z.array(z.object(guestFields)),
+    guests: z.array(z.object({ ...guestFields, thisMachine: z.boolean().describe("The VM where SetupVibe runs, recognised by the MAC of its cards."), mac: word })),
     storage: z.array(storageSchema),
     error: z.object({ kind: z.string().describe("unauthorized, forbidden, tls, unreachable, timeout, not-found, unexpected-response, permission or credentials."), reason: z.string().optional().describe("`expired` when kind is tls because the certificate expired."), message: z.string() }).nullable().describe("Why this connection could not be read; its lists are then empty."),
   })),
@@ -1009,6 +1062,8 @@ const detailSchema = z.object({
     onBoot: z.boolean(),
     description: word,
     disks: z.array(z.object({ id: z.string(), source: z.string(), storage: word, sizeBytes: count, cdrom: z.boolean(), mountPoint: word })),
+    thisMachine: z.boolean().describe("The VM where SetupVibe runs, recognised by the MAC of its cards."),
+    mac: word,
     bootDisk: word.describe("Disk a VM starts from, such as scsi0, which cannot be removed; null on a container or when it starts from something else."),
     bootOrder: z.array(z.string()).nullable().describe("Boot order of a VM, such as scsi0 and ide2; empty when Proxmox uses its default, null on a container."),
     bootDevices: z.array(z.object({
@@ -2113,7 +2168,10 @@ export const proxmoxRoutes: ApiRoute[] = [
         const vmid = parseVmid(input.params.vmid ?? "");
         const connection = requireConnection(input.params.connection ?? "", deps);
         const transport = openTransport(connection, deps);
-        const guest = await getGuest(transport, connection.name, vmid);
+        const found = await getGuest(transport, connection.name, vmid);
+        // Spec 0121: the VM where SetupVibe runs, by the MAC of its cards; it has to be running to be this machine.
+        const mac = connection.mode === "api" && found.status === "running" ? matchOf(Object.fromEntries(found.networks.map((n) => [n.id, `virtio=${n.mac ?? ""}`]))) : null;
+        const guest = { ...found, thisMachine: Boolean(mac), mac };
         const { cloudInit } = guest;
         return { connection: connection.name, guest: cloudInit?.custom ? { ...guest, cloudInit: { ...cloudInit, customFiles: await customFilesOf(transport, guest.node, cloudInit.custom) } } : guest };
       } catch (e) {
