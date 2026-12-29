@@ -125,7 +125,7 @@
 | 118 | 0119-maquinas-ssh-acoes | Complete | — |
 | 119 | 0120-proxmox-editar-conexao | Complete | — |
 | 120 | 0121-proxmox-tela-simples | Complete | — |
-| 121 | 0122-maquinas-telas-ajuda | Defined | — |
+| 121 | 0122-maquinas-telas-ajuda | Implementing | — |
 
 ## Marcos
 

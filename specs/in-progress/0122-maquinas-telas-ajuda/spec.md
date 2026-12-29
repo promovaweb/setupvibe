@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0122 |
 | Slug | 0122-maquinas-telas-ajuda |
-| Status | Defined |
+| Status | Implementing |
 | Effort | 6 |
 | Effort updated at | 2026-12-29T17:58:28.692Z |
 | Effort rationale | Quatro telas da web e a TUI redesenhadas sobre componentes existentes, com um campo novo calculado no núcleo e sem command nem banco novos. |
@@ -13,8 +13,8 @@
 | Milestones | |
 | Especialistas | |
 | Definition Gate | Passed |
-| Plan Gate | Pending |
-| Delivery Gate | Pending |
+| Plan Gate | Passed |
+| Delivery Gate | In Progress |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (/machines, /machines/new, /machines/:name/edit e /machines/import na web; tela Máquinas da TUI) |
 | Atualizada em | 2026-12-29 |
@@ -603,13 +603,13 @@ e cada campo aponta a própria ajuda por `aria-describedby`.
 
 #### Gate do Ato II — Plano
 
-- **Resultado**: Pending
+- **Resultado**: Passed (2026-12-29, por claude-code)
 - **Comando**: `specsfy specs gate 0122 plan Passed`
 - **Achados**: Pending.
 
 #### Gate do Ato III — Entrega
 
-- **Resultado**: Pending
+- **Resultado**: In Progress
 - **Comando**: `specsfy specs gate 0122 delivery Passed`
 - **Achados**: Pending.
 
@@ -620,29 +620,29 @@ Formato:
 
 #### Fase 1 — RED TDD informado pelo BDD
 
-- [ ] T001 [TEST] [TDD] [US-001] Derivar os casos do núcleo, da CLI, da API e do MCP em shared/tests/machines-next-step.test.ts — Refs: US-001, US-002, FR-001, FR-002, FR-006, FR-007, FR-011, NFR-002, AC-001, AC-002, AC-011 — Depends: none
-  - [ ] **PREP**: Ler o Gherkin da spec e confirmar regra, IDs e nível de teste.
-  - [ ] **EXECUTE**: Escrever os casos com marcador próprio `SPECSFY:`, três ou mais por cenário.
-  - [ ] **VERIFY**: Observar RED válido em `shared/tests/machines-next-step.test.ts`.
-  - [ ] **VISUAL**: `Não aplicável`: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando e causa do RED.
-  - [ ] **IMPROVE**: Revisar a cobertura e registrar aprendizado.
+- [x] T001 [TEST] [TDD] [US-001] Derivar os casos do núcleo, da CLI, da API e do MCP em shared/tests/machines-next-step.test.ts — Refs: US-001, US-002, FR-001, FR-002, FR-006, FR-007, FR-011, NFR-002, AC-001, AC-002, AC-011 — Depends: none
+  - [x] **PREP**: Ler o Gherkin da spec e confirmar regra, IDs e nível de teste.
+  - [x] **EXECUTE**: Escrever os casos com marcador próprio `SPECSFY:`, três ou mais por cenário.
+  - [x] **VERIFY**: Observar RED válido em `shared/tests/machines-next-step.test.ts`.
+  - [x] **VISUAL**: `Não aplicável`: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED.
+  - [x] **IMPROVE**: Revisar a cobertura e registrar aprendizado.
 
-- [ ] T002 [TEST] [TDD] [US-002] Derivar os casos da web em web/tests/modules/machines-guide.test.tsx — Refs: US-001, US-002, US-003, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, NFR-001, NFR-002, NFR-003, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-011, AC-012, AC-013 — Depends: none
-  - [ ] **PREP**: Ler o Gherkin da spec e confirmar regra, IDs e nível de teste.
-  - [ ] **EXECUTE**: Escrever os casos com marcador próprio `SPECSFY:`, três ou mais por cenário.
-  - [ ] **VERIFY**: Observar RED válido em `web/tests/modules/machines-guide.test.tsx`.
-  - [ ] **VISUAL**: `Não aplicável`: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando e causa do RED.
-  - [ ] **IMPROVE**: Revisar a cobertura e registrar aprendizado.
+- [x] T002 [TEST] [TDD] [US-002] Derivar os casos da web em web/tests/modules/machines-guide.test.tsx — Refs: US-001, US-002, US-003, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, NFR-001, NFR-002, NFR-003, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-011, AC-012, AC-013 — Depends: none
+  - [x] **PREP**: Ler o Gherkin da spec e confirmar regra, IDs e nível de teste.
+  - [x] **EXECUTE**: Escrever os casos com marcador próprio `SPECSFY:`, três ou mais por cenário.
+  - [x] **VERIFY**: Observar RED válido em `web/tests/modules/machines-guide.test.tsx`.
+  - [x] **VISUAL**: `Não aplicável`: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED.
+  - [x] **IMPROVE**: Revisar a cobertura e registrar aprendizado.
 
-- [ ] T003 [TEST] [TDD] [US-001] Derivar os casos da TUI em shared/tests/tui-machines-guide.test.ts — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-006, FR-007, FR-010, FR-011, NFR-002, NFR-003, AC-010, AC-011, AC-013 — Depends: none
-  - [ ] **PREP**: Ler o Gherkin da spec e confirmar regra, IDs e nível de teste.
-  - [ ] **EXECUTE**: Escrever os casos com marcador próprio `SPECSFY:`, três ou mais por cenário.
-  - [ ] **VERIFY**: Observar RED válido em `shared/tests/tui-machines-guide.test.ts`.
-  - [ ] **VISUAL**: `Não aplicável`: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando e causa do RED.
-  - [ ] **IMPROVE**: Revisar a cobertura e registrar aprendizado.
+- [x] T003 [TEST] [TDD] [US-001] Derivar os casos da TUI em shared/tests/tui-machines-guide.test.ts — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-006, FR-007, FR-010, FR-011, NFR-002, NFR-003, AC-010, AC-011, AC-013 — Depends: none
+  - [x] **PREP**: Ler o Gherkin da spec e confirmar regra, IDs e nível de teste.
+  - [x] **EXECUTE**: Escrever os casos com marcador próprio `SPECSFY:`, três ou mais por cenário.
+  - [x] **VERIFY**: Observar RED válido em `shared/tests/tui-machines-guide.test.ts`.
+  - [x] **VISUAL**: `Não aplicável`: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED.
+  - [x] **IMPROVE**: Revisar a cobertura e registrar aprendizado.
 
 #### Fase 2 — Núcleo
 

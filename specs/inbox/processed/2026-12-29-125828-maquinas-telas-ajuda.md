@@ -11,7 +11,7 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `f4d4976a8c9723b6a0636188cb25d72f3fff0bac5613830ee68c506be7802da6` |
 | Backlog derivado | Nenhum |
-| Spec derivada | SPEC-0122: specs/defined/0122-maquinas-telas-ajuda/spec.md |
+| Spec derivada | SPEC-0122: specs/in-progress/0122-maquinas-telas-ajuda/spec.md |
 | Processada em | 2026-12-29T17:58:39Z |
 
 ## Texto original
