@@ -68,7 +68,7 @@ export default async function settings(journey: Journey): Promise<void> {
     }
     const state = await journey.cli("service", "settings");
     expect(state.dockerEnabled === true, "service settings says the Docker access is off");
-    await page.getByRole("link", { name: /Docker/ }).first().waitFor();
+    await page.getByRole("button", { name: /^Docker/ }).first().waitFor();
   });
 
   await journey.check("AC-016: the default edition is saved through plan and confirmation", async () => {

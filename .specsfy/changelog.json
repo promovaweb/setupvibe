@@ -9,6 +9,15 @@
       "target": null,
       "summary": null,
       "milestones": [],
+      "items": []
+    },
+    {
+      "version": "2.0.0-dev.124",
+      "status": "released",
+      "date": "2026-12-28",
+      "target": null,
+      "summary": "Web com barra lateral em grupos coloridos, kits com capa, cabeçalho na cor do grupo e dados em duas colunas no celular e no tablet.",
+      "milestones": [],
       "items": [
         {
           "id": "i-0000-943",
@@ -91,7 +100,9 @@
           "mvp": [],
           "at": "2026-12-29T01:20:00Z"
         }
-      ]
+      ],
+      "tag": null,
+      "cutAt": "2026-12-29T01:20:00Z"
     },
     {
       "version": "2.0.0-dev.123",

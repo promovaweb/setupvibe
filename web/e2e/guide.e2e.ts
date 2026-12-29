@@ -3,10 +3,11 @@
  * the Settings and the tool list of the Inventory (`?status=all`), at
  * 1366×768 in the dark theme, with the sample data of bundles.e2e.ts and the
  * machine named `maquina-exemplo`. They go to docs/images/web/dashboard.png,
- * configuracoes.png and inventario.png, indexed like the other captures of
+ * configuracoes.png, inventario.png and the two of the kits, indexed like the other captures of
  * the web (documentation-images.test.ts). Nothing is installed or changed.
  */
 import sharp from "sharp";
+import { hostname } from "node:os";
 import { join } from "node:path";
 import { config } from "../playwright.config.ts";
 import { open, type Journey } from "./harness.ts";
@@ -16,6 +17,8 @@ const SHOTS = [
   { path: "/", file: "dashboard.png", wait: "main" },
   { path: "/settings", file: "configuracoes.png", wait: "main" },
   { path: "/inventory?status=all", file: "inventario.png", wait: "table" },
+  { path: "/inventory", file: "inventario-pacotes.png", wait: "[data-kit-cover] path[d]" },
+  { path: "/inventory/kit-laravel-php", file: "inventario-pacote.png", wait: "table" },
 ] as const;
 
 export default async function guide(journey: Journey): Promise<void> {
@@ -35,7 +38,12 @@ export default async function guide(journey: Journey): Promise<void> {
       await open(page, shot.path);
       await page.locator(shot.wait).first().waitFor();
       await page.waitForTimeout(1200);
-      await sharp(await page.screenshot()).png({ palette: true, colours: 128, dither: 0, compressionLevel: 9 }).toFile(join(DOCS, shot.file));
+      // The Panel also shows the name in the card of the System, which does not come from /api/v1/system.
+      await page.evaluate((name) => {
+        const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (texts.nextNode()) texts.currentNode.nodeValue = texts.currentNode.nodeValue!.replaceAll(name, "maquina-exemplo");
+      }, hostname());
+      await sharp(await page.screenshot()).png({ palette: true, colours: 256, dither: 1, compressionLevel: 9 }).toFile(join(DOCS, shot.file));
       await made.close();
     });
   }

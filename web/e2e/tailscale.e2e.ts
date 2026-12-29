@@ -58,7 +58,7 @@ async function panelShots(journey: Journey, state: string): Promise<void> {
       await page.screenshot({ path: join(EVIDENCE, `web-tailscale-painel-${state}-${width}-${theme}.png`), fullPage: width === 390 });
       if (state === "ligado" && width === 1366 && theme === "dark") {
         const raster = await page.screenshot();
-        await sharp(raster).png({ palette: true, colours: 128, dither: 0, compressionLevel: 9 }).toFile(join(DOCS, "tailscale-painel.png"));
+        await sharp(raster).png({ palette: true, colours: 256, dither: 1, compressionLevel: 9 }).toFile(join(DOCS, "tailscale-painel.png"));
       }
       await made.close();
     }
@@ -115,7 +115,7 @@ export default async function tailscaleJourney(journey: Journey): Promise<void> 
           if (width === 1366 && theme === "dark") {
             // The manual keeps indexed PNG (documentation-images.test.ts), like the TUI prints.
             const raster = await page.screenshot();
-            await sharp(raster).png({ palette: true, colours: 128, dither: 0, compressionLevel: 9 }).toFile(join(DOCS, `tailscale-${name}.png`));
+            await sharp(raster).png({ palette: true, colours: 256, dither: 1, compressionLevel: 9 }).toFile(join(DOCS, `tailscale-${name}.png`));
           }
         }
         await made.close();

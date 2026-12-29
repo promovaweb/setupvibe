@@ -154,7 +154,7 @@ export default async function bundles(journey: Journey): Promise<void> {
         await page.waitForTimeout(300);
         await page.screenshot({ path: join(EVIDENCE, `pacotes-${width}-${theme}.png`), fullPage: true });
         // The guide keeps indexed PNG (documentation-images.test.ts), like the other captures of the web.
-        if (width === 1366 && theme === "dark") await sharp(await page.screenshot()).png({ palette: true, colours: 128, dither: 0, compressionLevel: 9 }).toFile(join(DOCS, "inventario-pacotes.png"));
+        if (width === 1366 && theme === "dark") await sharp(await page.screenshot()).png({ palette: true, colours: 256, dither: 1, compressionLevel: 9 }).toFile(join(DOCS, "inventario-pacotes.png"));
         const missing = await holes(page);
         expect(missing === 0, `${missing} buraco(s) na grade`);
         const left = await noProgress(page);
@@ -189,7 +189,7 @@ export default async function bundles(journey: Journey): Promise<void> {
     const detail = page.getByRole("complementary", { name: "Laravel" });
     await detail.waitFor();
     await page.screenshot({ path: join(EVIDENCE, "pacote-laravel-1366-dark.png") });
-    await sharp(await page.screenshot()).png({ palette: true, colours: 128, dither: 0, compressionLevel: 9 }).toFile(join(DOCS, "inventario-pacote.png"));
+    await sharp(await page.screenshot()).png({ palette: true, colours: 256, dither: 1, compressionLevel: 9 }).toFile(join(DOCS, "inventario-pacote.png"));
     // composer is missing on the sample machine (php is installed): leave it out.
     const item = "composer";
     const toggle = detail.getByRole("switch", { name: `Instalar ${item}` });

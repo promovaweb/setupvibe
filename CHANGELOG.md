@@ -4,6 +4,10 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.124] - 2026-12-28
+
+Web com barra lateral em grupos coloridos, kits com capa, cabeçalho na cor do grupo e dados em duas colunas no celular e no tablet.
+
 ### Alterado
 
 - **Barra lateral da web:** um pouco mais larga e com grupos que abrem e fecham. O navegador guarda o estado de cada grupo; na primeira visita só o primeiro fica aberto. Um grupo fechado continua mostrando a soma das pendências.

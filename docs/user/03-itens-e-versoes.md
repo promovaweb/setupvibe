@@ -89,7 +89,7 @@ Não instalado ou Requer atenção, e a ação Instalar. Ao abrir um pacote, voc
 vê o estado de cada item e tira os que não quer antes de instalar; instalar um
 pacote instala só o que ainda não está na máquina.
 
-![Aba Pacotes do Inventário na web, com um cartão por pacote](../images/web/inventario-pacotes.png)
+![Aba Kits do Inventário na web, com um cartão com capa por kit](../images/web/inventario-pacotes.png)
 
 ![Visão Pacotes do Inventário na TUI da edição Linux](../images/tui/linux-inventario-pacotes.png)
 
