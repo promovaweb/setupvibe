@@ -104,7 +104,7 @@ A pessoa chega à web sem sessão e quer entrar logo: digitar o PIN e cair na te
 - O PIN é um campo só para o leitor de tela, com teclado numérico; colar funciona, e o sexto dígito envia o login.
 - Mostrar e esconder o PIN com `aria-pressed`. Esc limpa o campo no login.
 - Erro, espera e trava em `role="alert"`; a contagem é só visual.
-- Contraste mínimo do crédito sobre a foto: 8,21:1, medido no pixel mais claro atrás dele.
+- Contraste do crédito: cerca de 5,9:1 no pior caso possível, texto sobre branco puro sob a camada de 75%.
 - Alvo de 44 px no toque.
 
 ## Checklist
