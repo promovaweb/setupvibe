@@ -307,8 +307,6 @@ test("AC-012: the tabs are links: a modified click is left to the browser and th
   expect(here()).toBe("/doctor/ok");
 }, LONG);
 
-// SPECSFY: AC-026
-// SPECSFY: SPEC-0113 AC-026 US-006
 test("AC-026: every address of the tools opens by itself, keeps the environment and never has a query string", async () => {
   for (const [path, name] of [["galaxy", "Galaxy"], ["modules", "Módulos"], ["lint", "Conferência"], ["templates", "Modelos"]] as const) {
     const ui = mount(`/ansible/infra/homologacao/${path}`, server());

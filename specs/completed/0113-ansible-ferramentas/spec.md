@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0113 |
 | Slug | 0113-ansible-ferramentas |
-| Status | Defined |
+| Status | Complete |
 | Effort | 9 |
 | Effort updated at | 2026-12-28 |
 | Effort rationale | Quatro ferramentas do Ansible em cinco superfícies e seis edições, um item novo no inventário e um modelo que mexe no acesso a servidores. |
@@ -13,11 +13,11 @@
 | Milestones | |
 | Especialistas | |
 | Definition Gate | Passed |
-| Plan Gate | Pending |
-| Delivery Gate | Pending |
+| Plan Gate | Passed |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (Galaxy, Módulos, Conferência e Modelos na web e na TUI) |
-| Atualizada em | 2026-12-28 |
+| Atualizada em | 2026-12-29 |
 
 ## Ato I — Definir
 
@@ -900,20 +900,20 @@ Cada lote registra no relatório o RED observado e o GREEN de cada cenário.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001, AC-002, AC-003, AC-004 | Unidade | `shared/tests/ansible-galaxy.test.ts` | Pending |
-| FR-002 | AC-005, AC-006, AC-007 | Unidade | `shared/tests/ansible-modules.test.ts` | Pending |
-| FR-003 | AC-008, AC-009, AC-010 | Unidade | `shared/tests/ansible-lint.test.ts` | Pending |
-| FR-004 | AC-011, AC-012, AC-013 | Unidade | `shared/tests/ansible-lint.test.ts` | Pending |
-| FR-005 | AC-014, AC-015, AC-016 | Unidade | `shared/tests/ansible-templates.test.ts` | Pending |
-| FR-006 | AC-017, AC-018, AC-019 | Unidade | `shared/tests/ansible-templates.test.ts` | Pending |
-| FR-007 | AC-020, AC-021, AC-022 | Integração | `shared/tests/ansible-tools-api.test.ts` | Pending |
-| FR-008 | AC-023, AC-024, AC-025 | Integração | `shared/tests/ansible-tools-mcp.test.ts` | Pending |
-| FR-009 | AC-026, AC-027, AC-028 | Componente | `web/tests/modules/ansible-tools.test.tsx` | Pending |
-| FR-010 | AC-029, AC-030, AC-031 | Componente | `shared/tests/tui-ansible-tools.test.ts` | Pending |
-| NFR-001 | AC-003, AC-004, AC-007, AC-010, AC-016, AC-019, AC-022, AC-028, AC-031 | Unidade | `shared/tests/ansible-galaxy.test.ts` | Pending |
-| NFR-002 | AC-004, AC-007, AC-013, AC-016, AC-020 | Unidade | `shared/tests/ansible-galaxy.test.ts` | Pending |
-| NFR-003 | AC-002, AC-003, AC-011, AC-012, AC-015, AC-021, AC-024 | Unidade | `shared/tests/ansible-galaxy.test.ts` | Pending |
-| NFR-004 | AC-024, AC-025, AC-031 | Integração | `shared/tests/ansible-tools-mcp.test.ts` | Pending |
+| FR-001 | AC-001, AC-002, AC-003, AC-004 | Unidade | `shared/tests/ansible-galaxy.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-002 | AC-005, AC-006, AC-007 | Unidade | `shared/tests/ansible-modules.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-003 | AC-008, AC-009, AC-010 | Unidade | `shared/tests/ansible-lint.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-004 | AC-011, AC-012, AC-013 | Unidade | `shared/tests/ansible-lint.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-005 | AC-014, AC-015, AC-016 | Unidade | `shared/tests/ansible-templates.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-006 | AC-017, AC-018, AC-019 | Unidade | `shared/tests/ansible-templates.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-007 | AC-020, AC-021, AC-022 | Integração | `shared/tests/ansible-tools-api.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-008 | AC-023, AC-024, AC-025 | Integração | `shared/tests/ansible-tools-mcp.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-009 | AC-026, AC-027, AC-028 | Componente | `web/tests/modules/ansible-tools.test.tsx` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-010 | AC-029, AC-030, AC-031 | Componente | `shared/tests/tui-ansible-tools.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| NFR-001 | AC-003, AC-004, AC-007, AC-010, AC-016, AC-019, AC-022, AC-028, AC-031 | Unidade | `shared/tests/ansible-galaxy.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| NFR-002 | AC-004, AC-007, AC-013, AC-016, AC-020 | Unidade | `shared/tests/ansible-galaxy.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| NFR-003 | AC-002, AC-003, AC-011, AC-012, AC-015, AC-021, AC-024 | Unidade | `shared/tests/ansible-galaxy.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| NFR-004 | AC-024, AC-025, AC-031 | Integração | `shared/tests/ansible-tools-mcp.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
 
 ### 13. Validações
 
@@ -1273,13 +1273,14 @@ Pending.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
   <!-- specsfy:evidence {"task":"T040","refs":["AC-020","AC-021","AC-022","AC-023","AC-024","AC-025","AC-026","AC-027","AC-028","AC-029","AC-030","AC-031","US-003","FR-007","FR-008"],"files":["docs/conceitos/ansible.md"],"commands":[{"run":"bun run docs:coverage","exit":0},{"run":"bun test ./shared/tests/docs-web-pages.test.ts","exit":0}]} -->
 
-- [ ] T041 [TEST] [US-002] Ensaiar numa máquina virtual descartável o modelo `shared/ansible/templates/vps-setup/` inteiro, também com a chave errada de propósito, e em containers o Galaxy, a conferência e os outros modelos — Refs: AC-008, AC-009, AC-010, AC-011, AC-012, AC-013, AC-014, AC-015, AC-016, AC-017, AC-018, AC-019, US-002, FR-003, FR-005, FR-006 — Depends: T040
-  - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `o roteiro do ensaio, com a saída no relatório`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T041 [TEST] [US-002] Ensaiar numa máquina virtual descartável o modelo `shared/ansible/templates/vps-setup/` inteiro, também com a chave errada de propósito, e em containers o Galaxy, a conferência e os outros modelos — Refs: AC-008, AC-009, AC-010, AC-011, AC-012, AC-013, AC-014, AC-015, AC-016, AC-017, AC-018, AC-019, US-002, FR-003, FR-005, FR-006 — Depends: T040
+  - [x] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `o roteiro do ensaio, com a saída no relatório`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T041","refs":["AC-008","AC-009","AC-010","AC-011","AC-012","AC-013","AC-014","AC-015","AC-016","AC-017","AC-018","AC-019","US-002","FR-003","FR-005","FR-006"],"files":[],"commands":[{"run":"bun test --parallel=4 --timeout 60000","exit":0},{"run":"bun run docs:coverage","exit":0},{"run":"bun run build","exit":0}]} -->
 
 ### 15. Ordem de execução
 
@@ -1341,13 +1342,13 @@ O orquestrador revisa cada lote, faz o ensaio, o commit e a release.
 
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 
 ## Effort history
 

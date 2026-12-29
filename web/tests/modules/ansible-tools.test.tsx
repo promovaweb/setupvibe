@@ -51,7 +51,7 @@ const refusing = (w: World, message: string, details: Record<string, unknown>) =
 /* ------------------------------------------------------------------ AC-026 */
 
 // SPECSFY: AC-026
-// SPECSFY: SPEC-0113 AC-026 US-006
+// SPECSFY: SPEC-0113 AC-026 US-003
 test("AC-026: the four tools share one tab of the project and each keeps its own address, with no query string", async () => {
   const ui = mount(`${PLACE}/galaxy`, server());
   await grid(ui, "Roles e coleções de infra");
@@ -68,7 +68,7 @@ test("AC-026: the four tools share one tab of the project and each keeps its own
 }, LONG);
 
 // SPECSFY: AC-026
-// SPECSFY: SPEC-0113 AC-026 US-006
+// SPECSFY: SPEC-0113 AC-026 US-003
 test("AC-026: Galaxy shows first what is asked and missing, and installs it only after the plan", async () => {
   const w = server();
   const ui = mount(`${PLACE}/galaxy`, w);
@@ -92,7 +92,7 @@ test("AC-026: Galaxy shows first what is asked and missing, and installs it only
 }, LONG);
 
 // SPECSFY: AC-026
-// SPECSFY: SPEC-0113 AC-026 US-006
+// SPECSFY: SPEC-0113 AC-026 US-003
 test("AC-026: an upgrade and a removal show their plan, and what came with the system or belongs to the project has no removal", async () => {
   const w = server();
   const ui = mount(`${PLACE}/galaxy`, w);
@@ -115,7 +115,7 @@ test("AC-026: an upgrade and a removal show their plan, and what came with the s
 }, LONG);
 
 // SPECSFY: AC-026
-// SPECSFY: SPEC-0113 AC-026 US-006
+// SPECSFY: SPEC-0113 AC-026 US-003
 test("AC-026: the search of the modules answers while the list loads, in pages of 50, and the way back brings it as it was", async () => {
   const w = server(ansibleSample({ modulesLoading: 2 }));
   const ui = mount(`${PLACE}/modules`, w);
@@ -141,7 +141,7 @@ test("AC-026: the search of the modules answers while the list loads, in pages o
 }, LONG);
 
 // SPECSFY: AC-026
-// SPECSFY: SPEC-0113 AC-026 US-006
+// SPECSFY: SPEC-0113 AC-026 US-003
 test("AC-026: a module opens from its address with the options, the return and the examples, and one of a missing collection leads to Galaxy", async () => {
   const ui = mount(`${PLACE}/modules/ansible.builtin.copy`, server());
   const options = await grid(ui, "Opções de ansible.builtin.copy");
@@ -162,7 +162,7 @@ test("AC-026: a module opens from its address with the options, the return and t
 /* ------------------------------------------------------------------ AC-027 */
 
 // SPECSFY: AC-027
-// SPECSFY: SPEC-0113 AC-027 US-006
+// SPECSFY: SPEC-0113 AC-027 US-003
 test("AC-027: the check groups what it found by file, with line, rule, severity and the page of the rule", async () => {
   const w = server();
   const ui = mount(`${PLACE}/lint`, w);
@@ -181,7 +181,7 @@ test("AC-027: the check groups what it found by file, with line, rule, severity 
 }, LONG);
 
 // SPECSFY: AC-027
-// SPECSFY: SPEC-0113 AC-027 US-006
+// SPECSFY: SPEC-0113 AC-027 US-003
 test("AC-027: the correction shows the difference, what is left out and what stays before the confirmation, and takes only the chosen rules", async () => {
   const w = server();
   const ui = mount(`${PLACE}/lint`, w);
@@ -206,7 +206,7 @@ test("AC-027: the correction shows the difference, what is left out and what sta
 }, LONG);
 
 // SPECSFY: AC-027
-// SPECSFY: SPEC-0113 AC-027 US-006
+// SPECSFY: SPEC-0113 AC-027 US-003
 test("AC-027: the templates tell what they do and which ones change who can enter, and one opens in its own page with the warnings before the button", async () => {
   const ui = mount(`${PLACE}/templates`, server());
   const list = within(await ui.findByRole("list", { name: "Modelos de playbook" }, SLOW));
@@ -225,7 +225,7 @@ test("AC-027: the templates tell what they do and which ones change who can ente
 }, LONG);
 
 // SPECSFY: AC-027
-// SPECSFY: SPEC-0113 AC-027 US-006
+// SPECSFY: SPEC-0113 AC-027 US-003
 test("AC-027: a template sends only what was changed, shows each file before writing and ends at the playbook it made", async () => {
   const w = server();
   const ui = mount(`${PLACE}/templates/server-check`, w);
@@ -244,7 +244,7 @@ test("AC-027: a template sends only what was changed, shows each file before wri
 }, LONG);
 
 // SPECSFY: AC-027
-// SPECSFY: SPEC-0113 AC-027 US-006
+// SPECSFY: SPEC-0113 AC-027 US-003
 test("AC-027: the people of the team have a form of their own, never JSON", async () => {
   const w = server();
   const ui = mount(`${PLACE}/templates/team-access`, w);
@@ -265,7 +265,7 @@ test("AC-027: the people of the team have a form of their own, never JSON", asyn
 }, LONG);
 
 // SPECSFY: AC-027
-// SPECSFY: SPEC-0113 AC-027 US-006
+// SPECSFY: SPEC-0113 AC-027 US-003
 test("AC-027: a secret or a private key in a field is refused with the words of the service, without the value, and leads to the secrets", async () => {
   const w = server();
   const message = "admin_public_key has a private key. It never leaves your machine: give the public one, from the .pub file.";
@@ -285,7 +285,7 @@ test("AC-027: a secret or a private key in a field is refused with the words of 
 }, LONG);
 
 // SPECSFY: AC-027
-// SPECSFY: SPEC-0113 AC-027 US-006
+// SPECSFY: SPEC-0113 AC-027 US-003
 test("AC-027: the sample has the templates of the product", () => {
   expect(ansibleTemplates()).toEqual(listTemplates().map(({ id }) => showTemplate(id)));
 });
@@ -293,7 +293,7 @@ test("AC-027: the sample has the templates of the product", () => {
 /* ------------------------------------------------------------------ AC-028 */
 
 // SPECSFY: AC-028
-// SPECSFY: SPEC-0113 AC-028 US-006
+// SPECSFY: SPEC-0113 AC-028 US-003
 test("AC-028: without Ansible, with nothing to show or with a failed read each tool says so and has an action", async () => {
   for (const tool of ["galaxy", "modules"]) {
     const ui = mount(`${PLACE}/${tool}`, server(ansibleSample({ installed: false })));
@@ -327,7 +327,7 @@ test("AC-028: without Ansible, with nothing to show or with a failed read each t
 }, LONG);
 
 // SPECSFY: AC-028
-// SPECSFY: SPEC-0113 AC-028 US-006
+// SPECSFY: SPEC-0113 AC-028 US-003
 test("AC-028: without the network the installation says it is the network and tries again", async () => {
   const sample = ansibleSample({ galaxyOffline: true });
   mount(`${PLACE}/galaxy`, server(sample));
@@ -345,7 +345,7 @@ test("AC-028: without the network the installation says it is the network and tr
 }, LONG);
 
 // SPECSFY: AC-028
-// SPECSFY: SPEC-0113 AC-028 US-006
+// SPECSFY: SPEC-0113 AC-028 US-003
 test("AC-028: without ansible-lint the check shows the command and the item of the inventory, and a clean project says so", async () => {
   const ui = mount(`${PLACE}/lint`, server(ansibleSample({ lintInstalled: false })));
   await click(main, "Conferir");
@@ -359,7 +359,7 @@ test("AC-028: without ansible-lint the check shows the command and the item of t
 }, LONG);
 
 // SPECSFY: AC-028
-// SPECSFY: SPEC-0113 AC-028 US-006
+// SPECSFY: SPEC-0113 AC-028 US-003
 test("AC-028: when a file changed since the plan nothing is written, and the page offers to read it again", async () => {
   const w = server();
   const ui = mount(`${PLACE}/templates/server-check`, w);
@@ -374,7 +374,7 @@ test("AC-028: when a file changed since the plan nothing is written, and the pag
 }, LONG);
 
 // SPECSFY: AC-028
-// SPECSFY: SPEC-0113 AC-028 US-006
+// SPECSFY: SPEC-0113 AC-028 US-003
 test("AC-028: a project without an inventory still has its tools, and the templates say what is missing", async () => {
   const bare = ansibleInfra({ environments: [] });
   bare.detail = { ...bare.detail, environments: [] };
@@ -385,7 +385,7 @@ test("AC-028: a project without an inventory still has its tools, and the templa
 }, LONG);
 
 // SPECSFY: AC-028
-// SPECSFY: SPEC-0113 AC-028 US-006
+// SPECSFY: SPEC-0113 AC-028 US-003
 test("AC-028: on a phone the lists are cards", async () => {
   phone();
   for (const [path, name] of [["galaxy", "Roles e coleções de infra"], ["modules", "Módulos de infra"], ["modules/ansible.builtin.copy", "Opções de ansible.builtin.copy"]] as const) {

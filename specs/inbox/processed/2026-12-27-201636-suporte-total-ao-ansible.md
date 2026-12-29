@@ -2,9 +2,11 @@
 
 | Campo | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Origem | Pedido do Luiz no Claude Code |
 | Capturada em | 2026-12-27 20:16 |
+| Spec derivada | SPEC-0109: specs/completed/0109-ansible-projetos-segredos/spec.md, SPEC-0110: specs/completed/0110-ansible-execucao/spec.md, SPEC-0113: specs/completed/0113-ansible-ferramentas/spec.md |
+| Processada em | 2026-12-29T06:22:41Z |
 
 ## Texto original
 

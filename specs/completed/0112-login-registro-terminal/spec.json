@@ -22,6 +22,18 @@
       "from": "planned",
       "to": "in-progress",
       "by": "claude-code"
+    },
+    {
+      "at": "2026-12-29T06:22:18Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-29T06:22:18Z",
+      "from": "review",
+      "to": "completed",
+      "by": "claude-code"
     }
   ]
 }

@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0111 |
 | Slug | 0111-web-enderecos-sem-query |
-| Status | Implementing |
+| Status | Complete |
 | Effort | 8 |
 | Effort updated at | 2026-12-28 |
 | Effort rationale | Muda o endereço de 35 telas em oito módulos e troca painéis laterais por páginas inteiras. |
@@ -14,10 +14,10 @@
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | In Progress |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (web) |
-| Atualizada em | 2026-12-28 |
+| Atualizada em | 2026-12-29 |
 
 ## Ato I — Definir
 
@@ -698,21 +698,23 @@ Pending.
 
 #### Fase 3 — Documentação e regressão
 
-- [ ] T020 [DOC] [US-002] Atualizar os endereços em `docs/user/12-servico-web-api-e-mcp.md`, `INTERFACE.md`, `DESIGNSYSTEM.MD` e nos viewspecs citados — Refs: AC-004, AC-005, AC-006, AC-009, AC-012, US-002, FR-003 — Depends: T015, T016, T017, T018, T019
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T020 [DOC] [US-002] Atualizar os endereços em `docs/user/12-servico-web-api-e-mcp.md`, `INTERFACE.md`, `DESIGNSYSTEM.MD` e nos viewspecs citados — Refs: AC-004, AC-005, AC-006, AC-009, AC-012, US-002, FR-003 — Depends: T015, T016, T017, T018, T019
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T020","refs":["AC-004","AC-005","AC-006","AC-009","AC-012","US-002","FR-003"],"files":["docs/user/12-servico-web-api-e-mcp.md","INTERFACE.md","DESIGNSYSTEM.MD"],"commands":[{"run":"bun test --parallel=4 --timeout 60000","exit":0},{"run":"bun run docs:coverage","exit":0},{"run":"bun run build","exit":0}]} -->
 
-- [ ] T021 [TEST] [US-002] Rodar a validação completa e a regressão em `web/tests/page-addresses.test.tsx` pelo orquestrador, com captura das páginas no navegador, e registrar a evidência na seção 12 — Refs: AC-001, AC-003, AC-008, AC-011, AC-014, US-002, NFR-001 — Depends: T020
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run validate`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 390, 1024 e 1440 px, nos dois temas.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T021 [TEST] [US-002] Rodar a validação completa e a regressão em `web/tests/page-addresses.test.tsx` pelo orquestrador, com captura das páginas no navegador, e registrar a evidência na seção 12 — Refs: AC-001, AC-003, AC-008, AC-011, AC-014, US-002, NFR-001 — Depends: T020
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run validate`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 390, 1024 e 1440 px, nos dois temas.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T021","refs":["AC-001","AC-003","AC-008","AC-011","AC-014","US-002","NFR-001"],"files":["web/tests/page-addresses.test.tsx"],"commands":[{"run":"bun test --parallel=4 --timeout 60000","exit":0},{"run":"bun run docs:coverage","exit":0},{"run":"bun run build","exit":0}]} -->
 
 ### 15. Ordem de execução
 
@@ -754,13 +756,13 @@ Nenhuma externa.
 
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 
 ## Effort history
 

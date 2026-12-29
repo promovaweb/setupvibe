@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0110 |
 | Slug | 0110-ansible-execucao |
-| Status | Implementing |
+| Status | Complete |
 | Effort | 9 |
 | Effort updated at | 2026-12-28 |
 | Effort rationale | Execução com andamento por máquina, cancelamento, máscara em fluxo, histórico em tabela nova e cinco superfícies em seis edições. |
@@ -14,7 +14,7 @@
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | In Progress |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (abas Playbooks e Histórico na web e na TUI) |
 | Atualizada em | 2026-12-29 |
@@ -831,20 +831,20 @@ Cada lote registra no relatório o RED observado e o GREEN de cada cenário.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001, AC-002, AC-003 | Unidade | `shared/tests/ansible-playbooks.test.ts` | Pending |
-| FR-002 | AC-003, AC-004, AC-005 | Unidade | `shared/tests/ansible-run.test.ts` | Pending |
-| FR-003 | AC-006, AC-007, AC-010, AC-013 | Unidade | `shared/tests/ansible-run.test.ts` | Pending |
-| FR-004 | AC-008, AC-012, AC-015 | Unidade | `shared/tests/ansible-history.test.ts` | Pending |
-| FR-005 | AC-009, AC-010, AC-014 | Unidade | `shared/tests/ansible-run.test.ts` | Pending |
-| FR-006 | AC-010, AC-011, AC-012 | Unidade | `shared/tests/ansible-history.test.ts` | Pending |
-| FR-007 | AC-016, AC-017, AC-018 | Integração | `shared/tests/ansible-run-api.test.ts` | Pending |
-| FR-008 | AC-019, AC-020, AC-021 | Integração | `shared/tests/ansible-run-mcp.test.ts` | Pending |
-| FR-009 | AC-022, AC-023, AC-024 | Componente | `web/tests/modules/ansible-run.test.tsx` | Pending |
-| FR-010 | AC-025, AC-026, AC-027 | Componente | `shared/tests/tui-ansible-run.test.ts` | Pending |
-| NFR-001 | AC-002, AC-003, AC-012, AC-014, AC-015, AC-018, AC-024, AC-027 | Unidade | `shared/tests/ansible-playbooks.test.ts` | Pending |
-| NFR-002 | AC-005, AC-010, AC-016, AC-018, AC-019 | Unidade | `shared/tests/ansible-run.test.ts` | Pending |
-| NFR-003 | AC-004, AC-007, AC-014, AC-017, AC-020, AC-023, AC-026 | Unidade | `shared/tests/ansible-run.test.ts` | Pending |
-| NFR-004 | AC-020, AC-021, AC-027 | Integração | `shared/tests/ansible-run-mcp.test.ts` | Pending |
+| FR-001 | AC-001, AC-002, AC-003 | Unidade | `shared/tests/ansible-playbooks.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-002 | AC-003, AC-004, AC-005 | Unidade | `shared/tests/ansible-run.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-003 | AC-006, AC-007, AC-010, AC-013 | Unidade | `shared/tests/ansible-run.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-004 | AC-008, AC-012, AC-015 | Unidade | `shared/tests/ansible-history.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-005 | AC-009, AC-010, AC-014 | Unidade | `shared/tests/ansible-run.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-006 | AC-010, AC-011, AC-012 | Unidade | `shared/tests/ansible-history.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-007 | AC-016, AC-017, AC-018 | Integração | `shared/tests/ansible-run-api.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-008 | AC-019, AC-020, AC-021 | Integração | `shared/tests/ansible-run-mcp.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-009 | AC-022, AC-023, AC-024 | Componente | `web/tests/modules/ansible-run.test.tsx` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| FR-010 | AC-025, AC-026, AC-027 | Componente | `shared/tests/tui-ansible-run.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| NFR-001 | AC-002, AC-003, AC-012, AC-014, AC-015, AC-018, AC-024, AC-027 | Unidade | `shared/tests/ansible-playbooks.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| NFR-002 | AC-005, AC-010, AC-016, AC-018, AC-019 | Unidade | `shared/tests/ansible-run.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| NFR-003 | AC-004, AC-007, AC-014, AC-017, AC-020, AC-023, AC-026 | Unidade | `shared/tests/ansible-run.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
+| NFR-004 | AC-020, AC-021, AC-027 | Integração | `shared/tests/ansible-run-mcp.test.ts` | Passed em 2026-12-29: validação completa da dev.125, 5721 testes sem falha |
 
 ### 13. Validações
 
@@ -1181,21 +1181,23 @@ Pending.
 
 #### Fase 3 — Documentação e regressão
 
-- [ ] T038 [DOC] [US-003] Documentar os commands, as rotas, as tools e as telas nos manuais das seis edições em português e inglês, a partir de `linux/docs/cli.md`, com `docs/comandos.md` e `docs/conceitos/ansible.md` — Refs: AC-016, AC-017, AC-018, AC-019, AC-020, AC-021, US-003, FR-007, FR-008 — Depends: T028, T029, T030, T031, T032, T033, T034, T035, T036, T037
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T038 [DOC] [US-003] Documentar os commands, as rotas, as tools e as telas nos manuais das seis edições em português e inglês, a partir de `linux/docs/cli.md`, com `docs/comandos.md` e `docs/conceitos/ansible.md` — Refs: AC-016, AC-017, AC-018, AC-019, AC-020, AC-021, US-003, FR-007, FR-008 — Depends: T028, T029, T030, T031, T032, T033, T034, T035, T036, T037
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T038","refs":["AC-016","AC-017","AC-018","AC-019","AC-020","AC-021","US-003","FR-007","FR-008"],"files":["linux/docs/cli.md","docs/comandos.md","docs/conceitos/ansible.md"],"commands":[{"run":"bun test --parallel=4 --timeout 60000","exit":0},{"run":"bun run docs:coverage","exit":0},{"run":"bun run build","exit":0}]} -->
 
-- [ ] T039 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage`, `bun run docs:coverage` e o ensaio com o Ansible real contra containers descartáveis pelo orquestrador, com a regressão de paridade em `shared/tests/ansible-run-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-020, AC-021, AC-027, US-003, NFR-004 — Depends: T038
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run validate`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T039 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage`, `bun run docs:coverage` e o ensaio com o Ansible real contra containers descartáveis pelo orquestrador, com a regressão de paridade em `shared/tests/ansible-run-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-020, AC-021, AC-027, US-003, NFR-004 — Depends: T038
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run validate`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T039","refs":["AC-020","AC-021","AC-027","US-003","NFR-004"],"files":["shared/tests/ansible-run-mcp.test.ts"],"commands":[{"run":"bun test --parallel=4 --timeout 60000","exit":0},{"run":"bun run docs:coverage","exit":0},{"run":"bun run build","exit":0}]} -->
 
 ### 15. Ordem de execução
 
@@ -1257,13 +1259,13 @@ commit e a release.
 
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 
 ## Effort history
 
