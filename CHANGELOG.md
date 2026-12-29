@@ -4,6 +4,22 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.127] - 2026-12-29
+
+O Docker ganha a gestão do Swarm e o histórico de logs na CLI, API, MCP, web e TUI, e a edição Windows ganha o ReviOS como item opcional.
+
+### Adicionado
+
+- **Nós, segredos e configs do Docker Swarm (spec 0114):** veja os nós do cluster, esvazie um nó antes de desligar a máquina, promova, rebaixe, etiquete e remova, crie redes, volumes, segredos e configs e siga os passos para pôr uma máquina nova. O valor de um segredo nunca volta, e o token de entrada só aparece no terminal. Vale na CLI, API, web e TUI; pelo MCP, um agente lê, põe etiquetas, volta um nó ao trabalho e cria redes, volumes e configs.
+- **Histórico de logs do Docker (spec 0115):** guarde nesta máquina os logs de um container ou serviço, de 1 a 90 dias, com um limite total de espaço. Leia por dia, filtre por texto e saída, baixe o recorte e veja quando faltam linhas. Vem desligado; desligar preserva os arquivos e apagar pede o nome digitado. Vale na CLI, API, web e TUI; pelo MCP, um agente lista, lê e liga.
+- **ReviOS no Windows (spec 0116):** o item opcional `revios` baixa o Playbook e o AME Wizard, confere o SHA-256 e abre o assistente, depois de um aviso e da palavra REVIOS digitada. O SetupVibe não aplica o Playbook, e o item não entra em kits, no `auto` nem na marcação em lote.
+
+### Corrigido
+
+- **Salvar arquivo de stack pela web:** a gravação falhava na versão anterior.
+- **Logs ao vivo no celular:** os botões não ficam mais uns sobre os outros e cada linha usa a largura toda da tela.
+- **Caminho da página no Docker:** a trilha das telas de stacks e de logs não fica mais cortada pelo cabeçalho.
+
 ## [2.0.0-dev.126] - 2026-12-29
 
 O Proxmox ganha pools de recursos, etiquetas e ações em grupo na CLI, API, MCP, web e TUI.

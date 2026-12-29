@@ -12,6 +12,72 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.127",
+      "status": "released",
+      "date": "2026-12-29",
+      "target": null,
+      "summary": "O Docker ganha a gestão do Swarm e o histórico de logs na CLI, API, MCP, web e TUI, e a edição Windows ganha o ReviOS como item opcional.",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0114-01",
+          "type": "added",
+          "text": "**Nós, segredos e configs do Docker Swarm (spec 0114):** veja os nós do cluster, esvazie um nó antes de desligar a máquina, promova, rebaixe, etiquete e remova, crie redes, volumes, segredos e configs e siga os passos para pôr uma máquina nova. O valor de um segredo nunca volta, e o token de entrada só aparece no terminal. Vale na CLI, API, web e TUI; pelo MCP, um agente lê, põe etiquetas, volta um nó ao trabalho e cria redes, volumes e configs.",
+          "spec": "0114",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T10:11:52Z"
+        },
+        {
+          "id": "i-0115-01",
+          "type": "added",
+          "text": "**Histórico de logs do Docker (spec 0115):** guarde nesta máquina os logs de um container ou serviço, de 1 a 90 dias, com um limite total de espaço. Leia por dia, filtre por texto e saída, baixe o recorte e veja quando faltam linhas. Vem desligado; desligar preserva os arquivos e apagar pede o nome digitado. Vale na CLI, API, web e TUI; pelo MCP, um agente lista, lê e liga.",
+          "spec": "0115",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T10:11:52Z"
+        },
+        {
+          "id": "i-0116-01",
+          "type": "added",
+          "text": "**ReviOS no Windows (spec 0116):** o item opcional `revios` baixa o Playbook e o AME Wizard, confere o SHA-256 e abre o assistente, depois de um aviso e da palavra REVIOS digitada. O SetupVibe não aplica o Playbook, e o item não entra em kits, no `auto` nem na marcação em lote.",
+          "spec": "0116",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T10:11:53Z"
+        },
+        {
+          "id": "i-0000-958",
+          "type": "fixed",
+          "text": "**Salvar arquivo de stack pela web:** a gravação falhava na versão anterior.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T10:11:53Z"
+        },
+        {
+          "id": "i-0000-959",
+          "type": "fixed",
+          "text": "**Logs ao vivo no celular:** os botões não ficam mais uns sobre os outros e cada linha usa a largura toda da tela.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T10:11:53Z"
+        },
+        {
+          "id": "i-0000-960",
+          "type": "fixed",
+          "text": "**Caminho da página no Docker:** a trilha das telas de stacks e de logs não fica mais cortada pelo cabeçalho.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T10:11:53Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-29T10:11:53Z"
+    },
+    {
       "version": "2.0.0-dev.126",
       "status": "released",
       "date": "2026-12-29",
