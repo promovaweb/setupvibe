@@ -12,6 +12,72 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.125",
+      "status": "released",
+      "date": "2026-12-29",
+      "target": null,
+      "summary": "O Ansible executa playbooks pela CLI, API, MCP, web e TUI, com modelos prontos, Galaxy, documentação dos módulos e conferência; a web ganha endereços sem parâmetros e telas de entrada novas.",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0000-952",
+          "type": "added",
+          "text": "**Ansible executa playbooks (spec 0110):** CLI, API, MCP, web e TUI mostram o plano, simulam e executam um playbook ou um comando avulso, com o andamento por máquina, cancelamento, repetição só nas máquinas que falharam e histórico com o autor de cada execução. A saída nunca mostra o valor de um segredo. Pelo MCP, a execução simula por padrão.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T06:01:48Z"
+        },
+        {
+          "id": "i-0000-953",
+          "type": "added",
+          "text": "**Modelos de playbook (spec 0113):** sete modelos prontos: preparar uma VPS nova, servidor com Docker, publicar uma aplicação com Compose, backup para fora do servidor, atualizar os servidores, acesso da equipe e conferência geral. O da VPS cria o administrador, liga firewall, fail2ban e atualizações automáticas e só fecha a entrada do root depois de provar o acesso novo.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T06:01:48Z"
+        },
+        {
+          "id": "i-0000-954",
+          "type": "added",
+          "text": "**Galaxy, módulos e conferência do Ansible (spec 0113):** o SetupVibe instala, atualiza e remove as roles e coleções que o projeto pede, mostra a documentação dos módulos sem sair do sistema e confere os arquivos com o ansible-lint, com correção automática mostrada antes de gravar. O inventário ganhou o item opcional `ansible-lint`.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T06:01:48Z"
+        },
+        {
+          "id": "i-0000-955",
+          "type": "changed",
+          "text": "**Endereços da web sem parâmetros (spec 0111):** cada aba, filtro, máquina, segredo, container e servidor tem página e endereço próprios, sem `?` no endereço.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T06:01:48Z"
+        },
+        {
+          "id": "i-0000-956",
+          "type": "changed",
+          "text": "**Entrada e primeira execução da web (spec 0112):** as duas telas seguem o modelo Terminal, com uma foto de fundo sorteada sob uma camada preta de 75%.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T06:01:48Z"
+        },
+        {
+          "id": "i-0000-957",
+          "type": "fixed",
+          "text": "**Ansible que não abre:** instalar de novo refaz a instalação, e o Ansible fica preso ao Python 3.14.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T06:01:49Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-29T06:01:49Z"
+    },
+    {
       "version": "2.0.0-dev.124",
       "status": "released",
       "date": "2026-12-28",

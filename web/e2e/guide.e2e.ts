@@ -1,9 +1,9 @@
 /**
  * Captures of the user guide that no feature journey takes: the Panel,
- * the Settings and the tool list of the Inventory (`?status=all`), at
+ * the Settings and the tool list of the Inventory (`/inventory/list/all`), at
  * 1366×768 in the dark theme, with the sample data of bundles.e2e.ts and the
  * machine named `maquina-exemplo`. They go to docs/images/web/dashboard.png,
- * configuracoes.png, inventario.png and the two of the kits, indexed like the other captures of
+ * configuracoes.png, inventario.png, inventario-drawer.png (the page of an item) and the two of the kits, indexed like the other captures of
  * the web (documentation-images.test.ts). Nothing is installed or changed.
  */
 import sharp from "sharp";
@@ -19,6 +19,7 @@ const SHOTS = [
   { path: "/inventory/list/all", file: "inventario.png", wait: "table" },
   { path: "/inventory", file: "inventario-pacotes.png", wait: "[data-kit-cover] path[d]" },
   { path: "/inventory/kit-laravel-php", file: "inventario-pacote.png", wait: "table" },
+  { path: "/inventory/jq", file: "inventario-drawer.png", wait: "main h1" },
 ] as const;
 
 export default async function guide(journey: Journey): Promise<void> {

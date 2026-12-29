@@ -4,6 +4,25 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.125] - 2026-12-29
+
+O Ansible executa playbooks pela CLI, API, MCP, web e TUI, com modelos prontos, Galaxy, documentação dos módulos e conferência; a web ganha endereços sem parâmetros e telas de entrada novas.
+
+### Adicionado
+
+- **Ansible executa playbooks (spec 0110):** CLI, API, MCP, web e TUI mostram o plano, simulam e executam um playbook ou um comando avulso, com o andamento por máquina, cancelamento, repetição só nas máquinas que falharam e histórico com o autor de cada execução. A saída nunca mostra o valor de um segredo. Pelo MCP, a execução simula por padrão.
+- **Modelos de playbook (spec 0113):** sete modelos prontos: preparar uma VPS nova, servidor com Docker, publicar uma aplicação com Compose, backup para fora do servidor, atualizar os servidores, acesso da equipe e conferência geral. O da VPS cria o administrador, liga firewall, fail2ban e atualizações automáticas e só fecha a entrada do root depois de provar o acesso novo.
+- **Galaxy, módulos e conferência do Ansible (spec 0113):** o SetupVibe instala, atualiza e remove as roles e coleções que o projeto pede, mostra a documentação dos módulos sem sair do sistema e confere os arquivos com o ansible-lint, com correção automática mostrada antes de gravar. O inventário ganhou o item opcional `ansible-lint`.
+
+### Alterado
+
+- **Endereços da web sem parâmetros (spec 0111):** cada aba, filtro, máquina, segredo, container e servidor tem página e endereço próprios, sem `?` no endereço.
+- **Entrada e primeira execução da web (spec 0112):** as duas telas seguem o modelo Terminal, com uma foto de fundo sorteada sob uma camada preta de 75%.
+
+### Corrigido
+
+- **Ansible que não abre:** instalar de novo refaz a instalação, e o Ansible fica preso ao Python 3.14.
+
 ## [2.0.0-dev.124] - 2026-12-28
 
 Web com barra lateral em grupos coloridos, kits com capa, cabeçalho na cor do grupo e dados em duas colunas no celular e no tablet.
