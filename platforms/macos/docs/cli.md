@@ -2854,7 +2854,7 @@ Timeout de conexão de 10 segundos. Encaminhamentos e agente ficam desligados no
 
 ### `{{bin}} ansible`
 
-Cuida de projetos Ansible: máquinas, variáveis, segredos cifrados, chaves, teste de conexão e diagnóstico.
+Cuida de projetos Ansible: máquinas, variáveis, segredos cifrados, chaves, playbooks, roles e coleções, conferência, modelos prontos, teste de conexão e diagnóstico.
 
 #### Sintaxe
 
@@ -2886,7 +2886,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Escolha um subcomando (`project`, `inventory`, `host`, `group`, `var`, `secret`, `playbook`, `adhoc`, `history`, `ping`, `facts`, `doctor`, `key`). Ainda não instala coleções do Galaxy nem roda o lint: use `ansible-galaxy` e `ansible-lint` na pasta do projeto. O exemplo completo está na página de conceito Ansible.
+Escolha um subcomando (`project`, `inventory`, `host`, `group`, `var`, `secret`, `playbook`, `adhoc`, `history`, `galaxy`, `module`, `lint`, `template`, `ping`, `facts`, `doctor`, `key`). O exemplo completo está na página de conceito Ansible.
 
 #### Exemplos
 
@@ -5018,7 +5018,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Valida apenas a sintaxe YAML e a estrutura do playbook segundo o `ansible-playbook --syntax-check`. Não testa se os comandos dentro das tarefas funcionam nos servidores nem roda `ansible-lint`.
+Valida apenas a sintaxe YAML e a estrutura do playbook segundo o `ansible-playbook --syntax-check`. Não testa se os comandos dentro das tarefas funcionam nos servidores nem confere as regras do `ansible-lint`: para isso, use `ansible lint run`.
 
 #### Exemplos
 
@@ -5597,6 +5597,992 @@ Cada execução guarda até 1000 eventos (priorizando falhas e o resumo final) e
 
 ```bash
 {{bin}} ansible history show 0194b1a2-0000-7000-8000-000000000001 --json | jq '.data.run.events[] | select(.status == "failed")'   # apenas eventos de falha
+```
+
+### `{{bin}} ansible galaxy`
+
+Lista, instala, atualiza e remove as roles e as coleções de um projeto, pelo Ansible Galaxy.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible galaxy <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Sem subcomando ou com um que não existe: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Escolha um subcomando (`list`, `install`, `upgrade`, `remove`). Instala só o que `requirements.yml` pede. Para ter algo novo, acrescente ao arquivo primeiro.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible galaxy --help   # mostra os subcomandos
+```
+
+```bash
+{{bin}} ansible galaxy list infra   # o que está instalado e o que falta
+```
+
+```bash
+{{bin}} ansible galaxy install --project infra --dry-run   # plano da instalação
+```
+
+```bash
+{{bin}} ansible galaxy upgrade --project infra --dry-run   # plano da atualização
+```
+
+```bash
+{{bin}} ansible galaxy remove community.docker --kind collection --dry-run   # pastas que seriam apagadas
+```
+
+### `{{bin}} ansible galaxy list`
+
+Mostra as roles e as coleções que o Ansible encontra a partir do projeto, com versão, pasta e origem, e o que `requirements.yml` pede e ainda falta.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible galaxy list [project] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto. Dispensável quando só há um registrado. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+
+#### Saída
+
+Tabela com `KIND`, `NAME`, `VERSION`, `FROM`, `FOLDER` e `NOTE`. A nota diz `asked and missing` (pedida e não instalada), `asked` (pedida), `not in use` (outra pasta com o mesmo nome vem antes) ou `not removable`. `data` traz `project`, `roles`, `collections` e `warnings`. Cada item tem `kind`, `name`, `version`, `folder`, `path`, `origin` (`kind` e `address`), `requested`, `requestedVersion`, `missing`, `used` e `locked`. Em `origin.kind`, `own` é código seu e `system` veio com o Ansible ou com um pacote.
+
+#### Efeitos persistentes
+
+Nada muda no projeto nem nas máquinas. Anota no SetupVibe a data da última leitura.
+
+#### Permissões
+
+Leitura da pasta do projeto e das pastas de roles e coleções. Precisa do Ansible instalado e não usa a rede.
+
+#### Recusas e exit codes
+
+Projeto que não existe ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`: `USAGE` (2), com os nomes. Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição. Ansible que falha ou passa do tempo na leitura: `NETWORK_OR_API` (5), com a mensagem dele. Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Arquivo do projeto sem permissão de leitura: `PERMISSION` (7). Banco de estado do SetupVibe ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não consulta o Galaxy: não diz se existe versão mais nova. Uma credencial escrita num endereço de `requirements.yml` não aparece.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible galaxy list   # único projeto registrado
+```
+
+```bash
+{{bin}} ansible galaxy list infra   # projeto por argumento
+```
+
+```bash
+{{bin}} ansible galaxy list --project infra   # projeto por option
+```
+
+```bash
+{{bin}} ansible galaxy list --json   # lista em JSON
+```
+
+```bash
+{{bin}} ansible galaxy list infra --json | jq '.data.collections[] | select(.missing) | .name'   # só as coleções que faltam
+```
+
+### `{{bin}} ansible galaxy install`
+
+Instala as roles e as coleções que `requirements.yml` pede e ainda faltam.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible galaxy install [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se algo mudou desde então, nada é feito. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano mostra uma linha por pedido: `+ install` para o que entra e `= keep` para o que fica, com a versão pedida, a pasta de destino e, no fim, `Digest`. `data` do plano traz `dryRun`, `project`, `action`, `items` (`kind`, `name`, `version`, `source`, `address`, `folder`, `file`, `action`, `installed` e `note`), `unchanged` e `digest`. Depois de executar, `data` traz `ok`, `items` com `outcome` (`installed`, `updated`, `unchanged`, `missing` ou `unknown`), `added`, `missing`, `failure`, `list`, `changed`, `digest` e `log`.
+
+#### Efeitos persistentes
+
+Baixa da rede e grava na primeira pasta de roles e na primeira de coleções da configuração do Ansible. Por padrão, são `~/.ansible/roles` e `~/.ansible/collections`. As dependências entram junto. Grava um registro em `~/.setupvibe/logs/`. O plano não usa a rede nem grava nada.
+
+#### Permissões
+
+Rede até o Galaxy ou o endereço pedido e escrita na pasta de roles e na de coleções. Não usa sudo nem conecta nas máquinas do inventário.
+
+#### Recusas e exit codes
+
+Projeto que não existe ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`: `USAGE` (2), com os nomes. Projeto sem nada em `requirements.yml`: `NOT_FOUND` (6). `requirements.yml` com um pedido que o SetupVibe não entende: `CONFIG` (3). Coleção pedida que já existe como código seu na pasta de destino: `USAGE` (2). Servidor fora do ar, sem rede ou mais de 10 minutos numa chamada: `NETWORK_OR_API` (5). Acesso recusado pelo servidor: `CREDENTIALS` (4). Outra falha do Ansible: `GENERIC_ERROR` (1). `Ctrl+C`: `INTERRUPTED` (130). Quando falha no meio, a mensagem diz o que já entrou. Fora de um terminal sem `--yes`: `USAGE` (2). Plano diferente do código de `--expect`: `CONFIG` (3), sem mudar nada. Confirmação recusada: `INTERRUPTED` (130). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição. Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Arquivo do projeto sem permissão de leitura: `PERMISSION` (7). Banco de estado do SetupVibe ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não recebe nome nem endereço. Uma role que já está instalada em outra versão fica como está: use `ansible galaxy upgrade`. O plano lê só o disco, por isso não diz qual versão uma faixa vai trazer nem se a coleção já veio com o Ansible.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible galaxy install --dry-run   # plano do único projeto
+```
+
+```bash
+{{bin}} ansible galaxy install --project infra --dry-run   # plano de um projeto
+```
+
+```bash
+{{bin}} ansible galaxy install --project infra   # mostra o plano e pergunta
+```
+
+```bash
+{{bin}} ansible galaxy install --project infra --expect <digest> --yes   # só instala se o plano for o que você leu
+```
+
+```bash
+{{bin}} ansible galaxy install --project infra --yes --json   # instala com saída em JSON
+```
+
+### `{{bin}} ansible galaxy upgrade`
+
+Leva o que `requirements.yml` pede à versão mais nova que o arquivo permite.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible galaxy upgrade [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se algo mudou desde então, nada é feito. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano mostra uma linha por pedido: `+ install` para o que falta, `↑ upgrade` para uma coleção, `~ replace` para uma role, que é apagada e baixada de novo, e `= keep` para código seu. No fim vem `Digest`. `data` do plano traz `dryRun`, `project`, `action`, `items` (`kind`, `name`, `version`, `source`, `address`, `folder`, `file`, `action`, `installed` e `note`), `unchanged` e `digest`. Depois de executar, `data` traz `ok`, `items` com `outcome` (`installed`, `updated`, `unchanged`, `missing` ou `unknown`), `added`, `missing`, `failure`, `list`, `changed`, `digest` e `log`.
+
+#### Efeitos persistentes
+
+Baixa da rede e grava nas mesmas pastas de `ansible galaxy install`. O que você mudou à mão na pasta de uma role baixada se perde. Grava um registro em `~/.setupvibe/logs/`. O plano não usa a rede nem grava nada.
+
+#### Permissões
+
+Rede até o Galaxy ou o endereço pedido e escrita na pasta de roles e na de coleções. Não usa sudo nem conecta nas máquinas do inventário.
+
+#### Recusas e exit codes
+
+Projeto que não existe ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`: `USAGE` (2), com os nomes. Projeto sem nada em `requirements.yml`: `NOT_FOUND` (6). `requirements.yml` com um pedido que o SetupVibe não entende: `CONFIG` (3). Coleção pedida que já existe como código seu na pasta de destino: `USAGE` (2). Servidor fora do ar, sem rede ou mais de 10 minutos numa chamada: `NETWORK_OR_API` (5). Acesso recusado pelo servidor: `CREDENTIALS` (4). Outra falha do Ansible: `GENERIC_ERROR` (1). `Ctrl+C`: `INTERRUPTED` (130). Quando falha no meio, a mensagem diz o que já entrou. Fora de um terminal sem `--yes`: `USAGE` (2). Plano diferente do código de `--expect`: `CONFIG` (3), sem mudar nada. Confirmação recusada: `INTERRUPTED` (130). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição. Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Arquivo do projeto sem permissão de leitura: `PERMISSION` (7). Banco de estado do SetupVibe ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Respeita a versão ou a faixa escrita em `requirements.yml`: com uma versão fixa, troque o número no arquivo antes. O plano não consulta a rede, então não diz se há versão nova. Uma role sua, sem registro do Galaxy, nunca é tocada.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible galaxy upgrade --dry-run   # plano do único projeto
+```
+
+```bash
+{{bin}} ansible galaxy upgrade --project infra --dry-run   # plano de um projeto
+```
+
+```bash
+{{bin}} ansible galaxy upgrade --project infra   # mostra o plano e pergunta
+```
+
+```bash
+{{bin}} ansible galaxy upgrade --project infra --expect <digest> --yes   # só atualiza se o plano for o que você leu
+```
+
+```bash
+{{bin}} ansible galaxy upgrade --project infra --yes --json   # atualiza com saída em JSON
+```
+
+### `{{bin}} ansible galaxy remove`
+
+Apaga a pasta de uma role ou de uma coleção instalada. O `requirements.yml` fica como está.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible galaxy remove <name> --kind <kind> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, WS, O, L, S | Nome da role ou da coleção, como aparece em `ansible galaxy list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--kind` `<kind>` | – | `role` ou `collection` | – | sim | R, M, WS, O, L, S | Diz se o nome é de uma role ou de uma coleção. |
+| `--folder` `<folder>` | – | pasta | – | não | R, M, WS, O, L, S | Pasta que guarda o item, da coluna `FOLDER`. Necessária quando ele está em mais de uma. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se algo mudou desde então, nada é feito. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano lista cada pasta que seria apagada e, no fim, `Digest`. `data` traz `project`, `kind`, `name`, `version`, `folder`, `paths` e `digest`. No plano vem `dryRun: true`; depois de apagar, `removed` e `log`.
+
+#### Efeitos persistentes
+
+Apaga a pasta do item e, numa coleção, também a pasta `.info` dela. Grava um registro em `~/.setupvibe/logs/`. Enquanto o pedido estiver em `requirements.yml`, o próximo `ansible galaxy install` traz o item de volta.
+
+#### Permissões
+
+Escrita na pasta do item. Precisa do Ansible instalado. Não usa a rede nem sudo.
+
+#### Recusas e exit codes
+
+Falta de `--kind`, item que veio com o Ansible ou com um pacote do sistema, pasta alcançada por um link, código seu, ou nome em mais de uma pasta sem `--folder`: `USAGE` (2). Item que não está instalado: `NOT_FOUND` (6). Sem permissão para apagar: `PERMISSION` (7). Projeto que não existe ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Plano diferente do código de `--expect`: `CONFIG` (3), sem mudar nada. Confirmação recusada: `INTERRUPTED` (130). Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição. Cofre do SetupVibe ilegível: `CREDENTIALS` (4).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Remove um item por vez e não procura quem depende dele. Por padrão, a pasta de coleções é da sua conta, então a remoção vale para os outros projetos que usam a mesma pasta.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible galaxy remove community.docker --kind collection --dry-run   # pastas que seriam apagadas
+```
+
+```bash
+{{bin}} ansible galaxy remove community.docker --kind collection   # mostra o plano e pergunta
+```
+
+```bash
+{{bin}} ansible galaxy remove geerlingguy.nginx --kind role --yes   # remove uma role sem perguntar
+```
+
+```bash
+{{bin}} ansible galaxy remove geerlingguy.nginx --kind role --folder ~/infra/roles --dry-run   # escolhe a pasta quando há mais de uma
+```
+
+```bash
+{{bin}} ansible galaxy remove community.docker --kind collection --project infra --yes --json   # remove com saída em JSON
+```
+
+### `{{bin}} ansible module`
+
+Procura os módulos que um projeto pode usar e mostra as opções de cada um.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible module <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Sem subcomando ou com um que não existe: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Escolha um subcomando (`list`, `show`). Só lê a documentação. Para rodar um módulo direto numa máquina, use `ansible adhoc`.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible module --help   # mostra os subcomandos
+```
+
+```bash
+{{bin}} ansible module list --search firewall   # procura por palavra
+```
+
+```bash
+{{bin}} ansible module list infra --limit 100   # cem módulos por página
+```
+
+```bash
+{{bin}} ansible module show ansible.builtin.user   # opções de um módulo
+```
+
+```bash
+{{bin}} ansible module show ansible.builtin.user --json   # opções em JSON
+```
+
+### `{{bin}} ansible module list`
+
+Lista os módulos do Ansible e das coleções instaladas, com um resumo de cada um, em páginas.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible module list [project] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto. Dispensável quando só há um registrado. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--search` `<text>` | – | texto | – | não | R, M, WS, O, L, S | Palavras do nome ou do resumo, em qualquer ordem. O nome mais parecido vem primeiro. |
+| `--page` `<number>` | – | inteiro a partir de 1 | `1` | não | R, M, WS, O, L, S | Página mostrada. |
+| `--limit` `<number>` | – | inteiro de 1 a 200 | `50` | não | R, M, WS, O, L, S | Módulos por página. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+
+#### Saída
+
+Tabela com `MODULE` e `WHAT IT DOES`, o total e a página. `data` traz `project`, `items` (`name`, `collection` e `summary`), `total`, `page`, `perPage`, `loading`, `collections` (`read` e `total`) e `warnings`. Uma coleção cuja documentação não abre fica fora da lista e aparece em `warnings`.
+
+#### Efeitos persistentes
+
+Nada muda no projeto nem nas máquinas. Anota no SetupVibe a data da última leitura.
+
+#### Permissões
+
+Leitura da pasta do projeto e das coleções. Precisa do Ansible instalado e não usa a rede.
+
+#### Recusas e exit codes
+
+`--page` ou `--limit` fora da faixa: `USAGE` (2). Projeto que não existe ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`: `USAGE` (2), com os nomes. Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição. Ansible que falha ou passa do tempo na leitura: `NETWORK_OR_API` (5), com a mensagem dele. Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Arquivo do projeto sem permissão de leitura: `PERMISSION` (7). Banco de estado do SetupVibe ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Os resumos estão em inglês, então procure em inglês, como `firewall` ou `create user`. Só aparecem módulos de coleções instaladas. A leitura pode levar alguns segundos, porque cada coleção é lida em separado.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible module list --search firewall   # procura por palavra
+```
+
+```bash
+{{bin}} ansible module list --search "create user"   # todas as palavras, em qualquer ordem
+```
+
+```bash
+{{bin}} ansible module list infra --page 2 --limit 100   # segunda página, com cem módulos
+```
+
+```bash
+{{bin}} ansible module list --project infra --search docker --json   # resultado em JSON
+```
+
+```bash
+{{bin}} ansible module list --search ufw --json | jq -r '.data.items[].name'   # só os nomes
+```
+
+### `{{bin}} ansible module show`
+
+Mostra as opções de um módulo, com tipo, padrão, valores aceitos e exemplos prontos para copiar.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible module show <module> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `module` | – | texto | – | sim | R, M, WS, O, L, S | Nome completo, como `community.general.ufw`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+
+#### Saída
+
+O nome, o resumo, cada opção e os exemplos em YAML. Um módulo obsoleto traz `(deprecated)`. `data` traz `project`, `name`, `collection`, `summary`, `description`, `notes`, `requirements`, `deprecated`, `options`, `returns` e `examples`.
+
+#### Efeitos persistentes
+
+Nada muda no projeto nem nas máquinas. Anota no SetupVibe a data da última leitura.
+
+#### Permissões
+
+Leitura da pasta do projeto e das coleções. Precisa do Ansible instalado e não usa a rede.
+
+#### Recusas e exit codes
+
+Nome curto, como `ufw`: `USAGE` (2). Módulo que não existe: `NOT_FOUND` (6). Quando falta a coleção, a mensagem diz como instalar. Projeto que não existe ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`: `USAGE` (2), com os nomes. Ansible ausente: `NOT_FOUND` (6), com o comando de instalação da edição. Ansible que falha ou passa do tempo na leitura: `NETWORK_OR_API` (5), com a mensagem dele. Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Arquivo do projeto sem permissão de leitura: `PERMISSION` (7). Banco de estado do SetupVibe ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O texto é o da coleção, em inglês, na versão instalada. O que o módulo devolve aparece só em `--json`, no campo `returns`.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible module show ansible.builtin.user   # módulo que vem com o Ansible
+```
+
+```bash
+{{bin}} ansible module show community.general.ufw --project infra   # módulo de uma coleção
+```
+
+```bash
+{{bin}} ansible module show ansible.posix.authorized_key   # chaves SSH de uma conta
+```
+
+```bash
+{{bin}} ansible module show ansible.builtin.copy --json   # documentação em JSON
+```
+
+```bash
+{{bin}} ansible module show ansible.builtin.copy --json | jq -r '.data.examples'   # só os exemplos
+```
+
+### `{{bin}} ansible lint`
+
+Confere os arquivos de um projeto com o `ansible-lint` e corrige o que tem correção automática.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible lint <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Sem subcomando ou com um que não existe: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Escolha um subcomando (`run`, `fix`). Precisa do item `ansible-lint`, instalado à parte do Ansible. Não conecta nas máquinas.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible lint --help   # mostra os subcomandos
+```
+
+```bash
+{{bin}} ansible lint run --project infra   # confere o projeto
+```
+
+```bash
+{{bin}} ansible lint run --project infra --strict   # sai com 1 se houver o que corrigir
+```
+
+```bash
+{{bin}} ansible lint fix --project infra --dry-run   # mostra as correções
+```
+
+```bash
+{{bin}} ansible lint fix --project infra --rule fqcn --dry-run   # só uma regra
+```
+
+### `{{bin}} ansible lint run`
+
+Confere os arquivos de um projeto, sem usar a rede e sem gravar nada nele.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible lint run [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--strict` | – | flag | `false` | não | R, M, WS, O, L, S | Sai com 1 quando o projeto não passa. Útil num script ou no CI. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+
+#### Saída
+
+O total de erros, avisos e notas, quantos têm correção automática e, por arquivo, a linha, a gravidade, a regra e o texto. `data` traz `project`, `profile` (`name`, `source` e `file`), `ok`, `files`, `totals`, `missingCollections` e `warnings`. Cada achado tem `line`, `column`, `rule`, `severity`, `text`, `url`, `fixable` e `missingCollection`.
+
+#### Efeitos persistentes
+
+Nada muda no projeto nem nas máquinas. Usa uma pasta temporária, apagada no fim, e anota no SetupVibe a data da última leitura. Com chaves guardadas, mantém em `~/.setupvibe/ansible/` o cliente que as entrega ao Ansible.
+
+#### Permissões
+
+Leitura da pasta do projeto e do cofre do SetupVibe. Precisa do `ansible-lint` instalado.
+
+#### Recusas e exit codes
+
+O que a conferência acha não é erro do command: ele sai com 0 e traz `ok: false` em `data`. Com `--strict`, sai com `GENERIC_ERROR` (1). `ansible-lint` ausente: `NOT_FOUND` (6), com o comando de instalação da edição. Projeto sem nenhum arquivo para conferir: `NOT_FOUND` (6). Configuração do lint inválida: `CONFIG` (3), com o nome do arquivo. Conferência que passa de 10 minutos ou falha do próprio `ansible-lint`: `NETWORK_OR_API` (5). `Ctrl+C`: `INTERRUPTED` (130). Projeto que não existe ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`: `USAGE` (2), com os nomes. Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Arquivo do projeto sem permissão de leitura: `PERMISSION` (7). Banco de estado do SetupVibe ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Sem um `.ansible-lint`, vale o perfil `basic`. Um arquivo de configuração do projeto, ou de uma pasta acima no mesmo repositório Git, muda o perfil e as regras. Passar na conferência não prova que o playbook funciona: simule com `ansible playbook simulate`.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible lint run   # único projeto registrado
+```
+
+```bash
+{{bin}} ansible lint run --project infra   # um projeto
+```
+
+```bash
+{{bin}} ansible lint run --project infra --strict   # sai com 1 se não passar
+```
+
+```bash
+{{bin}} ansible lint run --project infra --json   # achados em JSON
+```
+
+```bash
+{{bin}} ansible lint run --json | jq '.data.totals'   # só os totais
+```
+
+### `{{bin}} ansible lint fix`
+
+Corrige os arquivos de um projeto, depois de mostrar a diferença de cada um.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible lint fix [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--rule` `<rule>` | – | `command-instead-of-shell`, `deprecated-local-action`, `fqcn`, `jinja`, `key-order`, `name`, `no-free-form`, `no-jinja-when`, `no-log-password`, `partial-become` ou `yaml` | todas | não | R, M, WS, O, L, S | Regra a corrigir. Repita ou separe por vírgula para mais de uma. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se algo mudou desde então, nada é feito. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano mostra a diferença de cada arquivo, o que sobra depois da correção e `Digest`. `data` traz `project`, `profile`, `rules`, `changes` (`path`, `action` e `diff`), `unchanged`, `digest`, `leftOut`, `remaining` e `warnings`. No plano vem `dryRun: true`; depois de gravar, `written`, `changed` e `log`. Segredos aparecem como `(secret)`.
+
+#### Efeitos persistentes
+
+Corrige uma cópia temporária e grava no projeto só a diferença confirmada: todos os arquivos ou nenhum. Grava um registro em `~/.setupvibe/logs/`. A cópia é apagada no fim.
+
+#### Permissões
+
+Escrita na pasta do projeto. Precisa do `ansible-lint` instalado. Não usa a rede nem sudo.
+
+#### Recusas e exit codes
+
+Regra sem correção automática, ou que o perfil do projeto não confere: `USAGE` (2). Arquivo que muda durante a conferência: `CONFIG` (3), sem gravar nada. Fora de um terminal sem `--yes`: `USAGE` (2). Plano diferente do código de `--expect`: `CONFIG` (3), sem mudar nada. Confirmação recusada: `INTERRUPTED` (130). `ansible-lint` ausente: `NOT_FOUND` (6), com o comando de instalação da edição. Projeto sem nenhum arquivo para conferir: `NOT_FOUND` (6). Configuração do lint inválida: `CONFIG` (3), com o nome do arquivo. Conferência que passa de 10 minutos ou falha do próprio `ansible-lint`: `NETWORK_OR_API` (5). `Ctrl+C`: `INTERRUPTED` (130). Projeto que não existe ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`: `USAGE` (2), com os nomes. Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Arquivo do projeto sem permissão de leitura: `PERMISSION` (7). Banco de estado do SetupVibe ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O YAML é sempre reformatado, mesmo com `--rule`. Arquivos cifrados, com chave privada, grandes demais ou fora de UTF-8 nunca são corrigidos e aparecem em `leftOut`. O que não tem correção automática fica para você. Faça um commit antes, para comparar depois.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible lint fix --dry-run   # plano do único projeto
+```
+
+```bash
+{{bin}} ansible lint fix --project infra --rule fqcn --dry-run   # só os nomes completos dos módulos
+```
+
+```bash
+{{bin}} ansible lint fix --project infra   # mostra a diferença e pergunta
+```
+
+```bash
+{{bin}} ansible lint fix --project infra --rule fqcn --rule name --yes   # duas regras, sem perguntar
+```
+
+```bash
+{{bin}} ansible lint fix --project infra --expect <digest> --yes --json   # só grava o plano que você leu
+```
+
+### `{{bin}} ansible template`
+
+Cria playbooks prontos para tarefas comuns de um servidor.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible template <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Sem subcomando ou com um que não existe: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Escolha um subcomando (`list`, `show`, `apply`). Os modelos atendem servidores Debian e Ubuntu. O guia de uma VPS nova está na página de conceito Ansible.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible template --help   # mostra os subcomandos
+```
+
+```bash
+{{bin}} ansible template list   # modelos que existem
+```
+
+```bash
+{{bin}} ansible template show vps-setup   # o que o modelo faz e pede
+```
+
+```bash
+{{bin}} ansible template apply server-check --hosts web --dry-run   # playbook que seria criado
+```
+
+```bash
+{{bin}} ansible template list --json   # modelos em JSON
+```
+
+### `{{bin}} ansible template list`
+
+Lista os modelos de playbook, com o que cada um faz.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible template list [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Tabela com `TEMPLATE`, `NOTE` e `WHAT IT DOES`. A nota `changes who can enter` marca os que mudam o acesso ao servidor. Existem `vps-setup`, `docker-host`, `compose-app`, `backup-offsite`, `system-update`, `team-access` e `server-check`. `data.templates` traz `id`, `title`, `summary`, `collections`, `changesAccess`, `systems` e `warnings`, com os textos em português e em inglês.
+
+#### Efeitos persistentes
+
+Nenhum. Os modelos vêm dentro do binário.
+
+#### Permissões
+
+Você pode consultar como usuário comum, sem o Ansible e sem projeto.
+
+#### Recusas e exit codes
+
+Argumento ou option que não existe: `USAGE` (2). Configuração do SetupVibe ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A lista em texto sai em inglês. Não há como acrescentar um modelo seu.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible template list   # modelos que existem
+```
+
+```bash
+{{bin}} ansible template list --json   # modelos em JSON
+```
+
+```bash
+{{bin}} ansible template list --json | jq -r '.data.templates[].id'   # só os ids
+```
+
+```bash
+{{bin}} ansible template list --json | jq '.data.templates[] | select(.changesAccess) | .id'   # os que mudam o acesso
+```
+
+```bash
+{{bin}} ansible template list --no-color   # sem cores
+```
+
+### `{{bin}} ansible template show`
+
+Mostra as variáveis, os segredos, as tarefas e os avisos de um modelo.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible template show <template> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `template` | – | texto | – | sim | R, M, WS, O, L, S | Id do modelo, como aparece em `ansible template list`. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+O resumo, cada variável com tipo, padrão e regra, o nome dos segredos, as tarefas em ordem e os avisos. `(on-failure)` marca a tarefa que só roda se outra falhar, e `(on-change)`, a que só roda se outra mudar algo. `data.template` traz os campos de `template list` e `variables`, `secrets` e `tasks`.
+
+#### Efeitos persistentes
+
+Nenhum. Os modelos vêm dentro do binário.
+
+#### Permissões
+
+Você pode consultar como usuário comum, sem o Ansible e sem projeto.
+
+#### Recusas e exit codes
+
+Falta do id: `USAGE` (2). Modelo que não existe: `NOT_FOUND` (6), com os nomes dos que existem.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não mostra o texto do playbook: use `ansible template apply` com `--dry-run`. A saída em texto é em inglês; em `--json`, os textos vêm nos dois idiomas.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible template show vps-setup   # preparação de uma VPS nova
+```
+
+```bash
+{{bin}} ansible template show docker-host   # servidor com Docker
+```
+
+```bash
+{{bin}} ansible template show backup-offsite   # backup para fora do servidor
+```
+
+```bash
+{{bin}} ansible template show vps-setup --json   # modelo em JSON
+```
+
+```bash
+{{bin}} ansible template show vps-setup --json | jq '.data.template.variables[] | {name, default, required}'   # variáveis e padrões
+```
+
+### `{{bin}} ansible template apply`
+
+Grava o playbook de um modelo no projeto. Nada roda nas máquinas.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible template apply <template> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `template` | – | texto | – | sim | R, M, WS, O, L, S | Id do modelo, como aparece em `ansible template list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--hosts` `<name>` | – | grupo ou máquina | o único grupo | não | R, M, WS, O, L, S | Grupo ou máquina do playbook. Dispensável quando o ambiente só tem um grupo. `all` alcança todas as máquinas e precisa ser pedido. |
+| `--var` `<name=value>` | – | `nome=valor` | – | não | R, M, WS, O, L, S | Variável do modelo. Uma lista vai em JSON, como `[80,443]`. Repita para mais de uma. Recusa segredos. |
+| `--file` `<file>` | – | texto | o id do modelo | não | R, M, WS, O, L, S | Nome do playbook dentro de `playbooks/`, como `web.yml`. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e`, `--environment` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--expect` `<digest>` | – | texto | – | não | R, M, WS, O, L, S | Código do plano que você leu, da linha `Digest`. Se algo mudou desde então, nada é feito. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+O plano mostra as máquinas, a diferença de cada arquivo, as coleções a instalar, o comando que cria cada segredo que falta, os avisos e `Digest`. `data` traz `project`, `environment`, `template`, `target`, `file`, `files` (`path`, `action`, `content` e `diff`), `collections`, `install`, `secrets`, `warnings` e `digest`. No plano vem `dryRun: true`; depois de gravar, `changed` e `log`, e o texto traz o comando para simular.
+
+#### Efeitos persistentes
+
+Cria o playbook em `playbooks/` e os arquivos que ele usa. Acrescenta a `requirements.yml` as coleções que faltam e mantém o resto do arquivo. Grava um registro em `~/.setupvibe/logs/`. Não instala as coleções nem cria os segredos.
+
+#### Permissões
+
+Escrita na pasta do projeto. Funciona sem o Ansible instalado, menos quando o inventário é um script. Não conecta nas máquinas.
+
+#### Recusas e exit codes
+
+Variável que não existe, valor que não serve, variável obrigatória que falta, segredo ou chave privada em `--var`, playbook que já existe ou mais de um grupo sem `--hosts`: `USAGE` (2). A mensagem não repete o valor. Modelo, grupo, máquina ou arquivo citado que não existe: `NOT_FOUND` (6). `requirements.yml` que não aceita a mudança: `CONFIG` (3), com o que acrescentar. Projeto ou ambiente que não existe, ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem `--project`, ou mais de um ambiente sem `--env`: `USAGE` (2), com os nomes. Fora de um terminal sem `--yes`: `USAGE` (2). Plano diferente do código de `--expect`: `CONFIG` (3), sem mudar nada. Confirmação recusada: `INTERRUPTED` (130). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Sem permissão de escrita: `PERMISSION` (7).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nunca sobrescreve um arquivo: para mudar um valor depois, edite o playbook. Os modelos atendem Debian e Ubuntu, e param sem mudar nada em outro sistema. Leia os avisos do plano antes de executar, sobretudo em `vps-setup` e `team-access`, que mudam quem entra no servidor.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible template apply server-check --hosts web --dry-run   # playbook que seria criado
+```
+
+```bash
+{{bin}} ansible template apply server-check --hosts web --var disk_warn_percent=70 --yes   # muda o limite de aviso do disco
+```
+
+```bash
+{{bin}} ansible template apply vps-setup --hosts servers --var "admin_public_key=$(cat ~/.ssh/id_ed25519.pub)" --dry-run   # plano da preparação de uma VPS
+```
+
+```bash
+{{bin}} ansible template apply docker-host --hosts web --file docker.yml   # escolhe o nome do playbook
+```
+
+```bash
+{{bin}} ansible template apply system-update --hosts web --var allow_reboot=true --project infra --env production --yes --json   # grava com saída em JSON
 ```
 
 ### `{{bin}} ansible ping`

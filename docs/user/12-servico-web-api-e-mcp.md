@@ -1174,6 +1174,11 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/ansible/projects/:project/playbook` | sessão ou chave | o playbook `file` no ambiente `env`: tarefas em ordem, tags e máquinas alcançadas, sem conectar; 503 `ansible_missing` sem o Ansible |
 | `GET /api/v1/ansible/projects/:project/runs` | sessão ou chave | histórico de execuções, das mais novas para as mais antigas; aceita `status` e `limit` |
 | `GET /api/v1/ansible/runs/:id` | sessão ou chave | uma execução com o resultado por máquina e os eventos mascarados |
+| `GET /api/v1/ansible/projects/:project/galaxy` | sessão ou chave | roles e coleções instaladas, com versão, pasta e origem, e o que `requirements.yml` pede e falta; 503 `ansible_missing` sem o Ansible |
+| `GET /api/v1/ansible/projects/:project/modules` | sessão ou chave | módulos que o projeto pode usar; aceita `search`, `page`, `limit` (1 a 200, padrão 50) e `complete`; 503 `ansible_missing` sem o Ansible |
+| `GET /api/v1/ansible/projects/:project/module` | sessão ou chave | opções e exemplos do módulo `module`, com o nome completo; 503 `ansible_missing` sem o Ansible |
+| `GET /api/v1/ansible/projects/:project/templates` | sessão ou chave | modelos de playbook, com os textos em português e em inglês |
+| `GET /api/v1/ansible/projects/:project/template` | sessão ou chave | variáveis, segredos, tarefas e avisos do modelo `template` |
 | `GET /api/v1/ansible/projects/:project/doctor` | sessão ou chave | conferências do projeto com a solução de cada uma; responde 200 também quando há problema |
 | `GET /api/v1/stats/live` | sessão ou chave | última leitura: CPU, núcleos, memória, swap, carga, rede, discos, temperaturas e processos |
 | `GET /api/v1/stats/history` | sessão ou chave | histórico de uma métrica com `metric`, `period` (`24h`, `48h`, `72h` ou `7d`), `from`, `to` e `step`, em pontos com média, mínimo e máximo |
@@ -1380,6 +1385,40 @@ aqui. O plano de desligar a VM `100` do servidor `casa`:
 
 ```bash
 curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","guest","shutdown"],"args":["100"],"options":{"connection":"casa"}}' "$SV/api/v1/operations"
+```
+
+As roles, as coleções, a conferência e os modelos do Ansible têm seis operações:
+
+| Operação | `args` e `options` | O que faz |
+| --- | --- | --- |
+| `ansible galaxy install` | `project` | instala o que `requirements.yml` pede e falta |
+| `ansible galaxy upgrade` | `project` | leva o que ele pede à versão mais nova permitida |
+| `ansible galaxy remove` | `args` com o nome; `project`, `kind` (`role` ou `collection`) e `folder` | apaga uma role ou coleção |
+| `ansible lint run` | `project` e `strict` | confere os arquivos, sem gravar nada no projeto |
+| `ansible lint fix` | `project` e `rule` | corrige os arquivos |
+| `ansible template apply` | `args` com o id; `project`, `env`, `hosts`, `var` e `file` | grava o playbook de um modelo |
+
+`rule` e `var` aceitam um texto ou uma lista. Cada item de `var` tem a forma `nome=valor`, e uma lista vai em JSON. Primeiro peça o plano e leia a diferença dos arquivos em `plan`:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["ansible","template","apply"],"args":["server-check"],"options":{"project":"infra","hosts":"web","var":["disk_warn_percent=70"]}}' "$SV/api/v1/operations"
+```
+
+Depois confirme com o `id` que voltou:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["ansible","template","apply"],"args":["server-check"],"options":{"project":"infra","hosts":"web","var":["disk_warn_percent=70"]},"confirm":true,"plan_id":"<id>"}' "$SV/api/v1/operations"
+```
+
+O serviço executa só o plano que você leu. Se um arquivo mudou nesse meio tempo, a operação termina em `failed` com o código 3 e nada é gravado. O plano de `ansible lint run` não traz achados: eles vêm no resultado, em `data`, e a operação termina em `succeeded` mesmo com `ok: false`, a não ser com `strict`. Quando a instalação falha no meio, `data.failure` traz o motivo e `data.added`, o que já entrou.
+
+Um segredo em `var` recebe `400 invalid_argument`, sem repetir o valor, porque as operações ficam gravadas. Crie o segredo com `ansible secret set`, no terminal, e o modelo o lê pelo nome.
+
+A lista de módulos pode levar alguns segundos na primeira leitura. Sem `complete=true`, a rota responde logo com o que já leu, e `loading: true` avisa que falta uma parte: repita a busca.
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/ansible/projects/infra/modules?search=firewall&limit=20&complete=true"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/ansible/projects/infra/module?module=ansible.builtin.user"
 ```
 
 Estas operações exigem a option `confirm`, no plano e na execução:
@@ -1898,7 +1937,11 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_node_action` e `proxmox_metrics`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
 command: a sessão é aberta por uma pessoa.
 As do Ansible são `ansible_projects`, que lê, e `ansible_action`, que muda. Nenhuma recebe
-ou mostra o valor de um segredo ou uma chave.
+ou mostra o valor de um segredo ou uma chave. A primeira também lê roles e coleções (`galaxy`), módulos
+(`modules` e `module`) e modelos (`templates` e `template`). A segunda instala, atualiza e remove (`galaxy`),
+confere e corrige (`lint`) e grava um playbook a partir de um modelo (`template`), com `dry_run: true` por
+padrão e `confirm: true` para executar. `lint run` só lê e não pede confirmação. O agente envia em `expect` o
+`digest` do plano que você leu, e a tool recusa se algo mudou desde então.
 Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
 `docker_volumes` e `docker_images`), `docker_logs` (até 1000 linhas, com `since`),

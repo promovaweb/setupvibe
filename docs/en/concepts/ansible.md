@@ -2,7 +2,7 @@
 
 Ansible configures several servers from one machine. You describe in a file how each server should be, and it enters by SSH and makes the changes, without installing anything permanent on the other side.
 
-The Ansible module of SetupVibe takes care of the inventory, variables, encrypted passwords, the key that opens them, connection checks, diagnosis, and running playbooks and ad-hoc commands with history. It works in the CLI, the TUI, the web interface, the API and MCP, in every edition except `windows`.
+The Ansible module of SetupVibe takes care of the inventory, variables, encrypted passwords, the key that opens them, connection checks, diagnosis, and running playbooks and ad-hoc commands with history. It also installs roles and collections from Galaxy, finds modules, checks and corrects the files, and creates playbooks from templates. It works in the CLI, the TUI, the web interface, the API and MCP, in every edition except `windows`.
 
 The files are the ones of Ansible itself. Whoever receives the project without SetupVibe can use it with `ansible-playbook`.
 
@@ -12,6 +12,11 @@ The files are the ones of Ansible itself. Whoever receives the project without S
 | --- | --- |
 | Project | The folder with everything: machines, variables, secrets and playbooks. SetupVibe keeps only its name and path. |
 | Playbook | The file with what should happen on the servers, such as installing a package or copying a file. |
+| Module | What does a task of the playbook, such as installing a package or creating a user. |
+| Role | A folder with ready tasks for one subject, which a playbook calls by name. |
+| Collection | A package with modules and roles, such as `community.general`. |
+| Galaxy | The public catalog where roles and collections are downloaded from. |
+| Template | A ready playbook that SetupVibe writes in your project. |
 | Environment | A separate set of machines, such as `production` and `staging`. Each one has its own inventory, its own secrets and its own key. |
 | Inventory | The list of machines of an environment, with the address and the account of each one. |
 | Group | A name for several machines, such as `web` or `db`. A machine can be in more than one. |
@@ -42,6 +47,8 @@ The files are the ones of Ansible itself. Whoever receives the project without S
 | Variables of every machine | `group_vars/all/vars.yml`, inside the environment |
 | Variables of a group or a machine | `group_vars/<group>/vars.yml` or `host_vars/<machine>/vars.yml` |
 | Secrets, encrypted | `vault.yml`, beside the `vars.yml` of the same scope |
+| Roles and collections that the project asks for | `requirements.yml`, at the root of the project |
+| Downloaded roles and collections | `~/.ansible/roles` and `~/.ansible/collections`, or the folders of `ansible.cfg` |
 | Key of each environment | SetupVibe vault, in `~/.setupvibe/`, outside the project |
 | List of projects and execution history | `~/.setupvibe/service.db` |
 | Built-in progress callback | `~/.setupvibe/ansible/callbacks/` |
@@ -53,7 +60,7 @@ A secret takes two places. The encrypted value goes to `vault.yml` with the name
 
 | Goes to Git | Never goes |
 | --- | --- |
-| `ansible.cfg`, inventory, variables and playbooks | the key of the environment |
+| `ansible.cfg`, `requirements.yml`, inventory, variables and playbooks | the key of the environment |
 | `vault.yml`, because it is encrypted | the `.svkey` file of a copy of the key |
 
 The `.gitignore` that SetupVibe creates already leaves out `.vault_pass*` and `*.svkey`. `key export` also refuses to write inside a Git repository.
@@ -242,6 +249,238 @@ SetupVibe runs playbooks straight from the project, using the key kept in the va
 
 Progress works with `ansible-core` alone, through a callback written to `~/.setupvibe/ansible/callbacks/`, without needing the `ansible.posix` collection or changing any file in the project. If you run `ansible-playbook` directly outside SetupVibe, keep using `--vault-id production@~/.setupvibe/ansible/setupvibe-linux-client`.
 
+## Roles and collections from Galaxy
+
+[Ansible Galaxy](https://galaxy.ansible.com/) is the public catalog of roles and collections. It is where you get what Ansible does not bring, such as the module that turns on the Ubuntu firewall.
+
+The project says what it needs in the `requirements.yml` file, at its root. This way, whoever clones the repository installs the same things:
+
+```yaml
+collections:
+  - name: community.general
+    version: ">=11.2.1,<14.0.0"
+roles:
+  - name: geerlingguy.nginx
+    version: "3.2.0"
+```
+
+SetupVibe installs only what is in this file. To get something new, add it to the file and follow the steps:
+
+1. See what already exists and what is missing. `asked and missing` marks what the project asks for and is not installed yet:
+
+   ```bash
+   setupvibe linux ansible galaxy list
+   ```
+
+2. Read the plan and install. The plan does not use the network:
+
+   ```bash
+   setupvibe linux ansible galaxy install --dry-run
+   setupvibe linux ansible galaxy install
+   ```
+
+3. Upgrade when you want newer versions, within what the file allows:
+
+   ```bash
+   setupvibe linux ansible galaxy upgrade
+   ```
+
+4. Remove what you no longer use. The file stays as it is, so delete the request from it too:
+
+   ```bash
+   setupvibe linux ansible galaxy remove community.docker --kind collection --dry-run
+   ```
+
+In an upgrade, the folder of a role is deleted and downloaded again. Do not change a downloaded role by hand: the change is lost. Your own roles are never touched.
+
+A role or a collection runs with the access you give it on the servers. Before asking for one, see who publishes it and read the code.
+
+## Find a module
+
+Each task of a playbook uses a module. To find out which one, search for what you want to do. The summaries are in English:
+
+```bash
+setupvibe linux ansible module list --search firewall
+setupvibe linux ansible module list --search "create user"
+```
+
+Then see the options and the examples, with the full name:
+
+```bash
+setupvibe linux ansible module show ansible.builtin.user
+```
+
+The name has three parts: `ansible.builtin.user` is the `user` module of the `ansible.builtin` collection, which comes with Ansible. The search finds only modules of installed collections. If the collection is missing, the message tells how to install it.
+
+## Check and correct a project
+
+`ansible-lint` reads the files and points out errors and bad habits, such as a task without a name. It is a separate item:
+
+```bash
+setupvibe linux install ansible-lint
+```
+
+1. Check the project. Nothing is written in it, and no machine is reached:
+
+   ```bash
+   setupvibe linux ansible lint run
+   ```
+
+2. See what it can correct by itself. The plan brings the difference of each file:
+
+   ```bash
+   setupvibe linux ansible lint fix --dry-run
+   ```
+
+3. Commit what you have and apply. Either every file of the plan is written, or none:
+
+   ```bash
+   setupvibe linux ansible lint fix
+   ```
+
+4. Correct by hand what is left. Each finding has the line and the rule.
+
+The correction also reformats the YAML, even when you choose a rule with `--rule`. Encrypted files are never changed.
+
+In a script or in CI, use `ansible lint run --strict`, which ends with 1 when there is something to correct. Without an `.ansible-lint` file, the `basic` profile applies.
+
+Passing the check does not prove that the playbook does what you want. For that, simulate it.
+
+## Ready templates
+
+A template creates a complete playbook inside the project. The file becomes yours: read it, change it and keep it in Git.
+
+| Template | What it does |
+| --- | --- |
+| `vps-setup` | prepares a new VPS and closes the access by password and by root |
+| `docker-host` | installs Docker on a server |
+| `compose-app` | publishes a Docker Compose application |
+| `backup-offsite` | sends backups to outside of the server |
+| `system-update` | updates the packages, one machine at a time |
+| `team-access` | creates the accounts and SSH keys of the team and takes away the access of who left |
+| `server-check` | checks disk, memory and services, without changing anything |
+
+The templates are for Debian and Ubuntu servers. On another system, the playbook stops without changing anything.
+
+```bash
+setupvibe linux ansible template list
+setupvibe linux ansible template show server-check
+setupvibe linux ansible template apply server-check --hosts web --dry-run
+```
+
+`template apply` only writes files in the project. Nothing runs on the servers until you run the playbook. It also does not overwrite a playbook that already exists.
+
+## Prepare a new VPS
+
+A VPS usually comes with the `root` user and a password. The `vps-setup` template creates an account for you, which enters only with the SSH key, turns on the firewall and the automatic updates, and then closes the entry by password and by `root`.
+
+You need a VPS with Debian or Ubuntu, such as one from StayCloud, its address and the password of `root`. The example uses `203.0.113.10`: replace it with yours. Do everything on the machine you will use to manage the server, because its key is the one that the template tests.
+
+### What changes in the access
+
+| | Before | After |
+| --- | --- | --- |
+| Who enters | `root` | `deploy`, or the name you choose |
+| How they enter | password or key | only the SSH key |
+| How they manage | straight as `root` | with `sudo` |
+| Open ports | every one that has a service | the SSH one you already use, 80 and 443 |
+
+The SSH port does not change.
+
+### Step by step
+
+1. If you do not have an SSH key yet, create one. The file that ends in `.pub` is the public part, the only one that goes to the server:
+
+   ```bash
+   ssh-keygen -t ed25519
+   ```
+
+2. Authorize the key for `root`. The command shows the identity of the server and asks for the password once. Compare the identity with the one in the panel of the VPS, when it shows it:
+
+   ```bash
+   ssh-copy-id root@203.0.113.10
+   ```
+
+3. Create the project, if you do not have one yet, and register the machine in a group:
+
+   ```bash
+   setupvibe linux ansible project init ~/infra
+   setupvibe linux ansible group add servers
+   setupvibe linux ansible host add vps-01 --address 203.0.113.10 --user root --group servers
+   setupvibe linux ansible ping
+   ```
+
+4. See what the template does and asks for:
+
+   ```bash
+   setupvibe linux ansible template show vps-setup
+   ```
+
+5. Read the plan and create the playbook. The public key goes whole, in quotes:
+
+   ```bash
+   setupvibe linux ansible template apply vps-setup --hosts servers --var "admin_public_key=$(cat ~/.ssh/id_ed25519.pub)" --dry-run
+   setupvibe linux ansible template apply vps-setup --hosts servers --var "admin_public_key=$(cat ~/.ssh/id_ed25519.pub)"
+   ```
+
+   To change the name of the account, the ports or the time zone, add other `--var`, such as `--var admin_user=maria` or `--var "extra_tcp_ports=[80,443,8080]"`.
+
+6. Install the collections that the template uses. It already added them to `requirements.yml`:
+
+   ```bash
+   setupvibe linux ansible galaxy install
+   ```
+
+7. Simulate it. This shows what would change, but does not test the new access, because the account does not exist yet:
+
+   ```bash
+   setupvibe linux ansible playbook simulate playbooks/vps-setup.yml
+   ```
+
+8. Keep an `ssh` session open as `root`, to be safe, and run it:
+
+   ```bash
+   setupvibe linux ansible playbook run playbooks/vps-setup.yml
+   ```
+
+9. **Change the user in the inventory before the next run.** `root` no longer enters, so Ansible has to use the new account:
+
+   ```bash
+   setupvibe linux ansible host set vps-01 --user deploy
+   setupvibe linux ansible ping
+   ```
+
+With `reached` in `ping`, the VPS is ready. The `server-check` template shows how it is doing.
+
+### What the template proves before closing root
+
+The playbook closes the old way in only after proving the new one:
+
+1. It opens another SSH connection with the new account, only with the key, without a password.
+2. It uses `sudo` in that connection and checks that it became `root`.
+3. It writes the new SSH settings, asks SSH itself to check them and only then loads them. If the check fails, the file is removed and the old way in stays.
+4. It connects again with the new account.
+
+### When the key is wrong
+
+If the public key is not the one of the machine where you run the command, step 1 fails and the playbook stops. **`root` and the password still work**, so you are not locked out.
+
+What came before stays done: the updated system, the new account and the firewall turned on. To solve it:
+
+1. Open `playbooks/vps-setup.yml` and correct `admin_public_key`.
+2. Run the playbook again, still with `root` in the inventory.
+3. After it ends, delete the wrong key from the `/home/deploy/.ssh/authorized_keys` file of the server. The playbook only adds keys.
+
+### Password in sudo
+
+By default, the new account uses `sudo` without a password, and whoever has its SSH key manages the server. Protect that key with a passphrase.
+
+To require a password, create the secrets `vault_admin_password_hash` and `vault_admin_password` before step 8. Both are of the same password: one has its hash and the other, the text. The plan of step 5 shows the commands. If only one exists, the playbook stops without changing anything. After step 9, save the same password for Ansible to use:
+
+```bash
+setupvibe linux ansible secret set --as become --group servers
+```
+
 ## Why secrets never go in `--var` or `--args`
 
 Command-line arguments appear in the system process list (`ps`), shell history, API operation records and SetupVibe execution history. Passing a password, token or `Authorization: Bearer` header in `--var` or `--args` would leak that value in all of those places.
@@ -260,7 +499,7 @@ That is why SetupVibe refuses names and values that look like secrets in `--var`
 
 | Where | What it does with secrets and keys |
 | --- | --- |
-| CLI | saves, generates, encrypts and shows a value, only in a terminal and with `--reveal`; takes care of the keys; runs playbooks and ad-hoc commands |
+| CLI | saves, generates, encrypts and shows a value, only in a terminal and with `--reveal`; takes care of the keys; runs playbooks and ad-hoc commands; masks secrets in the differences of `lint fix` and refuses secrets in `template apply` |
 | TUI and web | save and generate secrets, take care of the keys, run with plan and confirmation and never show a saved value |
 | API | receives values and keys only with the session of the web interface, in routes of their own; the API key is refused there; executes via operations with plan and confirmation |
 | MCP | sees names, playbooks and masked history; simulates (returns only the plan) by default and requires `dry_run: false` with `confirm: true` to run; never receives or shows a value or a key |
@@ -284,18 +523,22 @@ MCP stays away from the values because everything a tool returns enters the conv
 | `changed since the plan` | a file changed after the plan | read the plan again and repeat |
 | `Interactive playbooks are not supported` | the playbook uses `vars_prompt` or `pause` without a duration | pass plain values with `--var` or store secrets with `ansible secret set` |
 | `cannot be passed with --var` or `--args` | name or value looks like a secret on the command line | store the secret with `ansible secret set` and reference the variable in the playbook |
+| `asked and missing` in `galaxy list` | the project asks for something that is not installed | run `ansible galaxy install` |
+| `ansible-lint` not found | it is an item apart from Ansible | run `setupvibe linux install ansible-lint` |
+| `template apply` says the playbook already exists | a template never overwrites a file | edit the playbook, or choose another name with `--file` |
+| `refused` after `vps-setup` | the inventory still uses `root`, which no longer enters | run `ansible host set <machine> --user deploy` |
 | some machines failed during the run | one or more machines failed or were unreachable | fix the cause and run `ansible playbook retry <id>` to re-run only on those |
 
 ## What does not exist yet
 
-- Installing roles and collections from Galaxy: use `ansible-galaxy`.
-- Checking the style of the playbooks with `ansible-lint`.
+- Installing a role or a collection straight by name: add it to `requirements.yml` first.
+- Creating templates of your own.
 - Editing playbook text inside SetupVibe or scheduling runs.
 
 ## Where to look
 
 - Commands: [Remote](../../../remote/docs/en/cli.md), [macOS](../../../platforms/macos/docs/en/cli.md), [WSL](../../../platforms/wsl/docs/en/cli.md), [Omarchy](../../../omarchy/docs/en/cli.md), [Linux](../../../linux/docs/en/cli.md) and [Server](../../../server/docs/en/cli.md)
-- Catalog item: [Ansible](../items/devops/ansible.md)
+- Catalog items: [Ansible](../items/devops/ansible.md) and [ansible-lint](../items/devops/ansible-lint.md)
 - Web interface, API and MCP: [Web service and MCP](web-service-and-mcp.md)
 - [Official Ansible documentation](https://docs.ansible.com/)
 

@@ -468,6 +468,21 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`ansible history`](#ansible-history) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
 | [`ansible history list`](#ansible-history-list) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
 | [`ansible history show`](#ansible-history-show) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible galaxy`](#ansible-galaxy) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible galaxy list`](#ansible-galaxy-list) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible galaxy install`](#ansible-galaxy-install) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible galaxy upgrade`](#ansible-galaxy-upgrade) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible galaxy remove`](#ansible-galaxy-remove) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible module`](#ansible-module) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible module list`](#ansible-module-list) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible module show`](#ansible-module-show) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible lint`](#ansible-lint) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible lint run`](#ansible-lint-run) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible lint fix`](#ansible-lint-fix) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible template`](#ansible-template) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible template list`](#ansible-template-list) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible template show`](#ansible-template-show) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible template apply`](#ansible-template-apply) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
 | [`ansible ping`](#ansible-ping) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
 | [`ansible facts`](#ansible-facts) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
 | [`ansible doctor`](#ansible-doctor) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
@@ -9417,7 +9432,7 @@ setupvibe server proxmox metrics forecast
 
 ### `ansible`
 
-Takes care of Ansible projects: machines, variables, encrypted secrets, keys, connection test and diagnosis.
+Takes care of Ansible projects: machines, variables, encrypted secrets, keys, playbooks, roles and collections, checks, ready templates, connection test and diagnosis.
 
 ```bash
 setupvibe linux ansible <subcommand> [options]
@@ -10530,6 +10545,372 @@ Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `12`.
 
 ```bash
 setupvibe linux ansible history show 0194b1a2-0000-7000-8000-000000000001
+```
+
+### `ansible galaxy`
+
+Lists, installs, upgrades and removes the roles and collections of a project, through Ansible Galaxy.
+
+```bash
+setupvibe linux ansible galaxy <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible galaxy --help
+```
+
+### `ansible galaxy list`
+
+Shows the roles and collections that Ansible finds from the project, with version, folder and origin, and what `requirements.yml` asks for and is still missing.
+
+```bash
+setupvibe linux ansible galaxy list [project] [--project <name>]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | text | – | no | R, M, WS, O, L, S | Name of the project. Not needed when only one is registered. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible galaxy list infra
+```
+
+### `ansible galaxy install`
+
+Installs the roles and collections that `requirements.yml` asks for and are still missing.
+
+```bash
+setupvibe linux ansible galaxy install [--project <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If something changed since then, nothing is done. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe linux ansible galaxy install --project infra --dry-run
+```
+
+### `ansible galaxy upgrade`
+
+Brings what `requirements.yml` asks for to the newest version the file allows.
+
+```bash
+setupvibe linux ansible galaxy upgrade [--project <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If something changed since then, nothing is done. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe linux ansible galaxy upgrade --project infra --dry-run
+```
+
+### `ansible galaxy remove`
+
+Deletes the folder of an installed role or collection. `requirements.yml` stays as it is.
+
+```bash
+setupvibe linux ansible galaxy remove <name> --kind <kind> [--folder <folder>] [--project <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, M, WS, O, L, S | Name of the role or collection, as shown by `ansible galaxy list`. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--kind` `<kind>` | – | `role` or `collection` | – | yes | R, M, WS, O, L, S | Says whether the name is of a role or of a collection. |
+| `--folder` `<folder>` | – | folder | – | no | R, M, WS, O, L, S | Folder that holds the item, from the `FOLDER` column. Needed when it is in more than one. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If something changed since then, nothing is done. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe linux ansible galaxy remove community.docker --kind collection --dry-run
+```
+
+### `ansible module`
+
+Finds the modules that a project can use and shows the options of each one.
+
+```bash
+setupvibe linux ansible module <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible module --help
+```
+
+### `ansible module list`
+
+Lists the modules of Ansible and of the installed collections, with a summary of each one, in pages.
+
+```bash
+setupvibe linux ansible module list [project] [--search <text>] [--page <number>] [--limit <number>] [--project <name>]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | text | – | no | R, M, WS, O, L, S | Name of the project. Not needed when only one is registered. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--search` `<text>` | – | text | – | no | R, M, WS, O, L, S | Words of the name or of the summary, in any order. The closest name comes first. |
+| `--page` `<number>` | – | integer from 1 | `1` | no | R, M, WS, O, L, S | Page to show. |
+| `--limit` `<number>` | – | integer from 1 to 200 | `50` | no | R, M, WS, O, L, S | Modules in a page. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible module list --search firewall
+```
+
+### `ansible module show`
+
+Shows the options of a module, with type, default, accepted values and examples ready to copy.
+
+```bash
+setupvibe linux ansible module show <module> [--project <name>]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `module` | – | text | – | yes | R, M, WS, O, L, S | Full name, such as `community.general.ufw`. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible module show ansible.builtin.user
+```
+
+### `ansible lint`
+
+Checks the files of a project with `ansible-lint` and corrects what has an automatic correction.
+
+```bash
+setupvibe linux ansible lint <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible lint --help
+```
+
+### `ansible lint run`
+
+Checks the files of a project, without the network and without writing anything in it.
+
+```bash
+setupvibe linux ansible lint run [--strict] [--project <name>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--strict` | – | flag | `false` | no | R, M, WS, O, L, S | Ends with 1 when the project does not pass. Useful in a script or in CI. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe linux ansible lint run --project infra
+```
+
+### `ansible lint fix`
+
+Corrects the files of a project, after showing the difference of each one.
+
+```bash
+setupvibe linux ansible lint fix [--rule <rule>] [--project <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--rule` `<rule>` | – | `command-instead-of-shell`, `deprecated-local-action`, `fqcn`, `jinja`, `key-order`, `name`, `no-free-form`, `no-jinja-when`, `no-log-password`, `partial-become` or `yaml` | all | no | R, M, WS, O, L, S | Rule to correct. Repeat it or separate with commas for more than one. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If something changed since then, nothing is done. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe linux ansible lint fix --project infra --dry-run
+```
+
+### `ansible template`
+
+Creates ready playbooks for common tasks of a server.
+
+```bash
+setupvibe linux ansible template <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible template --help
+```
+
+### `ansible template list`
+
+Lists the playbook templates, with what each one does.
+
+```bash
+setupvibe linux ansible template list
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `3`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible template list
+```
+
+### `ansible template show`
+
+Shows the variables, secrets, tasks and warnings of a template.
+
+```bash
+setupvibe linux ansible template show <template>
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `template` | – | text | – | yes | R, M, WS, O, L, S | Id of the template, as shown by `ansible template list`. |
+
+Exit codes `0`, `1`, `2`, `6`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible template show vps-setup
+```
+
+### `ansible template apply`
+
+Writes the playbook of a template in the project. Nothing runs on the machines.
+
+```bash
+setupvibe linux ansible template apply <template> [--hosts <name>] [--var <name=value>] [--file <file>] [--project <name>] [--env <name>] [--expect <digest>] [--dry-run] [--yes]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `template` | – | text | – | yes | R, M, WS, O, L, S | Id of the template, as shown by `ansible template list`. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--hosts` `<name>` | – | group or machine | the only group | no | R, M, WS, O, L, S | Group or machine of the playbook. Not needed when the environment has only one group. `all` reaches every machine and has to be asked for. |
+| `--var` `<name=value>` | – | `name=value` | – | no | R, M, WS, O, L, S | Variable of the template. A list goes as JSON, such as `[80,443]`. Repeat for more than one. Secrets are refused. |
+| `--file` `<file>` | – | text | the id of the template | no | R, M, WS, O, L, S | Name of the playbook inside `playbooks/`, such as `web.yml`. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e`, `--environment` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--expect` `<digest>` | – | text | – | no | R, M, WS, O, L, S | Code of the plan you read, from the `Digest` line. If something changed since then, nothing is done. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe linux ansible template apply server-check --hosts web --dry-run
 ```
 
 ### `ansible ping`
