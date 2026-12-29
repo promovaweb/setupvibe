@@ -12,8 +12,16 @@
  * | `GET /api/v1/machines` | `machines list [--tag <tag>]` |
  * | `GET /api/v1/machines/keys` | `machines keys list` |
  * | `GET /api/v1/machines/import/:source` | `machines import <source>` (passive preview, never writes, never opens SSH) |
+ * | `GET /api/v1/machines/runs` | `machines runs [--machine] [--action] [--since] [--limit]` (spec 0119) |
  * | `GET /api/v1/machines/:name/status` | last saved status from `machines show <name>` (no SSH) |
- * | `GET /api/v1/machines/:name` | `machines show <name>` (with module links and warnings) |
+ * | `GET /api/v1/machines/:name/runs` | `machines runs --machine <name> [--action] [--since] [--limit]` (spec 0119) |
+ * | `GET /api/v1/machines/:name` | `machines show <name>` (with module links, warnings and the terminal command) |
+ *
+ * `runs` is a reserved machine name, so `/runs` never reads as a machine.
+ * The history has a clean summary of each run per machine, never the full
+ * output of a command nor a secret (spec 0119, FR-007, FR-009, NFR-001).
+ * `machines ssh` and `machines run` stay in a terminal: the catalog refuses
+ * them, and the detail of a machine carries the command to copy.
  *
  * No route accepts an SSH password, sudo password, private key or passphrase.
  * Every mutation and every live status read goes through `POST /api/v1/operations`
@@ -21,6 +29,8 @@
  */
 import { z } from "zod";
 import { hasMachines } from "../../../commands/machines.ts";
+import { ISO_TIME, RUN_ACTIONS } from "../../../commands/machines-actions.ts";
+import { RUN_FINAL_STATES, RUN_MAX_ROWS, RUN_ORIGINS } from "../../../machines/runs.ts";
 import type { EditionId } from "../../../core/app/edition.ts";
 import { AppError } from "../../../core/app/errors.ts";
 import { ExitCode } from "../../../core/app/exit-codes.ts";
@@ -140,6 +150,58 @@ const importQuery = z.object({
   connection: z.string().regex(SAFE_TOKEN).optional().describe("Proxmox connection name (for source proxmox)."),
 });
 
+const runSchema = z.object({
+  id: text,
+  machine: text,
+  action: z.enum(RUN_ACTIONS),
+  origin: z.enum(RUN_ORIGINS),
+  startedAt: text,
+  finishedAt: text,
+  code: z.number().int(),
+  state: z.enum(RUN_FINAL_STATES),
+  summary: text.describe("Clean summary of up to 4 KiB, never the full output nor a secret."),
+});
+
+const runsFilters = {
+  action: z.enum(RUN_ACTIONS).optional().describe("Only the runs of this action."),
+  since: z
+    .string()
+    .regex(ISO_TIME)
+    .refine((v) => !Number.isNaN(Date.parse(v)), "Invalid date.")
+    .optional()
+    .describe("Only the runs started at or after this ISO date and time."),
+  limit: z
+    .string()
+    .regex(/^[1-9][0-9]{0,3}$/)
+    .refine((v) => Number(v) <= RUN_MAX_ROWS, `At most ${RUN_MAX_ROWS}.`)
+    .optional()
+    .describe(`Maximum number of runs, from 1 to ${RUN_MAX_ROWS} (default 200).`),
+};
+
+const runsQuery = z.object({
+  machine: z
+    .string()
+    .regex(MACHINE_NAME_PATTERN)
+    .refine((v) => !RESERVED_MACHINE_NAMES.has(v), "Reserved name.")
+    .optional()
+    .describe("Only the runs of this machine."),
+  ...runsFilters,
+});
+
+const machineRunsQuery = z.object(runsFilters);
+
+/** The words of `machines runs` for the filters of a query. */
+function runsWords(query: Record<string, unknown>, machine?: string): string[] {
+  const words = ["runs"];
+  const name = machine ?? (query.machine as string | undefined);
+  if (name) words.push("--machine", name);
+  for (const field of ["action", "since", "limit"] as const) {
+    const value = query[field];
+    if (typeof value === "string") words.push(`--${field}`, value);
+  }
+  return words;
+}
+
 /* ------------------------------------------------------------------ Routes */
 
 const available = (edition: EditionId) => hasMachines(edition);
@@ -165,6 +227,15 @@ export const machinesRoutes: ApiRoute[] = ([
     summary: "Local SSH key pairs in ~/.ssh with type, SHA256 fingerprint, comment, passphrase state, agent state and machines using each; never reads private key bytes.",
     data: z.object({ keys: z.array(localKeySchema) }),
     handler: (input) => runCommand(input, ["keys", "list"]),
+  },
+  {
+    method: "GET",
+    path: `${BASE}/runs`,
+    summary: "History of the machine actions (terminal, command, update, reboot, remote init and Ansible inventory), newest first, with a clean summary per machine and never the full output.",
+    query: runsQuery,
+    data: z.object({ runs: z.array(runSchema) }),
+    errors: [400, 404],
+    handler: (input) => runCommand(input, runsWords(input.query)),
   },
   {
     method: "GET",
@@ -220,9 +291,18 @@ export const machinesRoutes: ApiRoute[] = ([
   },
   {
     method: "GET",
+    path: `${BASE}/:name/runs`,
+    summary: "History of the actions of one managed machine, newest first, with a clean summary and never the full output.",
+    query: machineRunsQuery,
+    data: z.object({ runs: z.array(runSchema) }),
+    errors: [400, 404],
+    handler: (input) => runCommand(input, runsWords(input.query, requireNameParam(input.params.name))),
+  },
+  {
+    method: "GET",
     path: `${BASE}/:name`,
-    summary: "Details of one managed machine with host fingerprint, origins, module links, last saved state and warnings.",
-    data: z.object({ machine: machineSchema }),
+    summary: "Details of one managed machine with host fingerprint, origins, module links, last saved state, warnings and the CLI command of its terminal.",
+    data: z.object({ machine: machineSchema, terminal: text.describe("CLI command that opens the terminal of the machine; the web and the MCP open none.") }),
     errors: [400, 404],
     handler: (input) => {
       const name = requireNameParam(input.params.name);

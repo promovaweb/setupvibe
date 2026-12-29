@@ -27,6 +27,7 @@ import { planTailscaleInstall, runTailscaleInstall, useTailscaleAddress, type In
 import { openStoredClient } from "../tailscale/credential.ts";
 import { listDevices } from "../tailscale/devices.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
+import { createMachinesActionCommands, type MachinesActionsCommandDeps } from "./machines-actions.ts";
 
 /** Editions that expose the `machines` module (spec 0118, DEC-002). */
 export const MACHINES_EDITIONS: readonly EditionId[] = Object.freeze(["remote", "server", "linux", "omarchy"]);
@@ -35,7 +36,7 @@ export function hasMachines(id: EditionId): boolean {
   return MACHINES_EDITIONS.includes(id);
 }
 
-export type MachinesCommandDeps = SourcesDeps & StatusDeps & TailscaleDeps & Pick<SudoDeps, "promptSecret">;
+export type MachinesCommandDeps = SourcesDeps & StatusDeps & TailscaleDeps & Pick<SudoDeps, "promptSecret"> & MachinesActionsCommandDeps;
 
 /**
  * The tailnet for the import: `listDevices` of spec 0117 with the stored
@@ -134,6 +135,7 @@ function runList(ctx: Context, deps: MachinesCommandDeps): Result {
 
 function runShow(ctx: Context, deps: MachinesCommandDeps): Result {
   const m = requireMachine(ctx.args[0]!, deps);
+  const terminal = `${manifest.bin} ${currentEditionId()} machines ssh ${m.name}`;
   const lines = [
     `${m.name}  ${m.user}@${m.address}:${m.port}`,
     `Key          ${m.keyPath ?? "-"}`,
@@ -143,9 +145,11 @@ function runShow(ctx: Context, deps: MachinesCommandDeps): Result {
     `Origins      ${m.origins.map((o) => `${o.kind}:${o.ref}`).join(", ") || "-"}`,
     `Links        ${m.links.map((l) => `${l.kind} (${l.webPath})`).join(", ") || "-"}`,
     `Last check   ${m.lastCheckedAt ?? "never checked"}`,
+    `Terminal     ${terminal}`,
     ...(m.warnings ?? []).map((w) => `! ${w}`),
   ];
-  return { data: { machine: m }, text: lines.join("\n") };
+  // The web and the MCP open no terminal: they show this command to copy (spec 0119, DEC-008 and DEC-009).
+  return { data: { machine: m, terminal }, text: lines.join("\n") };
 }
 
 function runAdd(ctx: Context, deps: MachinesCommandDeps): Result {
@@ -578,8 +582,8 @@ export function createMachinesCommand(given: MachinesCommandDeps = {}): Command 
   const bin = `${manifest.bin} machines`;
   return {
     name: "machines",
-    description: "Manage remote SSH machines, host trust, imports and SSH keys.",
-    longDescription: "Maintains a single list of machines administered over SSH, imports passively from existing sources, verifies host fingerprints with StrictHostKeyChecking=yes, and manages SSH keys without ever reading private key content.",
+    description: "Manage remote SSH machines, host trust, imports, SSH keys and daily actions.",
+    longDescription: "Maintains a single list of machines administered over SSH, imports passively from existing sources, verifies host fingerprints with StrictHostKeyChecking=yes, and manages SSH keys without ever reading private key content. The daily actions (terminal, command, package update, reboot, remote init, Ansible inventory and their history) use the same verified connection and record each run per machine.",
     subcommands: [
       {
         name: "list",
@@ -764,6 +768,8 @@ export function createMachinesCommand(given: MachinesCommandDeps = {}): Command 
           },
         ],
       },
+      // Spec 0119 (DEC-002): ssh, run, update, reboot, remote-init, ansible-inventory and runs.
+      ...createMachinesActionCommands(deps),
     ],
   };
 }

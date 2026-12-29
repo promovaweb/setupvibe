@@ -55,6 +55,12 @@
  * key create` with the terminal, and `tailscale enroll` always runs with
  * `--after 5`, so the answer arrives before the tailnet drops (spec 0117).
  *
+ * The machine actions of spec 0119 take `--confirm-name` with every target
+ * on the run of a reboot, the whole path of a `.pub` file in the
+ * `--ssh-key` of remote init, and one token in each name option; `machines
+ * ssh` and `machines run` are refused however they are written, with the
+ * command of the CLI, and the name `runs` is refused in `machines add`.
+ *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
  * as operations and wait for the one running.
@@ -65,6 +71,7 @@ import { looksSecret } from "../../../ansible/run.ts";
 import type { EditionId } from "../../../core/app/edition.ts";
 import { commandShape } from "../../../core/cli/lookup.ts";
 import { webCommandAllowed, webOperations } from "../../../parity.ts";
+import { RESERVED_MACHINE_NAMES } from "../../../machines/store.ts";
 import { carriesAccessSecret } from "../../../proxmox/access.ts";
 import { carriesSecret } from "../../../proxmox/storage.ts";
 import { apiError } from "../errors.ts";
@@ -325,6 +332,30 @@ const TAILSCALE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
 const MACHINES_ROUTES: Readonly<Record<string, string>> = Object.freeze({
   "machines keys create": "The API never creates an SSH key, because the passphrase is asked by ssh-keygen in a terminal and never passes through SetupVibe: run machines keys create <name> in a terminal of this machine.",
 });
+/**
+ * Commands of managed SSH machines that only a person runs in a terminal
+ * (spec 0119, FR-009, DEC-008 and DEC-009): the interactive terminal and the
+ * free command, which would hand root on the machines to whoever calls the
+ * API. Matched on the words of the path in any case and spacing, so no
+ * spelling reaches the parity table check with a plainer refusal.
+ */
+const MACHINES_TERMINAL: Readonly<Record<string, (edition: EditionId) => string>> = Object.freeze({
+  ssh: (edition) => `machines ssh opens an interactive terminal, which the API, the web and the MCP never do: run setupvibe ${edition} machines ssh <name> in a terminal of this machine (CLI or TUI).`,
+  run: (edition) => `machines run sends a free command to the machines, which the API, the web and the MCP never take: run setupvibe ${edition} machines run <names> -- <command> in a terminal of this machine (CLI or TUI).`,
+});
+
+/** Refuses `machines ssh` and `machines run` however the path is written, in the editions with the module. */
+function refuseMachinesTerminal(edition: EditionId, path: readonly string[]): void {
+  const words = path.flatMap((word) => word.trim().toLowerCase().split(/\s+/)).filter(Boolean);
+  const message = words[0] === "machines" ? MACHINES_TERMINAL[words[1] ?? ""] : undefined;
+  if (message && commandShape(edition, ["machines", "list"])) throw apiError("not_in_catalog", message(edition), { field: "command" });
+}
+
+/** An OpenSSH public key file of this machine, given by its whole path (spec 0119, remote-init). */
+const PUBLIC_KEY_PATH = /^(\/|~\/)[^\r\n\0]{1,1000}\.pub$/;
+/** Options of the machine actions that become a word of the command: one token that never starts with -. */
+const MACHINES_TOKEN_OPTIONS: readonly string[] = Object.freeze(["--user", "--project", "--environment", "--group", "--tag", "--confirm-name"]);
+
 const MACHINES_SECRET_OPTIONS: readonly string[] = Object.freeze(["--password", "--password-stdin", "--sudo-password", "--sudo-stdin", "--passphrase", "--passphrase-stdin", "--private-key", "--secret", "--reveal"]);
 const MACHINES_SAFE_TOKEN = /^[^\s\u0000-\u001f\u007f-][^\s\u0000-\u001f\u007f]{0,252}$/;
 const MACHINES_FINGERPRINT = /^SHA256:[A-Za-z0-9+/=]{16,128}$/;
@@ -340,6 +371,31 @@ function checkMachinesOperation(key: string, args: string[], options: Record<str
     const raw = options[field];
     if (typeof raw === "string" && (key === "machines add" || key === "machines edit") && !MACHINES_SAFE_TOKEN.test(raw)) {
       throw apiError("invalid_argument", `Invalid ${field.slice(2)}: must not start with - or contain spaces or control characters.`, { field: "options", option: field });
+    }
+  }
+  // The plan of an add is only its command line: a reserved name is refused here, before it is stored (spec 0119: runs).
+  if (key === "machines add" && RESERVED_MACHINE_NAMES.has(args[0] ?? "")) {
+    throw apiError("invalid_argument", `The name ${args[0]} is reserved for a route of the machines: choose another one.`, { field: "args", index: 0 });
+  }
+  if (["machines update", "machines reboot", "machines remote-init", "machines ansible-inventory"].includes(key)) {
+    for (const field of MACHINES_TOKEN_OPTIONS) {
+      const raw = options[field];
+      if (typeof raw === "string" && !MACHINES_SAFE_TOKEN.test(raw)) {
+        throw apiError("invalid_argument", `Invalid ${field.slice(2)}: must not start with - or contain spaces or control characters.`, { field: "options", option: field });
+      }
+    }
+  }
+  if (key === "machines remote-init") {
+    const raw = options["--ssh-key"];
+    // A file of this machine: the command reads only a valid public key from it and never answers what else it has.
+    if (raw !== undefined && !(typeof raw === "string" && PUBLIC_KEY_PATH.test(raw))) {
+      throw apiError("invalid_argument", "Send the whole path of an OpenSSH public key file (.pub) of the machine of the service, starting with / or ~/.", { field: "options", option: "--ssh-key" });
+    }
+  }
+  if (key === "machines reboot" && confirm) {
+    const typed = typeof options["--confirm-name"] === "string" ? (options["--confirm-name"] as string).split(",").map((n) => n.trim()).filter(Boolean) : [];
+    if (typed.length !== new Set(args).size || !args.every((name) => typed.includes(name)) || new Set(typed).size !== typed.length) {
+      throw apiError("invalid_argument", `Rebooting requires --confirm-name with every machine name, in the plan and in the run: ${args.join(",")}.`, { field: "options", option: "--confirm-name" });
     }
   }
   if ((key === "machines remove" || key === "machines keys remove") && confirm && options["--confirm-name"] !== args[0]) {
@@ -545,6 +601,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   const command = request.command;
   if (!Array.isArray(command) || !command.length || !command.every((c) => typeof c === "string")) throw apiError("usage", "command takes a list of words, such as [\"install\"].", { field: "command" });
   const path = command as string[];
+  refuseMachinesTerminal(edition, path);
   if (TERMINAL_ONLY.includes(path.join(" ")) && commandShape(edition, path)) {
     throw apiError("not_in_catalog", "This command needs a terminal: a person runs it in the CLI or in the TUI. The API does not open its session.", { field: "command" });
   }
@@ -618,7 +675,8 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
       continue;
     }
     // `--ssh-key` takes a key or a file on the CLI; through the API only the key text, never a path on the server.
-    if (option === "--ssh-key" && !(typeof value === "string" && SSH_PUBLIC_KEY.test(value))) {
+    // `machines remote-init` takes the path of a public key file, checked with the other machines options.
+    if (option === "--ssh-key" && key !== "machines remote-init" && !(typeof value === "string" && SSH_PUBLIC_KEY.test(value))) {
       throw apiError("invalid_argument", "Send the SSH public key itself, not a file path.", { field: "options", option });
     }
     if (value === true) options[option] = true;

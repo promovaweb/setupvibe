@@ -79,11 +79,11 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "tailscale_network_action",
     },
     {
-      "description": "Reads managed SSH machines without changing anything: resource list (all machines, optional tag filter), show (one machine with origins, module links and last state), keys (local public SSH keys without private key paths) or status (last saved status of one machine, without opening SSH). Live status checks and Tailscale installation go through machines_action.",
+      "description": "Reads managed SSH machines without changing anything: resource list (all machines, optional tag filter), show (one machine with origins, module links, last state and the CLI command of its terminal), keys (local public SSH keys without private key paths) or status (last saved status of one machine, without opening SSH); or view runs, the history of the machine actions newest first, with optional machine, since (ISO date and time) and limit filters, each with a clean summary and never the full output. Live status checks, Tailscale installation and package updates go through machines_action.",
       "name": "machines",
     },
     {
-      "description": "Runs read-only live status checks (action: status, no confirmation needed) or installs Tailscale on Debian/Ubuntu machines (action: tailscale-install, returns the plan by default and installs only with confirm: true). Never accepts SSH passwords, sudo passwords, private keys or free-form commands; machines requiring a sudo password or host identity trust are refused with the CLI command for a person to run in a terminal.",
+      "description": "Runs read-only live status checks (action: status, no confirmation needed), installs Tailscale on Debian/Ubuntu machines (action: tailscale-install) or upgrades the packages of Debian/Ubuntu machines with apt-get upgrade, never removing a package (action: update); tailscale-install and update return the plan by default and run only with confirm: true, and the result has each machine. There is no terminal, free command, reboot, remote init or Ansible inventory here: a person runs them. Never accepts SSH passwords, sudo passwords, private keys or free-form commands; machines requiring a sudo password or host identity trust are refused with the CLI command for a person to run in a terminal.",
       "name": "machines_action",
     },
     {

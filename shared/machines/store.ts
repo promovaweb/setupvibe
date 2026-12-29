@@ -20,7 +20,7 @@ export const ORIGIN_KINDS = ["manual", "ssh-config", "tailscale", "swarm", "ansi
 export type OriginKind = (typeof ORIGIN_KINDS)[number];
 
 /** Fixed web routes under `/machines/*` that cannot be used as machine names (DEC-018). */
-export const RESERVED_MACHINE_NAMES = new Set(["keys", "import", "new", "tailscale"]);
+export const RESERVED_MACHINE_NAMES = new Set(["keys", "import", "new", "tailscale", "runs"]);
 
 export const MACHINE_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/;
 export const LINUX_USER_PATTERN = /^[a-z_][a-z0-9_.-]{0,31}\$?$/;

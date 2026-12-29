@@ -230,7 +230,14 @@ interface MachineSurface {
   changes?: boolean;
   /** Only a terminal runs it: the web shows the command to copy (DEC-009). */
   terminalOnly?: boolean;
+  /** Why the web has no place for a terminal-only command, when it is not the SSH key passphrase. */
+  webReason?: string;
 }
+
+/** Why the web and the MCP open no terminal and run no free command (spec 0119, DEC-008 and DEC-009). */
+const NO_WEB_TERMINAL = "DEC-009 (spec 0119): the web has no terminal and no free command; the machine page shows the CLI command to copy.";
+const NO_MCP_TERMINAL = "DEC-008 (spec 0119): a terminal does not fit the MCP, and a free command would hand root on the machine to the agent; a person runs it in the CLI or in the TUI.";
+const NO_MCP_ACTION = (why: string) => `DEC-008 (spec 0119): ${why}, so a person does it in the CLI, in the TUI or in the web interface.`;
 
 const MACHINES_READ = "GET /api/v1/machines";
 const MACHINES_PERSON = "DEC-008: changing managed hosts, host trust, SSH keys or target addresses alters who connects where, so a person does it in the CLI, in the TUI or in the web interface.";
@@ -255,6 +262,14 @@ export const MACHINES_SURFACES: readonly MachineSurface[] = Object.freeze([
   { command: "keys remove", label: "remove SSH key", view: "keys", key: "X", web: "operation", mcpReason: MACHINES_PERSON },
   { command: "tailscale install", label: "install Tailscale", view: "list", key: "t", web: "operation", mcp: "machines_action tailscale-install", required: YES },
   { command: "tailscale use-address", label: "use tailnet address", view: "list", key: "w", web: "operation", mcpReason: MACHINES_PERSON, required: YES },
+  // Spec 0119: the daily actions, with the TUI keys of its DEC-010.
+  { command: "ssh", label: "open terminal", view: "list", key: "s", web: null, terminalOnly: true, webReason: NO_WEB_TERMINAL, mcpReason: NO_MCP_TERMINAL },
+  { command: "run", label: "run command", view: "list", key: "x", web: null, terminalOnly: true, webReason: NO_WEB_TERMINAL, mcpReason: NO_MCP_TERMINAL },
+  { command: "update", label: "update packages", view: "list", key: "U", web: "operation", mcp: "machines_action update", required: YES },
+  { command: "reboot", label: "reboot machine", view: "list", key: "B", web: "operation", mcpReason: NO_MCP_ACTION("a reboot takes the services of the machine down") },
+  { command: "remote-init", label: "install SetupVibe remote", view: "list", key: "I", web: "operation", mcpReason: NO_MCP_ACTION("remote init creates accounts and installs programs"), required: YES },
+  { command: "ansible-inventory", label: "generate Ansible inventory", view: "list", key: "G", web: "operation", mcpReason: NO_MCP_ACTION("the inventory writes files of a project that may be in a shared Git repository"), required: YES },
+  { command: "runs", label: "action history", view: "list", key: "h", web: `${MACHINES_READ}/runs`, mcp: "machines view runs", changes: false },
 ]);
 
 /** The actions of the Machines module, from the table above. */
@@ -267,6 +282,7 @@ const machinesActions = (): ParityAction[] => [
   }),
   read("last saved status", undefined, `${MACHINES_READ}/:name/status`),
   read("import preview", undefined, `${MACHINES_READ}/import/:source`),
+  read("action history of one machine", undefined, `${MACHINES_READ}/:name/runs`),
 ];
 
 /** Where a command of the groups of Proxmox is outside the CLI, or why it is not there (spec 0108). */
@@ -803,7 +819,7 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   {
     // Spec 0118: managed SSH machines; web and TUI screens arrive in batches 4 and 5.
     tui: "machines", kind: "module", web: "/machines", editions: ALL, owner: "SPEC-0118",
-    data: ["managed SSH machines with address, user, port, key, tags, origins, module links and last saved state", "local SSH keys with type, SHA256 fingerprint, comment, passphrase state, agent state and machines using each", "passive import previews from ssh-config, tailscale, swarm, ansible and proxmox", "confirmed host fingerprints and duplicate SSH identity warnings"],
+    data: ["managed SSH machines with address, user, port, key, tags, origins, module links and last saved state", "local SSH keys with type, SHA256 fingerprint, comment, passphrase state, agent state and machines using each", "passive import previews from ssh-config, tailscale, swarm, ansible and proxmox", "confirmed host fingerprints and duplicate SSH identity warnings", "history of the machine actions with machine, action, origin, state, code and a clean summary, never the full output (spec 0119)"],
     actions: machinesActions(),
   },
   {
@@ -964,13 +980,13 @@ const MACHINE_VIEW_NAME: Record<MachineSurface["view"], string> = { list: "List"
  */
 export function machinesSurfaces(edition: EditionId): Array<{ command: string; surfaces: Record<"cli" | "tui" | "web" | "mcp", SurfacePlace> }> {
   if (!PARITY_EDITIONS.includes(edition)) return [];
-  return MACHINES_SURFACES.map(({ command, view, key, web, mcp, mcpReason, terminalOnly }) => ({
+  return MACHINES_SURFACES.map(({ command, view, key, web, mcp, mcpReason, terminalOnly, webReason }) => ({
     command,
     surfaces: {
       cli: { at: `machines ${command}` },
       tui: { at: `machines ${MACHINE_VIEW_NAME[view]}${key ? ` [${key}]` : ""}` },
       web: terminalOnly
-        ? { reason: "DEC-009: the web shows the CLI command to copy because ssh-keygen asks for the passphrase in a terminal." }
+        ? { reason: webReason ?? "DEC-009: the web shows the CLI command to copy because ssh-keygen asks for the passphrase in a terminal." }
         : { at: web === "operation" ? `operation machines ${command}` : web! },
       mcp: mcp ? { at: mcp } : { reason: mcpReason! },
     },

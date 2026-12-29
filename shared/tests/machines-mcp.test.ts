@@ -33,6 +33,8 @@ const COMMANDS = [
   "list", "show", "add", "edit", "remove", "import", "trust", "status",
   "keys list", "keys create", "keys install", "keys remove",
   "tailscale install", "tailscale use-address",
+  // Spec 0119: the daily actions, with their own test in machines-actions-mcp.test.ts.
+  "ssh", "run", "update", "reboot", "remote-init", "ansible-inventory", "runs",
 ];
 /** TUI keys defined in DEC-010. */
 const KEYS: Record<string, string> = {
@@ -236,7 +238,7 @@ describe("AC-029 MCP: sudo com senha recusado", () => {
 
 describe("AC-035 MCP: o que não existe", () => {
   // SPECSFY: SPEC-0118 US-009 FR-017 NFR-003 AC-035
-  test("AC-035 nenhum campo aceita senha, chave ou comando livre, e só existem status e tailscale-install", async () => {
+  test("AC-035 nenhum campo aceita senha, chave ou comando livre, e só existem status, tailscale-install e o update da spec 0119", async () => {
     const client = await stdio();
     const { tools } = await client.listTools();
     for (const tool of tools.filter((t) => TOOLS.includes(t.name))) {
@@ -253,7 +255,8 @@ describe("AC-035 MCP: o que não existe", () => {
       }
     }
     const actionTool = tools.find((t) => t.name === "machines_action")!;
-    expect(((actionTool.inputSchema.properties as Row).action.enum as string[]).sort()).toEqual(["status", "tailscale-install"]);
+    // Spec 0119 adds update (DEC-008); machines-actions-mcp.test.ts covers it.
+    expect(((actionTool.inputSchema.properties as Row).action.enum as string[]).sort()).toEqual(["status", "tailscale-install", "update"]);
 
     for (const disallowed of ["add", "edit", "remove", "import", "trust", "keys-create", "keys-install", "keys-remove", "use-address", "exec", "reboot", "terminal"]) {
       expect((await call(client, "machines_action", { action: disallowed, names: ["web-1"], confirm: true })).isError, disallowed).toBe(true);

@@ -104,10 +104,24 @@ export function readPublicKeyFile(rawPath: string, home?: string): string {
     .split(/\r?\n/)
     .map((l) => l.trim())
     .find((l) => l && !l.startsWith("#"));
-  if (!line || !PUBLIC_KEY_RE.test(line)) {
+  if (!line || !PUBLIC_KEY_RE.test(line) || !blobMatchesType(line)) {
     throw error.usage(`Invalid OpenSSH public key in ${rawPath}.`, { option: "--ssh-key" });
   }
   return line;
+}
+
+/**
+ * The base64 body of an OpenSSH public key starts with its own type, as a
+ * length-prefixed string: a line that only looks like a key (`ssh-rsa A
+ * <anything>`) is refused, so the plan never carries other text of a file
+ * (spec 0119, FR-009, NFR-001).
+ */
+function blobMatchesType(line: string): boolean {
+  const [type, body] = line.split(/\s+/);
+  if (!type || !body || body.length < 40 || !/^[A-Za-z0-9+/]+={0,3}$/.test(body)) return false;
+  const blob = Buffer.from(body, "base64");
+  if (blob.length < 4 + type.length) return false;
+  return blob.readUInt32BE(0) === type.length && blob.subarray(4, 4 + type.length).toString("latin1") === type;
 }
 
 /** Prompts for the new remote account password in a hidden terminal field. */

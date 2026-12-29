@@ -48,14 +48,40 @@ import {
   planMachineUpdate,
   type MachineUpdatePlan,
 } from "../machines/actions-update.ts";
-import { listMachineRuns } from "../machines/runs.ts";
+import { ACTOR_ENV_VARIABLE } from "../ansible/playbooks.ts";
+import { listMachineRuns, RUN_MAX_ROWS, type RunOrigin } from "../machines/runs.ts";
 import { listMachines, requireMachine } from "../machines/store.ts";
 import { askSudoPassword } from "../machines/sudo.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
 
 export type MachinesActionsCommandDeps = MachineActionDeps &
   RebootDeps &
-  InventoryDeps;
+  InventoryDeps & {
+    /** Environment that carries the actor of a service operation; `process.env` by default. */
+    env?: Record<string, string | undefined>;
+  };
+
+/** Actions recorded in `machine_runs`, the values of `machines runs --action`. */
+export const RUN_ACTIONS = ["ssh", "run", "update", "reboot", "remote-init", "ansible-inventory"] as const;
+
+/** An ISO 8601 date and time, such as 2026-12-29T10:00:00.000Z. */
+export const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * Where an action came from, for its history row: the TUI passes `origin`
+ * itself; a run of the service carries the actor of the operation in
+ * `SETUPVIBE_OPERATION_ACTOR` (`mcp` for the MCP, the session or the API
+ * key for the web); anything else is the CLI.
+ */
+export function actionOrigin(deps: MachinesActionsCommandDeps = {}): RunOrigin {
+  if (deps.origin) return deps.origin;
+  const actor = (deps.env ?? process.env)[ACTOR_ENV_VARIABLE]?.trim();
+  if (!actor) return "cli";
+  return actor === "mcp" ? "mcp" : "web";
+}
+
+/** The dependencies of one run, with the origin resolved when the command runs. */
+const withOrigin = (deps: MachinesActionsCommandDeps): MachinesActionsCommandDeps => ({ ...deps, origin: actionOrigin(deps) });
 
 const YES_OPTION: OptionDefinition = {
   name: "--yes",
@@ -504,7 +530,18 @@ function handleRuns(ctx: Context, deps: MachinesActionsCommandDeps): Result {
   if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
     throw error.usage(`Invalid --limit "${limitRaw}". Use a positive integer.`, { option: "--limit" });
   }
-  const runs = listMachineRuns({ machine, action, since, limit }, deps);
+  if (limit !== undefined && limit > RUN_MAX_ROWS) {
+    throw error.usage(`Invalid --limit "${limitRaw}". Use at most ${RUN_MAX_ROWS}.`, { option: "--limit" });
+  }
+  if (since !== undefined && (!ISO_TIME.test(since) || Number.isNaN(Date.parse(since)))) {
+    throw error.usage(`Invalid --since "${since}". Use an ISO date and time, such as 2026-12-29T10:00:00Z.`, { option: "--since" });
+  }
+  if (action !== undefined && !(RUN_ACTIONS as readonly string[]).includes(action)) {
+    throw error.usage(`Invalid --action "${action}". Use one of: ${RUN_ACTIONS.join(", ")}.`, { option: "--action" });
+  }
+  // A machine that is not on the list has no history: its rows go with it.
+  if (machine !== undefined) requireMachine(machine, deps);
+  const runs = listMachineRuns({ machine, action, since: since === undefined ? undefined : new Date(since).toISOString(), limit }, deps);
   return {
     data: { runs, ...(ctx.options["dry-run"] ? { dryRun: true } : {}) },
     text: runs.length
@@ -533,7 +570,7 @@ export function createMachinesActionCommands(deps: MachinesActionsCommandDeps = 
       interactive: true,
       exitCodes: [ExitCode.USAGE, ExitCode.NOT_FOUND, ExitCode.NETWORK_OR_API],
       examples: [`${bin} ssh web-1`, `${bin} ssh web-1 --dry-run`],
-      run: (ctx) => handleSsh(ctx, deps),
+      run: (ctx) => handleSsh(ctx, withOrigin(deps)),
     },
     {
       name: "run",
@@ -549,7 +586,7 @@ export function createMachinesActionCommands(deps: MachinesActionsCommandDeps = 
       ],
       exitCodes: [ExitCode.USAGE, ExitCode.NOT_FOUND, ExitCode.PARTIAL, ExitCode.SUDO_PASSWORD, ExitCode.INTERRUPTED],
       examples: [`${bin} run web-1 web-2 -- df -h`, `${bin} run --tag prod --yes -- uptime`, `${bin} run --tag prod --dry-run -- uptime`],
-      run: (ctx) => handleRun(ctx, deps),
+      run: (ctx) => handleRun(ctx, withOrigin(deps)),
     },
     {
       name: "update",
@@ -558,7 +595,7 @@ export function createMachinesActionCommands(deps: MachinesActionsCommandDeps = 
       options: [TAG_OPTION, ALL_OPTION, YES_OPTION, DRY_RUN_OPTION],
       exitCodes: [ExitCode.USAGE, ExitCode.NOT_FOUND, ExitCode.PARTIAL, ExitCode.SUDO_PASSWORD, ExitCode.INTERRUPTED],
       examples: [`${bin} update web-1 --dry-run`, `${bin} update --tag prod --yes`],
-      run: (ctx) => handleUpdate(ctx, deps),
+      run: (ctx) => handleUpdate(ctx, withOrigin(deps)),
     },
     {
       name: "reboot",
@@ -572,7 +609,7 @@ export function createMachinesActionCommands(deps: MachinesActionsCommandDeps = 
       ],
       exitCodes: [ExitCode.USAGE, ExitCode.NOT_FOUND, ExitCode.PARTIAL, ExitCode.SUDO_PASSWORD, ExitCode.INTERRUPTED],
       examples: [`${bin} reboot web-1 --dry-run`, `${bin} reboot web-1 --confirm-name web-1 --wait`],
-      run: (ctx) => handleReboot(ctx, deps),
+      run: (ctx) => handleReboot(ctx, withOrigin(deps)),
     },
     {
       name: "remote-init",
@@ -592,7 +629,7 @@ export function createMachinesActionCommands(deps: MachinesActionsCommandDeps = 
         `${bin} remote-init web-1 --user dev --ssh-key ~/.ssh/id_ed25519.pub --nopasswd --dry-run`,
         `${bin} remote-init web-1 --user dev --ssh-key ~/.ssh/id_ed25519.pub --nopasswd --yes`,
       ],
-      run: (ctx) => handleRemoteInit(ctx, deps),
+      run: (ctx) => handleRemoteInit(ctx, withOrigin(deps)),
     },
     {
       name: "ansible-inventory",
@@ -615,19 +652,19 @@ export function createMachinesActionCommands(deps: MachinesActionsCommandDeps = 
         `${bin} ansible-inventory --project infra --environment prod --group web web-1 web-2 --dry-run`,
         `${bin} ansible-inventory --project infra --environment prod --group web web-1 web-2 --yes`,
       ],
-      run: (ctx) => handleAnsibleInventory(ctx, deps),
+      run: (ctx) => handleAnsibleInventory(ctx, withOrigin(deps)),
     },
     {
       name: "runs",
       description: "List recorded machine action runs from newest to oldest.",
       options: [
         { name: "--machine", description: "Filter runs by machine name.", argument: { name: "name" } },
-        { name: "--action", description: "Filter runs by action name.", argument: { name: "action" } },
+        { name: "--action", description: "Filter runs by action name.", argument: { name: "action", values: RUN_ACTIONS } },
         { name: "--since", description: "Filter runs started at or after an ISO timestamp.", argument: { name: "iso" } },
-        { name: "--limit", description: "Maximum number of runs to return (default 200).", argument: { name: "count" } },
+        { name: "--limit", description: "Maximum number of runs to return (default 200, at most 5000).", argument: { name: "count" } },
         DRY_RUN_OPTION,
       ],
-      exitCodes: [ExitCode.USAGE, ExitCode.CONFIG],
+      exitCodes: [ExitCode.USAGE, ExitCode.CONFIG, ExitCode.NOT_FOUND],
       examples: [`${bin} runs --dry-run`, `${bin} runs --machine web-1 --json`],
       run: (ctx) => handleRuns(ctx, deps),
     },

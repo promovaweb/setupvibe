@@ -427,6 +427,8 @@ export async function submitOperation(runtime: ApiRuntime, input: SubmitInput, w
     if (flags.sudoSecret !== undefined) {
       if (!who.session) throw apiError("session_required", "sudo_secret is accepted only from a signed-in session, not with the API key or the MCP.", { field: "sudo_secret" });
       if (!flags.confirm) throw apiError("usage", "Send sudo_secret only with the confirmed run, not with the plan.", { field: "sudo_secret" });
+      // The machines commands use sudo on the other machines, never here: the password of this one has no use there (spec 0119).
+      if (op.command[0] === "machines") throw apiError("usage", "sudo_secret is the password of this machine, and the machines commands never use it. A machine whose sudo asks for a password is handled in a terminal, with the CLI or the TUI.", { field: "sudo_secret" });
     }
     if (flags.confirm && op.entry.stdinSecret && flags.secret === undefined) throw apiError("usage", "This command needs the secret in stdin_secret on the confirmed run.", { field: "stdin_secret" });
     if (who.skipPlan && flags.confirm) {
