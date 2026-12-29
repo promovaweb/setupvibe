@@ -43,7 +43,7 @@ code envolvido.
 | `is already in use` no `proxmox` | [ID de máquina em uso](#id-de-máquina-em-uso) |
 | `No bridge` no `proxmox`, ou lista de bridges vazia | [Bridge inexistente no nó](#bridge-inexistente-no-nó) |
 | `The creation did not finish` no `proxmox` | [Criação que falha ou passa do tempo](#criação-que-falha-ou-passa-do-tempo) |
-| um contêiner novo do `proxmox` não aceita login | [Contêiner sem chave pública](#contêiner-sem-chave-pública) |
+| um container novo do `proxmox` não aceita login | [Container sem chave pública](#container-sem-chave-pública) |
 | núcleos ou memória novos do `proxmox guest set` não aparecem na máquina | [Núcleos ou memória que não mudam](#núcleos-ou-memória-que-não-mudam) |
 | o disco do `proxmox guest resize` cresceu, mas a VM não tem mais espaço | [Disco aumentado sem espaço novo na VM](#disco-aumentado-sem-espaço-novo-na-vm) |
 | `The catalog of node ... is empty` no `proxmox image catalog` | [Catálogo de templates vazio](#catálogo-de-templates-vazio) |
@@ -809,7 +809,7 @@ Se a imagem não existe, baixe com `{{bin}} proxmox image download`. Para enviar
 
 **Sintoma.** `proxmox vm create` ou `proxmox ct create` termina com `does not take`.
 
-**Causa.** O armazenamento não guarda esse tipo de disco. Uma VM precisa de `images` no conteúdo, e um contêiner, de `rootdir`. O `local` costuma guardar só ISOs, templates e backups.
+**Causa.** O armazenamento não guarda esse tipo de disco. Uma VM precisa de `images` no conteúdo, e um container, de `rootdir`. O `local` costuma guardar só ISOs, templates e backups.
 
 **Comando.** Escolha um armazenamento com o conteúdo certo. A mensagem cita os que servem:
 
@@ -871,13 +871,13 @@ Num armazenamento lento, aumente a espera, como em `--timeout 1800`.
 
 **Exit code.** `5`.
 
-## Contêiner sem chave pública
+## Container sem chave pública
 
-**Sintoma.** O contêiner foi criado e liga, mas não há senha nem acesso por SSH.
+**Sintoma.** O container foi criado e liga, mas não há senha nem acesso por SSH.
 
 **Causa.** O SetupVibe não define senha. Sem `--ssh-public-key`, a entrada é só pelo console do nó, e o plano avisa.
 
-**Comando.** No terminal do nó do Proxmox, que `{{bin}} proxmox node console pve1` também abre, entre no contêiner como root. Lá dentro, crie uma senha com `passwd` ou grave a sua chave pública em `/root/.ssh/authorized_keys`:
+**Comando.** No terminal do nó do Proxmox, que `{{bin}} proxmox node console pve1` também abre, entre no container como root. Lá dentro, crie uma senha com `passwd` ou grave a sua chave pública em `/root/.ssh/authorized_keys`:
 
 ```bash
 pct enter 200
@@ -908,7 +908,7 @@ Se os valores continuam antigos, desligue com `guest shutdown` e ligue com `gues
 
 **Sintoma.** `proxmox guest show` mostra o tamanho novo, mas o sistema da VM continua com o espaço antigo.
 
-**Causa.** O Proxmox aumenta o disco, não a partição nem o sistema de arquivos de dentro da VM. Num contêiner, ele aumenta tudo.
+**Causa.** O Proxmox aumenta o disco, não a partição nem o sistema de arquivos de dentro da VM. Num container, ele aumenta tudo.
 
 **Comando.** Dentro da VM, veja os nomes com `lsblk`. Num Linux com ext4 na primeira partição de `/dev/sda`, aumente a partição e depois o sistema de arquivos:
 
@@ -1018,7 +1018,7 @@ Se a ISO já foi apagada, tire-a do CD da VM com `{{bin}} proxmox guest media 10
 {{bin}} proxmox guest disk remove 100 --disk scsi1 --dry-run
 ```
 
-Para tirar o disco de boot de uma VM, mude antes a ordem, sem ele, com `{{bin}} proxmox guest boot 100 --order scsi1`. A proteção fica em **Options** e **Protection**, no Proxmox. O `rootfs` só sai junto com o contêiner.
+Para tirar o disco de boot de uma VM, mude antes a ordem, sem ele, com `{{bin}} proxmox guest boot 100 --order scsi1`. A proteção fica em **Options** e **Protection**, no Proxmox. O `rootfs` só sai junto com o container.
 
 **Exit code.** `2`; `5` quando a recusa vem do Proxmox.
 
@@ -1133,9 +1133,9 @@ Se a VM não iniciar o sistema, veja se o disco dele está na ordem.
 
 **Sintoma.** `proxmox guest disk move` é recusado, ou a tarefa termina com `with snapshots and delete the source` ou `protected container`.
 
-**Causa.** O contêiner está ligado ou protegido, o destino não aceita discos dessa máquina ou é o atual, ou o disco tem snapshots e você pediu `--delete-source`.
+**Causa.** O container está ligado ou protegido, o destino não aceita discos dessa máquina ou é o atual, ou o disco tem snapshots e você pediu `--delete-source`.
 
-**Comando.** Veja a coluna `CONTENT` do destino, desligue o contêiner e repita sem `--delete-source`:
+**Comando.** Veja a coluna `CONTENT` do destino, desligue o container e repita sem `--delete-source`:
 
 ```bash
 {{bin}} proxmox storage --node pve1
@@ -1143,7 +1143,7 @@ Se a VM não iniciar o sistema, veja se o disco dele está na ordem.
 {{bin}} proxmox guest disk move 200 --disk rootfs --storage ssd --dry-run
 ```
 
-Uma VM precisa de `images` no conteúdo, e um contêiner, de `rootdir`. A proteção fica em **Options** e **Protection**, no Proxmox. Os snapshots ficam no volume antigo.
+Uma VM precisa de `images` no conteúdo, e um container, de `rootdir`. A proteção fica em **Options** e **Protection**, no Proxmox. Os snapshots ficam no volume antigo.
 
 **Exit code.** `2` na recusa do SetupVibe; `5` quando ela vem do Proxmox.
 
@@ -1360,11 +1360,11 @@ Dentro da VM, `console=ttyS0` nos parâmetros do kernel liga o terminal serial n
 
 ## Console que pede login
 
-**Sintoma.** O console de um contêiner ou o shell de um nó mostra `login:` e não aceita nenhuma conta.
+**Sintoma.** O console de um container ou o shell de um nó mostra `login:` e não aceita nenhuma conta.
 
-**Causa.** O console entra pelo login da máquina, e o SetupVibe não define senha para um contêiner. No shell do nó, um token leva ao login do nó: só o usuário `root@pam` entra direto.
+**Causa.** O console entra pelo login da máquina, e o SetupVibe não define senha para um container. No shell do nó, um token leva ao login do nó: só o usuário `root@pam` entra direto.
 
-**Comando.** No shell do nó, use um usuário e uma senha do nó. Para o contêiner, crie a senha a partir do nó, com `pct enter 200` e `passwd`:
+**Comando.** No shell do nó, use um usuário e uma senha do nó. Para o container, crie a senha a partir do nó, com `pct enter 200` e `passwd`:
 
 ```bash
 {{bin}} proxmox node console pve1
@@ -2159,7 +2159,7 @@ Depois da remoção, nunca mais ligue esse nó na mesma rede com a instalação 
 
 **Sintoma.** A máquina parou logo depois de uma mudança na alta disponibilidade.
 
-**Causa.** `--state stopped` e `--state disabled` são pedidos de desligar. `relocate` desliga e liga no outro nó, e um contêiner passa pelo mesmo no `migrate`.
+**Causa.** `--state stopped` e `--state disabled` são pedidos de desligar. `relocate` desliga e liga no outro nó, e um container passa pelo mesmo no `migrate`.
 
 **Comando.** Peça `started` para ligá-la. Para só deixar de vigiar, sem desligar, use `ignored` ou tire a máquina da alta disponibilidade:
 

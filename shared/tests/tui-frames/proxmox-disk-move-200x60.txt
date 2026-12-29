@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 2/3         │ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 2/3          │ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · dir · iso                                     │ │ ▌ pve.casa:8006                      │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
  │                                                                                    │ │   200 GB de 400 GB · dir · iso, vztmpl                             │ │                                      │
@@ -21,14 +21,14 @@
  │ ▌ web-01                                       ● ligado│  Disco · 2              ▌◉ scsi0 · 32 GiB  local-lvm                             │                                                        │
  │ ▌ VM 100 · CPU 5% · 2.0 GB                             │                          ○ scsi1 · 100 GiB  local-lvm                            │                                                        │
  │   cache                                     ○ desligado│                         local-lvm:vm-100-disk-0                                  │                                                        │
- │   Contêiner 101 · 4.0 GB                               │  Armazenamento · 2       ◉ nvme                                                  │                                                        │
+ │   Container 101 · 4.0 GB                               │  Armazenamento · 2       ◉ nvme                                                  │                                                        │
  │   proxy                                        ● ligado│                          ○ ssd                                                   │                                                        │
- │   Contêiner 102 · CPU 5% · 2.0 GB                      │                         Para onde o disco vai. Ele continua no nó pve1.          │                                                        │
+ │   Container 102 · CPU 5% · 2.0 GB                      │                         Para onde o disco vai. Ele continua no nó pve1.          │                                                        │
  │   modelo                                       ◇ modelo│  Apagar o volume        ◉ Não   ○ Sim                                            │                                                        │
  │   VM 110 · 4.0 GB                                      │                         O volume antigo fica guardado como disco sem uso e       │                                                        │
  │ pve2 · 1/1                                             │                         continua ocupando espaço em local-lvm.                   │                                                        │
  │   fila                                         ● ligado│  Formato                ◉ Manter   ○ raw   ○ qcow2   ○ vmdk                      │                                                        │
- │   Contêiner 200 · CPU 5% · 2.0 GB                      │                         Manter deixa o Proxmox escolher pelo destino.            │                                                        │
+ │   Container 200 · CPU 5% · 2.0 GB                      │                         Manter deixa o Proxmox escolher pelo destino.            │                                                        │
  │                                                        │                                                                                  │                                                        │
  │                                                        │   Ver o plano    Cancelar                                                        │                                                        │
  │                                                        │  Tab campo · ↑↓ opção · Enter mostra o plano · Esc cancela                       │                                                        │

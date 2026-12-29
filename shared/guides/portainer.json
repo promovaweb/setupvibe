@@ -1,8 +1,8 @@
 {
   "id": "portainer",
   "pt-BR": {
-    "purpose": "O Portainer é uma interface web para o Docker Swarm, publicada como stack na porta 9443, para ver e gerenciar serviços, stacks, contêineres, imagens e volumes. Na Remote e na Server, o SetupVibe restringe a porta 9443 à interface tailscale0 na cadeia DOCKER-USER.",
-    "whatItDoes": "O Portainer sobe como stack do Docker Swarm (`portainer_agent` global em cada nó e `portainer_portainer` no manager), com persistência no volume externo `portainer_data` e conectado à rede `network_swarm_public`. A interface mostra o estado de cada serviço e contêiner, os logs e os recursos sem substituir o Docker.",
+    "purpose": "O Portainer é uma interface web para o Docker Swarm, publicada como stack na porta 9443, para ver e gerenciar serviços, stacks, containers, imagens e volumes. Na Remote e na Server, o SetupVibe restringe a porta 9443 à interface tailscale0 na cadeia DOCKER-USER.",
+    "whatItDoes": "O Portainer sobe como stack do Docker Swarm (`portainer_agent` global em cada nó e `portainer_portainer` no manager), com persistência no volume externo `portainer_data` e conectado à rede `network_swarm_public`. A interface mostra o estado de cada serviço e container, os logs e os recursos sem substituir o Docker.",
     "howToUse": [
       "Confira os serviços da stack com `docker stack services portainer`.",
       "Abra a interface em `https://localhost:9443` (na Linux local) ou pelo IP da Tailscale na porta 9443 (na Remote e na Server).",

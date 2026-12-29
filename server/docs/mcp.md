@@ -98,8 +98,8 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `machine` | sistema, CPU, memória, discos, rede e processos | não |
 | `proxmox_connections` | servidores Proxmox cadastrados, sem o segredo do token | não |
 | `proxmox_nodes` | nós com estado, CPU, memória, disco e tempo ligado | não |
-| `proxmox_guests` | VMs e contêineres LXC, com filtros | não |
-| `proxmox_guest` | dados completos de uma VM ou de um contêiner | não |
+| `proxmox_guests` | VMs e containers LXC, com filtros | não |
+| `proxmox_guest` | dados completos de uma VM ou de um container | não |
 | `proxmox_storage` | armazenamento de cada nó, com uso e estado | não |
 | `proxmox_connection_add` | cadastra um servidor; o segredo nunca passa pela chamada | só com `dry_run: false` e `confirm: true` |
 | `proxmox_connection_test` | lê versão e nós de um servidor e anota a data | só a versão e a data no cadastro |
@@ -107,7 +107,7 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_guest_action` | liga, desliga, para, reinicia, suspende ou retoma uma máquina | só com `dry_run: false` e `confirm: true` |
 | `proxmox_snapshots` | snapshots de uma máquina, com data, descrição e memória | não |
 | `proxmox_snapshot_action` | cria um snapshot, volta a ele ou o apaga | só com `dry_run: false` e `confirm: true` |
-| `proxmox_guest_clone` | clona uma VM, um contêiner ou um modelo | só com `dry_run: false` e `confirm: true` |
+| `proxmox_guest_clone` | clona uma VM, um container ou um modelo | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_remove` | apaga uma máquina desligada, com os discos | só com `dry_run: false` e `confirm: true` |
 | `proxmox_backups` | backups das máquinas, do mais novo para o mais antigo | não |
 | `proxmox_backup_action` | faz o backup de uma máquina ou apaga um backup | só com `dry_run: false` e `confirm: true` |
@@ -117,11 +117,11 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_backup_job_action` | cria, altera, liga, desliga, roda agora ou apaga um agendamento de backup | só com `dry_run: false` e `confirm: true` |
 | `proxmox_backup_update` | muda as notas ou a proteção de um backup | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_migrate` | leva uma máquina para outro nó do cluster | só com `dry_run: false` e `confirm: true` |
-| `proxmox_images` | ISOs e templates de contêiner do armazenamento | não |
+| `proxmox_images` | ISOs e templates de container do armazenamento | não |
 | `proxmox_bridges` | bridges de rede dos nós, com estado e endereço | não |
-| `proxmox_guest_create` | cria uma VM ou um contêiner | só com `dry_run: false` e `confirm: true` |
+| `proxmox_guest_create` | cria uma VM ou um container | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_config` | muda recursos e dados de uma máquina ou aumenta um disco | só com `dry_run: false` e `confirm: true` |
-| `proxmox_image_catalog` | templates de contêiner que o Proxmox oferece para baixar | não |
+| `proxmox_image_catalog` | templates de container que o Proxmox oferece para baixar | não |
 | `proxmox_image_manage` | baixa uma ISO ou um template para o nó, ou apaga uma imagem | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_disk` | adiciona, move, tira ou apaga um disco de uma máquina | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_media` | põe uma ISO no leitor de CD de uma VM ou deixa o leitor vazio | só com `dry_run: false` e `confirm: true` |
@@ -899,7 +899,7 @@ Campo comum: `edition`, com `remote`, `server`, `linux` ou `omarchy`; sem ele, v
 
 ### Tool `docker_info`
 
-**Finalidade.** Lê a versão da Docker Engine, a contagem de contêineres e imagens, o estado do Swarm e o uso de disco medido pelo serviço.
+**Finalidade.** Lê a versão da Docker Engine, a contagem de containers e imagens, o estado do Swarm e o uso de disco medido pelo serviço.
 
 **Entrada.**
 
@@ -915,19 +915,19 @@ Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, v
 
 - **Conferir a versão da Engine:** `docker_info {}` devolve `engine_version` e `api_version`.
 - **Ver se o Swarm está ativo:** `docker_info {}` traz o campo `swarm` do nó local.
-- **Contar contêineres ativos:** `docker_info {}` mostra `running`, `paused` e `stopped`.
+- **Contar containers ativos:** `docker_info {}` mostra `running`, `paused` e `stopped`.
 - **Checar o sistema do daemon:** `docker_info {}` informa `os` e `architecture`.
 - **Escolher a edição:** `docker_info { "edition": "server" }` lê a Engine pela edição Server.
 
 ### Tool `docker_containers`
 
-**Finalidade.** Lista os contêineres do Docker local com ID curto, imagem, estado, portas, CPU, memória e criação.
+**Finalidade.** Lista os containers do Docker local com ID curto, imagem, estado, portas, CPU, memória e criação.
 
 **Entrada.**
 
 Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com `data.containers`, lista de contêineres com `short_id`, `name`, `image`, `state`, `status`, `ports`, `cpu_percent`, `mem_bytes` e `created`.
+**Saída.** Envelope com `data.containers`, lista de containers com `short_id`, `name`, `image`, `state`, `status`, `ports`, `cpu_percent`, `mem_bytes` e `created`.
 
 **Efeitos e permissões.** Só leitura pelo socket local do Docker. Exige acesso ao socket e acesso ao Docker ligado no serviço quando há conta configurada.
 
@@ -935,8 +935,8 @@ Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, v
 
 **Exemplos.**
 
-- **Listar todos os contêineres:** `docker_containers {}` devolve a coleção completa.
-- **Encontrar contêineres parados:** filtre `state != "running"` na lista devolvida por `docker_containers {}`.
+- **Listar todos os containers:** `docker_containers {}` devolve a coleção completa.
+- **Encontrar containers parados:** filtre `state != "running"` na lista devolvida por `docker_containers {}`.
 - **Conferir portas publicadas:** consulte o campo `ports` de cada item de `docker_containers {}`.
 - **Pegar o ID curto antes de uma ação:** use `short_id` retornado por `docker_containers {}`.
 - **Consultar em outra edição:** `docker_containers { "edition": "linux" }` executa na edição Linux.
@@ -965,7 +965,7 @@ Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, v
 
 ### Tool `docker_networks`
 
-**Finalidade.** Lista as redes do Docker local com driver, escopo e quantidade de contêineres conectados.
+**Finalidade.** Lista as redes do Docker local com driver, escopo e quantidade de containers conectados.
 
 **Entrada.**
 
@@ -981,7 +981,7 @@ Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, v
 
 - **Listar todas as redes:** `docker_networks {}` mostra drivers e escopos locais.
 - **Encontrar redes overlay do Swarm:** filtre `driver == "overlay"` no resultado.
-- **Achar redes sem contêineres:** filtre `containers == 0` antes de chamar `docker_network_remove`.
+- **Achar redes sem containers:** filtre `containers == 0` antes de chamar `docker_network_remove`.
 - **Conferir a rede pública do Swarm:** procure `network_swarm_public` na lista.
 - **Consultar na edição Remote:** `docker_networks { "edition": "remote" }` consulta pela edição Remote.
 
@@ -1009,7 +1009,7 @@ Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, v
 
 ### Tool `docker_images`
 
-**Finalidade.** Lista as imagens do Docker local com tags, tamanho, data de criação e contagem de contêineres em uso.
+**Finalidade.** Lista as imagens do Docker local com tags, tamanho, data de criação e contagem de containers em uso.
 
 **Entrada.**
 
@@ -1031,12 +1031,12 @@ Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, v
 
 ### Tool `docker_logs`
 
-**Finalidade.** Lê as últimas linhas de log de um contêiner ou de um serviço do Docker Swarm, sem fluxo contínuo.
+**Finalidade.** Lê as últimas linhas de log de um container ou de um serviço do Docker Swarm, sem fluxo contínuo.
 
 **Entrada.**
 
 - `kind`: string (`container` ou `service`); obrigatório: sim; padrão: nenhum. Tipo do alvo.
-- `ref`: string; obrigatório: sim; padrão: nenhum. ID ou nome do contêiner ou serviço.
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID ou nome do container ou serviço.
 - `tail`: inteiro maior ou igual a 1; obrigatório: não; padrão: `200`. Quantidade de linhas finais (limitada a 1000 no MCP).
 - `since`: string; obrigatório: não; padrão: nenhum. Duração relativa (`10m`, `1h`), timestamp Unix ou data ISO 8601.
 - `timestamps`: boolean; obrigatório: não; padrão: `true`. Inclui o horário de cada linha.
@@ -1051,7 +1051,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Exemplos.**
 
-- **Últimas linhas de um contêiner:** `docker_logs { "kind": "container", "ref": "web-1", "tail": 100 }` lê as últimas 100 linhas.
+- **Últimas linhas de um container:** `docker_logs { "kind": "container", "ref": "web-1", "tail": 100 }` lê as últimas 100 linhas.
 - **Filtrar por janela de tempo:** `docker_logs { "kind": "container", "ref": "web-1", "since": "10m" }` traz apenas os últimos 10 minutos.
 - **Logs de um serviço do Swarm:** `docker_logs { "kind": "service", "ref": "app_web", "tail": 200 }` devolve linhas com `task` e `node`.
 - **Omitir horários:** `docker_logs { "kind": "container", "ref": "web-1", "timestamps": false }` remove o timestamp das linhas.
@@ -1059,11 +1059,11 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `docker_container_start`
 
-**Finalidade.** Inicia um contêiner parado, com plano por padrão e confirmação obrigatória para executar.
+**Finalidade.** Inicia um container parado, com plano por padrão e confirmação obrigatória para executar.
 
 **Entrada.**
 
-- `ref`: string; obrigatório: sim; padrão: nenhum. ID completo, ID curto ou nome do contêiner.
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID completo, ID curto ou nome do container.
 - `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
 - `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
 
@@ -1071,25 +1071,25 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Saída.** Envelope com `data.steps` no plano ou `data.state` e `data.log` na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
 
-**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, inicia o contêiner e grava o registro em `~/.setupvibe/logs/`.
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, inicia o container e grava o registro em `~/.setupvibe/logs/`.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Acesso desligado devolve `7`; contêiner inexistente devolve `6`; erro da Engine devolve `5`.
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Acesso desligado devolve `7`; container inexistente devolve `6`; erro da Engine devolve `5`.
 
 **Exemplos.**
 
 - **Ver o plano:** `docker_container_start { "ref": "web-1" }` mostra o plano sem iniciar.
-- **Executar após confirmação:** `docker_container_start { "ref": "web-1", "dry_run": false, "confirm": true }` inicia o contêiner.
+- **Executar após confirmação:** `docker_container_start { "ref": "web-1", "dry_run": false, "confirm": true }` inicia o container.
 - **Usar ID curto:** `docker_container_start { "ref": "a1b2c3d4e5f6", "dry_run": true }` monta o plano pelo ID curto.
 - **Testar a guarda de confirmação:** `docker_container_start { "ref": "web-1", "dry_run": false }` recusa com código 2.
 - **Informar a edição:** `docker_container_start { "edition": "remote", "ref": "web-1", "dry_run": true }` monta o plano na Remote.
 
 ### Tool `docker_container_stop`
 
-**Finalidade.** Para um contêiner em execução, com plano por padrão e confirmação obrigatória para executar.
+**Finalidade.** Para um container em execução, com plano por padrão e confirmação obrigatória para executar.
 
 **Entrada.**
 
-- `ref`: string; obrigatório: sim; padrão: nenhum. ID completo, ID curto ou nome do contêiner.
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID completo, ID curto ou nome do container.
 - `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
 - `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
 
@@ -1097,25 +1097,25 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Saída.** Envelope com `data.steps` no plano ou `data.state` e `data.log` na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
 
-**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, para o contêiner e grava o registro em `~/.setupvibe/logs/`.
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, para o container e grava o registro em `~/.setupvibe/logs/`.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Acesso desligado devolve `7`; contêiner inexistente devolve `6`; erro da Engine devolve `5`.
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Acesso desligado devolve `7`; container inexistente devolve `6`; erro da Engine devolve `5`.
 
 **Exemplos.**
 
 - **Ver o plano:** `docker_container_stop { "ref": "web-1" }` mostra o plano sem parar.
-- **Executar após confirmação:** `docker_container_stop { "ref": "web-1", "dry_run": false, "confirm": true }` para o contêiner.
+- **Executar após confirmação:** `docker_container_stop { "ref": "web-1", "dry_run": false, "confirm": true }` para o container.
 - **Usar ID curto:** `docker_container_stop { "ref": "a1b2c3d4e5f6", "dry_run": true }` monta o plano pelo ID curto.
 - **Testar a guarda de confirmação:** `docker_container_stop { "ref": "web-1", "dry_run": false }` recusa com código 2.
 - **Informar a edição:** `docker_container_stop { "edition": "server", "ref": "web-1", "dry_run": true }` monta o plano na Server.
 
 ### Tool `docker_container_restart`
 
-**Finalidade.** Reinicia um contêiner, com plano por padrão e confirmação obrigatória para executar.
+**Finalidade.** Reinicia um container, com plano por padrão e confirmação obrigatória para executar.
 
 **Entrada.**
 
-- `ref`: string; obrigatório: sim; padrão: nenhum. ID completo, ID curto ou nome do contêiner.
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID completo, ID curto ou nome do container.
 - `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
 - `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
 
@@ -1123,25 +1123,25 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Saída.** Envelope com `data.steps` no plano ou `data.state` e `data.log` na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
 
-**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, reinicia o contêiner e grava o registro em `~/.setupvibe/logs/`.
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, reinicia o container e grava o registro em `~/.setupvibe/logs/`.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Acesso desligado devolve `7`; contêiner inexistente devolve `6`; erro da Engine devolve `5`.
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Acesso desligado devolve `7`; container inexistente devolve `6`; erro da Engine devolve `5`.
 
 **Exemplos.**
 
 - **Ver o plano:** `docker_container_restart { "ref": "web-1" }` mostra o plano sem reiniciar.
-- **Executar após confirmação:** `docker_container_restart { "ref": "web-1", "dry_run": false, "confirm": true }` reinicia o contêiner.
+- **Executar após confirmação:** `docker_container_restart { "ref": "web-1", "dry_run": false, "confirm": true }` reinicia o container.
 - **Usar ID curto:** `docker_container_restart { "ref": "a1b2c3d4e5f6", "dry_run": true }` monta o plano pelo ID curto.
 - **Testar a guarda de confirmação:** `docker_container_restart { "ref": "web-1", "dry_run": false }` recusa com código 2.
 - **Informar a edição:** `docker_container_restart { "edition": "linux", "ref": "web-1", "dry_run": true }` monta o plano na Linux.
 
 ### Tool `docker_container_remove`
 
-**Finalidade.** Remove um contêiner parado sem forçar, com plano por padrão e confirmação obrigatória para executar.
+**Finalidade.** Remove um container parado sem forçar, com plano por padrão e confirmação obrigatória para executar.
 
 **Entrada.**
 
-- `ref`: string; obrigatório: sim; padrão: nenhum. ID completo, ID curto ou nome do contêiner.
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID completo, ID curto ou nome do container.
 - `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` remove.
 - `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
 
@@ -1149,14 +1149,14 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Saída.** Envelope com `data.steps` no plano ou `data.target`, `data.name` e `data.log` na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
 
-**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, remove o contêiner parado e grava o registro em `~/.setupvibe/logs/`.
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, remove o container parado e grava o registro em `~/.setupvibe/logs/`.
 
-**Recusas e limites.** Nunca força: um contêiner em execução é recusado pela Engine com `exitCode: 5`. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Acesso desligado devolve `7`; contêiner inexistente devolve `6`.
+**Recusas e limites.** Nunca força: um container em execução é recusado pela Engine com `exitCode: 5`. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Acesso desligado devolve `7`; container inexistente devolve `6`.
 
 **Exemplos.**
 
 - **Ver o plano:** `docker_container_remove { "ref": "web-1" }` mostra o plano sem remover.
-- **Remover após confirmação:** `docker_container_remove { "ref": "web-1", "dry_run": false, "confirm": true }` remove o contêiner parado.
+- **Remover após confirmação:** `docker_container_remove { "ref": "web-1", "dry_run": false, "confirm": true }` remove o container parado.
 - **Usar ID curto:** `docker_container_remove { "ref": "a1b2c3d4e5f6", "dry_run": true }` monta o plano pelo ID curto.
 - **Testar a guarda de confirmação:** `docker_container_remove { "ref": "web-1", "dry_run": false }` recusa com código 2.
 - **Informar a edição:** `docker_container_remove { "edition": "omarchy", "ref": "web-1", "dry_run": true }` monta o plano na Omarchy.
@@ -1258,7 +1258,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, remove a imagem sem uso e grava o registro em `~/.setupvibe/logs/`.
 
-**Recusas e limites.** Nunca força: imagem em uso por contêiner é recusada pela Engine com `exitCode: 5`. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Acesso desligado devolve `7`; imagem inexistente devolve `6`.
+**Recusas e limites.** Nunca força: imagem em uso por container é recusada pela Engine com `exitCode: 5`. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Acesso desligado devolve `7`; imagem inexistente devolve `6`.
 
 **Exemplos.**
 
@@ -1284,7 +1284,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, remove o volume sem uso e grava o registro em `~/.setupvibe/logs/`.
 
-**Recusas e limites.** Nunca força: volume montado em contêiner é recusado pela Engine com `exitCode: 5`. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Acesso desligado devolve `7`; volume inexistente devolve `6`.
+**Recusas e limites.** Nunca força: volume montado em container é recusado pela Engine com `exitCode: 5`. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Acesso desligado devolve `7`; volume inexistente devolve `6`.
 
 **Exemplos.**
 
@@ -1296,7 +1296,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `docker_network_remove`
 
-**Finalidade.** Remove uma rede sem contêineres conectados sem forçar, com plano por padrão e confirmação obrigatória para executar.
+**Finalidade.** Remove uma rede sem containers conectados sem forçar, com plano por padrão e confirmação obrigatória para executar.
 
 **Entrada.**
 
@@ -1308,9 +1308,9 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Saída.** Envelope com `data.steps` no plano ou `data.target`, `data.name` e `data.log` na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
 
-**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, remove a rede sem contêineres e grava o registro em `~/.setupvibe/logs/`.
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, remove a rede sem containers e grava o registro em `~/.setupvibe/logs/`.
 
-**Recusas e limites.** Nunca força: rede com contêineres conectados ou rede padrão do Docker é recusada pela Engine com `exitCode: 5`. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Acesso desligado devolve `7`; rede inexistente devolve `6`.
+**Recusas e limites.** Nunca força: rede com containers conectados ou rede padrão do Docker é recusada pela Engine com `exitCode: 5`. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Acesso desligado devolve `7`; rede inexistente devolve `6`.
 
 **Exemplos.**
 
@@ -1601,13 +1601,13 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `proxmox_guests`
 
-**Finalidade.** Lista VMs e contêineres LXC de um servidor, com filtros por nó, tipo e estado.
+**Finalidade.** Lista VMs e containers LXC de um servidor, com filtros por nó, tipo e estado.
 
 **Entrada.**
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
 - `node`: string; obrigatório: não; padrão: nenhum. Só este nó.
-- `type`: `vm` ou `lxc`; obrigatório: não; padrão: nenhum. Só VMs ou só contêineres.
+- `type`: `vm` ou `lxc`; obrigatório: não; padrão: nenhum. Só VMs ou só containers.
 - `status`: `running`, `stopped`, `paused`, `suspended` ou `unknown`; obrigatório: não; padrão: nenhum. Só máquinas neste estado.
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
@@ -1620,24 +1620,24 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Exemplos.**
 
-- **Listar tudo:** `proxmox_guests {}` devolve VMs e contêineres da única conexão.
-- **Ver contêineres parados:** `proxmox_guests { "type": "lxc", "status": "stopped" }` filtra por tipo e estado.
+- **Listar tudo:** `proxmox_guests {}` devolve VMs e containers da única conexão.
+- **Ver containers parados:** `proxmox_guests { "type": "lxc", "status": "stopped" }` filtra por tipo e estado.
 - **Ver um nó:** `proxmox_guests { "connection": "casa", "node": "pve1" }` traz só as máquinas de `pve1`.
 - **Achar o número de uma VM:** `proxmox_guests { "type": "vm" }` traz `vmid` e `name` de cada VM.
 - **Listar pela edição Linux:** `proxmox_guests { "edition": "linux", "status": "running" }` traz as máquinas ligadas.
 
 ### Tool `proxmox_guest`
 
-**Finalidade.** Mostra uma VM ou um contêiner por completo, com discos, redes e sistema.
+**Finalidade.** Mostra uma VM ou um container por completo, com discos, redes e sistema.
 
 **Entrada.**
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
-- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do container, de 100 a 999999999.
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com `data.connection` e `data.guest`: os campos de `proxmox_guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso), `bootDisk`, `bootOrder` (a ordem de boot: `null` num contêiner e lista vazia quando vale a padrão do Proxmox), `bootDevices` (os dispositivos que podem entrar nela), `cloudInit` (os campos de `proxmox_guest_cloudinit`, ou `null` num contêiner) e `console` (o de `proxmox_console`). Cada rede traz também `firewall` e `gateway`.
+**Saída.** Envelope com `data.connection` e `data.guest`: os campos de `proxmox_guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso), `bootDisk`, `bootOrder` (a ordem de boot: `null` num container e lista vazia quando vale a padrão do Proxmox), `bootDevices` (os dispositivos que podem entrar nela), `cloudInit` (os campos de `proxmox_guest_cloudinit`, ou `null` num container) e `console` (o de `proxmox_console`). Cada rede traz também `firewall` e `gateway`.
 
 **Efeitos e permissões.** Só leitura. Na conexão por API, o token precisa de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root ou por uma regra de `sudo` sem senha.
 
@@ -1646,7 +1646,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 **Exemplos.**
 
 - **Ver uma VM:** `proxmox_guest { "vmid": 100 }` devolve estado, discos e redes da VM 100.
-- **Ver um contêiner:** `proxmox_guest { "vmid": 200 }` traz também o sistema e os pontos de montagem.
+- **Ver um container:** `proxmox_guest { "vmid": 200 }` traz também o sistema e os pontos de montagem.
 - **Escolher o servidor:** `proxmox_guest { "connection": "casa", "vmid": 100 }` lê a máquina em `casa`.
 - **Conferir o estado antes de agir:** `proxmox_guest { "connection": "casa", "vmid": 100 }` mostra em `status` se a VM está ligada.
 - **Ler pela edição Omarchy:** `proxmox_guest { "edition": "omarchy", "vmid": 100 }` roda pela edição Omarchy.
@@ -1759,12 +1759,12 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `proxmox_guest_action`
 
-**Finalidade.** Muda o estado de energia de uma VM ou de um contêiner e acompanha a tarefa do Proxmox. Prefira `shutdown`: `stop` corta a energia na hora.
+**Finalidade.** Muda o estado de energia de uma VM ou de um container e acompanha a tarefa do Proxmox. Prefira `shutdown`: `stop` corta a energia na hora.
 
 **Entrada.**
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
-- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do container, de 100 a 999999999.
 - `action`: `start`, `shutdown`, `stop`, `reboot`, `suspend` ou `resume`; obrigatório: sim; padrão: nenhum. Ação de energia; `suspend` e `resume` só para VMs.
 - `timeout`: integer; obrigatório: não; padrão: nenhum. Segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 120.
 - `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
@@ -1777,24 +1777,24 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, envia a ação ao Proxmox e grava o registro em `~/.setupvibe/logs/`. O token precisa de `VM.PowerMgmt`, além de `VM.Audit` e `Sys.Audit`.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `stop` também recusa sem `confirm_name` igual ao `vmid`. Ação incompatível com o estado, contêiner em `suspend` ou `resume` e modelo devolvem `2`. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `stop` também recusa sem `confirm_name` igual ao `vmid`. Ação incompatível com o estado, container em `suspend` ou `resume` e modelo devolvem `2`. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
 
 **Exemplos.**
 
 - **Ver o plano:** `proxmox_guest_action { "vmid": 100, "action": "shutdown" }` mostra nó, estado e pedido.
 - **Ligar uma VM:** `proxmox_guest_action { "connection": "casa", "vmid": 100, "action": "start", "dry_run": false, "confirm": true }` liga e devolve o UPID.
-- **Reiniciar um contêiner com mais tempo:** `proxmox_guest_action { "vmid": 200, "action": "reboot", "timeout": 300, "dry_run": false, "confirm": true }` espera até cinco minutos.
+- **Reiniciar um container com mais tempo:** `proxmox_guest_action { "vmid": 200, "action": "reboot", "timeout": 300, "dry_run": false, "confirm": true }` espera até cinco minutos.
 - **Cortar a energia:** `proxmox_guest_action { "vmid": 100, "action": "stop", "dry_run": false, "confirm": true, "confirm_name": "100" }` para a VM na hora, com o número repetido pela pessoa.
 - **Testar a guarda de confirmação:** `proxmox_guest_action { "vmid": 100, "action": "shutdown", "dry_run": false }` recusa com código 2.
 
 ### Tool `proxmox_snapshots`
 
-**Finalidade.** Lista os snapshots de uma VM ou de um contêiner, do mais novo para o mais antigo.
+**Finalidade.** Lista os snapshots de uma VM ou de um container, do mais novo para o mais antigo.
 
 **Entrada.**
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
-- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do container, de 100 a 999999999.
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
@@ -1807,19 +1807,19 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 **Exemplos.**
 
 - **Ver os snapshots de uma VM:** `proxmox_snapshots { "vmid": 100 }` devolve a lista da VM 100.
-- **Ver os de um contêiner:** `proxmox_snapshots { "vmid": 200 }` devolve a lista do contêiner 200.
+- **Ver os de um container:** `proxmox_snapshots { "vmid": 200 }` devolve a lista do container 200.
 - **Escolher o servidor:** `proxmox_snapshots { "connection": "casa", "vmid": 100 }` lê a máquina em `casa`.
 - **Conferir o nome antes de voltar:** `proxmox_snapshots { "connection": "casa", "vmid": 100 }` traz em `name` o texto que a pessoa repete em `confirm_name`.
 - **Ler pela edição Omarchy:** `proxmox_snapshots { "edition": "omarchy", "vmid": 100 }` roda pela edição Omarchy.
 
 ### Tool `proxmox_snapshot_action`
 
-**Finalidade.** Cria um snapshot de uma VM ou de um contêiner, volta a máquina a ele ou o apaga. `rollback` descarta tudo o que mudou depois do snapshot.
+**Finalidade.** Cria um snapshot de uma VM ou de um container, volta a máquina a ele ou o apaga. `rollback` descarta tudo o que mudou depois do snapshot.
 
 **Entrada.**
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
-- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do container, de 100 a 999999999.
 - `action`: `create`, `rollback` ou `remove`; obrigatório: sim; padrão: nenhum. Criar, voltar ao snapshot ou apagar.
 - `name`: string; obrigatório: sim; padrão: nenhum. Nome do snapshot: começa com letra e usa letras, números, hífens e sublinhados, de 2 a 40.
 - `description`: string; obrigatório: não; padrão: nenhum. Só para `create`: texto guardado com o snapshot.
@@ -1835,7 +1835,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, envia o pedido ao Proxmox e grava o registro em `~/.setupvibe/logs/`. O token precisa de `VM.Snapshot`; para `rollback`, basta `VM.Snapshot.Rollback`. Precisa também de `VM.Audit` e `Sys.Audit`.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `rollback` e `remove` também recusam sem `confirm_name` igual ao nome do snapshot. Nome inválido ou repetido, `description` ou `vmstate` fora de `create` e memória de contêiner ou de VM desligada devolvem `2`. Snapshot inexistente devolve `6`, com os nomes que existem. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Armazenamento sem suporte a snapshots também devolve `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `rollback` e `remove` também recusam sem `confirm_name` igual ao nome do snapshot. Nome inválido ou repetido, `description` ou `vmstate` fora de `create` e memória de container ou de VM desligada devolvem `2`. Snapshot inexistente devolve `6`, com os nomes que existem. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Armazenamento sem suporte a snapshots também devolve `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
 
 **Exemplos.**
 
@@ -1847,7 +1847,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `proxmox_guest_clone`
 
-**Finalidade.** Copia uma VM, um contêiner ou um modelo para uma máquina nova e acompanha a tarefa do Proxmox.
+**Finalidade.** Copia uma VM, um container ou um modelo para uma máquina nova e acompanha a tarefa do Proxmox.
 
 **Entrada.**
 
@@ -1880,12 +1880,12 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `proxmox_guest_remove`
 
-**Finalidade.** Apaga uma VM ou um contêiner desligado, com os discos e os snapshots. Não há como desfazer.
+**Finalidade.** Apaga uma VM ou um container desligado, com os discos e os snapshots. Não há como desfazer.
 
 **Entrada.**
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
-- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do container, de 100 a 999999999.
 - `purge`: boolean; obrigatório: não; padrão: `false`. Limpa também os backups agendados, as réplicas e os discos soltos da máquina.
 - `timeout`: integer; obrigatório: não; padrão: nenhum. Segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 120.
 - `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
@@ -1905,12 +1905,12 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Ver o plano:** `proxmox_guest_remove { "vmid": 100 }` lista os discos que serão apagados.
 - **Apagar uma VM:** `proxmox_guest_remove { "vmid": 100, "dry_run": false, "confirm": true, "confirm_name": "100" }` apaga a VM, com o número repetido pela pessoa.
 - **Limpar as referências:** `proxmox_guest_remove { "vmid": 100, "purge": true, "dry_run": false, "confirm": true, "confirm_name": "100" }` tira a VM também dos backups agendados e das réplicas.
-- **Escolher o servidor:** `proxmox_guest_remove { "connection": "casa", "vmid": 200, "dry_run": false, "confirm": true, "confirm_name": "200" }` apaga o contêiner 200 em `casa`.
+- **Escolher o servidor:** `proxmox_guest_remove { "connection": "casa", "vmid": 200, "dry_run": false, "confirm": true, "confirm_name": "200" }` apaga o container 200 em `casa`.
 - **Testar a guarda de confirmação:** `proxmox_guest_remove { "vmid": 100, "dry_run": false, "confirm": true }` recusa com código 2, porque falta `confirm_name`.
 
 ### Tool `proxmox_backups`
 
-**Finalidade.** Lista os backups de VMs e contêineres, do mais novo para o mais antigo, inclusive os de máquinas apagadas. O `volid` de cada um é o valor que as outras tools recebem em `volume`.
+**Finalidade.** Lista os backups de VMs e containers, do mais novo para o mais antigo, inclusive os de máquinas apagadas. O `volid` de cada um é o valor que as outras tools recebem em `volume`.
 
 **Entrada.**
 
@@ -1936,7 +1936,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `proxmox_backup_action`
 
-**Finalidade.** Faz o backup de uma VM ou de um contêiner, ou apaga um backup. Os backups antigos ficam ao criar um novo. Um backup apagado não volta.
+**Finalidade.** Faz o backup de uma VM ou de um container, ou apaga um backup. Os backups antigos ficam ao criar um novo. Um backup apagado não volta.
 
 **Entrada.**
 
@@ -1966,7 +1966,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 - **Ver o plano:** `proxmox_backup_action { "action": "create", "vmid": 100 }` mostra o armazenamento, o modo e a compressão.
 - **Fazer o backup:** `proxmox_backup_action { "action": "create", "vmid": 100, "storage": "local", "notes": "antes do upgrade", "dry_run": false, "confirm": true }` copia a VM sem parar e devolve o backup.
-- **Proteger a cópia de um contêiner:** `proxmox_backup_action { "connection": "casa", "action": "create", "vmid": 200, "mode": "stop", "compress": "gzip", "protected": true, "timeout": 7200, "dry_run": false, "confirm": true }` desliga o contêiner durante a cópia e espera até duas horas.
+- **Proteger a cópia de um container:** `proxmox_backup_action { "connection": "casa", "action": "create", "vmid": 200, "mode": "stop", "compress": "gzip", "protected": true, "timeout": 7200, "dry_run": false, "confirm": true }` desliga o container durante a cópia e espera até duas horas.
 - **Apagar um backup:** `proxmox_backup_action { "action": "remove", "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "dry_run": false, "confirm": true, "confirm_name": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst" }` apaga o backup, com o volume repetido pela pessoa.
 - **Testar a guarda de confirmação:** `proxmox_backup_action { "action": "remove", "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "dry_run": false, "confirm": true }` recusa com código 2, porque falta `confirm_name`.
 
@@ -1979,7 +1979,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
 - `volume`: string; obrigatório: sim; padrão: nenhum. Volume do backup, como em `proxmox_backups`.
 - `vmid`: integer; obrigatório: não; padrão: nenhum. Número da máquina restaurada, de 100 a 999999999; sem ele, vale o próximo ID livre. Obrigatório com `force`.
-- `storage`: string; obrigatório: não; padrão: nenhum. Armazenamento dos discos; sem ele, vale o do backup para uma VM e o que o Proxmox escolher para um contêiner, que pode não aceitar os discos.
+- `storage`: string; obrigatório: não; padrão: nenhum. Armazenamento dos discos; sem ele, vale o do backup para uma VM e o que o Proxmox escolher para um container, que pode não aceitar os discos.
 - `force`: boolean; obrigatório: não; padrão: `false`. Substitui a máquina desligada que tem o `vmid`. Os discos atuais dela são apagados.
 - `timeout`: integer; obrigatório: não; padrão: nenhum. Segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 1800.
 - `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
@@ -1998,7 +1998,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 - **Ver o plano:** `proxmox_backup_restore { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst" }` mostra o próximo ID livre, o nó e o armazenamento.
 - **Restaurar numa VM nova:** `proxmox_backup_restore { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "storage": "local-lvm", "dry_run": false, "confirm": true }` cria a VM e a devolve em `data.guest`.
-- **Restaurar um contêiner com ID escolhido:** `proxmox_backup_restore { "connection": "casa", "volume": "local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst", "vmid": 210, "storage": "local-lvm", "timeout": 3600, "dry_run": false, "confirm": true }` cria o contêiner 210 e espera até uma hora.
+- **Restaurar um container com ID escolhido:** `proxmox_backup_restore { "connection": "casa", "volume": "local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst", "vmid": 210, "storage": "local-lvm", "timeout": 3600, "dry_run": false, "confirm": true }` cria o container 210 e espera até uma hora.
 - **Substituir uma VM desligada:** `proxmox_backup_restore { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "vmid": 100, "force": true, "dry_run": false, "confirm": true, "confirm_name": "100" }` volta a VM 100 ao que estava no backup, com o número repetido pela pessoa.
 - **Testar a guarda de confirmação:** `proxmox_backup_restore { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "vmid": 100, "force": true, "dry_run": false, "confirm": true }` recusa com código 2, porque falta `confirm_name`.
 
@@ -2029,7 +2029,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `proxmox_backup_uncovered`
 
-**Finalidade.** Lista as VMs e os contêineres que não estão em nenhum agendamento de backup.
+**Finalidade.** Lista as VMs e os containers que não estão em nenhum agendamento de backup.
 
 **Entrada.**
 
@@ -2128,18 +2128,18 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 - **Ver o plano:** `proxmox_backup_update { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "notes": "antes da troca de disco" }` mostra a nota atual e a nova.
 - **Proteger um backup:** `proxmox_backup_update { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "protected": true, "dry_run": false, "confirm": true }` impede a remoção, também pela retenção.
-- **Mudar nota e proteção de um contêiner:** `proxmox_backup_update { "connection": "casa", "volume": "local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst", "notes": "fechamento do mês", "protected": true, "dry_run": false, "confirm": true }` grava os dois de uma vez.
+- **Mudar nota e proteção de um container:** `proxmox_backup_update { "connection": "casa", "volume": "local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst", "notes": "fechamento do mês", "protected": true, "dry_run": false, "confirm": true }` grava os dois de uma vez.
 - **Tirar a proteção:** `proxmox_backup_update { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "protected": false, "dry_run": false, "confirm": true, "confirm_name": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst" }` tira a proteção, com o volume repetido pela pessoa.
 - **Testar a guarda de confirmação:** `proxmox_backup_update { "volume": "local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst", "protected": false, "dry_run": false, "confirm": true }` recusa com código 2, porque falta `confirm_name`.
 
 ### Tool `proxmox_guest_migrate`
 
-**Finalidade.** Leva uma VM ou um contêiner para outro nó do mesmo cluster. Uma VM ligada muda sem desligar. Um contêiner ligado é desligado, movido e ligado de novo.
+**Finalidade.** Leva uma VM ou um container para outro nó do mesmo cluster. Uma VM ligada muda sem desligar. Um container ligado é desligado, movido e ligado de novo.
 
 **Entrada.**
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
-- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do container, de 100 a 999999999.
 - `target`: string; obrigatório: sim; padrão: nenhum. Nó que recebe a máquina.
 - `with_local_disks`: boolean; obrigatório: não; padrão: `false`. Copia os discos que só existem no nó atual; só para VMs.
 - `target_storage`: string; obrigatório: não; padrão: nenhum. Armazenamento dos discos no nó novo; sem ele, vale o de mesmo nome.
@@ -2153,19 +2153,19 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, envia o pedido ao Proxmox e grava o registro em `~/.setupvibe/logs/`. O token precisa de `VM.Migrate`, além de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Com `target_storage`, precisa também de `Datastore.AllocateSpace` no destino e, numa VM, de `VM.Config.Disk`.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Servidor com um nó só, destino igual ao nó atual, VM com CD local, disco local sem `with_local_disks` e esse campo num contêiner devolvem `2`. Máquina, nó ou armazenamento inexistente devolve `6`; nó offline ou armazenamento inativo, `5`. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Com alta disponibilidade, `data.node` ainda pode ser o nó de origem quando a tarefa termina. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Servidor com um nó só, destino igual ao nó atual, VM com CD local, disco local sem `with_local_disks` e esse campo num container devolvem `2`. Máquina, nó ou armazenamento inexistente devolve `6`; nó offline ou armazenamento inativo, `5`. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Com alta disponibilidade, `data.node` ainda pode ser o nó de origem quando a tarefa termina. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`.
 
 **Exemplos.**
 
 - **Ver o plano:** `proxmox_guest_migrate { "vmid": 100, "target": "pve2" }` mostra o modo e os discos locais.
 - **Migrar uma VM ligada:** `proxmox_guest_migrate { "vmid": 100, "target": "pve2", "dry_run": false, "confirm": true }` move a VM sem desligar.
 - **Copiar também os discos locais:** `proxmox_guest_migrate { "connection": "casa", "vmid": 100, "target": "pve2", "with_local_disks": true, "target_storage": "local-lvm", "timeout": 7200, "dry_run": false, "confirm": true }` copia os discos para `pve2` e espera até duas horas.
-- **Migrar um contêiner:** `proxmox_guest_migrate { "vmid": 200, "target": "pve2", "dry_run": false, "confirm": true }` move o contêiner, com reinício se ele estiver ligado.
+- **Migrar um container:** `proxmox_guest_migrate { "vmid": 200, "target": "pve2", "dry_run": false, "confirm": true }` move o container, com reinício se ele estiver ligado.
 - **Testar a guarda de confirmação:** `proxmox_guest_migrate { "vmid": 100, "target": "pve2", "dry_run": false }` recusa com código 2.
 
 ### Tool `proxmox_images`
 
-**Finalidade.** Lista as ISOs e os templates de contêiner do armazenamento. O volume é o valor de `iso` ou de `template` em `proxmox_guest_create`.
+**Finalidade.** Lista as ISOs e os templates de container do armazenamento. O volume é o valor de `iso` ou de `template` em `proxmox_guest_create`.
 
 **Entrada.**
 
@@ -2217,18 +2217,18 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `proxmox_guest_create`
 
-**Finalidade.** Cria uma VM, com uma ISO para instalar o sistema, ou um contêiner, a partir de um template, e acompanha a tarefa do Proxmox.
+**Finalidade.** Cria uma VM, com uma ISO para instalar o sistema, ou um container, a partir de um template, e acompanha a tarefa do Proxmox.
 
 **Entrada.**
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
-- `kind`: `vm` ou `ct`; obrigatório: sim; padrão: nenhum. `vm` cria uma VM; `ct` cria um contêiner.
+- `kind`: `vm` ou `ct`; obrigatório: sim; padrão: nenhum. `vm` cria uma VM; `ct` cria um container.
 - `node`: string; obrigatório: sim; padrão: nenhum. Nó da máquina nova. Precisa estar online.
-- `name`: string; obrigatório: sim; padrão: nenhum. Nome da VM ou hostname do contêiner: até 63 letras, números, hífens e pontos.
+- `name`: string; obrigatório: sim; padrão: nenhum. Nome da VM ou hostname do container: até 63 letras, números, hífens e pontos.
 - `vmid`: integer; obrigatório: não; padrão: nenhum. Número da máquina nova, de 100 a 999999999; sem ele, vale o próximo ID livre.
-- `cores`: integer; obrigatório: não; padrão: nenhum. Núcleos; sem ele, 2 numa VM e 1 num contêiner.
-- `memory`: integer; obrigatório: não; padrão: nenhum. Memória em MiB, a partir de 16; sem ele, 2048 numa VM e 512 num contêiner.
-- `storage`: string; obrigatório: sim; padrão: nenhum. Armazenamento do disco: com `images` no conteúdo para uma VM e `rootdir` para um contêiner.
+- `cores`: integer; obrigatório: não; padrão: nenhum. Núcleos; sem ele, 2 numa VM e 1 num container.
+- `memory`: integer; obrigatório: não; padrão: nenhum. Memória em MiB, a partir de 16; sem ele, 2048 numa VM e 512 num container.
+- `storage`: string; obrigatório: sim; padrão: nenhum. Armazenamento do disco: com `images` no conteúdo para uma VM e `rootdir` para um container.
 - `disk`: integer; obrigatório: sim; padrão: nenhum. Tamanho do disco em GiB.
 - `bridge`: string; obrigatório: não; padrão: nenhum. Bridge do nó; sem ele, vale `vmbr0`.
 - `onboot`: boolean; obrigatório: não; padrão: nenhum. Liga a máquina junto com o nó.
@@ -2243,26 +2243,26 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - `ip`: string; obrigatório: não; padrão: nenhum. Só com `ct`: `dhcp` ou um IPv4 fixo com a máscara; sem ele, vale `dhcp`.
 - `gateway`: string; obrigatório: não; padrão: nenhum. Só com `ct`: IPv4 do roteador, junto de um endereço fixo.
 - `ssh_public_key`: string; obrigatório: não; padrão: nenhum. Só com `ct`: chave pública do root, no formato OpenSSH. Nunca envie a chave privada.
-- `privileged`: boolean; obrigatório: não; padrão: nenhum. Só com `ct`: o root do contêiner passa a ser o root do nó.
-- `nesting`: boolean; obrigatório: não; padrão: nenhum. Só com `ct`: permite contêineres dentro dele, como o Docker pede.
+- `privileged`: boolean; obrigatório: não; padrão: nenhum. Só com `ct`: o root do container passa a ser o root do nó.
+- `nesting`: boolean; obrigatório: não; padrão: nenhum. Só com `ct`: permite containers dentro dele, como o Docker pede.
 - `timeout`: integer; obrigatório: não; padrão: nenhum. Segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 600.
 - `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
 - `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano, ou `data.plan`, `data.changed`, `data.upid`, `data.exitStatus`, `data.guest` e `data.log` na execução. `data.guest` descreve a máquina nova. `data.plan.warning` avisa quando a VM não tem mídia ou o contêiner não tem chave pública.
+**Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano, ou `data.plan`, `data.changed`, `data.upid`, `data.exitStatus`, `data.guest` e `data.log` na execução. `data.guest` descreve a máquina nova. `data.plan.warning` avisa quando a VM não tem mídia ou o container não tem chave pública.
 
 **Efeitos e permissões.** Com `dry_run: true`, só lê o servidor e não reserva o ID mostrado. Na execução, cria a máquina e o disco no Proxmox e grava o registro em `~/.setupvibe/logs/`. O token precisa de `VM.Allocate`, `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Network`, `VM.Config.Options` e `Datastore.AllocateSpace`, além de `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. Uma VM pede também `VM.Config.HWType`; `start`, `VM.PowerMgmt`; `privileged`, `Sys.Modify` em `/`. A partir do Proxmox VE 8, precisa de `SDN.Use` na bridge.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Campo do outro tipo devolve `2`, mesmo com `false` ou `0`. `ct` sem `template`, `gateway` sem endereço fixo, chave inválida, ID em uso e armazenamento que não aceita o disco devolvem `2`. Nó, armazenamento, ISO, template ou bridge inexistente devolve `6`; nó offline ou armazenamento inativo, `5`. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Com o tempo esgotado, a criação continua no Proxmox: confira antes de repetir. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Nenhum campo recebe senha, e o agente não deve pedir uma: a entrada num contêiner é pela chave pública ou pelo console do nó. O Proxmox não aceita `privileged` com `nesting` por token.
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Campo do outro tipo devolve `2`, mesmo com `false` ou `0`. `ct` sem `template`, `gateway` sem endereço fixo, chave inválida, ID em uso e armazenamento que não aceita o disco devolvem `2`. Nó, armazenamento, ISO, template ou bridge inexistente devolve `6`; nó offline ou armazenamento inativo, `5`. Tarefa com erro ou tempo esgotado devolve `5`, com o UPID. Com o tempo esgotado, a criação continua no Proxmox: confira antes de repetir. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Nenhum campo recebe senha, e o agente não deve pedir uma: a entrada num container é pela chave pública ou pelo console do nó. O Proxmox não aceita `privileged` com `nesting` por token.
 
 **Exemplos.**
 
 - **Ver o plano de uma VM:** `proxmox_guest_create { "kind": "vm", "node": "pve1", "name": "web", "storage": "local-lvm", "disk": 32, "iso": "local:iso/debian-13.iso" }` mostra o próximo ID livre e os valores padrão.
 - **Criar a VM:** `proxmox_guest_create { "kind": "vm", "node": "pve1", "name": "web", "storage": "local-lvm", "disk": 32, "iso": "local:iso/debian-13.iso", "cores": 4, "memory": 8192, "start": true, "dry_run": false, "confirm": true }` cria e liga a VM, devolvida em `data.guest`.
-- **Criar um contêiner:** `proxmox_guest_create { "kind": "ct", "node": "pve1", "name": "db", "template": "local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst", "storage": "local-lvm", "disk": 8, "dry_run": false, "confirm": true }` cria o contêiner com endereço por DHCP.
-- **Fixar o endereço:** `proxmox_guest_create { "connection": "casa", "kind": "ct", "node": "pve1", "name": "db", "template": "local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst", "storage": "local-lvm", "disk": 8, "vmid": 210, "ip": "192.168.1.50/24", "gateway": "192.168.1.1", "dry_run": false, "confirm": true }` cria o contêiner 210 com IP fixo.
+- **Criar um container:** `proxmox_guest_create { "kind": "ct", "node": "pve1", "name": "db", "template": "local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst", "storage": "local-lvm", "disk": 8, "dry_run": false, "confirm": true }` cria o container com endereço por DHCP.
+- **Fixar o endereço:** `proxmox_guest_create { "connection": "casa", "kind": "ct", "node": "pve1", "name": "db", "template": "local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst", "storage": "local-lvm", "disk": 8, "vmid": 210, "ip": "192.168.1.50/24", "gateway": "192.168.1.1", "dry_run": false, "confirm": true }` cria o container 210 com IP fixo.
 - **Testar a guarda de confirmação:** `proxmox_guest_create { "kind": "vm", "node": "pve1", "name": "web", "storage": "local-lvm", "disk": 32, "dry_run": false }` recusa com código 2.
 
 ### Tool `proxmox_guest_config`
@@ -2273,11 +2273,11 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
 - `action`: `set` ou `resize`; obrigatório: sim; padrão: nenhum. `set` muda a configuração; `resize` aumenta um disco.
-- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do container, de 100 a 999999999.
 - `cores`: integer; obrigatório: não; padrão: nenhum. Só com `set`: núcleos; numa VM com mais de um soquete, por soquete.
 - `memory`: integer; obrigatório: não; padrão: nenhum. Só com `set`: memória em MiB, a partir de 16.
-- `swap`: integer; obrigatório: não; padrão: nenhum. Só com `set` e num contêiner: swap em MiB; `0` tira o swap.
-- `name`: string; obrigatório: não; padrão: nenhum. Só com `set`: nome da VM ou hostname do contêiner.
+- `swap`: integer; obrigatório: não; padrão: nenhum. Só com `set` e num container: swap em MiB; `0` tira o swap.
+- `name`: string; obrigatório: não; padrão: nenhum. Só com `set`: nome da VM ou hostname do container.
 - `description`: string; obrigatório: não; padrão: nenhum. Só com `set`: descrição; um texto vazio apaga a atual.
 - `onboot`: boolean; obrigatório: não; padrão: nenhum. Só com `set`: diz se a máquina liga junto com o nó.
 - `disk`: string; obrigatório: não; padrão: nenhum. Só com `resize`, que o exige: disco como aparece em `proxmox_guest`, por exemplo `scsi0` ou `rootfs`.
@@ -2290,7 +2290,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Saída.** Envelope com `data.dryRun`, `data.plan` e `data.steps` no plano. Na execução de `set`, `data.plan`, `data.changed`, `data.config` e `data.log`. Na de `resize`, `data.plan`, `data.changed`, `data.disk` e `data.log`, com `data.upid` e `data.exitStatus` quando houve tarefa. `data.plan.changes` compara cada valor atual com o novo.
 
-**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, muda a máquina no Proxmox e grava o registro em `~/.setupvibe/logs/`. O token precisa de `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Options` ou `VM.Config.Network` (nome de contêiner), conforme o campo. `resize` pede `VM.Config.Disk` e `Datastore.AllocateSpace`. As duas ações leem com `VM.Audit` e `Sys.Audit`.
+**Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, muda a máquina no Proxmox e grava o registro em `~/.setupvibe/logs/`. O token precisa de `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Options` ou `VM.Config.Network` (nome de container), conforme o campo. `resize` pede `VM.Config.Disk` e `Datastore.AllocateSpace`. As duas ações leem com `VM.Audit` e `Sys.Audit`.
 
 **Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Campo da outra ação, `set` sem nenhum campo, `resize` sem `disk` ou `size`, `swap` numa VM e tamanho igual ou menor que o atual devolvem `2`, assim como aumentar o disco de um modelo, um CD ou uma pasta do nó. Máquina ou disco inexistente devolve `6`; nó offline, tarefa com erro ou tempo esgotado, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Quando nada muda, `data.changed` é `false`. Um disco não diminui depois. Numa VM, a partição de dentro é aumentada à parte. Núcleos e memória podem valer só depois de reiniciar.
 
@@ -2299,12 +2299,12 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Ver o plano:** `proxmox_guest_config { "action": "set", "vmid": 100, "memory": 4096 }` compara a memória atual com a nova.
 - **Mudar núcleos e memória:** `proxmox_guest_config { "action": "set", "vmid": 100, "cores": 4, "memory": 4096, "dry_run": false, "confirm": true }` envia só o que mudou.
 - **Apagar a descrição:** `proxmox_guest_config { "action": "set", "vmid": 100, "description": "", "dry_run": false, "confirm": true }` deixa a VM sem descrição.
-- **Aumentar um disco:** `proxmox_guest_config { "connection": "casa", "action": "resize", "vmid": 200, "disk": "rootfs", "size": "+10G", "dry_run": false, "confirm": true }` soma 10 GiB ao disco do contêiner.
+- **Aumentar um disco:** `proxmox_guest_config { "connection": "casa", "action": "resize", "vmid": 200, "disk": "rootfs", "size": "+10G", "dry_run": false, "confirm": true }` soma 10 GiB ao disco do container.
 - **Testar a guarda de confirmação:** `proxmox_guest_config { "action": "resize", "vmid": 100, "disk": "scsi0", "size": "50G", "dry_run": false }` recusa com código 2.
 
 ### Tool `proxmox_image_catalog`
 
-**Finalidade.** Lista os templates de contêiner do catálogo do Proxmox. O nome é o valor de `template` em `proxmox_image_manage`.
+**Finalidade.** Lista os templates de container do catálogo do Proxmox. O nome é o valor de `template` em `proxmox_image_manage`.
 
 **Entrada.**
 
@@ -2331,7 +2331,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `proxmox_image_manage`
 
-**Finalidade.** Manda um nó baixar uma ISO ou um template de contêiner, por endereço ou pelo catálogo, ou apaga uma dessas imagens.
+**Finalidade.** Manda um nó baixar uma ISO ou um template de container, por endereço ou pelo catálogo, ou apaga uma dessas imagens.
 
 **Entrada.**
 
@@ -2369,20 +2369,20 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `proxmox_guest_disk`
 
-**Finalidade.** Adiciona um disco a uma VM ou um ponto de montagem a um contêiner, leva um disco para outro armazenamento do nó ou tira um da máquina.
+**Finalidade.** Adiciona um disco a uma VM ou um ponto de montagem a um container, leva um disco para outro armazenamento do nó ou tira um da máquina.
 
 **Entrada.**
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
 - `action`: `add`, `move` ou `remove`; obrigatório: sim; padrão: nenhum. `add` cria um disco; `move` leva um para outro armazenamento; `remove` tira um da máquina.
-- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
-- `storage`: string; obrigatório: não; padrão: nenhum. Só com `add` e `move`, que precisam dele: armazenamento que recebe o disco, com `images` no conteúdo para VM e `rootdir` para contêiner.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do container, de 100 a 999999999.
+- `storage`: string; obrigatório: não; padrão: nenhum. Só com `add` e `move`, que precisam dele: armazenamento que recebe o disco, com `images` no conteúdo para VM e `rootdir` para container.
 - `size`: integer; obrigatório: não; padrão: nenhum. Só com `add`, que precisa dele: tamanho em GiB.
 - `bus`: `scsi`, `virtio` ou `sata`; obrigatório: não; padrão: nenhum. Só com `add` numa VM: barramento; sem ele, vale `scsi`.
 - `ssd`: boolean; obrigatório: não; padrão: nenhum. Só com `add` numa VM, em `scsi` ou `sata`: diz ao sistema que o disco é um SSD.
 - `discard`: boolean; obrigatório: não; padrão: nenhum. Só com `add` numa VM: devolve ao armazenamento o espaço liberado.
-- `path`: string; obrigatório: não; padrão: nenhum. Só com `add` num contêiner, que precisa dele: pasta em que o disco é montado, como `/data`.
-- `no_backup`: boolean; obrigatório: não; padrão: nenhum. Só com `add` num contêiner: deixa o disco fora dos backups.
+- `path`: string; obrigatório: não; padrão: nenhum. Só com `add` num container, que precisa dele: pasta em que o disco é montado, como `/data`.
+- `no_backup`: boolean; obrigatório: não; padrão: nenhum. Só com `add` num container: deixa o disco fora dos backups.
 - `timeout`: integer; obrigatório: não; padrão: nenhum. Só com `add` e `move`: segundos de espera pela tarefa, de 1 a 99999; sem ele, valem 600 em `add` e 3600 em `move`.
 - `disk`: string; obrigatório: não; padrão: nenhum. Só com `move` e `remove`, que precisam dele: disco como aparece em `proxmox_guest`, por exemplo `scsi1`, `mp0` ou, em `remove`, `unused0`.
 - `delete_source`: boolean; obrigatório: não; padrão: nenhum. Só com `move`: apaga o volume antigo depois da cópia, sem volta.
@@ -2398,13 +2398,13 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, muda a máquina no Proxmox e registra o log em `~/.setupvibe/logs/`. O token precisa de `VM.Config.Disk` na máquina e, para criar, mover ou apagar o volume, de `Datastore.AllocateSpace` no armazenamento, que em `move` é o de destino. As três ações leem com `VM.Audit`, `Datastore.Audit` e `Sys.Audit`.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Com `destroy` ou num disco `unused`, também recusa sem `confirm_name` igual a `vmid`; nos outros casos, `confirm_name` é recusado. Campo de outra ação, campo de VM num contêiner ou o contrário, modelo, caminho já usado, `rootfs`, CD, disco de boot e `destroy` numa pasta do nó devolvem `2`. Em `move`, também devolvem `2` o destino igual ao atual ou que não aceita o disco, `format` num contêiner e um contêiner ligado. Máquina, disco ou armazenamento inexistente devolve `6`; nó offline, armazenamento inativo, tarefa com erro ou tempo esgotado, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Numa máquina ligada, a mudança pode ficar pendente até reiniciar. Se `data.unused` vier `null` numa remoção sem `destroy`, o volume ainda não aparece como disco sem uso. O Proxmox recusa `delete_source` num disco com snapshots.
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Com `destroy` ou num disco `unused`, também recusa sem `confirm_name` igual a `vmid`; nos outros casos, `confirm_name` é recusado. Campo de outra ação, campo de VM num container ou o contrário, modelo, caminho já usado, `rootfs`, CD, disco de boot e `destroy` numa pasta do nó devolvem `2`. Em `move`, também devolvem `2` o destino igual ao atual ou que não aceita o disco, `format` num container e um container ligado. Máquina, disco ou armazenamento inexistente devolve `6`; nó offline, armazenamento inativo, tarefa com erro ou tempo esgotado, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Numa máquina ligada, a mudança pode ficar pendente até reiniciar. Se `data.unused` vier `null` numa remoção sem `destroy`, o volume ainda não aparece como disco sem uso. O Proxmox recusa `delete_source` num disco com snapshots.
 
 **Exemplos.**
 
 - **Ver o plano:** `proxmox_guest_disk { "action": "add", "vmid": 100, "storage": "local-lvm", "size": 50 }` mostra a posição do disco novo.
 - **Adicionar a uma VM:** `proxmox_guest_disk { "action": "add", "vmid": 100, "storage": "local-lvm", "size": 50, "ssd": true, "discard": true, "dry_run": false, "confirm": true }` cria o disco e o liga à VM.
-- **Adicionar a um contêiner:** `proxmox_guest_disk { "connection": "casa", "action": "add", "vmid": 200, "storage": "local-lvm", "size": 8, "path": "/data", "dry_run": false, "confirm": true }` monta o disco em `/data`.
+- **Adicionar a um container:** `proxmox_guest_disk { "connection": "casa", "action": "add", "vmid": 200, "storage": "local-lvm", "size": 8, "path": "/data", "dry_run": false, "confirm": true }` monta o disco em `/data`.
 - **Mover um disco:** `proxmox_guest_disk { "action": "move", "vmid": 100, "disk": "scsi1", "storage": "ssd", "dry_run": false, "confirm": true }` leva o disco para `ssd` e guarda o volume antigo.
 - **Tirar e guardar o volume:** `proxmox_guest_disk { "action": "remove", "vmid": 100, "disk": "scsi1", "dry_run": false, "confirm": true }` devolve em `data.unused` a posição do volume guardado.
 - **Apagar um disco sem uso:** `proxmox_guest_disk { "action": "remove", "vmid": 100, "disk": "unused0", "dry_run": false, "confirm": true, "confirm_name": "100" }` apaga o volume depois que a pessoa digitou o número.
@@ -2429,7 +2429,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, muda o leitor de CD da VM e registra o log em `~/.setupvibe/logs/`. A ISO continua no armazenamento. O token precisa de `VM.Config.CDROM` na VM e, para pôr uma ISO, de `Datastore.Audit` ou `Datastore.AllocateSpace` no armazenamento dela. Para ler, usa `VM.Audit`, `Datastore.Audit` e `Sys.Audit`.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Sem `iso` e sem `eject: true`, com os dois, contêiner, `drive` que é um disco ou o leitor do cloud-init e posição inválida para um leitor novo devolvem `2`. VM inexistente, ISO que não está no nó da VM ou `drive` que ela não tem devolve `6`, com os que existem. Nó offline ou tarefa com erro devolve `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Numa VM ligada, um leitor novo pode aparecer só depois de reiniciar. A ordem de boot não muda: use `proxmox_guest_boot`.
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Sem `iso` e sem `eject: true`, com os dois, container, `drive` que é um disco ou o leitor do cloud-init e posição inválida para um leitor novo devolvem `2`. VM inexistente, ISO que não está no nó da VM ou `drive` que ela não tem devolve `6`, com os que existem. Nó offline ou tarefa com erro devolve `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Numa VM ligada, um leitor novo pode aparecer só depois de reiniciar. A ordem de boot não muda: use `proxmox_guest_boot`.
 
 **Exemplos.**
 
@@ -2457,7 +2457,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Sem `order` ou com `dry_run: true`, só lê o estado atual. Na execução, muda a ordem na configuração da VM e registra o log em `~/.setupvibe/logs/`. Para ler, o token precisa de `VM.Audit` e `Sys.Audit`. Para mudar, precisa também de `VM.Config.Disk` na VM.
 
-**Recusas e limites.** Com `order`, sem `confirm: true` e com `dry_run: false`, recusa com `exitCode: 2`. Contêiner, `order` vazia, dispositivo repetido e disco `unused` devolvem `2`. VM inexistente ou dispositivo que ela não tem devolve `6`, com os que existem. Nó offline ou tarefa com erro devolve `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Numa VM ligada, a ordem nova vale no próximo início. Sem nenhum disco na ordem, a VM pode não iniciar o sistema, e o plano avisa.
+**Recusas e limites.** Com `order`, sem `confirm: true` e com `dry_run: false`, recusa com `exitCode: 2`. Container, `order` vazia, dispositivo repetido e disco `unused` devolvem `2`. VM inexistente ou dispositivo que ela não tem devolve `6`, com os que existem. Nó offline ou tarefa com erro devolve `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Numa VM ligada, a ordem nova vale no próximo início. Sem nenhum disco na ordem, a VM pode não iniciar o sistema, e o plano avisa.
 
 **Exemplos.**
 
@@ -2469,17 +2469,17 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `proxmox_console`
 
-**Finalidade.** Mostra o endereço do console de uma VM ou de um contêiner, ou do shell de um nó, e o command que uma pessoa roda no terminal para abrir a sessão. A tool não abre a sessão nem envia teclas.
+**Finalidade.** Mostra o endereço do console de uma VM ou de um container, ou do shell de um nó, e o command que uma pessoa roda no terminal para abrir a sessão. A tool não abre a sessão nem envia teclas.
 
 **Entrada.** Envie `vmid` ou `node`, um dos dois.
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
-- `vmid`: integer; obrigatório: não; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999, para o console dele.
+- `vmid`: integer; obrigatório: não; padrão: nenhum. Número da VM ou do container, de 100 a 999999999, para o console dele.
 - `node`: string; obrigatório: não; padrão: nenhum. Nome do nó, como em `proxmox_nodes`, para o shell dele.
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Com `vmid`, envelope com `data.connection`, `data.vmid`, `data.name`, `data.node` e `data.console`: `kind` (`container`, `serial` ou `graphical`), `mode` (o `cmode` de um contêiner: `tty` e `console` pedem login, `shell` não; `null` numa VM), `text` (se há console de texto agora), `reason` (`stopped`, `template`, `no-serial` ou `null`), `url` e `command`. Com `node`, `data.connection`, `data.node` e `data.console`, com `url`, `command` e `online`. `note` lembra que a sessão é aberta por uma pessoa. `command` vem `null` numa VM ligada sem porta serial, e `url`, numa conexão local que não informa o endereço do nó.
+**Saída.** Com `vmid`, envelope com `data.connection`, `data.vmid`, `data.name`, `data.node` e `data.console`: `kind` (`container`, `serial` ou `graphical`), `mode` (o `cmode` de um container: `tty` e `console` pedem login, `shell` não; `null` numa VM), `text` (se há console de texto agora), `reason` (`stopped`, `template`, `no-serial` ou `null`), `url` e `command`. Com `node`, `data.connection`, `data.node` e `data.console`, com `url`, `command` e `online`. `note` lembra que a sessão é aberta por uma pessoa. `command` vem `null` numa VM ligada sem porta serial, e `url`, numa conexão local que não informa o endereço do nó.
 
 **Efeitos e permissões.** Só lê o servidor, com `VM.Audit`, `Datastore.Audit` e `Sys.Audit`. A sessão que a pessoa abre no terminal pede `VM.Console` na máquina ou `Sys.Console` no nó. O endereço abre a interface do Proxmox, que pede o login dela.
 
@@ -2487,11 +2487,11 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Exemplos.**
 
-- **Achar o console de um contêiner:** `proxmox_console { "vmid": 200 }` traz o endereço e o command para a pessoa rodar.
+- **Achar o console de um container:** `proxmox_console { "vmid": 200 }` traz o endereço e o command para a pessoa rodar.
 - **Abrir o console gráfico de uma VM:** `proxmox_console { "vmid": 100 }` traz em `url` o endereço para o navegador.
 - **Saber por que não há texto:** `proxmox_console { "vmid": 110 }` traz `reason` em `no-serial` numa VM sem porta serial.
 - **Achar o shell de um nó:** `proxmox_console { "node": "pve1" }` traz o endereço, o command e se o nó está online.
-- **Escolher a conexão:** `proxmox_console { "connection": "casa", "vmid": 200 }` lê o contêiner do servidor `casa`.
+- **Escolher a conexão:** `proxmox_console { "connection": "casa", "vmid": 200 }` lê o container do servidor `casa`.
 
 ### Tool `proxmox_guest_cloudinit`
 
@@ -2509,7 +2509,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Só lê o servidor. O token precisa de `VM.Audit` e `Sys.Audit`. Com `dump` em `meta` numa VM que tem senha gravada, precisa também de `VM.Config.Cloudinit`.
 
-**Recusas e limites.** Contêiner devolve `2`. Um campo que a tool não conhece é recusado com o nome dele. VM inexistente devolve `6`; nó offline, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. A senha nunca aparece: `passwordSet` diz se há uma, e o texto gerado traz `password: (oculta)`. A troca de um endereço que já existia não aparece em `data.pending`. Os arquivos próprios de `cicustom` não entram no texto gerado.
+**Recusas e limites.** Container devolve `2`. Um campo que a tool não conhece é recusado com o nome dele. VM inexistente devolve `6`; nó offline, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. A senha nunca aparece: `passwordSet` diz se há uma, e o texto gerado traz `password: (oculta)`. A troca de um endereço que já existia não aparece em `data.pending`. Os arquivos próprios de `cicustom` não entram no texto gerado.
 
 **Exemplos.**
 
@@ -2550,7 +2550,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, muda a VM no Proxmox e registra o log em `~/.setupvibe/logs/`. `set` envia só o que mudou e refaz a imagem, a menos que `no_regenerate` seja `true`. O token precisa de `VM.Config.Cloudinit` na VM e, em `drive`, também de `VM.Config.CDROM`. Para ler, usa `VM.Audit`, `Datastore.Audit` e `Sys.Audit`.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Campo de outra ação, `set` sem nada para mudar, `ssh_keys` com `no_ssh_keys`, `drive` sem `storage` e sem `remove: true` ou com os dois, posição inválida ou ocupada, `regenerate` numa VM sem unidade, endereço inválido e contêiner devolvem `2`. Não há campo de senha, e um campo que a tool não conhece é recusado com o nome dele: o acesso é por chave pública, então não peça senha à pessoa. VM, placa ou armazenamento inexistente devolve `6`; nó offline ou tarefa com erro, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. A VM lê a imagem no próximo início. Numa VM ligada, a unidade pode ficar pendente até ela parar.
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Campo de outra ação, `set` sem nada para mudar, `ssh_keys` com `no_ssh_keys`, `drive` sem `storage` e sem `remove: true` ou com os dois, posição inválida ou ocupada, `regenerate` numa VM sem unidade, endereço inválido e container devolvem `2`. Não há campo de senha, e um campo que a tool não conhece é recusado com o nome dele: o acesso é por chave pública, então não peça senha à pessoa. VM, placa ou armazenamento inexistente devolve `6`; nó offline ou tarefa com erro, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. A VM lê a imagem no próximo início. Numa VM ligada, a unidade pode ficar pendente até ela parar.
 
 **Exemplos.**
 
@@ -2563,20 +2563,20 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `proxmox_guest_nic`
 
-**Finalidade.** Adiciona, altera ou remove uma placa de rede de uma VM ou de um contêiner.
+**Finalidade.** Adiciona, altera ou remove uma placa de rede de uma VM ou de um container.
 
 **Entrada.**
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
 - `action`: `add`, `set` ou `remove`; obrigatório: sim; padrão: nenhum. `add` cria uma placa; `set` altera uma; `remove` tira uma.
-- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do contêiner, de 100 a 999999999.
+- `vmid`: integer; obrigatório: sim; padrão: nenhum. Número da VM ou do container, de 100 a 999999999.
 - `nic`: string; obrigatório: não; padrão: nenhum. Só com `set` e `remove`, que precisam dele: placa como aparece em `proxmox_guest`, por exemplo `net0`.
 - `bridge`: string; obrigatório: não; padrão: nenhum. Com `add`, que precisa dele, e `set`: bridge como aparece em `proxmox_bridges`.
 - `vlan`: integer ou `none`; obrigatório: não; padrão: nenhum. Com `add` e `set`: VLAN, de 1 a 4094. `none` tira a atual, só com `set`.
 - `firewall`: boolean; obrigatório: não; padrão: nenhum. Com `add` e `set`: usa o firewall do Proxmox na placa.
 - `model`: `virtio`, `e1000`, `rtl8139` ou `vmxnet3`; obrigatório: não; padrão: nenhum. Com `add` e `set`, só numa VM: modelo da placa; numa placa nova, vale `virtio`.
-- `ip`: string; obrigatório: não; padrão: nenhum. Com `add` e `set`, só num contêiner: `dhcp` ou IPv4 fixo com máscara; numa placa nova, vale `dhcp`.
-- `gateway`: string; obrigatório: não; padrão: nenhum. Com `add` e `set`, só num contêiner com endereço fixo: IPv4 do roteador.
+- `ip`: string; obrigatório: não; padrão: nenhum. Com `add` e `set`, só num container: `dhcp` ou IPv4 fixo com máscara; numa placa nova, vale `dhcp`.
+- `gateway`: string; obrigatório: não; padrão: nenhum. Com `add` e `set`, só num container com endereço fixo: IPv4 do roteador.
 - `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
 - `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
 
@@ -2586,14 +2586,14 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** Com `dry_run: true`, só lê o estado atual. Na execução, muda a máquina no Proxmox, sem criar tarefa, e registra o log em `~/.setupvibe/logs/`. O token precisa de `VM.Config.Network` na máquina, de `VM.Audit` e `Sys.Audit` para ler e, a partir do Proxmox VE 8, de `SDN.Use` na bridge.
 
-**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `add` sem `bridge` ou com `nic`, `set` e `remove` sem `nic`, `set` sem nenhum campo, `remove` com campo da placa, campo de VM num contêiner ou o contrário e `gateway` sem endereço fixo devolvem `2`. Máquina, placa ou bridge inexistente devolve `6`; nó offline, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Quando nada muda, `data.changed` é `false`. `set` mantém o MAC, e `ip: "dhcp"` tira também o gateway. Numa máquina ligada, a mudança pode derrubar o acesso a ela: avise a pessoa antes.
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. `add` sem `bridge` ou com `nic`, `set` e `remove` sem `nic`, `set` sem nenhum campo, `remove` com campo da placa, campo de VM num container ou o contrário e `gateway` sem endereço fixo devolvem `2`. Máquina, placa ou bridge inexistente devolve `6`; nó offline, `5`. Conexão inexistente devolve `6`. Mais de uma conexão sem `connection` devolve `2`, com os nomes. Token recusado, TLS ou servidor sem resposta devolve `5`; falta de permissão, `7`; segredo ausente no cofre, `4`. Quando nada muda, `data.changed` é `false`. `set` mantém o MAC, e `ip: "dhcp"` tira também o gateway. Numa máquina ligada, a mudança pode derrubar o acesso a ela: avise a pessoa antes.
 
 **Exemplos.**
 
 - **Ver o plano:** `proxmox_guest_nic { "action": "add", "vmid": 100, "bridge": "vmbr1" }` mostra a posição da placa nova.
 - **Adicionar com VLAN:** `proxmox_guest_nic { "action": "add", "vmid": 100, "bridge": "vmbr1", "vlan": 20, "firewall": true, "dry_run": false, "confirm": true }` põe a VM na VLAN 20.
 - **Trocar a bridge:** `proxmox_guest_nic { "action": "set", "vmid": 100, "nic": "net0", "bridge": "vmbr1", "dry_run": false, "confirm": true }` muda a bridge e mantém o MAC.
-- **Fixar o endereço:** `proxmox_guest_nic { "connection": "casa", "action": "set", "vmid": 200, "nic": "net0", "ip": "192.168.1.50/24", "gateway": "192.168.1.1", "dry_run": false, "confirm": true }` dá um IP fixo ao contêiner.
+- **Fixar o endereço:** `proxmox_guest_nic { "connection": "casa", "action": "set", "vmid": 200, "nic": "net0", "ip": "192.168.1.50/24", "gateway": "192.168.1.1", "dry_run": false, "confirm": true }` dá um IP fixo ao container.
 - **Remover uma placa:** `proxmox_guest_nic { "action": "remove", "vmid": 100, "nic": "net1", "dry_run": false, "confirm": true }` tira a placa `net1`.
 
 ### Tool `proxmox_network`
@@ -2955,7 +2955,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - `ha_shutdown_policy`: `conditional`, `failover`, `freeze`, `migrate` ou vazio; obrigatório: não; padrão: nenhum. Só em `options`: o que a alta disponibilidade faz quando um nó é desligado.
 - `description`: string; obrigatório: não; padrão: nenhum. Só em `options`: notas do datacenter, que substituem as atuais.
 - `max_workers`: inteiro de 1 a 9999 ou vazio; obrigatório: não; padrão: nenhum. Só em `options`: quantas máquinas um nó liga, desliga ou move ao mesmo tempo.
-- `vmid`: integer; obrigatório: não; padrão: nenhum. Só em `ha_resource`, e obrigatório nele: número da VM ou do contêiner.
+- `vmid`: integer; obrigatório: não; padrão: nenhum. Só em `ha_resource`, e obrigatório nele: número da VM ou do container.
 - `group`: string; obrigatório: não; padrão: nenhum. Em `ha_group`, o nome dele; no `add` e no `set` de `ha_resource`, o grupo em que a máquina roda. No `set`, vazio tira do grupo.
 - `state`: `started`, `stopped`, `disabled` ou `ignored`; obrigatório: não; padrão: nenhum. Só no `add` e no `set` de `ha_resource`: o estado pedido. `stopped` e `disabled` desligam a máquina. Uma máquina nova fica com `started`.
 - `max_restart`: inteiro de 0 a 999999; obrigatório: não; padrão: nenhum. Só no `add` e no `set` de `ha_resource`: tentativas no mesmo nó. Uma máquina nova fica com 1.
@@ -2992,7 +2992,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
 - `resource`: `images`, `targets` ou `snippets`; obrigatório: sim; padrão: nenhum. O que ler: as imagens, os armazenamentos que recebem arquivos ou os arquivos de cloud-init.
-- `kind`: `iso`, `template` ou `disk`; obrigatório: não; padrão: nenhum. Só em `images`: só as ISOs, só os templates de contêiner ou só as imagens de disco.
+- `kind`: `iso`, `template` ou `disk`; obrigatório: não; padrão: nenhum. Só em `images`: só as ISOs, só os templates de container ou só as imagens de disco.
 - `storage`: string; obrigatório: não; padrão: nenhum. Só em `images` e `snippets`: só este armazenamento.
 - `node`: string; obrigatório: não; padrão: nenhum. Só este nó.
 
@@ -3153,7 +3153,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - `type`: string; obrigatório: não; padrão: nenhum. Só em `tasks`: só este tipo, como `vzdump` ou `qmstart`.
 - `user`: string; obrigatório: não; padrão: nenhum. Só em `tasks`: só as dos usuários que têm este texto no nome.
 - `limit`: integer; obrigatório: não; padrão: nenhum. Só em `tasks`: quantas, de 1 a 500; sem ele, 50.
-- `vmid`: integer; obrigatório: não; padrão: nenhum. Só em `tasks`: só as desta VM ou deste contêiner.
+- `vmid`: integer; obrigatório: não; padrão: nenhum. Só em `tasks`: só as desta VM ou deste container.
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
@@ -3214,11 +3214,11 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - `connection`: string; obrigatório: não; padrão: nenhum. Nome da conexão; dispensável quando só há uma.
 - `resource`: `node`, `guest`, `storage`, `top` ou `forecast`; obrigatório: sim; padrão: nenhum. O que ler: um nó, uma máquina, um armazenamento, os maiores consumidores ou a previsão.
 - `node`: string; obrigatório: não; padrão: nenhum. Nome do nó. Obrigatório em `node`; em `storage`, necessário quando cada nó tem o seu com este nome; em `top` e `forecast`, só o que está neste nó.
-- `vmid`: integer; obrigatório: não; padrão: nenhum. Só em `guest`, e obrigatório nele: número da VM ou do contêiner.
+- `vmid`: integer; obrigatório: não; padrão: nenhum. Só em `guest`, e obrigatório nele: número da VM ou do container.
 - `storage`: string; obrigatório: não; padrão: nenhum. Só em `storage`, obrigatório nele, e em `forecast`: nome do armazenamento.
 - `timeframe`: `hour`, `day`, `week`, `month` ou `year`; obrigatório: não; padrão: nenhum. Período; sem ele, `day`, e `month` em `forecast`.
 - `cf`: `average` ou `max`; obrigatório: não; padrão: nenhum. Só em `node`, `guest` e `storage`: se cada ponto é a média ou o maior valor; sem ele, `average`.
-- `metrics`: array; obrigatório: não; padrão: nenhum. Só em `node`, `guest` e `storage`: só estas métricas. `node` tem `cpu`, `iowait`, `load`, `memory`, `swap`, `rootfs`, `net-in` e `net-out`; `guest`, `cpu`, `memory`, `rootfs` (só contêiner), `net-in`, `net-out`, `disk-read` e `disk-write`; `storage`, `usage`.
+- `metrics`: array; obrigatório: não; padrão: nenhum. Só em `node`, `guest` e `storage`: só estas métricas. `node` tem `cpu`, `iowait`, `load`, `memory`, `swap`, `rootfs`, `net-in` e `net-out`; `guest`, `cpu`, `memory`, `rootfs` (só container), `net-in`, `net-out`, `disk-read` e `disk-write`; `storage`, `usage`.
 - `points`: integer; obrigatório: não; padrão: nenhum. Só em `node`, `guest` e `storage`: traz também a série, com até este número de pontos, de 1 a 120. Sem ele, só o resumo e a tendência.
 - `metric`: `cpu`, `memory`, `network` ou `disk-io`; obrigatório: não; padrão: nenhum. Só em `top`: o que comparar; sem ele, `cpu`.
 - `by`: `average` ou `max`; obrigatório: não; padrão: nenhum. Só em `top`: ordena pela média ou pelo maior ponto; sem ele, `average`.

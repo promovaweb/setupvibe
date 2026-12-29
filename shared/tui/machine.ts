@@ -1,7 +1,7 @@
 /**
  * Machine module of the TUI, live and historical (specs 0013 and 0059).
  *
- *   Section bar: Visão geral · CPU e load · Memória · Disco · Rede · Contêineres   [24 h | 48 h | 72 h | Semana]
+ *   Section bar: Visão geral · CPU e load · Memória · Disco · Rede · Containers   [24 h | 48 h | 72 h | Semana]
  *
  * In `overview` (default):
  *   ┌ System ───────────┐┌ CPU ──────────────────────────────────┐

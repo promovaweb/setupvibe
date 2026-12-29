@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1     │ │ ▌ casa              ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.168.1.10:8006              │
  │ pve2  CPU ━━━━━╭─ Novo CIFS em casa ──────────────────────────────────────────────────────────────╮                │
  │ local-lvm pve1 │                                                                                  │                │
@@ -13,9 +13,9 @@
  │   ━━━━━━━━  66%│  Versão do SMB          ‹ Automática ›  1/6                                      │                │
  │   ◆ sistema    │  Opções de montagem                                                              │                │
  │   local-lvm    │  Conteúdos · 1/7         ■ Discos de VM                                          │                │
- │   LVM thin · Di│                          □ Discos de contêiner                                   │                │
- │   contêiner    │                          □ ISOs                                                  │                │
- │   ━━━━━━━━  50%│                          □ Templates de contêiner                                │                │
+ │   LVM thin · Di│                          □ Discos de container                                   │                │
+ │   container    │                          □ ISOs                                                  │                │
+ │   ━━━━━━━━  50%│                          □ Templates de container                                │                │
  │ ▌ nas          │                          □ Backups                                               │                │
  │ ▌ NFS · ISOs, B│                          □ Snippets                                              │                │
  │ ▌ ━━━━━━━━  80%│                          □ Imagens para importar                                 │                │

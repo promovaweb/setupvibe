@@ -13,7 +13,7 @@
         {
           "id": "i-0000-943",
           "type": "changed",
-          "text": "**Barra lateral da web:** um pouco mais larga (304 px) e com grupos que abrem e fecham. O navegador guarda o estado de cada grupo; na primeira visita só o primeiro fica aberto. Um grupo fechado continua mostrando a soma das pendências.",
+          "text": "**Barra lateral da web:** um pouco mais larga e com grupos que abrem e fecham. O navegador guarda o estado de cada grupo; na primeira visita só o primeiro fica aberto. Um grupo fechado continua mostrando a soma das pendências.",
           "spec": null,
           "milestone": null,
           "mvp": [],
@@ -40,11 +40,56 @@
         {
           "id": "i-0000-946",
           "type": "changed",
-          "text": "**Barra lateral reorganizada:** Docker e Tailscale viram grupos próprios, com as telas de cada um dentro. Painel, Migração e Sistema ficam no topo e Sobre fica no fim. As teclas não mudam. As telas também ganharam mais respiro nas bordas.",
+          "text": "**Barra lateral reorganizada:** Sistema, Tailscale e Docker viram grupos próprios, com as telas de cada um dentro. Painel e Migração ficam no topo e Sobre fica no fim. A barra ficou um pouco mais larga. As teclas não mudam. As telas também ganharam mais respiro nas bordas.",
           "spec": null,
           "milestone": null,
           "mvp": [],
           "at": "2026-12-29T00:57:28Z"
+        },
+        {
+          "id": "i-0000-947",
+          "type": "changed",
+          "text": "**Kits com capa:** cada kit do Inventário tem uma imagem com os símbolos das tecnologias dele, e os botões ocupam a largura do cartão. A lista de ferramentas fica na página do kit.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T00:58:49Z"
+        },
+        {
+          "id": "i-0000-948",
+          "type": "changed",
+          "text": "**Inventário mais limpo:** a tabela não repete o botão Instalar em cada linha (instale pela página do item ou marcando as linhas) e as abas com zero itens não aparecem.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T00:58:50Z"
+        },
+        {
+          "id": "i-0000-949",
+          "type": "changed",
+          "text": "**Cabeçalho das páginas:** cada página da web abre com uma faixa pontilhada na cor do grupo dela na barra lateral, com ícone maior e título. Os botões ficam logo abaixo.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T01:00:50Z"
+        },
+        {
+          "id": "i-0000-950",
+          "type": "fixed",
+          "text": "**Faixa de números em celular e tablet:** os dados ficam em duas colunas, e um valor longo, como o e-mail da tailnet, não encosta mais no número ao lado.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T01:09:44Z"
+        },
+        {
+          "id": "i-0000-951",
+          "type": "changed",
+          "text": "**Container sem tradução:** a web, a TUI, a CLI e os manuais em português passam a usar \"container\" e \"containers\".",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T01:20:00Z"
         }
       ]
     },

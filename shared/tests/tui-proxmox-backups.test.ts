@@ -583,7 +583,7 @@ describe("Migration and states in the TUI", () => {
     await h.key("m");
     await h.key("RETURN");
     await h.see("Tecle m de novo");
-    expect(h.flat()).toContain("! O contêiner reinicia: desliga em pve1 e liga de novo em pve2.");
+    expect(h.flat()).toContain("! O container reinicia: desliga em pve1 e liga de novo em pve2.");
     expect(h.frame()).toMatch(/Modo +com reinício/);
     await h.key("m");
     await h.see("✓ Migrar");

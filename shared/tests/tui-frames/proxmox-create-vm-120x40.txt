@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1     │ │ ▌ casa              ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ pve.casa:8006                  │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
  │ pve3  ✗ offline                                                               │ │                                  │
@@ -16,7 +16,7 @@
  │ ▌ web-01       │  ISO                    ◉ Sem mídia   ○ debian-13.iso                            │nit            █│
  │ ▌ VM 100 · CPU │  Bridge                 ◉ vmbr0   ○ br9                                          │               █│
  │   proxy        │  Sistema                ‹ Linux atual ›  1/8                                     │               █│
- │   Contêiner 102│  Firmware               ◉ BIOS   ○ UEFI                                          │)              █│
+ │   Container 102│  Firmware               ◉ BIOS   ○ UEFI                                          │)              █│
  │   modelo       │  Agente do QEMU         ◉ Não   ○ Sim                                            │               █│
  │   VM 110 · 4.0 │  Início automático      ◉ Não   ○ Sim                                            │               █│
  │ pve2 · 0/0     │  Ligar depois de criar  ◉ Não   ○ Sim                                            │               █│

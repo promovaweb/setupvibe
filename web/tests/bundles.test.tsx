@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, expect, test } from "bun:test";
 import { callsTo, fireEvent, mount, reset, waitFor, within, world } from "./harness.tsx";
 import { bundles, inventory } from "./modules/fixtures.ts";
-import { BUNDLE_ICON_COMPONENTS, primaryOf, toolTagsOf } from "../src/modules/inventory/bundles.ts";
+import { BUNDLE_ICON_COMPONENTS, primaryOf } from "../src/modules/inventory/bundles.ts";
 import { BUNDLE_ICONS } from "../../shared/bundles.ts";
 
 afterEach(reset);
@@ -45,7 +45,7 @@ test("AC-014: Bundles is the first tab of /inventory and the old tabs keep their
 });
 
 // SPECSFY: SPEC-0051 AC-015 US-001 FR-006 FR-002 NFR-002
-test("AC-015: each card shows icon, name, description, tool tags, summarized state, Details button and main action", async () => {
+test("AC-015: each card shows icon, name, description, summarized state and no list of tools, Details button and main action", async () => {
   const ui = mount("/inventory", world({ inventory: inventory(), bundles: bundles() }));
   await waitFor(() => expect(document.querySelector("[data-bundle-cell=laravel]")).not.toBeNull());
   const cell = (id: string) => document.querySelector<HTMLElement>(`[data-bundle-cell="${id}"]`)!;
@@ -53,12 +53,12 @@ test("AC-015: each card shows icon, name, description, tool tags, summarized sta
     const c = within(cell(id));
     expect(cell(id).querySelector("[data-cell-icon] svg")).not.toBeNull();
     expect(c.queryByRole("meter")).toBeNull();
-    expect(cell(id).querySelector("[data-bundle-tool-tag]")).not.toBeNull();
+    expect(cell(id).querySelector("[data-kit-cover]")).not.toBeNull();
+    expect(c.queryByRole("list")).toBeNull();
     expect(cell(id).querySelector("[data-state]")).not.toBeNull();
     expect(cell(id).querySelector("[data-bundle-description]")?.textContent?.length).toBeGreaterThan(10);
   }
   expect(within(cell("base")).getByText("Base")).toBeDefined();
-  expect(within(cell("laravel")).getByRole("list", { name: "Ferramentas de Laravel" }).textContent).toContain("Composer");
   expect(primaryOf(bundles().bundles[0]!)).toBe("view");
   expect(within(cell("base")).getByRole("link", { name: "Detalhes" }).getAttribute("href")).toBe("/inventory/kit-base");
   expect(within(cell("laravel")).getByRole("button", { name: "Instalar" })).toBeDefined();
@@ -69,10 +69,7 @@ test("AC-015: each card shows icon, name, description, tool tags, summarized sta
 });
 
 // SPECSFY: SPEC-0051 AC-016 US-001 FR-006 NFR-002
-test("AC-016: uniform 1/2/3-column grid wraps names cleanly and slices tool tags at 5", async () => {
-  const laravel = bundles().bundles[1]!;
-  expect(toolTagsOf(laravel).visible.length).toBe(4);
-  expect(toolTagsOf(laravel).remaining).toBe(0);
+test("AC-016: uniform 1/2/3-column grid wraps names cleanly", async () => {
   mount("/inventory", world({ inventory: inventory(), bundles: bundles() }));
   await waitFor(() => {
     const names = document.querySelectorAll("[data-bundle-name]");

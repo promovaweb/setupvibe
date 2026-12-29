@@ -220,9 +220,9 @@ MCP por HTTP, numa URL com hash gerada por `setupvibe <edição> service mcp-url
 --rotate`, com as tools de estatística e de Docker além das desta lista. Nessas
 quatro edições, as cinquenta e uma tools `proxmox_*` leem os servidores
 [Proxmox](../conceitos/proxmox.md), baixam e apagam imagens, criam VMs e
-contêineres, mudam recursos, discos, mídia de CD, ordem de boot, cloud-init e placas
+containers, mudam recursos, discos, mídia de CD, ordem de boot, cloud-init e placas
 de rede, controlam a energia das máquinas, criam snapshots, fazem, agendam e restauram backups, clonam, migram e
-removem, por stdio e por HTTP. Nenhuma delas recebe senha: num contêiner novo e no
+removem, por stdio e por HTTP. Nenhuma delas recebe senha: num container novo e no
 cloud-init de uma VM, o agente envia só a chave pública. Nenhuma abre um console:
 `proxmox_console` entrega o endereço e o command, e uma pessoa abre a sessão no
 terminal, para a credencial dela não passar pela conversa.

@@ -222,10 +222,11 @@ test("AC-003: edition pill keeps AA contrast across all 21 themes, avoids hangin
   await sysPt.findByRole("heading", { name: "Sistema", level: 1 });
   expect(location.pathname).toBe("/machine");
   const navPt = within(sysPt.getByRole("navigation", { name: "Módulos" }));
-  expect(navPt.getByRole("link", { name: /Sistema/ }).getAttribute("href")).toBe("/machine");
+  navPt.getByRole("button", { name: /^Sistema/ });
+  expect(navPt.getByRole("link", { name: "Visão geral" }).getAttribute("href")).toBe("/machine");
 
   fireEvent.click(sysPt.getByRole("button", { name: "EN" }));
   await sysPt.findByRole("heading", { name: "System", level: 1 });
   const navEn = within(sysPt.getByRole("navigation", { name: "Modules" }));
-  expect(navEn.getByRole("link", { name: /System/ }).getAttribute("href")).toBe("/machine");
+  navEn.getByRole("button", { name: /^System/ });
 });

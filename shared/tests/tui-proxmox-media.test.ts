@@ -442,7 +442,7 @@ describe("Moving a disk and running a backup job in the TUI", () => {
     await h.see("O que fazer");
     await h.click("○ Mover");
     await h.key("RETURN");
-    expect(h.words()).toContain("✗ Para mover um disco, desligue antes o contêiner.");
+    expect(h.words()).toContain("✗ Para mover um disco, desligue antes o container.");
     expect(h.server.writes()).toEqual([]);
   });
 

@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━ 0/0  │ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━ 1/1  Containers ━━━━━━━━━━━━━━━ 0/0   │ │ ▌ casa              ✓ conectado  │
  │ pve1 ╭─ Dar permissão em casa ──────────────────────────────────────────────────────────╮      │
  │ local│                                                                                  │      │
  ╰──────│  Caminho                /storage/local-lvm                          ↑↓ exemplos  │──────╯

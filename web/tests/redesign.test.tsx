@@ -303,7 +303,7 @@ test("AC-013: distribution bars add up to the rows the screen itself lists", asy
   reset();
 
   ui = mount("/docker", world({ dockerEnabled: true, docker: docker() }));
-  await ui.findByRole("grid", { name: "Contêineres" });
+  await ui.findByRole("grid", { name: "Containers" });
   chart = document.querySelector('main [data-chart="distribution"]')!;
   expect(sum(chart)).toBe(docker().containers.length);
   expect(labelled(chart)).toBe(true);

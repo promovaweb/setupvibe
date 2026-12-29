@@ -81,7 +81,7 @@ test("AC-001: modules with several views have children in the sidebar", async ()
   await waitFor(() => expect(document.querySelector("aside [data-sub='machine']")).not.toBeNull());
   const children = within(document.querySelector("aside [data-sub='machine']") as HTMLElement).getAllByRole("link").map((link) => link.textContent?.trim());
   // Spec 0059 expanded the Machine module sidebar children to seven dedicated views.
-  expect(children).toEqual(["Visão geral", "CPU e load", "Memória", "Disco", "Rede", "Contêineres", "Processos"]);
+  expect(children).toEqual(["Visão geral", "CPU e load", "Memória", "Disco", "Rede", "Containers", "Processos"]);
   const { navItems } = await import("../src/app/modules.ts");
   const { modulesOf } = await import("./harness.tsx");
   const items = navItems(modulesOf("server"), true) as Array<{ id: string; views?: Array<{ route: string }> }>;
@@ -93,11 +93,15 @@ test("AC-001: modules with several views have children in the sidebar", async ()
 });
 
 // SPECSFY: SPEC-0046 AC-002 US-001 FR-001 NFR-002
-test("AC-002: the views of a module open only while it is active, and Docker and Tailscale keep theirs in groups", async () => {
+test("AC-002: the views of a module open only while it is active, and System, Docker and Tailscale keep theirs in groups", async () => {
+  mount("/settings/secrets", rich());
+  await waitFor(() => expect(item("Configurações")?.getAttribute("aria-expanded")).toBe("true"));
+  expect(document.querySelector("aside [data-sub='settings'] [aria-current='page']")?.getAttribute("href")).toBe("/settings/secrets");
+  reset();
   mount("/machine/cpu", rich());
-  await waitFor(() => expect(item("Sistema")?.getAttribute("aria-expanded")).toBe("true"));
+  await waitFor(() => expect(document.querySelector("aside [data-side-group='machine'] > button")?.getAttribute("aria-expanded")).toBe("true"));
   const nav = sidebar();
-  // Spec 0059 renamed "CPU e memória" to "CPU e load" and added "Contêineres" under Machine; check a Docker-only child ("Imagens") stays closed.
+  // Spec 0059 renamed "CPU e memória" to "CPU e load" and added "Containers" under Machine; check a Docker-only child ("Imagens") stays closed.
   expect(nav.getByRole("link", { name: "CPU e load" }).getAttribute("aria-current")).toBe("page");
   expect(document.querySelector("aside [data-sub='settings']")).toBeNull();
   expect(item("Configurações")?.getAttribute("aria-expanded")).toBe("false");
@@ -137,13 +141,13 @@ test("AC-004: each child has its own route that reloads", async () => {
 // SPECSFY: SPEC-0046 AC-005 US-001 FR-002 NFR-002
 test("AC-005: with the sidebar collapsed the children become tabs of the page", async () => {
   const ui = mount("/docker", rich());
-  await ui.findByRole("grid", { name: "Contêineres" });
+  await ui.findByRole("grid", { name: "Containers" });
   const strip = () => document.querySelector("[data-view-tabs]") as HTMLElement;
   expect(strip()?.className).toContain("lg:hidden");
   fireEvent.click(ui.getByRole("button", { name: "Recolher a barra lateral" }));
   const tabs = within(strip());
-  expect(tabs.getAllByRole("tab").map((tab) => tab.textContent?.trim())).toEqual(["Contêineres", "Serviços", "Stacks", "Redes", "Volumes", "Imagens"]);
-  expect(tabs.getByRole("tab", { name: "Contêineres" }).getAttribute("aria-selected")).toBe("true");
+  expect(tabs.getAllByRole("tab").map((tab) => tab.textContent?.trim())).toEqual(["Containers", "Serviços", "Stacks", "Redes", "Volumes", "Imagens"]);
+  expect(tabs.getByRole("tab", { name: "Containers" }).getAttribute("aria-selected")).toBe("true");
   expect(strip().className).not.toContain("lg:hidden");
 });
 
@@ -392,7 +396,7 @@ test("AC-020: no table has more than six data columns", async () => {
 // SPECSFY: SPEC-0046 AC-021 US-003 FR-009 FR-008
 test("AC-021: Docker shows ID, status and creation in the detail of the row", async () => {
   const ui = mount("/docker", rich());
-  const grid = await ui.findByRole("grid", { name: "Contêineres" });
+  const grid = await ui.findByRole("grid", { name: "Containers" });
   for (const name of ["ID", "Situação", "Criação"]) expect(dataHeaders(grid)).not.toContain(name);
   fireEvent.click(within(grid).getByText("web-1"));
   await waitFor(() => expect(new URLSearchParams(location.search).get("row")).toBeTruthy());
@@ -637,7 +641,7 @@ test("AC-036: the summary strip spreads its figures across the width", async () 
     });
     const list = strip.querySelector("dl") as HTMLElement;
     // Equal columns with a minimum, never a row of figures squeezed to the left.
-    expect([path, list.className]).toEqual([path, expect.stringMatching(/sm:grid-cols-\[repeat\(auto-fit,minmax\(8\.5rem,1fr\)\)\]/)]);
+    expect([path, list.className]).toEqual([path, expect.stringMatching(/@4xl:grid-cols-\[repeat\(auto-fit,minmax\(8\.5rem,1fr\)\)\]/)]);
     expect([path, /\bsm:flex\b/.test(list.className)]).toEqual([path, false]);
     expect([path, list.className]).toEqual([path, expect.stringMatching(/(^|\s)grid-cols-2(\s|$)/)]);
     // With a part beside the figures, each takes half the row on wide screens.

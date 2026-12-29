@@ -21,7 +21,7 @@ updatedAt: 2026-12-09
 
 ## 1. Objetivo
 
-Permitir que a pessoa que administra o servidor ou estação Linux acompanhe em tempo real e no histórico de 7 dias (minuto a minuto no SQLite) CPU, load (1, 5, 15), memória, swap, disco por montagem, rede por interface e contêineres Docker pelo nome, com projeção explicável de 48 h e data estimada de disco cheio.
+Permitir que a pessoa que administra o servidor ou estação Linux acompanhe em tempo real e no histórico de 7 dias (minuto a minuto no SQLite) CPU, load (1, 5, 15), memória, swap, disco por montagem, rede por interface e containers Docker pelo nome, com projeção explicável de 48 h e data estimada de disco cheio.
 
 ## 2. Submenus na barra lateral
 
@@ -30,7 +30,7 @@ Permitir que a pessoa que administra o servidor ou estação Linux acompanhe em 
 3. **Memória** (`/machine/memory`): resumo ao vivo e gráfico histórico e projeção 48 h de RAM e Swap.
 4. **Disco** (`/machine/storage`): seletor de montagem, gráfico histórico e projeção 48 h com aviso de data estimada de enchimento, tabela de armazenamento e tabela de atividade de disco.
 5. **Rede** (`/machine/network`): seletor de interface e direção (RX/TX), gráfico histórico e projeção 48 h, tabela ao vivo e endereços.
-6. **Contêineres** (`/machine/containers`): seletor de contêiner pelo nome e métrica (CPU/Memória), gráfico histórico e projeção 48 h, tabela de contêineres registrados; `EmptyState` orientando ligar o acesso ao Docker em Configurações quando desligado.
+6. **Containers** (`/machine/containers`): seletor de container pelo nome e métrica (CPU/Memória), gráfico histórico e projeção 48 h, tabela de containers registrados; `EmptyState` orientando ligar o acesso ao Docker em Configurações quando desligado.
 7. **Processos** (`/machine/processes`): tabela ao vivo dos processos por CPU e RAM.
 
 ## 3. Gráfico histórico e projeção de 48 h

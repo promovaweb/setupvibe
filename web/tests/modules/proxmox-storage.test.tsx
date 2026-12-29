@@ -86,7 +86,7 @@ const nowhere = (w: World) => {
 test("AC-018: the table has ID, type, contents, nodes, state and the summed use", async () => {
   const table = await grid(mount("/proxmox", linux()));
   expect(table.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["ID", "Tipo", "Conteúdos", "Nós", "Estado", "Uso"]);
-  expect([...row(table, "local").cells].slice(0, 5).map((cell) => cell.textContent)).toEqual(["localsistema", "Pasta", "Backups, ISOs, Templates de contêiner", "todos", "ligado"]);
+  expect([...row(table, "local").cells].slice(0, 5).map((cell) => cell.textContent)).toEqual(["localsistema", "Pasta", "Backups, ISOs, Templates de container", "todos", "ligado"]);
   // Not shared: the two nodes are summed. Shared: it is the same space, counted once.
   expect(within(row(table, "local")).getByRole("meter", { name: "Uso somado de local" }).getAttribute("aria-valuenow")).toBe("21");
   expect(row(table, "cofre").textContent).toContain("Proxmox Backup Server");

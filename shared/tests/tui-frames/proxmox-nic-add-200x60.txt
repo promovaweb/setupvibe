@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1         │ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1          │ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · dir · iso                                     │ │ ▌ pve.casa:8006                      │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
  │                                                                                    │ │   200 GB de 400 GB · dir · iso, vztmpl                             │ │                                      │
@@ -19,7 +19,7 @@
  │   web-01                                       ● ligado│                                                                                  │                                                        │
  │   VM 100 · CPU 5% · 2.0 GB                             │  Bridge                 ◉ vmbr0   ○ vmbr1                                        │                                                        │
  │ ▌ proxy                                        ● ligado│                         A rede do nó em que a máquina entra · rede da casa ·     │                                                        │
- │ ▌ Contêiner 102 · CPU 5% · 2.0 GB                      │                         192.168.1.10/24                                          │                                                        │
+ │ ▌ Container 102 · CPU 5% · 2.0 GB                      │                         192.168.1.10/24                                          │                                                        │
  │   modelo                                       ◇ modelo│  VLAN                                                                            │                                                        │
  │   VM 110 · 4.0 GB                                      │                         Vazio é sem VLAN.                                        │                                                        │
  │ pve2 · 0/0                                             │  Firewall               ◉ Não   ○ Sim                                            │                                                        │

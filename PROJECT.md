@@ -181,7 +181,7 @@ Binário único compilado com Bun, em TypeScript, com OpenTUI na TUI e o SDK
 oficial do MCP. O estado fica em `~/.setupvibe/`, em arquivos JSON; o modo
 serviço acrescenta um banco SQLite na mesma pasta, com as métricas a cada
 minuto e 7 dias de retenção, em torno de 1,5 MB por dia sem Docker e 5 MB por
-dia com 10 contêineres ativos. Detalhes verificáveis
+dia com 10 containers ativos. Detalhes verificáveis
 ficam em `.specsfy/STACK.md`, `.specsfy/DATABASE.md` e em [V2.md](V2.md). A
 referência de cada command, option, tool e tela está nos manuais por edição
 (`docs/README.md`), com cobertura medida por `bun run docs:coverage`.

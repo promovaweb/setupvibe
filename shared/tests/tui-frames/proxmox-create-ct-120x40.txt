@@ -1,9 +1,9 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1     │ │ ▌ casa              ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ pve.casa:8006                  │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
- │ pve3  ✗ offline╭─ Novo contêiner em casa ─────────────────────────────────────────────────────────╮                │
+ │ pve3  ✗ offline╭─ Novo container em casa ─────────────────────────────────────────────────────────╮                │
  │ local pve1     │                                                                                  │                │
  │ local-lvm pve1 │  Nó                     ◉ pve1   ○ pve2                                          │                │
  │ ssd pve1       │  Nome                                                                            │                │
@@ -16,7 +16,7 @@
  │ ▌ web-01       │  Disco (GiB)                                                                     │nit            █│
  │ ▌ VM 100 · CPU │  Bridge                 ◉ vmbr0   ○ br9                                          │               █│
  │   proxy        │  Endereço               ◉ DHCP   ○ Fixo                                          │               █│
- │   Contêiner 102│  Chave pública                                                                   │)              █│
+ │   Container 102│  Chave pública                                                                   │)              █│
  │   modelo       │  Privilegiado           ◉ Não   ○ Sim                                            │               █│
  │   VM 110 · 4.0 │  Aninhamento            ◉ Não   ○ Sim                                            │               █│
  │ pve2 · 0/0     │  Início automático      ◉ Não   ○ Sim                                            │               █│

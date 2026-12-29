@@ -13,7 +13,7 @@ function TabsShowcase() {
       label="Coleções do Docker"
       value={current}
       items={[
-        { id: "containers", label: "Contêineres", href: "/docker/containers", icon: Container, count: 6 },
+        { id: "containers", label: "Containers", href: "/docker/containers", icon: Container, count: 6 },
         { id: "images", label: "Imagens", href: "/docker/images", icon: Layers, count: 14 },
         { id: "networks", label: "Redes", href: "/docker/networks", icon: Network, count: 3 },
       ]}

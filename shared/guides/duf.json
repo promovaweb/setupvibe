@@ -2,7 +2,7 @@
   "id": "duf",
   "pt-BR": {
     "purpose": "O duf mostra os discos e pontos de montagem numa tabela colorida, com espaço usado e livre. É o df com leitura mais fácil.",
-    "whatItDoes": "Ele lê os pontos de montagem da máquina e agrupa por tipo de dispositivo, mostrando tamanho, uso e onde cada disco está montado. Também informa sistemas de arquivos de rede, de contêiner e montagens especiais.",
+    "whatItDoes": "Ele lê os pontos de montagem da máquina e agrupa por tipo de dispositivo, mostrando tamanho, uso e onde cada disco está montado. Também informa sistemas de arquivos de rede, de container e montagens especiais.",
     "howToUse": [
       "Veja todos os discos com `duf`.",
       "Veja só o sistema de arquivos de um caminho com `duf /home`.",

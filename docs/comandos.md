@@ -3365,7 +3365,7 @@ setupvibe server docker info --json
 
 ### `docker containers`
 
-Liste os contêineres com estado, portas, CPU e memória.
+Liste os containers com estado, portas, CPU e memória.
 
 ```bash
 setupvibe server docker containers
@@ -3401,7 +3401,7 @@ setupvibe server docker services
 
 ### `docker networks`
 
-Liste as redes com driver, escopo e contêineres.
+Liste as redes com driver, escopo e containers.
 
 ```bash
 setupvibe server docker networks
@@ -3455,7 +3455,7 @@ setupvibe server docker images
 
 ### `docker logs`
 
-Leia ou acompanhe os logs de um contêiner ou de um serviço do Swarm.
+Leia ou acompanhe os logs de um container ou de um serviço do Swarm.
 
 ```bash
 setupvibe server docker logs <kind> <ref> [options]
@@ -3480,7 +3480,7 @@ setupvibe server docker logs container web-1 --tail 200
 
 ### `docker container`
 
-Inicie, pare, reinicie ou remova um contêiner.
+Inicie, pare, reinicie ou remova um container.
 
 ```bash
 setupvibe server docker container <subcomando> [options]
@@ -3498,7 +3498,7 @@ setupvibe server docker container stop web-1 --dry-run
 
 ### `docker container start`
 
-Inicie um contêiner.
+Inicie um container.
 
 ```bash
 setupvibe server docker container start <container> [--dry-run]
@@ -3520,7 +3520,7 @@ setupvibe server docker container start web-1
 
 ### `docker container stop`
 
-Pare um contêiner em execução.
+Pare um container em execução.
 
 ```bash
 setupvibe server docker container stop <container> [--dry-run]
@@ -3542,7 +3542,7 @@ setupvibe server docker container stop web-1 --dry-run
 
 ### `docker container restart`
 
-Reinicie um contêiner.
+Reinicie um container.
 
 ```bash
 setupvibe server docker container restart <container> [--dry-run]
@@ -3564,7 +3564,7 @@ setupvibe server docker container restart web-1
 
 ### `docker container remove`
 
-Remova um contêiner parado, sem forçar.
+Remova um container parado, sem forçar.
 
 ```bash
 setupvibe server docker container remove <container> [--yes] [--dry-run]
@@ -3987,7 +3987,7 @@ setupvibe server docker network remove app-net --dry-run
 
 ### `docker network remove`
 
-Remova uma rede sem contêineres ligados.
+Remova uma rede sem containers ligados.
 
 ```bash
 setupvibe server docker network remove <network> [--yes] [--dry-run]
@@ -4682,7 +4682,7 @@ setupvibe server proxmox node task list <node> [--connection <name>] [--errors] 
 | `--user` `<user>` | – | texto | – | não | R, O, L, S | Só as dos usuários que têm este texto no nome. |
 | `--since` `<time>` | – | número com `m`, `h` ou `d` | – | não | R, O, L, S | Só o que é mais novo que isso, como `15m`, `2h` ou `1d`. |
 | `--limit` `<count>` | – | inteiro de 1 a 500 | `50` | não | R, O, L, S | Quantas mostrar. |
-| `--vmid` `<vmid>` | – | inteiro a partir de 100 | – | não | R, O, L, S | Só as desta VM ou deste contêiner. |
+| `--vmid` `<vmid>` | – | inteiro a partir de 100 | – | não | R, O, L, S | Só as desta VM ou deste container. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
@@ -4808,7 +4808,7 @@ setupvibe server proxmox node console pve1 --link
 
 ### `proxmox guests`
 
-Liste VMs e contêineres LXC.
+Liste VMs e containers LXC.
 
 ```bash
 setupvibe server proxmox guests [--connection <name>] [--node <node>] [--type vm|lxc] [--status <status>] [--json]
@@ -4820,7 +4820,7 @@ setupvibe server proxmox guests [--connection <name>] [--node <node>] [--type vm
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Só as máquinas deste nó. |
-| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só contêineres. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só containers. |
 | `--status` `<status>` | – | `running`, `stopped`, `paused`, `suspended`, `unknown` | – | não | R, O, L, S | Só as máquinas neste estado. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
@@ -4851,7 +4851,7 @@ setupvibe server proxmox guest show 100
 
 ### `proxmox guest show`
 
-Veja os detalhes de uma VM ou de um contêiner.
+Veja os detalhes de uma VM ou de um container.
 
 ```bash
 setupvibe server proxmox guest show <vmid> [--connection <name>] [--json]
@@ -4873,7 +4873,7 @@ setupvibe server proxmox guest show 100
 
 ### `proxmox guest console`
 
-Abra o console de texto de um contêiner, ou de uma VM com porta serial, ou veja o endereço do console.
+Abra o console de texto de um container, ou de uma VM com porta serial, ou veja o endereço do console.
 
 ```bash
 setupvibe server proxmox guest console <vmid> [--connection <name>] [--link] [--json]
@@ -4896,7 +4896,7 @@ setupvibe server proxmox guest console 200
 
 ### `proxmox guest start`
 
-Ligue uma VM ou um contêiner.
+Ligue uma VM ou um container.
 
 ```bash
 setupvibe server proxmox guest start <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
@@ -4946,7 +4946,7 @@ setupvibe server proxmox guest shutdown 100 --dry-run
 
 ### `proxmox guest stop`
 
-Corte a energia de uma VM ou de um contêiner.
+Corte a energia de uma VM ou de um container.
 
 ```bash
 setupvibe server proxmox guest stop <vmid> [--connection <name>] [--timeout <seconds>] --confirm <vmid> [--dry-run]
@@ -4971,7 +4971,7 @@ setupvibe server proxmox guest stop 100 --dry-run
 
 ### `proxmox guest reboot`
 
-Reinicie uma VM ou um contêiner.
+Reinicie uma VM ou um container.
 
 ```bash
 setupvibe server proxmox guest reboot <vmid> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
@@ -5059,8 +5059,8 @@ setupvibe server proxmox guest set <vmid> [--connection <name>] [--cores <n>] [-
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--cores` `<n>` | – | inteiro de 1 para cima | – | não | R, O, L, S | Núcleos novos. Numa VM com mais de um soquete, o valor é por soquete. |
 | `--memory` `<MiB>` | – | inteiro de 16 para cima | – | não | R, O, L, S | Memória nova, em MiB. 1024 MiB são 1 GiB. |
-| `--swap` `<MiB>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Swap novo, em MiB. `0` tira o swap. Só para contêineres. |
-| `--name` `<name>` | – | texto | – | não | R, O, L, S | Nome novo, com até 63 letras, números, hífens e pontos. Num contêiner, é também o hostname. |
+| `--swap` `<MiB>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Swap novo, em MiB. `0` tira o swap. Só para containers. |
+| `--name` `<name>` | – | texto | – | não | R, O, L, S | Nome novo, com até 63 letras, números, hífens e pontos. Num container, é também o hostname. |
 | `--description` `<text>` | – | texto | – | não | R, O, L, S | Descrição nova. Um texto vazio apaga a atual. |
 | `--onboot` `<true\|false>` | – | `true`, `false` | – | não | R, O, L, S | Diz se a máquina liga junto com o nó. |
 | `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
@@ -5076,7 +5076,7 @@ setupvibe server proxmox guest set 100 --memory 4096 --dry-run
 
 ### `proxmox guest resize`
 
-Aumente um disco de uma VM ou de um contêiner.
+Aumente um disco de uma VM ou de um container.
 
 ```bash
 setupvibe server proxmox guest resize <vmid> --disk <disk> --size <size> [--connection <name>] [--timeout <seconds>] [--yes] [--dry-run]
@@ -5121,7 +5121,7 @@ setupvibe server proxmox guest disk add 100 --storage local-lvm --size 50 --dry-
 
 ### `proxmox guest disk add`
 
-Adicione um disco a uma VM ou a um contêiner.
+Adicione um disco a uma VM ou a um container.
 
 ```bash
 setupvibe server proxmox guest disk add <vmid> --storage <storage> --size <GiB> [--connection <name>] [--bus <scsi|virtio|sata>] [--ssd] [--discard] [--path <path>] [--no-backup] [--timeout <seconds>] [--yes] [--dry-run]
@@ -5132,13 +5132,13 @@ setupvibe server proxmox guest disk add <vmid> --storage <storage> --size <GiB> 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento do disco. Precisa aceitar discos de VM (`images`) ou de contêiner (`rootdir`). |
+| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento do disco. Precisa aceitar discos de VM (`images`) ou de container (`rootdir`). |
 | `--size` `<GiB>` | – | inteiro de 1 para cima | – | sim | R, O, L, S | Tamanho do disco, em GiB. |
 | `--bus` `<bus>` | – | `scsi`, `virtio`, `sata` | `scsi` | não | R, O, L, S | Barramento do disco. Só para VMs. |
 | `--ssd` | – | booleano | desligado | não | R, O, L, S | Diz ao sistema que o disco é um SSD. Só para VMs, em `scsi` ou `sata`. |
 | `--discard` | – | booleano | desligado | não | R, O, L, S | Devolve ao armazenamento o espaço que o sistema libera. Só para VMs. |
-| `--path` `<path>` | – | caminho absoluto | – | não | R, O, L, S | Pasta em que o disco é montado, como `/data`. Só para contêineres, e obrigatória neles. |
-| `--no-backup` | – | booleano | desligado | não | R, O, L, S | Deixa o disco fora dos backups. Só para contêineres. |
+| `--path` `<path>` | – | caminho absoluto | – | não | R, O, L, S | Pasta em que o disco é montado, como `/data`. Só para containers, e obrigatória neles. |
+| `--no-backup` | – | booleano | desligado | não | R, O, L, S | Deixa o disco fora dos backups. Só para containers. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
 | `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
@@ -5165,7 +5165,7 @@ setupvibe server proxmox guest disk move <vmid> [--connection <name>] [--disk <d
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--disk` `<disk>` | – | texto | – | não | R, O, L, S | Disco a mover, como `scsi1`, `rootfs` ou `mp0`. Sem ele, o comando recusa e lista os discos. |
-| `--storage` `<storage>` | – | texto | – | não | R, O, L, S | Armazenamento de destino, que precisa aceitar discos de VM (`images`) ou de contêiner (`rootdir`). Sem ele, o comando recusa. |
+| `--storage` `<storage>` | – | texto | – | não | R, O, L, S | Armazenamento de destino, que precisa aceitar discos de VM (`images`) ou de container (`rootdir`). Sem ele, o comando recusa. |
 | `--delete-source` | – | booleano | desligado | não | R, O, L, S | Apaga o volume antigo depois da cópia, sem volta. |
 | `--format` `<format>` | – | `raw`, `qcow2`, `vmdk` | – | não | R, O, L, S | Formato do volume novo. Só para VMs. Sem ele, o Proxmox escolhe pelo destino. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `3600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
@@ -5413,7 +5413,7 @@ setupvibe server proxmox guest nic add 100 --bridge vmbr1 --dry-run
 
 ### `proxmox guest nic add`
 
-Adicione uma placa de rede a uma VM ou a um contêiner.
+Adicione uma placa de rede a uma VM ou a um container.
 
 ```bash
 setupvibe server proxmox guest nic add <vmid> --bridge <bridge> [--connection <name>] [--vlan <tag>] [--firewall [state]] [--model <model>] [--ip <address>] [--gateway <address>] [--yes] [--dry-run]
@@ -5428,8 +5428,8 @@ setupvibe server proxmox guest nic add <vmid> --bridge <bridge> [--connection <n
 | `--vlan` `<tag>` | – | inteiro de 1 a 4094 | – | não | R, O, L, S | Número da VLAN. |
 | `--firewall` `[state]` | – | `true`, `false` | `false` | não | R, O, L, S | Usa o firewall do Proxmox na placa. Sem valor, vale `true`. |
 | `--model` `<model>` | – | `virtio`, `e1000`, `rtl8139`, `vmxnet3` | `virtio` | não | R, O, L, S | Modelo da placa. Só para VMs. |
-| `--ip` `<address>` | – | `dhcp` ou IPv4 com máscara | `dhcp` | não | R, O, L, S | Endereço da placa, como `10.0.0.5/24`. Só para contêineres. |
-| `--gateway` `<address>` | – | IPv4 | – | não | R, O, L, S | Roteador da rede. Só para contêineres, com um endereço fixo em `--ip`. |
+| `--ip` `<address>` | – | `dhcp` ou IPv4 com máscara | `dhcp` | não | R, O, L, S | Endereço da placa, como `10.0.0.5/24`. Só para containers. |
+| `--gateway` `<address>` | – | IPv4 | – | não | R, O, L, S | Roteador da rede. Só para containers, com um endereço fixo em `--ip`. |
 | `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
 
@@ -5459,8 +5459,8 @@ setupvibe server proxmox guest nic set <vmid> [--connection <name>] [--nic <nic>
 | `--vlan` `<tag\|none>` | – | inteiro de 1 a 4094 ou `none` | – | não | R, O, L, S | VLAN nova. `none` tira a atual. |
 | `--firewall` `<true\|false>` | – | `true`, `false` | – | não | R, O, L, S | Diz se a placa usa o firewall do Proxmox. |
 | `--model` `<model>` | – | `virtio`, `e1000`, `rtl8139`, `vmxnet3` | – | não | R, O, L, S | Modelo novo. Só para VMs. |
-| `--ip` `<address>` | – | `dhcp` ou IPv4 com máscara | – | não | R, O, L, S | Endereço novo. `dhcp` tira também o gateway. Só para contêineres. |
-| `--gateway` `<address>` | – | IPv4 | – | não | R, O, L, S | Roteador novo. Só para contêineres com endereço fixo. |
+| `--ip` `<address>` | – | `dhcp` ou IPv4 com máscara | – | não | R, O, L, S | Endereço novo. `dhcp` tira também o gateway. Só para containers. |
+| `--gateway` `<address>` | – | IPv4 | – | não | R, O, L, S | Roteador novo. Só para containers com endereço fixo. |
 | `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
 
@@ -5499,7 +5499,7 @@ setupvibe server proxmox guest nic remove 100 --nic net1 --dry-run
 
 ### `proxmox guest clone`
 
-Copie uma VM, um contêiner ou um modelo para uma máquina nova.
+Copie uma VM, um container ou um modelo para uma máquina nova.
 
 ```bash
 setupvibe server proxmox guest clone <vmid> --name <name> [--connection <name>] [--newid <vmid>] [--full | --linked] [--target <node>] [--storage <storage>] [--timeout <seconds>] [--yes] [--dry-run]
@@ -5530,7 +5530,7 @@ setupvibe server proxmox guest clone 100 --name web-02 --dry-run
 
 ### `proxmox guest migrate`
 
-Leve uma VM ou um contêiner para outro nó do cluster.
+Leve uma VM ou um container para outro nó do cluster.
 
 ```bash
 setupvibe server proxmox guest migrate <vmid> --target <node> [--connection <name>] [--with-local-disks] [--target-storage <storage>] [--timeout <seconds>] [--yes] [--dry-run]
@@ -5558,7 +5558,7 @@ setupvibe server proxmox guest migrate 100 --target pve2 --dry-run
 
 ### `proxmox guest remove`
 
-Apague uma VM ou um contêiner desligado, com os discos.
+Apague uma VM ou um container desligado, com os discos.
 
 ```bash
 setupvibe server proxmox guest remove <vmid> --confirm <vmid> [--connection <name>] [--purge] [--timeout <seconds>] [--dry-run]
@@ -5642,7 +5642,7 @@ setupvibe server proxmox vm create --node pve1 --name web --storage local-lvm --
 
 ### `proxmox ct`
 
-Crie contêineres LXC.
+Crie containers LXC.
 
 ```bash
 setupvibe server proxmox ct <subcomando> [options]
@@ -5660,7 +5660,7 @@ setupvibe server proxmox ct create --node pve1 --hostname db --template local:vz
 
 ### `proxmox ct create`
 
-Crie um contêiner LXC a partir de um template.
+Crie um container LXC a partir de um template.
 
 ```bash
 setupvibe server proxmox ct create --node <node> --hostname <name> --template <volume> --storage <storage> --disk <GiB> [--connection <name>] [--vmid <vmid>] [--cores <n>] [--memory <MiB>] [--bridge <bridge>] [--ip <address>] [--gateway <address>] [--swap <MiB>] [--ssh-public-key <key>] [--privileged] [--nesting] [--onboot] [--start] [--timeout <seconds>] [--yes] [--dry-run]
@@ -5672,20 +5672,20 @@ setupvibe server proxmox ct create --node <node> --hostname <name> --template <v
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | sim | R, O, L, S | Nó que recebe a máquina. Precisa existir e estar online. |
-| `--hostname` `<name>` | – | texto | – | sim | R, O, L, S | Nome do contêiner, com até 63 letras, números, hífens e pontos, começando e terminando por letra ou número. |
+| `--hostname` `<name>` | – | texto | – | sim | R, O, L, S | Nome do container, com até 63 letras, números, hífens e pontos, começando e terminando por letra ou número. |
 | `--template` `<volume>` | – | texto | – | sim | R, O, L, S | Template do sistema, como `local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst`. Veja os que existem com `proxmox image list --kind template`. |
-| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento do disco. Precisa aceitar discos de contêiner (`rootdir`). |
+| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento do disco. Precisa aceitar discos de container (`rootdir`). |
 | `--disk` `<GiB>` | – | inteiro de 1 para cima | – | sim | R, O, L, S | Tamanho do disco, em GiB. Dá para aumentar depois, mas não diminuir. |
 | `--vmid` `<vmid>` | – | inteiro de 100 a 999999999 | próximo ID livre | não | R, O, L, S | Número da máquina nova. Um ID em uso é recusado. |
-| `--cores` `<n>` | – | inteiro de 1 para cima | `1` | não | R, O, L, S | Núcleos do contêiner. |
+| `--cores` `<n>` | – | inteiro de 1 para cima | `1` | não | R, O, L, S | Núcleos do container. |
 | `--memory` `<MiB>` | – | inteiro de 16 para cima | `512` | não | R, O, L, S | Memória, em MiB. 1024 MiB são 1 GiB. |
 | `--bridge` `<bridge>` | – | texto | `vmbr0` | não | R, O, L, S | Bridge do nó em que a máquina entra. Veja as que existem com `proxmox bridges`. |
-| `--ip` `<address>` | – | `dhcp` ou IPv4 com máscara | `dhcp` | não | R, O, L, S | Endereço do contêiner, como `192.168.1.50/24`. |
+| `--ip` `<address>` | – | `dhcp` ou IPv4 com máscara | `dhcp` | não | R, O, L, S | Endereço do container, como `192.168.1.50/24`. |
 | `--gateway` `<address>` | – | IPv4 | – | não | R, O, L, S | Roteador da rede, como `192.168.1.1`. Só vale com um endereço fixo em `--ip`. |
 | `--swap` `<MiB>` | – | inteiro a partir de 0 | `512` | não | R, O, L, S | Swap, em MiB. `0` cria sem swap. |
 | `--ssh-public-key` `<key>` | – | chave pública OpenSSH | – | não | R, O, L, S | Chave pública que entra como root por SSH, como o conteúdo de `~/.ssh/id_ed25519.pub`. |
-| `--privileged` | – | booleano | desligado | não | R, O, L, S | Cria o contêiner privilegiado: o root dele passa a ser o root do nó. |
-| `--nesting` | – | booleano | desligado | não | R, O, L, S | Permite rodar contêineres dentro dele, como o Docker pede. |
+| `--privileged` | – | booleano | desligado | não | R, O, L, S | Cria o container privilegiado: o root dele passa a ser o root do nó. |
+| `--nesting` | – | booleano | desligado | não | R, O, L, S | Permite rodar containers dentro dele, como o Docker pede. |
 | `--onboot` | – | booleano | desligado | não | R, O, L, S | Liga a máquina junto com o nó. |
 | `--start` | – | booleano | desligado | não | R, O, L, S | Liga a máquina assim que a criação terminar. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
@@ -5720,7 +5720,7 @@ setupvibe server proxmox snapshot list 100
 
 ### `proxmox snapshot list`
 
-Veja os snapshots de uma VM ou de um contêiner.
+Veja os snapshots de uma VM ou de um container.
 
 ```bash
 setupvibe server proxmox snapshot list <vmid> [--connection <name>] [--json]
@@ -5848,7 +5848,7 @@ setupvibe server proxmox backup list [--connection <name>] [--vmid <vmid>] [--st
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--vmid` `<vmid>` | – | inteiro | – | não | R, O, L, S | Mostra só os backups desta VM ou deste contêiner. |
+| `--vmid` `<vmid>` | – | inteiro | – | não | R, O, L, S | Mostra só os backups desta VM ou deste container. |
 | `--storage` `<storage>` | – | texto | – | não | R, O, L, S | Lê só este armazenamento. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
@@ -5861,7 +5861,7 @@ setupvibe server proxmox backup list --vmid 100
 
 ### `proxmox backup create`
 
-Faça o backup de uma VM ou de um contêiner.
+Faça o backup de uma VM ou de um container.
 
 ```bash
 setupvibe server proxmox backup create <vmid> [--connection <name>] [--storage <storage>] [--mode snapshot|suspend|stop] [--compress zstd|gzip|lzo|none] [--notes <text>] [--protected] [--timeout <seconds>] [--yes] [--dry-run]
@@ -5955,7 +5955,7 @@ setupvibe server proxmox backup restore <volume> [--connection <name>] [--vmid <
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--vmid` `<vmid>` | – | inteiro de 100 a 999999999 | próximo ID livre | não | R, O, L, S | Número da máquina restaurada. Obrigatória com `--force`. |
-| `--storage` `<storage>` | – | texto | o do backup para VM; o Proxmox escolhe para contêiner | não | R, O, L, S | Armazenamento dos discos. Informe para um contêiner, porque o padrão do Proxmox pode não aceitar discos dele. |
+| `--storage` `<storage>` | – | texto | o do backup para VM; o Proxmox escolhe para container | não | R, O, L, S | Armazenamento dos discos. Informe para um container, porque o padrão do Proxmox pode não aceitar discos dele. |
 | `--force` | – | booleano | desligado | não | R, O, L, S | Substitui a máquina desligada que tem o ID. Os discos atuais dela são apagados. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `1800` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
 | `--confirm` `<vmid>` | – | texto | – | com `--force`, salvo com `--dry-run` | R, O, L, S | O número da máquina outra vez. `--yes` não substitui. |
@@ -6194,7 +6194,7 @@ setupvibe server proxmox backup uncovered
 
 ### `proxmox image`
 
-Consulte, baixe, envie e apague ISOs, templates de contêiner e imagens de disco, e crie modelos de VM.
+Consulte, baixe, envie e apague ISOs, templates de container e imagens de disco, e crie modelos de VM.
 
 ```bash
 setupvibe server proxmox image <subcomando> [options]
@@ -6212,7 +6212,7 @@ setupvibe server proxmox image list
 
 ### `proxmox image list`
 
-Liste as ISOs, os templates de contêiner e as imagens de disco do armazenamento.
+Liste as ISOs, os templates de container e as imagens de disco do armazenamento.
 
 ```bash
 setupvibe server proxmox image list [--connection <name>] [--kind <kind>] [--storage <storage>] [--node <node>] [--json]
@@ -6260,7 +6260,7 @@ setupvibe server proxmox image targets --node pve1
 
 ### `proxmox image catalog`
 
-Liste os templates de contêiner que o Proxmox oferece para baixar.
+Liste os templates de container que o Proxmox oferece para baixar.
 
 ```bash
 setupvibe server proxmox image catalog [--connection <name>] [--node <node>] [--section <section>] [--search <text>] [--json]
@@ -6285,7 +6285,7 @@ setupvibe server proxmox image catalog --section system
 
 ### `proxmox image download`
 
-Baixe uma ISO, um template de contêiner ou uma imagem de disco direto para o nó.
+Baixe uma ISO, um template de container ou uma imagem de disco direto para o nó.
 
 ```bash
 setupvibe server proxmox image download --node <node> --storage <storage> [--connection <name>] [--url <url>] [--template <name>] [--filename <name>] [--kind <iso|template|disk>] [--checksum <value>] [--checksum-algorithm <algorithm>] [--timeout <seconds>] [--yes] [--dry-run]
@@ -6318,7 +6318,7 @@ setupvibe server proxmox image download --node pve1 --storage local --url https:
 
 ### `proxmox image upload`
 
-Envie uma ISO, um template de contêiner ou uma imagem de disco deste computador para o armazenamento de um nó.
+Envie uma ISO, um template de container ou uma imagem de disco deste computador para o armazenamento de um nó.
 
 ```bash
 setupvibe server proxmox image upload <file> --node <node> --storage <storage> [--connection <name>] [--filename <name>] [--kind <iso|template|disk>] [--checksum <value>] [--checksum-algorithm <algorithm>] [--overwrite] [--timeout <seconds>] [--yes] [--dry-run]
@@ -6385,7 +6385,7 @@ setupvibe server proxmox image template local:import/debian-13-genericcloud-amd6
 
 ### `proxmox image remove`
 
-Apague uma ISO, um template de contêiner ou uma imagem de disco.
+Apague uma ISO, um template de container ou uma imagem de disco.
 
 ```bash
 setupvibe server proxmox image remove <volume> [--connection <name>] [--node <node>] [--confirm <volume>] [--dry-run]
@@ -7657,7 +7657,7 @@ setupvibe server proxmox firewall show [--connection <name>] [--node <node> | --
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
@@ -7699,7 +7699,7 @@ setupvibe server proxmox firewall rule list [--connection <name>] [--node <node>
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
@@ -7724,7 +7724,7 @@ setupvibe server proxmox firewall rule add (--direction <direction> --action <ac
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
 | `--direction` `<direction>` | – | `in`, `out` | – | não | R, O, L, S | Sentido do tráfego: `in` entra e `out` sai. Obrigatória sem `--use-group`. |
 | `--action` `<action>` | – | `ACCEPT`, `DROP`, `REJECT` | – | não | R, O, L, S | `ACCEPT` aceita, `DROP` descarta em silêncio e `REJECT` recusa com resposta. Obrigatória sem `--use-group`. |
@@ -7767,7 +7767,7 @@ setupvibe server proxmox firewall rule set <position> [--connection <name>] [--n
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
 | `--direction` `<direction>` | – | `in`, `out` | – | não | R, O, L, S | Sentido do tráfego: `in` entra e `out` sai. |
 | `--action` `<action>` | – | `ACCEPT`, `DROP`, `REJECT` | – | não | R, O, L, S | `ACCEPT` aceita, `DROP` descarta em silêncio e `REJECT` recusa com resposta. |
@@ -7810,7 +7810,7 @@ setupvibe server proxmox firewall rule move <position> --to <position> [--connec
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
 | `--to` `<position>` | – | texto | – | sim | R, O, L, S | Posição em que a regra termina. `0` é a primeira. |
 | `--expect` `<digest>` | – | texto | – | não | R, O, L, S | Digest da lista que você leu, do campo `digest` de `rule list --json`. A mudança só segue se as regras ainda são as mesmas. |
@@ -7840,7 +7840,7 @@ setupvibe server proxmox firewall rule remove <position> [--connection <name>] [
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
 | `--expect` `<digest>` | – | texto | – | não | R, O, L, S | Digest da lista que você leu, do campo `digest` de `rule list --json`. A mudança só segue se as regras ainda são as mesmas. |
 | `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
@@ -8023,7 +8023,7 @@ setupvibe server proxmox firewall alias list [--connection <name>] [--guest <vmi
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
@@ -8046,7 +8046,7 @@ setupvibe server proxmox firewall alias create <name> --cidr <cidr> [--connectio
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--cidr` `<cidr>` | – | texto | – | sim | R, O, L, S | Endereço ou rede, como `203.0.113.0/24`. |
 | `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
@@ -8073,7 +8073,7 @@ setupvibe server proxmox firewall alias set <name> [--connection <name>] [--gues
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--cidr` `<cidr>` | – | texto | – | não | R, O, L, S | Endereço ou rede, como `203.0.113.0/24`. |
 | `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. Um valor vazio tira. |
 | `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
@@ -8101,7 +8101,7 @@ setupvibe server proxmox firewall alias remove <name> [--connection <name>] [--g
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
 
@@ -8144,7 +8144,7 @@ setupvibe server proxmox firewall ipset list [--connection <name>] [--guest <vmi
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
@@ -8167,7 +8167,7 @@ setupvibe server proxmox firewall ipset show <name> [--connection <name>] [--gue
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
@@ -8190,7 +8190,7 @@ setupvibe server proxmox firewall ipset create <name> [--connection <name>] [--g
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
@@ -8216,7 +8216,7 @@ setupvibe server proxmox firewall ipset remove <name> [--connection <name>] [--g
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--force` | – | flag | `false` | não | R, O, L, S | Remove o conjunto com as entradas dele. Não vale para um conjunto em uso. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
@@ -8242,7 +8242,7 @@ setupvibe server proxmox firewall ipset add <name> <cidr> [--connection <name>] 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--nomatch` | – | flag | `false` | não | R, O, L, S | Deixa este endereço fora do conjunto, dentro de uma rede maior que está nele. |
 | `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
 | `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
@@ -8270,7 +8270,7 @@ setupvibe server proxmox firewall ipset delete <name> <cidr> [--connection <name
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
@@ -8315,7 +8315,7 @@ setupvibe server proxmox firewall options set [--connection <name>] [--node <nod
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--enable` | – | flag | `false` | não | R, O, L, S | Liga o firewall do nível. Não combina com `--disable`. |
 | `--disable` | – | flag | `false` | não | R, O, L, S | Desliga o firewall do nível. |
 | `--policy-in` `<policy>` | – | `ACCEPT`, `DROP`, `REJECT` | – | não | R, O, L, S | O que fazer com o que entra e nenhuma regra decide. Não vale com `--node`. |
@@ -8378,7 +8378,7 @@ setupvibe server proxmox firewall log (--node <node> | --guest <vmid>) [--connec
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--lines` `<count>` | – | texto | `50` | não | R, O, L, S | Quantas linhas mostrar, a partir de `1`. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
@@ -9299,7 +9299,7 @@ setupvibe server proxmox metrics node pve1
 
 ### `proxmox metrics guest`
 
-Leia o histórico de uso de uma VM ou de um contêiner.
+Leia o histórico de uso de uma VM ou de um container.
 
 ```bash
 setupvibe server proxmox metrics guest <vmid> [--connection <name>] [--timeframe <period>] [--cf <kind>] [--metric <metric>] [--points <count>]

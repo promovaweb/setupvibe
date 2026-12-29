@@ -202,7 +202,7 @@ export function TailscalePage() {
             {manager && running && view === "main" ? (
               <Button onClick={() => session("down")}>
                 <Power size={16} aria-hidden="true" />
-                {t("tsw.act.disconnect")}
+                <ActionText>{t("tsw.act.disconnect")}</ActionText>
               </Button>
             ) : null}
             {manager && (running || stopped) && view === "main" ? (

@@ -9,7 +9,7 @@ const pt = {
   "pve.fl.drop": "Solte o arquivo aqui ou escolha no computador.",
   "pve.fl.pick": "Escolher arquivo",
   "pve.fl.pickOther": "Escolher outro",
-  "pve.fl.fileHelp": "ISO, modelo de contêiner (.tar.gz, .tar.xz, .tar.zst) ou imagem de disco (.qcow2, .raw, .vmdk).",
+  "pve.fl.fileHelp": "ISO, modelo de container (.tar.gz, .tar.xz, .tar.zst) ou imagem de disco (.qcow2, .raw, .vmdk).",
   "pve.fl.kindHelp": "Vem da extensão do arquivo.",
   "pve.fl.kindEither": "Um .img pode ser ISO ou disco: escolha qual é.",
   "pve.fl.filename": "Nome no destino",

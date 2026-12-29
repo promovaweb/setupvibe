@@ -1,17 +1,17 @@
  Atualiza a cada 15 s
  ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1         │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1          │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · lvmthin · images, rootdir                     │ │ ▌ 192.168.1.10:8006                  │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │                                                                    │ │                                      │
  ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
  ╭─   = · Armazenamentos · casa · 6 ───────────────────────────────────╮ ╭─   Detalhes · nas ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
  │ [n] Novo  [i] Alterar  [d] Remover                                   │ │ Estado         ● ligado                                                                                                   │
  │   local                                                    ● ligado  │ │ pve1           ━━━━━━━━━━━━━━━━━━━━━━━━  80%  1.6 TB de 2.0 TB                                                            │
- │   Pasta · ISOs, Templates de contêiner, Backups        ╭─ Novo CIFS em casa ──────────────────────────────────────────────────────────────╮                                                        │
+ │   Pasta · ISOs, Templates de container, Backups        ╭─ Novo CIFS em casa ──────────────────────────────────────────────────────────────╮                                                        │
  │   ━━━━━━━━━━━━━━━━━━━━━━━━  66%  132 GB de 200 GB      │                                                                                  │                                                        │
  │   ◆ sistema                                            │  Nome                   docs                                                     │                                                        │
  │   local-lvm                                            │                         O ID que aparece no Proxmox. Não muda depois.            │                                                        │
- │   LVM thin · Discos de VM, Discos de contêiner         │  Servidor                                                                        │                                                        │
+ │   LVM thin · Discos de VM, Discos de container         │  Servidor                                                                        │                                                        │
  │   ━━━━━━━━━━━━━━━━━━━━━━━━  50%  200 GB de 400 GB      │                         Endereço ou nome, sem o protocolo.                       │                                                        │
  │ ▌ nas                                                  │  Compartilhamento                                                                │                                                        │
  │ ▌ NFS · ISOs, Backups                                  │                         Nome do compartilhamento no servidor.                    │                                                        │
@@ -26,9 +26,9 @@
  │   sem medida                                           │  Opções de montagem                                                              │                                                        │
  │   ◇ compartilhado                                      │                         Separadas por vírgula, sem espaço.                       │                                                        │
  │   vms-ceph                                             │  Conteúdos · 1/7         ■ Discos de VM                                          │                                                        │
- │   rbd · Discos de VM                                   │                          □ Discos de contêiner                                   │                                                        │
+ │   rbd · Discos de VM                                   │                          □ Discos de container                                   │                                                        │
  │   ━━━━━━━━━━━━━━━━━━━━━━━━  10%  100 GB de 1000 GB     │                          □ ISOs                                                  │                                                        │
- │   ◇ compartilhado  ▪ somente leitura                   │                          □ Templates de contêiner                                │                                                        │
+ │   ◇ compartilhado  ▪ somente leitura                   │                          □ Templates de container                                │                                                        │
  │                                                        │                          □ Backups                                               │                                                        │
  │                                                        │                          □ Snippets                                              │                                                        │
  │                                                        │                          □ Imagens para importar                                 │                                                        │

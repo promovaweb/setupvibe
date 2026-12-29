@@ -222,7 +222,7 @@ para `/setup`.
    comuns.
 3. Ligue ou deixe desligadas as permissões da API e do Docker. A API aceita
    chamadas com a chave em `/api/v1`; a sessão do navegador funciona sem ela.
-   O Docker deixa o serviço abrir o socket para ler e mudar contêineres.
+   O Docker deixa o serviço abrir o socket para ler e mudar containers.
 4. Use **Criar conta**. A conta é gravada, o código é apagado e a sessão abre.
 
 Uma segunda tentativa de criar conta recebe `409 already_configured`. Quando

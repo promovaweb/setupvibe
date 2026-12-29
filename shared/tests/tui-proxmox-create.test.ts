@@ -201,7 +201,7 @@ async function fixture({ width = 120, height = 40, en = false, theme = "night", 
     await see(en ? "New machine on casa" : "Nova máquina em casa");
     if (kind === "ct") await key(" ");
     await key("RETURN");
-    await see(kind === "vm" ? (en ? "New VM on casa" : "Nova VM em casa") : en ? "New container on casa" : "Novo contêiner em casa");
+    await see(kind === "vm" ? (en ? "New VM on casa" : "Nova VM em casa") : en ? "New container on casa" : "Novo container em casa");
   };
   /** Selects the container. */
   const container = async () => { await key("j"); await see("Detalhes · proxy"); await see("rootfs"); };
@@ -221,7 +221,7 @@ describe("Creating a guest in the Proxmox module of the TUI", () => {
       const h = await fixture({ width, height });
       expect(h.frame()).toContain("[M] Nova máquina");
       await h.key("M");
-      expect(h.frame()).toMatch(/◉ VM +○ Contêiner/);
+      expect(h.frame()).toMatch(/◉ VM +○ Container/);
       await h.key("RETURN");
       await h.see("debian-13.iso");
       for (const label of ["Nó", "Nome", "ID", "Núcleos", "Memória (MiB)", "Armazenamento", "Disco (GiB)", "ISO", "Bridge", "Sistema", "Firmware", "Agente do QEMU", "Início automático", "Ligar depois de criar", ...FRAME_OF_FORM]) expect(h.frame()).toContain(label);
@@ -293,15 +293,15 @@ describe("Creating a guest in the Proxmox module of the TUI", () => {
       await h.keys("TAB", "TAB", " ");
       for (const part of FRAME_OF_FORM) expect(h.frame()).toContain(part);
       await h.key("RETURN");
-      await h.see("Plano · Criar contêiner");
+      await h.see("Plano · Criar container");
       await h.see("Tecle M de novo");
       expect(await h.end()).toContain("proxmox ct create --connection casa --node pve1 --hostname app01");
       await h.key("M");
-      await h.see("✓ Criar contêiner");
+      await h.see("✓ Criar container");
       const { path, body } = h.server.sent();
       expect(path).toBe("POST /nodes/pve1/lxc");
       expect(body).toEqual({ vmid: "105", hostname: "app01", ostemplate: TEMPLATE, cores: "1", memory: "512", swap: "512", rootfs: "local-lvm:8", net0: "name=eth0,bridge=vmbr0,ip=192.168.1.50/24,gw=192.168.1.1", unprivileged: "1", "ssh-public-keys": KEY, features: "nesting=1", start: "1" });
-      expect(h.flat()).toContain("Contêiner 105 · app01 · pve1 ● ligado");
+      expect(h.flat()).toContain("Container 105 · app01 · pve1 ● ligado");
     });
   }
 
@@ -372,7 +372,7 @@ describe("Creating a guest in the Proxmox module of the TUI", () => {
   test("AC-029 the mouse does the whole creation, from the button to the confirmation", async () => {
     const h = await fixture({ width: 100, height: 30 });
     await h.click("[M] Nova máquina");
-    await h.click("○ Contêiner");
+    await h.click("○ Container");
     await h.click("Continuar");
     await h.see("debian-13-standard");
     await h.click("Nome");
@@ -383,7 +383,7 @@ describe("Creating a guest in the Proxmox module of the TUI", () => {
     await h.see("[M] Confirmar");
     expect(h.flat()).toContain("! O SetupVibe não define senha e não há chave pública");
     await h.click("[M] Confirmar");
-    await h.see("✓ Criar contêiner");
+    await h.see("✓ Criar container");
     expect(h.server.sent().body).toMatchObject({ hostname: "app02", rootfs: "local-lvm:4", net0: "name=eth0,bridge=vmbr0,ip=dhcp" });
   });
 
@@ -597,7 +597,7 @@ describe("What the forms of the guests say when something is missing or fails", 
     await h.key("RETURN");
     expect(h.words()).toContain("✗ Isto não é uma chave pública.");
     // A message of two lines still leaves the whole form on the screen, and goes away with the correction.
-    for (const part of ["╭─ Novo contêiner em casa", "chave privada.", ...FRAME_OF_FORM]) expect(h.frame()).toContain(part);
+    for (const part of ["╭─ Novo container em casa", "chave privada.", ...FRAME_OF_FORM]) expect(h.frame()).toContain(part);
     expect(h.frame()).toMatch(/╰─+╯\s*$/);
     await h.key("BACKSPACE");
     expect(h.frame()).not.toContain("✗ Isto não é");
@@ -609,7 +609,7 @@ describe("What the forms of the guests say when something is missing or fails", 
     test(`AC-031 ${width}×${height}: without a template the container shows the next step, reads again and goes to another node`, async () => {
       const h = await fixture({ width, height, before: (server) => { server.images["pve1/local"]!.pop(); } });
       await h.create("ct");
-      await h.see("○ Nenhum template de contêiner em pve1");
+      await h.see("○ Nenhum template de container em pve1");
       expect(h.words()).toContain("CT Templates");
       expect(h.frame()).toContain("Ler de novo");
       for (const hidden of ["Núcleos", "Chave pública", "Ver o plano"]) expect(h.frame()).not.toContain(hidden);
@@ -618,7 +618,7 @@ describe("What the forms of the guests say when something is missing or fails", 
       await h.see("debian-13-standard");
       expect(h.frame()).toContain("Ver o plano");
       await h.click("○ pve2");
-      await h.see("○ Nenhum template de contêiner em pve2");
+      await h.see("○ Nenhum template de container em pve2");
       expect(h.server.writes()).toEqual([]);
     });
   }

@@ -326,7 +326,7 @@ do SetupVibe.
 ### Layout fluido (padrão)
 
 - O conteúdo ocupa toda a largura entre a barra lateral e a borda da janela,
-  de 1366 a 2560 px. Nenhuma página, casca ou faixa usa contêiner centrado
+  de 1366 a 2560 px. Nenhuma página, casca ou faixa usa container centrado
   com largura máxima.
 - Cada tela marca a sua grade com `data-layout="fluid"`. A grade ganha
   colunas nas quebras `xl` (1280 px), `2xl` (1536 px) e `3xl` (1920 px):
@@ -365,13 +365,15 @@ do SetupVibe.
   atual. Cada grupo tem ícone, borda discreta e nome na própria cor
   (`--color-group-*`), misturada com a tinta da barra em cada paleta. Verde,
   âmbar e vermelho ficam para os estados, e o Monocromo segue em cinza. Os
-  itens ficam recuados, ligados ao ícone do grupo por um fio. Painel, Migração e
-  Sistema no topo e Sobre no fim ficam em caixas iguais, em cinza, sem abrir nem
-  fechar. Docker (azul) e Tailscale (cinza) são grupos próprios: o nome do grupo é o módulo e os
+  itens ficam recuados, ligados ao ícone do grupo por um fio. Painel e
+  Migração no topo e Sobre no fim ficam em caixas iguais, em cinza, sem abrir nem
+  fechar. Sistema (orquídea), Tailscale (cinza) e Docker (azul) são grupos próprios: o nome do grupo é o módulo e os
   itens são as telas dele.
 - Barra superior com a trilha, o indicador de conexão (ponto com a
   palavra "Ao vivo"), idioma, tema em três rádios e a conta.
-- `PageHeader` com título em Inter 700, descrição e ações à direita. Todo
+- `PageHeader` numa faixa de ponta a ponta, sem margem nem cantos, com o fundo pontilhado das capas dos kits (`hue-wash`)
+  na cor do grupo da página, com ícone grande, título e descrição. As ações,
+  quando existem, ficam numa linha própria logo abaixo da faixa, à direita. Todo
   botão de ação leva ícone `lucide-react` e texto.
 
 ### Dados visíveis
@@ -445,6 +447,9 @@ desconhecido.
   pai guarda o contador e a tecla da TUI, e `[` e `]` andam entre as visões.
   Com a barra recolhida e no celular, as visões aparecem como abas no topo
   da tela (`ViewTabs`).
+- Em celular e tablet a faixa de números (`SummaryStrip`) usa duas colunas, e um
+  valor longo quebra dentro da coluna dele.
+- Aba com contagem zero não aparece, salvo a que está aberta.
 - Pílulas de abas e seletores (`Tabs`, `Segmented`) quebram linha e ficam
   centralizadas quando não cabem na largura, sem rolagem lateral.
 - Assunto que divide uma tela vira abas na página (`Tabs`), com o estado no
@@ -457,16 +462,15 @@ desconhecido.
   célula por módulo com ícone, tecla, estado e todos os fatos. A célula de
   2 × 2 é só do módulo com algo a resolver e uma lista que diga o quê
   (problemas do Doctor, conferência pendente de Usuários, itens com problema
-  do Inventário, contêineres parados do Docker), com até quatro linhas e
+  do Inventário, containers parados do Docker), com até quatro linhas e
   "mais N"; sem lista, o módulo fica em 2 × 1. Ícone ao lado do nome no
   topo, números na linha do cabeçalho, linhas da grade na altura do conteúdo.
   Não é a grade uniforme de cartões iguais: sem cabeçalho de cartão e com
   `grid-flow-dense`, em 2, 4, 6, 7 e 8 colunas pela largura da região.
 - O Inventário abre na aba Pacotes (`BundleBento`, spec 0051, redesenhado
-  na spec 0053): um cartão por pacote com ícone, nome inteiro, selo
-  (Completo, Não instalado ou Requer atenção; pacote parcial fica sem selo),
-  descrição, as ferramentas em mono pequeno com "mais N" e a ação Instalar ou
-  Atualizar; sem medidor, contagem nem lista do que falta. Toda célula tem
+  na spec 0053): um cartão por pacote com capa (`KitCover`: o símbolo da
+  tecnologia sobre a cor do kit), nome inteiro, selo, descrição e as ações
+  Instalar ou Atualizar e Detalhes em duas colunas, sem a lista de ferramentas; sem medidor, contagem nem lista do que falta. Toda célula tem
   uma linha de altura e a largura pela quantidade de ferramentas: 2 colunas
   até três, 3 até oito (2 numa grade de 4) e 4 acima, em 1, 4, 6 e 8 colunas
   pelo container. O modelo reproduz a colocação densa e alarga a última célula
@@ -632,7 +636,7 @@ figura de 19 px (`--text-figure: 1.1875rem`). Com ponteiro grosso, os campos
 ficam em 16 px, para o navegador do celular não ampliar a página. Três pesos: 400 no texto, 600 em figura e rótulo forte, 700 em título.
 Raio por nível: `sm` 6 px (pílula, chave), `md` 8 px (controle), `lg` 12 px
 (cartão). Espaço entre cartões de 20 px (`--spacing-gutter`). Largura da barra
-lateral expandida em `--sidebar: 19rem` (304 px).
+lateral expandida em `--sidebar: 20.5rem` (328 px).
 
 ### Tokens
 
@@ -668,7 +672,7 @@ tokens antes do item `EVIDENCE` da tarefa.
 | 2026-12-06 | Toda a web do serviço | Direção visual genérica de SaaS deste arquivo | A skill Hallmark, no escopo de telas de aplicação, prevalece em assunto visual: superfícies planas separadas por linha, acento só na ação principal, na seleção e na série do gráfico, estado com símbolo, cor e palavra, sem toast e sem cartão dentro de cartão. As regras estão no `VIEWSPEC.md` da raiz | Produto | Ordem do Luiz: design pela Hallmark (spec 0033, DEC-009) | Luiz |
 | 2026-12-06 | Toda a web do serviço | Primitives do shadcn/ui com Radix e composições ReUI | Primitives no formato do shadcn/ui sobre elementos nativos (`<dialog>`, `<select>`, checkbox com `role="switch"`), gráfico em SVG próprio | Produto | A política `style-src 'self'` do serviço recusa estilo injetado (spec 0033, DEC-010) | Agente de interface |
 | 2026-12-07 | Telas de entrada (`/login` e `/setup`) | Regra de tela de aplicação da Hallmark: sem revelação na carga, movimento só de estado | Entrada orquestrada uma vez no carregamento e laços ilustrativos no painel da marca, todos pausáveis e parados em movimento reduzido | Tela | Pedido do Luiz por uma tela viva (spec 0041, DEC-006) | Luiz |
-| 2026-12-07 | Toda a web autenticada | Regras da Hallmark para tela de aplicação: contêiner centrado com largura máxima, sem gráfico em anel, sem revelação na carga | Layout fluido até a borda, anel de progresso nos indicadores ao vivo com o número em texto, entrada orquestrada das seções uma vez por tela e ponto "Ao vivo" na conexão. A seção "Web autenticada" guarda as regras | Produto | Pedido do Luiz no redesenho e referência do painel do Specsfy (spec 0044, DEC-003, DEC-004, DEC-010 e DEC-011) | Luiz |
+| 2026-12-07 | Toda a web autenticada | Regras da Hallmark para tela de aplicação: container centrado com largura máxima, sem gráfico em anel, sem revelação na carga | Layout fluido até a borda, anel de progresso nos indicadores ao vivo com o número em texto, entrada orquestrada das seções uma vez por tela e ponto "Ao vivo" na conexão. A seção "Web autenticada" guarda as regras | Produto | Pedido do Luiz no redesenho e referência do painel do Specsfy (spec 0044, DEC-003, DEC-004, DEC-010 e DEC-011) | Luiz |
 | 2026-12-07 | Toda a web autenticada | Superfícies planas separadas por linha e checkbox com `role="switch"` (linhas de 2026-12-06) | Cartões `raised` com borda fina e raio sobre o fundo `paper`, sem cartão dentro de cartão; `Switch` em toda escolha de ligado ou desligado, inclusive na seleção de linhas | Produto | Pedido do Luiz: tela com mais vida e toggle no lugar dos checkboxes (spec 0044) | Luiz |
 | 2026-12-08 | Toda a web do serviço | Tema claro como padrão, paleta azul da marca e uma face própria nos títulos | Paleta Petróleo com o escuro como padrão e principal, Inter e JetBrains Mono embutidas, raio 6/8/12 e espaço de 20 px entre cartões | Produto | Escolha do Luiz pela direção C, Petróleo, "um design tech, terminal moderno, limpo, escuro" (spec 0047, DEC-001 e DEC-002) | Luiz |
 | 2026-12-09 | Toda a web e TUI | Paleta única Petróleo fixa em `@theme` | Vinte e um temas de cor selecionáveis por `data-palette` e `tui.palette` (independentes de `data-theme` / `tui.theme`), com Marinho (`#0B1424` / `#C5F23A`) como novo padrão, Petróleo (`#5AE5CE`) preservado, `marca` exibido como SetupVibe, `--color-accent-fill` separado para manter o botão principal limão com texto marinho no modo claro e `live-dot` em `accent` | Produto | Decisão do Luiz por vinte e um temas com Marinho padrão e paridade truecolor na TUI (spec 0055, DEC-001 a DEC-007) | Luiz |

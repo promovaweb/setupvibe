@@ -183,11 +183,11 @@ export default async function modules(journey: Journey): Promise<void> {
     const tabs = page.locator("aside [data-sub='docker']");
     await tabs.or(empty).first().waitFor();
     if (await empty.isVisible()) return;
-    for (const tab of ["Serviços", "Redes", "Volumes", "Imagens", "Contêineres"]) {
+    for (const tab of ["Serviços", "Redes", "Volumes", "Imagens", "Containers"]) {
       await tabs.getByRole("link", { name: tab }).click();
       await page.getByRole("grid", { name: tab }).or(page.getByText("Nada nesta coleção.")).first().waitFor();
     }
-    const grid = page.getByRole("grid", { name: "Contêineres" });
+    const grid = page.getByRole("grid", { name: "Containers" });
     if (!(await grid.isVisible())) return;
     const running = grid.locator("tr[data-row]").filter({ hasText: "running" }).first();
     if ((await running.count()) === 0) return;

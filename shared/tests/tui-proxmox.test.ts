@@ -216,7 +216,7 @@ describe("Proxmox module of the TUI", () => {
         expect(lines.find((l) => /pve3 .*✗ offline/.test(l))).toBeDefined();
         // Running over total: templates and the guests of an offline node count in the total only.
         expect(h.frame()).toMatch(/VMs?.* 1\/5/);
-        expect(h.frame()).toMatch(en ? /Containers.* 2\/2/ : /Contêineres.* 2\/2/);
+        expect(h.frame()).toMatch(en ? /Containers.* 2\/2/ : /Containers.* 2\/2/);
         expect(h.frame()).toMatch(/local-lvm.*━+.*80%/);
         expect(h.frame()).toContain("pve1 · 2/4");
         expect(h.frame()).toContain("web-01");
@@ -499,7 +499,7 @@ describe("Proxmox module of the TUI", () => {
     expect(h.frame()).toContain("5/7 · VM");
     expect(h.frame()).not.toContain("proxy");
     await h.key("f");
-    expect(h.frame()).toContain("2/7 · Contêiner");
+    expect(h.frame()).toContain("2/7 · Container");
     await h.key("f");
     await h.key("e");
     expect(h.frame()).toContain("3/7 · ligado");

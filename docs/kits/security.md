@@ -110,6 +110,6 @@ Sem `--include-native`, o SetupVibe apenas informa que o pacote pertence ao gere
 
 - **Serviço web ou aplicação na porta 80/443/7373 ficou inacessível após ativar o UFW:** o UFW libera apenas SSH por padrão. Confirme com `sudo ufw status numbered` e libere explicitamente as portas necessárias (por exemplo `sudo ufw allow 443/tcp` ou restrinja pela interface `tailscale0`).
 - **`fail2ban-client status sshd` retorna erro dizendo que a jail não está ativa:** o serviço `fail2ban` está parado ou o backend de logs (`systemd`) não encontrou eventos SSH ainda. Confirme com `sudo systemctl status fail2ban` e reinicie com `sudo systemctl restart fail2ban`.
-- **`timedatectl status` mostra `System clock synchronized: no`:** a máquina pode estar sem acesso UDP na porta `123` (NTP) ou em um contêiner sem permissão de ajuste de relógio. Confirme com `timedatectl timesync-status` e verifique o bloqueio de saída NTP na rede do provedor.
+- **`timedatectl status` mostra `System clock synchronized: no`:** a máquina pode estar sem acesso UDP na porta `123` (NTP) ou em um container sem permissão de ajuste de relógio. Confirme com `timedatectl timesync-status` e verifique o bloqueio de saída NTP na rede do provedor.
 
 Veja também [Kits](../conceitos/kits.md) e [Métodos de instalação](../conceitos/metodos-de-instalacao.md). Voltar para o [índice de kits](README.md) ou para a [documentação principal](../README.md).

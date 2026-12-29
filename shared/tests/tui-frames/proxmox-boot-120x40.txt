@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 2/3    │ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 2/3     │ │ ▌ casa              ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ pve.casa:8006                  │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
  │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
@@ -17,14 +17,14 @@
  │ ▌ web-01       │                             □ net0 · Rede · vmbr0                                │nit            █│
  │ ▌ VM 100 · CPU │                         A VM tenta os marcados, de cima para baixo. As setas     │               █│
  │   cache        │                         escolhem.                                                │               █│
- │   Contêiner 101│                                                                                  │)              █│
+ │   Container 101│                                                                                  │)              █│
  │   proxy        │   Ver o plano    Cancelar                                                        │               █│
- │   Contêiner 102│  Espaço põe ou tira · + sobe · - desce · Enter plano · Esc cancela               │               █│
+ │   Container 102│  Espaço põe ou tira · + sobe · - desce · Enter plano · Esc cancela               │               █│
  │   modelo       │                                                                                  │               ▀│
  │   VM 110 · 4.0 ╰──────────────────────────────────────────────────────────────────────────────────╯                │
  │ pve2 · 1/1                             │ │ Console        só gráfico · sem texto                                   │
  │   fila                       ● ligado  │ │ Mídia          ide2  local:iso/debian-13.iso                            │
- │   Contêiner 200 · CPU 5% · 2.0 GB      │ │ Ordem de boot  scsi0, ide2                                              │
+ │   Container 200 · CPU 5% · 2.0 GB      │ │ Ordem de boot  scsi0, ide2                                              │
  │                                        │ ╰─────────────────────────────────────────────────────────────────────────╯
  │                                        │ ╭─   p · Snapshots · 0 ──────────────────────────────────────────────────╮
  │                                        │ │ [n] Criar snapshot                                                      │

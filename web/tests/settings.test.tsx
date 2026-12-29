@@ -135,7 +135,7 @@ test("AC-014: turning the API off and Docker on asks for confirmation and update
   const again = await section(ui, "Acessos");
   fireEvent.click(again.getByRole("switch", { name: "Acesso ao socket do Docker" }));
   const on = within(await ui.findByRole("alertdialog", { name: "Ligar o acesso ao Docker?" }));
-  on.getByText(/ler e mudar contêineres/);
+  on.getByText(/ler e mudar containers/);
   fireEvent.click(on.getByRole("button", { name: "Confirmar" }));
   await waitFor(() => expect(callsTo(w, "PATCH", "/api/v1/settings").at(-1)?.body).toEqual({ dockerEnabled: true }));
   await waitFor(() => expect(nav.getByRole("button", { name: /^Docker/ }).textContent).not.toContain("desabilitado"));

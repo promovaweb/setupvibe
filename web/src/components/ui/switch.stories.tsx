@@ -17,7 +17,7 @@ function SwitchShowcase() {
       <SwitchRow
         icon={Container}
         label="Acesso Docker"
-        help="Permite inspecionar contêineres e serviços locais."
+        help="Permite inspecionar containers e serviços locais."
         stateText={docker ? "Ativo" : "Desligado"}
         checked={docker}
         onCheckedChange={setDocker}

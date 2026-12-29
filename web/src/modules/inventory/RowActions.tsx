@@ -1,6 +1,6 @@
 /**
  * Buttons at the end of a row of the Inventory (spec 0042, FR-004 and
- * FR-006): the action the status allows (install, update or remove) and See
+ * FR-006): the action of an installed item (update or remove) and See
  * details, which opens the drawer of the item (`?item=<id>`, spec 0052). They sit outside the link of the row, so a click on them does not
  * open the detail; the rest of the row still does. When the column of the
  * grid is under 56rem (a phone, a window of 1366px, or the side detail open) See details keeps
@@ -28,12 +28,14 @@ interface RowActionsProps {
 }
 
 /** Compact height of the buttons inside a row of 40px, 44px under a coarse pointer, narrower in a narrow grid. */
-const ICON = { install: conceptIcon("install"), update: conceptIcon("update"), remove: conceptIcon("remove") } as const;
+const ICON = { update: conceptIcon("update"), remove: conceptIcon("remove") } as const;
 const compact = "h-8 px-3 pointer-coarse:h-11 @max-4xl:px-2 max-sm:px-1.5";
 
 export function RowActions({ item, onAction, detailHref }: RowActionsProps) {
   const { t } = useI18n();
-  const verb = primaryAction(item);
+  // Installing starts at the page of the item or at the bar of the selected rows, not in each row.
+  const action = primaryAction(item);
+  const verb = action === "install" ? undefined : action;
   const VerbIcon = verb ? ICON[verb] : undefined;
   return (
     <div className="flex items-center justify-end gap-1.5 py-0.5 pl-1 @max-4xl:gap-0.5 @max-4xl:pl-0">

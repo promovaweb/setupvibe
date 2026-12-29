@@ -1,7 +1,7 @@
 /**
  * Model of the Bundles tab of the Inventory (spec 0051, redrawn as a uniform
  * 1/2/3-column card grid with a dedicated `/inventory/kit-<id>` page by spec
- * 0058): tool tag slicing, kit route helper, main action, status filter and
+ * 0058): kit route helper, main action, status filter and
  * the distinct Lucide icon of each key of shared/bundles.json.
  */
 import type { LucideIcon } from "lucide-react";
@@ -9,21 +9,9 @@ import { conceptIcon } from "../../lib/icons.ts";
 import type { Bundle, BundleItem } from "../../lib/types.ts";
 import type { Filter } from "./model.ts";
 
-/** Number of tool tags shown on each card before "+N" (spec 0058). */
-export const KIT_TAG_LIMIT = 5;
-
 /** Canonical route of a kit page, one level below /inventory (spec 0058, DEC-002). */
 export function kitHref(id: string): string {
   return `/inventory/kit-${encodeURIComponent(id)}`;
-}
-
-/** Splits the tools of a bundle into the visible tags (up to 5) and the remaining count. */
-export function toolTagsOf(bundle: Bundle, limit = KIT_TAG_LIMIT): { visible: Array<{ id: string; label: string }>; remaining: number } {
-  const all = bundle.items.map((item) => ({ id: item.id, label: item.name || item.id }));
-  return {
-    visible: all.slice(0, limit),
-    remaining: Math.max(0, all.length - limit),
-  };
 }
 
 /** The main action of a card: install the bundle, update outdated items, or view details. */

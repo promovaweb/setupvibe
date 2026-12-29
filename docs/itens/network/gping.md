@@ -85,7 +85,7 @@ A remoção roda `mise unuse --global --yes gping`. Se o item foi adotado pelo `
 
 ## Problemas comuns
 
-- **Erro de permissão ao enviar ICMP em contêineres ou ambientes restritos:** alguns kernels bloqueiam ICMP para usuários comuns. Teste `ping -c 1 1.1.1.1` para confirmar se o problema é da política do kernel ou use `gping --cmd`.
+- **Erro de permissão ao enviar ICMP em containers ou ambientes restritos:** alguns kernels bloqueiam ICMP para usuários comuns. Teste `ping -c 1 1.1.1.1` para confirmar se o problema é da política do kernel ou use `gping --cmd`.
 - **`gping: command not found`:** os shims do `mise` não estão no `PATH` atual. Rode `exec $SHELL -l` e confira com `setupvibe linux doctor`.
 
 ## Links

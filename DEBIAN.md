@@ -399,10 +399,10 @@ explicitamente `systemctl enable --now tailscaled`.
 - Uma ferramenta já instalada fora de `~/.local/bin` (APT, Homebrew ou
   `/usr/local/bin`) pula o download. A validação deve usar o binário que
   existe de fato, e não um caminho fixo em `~/.local/bin`.
-- Um contêiner `portainer` criado pelo usuário impede o `docker compose up`
+- Um container `portainer` criado pelo usuário impede o `docker compose up`
   da pilha do SetupVibe por conflito de nome. O Desktop compara o rótulo
   `com.docker.compose.project.working_dir` com `~/.setupvibe` e preserva o
-  contêiner que não pertence à pilha.
+  container que não pertence à pilha.
 
 ### Cópias Git gerenciadas e plugins do tmux (novembro de 2026)
 
@@ -414,7 +414,7 @@ explicitamente `systemctl enable --now tailscaled`.
 - `tpm/bin/install_plugins` funciona sem sessão aberta. Rode-o como
   `REAL_USER` com um `TMUX_TMPDIR` próprio, para criar um servidor tmux
   separado e não afetar as sessões do usuário, e encerre esse servidor depois.
-  Validado num contêiner Debian 13 com uma sessão do usuário ativa.
+  Validado num container Debian 13 com uma sessão do usuário ativa.
 
 ### Resultado da execução
 

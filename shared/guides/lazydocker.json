@@ -1,8 +1,8 @@
 {
   "id": "lazydocker",
   "pt-BR": {
-    "purpose": "O lazydocker é uma interface de terminal para Docker e Docker Compose. Ele mostra contêineres, imagens, volumes e logs num painel e deixa você agir com uma tecla.",
-    "whatItDoes": "Ao abrir, o lazydocker lê o estado do Docker da máquina e desenha contêineres, imagens e volumes em colunas. Você acompanha logs e estatísticas, reinicia, para e remove recursos sem decorar comandos. Ele é do mesmo autor do lazygit.",
+    "purpose": "O lazydocker é uma interface de terminal para Docker e Docker Compose. Ele mostra containers, imagens, volumes e logs num painel e deixa você agir com uma tecla.",
+    "whatItDoes": "Ao abrir, o lazydocker lê o estado do Docker da máquina e desenha containers, imagens e volumes em colunas. Você acompanha logs e estatísticas, reinicia, para e remove recursos sem decorar comandos. Ele é do mesmo autor do lazygit.",
     "howToUse": [
       "Abra o painel com `lazydocker`.",
       "Veja as opções com `lazydocker --help`.",
@@ -21,9 +21,9 @@
         "explain": "Desenha o estado do Docker e aceita as teclas de ação."
       },
       {
-        "title": "Confira os contêineres no Docker",
+        "title": "Confira os containers no Docker",
         "command": "docker ps",
-        "explain": "Mostra os mesmos contêineres que o painel lê."
+        "explain": "Mostra os mesmos containers que o painel lê."
       }
     ],
     "tips": [

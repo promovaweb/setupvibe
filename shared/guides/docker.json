@@ -1,11 +1,11 @@
 {
   "id": "docker",
   "pt-BR": {
-    "purpose": "O Docker roda aplicações em contêineres e stacks do Docker Swarm, com o ambiente empacotado junto do código. No Linux (Linux, Remote e Server), o SetupVibe instala o Docker Engine pelo repositório oficial, inicializa o Swarm e cria a rede overlay `network_swarm_public`; no macOS, instala o Docker Desktop.",
-    "whatItDoes": "A imagem guarda sistema, bibliotecas e aplicação; o contêiner é a instância em execução, isolada e descartável. O Docker Swarm orquestra stacks declarativas com `docker stack deploy` sobre a rede `network_swarm_public`, e o Buildx constrói imagens para a arquitetura da máquina.",
+    "purpose": "O Docker roda aplicações em containers e stacks do Docker Swarm, com o ambiente empacotado junto do código. No Linux (Linux, Remote e Server), o SetupVibe instala o Docker Engine pelo repositório oficial, inicializa o Swarm e cria a rede overlay `network_swarm_public`; no macOS, instala o Docker Desktop.",
+    "whatItDoes": "A imagem guarda sistema, bibliotecas e aplicação; o container é a instância em execução, isolada e descartável. O Docker Swarm orquestra stacks declarativas com `docker stack deploy` sobre a rede `network_swarm_public`, e o Buildx constrói imagens para a arquitetura da máquina.",
     "howToUse": [
       "Confira o estado do Swarm com `docker info --format '{{.Swarm.LocalNodeState}}'`.",
-      "Liste os contêineres e serviços com `docker ps` e `docker service ls`.",
+      "Liste os containers e serviços com `docker ps` e `docker service ls`.",
       "Rode uma imagem de teste com `docker run --rm hello-world`.",
       "Suba uma stack declarativa no Swarm com `docker stack deploy -c stack.yml <nome>`.",
       "Confira o serviço no Linux com `systemctl is-active docker`."
@@ -29,12 +29,12 @@
       {
         "title": "Rode um teste",
         "command": "docker run --rm hello-world",
-        "explain": "O Docker baixa a imagem mínima, imprime a mensagem e remove o contêiner no fim."
+        "explain": "O Docker baixa a imagem mínima, imprime a mensagem e remove o container no fim."
       }
     ],
     "tips": [
       "O grupo `docker` permite usar o comando sem sudo; o SetupVibe adiciona o seu usuário a ele.",
-      "`docker system prune` limpa contêineres parados, redes sem uso, imagens soltas e cache de build.",
+      "`docker system prune` limpa containers parados, redes sem uso, imagens soltas e cache de build.",
       "No macOS, abra o Docker Desktop uma vez para o daemon subir."
     ]
   },

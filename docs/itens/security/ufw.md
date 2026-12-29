@@ -85,7 +85,7 @@ Por ser pacote nativo do sistema, `remove` exige `--include-native`. Antes de de
 
 ## Problemas comuns
 
-- **Contêiner Docker acessível mesmo com UFW bloqueando a porta:** o Docker grava regras próprias no `iptables` que passam antes da cadeia padrão do UFW. Publique portas internas em `127.0.0.1` (`-p 127.0.0.1:PORTA:PORTA`) e confira alertas com `setupvibe server doctor`.
+- **Container Docker acessível mesmo com UFW bloqueando a porta:** o Docker grava regras próprias no `iptables` que passam antes da cadeia padrão do UFW. Publique portas internas em `127.0.0.1` (`-p 127.0.0.1:PORTA:PORTA`) e confira alertas com `setupvibe server doctor`.
 - **`mosh` bloqueado após ligar o UFW:** libere a faixa UDP com `sudo ufw allow 60000:61000/udp`.
 - **`ERROR: You need to be root to run this script`:** rode `ufw status` sempre com `sudo`.
 

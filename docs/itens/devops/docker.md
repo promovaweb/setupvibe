@@ -33,7 +33,7 @@
 
 ## O que é
 
-O Docker empacota aplicações e dependências em contêineres isolados. No Linux ele roda o Docker Engine com os plugins Buildx e Compose; no macOS entrega o Docker Desktop. Ele está no perfil `essencial` de todas as edições com suporte a Docker (`linux`, `remote`, `macos`, `omarchy`, `server` e WSL via `remote`), sempre com Docker Swarm e a rede `network_swarm_public` prontos para desenvolvimento e para o [Portainer](./portainer.md). No Windows, o Docker roda dentro do WSL e o item fica de fora sem erro.
+O Docker empacota aplicações e dependências em containers isolados. No Linux ele roda o Docker Engine com os plugins Buildx e Compose; no macOS entrega o Docker Desktop. Ele está no perfil `essencial` de todas as edições com suporte a Docker (`linux`, `remote`, `macos`, `omarchy`, `server` e WSL via `remote`), sempre com Docker Swarm e a rede `network_swarm_public` prontos para desenvolvimento e para o [Portainer](./portainer.md). No Windows, o Docker roda dentro do WSL e o item fica de fora sem erro.
 
 ## Como o SetupVibe instala
 
@@ -64,13 +64,13 @@ Confira a versão e o status do daemon:
 docker --version && systemctl is-active docker
 ```
 
-Teste a execução de um contêiner mínimo:
+Teste a execução de um container mínimo:
 
 ```bash
 docker run --rm hello-world
 ```
 
-Liste contêineres ativos e veja consumo de recursos:
+Liste containers ativos e veja consumo de recursos:
 
 ```bash
 docker ps
@@ -92,7 +92,7 @@ docker info
 docker system df
 ```
 
-Limpe contêineres parados, redes sem uso e cache órfão:
+Limpe containers parados, redes sem uso e cache órfão:
 
 ```bash
 docker system prune
@@ -111,7 +111,7 @@ Nas edições `remote`, `server`, `linux` e `omarchy`, você acompanha logs e op
 - **Logs ao vivo:** `setupvibe <edição> docker logs <container|service> <ref>` aceita `--follow`, `--tail` (até 5000 linhas), `--since` e `--timestamps`. Na web, abra `/docker/logs/:kind/:ref` pela ação **Logs**; na TUI, pressione `l` (`p` pausa, `/` filtra, `Esc` volta).
 - **Ações de serviços do Swarm:** `docker service scale <ref> <réplicas>`, `docker service restart <ref>` e `docker service remove <ref>` aceitam `--dry-run`, `--service-version` (em scale e restart) e `--yes` (em remove). Serviços globais não escalam e serviços que pertencem a uma stack não são removidos sozinhos. Na TUI, use `s`, `r` e `x` na aba Serviços; na web, use **Escalar**, **Reiniciar** e **Remover**.
 - **Stacks do Swarm:** `docker stacks` e `docker stack show|candidates|adopt|release|graph|save|deploy|remove` gerem stacks pelo arquivo fonte registrado em `managed_stacks` no `service.db` (sem reconstrução de YAML a partir dos serviços). `docker stack candidates` varre `docker.stackSearchPaths` e ordena os candidatos pela semelhança com os serviços em execução; `docker stack adopt` vincula o arquivo fonte, `docker stack release` remove o vínculo sem tocar no arquivo nem no Swarm e `docker stack graph` monta o mapa visual com diferenças entre o arquivo e o Swarm. Salvar e fazer deploy validam na pasta do arquivo fonte com `docker stack config` (até 512 KiB, CLI `docker` 25+), gravam no próprio arquivo fonte com trava `--base-sha256` e guardam até 10 versões anteriores em `~/.setupvibe/stacks/<nome>/versions/` (`0700`/`0600`). Stacks sem arquivo fonte ficam em modo somente leitura, e remover uma stack adotada nunca apaga o arquivo fonte. Na web, use a coleção **Stacks** (`/docker/stacks/fontes`, `/docker/stacks/:name`, `/docker/stacks/:name/mapa`, `/docker/stacks/new`, `/docker/stacks/:name/edit`); na TUI, use `f`, `Enter`, `m`, `l`, `n`, `e`, `d` e `x`.
-- **MCP:** as 26 tools de Docker (`docker_info`, leituras, `docker_logs` com limite de 1000 linhas, as 10 ações de contêiner/serviço/imagem/volume/rede e as 9 tools de stacks `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`) funcionam por stdio e por HTTP quando o acesso ao Docker está ligado.
+- **MCP:** as 26 tools de Docker (`docker_info`, leituras, `docker_logs` com limite de 1000 linhas, as 10 ações de container/serviço/imagem/volume/rede e as 9 tools de stacks `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`) funcionam por stdio e por HTTP quando o acesso ao Docker está ligado.
 
 ## Remover
 
@@ -125,7 +125,7 @@ Por ser um pacote do gerenciador nativo do sistema, `remove` recusa a remoção 
 
 - **`permission denied while trying to connect to the Docker daemon socket`:** o usuário foi adicionado ao grupo `docker`, mas a sessão atual ainda não carregou o novo grupo. Confirme com `id -nG` e faça logout e login novamente (ou rode `newgrp docker` no terminal atual).
 - **`Cannot connect to the Docker daemon`:** o serviço está parado no Linux ou o Docker Desktop não foi aberto no macOS. Confirme com `systemctl status docker` e suba com `sudo systemctl enable --now docker` (no macOS, abra o Docker Desktop uma vez).
-- **Contêiner expondo porta em `0.0.0.0` numa máquina remota:** o `setupvibe <edição> doctor` emite o achado `docker-exposed`. Publique explicitamente em loopback com `-p 127.0.0.1:PORTA:PORTA` e acesse via túnel SSH ou Tailscale.
+- **Container expondo porta em `0.0.0.0` numa máquina remota:** o `setupvibe <edição> doctor` emite o achado `docker-exposed`. Publique explicitamente em loopback com `-p 127.0.0.1:PORTA:PORTA` e acesse via túnel SSH ou Tailscale.
 - **Conflito de repositório APT (`Signed-By`):** o `setupvibe <edição> doctor` aponta `apt-conflicts`. Corrija com `setupvibe <edição> doctor --fix`.
 
 ## Links

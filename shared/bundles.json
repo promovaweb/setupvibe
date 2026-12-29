@@ -618,12 +618,12 @@
         "en": "Docker and DevOps"
       },
       "description": {
-        "pt-BR": "Contêineres e automação: Docker, lazydocker, ctop, Portainer, Ansible e GitHub CLI.",
+        "pt-BR": "Containers e automação: Docker, lazydocker, ctop, Portainer, Ansible e GitHub CLI.",
         "en": "Containers and automation: Docker, lazydocker, ctop, Portainer, Ansible and GitHub CLI."
       },
       "details": {
         "purpose": {
-          "pt-BR": "Equipa a máquina para construir e operar contêineres Docker, monitorar recursos em tempo real, automatizar servidores e interagir com o GitHub pelo terminal.",
+          "pt-BR": "Equipa a máquina para construir e operar containers Docker, monitorar recursos em tempo real, automatizar servidores e interagir com o GitHub pelo terminal.",
           "en": "Equips the machine to build and run Docker containers, monitor container metrics in real time, automate servers and work with GitHub from the terminal."
         },
         "whatItDoes": {
@@ -631,11 +631,11 @@
           "en": "Installs Docker Engine with active Swarm and `network_swarm_public` (or Docker Desktop on macOS), the lazydocker and ctop terminal UIs, the Portainer web UI as a Swarm stack, Ansible and the GitHub CLI (`gh`)."
         },
         "audience": {
-          "pt-BR": "Indicado para desenvolvedores full-stack, engenheiros DevOps e administradores de VPS que precisam rodar stacks em contêineres e automatizar deploys.",
+          "pt-BR": "Indicado para desenvolvedores full-stack, engenheiros DevOps e administradores de VPS que precisam rodar stacks em containers e automatizar deploys.",
           "en": "Built for full-stack developers, DevOps engineers and VPS administrators who run containerized stacks and automate deployments."
         },
         "included": {
-          "pt-BR": "Runtime de contêineres: docker (com Docker Swarm e rede `network_swarm_public`). Monitoramento e interface: lazydocker, ctop e portainer (stack na porta 9443). Automação e Git: ansible e gh (GitHub CLI).",
+          "pt-BR": "Runtime de containers: docker (com Docker Swarm e rede `network_swarm_public`). Monitoramento e interface: lazydocker, ctop e portainer (stack na porta 9443). Automação e Git: ansible e gh (GitHub CLI).",
           "en": "Container runtime: docker (with Docker Swarm and `network_swarm_public`). Monitoring and UI: lazydocker, ctop and portainer (stack on port 9443). Automation and Git: ansible and gh (GitHub CLI)."
         },
         "configures": {
@@ -643,7 +643,7 @@
           "en": "Configures the official Docker repository, initializes Docker Swarm with the `network_swarm_public` overlay network, deploys Portainer as a stack and restricts port 9443 to `tailscale0` on Remote and Server."
         },
         "firstSteps": {
-          "pt-BR": "Valide o Swarm com `docker info --format '{{.Swarm.LocalNodeState}}'` e `docker stack services portainer`, autentique o GitHub CLI com `gh auth login` e abra `lazydocker` ou `ctop` para inspecionar contêineres.",
+          "pt-BR": "Valide o Swarm com `docker info --format '{{.Swarm.LocalNodeState}}'` e `docker stack services portainer`, autentique o GitHub CLI com `gh auth login` e abra `lazydocker` ou `ctop` para inspecionar containers.",
           "en": "Verify Swarm with `docker info --format '{{.Swarm.LocalNodeState}}'` and `docker stack services portainer`, authenticate GitHub CLI with `gh auth login` and open `lazydocker` or `ctop` to inspect containers."
         }
       },

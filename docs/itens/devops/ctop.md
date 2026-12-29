@@ -31,7 +31,7 @@
 
 ## O que é
 
-O `ctop` exibe métricas em tempo real dos contêineres Docker no terminal, no estilo do `top`, com CPU, memória, rede, disco e acesso rápido a logs e shell. Ele está no SetupVibe como complemento leve ao [Docker](./docker.md) em máquinas de desenvolvimento e servidores.
+O `ctop` exibe métricas em tempo real dos containers Docker no terminal, no estilo do `top`, com CPU, memória, rede, disco e acesso rápido a logs e shell. Ele está no SetupVibe como complemento leve ao [Docker](./docker.md) em máquinas de desenvolvimento e servidores.
 
 ## Como o SetupVibe instala
 
@@ -55,13 +55,13 @@ Confira a versão instalada:
 ctop -v
 ```
 
-Abra a lista completa de contêineres:
+Abra a lista completa de containers:
 
 ```bash
 ctop
 ```
 
-Mostre apenas contêineres em execução:
+Mostre apenas containers em execução:
 
 ```bash
 ctop -a
@@ -73,7 +73,7 @@ Ordene por uso de CPU ou memória usando `-s`:
 ctop -s mem
 ```
 
-Dentro da interface, pressione `Enter` num contêiner para abrir logs, inspeção ou shell, e `q` para sair sem parar nenhum contêiner.
+Dentro da interface, pressione `Enter` num container para abrir logs, inspeção ou shell, e `q` para sair sem parar nenhum container.
 
 ## Configuração
 

@@ -37,9 +37,9 @@ test("AC-001: redesigned sidebar removes the old 2px left bar and uses icon-badg
   expect(mark!.className).not.toMatch(/\bw-0\.5\b/);
   expect(active.querySelector(".w-0\\.5")).toBeNull();
 
-  // Navigate to a module with views (/machine/cpu): parent has aria-current="true", open child has aria-current="page" and [data-sub-mark] without w-0.5.
-  fireEvent.click(within(nav).getByRole("link", { name: /Sistema/ }));
-  await ui.findByRole("heading", { name: "Sistema" });
+  // Navigate to a module with views inside a group (/settings): parent has aria-current="true", open child has aria-current="page" and [data-sub-mark] without w-0.5.
+  fireEvent.click(nav.querySelector<HTMLElement>("a[href=\"/settings\"]")!);
+  await ui.findByRole("heading", { level: 1, name: "Configurações" });
   const parent = nav.querySelector<HTMLElement>('[aria-current="true"]')!;
   expect(parent).not.toBeNull();
   expect(parent.querySelector('[data-active-mark][data-marker="icon-badge"]')).not.toBeNull();
@@ -86,7 +86,7 @@ test("AC-002: Space Grotesk OFL is embedded locally and the typography scale is 
   expect(theme).toMatch(/--text-xl:\s*1\.1875rem/);
   expect(theme).toMatch(/--text-2xl:\s*1\.375rem/);
   expect(theme).toMatch(/--text-figure:\s*1\.1875rem/);
-  expect(theme).toMatch(/--sidebar:\s*19rem/);
+  expect(theme).toMatch(/--sidebar:\s*20\.5rem/);
 });
 
 // SPECSFY: SPEC-0056 US-001 US-002 US-003 FR-001 FR-002 FR-003 FR-004 FR-005 FR-006 NFR-001 NFR-002 NFR-003 NFR-004 AC-003

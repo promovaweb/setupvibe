@@ -72,7 +72,7 @@ test("AC-001: the Home renders named sections on a max-3-column fluid grid with 
     "Sistema e recursos",
     "Ferramentas e itens instalados",
     "Saúde e manutenção",
-    "Contêineres e virtualização",
+    "Containers e virtualização",
     "Rede e acesso",
     "Serviço e sistema",
   ]) {

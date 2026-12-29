@@ -179,7 +179,7 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
             const waiting = entries.reduce((sum, item) => sum + (counts[item.id]?.n ?? 0), 0);
             const worst: CardState = entries.some((item) => counts[item.id]?.tone === "error") ? "error" : "warn";
             const holds = group === activeGroup;
-            // Docker and Tailscale: the head of the group is the module and its views are the items.
+            // System, Tailscale and Docker: the head of the group is the module and its views are the items.
             const own = folds && ownGroup(group) ? entries[0] : undefined;
             const label = t(ownGroup(group) ? entries[0]!.labelKey : `nav.g.${group}`);
             const GroupIcon = own ? own.icon : conceptIcon(`group-${group}`);

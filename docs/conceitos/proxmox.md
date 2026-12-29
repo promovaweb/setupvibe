@@ -1,6 +1,6 @@
 # Proxmox
 
-O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os contêineres LXC e o armazenamento, baixa e envia ISOs, templates e imagens de disco, cria modelos, VMs e contêineres, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, mostra os discos dos nós e cria pools sobre eles, cuida dos serviços, das atualizações e da energia de cada nó, mostra o uso ao longo do tempo e prevê quando um armazenamento enche, cuida de usuários, papéis, tokens e permissões, cuida do firewall, monta clusters e cuida da alta disponibilidade, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
+O módulo Proxmox liga o SetupVibe a um ou mais servidores Proxmox VE. Ele mostra os nós, as VMs, os containers LXC e o armazenamento, baixa e envia ISOs, templates e imagens de disco, cria modelos, VMs e containers, muda os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas de rede, cuida das bridges, VLANs e bonds dos nós, define armazenamentos, mostra os discos dos nós e cria pools sobre eles, cuida dos serviços, das atualizações e da energia de cada nó, mostra o uso ao longo do tempo e prevê quando um armazenamento enche, cuida de usuários, papéis, tokens e permissões, cuida do firewall, monta clusters e cuida da alta disponibilidade, controla a energia de cada máquina, cria snapshots, faz, agenda e restaura backups, clona, migra, remove e leva você ao console, pelo CLI, pela TUI, pela interface web, pela API e pelo MCP.
 
 O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As edições `macos`, `windows` e `wsl` não registram o grupo `proxmox`.
 
@@ -12,7 +12,7 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | Nós | estado, CPU, memória, disco e tempo ligado | `proxmox nodes` |
 | Administração do nó | mostra o estado, os certificados, os registros e as tarefas, controla os serviços, lê de novo a lista de pacotes, mostra como atualizar, muda o DNS e o fuso, reinicia e desliga | `proxmox node show`, `service`, `update`, `dns`, `time`, `certificate`, `log`, `task` e `power` |
 | Histórico de uso | mostra o uso de um nó, de uma máquina ou de um armazenamento por hora, dia, semana, mês ou ano, acha quem mais consome e prevê quando um armazenamento enche | `proxmox metrics node`, `guest`, `storage`, `top` e `forecast` |
-| VMs e contêineres | lista com filtros e os dados completos de uma máquina | `proxmox guests` e `proxmox guest show` |
+| VMs e containers | lista com filtros e os dados completos de uma máquina | `proxmox guests` e `proxmox guest show` |
 | Armazenamento | uso e estado em cada nó | `proxmox storage` |
 | Definição dos armazenamentos | lista, cria, altera, liga, desliga e remove | `proxmox storage list`, `show`, `create`, `set` e `remove` |
 | Acesso | lista, cria, altera e remove usuários, grupos, papéis e tokens de API, dá e tira permissões e mostra o que vale de fato | `proxmox access user`, `group`, `role`, `token`, `acl` e `permissions` |
@@ -21,12 +21,12 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | Discos físicos | mostra uso, saúde, desgaste e SMART, grava uma GPT e limpa um disco | `proxmox disk list`, `show`, `init` e `wipe` |
 | Pools | mostra, cria e remove grupos LVM, pools LVM-thin, pools ZFS e diretórios | `proxmox disk pool list`, `show`, `create` e `remove` |
 | Alta disponibilidade | mostra o estado, põe, altera, migra, realoca e tira máquinas, e cuida dos grupos de nós | `proxmox ha status`, `resource` e `group` |
-| Imagens | lista, baixa, envia e apaga ISOs, templates de contêiner e imagens de disco, e mostra onde cada uma cabe | `proxmox image list`, `targets`, `catalog`, `download`, `upload` e `remove` |
+| Imagens | lista, baixa, envia e apaga ISOs, templates de container e imagens de disco, e mostra onde cada uma cabe | `proxmox image list`, `targets`, `catalog`, `download`, `upload` e `remove` |
 | Modelos de VM | cria um modelo a partir de uma imagem de disco | `proxmox image template` |
 | Arquivos de cloud-init | lista, mostra, grava e remove os arquivos próprios | `proxmox snippet list`, `show`, `write` e `remove` |
 | Bridges | lista as redes de cada nó | `proxmox bridges` |
 | Rede do nó | lista, cria, altera e remove bridges, VLANs e bonds, e aplica ou descarta o que está pendente | `proxmox network list`, `show`, `create`, `set`, `remove`, `apply` e `revert` |
-| Criação | cria uma VM ou um contêiner | `proxmox vm create` e `proxmox ct create` |
+| Criação | cria uma VM ou um container | `proxmox vm create` e `proxmox ct create` |
 | Recursos | muda núcleos, memória, swap, nome, descrição e início automático | `proxmox guest set` |
 | Discos | aumenta, adiciona, move para outro armazenamento e remove | `proxmox guest resize`, `proxmox guest disk add`, `move` e `remove` |
 | Mídia e ordem de boot | põe ou tira uma ISO do CD de uma VM e muda por onde ela inicia | `proxmox guest media` e `proxmox guest boot` |
@@ -42,17 +42,17 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 | Migração | leva uma máquina para outro nó do cluster | `proxmox guest migrate` |
 | Remoção | apaga uma máquina desligada, com os discos | `proxmox guest remove` |
 
-Suspender, retomar, trocar a mídia, mudar a ordem de boot e usar o cloud-init valem só para VMs. Um modelo de VM ou de contêiner aparece na lista e não tem ação de energia nem mudança de discos, mas pode ser clonado, alterado e removido.
+Suspender, retomar, trocar a mídia, mudar a ordem de boot e usar o cloud-init valem só para VMs. Um modelo de VM ou de container aparece na lista e não tem ação de energia nem mudança de discos, mas pode ser clonado, alterado e removido.
 
 O console não muda a configuração de nada e, por isso, não tem plano. Toda ação mostra um plano com `--dry-run`, pede confirmação e acompanha a tarefa no Proxmox até o fim. O resultado traz o UPID, o identificador da tarefa. Mudar um agendamento, a definição de um armazenamento, as notas e a proteção de um backup, os recursos ou as placas de rede de uma máquina termina na hora, sem tarefa. A mudança da rede de um nó também, mas fica pendente até ser aplicada. A energia de um nó também não tem tarefa: o resultado só diz que o pedido foi enviado. Parar à força corta a energia na hora e, por isso, exige o número da máquina em `--confirm`. As ações que apagam dados seguem a mesma regra: voltar a um snapshot e apagar um snapshot exigem o nome dele, apagar um backup ou tirar a proteção dele exige o volume, apagar um agendamento exige o ID, apagar uma imagem exige o volume dela, e remover uma máquina ou restaurar por cima dela exige o número. `--yes` não substitui essa confirmação.
 
 ## Imagens
 
-Uma ISO instala o sistema de uma VM, e um contêiner nasce de um template. Uma imagem de disco vira um modelo de VM. O nó baixa as três direto da internet, sem passar pelo seu computador, ou você envia o arquivo que já tem.
+Uma ISO instala o sistema de uma VM, e um container nasce de um template. Uma imagem de disco vira um modelo de VM. O nó baixa as três direto da internet, sem passar pelo seu computador, ou você envia o arquivo que já tem.
 
 | Origem | O que traz | O que informar |
 | --- | --- | --- |
-| Catálogo do Proxmox | templates de contêiner | `--template`, com um nome de `proxmox image catalog` |
+| Catálogo do Proxmox | templates de container | `--template`, com um nome de `proxmox image catalog` |
 | Endereço | ISOs, templates e imagens de disco | `--url`, com um link `http` ou `https` |
 | Seu computador | ISOs, templates e imagens de disco | o caminho do arquivo, em `proxmox image upload` |
 
@@ -95,7 +95,7 @@ A extensão diz o tipo:
 | Tipo | Extensões | Conteúdo do armazenamento |
 | --- | --- | --- |
 | ISO | `.iso` e `.img` | `iso` |
-| Template de contêiner | `.tar.gz`, `.tar.xz` e `.tar.zst` | `vztmpl` |
+| Template de container | `.tar.gz`, `.tar.xz` e `.tar.zst` | `vztmpl` |
 | Imagem de disco | `.qcow2`, `.raw` e `.vmdk` | `import` |
 
 Um `.img` pode ser uma ISO ou um disco. Para dizer que é disco, passe `--kind disk`: o SetupVibe lê o começo do arquivo e o guarda com a extensão do formato real.
@@ -206,9 +206,9 @@ Sem outras opções, a VM tem 2 núcleos, 2048 MiB de memória, a bridge `vmbr0`
 
 Sem `--iso`, a VM nasce sem mídia de instalação, e o plano avisa. Se nenhuma ISO aparece, baixe uma com `proxmox image download`.
 
-## Criar um contêiner
+## Criar um container
 
-Um contêiner nasce de um template, com o sistema pronto. O armazenamento precisa ter `rootdir` na coluna `CONTENT`.
+Um container nasce de um template, com o sistema pronto. O armazenamento precisa ter `rootdir` na coluna `CONTENT`.
 
 ```bash
 setupvibe linux proxmox image list --kind template --node pve1
@@ -216,11 +216,11 @@ setupvibe linux proxmox ct create --node pve1 --hostname db --template local:vzt
 setupvibe linux proxmox ct create --node pve1 --hostname db --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 8 --ssh-public-key "$(cat ~/.ssh/id_ed25519.pub)" --start --yes
 ```
 
-Sem outras opções, o contêiner tem 1 núcleo, 512 MiB de memória, 512 MiB de swap e endereço por DHCP. Para um endereço fixo, use `--ip 192.168.1.50/24 --gateway 192.168.1.1`. Se nenhum template aparece, baixe um do [catálogo](#imagens).
+Sem outras opções, o container tem 1 núcleo, 512 MiB de memória, 512 MiB de swap e endereço por DHCP. Para um endereço fixo, use `--ip 192.168.1.50/24 --gateway 192.168.1.1`. Se nenhum template aparece, baixe um do [catálogo](#imagens).
 
-O SetupVibe não define senha em nenhuma tela ou command. O acesso é pela chave pública do root ou pelo console do nó, com `pct enter <vmid>`, como em [Entrar num contêiner sem chave de SSH](#entrar-num-contêiner-sem-chave-de-ssh). Use só a chave pública, a do arquivo `.pub`.
+O SetupVibe não define senha em nenhuma tela ou command. O acesso é pela chave pública do root ou pelo console do nó, com `pct enter <vmid>`, como em [Entrar num container sem chave de SSH](#entrar-num-container-sem-chave-de-ssh). Use só a chave pública, a do arquivo `.pub`.
 
-O contêiner nasce não privilegiado: o root dele não tem poder sobre o nó. `--privileged` muda isso e só serve quando o programa exige. Para rodar Docker dentro do contêiner, use `--nesting`.
+O container nasce não privilegiado: o root dele não tem poder sobre o nó. `--privileged` muda isso e só serve quando o programa exige. Para rodar Docker dentro do container, use `--nesting`.
 
 O SetupVibe espera 600 segundos pela criação. Depois disso, ela continua no Proxmox: acompanhe a tarefa pelo UPID em vez de repetir o pedido.
 
@@ -234,7 +234,7 @@ setupvibe linux proxmox guest set 100 --cores 4 --memory 4096 --yes
 setupvibe linux proxmox guest set 200 --swap 0 --onboot true --yes
 ```
 
-Numa máquina ligada, núcleos e memória novos podem valer só depois de reiniciar. Numa VM com mais de um soquete, `--cores` é por soquete. O swap existe só em contêiner.
+Numa máquina ligada, núcleos e memória novos podem valer só depois de reiniciar. Numa VM com mais de um soquete, `--cores` é por soquete. O swap existe só em container.
 
 Para aumentar um disco, veja o nome dele em `guest show` e diga quanto somar ou o tamanho final:
 
@@ -244,11 +244,11 @@ setupvibe linux proxmox guest resize 100 --disk scsi0 --size +10G --dry-run
 setupvibe linux proxmox guest resize 100 --disk scsi0 --size +10G --yes
 ```
 
-Um disco não diminui depois. Num contêiner, o sistema de arquivos cresce junto. Numa VM, aumente também a partição e o sistema de arquivos, dentro dela.
+Um disco não diminui depois. Num container, o sistema de arquivos cresce junto. Numa VM, aumente também a partição e o sistema de arquivos, dentro dela.
 
 ## Adicionar e remover discos
 
-Numa VM, o disco novo chega vazio, e você cria a partição e o sistema de arquivos dentro dela. Num contêiner, informe em `--path` a pasta em que ele aparece, já pronto para uso:
+Numa VM, o disco novo chega vazio, e você cria a partição e o sistema de arquivos dentro dela. Num container, informe em `--path` a pasta em que ele aparece, já pronto para uso:
 
 ```bash
 setupvibe linux proxmox guest disk add 100 --storage local-lvm --size 50 --dry-run
@@ -270,7 +270,7 @@ setupvibe linux proxmox guest disk remove 100 --disk scsi1 --yes
 setupvibe linux proxmox guest disk remove 100 --disk unused0 --confirm 100
 ```
 
-O disco de boot de uma VM só sai depois de sair da [ordem de boot](#ordem-de-boot), e o disco principal de um contêiner só sai junto com ele. Uma máquina com a proteção do Proxmox ligada não aceita a remoção de discos.
+O disco de boot de uma VM só sai depois de sair da [ordem de boot](#ordem-de-boot), e o disco principal de um container só sai junto com ele. Uma máquina com a proteção do Proxmox ligada não aceita a remoção de discos.
 
 ### Mover um disco para outro armazenamento
 
@@ -282,7 +282,7 @@ setupvibe linux proxmox guest disk move 100 --disk scsi1 --storage ssd --yes
 setupvibe linux proxmox guest disk move 200 --disk rootfs --storage ssd --yes
 ```
 
-Uma VM pode ficar ligada, e a cópia é feita com o disco em uso. Um contêiner precisa estar desligado. O volume antigo fica guardado como disco sem uso até você apagá-lo:
+Uma VM pode ficar ligada, e a cópia é feita com o disco em uso. Um container precisa estar desligado. O volume antigo fica guardado como disco sem uso até você apagá-lo:
 
 ```bash
 setupvibe linux proxmox guest disk remove 100 --disk unused0 --confirm 100
@@ -314,7 +314,7 @@ setupvibe linux proxmox guest boot 100 --order ide2,scsi0 --dry-run
 setupvibe linux proxmox guest boot 100 --order scsi0,ide2 --yes
 ```
 
-Para instalar por uma ISO, ponha o CD antes do disco. Depois da instalação, deixe o disco em primeiro. O que não está na lista sai da ordem, e sem nenhum disco nela a VM pode não iniciar o sistema. Numa VM ligada, a ordem nova vale no próximo início. Um contêiner inicia sempre do disco principal e não tem essa ordem.
+Para instalar por uma ISO, ponha o CD antes do disco. Depois da instalação, deixe o disco em primeiro. O que não está na lista sai da ordem, e sem nenhum disco nela a VM pode não iniciar o sistema. Numa VM ligada, a ordem nova vale no próximo início. Um container inicia sempre do disco principal e não tem essa ordem.
 
 ## Cloud-init
 
@@ -412,7 +412,7 @@ setupvibe linux proxmox guest nic set 100 --nic net0 --bridge vmbr1 --dry-run
 setupvibe linux proxmox guest nic remove 100 --nic net1 --yes
 ```
 
-`guest nic set` muda só o que você citar e mantém o endereço MAC. `--vlan none` tira a VLAN. Num contêiner, `--ip` e `--gateway` mudam o endereço, e `--ip dhcp` tira também o gateway. Numa VM, o endereço IP é configurado dentro do sistema dela.
+`guest nic set` muda só o que você citar e mantém o endereço MAC. `--vlan none` tira a VLAN. Num container, `--ip` e `--gateway` mudam o endereço, e `--ip dhcp` tira também o gateway. Numa VM, o endereço IP é configurado dentro do sistema dela.
 
 Numa máquina ligada, a mudança pode derrubar o acesso pela rede. O SetupVibe fala com o Proxmox, não com a máquina, então dá para voltar aos valores antigos com outro `guest nic set`. Uma placa removida e criada de novo recebe outro MAC.
 
@@ -481,7 +481,7 @@ Um armazenamento é o lugar em que o Proxmox guarda discos, imagens e backups. A
 | `lvmthin` | um thin pool, com snapshot e espaço sob demanda | `--vgname` e `--thinpool` | `images` e `rootdir` | `images` e `rootdir` |
 | `zfspool` | um pool ou dataset ZFS, com snapshot | `--pool` | `images` e `rootdir` | `images` e `rootdir` |
 
-Os conteúdos são discos de VM (`images`), discos de contêiner (`rootdir`), ISOs (`iso`), templates (`vztmpl`), backups (`backup`), arquivos de configuração (`snippets`) e imagens para importar (`import`). `none` não guarda nada e é usado sozinho.
+Os conteúdos são discos de VM (`images`), discos de container (`rootdir`), ISOs (`iso`), templates (`vztmpl`), backups (`backup`), arquivos de configuração (`snippets`) e imagens para importar (`import`). `none` não guarda nada e é usado sozinho.
 
 O nome, o tipo e os campos que dizem onde ficam os dados não mudam depois da criação. Para trocar um deles, remova a definição e crie outra: os dados ficam onde estão. Ceph, iSCSI e os outros tipos aparecem como somente leitura.
 
@@ -975,7 +975,7 @@ Cada ponto resume o intervalo dele. Com `--cf average`, o padrão, ele é a méd
 | `load` | carga média: quantos processos querem rodar | número | nó |
 | `memory` | memória em uso | bytes, com o total | nó e máquina |
 | `swap` | memória que foi para o disco | bytes, com o total | nó |
-| `rootfs` | disco do sistema | bytes, com o total | nó e contêiner |
+| `rootfs` | disco do sistema | bytes, com o total | nó e container |
 | `net-in` e `net-out` | rede que entra e que sai | bytes por segundo | nó e máquina |
 | `disk-read` e `disk-write` | leitura e escrita de disco | bytes por segundo | máquina |
 | `usage` | espaço usado | bytes, com o total | armazenamento |
@@ -1214,7 +1214,7 @@ O Proxmox tem um firewall próprio, que decide o que entra e o que sai de cada n
 | --- | --- | --- |
 | datacenter | todos os nós, com as mesmas regras, e guarda o que os outros níveis usam | sem opção |
 | nó | só aquele nó, com regras lidas antes das do datacenter | `--node pve1` |
-| máquina | só aquela VM ou contêiner, com regras e políticas próprias | `--guest 100` |
+| máquina | só aquela VM ou container, com regras e políticas próprias | `--guest 100` |
 
 O firewall do datacenter é a chave geral: desligado, nenhuma regra vale em nenhum nível. Ligado, cada nó e cada máquina ainda tem a própria chave. Num Proxmox recém-instalado, a do nó vem ligada, e as do datacenter e das máquinas, desligadas. As regras do datacenter protegem os nós, e não o que chega às máquinas.
 
@@ -1366,7 +1366,7 @@ O exemplo junta `pve1`, que já tem máquinas, e `pve2`, recém-instalado. Confi
 - O nome e o endereço dos dois servidores são os definitivos, porque não mudam depois de o cluster existir.
 - Os relógios estão certos, e os dois usam a mesma versão principal do Proxmox VE.
 - Eles se alcançam pelas portas UDP 5405 a 5412 e pelas portas TCP 22 e 8006.
-- O `pve2` não tem nenhuma VM nem contêiner. Se tiver, faça o backup e remova antes: um nó com máquinas não entra.
+- O `pve2` não tem nenhuma VM nem container. Se tiver, faça o backup e remova antes: um nó com máquinas não entra.
 
 1. No terminal do `pve1`, como root, cadastre o próprio nó, veja o plano e crie o cluster:
 
@@ -1479,7 +1479,7 @@ O Proxmox VE 9 trocou os grupos por regras de afinidade. Nele, `proxmox ha group
 
 ### Migrar ou realocar
 
-| Command | VM ligada | Contêiner ligado |
+| Command | VM ligada | Container ligado |
 | --- | --- | --- |
 | `proxmox ha resource migrate` | muda sem desligar | desliga e liga no outro nó |
 | `proxmox ha resource relocate` | desliga e liga no outro nó | desliga e liga no outro nó |
@@ -1516,7 +1516,7 @@ O console leva você a uma máquina que não responde pela rede. Há dois tipos:
 
 | Onde | Console de texto | Endereço no navegador |
 | --- | --- | --- |
-| Contêiner | sim | console de texto |
+| Container | sim | console de texto |
 | VM com porta serial | sim | console gráfico |
 | VM sem porta serial | não | console gráfico |
 | Nó | shell do nó | shell do nó |
@@ -1535,7 +1535,7 @@ A sessão ocupa o terminal inteiro. A tecla de saída aparece antes de ela abrir
 | --- | --- |
 | API | `Ctrl+]` |
 | Local, numa VM | `Ctrl+O` |
-| Local, num contêiner | `Ctrl+A` e depois `q`; com `cmode: shell`, `exit` |
+| Local, num container | `Ctrl+A` e depois `q`; com `cmode: shell`, `exit` |
 
 Sair do console não encerra a conta em que você entrou na máquina. Use `exit` antes. Quando a máquina fecha a sessão ou a rede cai, a mensagem é a mesma, porque o Proxmox não diz qual dos dois aconteceu.
 
@@ -1549,9 +1549,9 @@ Sair do console não encerra a conta em que você entrou na máquina. Use `exit`
 
 As versões anteriores recusam a sessão por token. Nelas, use `--link` ou rode o SetupVibe no próprio nó, com uma conexão local.
 
-### Entrar num contêiner sem chave de SSH
+### Entrar num container sem chave de SSH
 
-O console de um contêiner pede login, e o SetupVibe não define senha. A CLI, a TUI e a web avisam disso antes de você abrir. Só um contêiner com `cmode: shell` abre direto num shell, sem login. Num contêiner recém-criado, crie a senha antes, a partir do nó:
+O console de um container pede login, e o SetupVibe não define senha. A CLI, a TUI e a web avisam disso antes de você abrir. Só um container com `cmode: shell` abre direto num shell, sem login. Num container recém-criado, crie a senha antes, a partir do nó:
 
 1. Abra o shell do nó. Com um token, ele pede um usuário e uma senha do nó: use o root.
 
@@ -1559,7 +1559,7 @@ O console de um contêiner pede login, e o SetupVibe não define senha. A CLI, a
    setupvibe linux proxmox node console pve1
    ```
 
-2. No nó, entre no contêiner e crie a senha do root. O primeiro `exit` sai do contêiner, e o segundo, do nó:
+2. No nó, entre no container e crie a senha do root. O primeiro `exit` sai do container, e o segundo, do nó:
 
    ```bash
    pct enter 200
@@ -1568,7 +1568,7 @@ O console de um contêiner pede login, e o SetupVibe não define senha. A CLI, a
    exit
    ```
 
-3. Se a sessão ainda estiver aberta, aperte `Ctrl+]`. Depois, abra o console do contêiner e entre como root. Se a tela vier vazia, aperte `Enter`:
+3. Se a sessão ainda estiver aberta, aperte `Ctrl+]`. Depois, abra o console do container e entre como root. Se a tela vier vazia, aperte `Enter`:
 
    ```bash
    setupvibe linux proxmox guest console 200
@@ -1614,7 +1614,7 @@ Uma sessão pertence a uma pessoa num terminal. A API, o MCP e a web não abrem 
 | a sessão sai com `lacks permission` | falta `VM.Console` na máquina ou `Sys.Console` no nó | dê o privilégio ao [token](#criar-o-token-com-a-permissão-mínima) |
 | a VM não tem console de texto | falta a porta serial | [crie a porta](#dar-um-console-de-texto-a-uma-vm) ou use `--link` |
 | a tela fica preta ou sem prompt | o prompt já tinha passado, ou o sistema não escreve na porta serial | aperte `Enter`; se nada aparece, use `--link` |
-| o shell do nó ou o contêiner pede login | o console entra pelo login da máquina | use uma conta dela; num contêiner novo, [crie a senha](#entrar-num-contêiner-sem-chave-de-ssh) |
+| o shell do nó ou o container pede login | o console entra pelo login da máquina | use uma conta dela; num container novo, [crie a senha](#entrar-num-container-sem-chave-de-ssh) |
 | `The console needs an interactive terminal` | a entrada ou a saída não é um terminal, como num script | rode num terminal, use `ssh -t` ou peça `--link` |
 | a máquina está em outro nó | uma conexão local só alcança o próprio nó | rode no nó da máquina ou conecte por token |
 | `There is no address` | a conexão local não soube o IP do nó | abra a interface do Proxmox pelo endereço que você já usa |
@@ -1629,7 +1629,7 @@ setupvibe linux proxmox snapshot list 100
 setupvibe linux proxmox snapshot rollback 100 antes-upgrade --confirm antes-upgrade
 ```
 
-Voltar descarta tudo o que mudou depois do snapshot. Com `--vmstate`, o snapshot de uma VM ligada guarda também a memória, e a VM volta ligada. Sem a memória, a máquina fica desligada depois da volta. Contêiner não guarda memória.
+Voltar descarta tudo o que mudou depois do snapshot. Com `--vmstate`, o snapshot de uma VM ligada guarda também a memória, e a VM volta ligada. Sem a memória, a máquina fica desligada depois da volta. Container não guarda memória.
 
 O armazenamento precisa aceitar snapshots, como LVM-thin, ZFS e discos `qcow2`. O snapshot fica no mesmo armazenamento da máquina: se o disco falhar, os dois se perdem. Ele não substitui um [backup](#backups). Apague os que não servem mais, porque eles ocupam espaço conforme a máquina muda.
 
@@ -1760,7 +1760,7 @@ setupvibe linux proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-0
 setupvibe linux proxmox backup restore local:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst --vmid 100 --force --confirm 100
 ```
 
-A máquina nova traz a configuração guardada, inclusive um IP fixo. Confira a rede antes de ligar as duas. Ao restaurar um contêiner, informe `--storage`: sem ele, o Proxmox usa o armazenamento padrão, que muitas vezes não aceita discos de contêiner.
+A máquina nova traz a configuração guardada, inclusive um IP fixo. Confira a rede antes de ligar as duas. Ao restaurar um container, informe `--storage`: sem ele, o Proxmox usa o armazenamento padrão, que muitas vezes não aceita discos de container.
 
 O SetupVibe espera o backup e a restauração por 1800 segundos. Passado esse tempo, a tarefa continua no Proxmox: acompanhe pelo UPID em vez de repetir o pedido.
 
@@ -1787,7 +1787,7 @@ A migração leva a máquina para outro nó do mesmo cluster:
 | Máquina | Como muda |
 | --- | --- |
 | VM ligada | continua ligada durante a mudança |
-| Contêiner ligado | desliga no nó atual e liga de novo no nó novo |
+| Container ligado | desliga no nó atual e liga de novo no nó novo |
 | Desligada | muda desligada e continua desligada |
 
 ```bash
@@ -1835,7 +1835,7 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 
 | Privilégio | Para que serve |
 | --- | --- |
-| `VM.Audit` | ler as VMs, os contêineres, a configuração, o histórico de uso e o firewall deles |
+| `VM.Audit` | ler as VMs, os containers, a configuração, o histórico de uso e o firewall deles |
 | `VM.PowerMgmt` | ligar, desligar, reiniciar, suspender, retomar e parar |
 | `Datastore.Audit` | ler os armazenamentos, a definição deles, o uso e o histórico, em `/storage` |
 | `Sys.Audit` | ler o estado, os recursos e o histórico de uso dos nós, os serviços, as atualizações, os certificados e as tarefas deles, o firewall do datacenter e dos nós e, em `/`, o cluster, as opções do datacenter e a alta disponibilidade |
@@ -1852,7 +1852,7 @@ Um token de API com permissões próprias limita o que o SetupVibe alcança. Dê
 | `VM.Config.Cloudinit` | mudar os campos do cloud-init, escolher os arquivos próprios, refazer a imagem e ver os metadados gerados quando há senha gravada |
 | `VM.Config.CPU` | criar máquinas e mudar os núcleos |
 | `VM.Config.Memory` | criar máquinas e mudar a memória e o swap |
-| `VM.Config.Network` | criar máquinas, adicionar, alterar e remover placas de rede e mudar o nome de um contêiner, e mudar o firewall de uma máquina |
+| `VM.Config.Network` | criar máquinas, adicionar, alterar e remover placas de rede e mudar o nome de um container, e mudar o firewall de uma máquina |
 | `VM.Config.HWType` | criar VMs |
 | `VM.Config.Options` | criar máquinas e mudar a descrição, o início automático e o nome de uma VM |
 | `Datastore.AllocateSpace` | gravar, mover e apagar discos e gravar backups no armazenamento, e também listar e apagar backups e mudar notas e proteção, importar uma imagem de disco e usar um arquivo próprio de cloud-init numa VM |
@@ -1913,7 +1913,7 @@ pveum acl modify /nodes/pve1 --tokens 'root@pam!setupvibe' --roles SetupVibeRede
 
 Para usar também o shell do mesmo nó, acrescente `Sys.Console` a esse papel no lugar de criar outro. Para cuidar do nó inteiro, veja o papel de [Privilégios para o nó](#privilégios-para-o-nó).
 
-Um contêiner privilegiado pede também `Sys.Modify` em `/`. Com `--privileged` e `--nesting` juntos, o Proxmox recusa qualquer token: só o próprio `root@pam` pode, como no modo local.
+Um container privilegiado pede também `Sys.Modify` em `/`. Com `--privileged` e `--nesting` juntos, o Proxmox recusa qualquer token: só o próprio `root@pam` pode, como no modo local.
 
 Para ler os agendamentos, `Sys.Audit` basta. Para rodar um sem retenção própria, o papel acima já serve. Para criar, alterar, apagar e rodar os que têm retenção, acrescente os privilégios que faltam:
 

@@ -7,7 +7,7 @@
  ╰│  Versão do SMB          ‹ Automática ›  1/6                              │╯
  ╭│  Opções de montagem                                                      │╮
  ││  Conteúdos · 1/7         ■ Discos de VM                                  ││
- ││                          □ Discos de contêiner                           ││
+ ││                          □ Discos de container                           ││
  ││                          □ ISOs  ↓                                       ││
  ││  Usado em               ◉ Todos os nós   ○ Só alguns                     ││
  ││  Ligado                 ◉ Sim   ○ Não                                    ││

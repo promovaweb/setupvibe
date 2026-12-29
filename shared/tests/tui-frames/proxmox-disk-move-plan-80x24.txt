@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
- │ VMs ━━━━━━━━ 1/2  Contêineres ━━━━━━━━ 2/3 █│ │ ▌ casa        ✓ conectado  │
+ │ VMs ━━━━━━━━ 1/2  Containers ━━━━━━━━ 2/3  █│ │ ▌ casa        ✓ conectado  │
  │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%  █│ │ ▌ pve.casa:8006            │
  │ pve2  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%  █│ │                            │
  │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━  50% ▀│ │                            │
@@ -13,8 +13,8 @@
  │ ▌ web-01       ● ligado █│ │   local-lvm. A VM não está desligada: a      █│
  │ ▌ VM 100 · CPU 5%       █│ │   cópia é feita com o disco em uso e pode    ▀│
  │   cache     ○ desligado █│ │   demorar mais.                               │
- │   Contêiner 101         █│ │ Tecle b de novo para confirmar. Qualquer      │
+ │   Container 101         █│ │ Tecle b de novo para confirmar. Qualquer      │
  │   proxy        ● ligado  │ │ outra tecla cancela.                          │
- │   Contêiner 102          │ │ [b] Confirmar  [Esc] Cancelar                 │
+ │   Container 102          │ │ [b] Confirmar  [Esc] Cancelar                 │
  │   modelo       ◇ modelo  │ │ Nada foi alterado ainda.                      │
  ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

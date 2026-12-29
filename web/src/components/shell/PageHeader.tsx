@@ -1,8 +1,8 @@
 /**
  * Heading of every screen inside the shell: the title, the one-line
- * description of the module (the `sub.<id>` text of the TUI) and, at the
- * right, the actions of the screen, over a hairline that separates it from
- * the content (spec 0044, DEC-010). It is the only `h1` of the page and the
+ * description of the module (the `sub.<id>` text of the TUI), in a band with
+ * the dotted wash of the kit covers in the hue of the group of the page in the
+ * sidebar. The actions of the screen come right under the band. It is the only `h1` of the page and the
  * one PageHeader of the web: variations come by props. It is the first
  * block of the orchestrated entry of a page (`--enter: 0`). A command
  * between backticks in the description (an inventory item) shows in
@@ -41,14 +41,16 @@ export function PageHeader({ title, description, icon, actions, meta }: PageHead
   const Icon = icon ?? item?.icon;
   return (
     <>
-    <div style={enter(0)} className="enter-rise flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0">
-        <h1 className="flex items-center gap-2.5 font-display text-2xl leading-tight font-bold">
-          {Icon ? (
-            <span data-page-icon="" aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-md border border-rule bg-well text-accent">
-              <Icon size={18} strokeWidth={2} />
-            </span>
-          ) : null}
+    {/* Edge to edge: the negative margins undo the padding of the page (AppShell), and the padding gives the title the column of the content. */}
+    <div data-page-band={item?.group ?? "home"} style={enter(0)} className="hue-wash enter-rise -mx-4 -mt-4 border-b border-rule px-4 py-5 sm:-mx-6 sm:-mt-6 sm:px-6 sm:py-7 2xl:-mx-8 2xl:px-8">
+      <div className="flex min-w-0 items-center gap-4">
+        {Icon ? (
+          <span data-page-icon="" aria-hidden="true" className="kit-main flex size-12 shrink-0 items-center justify-center self-start rounded-lg border sm:size-14">
+            <Icon size={26} strokeWidth={1.8} />
+          </span>
+        ) : null}
+        <div className="min-w-0">
+        <h1 className="font-display text-2xl leading-tight font-bold">
           <span className="min-w-0 break-words">{title}</span>
         </h1>
         {description ? (
@@ -57,15 +59,15 @@ export function PageHeader({ title, description, icon, actions, meta }: PageHead
           </p>
         ) : null}
         {meta ? <div className="mt-3">{meta}</div> : null}
-      </div>
-      {actions ? (
-        <div data-page-actions="" className="flex max-w-full items-center gap-2 [&_[data-slot=button]:has([data-action-text])]:max-sm:px-2.5">
-          {actions}
         </div>
-      ) : null}
+      </div>
     </div>
-    {/* Edge-to-edge hairline separating the title bar from the tabs or page content (spec 0071). */}
-    <hr data-page-divider="" aria-hidden="true" className="border-0 border-t border-rule" />
+    {/* The actions stay out of the band, in a row of their own that only exists when the page has any. */}
+    {actions ? (
+      <div data-page-actions="" style={enter(0)} className="enter-rise -mt-2 flex max-w-full items-center justify-end gap-2 [&_[data-slot=button]:has([data-action-text])]:max-sm:px-2.5">
+        {actions}
+      </div>
+    ) : null}
     {/* The views of the open module, when the sidebar does not list them (spec 0046, FR-002). */}
     <ViewTabs />
     </>

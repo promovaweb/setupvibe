@@ -4532,7 +4532,7 @@ Os passos de arquivo e de `systemctl` rodam com `sudo -n`. Em execução sem ter
 
 #### Recusas e exit codes
 
-Sistema sem systemd (sem `/run/systemd/system`, como um contêiner ou o WSL 1): `UNSUPPORTED_SYSTEM` (11), com a sugestão de `service run` em primeiro plano. Sudo com senha sem terminal: `SUDO_PASSWORD` (13), antes de gravar qualquer arquivo. Passo com falha: `PARTIAL` (10). Sem `--yes` fora de um terminal: `USAGE` (2).
+Sistema sem systemd (sem `/run/systemd/system`, como um container ou o WSL 1): `UNSUPPORTED_SYSTEM` (11), com a sugestão de `service run` em primeiro plano. Sudo com senha sem terminal: `SUDO_PASSWORD` (13), antes de gravar qualquer arquivo. Passo com falha: `PARTIAL` (10). Sem `--yes` fora de um terminal: `USAGE` (2).
 
 Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
@@ -4715,7 +4715,7 @@ Nenhuma.
 
 #### Saída
 
-Uma linha por endereço `http://<ip>:<porta>` com o nome da interface e `Tailscale` quando for o caso. Nunca lista `0.0.0.0`, loopback ou interfaces de contêiner (`docker*`, `br-*`, `veth*`). Com um host específico, lista só esse endereço. Host e porta são os do serviço em execução, lidos de `service.lock`, inclusive quando ele subiu com `--host` ou `--port`; sem serviço rodando, são os de `service.host` e `service.port`, e o texto termina com a linha `From the settings (service.host, service.port): the service is not running.` `data` traz `address`, `addressSource` (`running` ou `settings`) e `urls` (`url`, `interface`, `tailscale`). Com um endereço, `data.api` traz `page` (`/api-docs`), `document` (`/api/v1/openapi.json`) e `urls` com os dois no primeiro endereço (o do Tailscale, quando há), e o texto termina com as linhas `API` e `OpenAPI`.
+Uma linha por endereço `http://<ip>:<porta>` com o nome da interface e `Tailscale` quando for o caso. Nunca lista `0.0.0.0`, loopback ou interfaces de container (`docker*`, `br-*`, `veth*`). Com um host específico, lista só esse endereço. Host e porta são os do serviço em execução, lidos de `service.lock`, inclusive quando ele subiu com `--host` ou `--port`; sem serviço rodando, são os de `service.host` e `service.port`, e o texto termina com a linha `From the settings (service.host, service.port): the service is not running.` `data` traz `address`, `addressSource` (`running` ou `settings`) e `urls` (`url`, `interface`, `tailscale`). Com um endereço, `data.api` traz `page` (`/api-docs`), `document` (`/api/v1/openapi.json`) e `urls` com os dois no primeiro endereço (o do Tailscale, quando há), e o texto termina com as linhas `API` e `OpenAPI`.
 
 #### Efeitos persistentes
 
@@ -5281,7 +5281,7 @@ O grupo em si não lê a Engine; veja os subcommands.
 ```
 
 ```bash
-{{bin}} docker containers --json   # contêineres em JSON
+{{bin}} docker containers --json   # containers em JSON
 ```
 
 ```bash
@@ -5298,7 +5298,7 @@ O grupo em si não lê a Engine; veja os subcommands.
 
 ### `docker info`
 
-Mostra a versão da Engine, as contagens de contêineres, imagens e volumes e o uso de disco medido pelo serviço.
+Mostra a versão da Engine, as contagens de containers, imagens e volumes e o uso de disco medido pelo serviço.
 
 #### Sintaxe
 
@@ -5318,7 +5318,7 @@ Nenhuma.
 
 #### Saída
 
-Texto com a versão da Engine e da API negociada, os contêineres por estado (rodando, pausados, parados), as imagens, os volumes e o uso de disco. `data` traz `version`, `api_version`, `containers` (`running`, `paused`, `stopped`), `images`, `volumes` e `disk` com os tamanhos da última medição do serviço.
+Texto com a versão da Engine e da API negociada, os containers por estado (rodando, pausados, parados), as imagens, os volumes e o uso de disco. `data` traz `version`, `api_version`, `containers` (`running`, `paused`, `stopped`), `images`, `volumes` e `disk` com os tamanhos da última medição do serviço.
 
 #### Efeitos persistentes
 
@@ -5353,7 +5353,7 @@ Os dados valem para o momento da leitura. CPU e memória vêm da última amostra
 ```
 
 ```bash
-{{bin}} docker info --json | jq .data.containers   # contêineres por estado
+{{bin}} docker info --json | jq .data.containers   # containers por estado
 ```
 
 ```bash
@@ -5362,7 +5362,7 @@ Os dados valem para o momento da leitura. CPU e memória vêm da última amostra
 
 ### `docker containers`
 
-Lista os contêineres com ID curto, nome, imagem, estado, situação, portas, CPU, memória e criação.
+Lista os containers com ID curto, nome, imagem, estado, situação, portas, CPU, memória e criação.
 
 #### Sintaxe
 
@@ -5405,7 +5405,7 @@ Os dados valem para o momento da leitura. CPU e memória vêm da última amostra
 #### Exemplos
 
 ```bash
-{{bin}} docker containers   # todos os contêineres
+{{bin}} docker containers   # todos os containers
 ```
 
 ```bash
@@ -5417,7 +5417,7 @@ Os dados valem para o momento da leitura. CPU e memória vêm da última amostra
 ```
 
 ```bash
-{{bin}} docker containers --json | jq '.data | length'   # quantos contêineres
+{{bin}} docker containers --json | jq '.data | length'   # quantos containers
 ```
 
 ```bash
@@ -5490,7 +5490,7 @@ Fora de um manager do Swarm a lista sai vazia, sem erro. Os serviços não têm 
 
 ### `docker networks`
 
-Lista as redes com driver, escopo e contêineres ligados.
+Lista as redes com driver, escopo e containers ligados.
 
 #### Sintaxe
 
@@ -5541,7 +5541,7 @@ Os dados valem para o momento da leitura. CPU e memória vêm da última amostra
 ```
 
 ```bash
-{{bin}} docker networks --json | jq -r '.data[] | select(.containers == 0) | .name'   # redes sem contêineres
+{{bin}} docker networks --json | jq -r '.data[] | select(.containers == 0) | .name'   # redes sem containers
 ```
 
 ```bash
@@ -5618,7 +5618,7 @@ O tamanho vem da medição periódica do serviço (`du` dos volumes); sem o serv
 
 ### `docker images`
 
-Lista as imagens com tags, tamanho, criação e quantos contêineres usam cada uma.
+Lista as imagens com tags, tamanho, criação e quantos containers usam cada uma.
 
 #### Sintaxe
 
@@ -5638,7 +5638,7 @@ Nenhuma.
 
 #### Saída
 
-Tabela com `ID`, `TAGS`, `SIZE`, `CREATED` e `IN USE`. `data` é a lista com `id`, `tags`, `size_bytes`, `created` e `in_use` (contêineres que usam a imagem, parados incluídos).
+Tabela com `ID`, `TAGS`, `SIZE`, `CREATED` e `IN USE`. `data` é a lista com `id`, `tags`, `size_bytes`, `created` e `in_use` (containers que usam a imagem, parados incluídos).
 
 #### Efeitos persistentes
 
@@ -5682,7 +5682,7 @@ Os dados valem para o momento da leitura. CPU e memória vêm da última amostra
 
 ### `docker logs`
 
-Lê ou acompanha ao vivo os logs de um contêiner ou de um serviço do Docker Swarm pela Docker Engine API.
+Lê ou acompanha ao vivo os logs de um container ou de um serviço do Docker Swarm pela Docker Engine API.
 
 #### Sintaxe
 
@@ -5697,7 +5697,7 @@ Lê ou acompanha ao vivo os logs de um contêiner ou de um serviço do Docker Sw
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `kind` | – | `container`, `service` | – | sim | R, O, L, S | Tipo do alvo dos logs. |
-| `ref` | – | texto | – | sim | R, O, L, S | ID completo, ID curto ou nome do contêiner ou serviço. |
+| `ref` | – | texto | – | sim | R, O, L, S | ID completo, ID curto ou nome do container ou serviço. |
 
 ##### Opções
 
@@ -5728,12 +5728,12 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-`--tail` aceita no máximo 5000 linhas e cada linha é cortada em 16 KiB com marca de corte. Contêineres com TTY vêm com `stream: "tty"`, sem separação entre stdout e stderr.
+`--tail` aceita no máximo 5000 linhas e cada linha é cortada em 16 KiB com marca de corte. Containers com TTY vêm com `stream: "tty"`, sem separação entre stdout e stderr.
 
 #### Exemplos
 
 ```bash
-{{bin}} docker logs container web-1 --tail 200   # últimas 200 linhas do contêiner
+{{bin}} docker logs container web-1 --tail 200   # últimas 200 linhas do container
 ```
 
 ```bash
@@ -5754,7 +5754,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 ### `docker container`
 
-Reúne as ações sobre um contêiner: `start`, `stop`, `restart` e `remove`.
+Reúne as ações sobre um container: `start`, `stop`, `restart` e `remove`.
 
 #### Sintaxe
 
@@ -5797,7 +5797,7 @@ O grupo em si não lê a Engine; veja os subcommands.
 #### Exemplos
 
 ```bash
-{{bin}} docker container start web-1   # inicia o contêiner
+{{bin}} docker container start web-1   # inicia o container
 ```
 
 ```bash
@@ -5813,12 +5813,12 @@ O grupo em si não lê a Engine; veja os subcommands.
 ```
 
 ```bash
-{{bin}} docker containers --json   # contêineres em JSON
+{{bin}} docker containers --json   # containers em JSON
 ```
 
 ### `docker container start`
 
-Inicia um contêiner parado.
+Inicia um container parado.
 
 #### Sintaxe
 
@@ -5832,7 +5832,7 @@ Inicia um contêiner parado.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | – | texto | – | sim | R, O, L, S | Item da ação: o ID completo, o ID curto ou o nome do contêiner. |
+| `container` | – | texto | – | sim | R, O, L, S | Item da ação: o ID completo, o ID curto ou o nome do container. |
 
 ##### Opções
 
@@ -5862,7 +5862,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em contêineres que você não nomeou.
+Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em containers que você não nomeou.
 
 #### Exemplos
 
@@ -5888,7 +5888,7 @@ Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reini
 
 ### `docker container stop`
 
-Para um contêiner em execução, com o tempo de parada padrão da Engine.
+Para um container em execução, com o tempo de parada padrão da Engine.
 
 #### Sintaxe
 
@@ -5902,7 +5902,7 @@ Para um contêiner em execução, com o tempo de parada padrão da Engine.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | – | texto | – | sim | R, O, L, S | Item da ação: o ID completo, o ID curto ou o nome do contêiner. |
+| `container` | – | texto | – | sim | R, O, L, S | Item da ação: o ID completo, o ID curto ou o nome do container. |
 
 ##### Opções
 
@@ -5932,7 +5932,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em contêineres que você não nomeou. A ação espera a Engine por até 60 s.
+Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em containers que você não nomeou. A ação espera a Engine por até 60 s.
 
 #### Exemplos
 
@@ -5958,7 +5958,7 @@ Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reini
 
 ### `docker container restart`
 
-Reinicia um contêiner: para e inicia de novo.
+Reinicia um container: para e inicia de novo.
 
 #### Sintaxe
 
@@ -5972,7 +5972,7 @@ Reinicia um contêiner: para e inicia de novo.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | – | texto | – | sim | R, O, L, S | Item da ação: o ID completo, o ID curto ou o nome do contêiner. |
+| `container` | – | texto | – | sim | R, O, L, S | Item da ação: o ID completo, o ID curto ou o nome do container. |
 
 ##### Opções
 
@@ -6002,7 +6002,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em contêineres que você não nomeou. A ação espera a Engine por até 60 s.
+Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em containers que você não nomeou. A ação espera a Engine por até 60 s.
 
 #### Exemplos
 
@@ -6028,7 +6028,7 @@ Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reini
 
 ### `docker container remove`
 
-Remove um contêiner parado, sem forçar; um contêiner rodando é recusado.
+Remove um container parado, sem forçar; um container rodando é recusado.
 
 #### Sintaxe
 
@@ -6042,7 +6042,7 @@ Remove um contêiner parado, sem forçar; um contêiner rodando é recusado.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | – | texto | – | sim | R, O, L, S | Item da ação: o ID completo, o ID curto ou o nome do contêiner. |
+| `container` | – | texto | – | sim | R, O, L, S | Item da ação: o ID completo, o ID curto ou o nome do container. |
 
 ##### Opções
 
@@ -6067,13 +6067,13 @@ Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST
 
 Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
 
-Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine (item em uso, contêiner rodando). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine (item em uso, container rodando). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
 
 Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
-Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em contêineres que você não nomeou.
+Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em containers que você não nomeou.
 
 #### Exemplos
 
@@ -7112,7 +7112,7 @@ O grupo em si não lê a Engine; veja os subcommands.
 
 ### `docker image remove`
 
-Remove uma imagem que nenhum contêiner usa, sem forçar.
+Remove uma imagem que nenhum container usa, sem forçar.
 
 #### Sintaxe
 
@@ -7151,13 +7151,13 @@ Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST
 
 Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
 
-Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine (item em uso, contêiner rodando). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine (item em uso, container rodando). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
 
 Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
-Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em contêineres que você não nomeou.
+Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em containers que você não nomeou.
 
 #### Exemplos
 
@@ -7247,7 +7247,7 @@ O grupo em si não lê a Engine; veja os subcommands.
 
 ### `docker volume remove`
 
-Remove um volume que nenhum contêiner usa, sem forçar; os dados do volume se perdem.
+Remove um volume que nenhum container usa, sem forçar; os dados do volume se perdem.
 
 #### Sintaxe
 
@@ -7286,13 +7286,13 @@ Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST
 
 Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
 
-Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine (item em uso, contêiner rodando). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine (item em uso, container rodando). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
 
 Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
-Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em contêineres que você não nomeou.
+Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em containers que você não nomeou.
 
 #### Exemplos
 
@@ -7382,7 +7382,7 @@ O grupo em si não lê a Engine; veja os subcommands.
 
 ### `docker network remove`
 
-Remove uma rede sem contêineres ligados.
+Remove uma rede sem containers ligados.
 
 #### Sintaxe
 
@@ -7421,13 +7421,13 @@ Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST
 
 Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
 
-Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine (item em uso, contêiner rodando). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine (item em uso, container rodando). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
 
 Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
-Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em contêineres que você não nomeou.
+Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em containers que você não nomeou.
 
 #### Exemplos
 
@@ -7453,7 +7453,7 @@ Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reini
 
 ### `proxmox`
 
-Reúne a leitura e as ações em servidores Proxmox VE: conexões, nós, VMs, contêineres LXC, armazenamento, histórico de uso, imagens, bridges, rede dos nós, acesso, firewall, cluster, alta disponibilidade, console, energia, criação, recursos, discos, placas de rede, snapshots, backups, clone, migração e remoção. Cada servidor é uma conexão, pela API com um token ou pelo `pvesh` quando o SetupVibe roda no próprio nó.
+Reúne a leitura e as ações em servidores Proxmox VE: conexões, nós, VMs, containers LXC, armazenamento, histórico de uso, imagens, bridges, rede dos nós, acesso, firewall, cluster, alta disponibilidade, console, energia, criação, recursos, discos, placas de rede, snapshots, backups, clone, migração e remoção. Cada servidor é uma conexão, pela API com um token ou pelo `pvesh` quando o SetupVibe roda no próprio nó.
 
 #### Sintaxe
 
@@ -7504,7 +7504,7 @@ Na configuração de uma máquina, muda núcleos, memória, swap, nome, descriç
 ```
 
 ```bash
-{{bin}} proxmox guests --json   # VMs e contêineres em JSON
+{{bin}} proxmox guests --json   # VMs e containers em JSON
 ```
 
 ```bash
@@ -7788,7 +7788,7 @@ O teste confirma a leitura. Ele não verifica se o token também tem os privilé
 
 ### `proxmox connection remove`
 
-Esquece um servidor e apaga do cofre o segredo do token. O Proxmox, as VMs e os contêineres ficam como estão.
+Esquece um servidor e apaga do cofre o segredo do token. O Proxmox, as VMs e os containers ficam como estão.
 
 #### Sintaxe
 
@@ -9655,7 +9655,7 @@ Lista as tarefas de um nó, das mais novas para as mais antigas.
 | `--user` `<user>` | – | texto | – | não | R, O, L, S | Só as dos usuários que têm este texto no nome. |
 | `--since` `<time>` | – | número com `m`, `h` ou `d` | – | não | R, O, L, S | Só o que é mais novo que isso, como `15m`, `2h` ou `1d`. |
 | `--limit` `<count>` | – | inteiro de 1 a 500 | `50` | não | R, O, L, S | Quantas mostrar. |
-| `--vmid` `<vmid>` | – | inteiro a partir de 100 | – | não | R, O, L, S | Só as desta VM ou deste contêiner. |
+| `--vmid` `<vmid>` | – | inteiro a partir de 100 | – | não | R, O, L, S | Só as desta VM ou deste container. |
 
 #### Saída
 
@@ -10182,7 +10182,7 @@ Só uma pessoa num terminal abre a sessão: a web, a API e o MCP mostram o ender
 
 ### `proxmox guests`
 
-Lista as VMs e os contêineres LXC com nó, estado, CPU, memória, disco, tempo ligado e etiquetas.
+Lista as VMs e os containers LXC com nó, estado, CPU, memória, disco, tempo ligado e etiquetas.
 
 #### Sintaxe
 
@@ -10202,7 +10202,7 @@ Nenhum.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Só as máquinas deste nó. |
-| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só contêineres. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só containers. |
 | `--status` `<status>` | – | `running`, `stopped`, `paused`, `suspended`, `unknown` | – | não | R, O, L, S | Só as máquinas neste estado. |
 
 #### Saída
@@ -10234,11 +10234,11 @@ O Proxmox não mede o uso interno do disco de uma VM, então a tabela mostra só
 #### Exemplos
 
 ```bash
-{{bin}} proxmox guests   # VMs e contêineres
+{{bin}} proxmox guests   # VMs e containers
 ```
 
 ```bash
-{{bin}} proxmox guests --type lxc --status stopped   # contêineres parados
+{{bin}} proxmox guests --type lxc --status stopped   # containers parados
 ```
 
 ```bash
@@ -10255,7 +10255,7 @@ O Proxmox não mede o uso interno do disco de uma VM, então a tabela mostra só
 
 ### `proxmox guest`
 
-Reúne a consulta de uma VM ou de um contêiner, o console, as ações de energia, os recursos, os discos, a mídia, a ordem de boot, o cloud-init, as placas de rede, o clone, a migração e a remoção: `show`, `console`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `set`, `resize`, `disk`, `media`, `boot`, `cloudinit`, `nic`, `clone`, `migrate` e `remove`.
+Reúne a consulta de uma VM ou de um container, o console, as ações de energia, os recursos, os discos, a mídia, a ordem de boot, o cloud-init, as placas de rede, o clone, a migração e a remoção: `show`, `console`, `start`, `shutdown`, `stop`, `reboot`, `suspend`, `resume`, `set`, `resize`, `disk`, `media`, `boot`, `cloudinit`, `nic`, `clone`, `migrate` e `remove`.
 
 #### Sintaxe
 
@@ -10302,7 +10302,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 ```
 
 ```bash
-{{bin}} proxmox guest show 200 --json   # dados de um contêiner em JSON
+{{bin}} proxmox guest show 200 --json   # dados de um container em JSON
 ```
 
 ```bash
@@ -10319,7 +10319,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 ### `proxmox guest show`
 
-Mostra uma VM ou um contêiner por completo: estado, nó, sistema, CPU, memória, discos, redes, etiquetas e se liga junto com o nó.
+Mostra uma VM ou um container por completo: estado, nó, sistema, CPU, memória, discos, redes, etiquetas e se liga junto com o nó.
 
 #### Sintaxe
 
@@ -10333,7 +10333,7 @@ Mostra uma VM ou um contêiner por completo: estado, nó, sistema, CPU, memória
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -10343,7 +10343,7 @@ Mostra uma VM ou um contêiner por completo: estado, nó, sistema, CPU, memória
 
 #### Saída
 
-Texto com os dados da máquina, a linha `Boot` com a ordem de boot de uma VM, a linha `Cloud-init` com a unidade, o usuário e o número de chaves, quando há, a linha `Console` com o console que a máquina oferece, e as tabelas de discos (`ID`, `SOURCE`, `SIZE`, `MOUNT`) e redes (`ID`, `MODEL`, `MAC`, `BRIDGE`, `VLAN`, `IP`). `data` traz `connection` e `guest`, com os campos de `guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso, com `id` e `volume`), `bootDisk` (o disco de boot da VM), `bootOrder` (a ordem de boot: `null` num contêiner e lista vazia quando vale a padrão do Proxmox), `bootDevices` (os dispositivos que podem entrar nela, com `id`, `kind` e `label`), `cloudInit` (os campos de `proxmox guest cloudinit`, ou `null` num contêiner) e `console` (os campos de `proxmox guest console --link`). Cada rede traz também `firewall` e `gateway`.
+Texto com os dados da máquina, a linha `Boot` com a ordem de boot de uma VM, a linha `Cloud-init` com a unidade, o usuário e o número de chaves, quando há, a linha `Console` com o console que a máquina oferece, e as tabelas de discos (`ID`, `SOURCE`, `SIZE`, `MOUNT`) e redes (`ID`, `MODEL`, `MAC`, `BRIDGE`, `VLAN`, `IP`). `data` traz `connection` e `guest`, com os campos de `guests` mais `os`, `onBoot`, `description`, `disks`, `networks`, `unusedDisks` (os volumes guardados sem uso, com `id` e `volume`), `bootDisk` (o disco de boot da VM), `bootOrder` (a ordem de boot: `null` num container e lista vazia quando vale a padrão do Proxmox), `bootDevices` (os dispositivos que podem entrar nela, com `id`, `kind` e `label`), `cloudInit` (os campos de `proxmox guest cloudinit`, ou `null` num container) e `console` (os campos de `proxmox guest console --link`). Cada rede traz também `firewall` e `gateway`.
 
 #### Efeitos persistentes
 
@@ -10374,7 +10374,7 @@ O IP vem da configuração do Proxmox. Uma VM que recebe endereço por DHCP não
 ```
 
 ```bash
-{{bin}} proxmox guest show 200   # dados do contêiner
+{{bin}} proxmox guest show 200   # dados do container
 ```
 
 ```bash
@@ -10391,7 +10391,7 @@ O IP vem da configuração do Proxmox. Uma VM que recebe endereço por DHCP não
 
 ### `proxmox guest console`
 
-Abre neste terminal o console de texto de um contêiner, ou de uma VM com porta serial. Com `--link`, mostra o endereço do console na interface do Proxmox.
+Abre neste terminal o console de texto de um container, ou de uma VM com porta serial. Com `--link`, mostra o endereço do console na interface do Proxmox.
 
 #### Sintaxe
 
@@ -10405,7 +10405,7 @@ Abre neste terminal o console de texto de um contêiner, ou de uma VM com porta 
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -10420,7 +10420,7 @@ O que cada máquina oferece:
 
 | Máquina | Console de texto | Endereço |
 | --- | --- | --- |
-| Contêiner ligado | sim | console de texto no navegador |
+| Container ligado | sim | console de texto no navegador |
 | VM ligada com porta serial | sim | console gráfico no navegador |
 | VM ligada sem porta serial | não | console gráfico no navegador |
 | Máquina desligada ou pausada, ou modelo | não | aparece, mas só funciona com a máquina ligada |
@@ -10431,9 +10431,9 @@ Sem `--link`, o terminal passa a ser o da máquina. Antes, uma linha diz como sa
 | --- | --- | --- |
 | API | sessão de terminal do Proxmox | `Ctrl+]` |
 | Local, VM | `qm terminal` | `Ctrl+O` |
-| Local, contêiner | `pct console` | `Ctrl+A` e depois `q`; com `cmode: shell`, `exit` |
+| Local, container | `pct console` | `Ctrl+A` e depois `q`; com `cmode: shell`, `exit` |
 
-Com `--link`, o nome da máquina e as linhas `Console`, `Address` e `Terminal`, com o que ela oferece, o endereço e o command da sessão. `data` traz `connection`, `vmid`, `name`, `node` e `console`, com `kind` (`container`, `serial` ou `graphical`), `mode` (o `cmode` de um contêiner: `tty` e `console` pedem login, `shell` não; `null` numa VM), `text` (se há console de texto agora), `reason` (`stopped`, `template`, `no-serial` ou `null`), `url` e `command`. O endereço pede o login do próprio Proxmox e não leva credencial.
+Com `--link`, o nome da máquina e as linhas `Console`, `Address` e `Terminal`, com o que ela oferece, o endereço e o command da sessão. `data` traz `connection`, `vmid`, `name`, `node` e `console`, com `kind` (`container`, `serial` ou `graphical`), `mode` (o `cmode` de um container: `tty` e `console` pedem login, `shell` não; `null` numa VM), `text` (se há console de texto agora), `reason` (`stopped`, `template`, `no-serial` ou `null`), `url` e `command`. O endereço pede o login do próprio Proxmox e não leva credencial.
 
 #### Efeitos persistentes
 
@@ -10461,12 +10461,12 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 Uma VM só mostra texto quando tem a porta serial, criada no nó com `qm set <vmid> --serial0 socket`, e quando o sistema dela escreve nessa porta, com `console=ttyS0` nos parâmetros do kernel. Depois, desligue e ligue a VM. O console gráfico não abre no terminal.
 
-O console pede o login da máquina. O SetupVibe não define senha: num contêiner novo, crie uma antes, com `pct enter <vmid>` e `passwd` no nó. O command avisa disso antes da sessão e no `--link`. Um contêiner com `cmode: shell` abre direto num shell, sem login e sem o aviso. Só uma pessoa num terminal abre a sessão: a web, a API e o MCP mostram o endereço e o command. Numa conexão local, o endereço usa o IP que o cluster informa e falta quando ele não informa nenhum.
+O console pede o login da máquina. O SetupVibe não define senha: num container novo, crie uma antes, com `pct enter <vmid>` e `passwd` no nó. O command avisa disso antes da sessão e no `--link`. Um container com `cmode: shell` abre direto num shell, sem login e sem o aviso. Só uma pessoa num terminal abre a sessão: a web, a API e o MCP mostram o endereço e o command. Numa conexão local, o endereço usa o IP que o cluster informa e falta quando ele não informa nenhum.
 
 #### Exemplos
 
 ```bash
-{{bin}} proxmox guest console 200   # console do contêiner; Ctrl+] sai
+{{bin}} proxmox guest console 200   # console do container; Ctrl+] sai
 ```
 
 ```bash
@@ -10487,7 +10487,7 @@ O console pede o login da máquina. O SetupVibe não define senha: num contêine
 
 ### `proxmox guest start`
 
-Liga uma VM ou um contêiner parado. Antes de executar, lê o estado atual e monta o plano; depois acompanha a tarefa do Proxmox e confere o estado novo.
+Liga uma VM ou um container parado. Antes de executar, lê o estado atual e monta o plano; depois acompanha a tarefa do Proxmox e confere o estado novo.
 
 #### Sintaxe
 
@@ -10501,7 +10501,7 @@ Liga uma VM ou um contêiner parado. Antes de executar, lê o estado atual e mon
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -10526,7 +10526,7 @@ O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit`
 
 #### Recusas e exit codes
 
-VM pausada: `USAGE` (2), com a indicação de usar `resume`. Modelo de VM ou contêiner: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
+VM pausada: `USAGE` (2), com a indicação de usar `resume`. Modelo de VM ou container: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
 
 Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), e a tarefa segue no Proxmox.
 
@@ -10578,7 +10578,7 @@ Pede ao sistema da máquina que encerre com cuidado. Antes de executar, lê o es
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -10603,7 +10603,7 @@ O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit`
 
 #### Recusas e exit codes
 
-Quando o sistema da máquina não atende ao pedido, a tarefa falha ou passa do tempo e o comando sai com `NETWORK_OR_API` (5). Modelo de VM ou contêiner: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
+Quando o sistema da máquina não atende ao pedido, a tarefa falha ou passa do tempo e o comando sai com `NETWORK_OR_API` (5). Modelo de VM ou container: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
 
 Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), e a tarefa segue no Proxmox.
 
@@ -10641,7 +10641,7 @@ O comando nunca corta a energia por conta própria. Se a máquina não desligar,
 
 ### `proxmox guest stop`
 
-Corta a energia de uma VM ou de um contêiner na hora. O que não foi salvo se perde. Antes de executar, lê o estado atual e monta o plano; depois acompanha a tarefa do Proxmox e confere o estado novo.
+Corta a energia de uma VM ou de um container na hora. O que não foi salvo se perde. Antes de executar, lê o estado atual e monta o plano; depois acompanha a tarefa do Proxmox e confere o estado novo.
 
 #### Sintaxe
 
@@ -10655,7 +10655,7 @@ Corta a energia de uma VM ou de um contêiner na hora. O que não foi salvo se p
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -10680,7 +10680,7 @@ O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit`
 
 #### Recusas e exit codes
 
-Sem `--confirm` com o mesmo número da máquina: `USAGE` (2), também num terminal interativo. Ctrl+C: `INTERRUPTED` (130). Modelo de VM ou contêiner: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó.
+Sem `--confirm` com o mesmo número da máquina: `USAGE` (2), também num terminal interativo. Ctrl+C: `INTERRUPTED` (130). Modelo de VM ou container: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó.
 
 Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), e a tarefa segue no Proxmox.
 
@@ -10718,7 +10718,7 @@ Prefira `guest shutdown`. O `stop` não aceita `--yes` e não faz pergunta no te
 
 ### `proxmox guest reboot`
 
-Reinicia uma VM ou um contêiner ligado, com desligamento limpo. Antes de executar, lê o estado atual e monta o plano; depois acompanha a tarefa do Proxmox e confere o estado novo.
+Reinicia uma VM ou um container ligado, com desligamento limpo. Antes de executar, lê o estado atual e monta o plano; depois acompanha a tarefa do Proxmox e confere o estado novo.
 
 #### Sintaxe
 
@@ -10732,7 +10732,7 @@ Reinicia uma VM ou um contêiner ligado, com desligamento limpo. Antes de execut
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -10757,7 +10757,7 @@ O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit`
 
 #### Recusas e exit codes
 
-Máquina parada: `USAGE` (2), com a indicação de usar `start`. Modelo de VM ou contêiner: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
+Máquina parada: `USAGE` (2), com a indicação de usar `start`. Modelo de VM ou container: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
 
 Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), e a tarefa segue no Proxmox.
 
@@ -10809,7 +10809,7 @@ Pausa uma VM na memória até você retomar. Antes de executar, lê o estado atu
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -10834,7 +10834,7 @@ O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit`
 
 #### Recusas e exit codes
 
-Contêiner LXC: `USAGE` (2), porque a ação só existe para VMs. VM parada: `USAGE` (2), com a indicação de usar `start`. Modelo de VM ou contêiner: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
+Container LXC: `USAGE` (2), porque a ação só existe para VMs. VM parada: `USAGE` (2), com a indicação de usar `start`. Modelo de VM ou container: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
 
 Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), e a tarefa segue no Proxmox.
 
@@ -10886,7 +10886,7 @@ Retoma uma VM pausada de onde ela parou. Antes de executar, lê o estado atual e
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -10911,7 +10911,7 @@ O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit`
 
 #### Recusas e exit codes
 
-Contêiner LXC: `USAGE` (2), porque a ação só existe para VMs. VM parada: `USAGE` (2), com a indicação de usar `start`. Modelo de VM ou contêiner: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
+Container LXC: `USAGE` (2), porque a ação só existe para VMs. VM parada: `USAGE` (2), com a indicação de usar `start`. Modelo de VM ou container: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
 
 Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), e a tarefa segue no Proxmox.
 
@@ -10949,7 +10949,7 @@ Uma VM que já está ligada não recebe pedido: o comando sai com 0 e `changed: 
 
 ### `proxmox guest set`
 
-Muda núcleos, memória, swap, nome, descrição e início automático de uma VM ou de um contêiner. Envia só o que ficou diferente do valor atual.
+Muda núcleos, memória, swap, nome, descrição e início automático de uma VM ou de um container. Envia só o que ficou diferente do valor atual.
 
 #### Sintaxe
 
@@ -10972,8 +10972,8 @@ Muda núcleos, memória, swap, nome, descrição e início automático de uma VM
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--cores` `<n>` | – | inteiro de 1 para cima | – | não | R, O, L, S | Núcleos novos. Numa VM com mais de um soquete, o valor é por soquete. |
 | `--memory` `<MiB>` | – | inteiro de 16 para cima | – | não | R, O, L, S | Memória nova, em MiB. 1024 MiB são 1 GiB. |
-| `--swap` `<MiB>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Swap novo, em MiB. `0` tira o swap. Só para contêineres. |
-| `--name` `<name>` | – | texto | – | não | R, O, L, S | Nome novo, com até 63 letras, números, hífens e pontos. Num contêiner, é também o hostname. |
+| `--swap` `<MiB>` | – | inteiro a partir de 0 | – | não | R, O, L, S | Swap novo, em MiB. `0` tira o swap. Só para containers. |
+| `--name` `<name>` | – | texto | – | não | R, O, L, S | Nome novo, com até 63 letras, números, hífens e pontos. Num container, é também o hostname. |
 | `--description` `<text>` | – | texto | – | não | R, O, L, S | Descrição nova. Um texto vazio apaga a atual. |
 | `--onboot` `<true\|false>` | – | `true`, `false` | – | não | R, O, L, S | Diz se a máquina liga junto com o nó. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
@@ -10989,7 +10989,7 @@ Muda a configuração da máquina no Proxmox e grava o registro da execução em
 
 #### Permissões
 
-O token precisa do privilégio de cada campo: `VM.Config.CPU` para núcleos, `VM.Config.Memory` para memória e swap, `VM.Config.Options` para descrição, início automático e nome de VM e `VM.Config.Network` para o nome de um contêiner. Para ler o estado, precisa de `VM.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
+O token precisa do privilégio de cada campo: `VM.Config.CPU` para núcleos, `VM.Config.Memory` para memória e swap, `VM.Config.Options` para descrição, início automático e nome de VM e `VM.Config.Network` para o nome de um container. Para ler o estado, precisa de `VM.Audit` e `Sys.Audit`. Na conexão local, o `pvesh` roda como root, direto ou por uma regra de `sudo` sem senha.
 
 #### Recusas e exit codes
 
@@ -11016,7 +11016,7 @@ Numa máquina que não está desligada, núcleos e memória novos podem valer s�
 ```
 
 ```bash
-{{bin}} proxmox guest set 200 --swap 0 --yes   # tira o swap de um contêiner
+{{bin}} proxmox guest set 200 --swap 0 --yes   # tira o swap de um container
 ```
 
 ```bash
@@ -11029,7 +11029,7 @@ Numa máquina que não está desligada, núcleos e memória novos podem valer s�
 
 ### `proxmox guest resize`
 
-Aumenta um disco de uma VM ou de um contêiner. O tamanho só cresce, e a mudança não pode ser desfeita.
+Aumenta um disco de uma VM ou de um container. O tamanho só cresce, e a mudança não pode ser desfeita.
 
 #### Sintaxe
 
@@ -11082,7 +11082,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Não diminui disco. Num contêiner, o Proxmox aumenta também o sistema de arquivos. Numa VM, a partição e o sistema de arquivos são aumentados à parte, dentro do sistema dela.
+Não diminui disco. Num container, o Proxmox aumenta também o sistema de arquivos. Numa VM, a partição e o sistema de arquivos são aumentados à parte, dentro do sistema dela.
 
 #### Exemplos
 
@@ -11099,7 +11099,7 @@ Não diminui disco. Num contêiner, o Proxmox aumenta também o sistema de arqui
 ```
 
 ```bash
-{{bin}} proxmox guest resize 200 --disk rootfs --size +4G --yes   # disco principal de um contêiner
+{{bin}} proxmox guest resize 200 --disk rootfs --size +4G --yes   # disco principal de um container
 ```
 
 ```bash
@@ -11108,7 +11108,7 @@ Não diminui disco. Num contêiner, o Proxmox aumenta também o sistema de arqui
 
 ### `proxmox guest disk`
 
-Reúne os discos de uma VM ou de um contêiner. Tem três subcommands: `add`, `move` e `remove`.
+Reúne os discos de uma VM ou de um container. Tem três subcommands: `add`, `move` e `remove`.
 
 #### Sintaxe
 
@@ -11172,7 +11172,7 @@ Não aumenta disco: use `proxmox guest resize`. Também não muda as opções de
 
 ### `proxmox guest disk add`
 
-Adiciona um disco novo e vazio a uma VM, ou um ponto de montagem a um contêiner. O disco entra na primeira posição livre.
+Adiciona um disco novo e vazio a uma VM, ou um ponto de montagem a um container. O disco entra na primeira posição livre.
 
 #### Sintaxe
 
@@ -11193,13 +11193,13 @@ Adiciona um disco novo e vazio a uma VM, ou um ponto de montagem a um contêiner
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento do disco. Precisa aceitar discos de VM (`images`) ou de contêiner (`rootdir`). |
+| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento do disco. Precisa aceitar discos de VM (`images`) ou de container (`rootdir`). |
 | `--size` `<GiB>` | – | inteiro de 1 para cima | – | sim | R, O, L, S | Tamanho do disco, em GiB. |
 | `--bus` `<bus>` | – | `scsi`, `virtio`, `sata` | `scsi` | não | R, O, L, S | Barramento do disco. Só para VMs. |
 | `--ssd` | – | flag | `false` | não | R, O, L, S | Diz ao sistema que o disco é um SSD. Só para VMs, em `scsi` ou `sata`. |
 | `--discard` | – | flag | `false` | não | R, O, L, S | Devolve ao armazenamento o espaço que o sistema libera. Só para VMs. |
-| `--path` `<path>` | – | caminho absoluto | – | não | R, O, L, S | Pasta em que o disco é montado, como `/data`. Só para contêineres, e obrigatória neles. |
-| `--no-backup` | – | flag | `false` | não | R, O, L, S | Deixa o disco fora dos backups. Só para contêineres. |
+| `--path` `<path>` | – | caminho absoluto | – | não | R, O, L, S | Pasta em que o disco é montado, como `/data`. Só para containers, e obrigatória neles. |
+| `--no-backup` | – | flag | `false` | não | R, O, L, S | Deixa o disco fora dos backups. Só para containers. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
@@ -11218,9 +11218,9 @@ O token precisa de `VM.Config.Disk` na máquina e `Datastore.AllocateSpace` no a
 
 #### Recusas e exit codes
 
-Sem `--storage` ou `--size`, valor inválido, modelo, option de VM num contêiner ou de contêiner numa VM, `--ssd` com `--bus virtio`, contêiner sem `--path`, caminho inválido ou já usado, armazenamento que não aceita esse disco ou nenhuma posição livre: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
+Sem `--storage` ou `--size`, valor inválido, modelo, option de VM num container ou de container numa VM, `--ssd` com `--bus virtio`, container sem `--path`, caminho inválido ou já usado, armazenamento que não aceita esse disco ou nenhuma posição livre: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
 
-Tarefa que termina com erro ou passa de `--timeout`: `NETWORK_OR_API` (5), com a mensagem e o UPID. Num contêiner, o Proxmox responde sem criar tarefa e tem 10 segundos para isso: num armazenamento lento, o comando pode sair com `NETWORK_OR_API` (5) e o disco existir. Confira com `proxmox guest show` antes de repetir.
+Tarefa que termina com erro ou passa de `--timeout`: `NETWORK_OR_API` (5), com a mensagem e o UPID. Num container, o Proxmox responde sem criar tarefa e tem 10 segundos para isso: num armazenamento lento, o comando pode sair com `NETWORK_OR_API` (5) e o disco existir. Confira com `proxmox guest show` antes de repetir.
 
 Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
 
@@ -11230,7 +11230,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Numa máquina ligada, o disco pode ficar pendente até reiniciar, e o plano avisa. Numa VM, crie a partição e o sistema de arquivos dentro dela. Num contêiner, o disco já aparece montado e com sistema de arquivos.
+Numa máquina ligada, o disco pode ficar pendente até reiniciar, e o plano avisa. Numa VM, crie a partição e o sistema de arquivos dentro dela. Num container, o disco já aparece montado e com sistema de arquivos.
 
 #### Exemplos
 
@@ -11247,7 +11247,7 @@ Numa máquina ligada, o disco pode ficar pendente até reiniciar, e o plano avis
 ```
 
 ```bash
-{{bin}} proxmox guest disk add 200 --storage local-lvm --size 8 --path /data --yes   # disco de um contêiner, montado em /data
+{{bin}} proxmox guest disk add 200 --storage local-lvm --size 8 --path /data --yes   # disco de um container, montado em /data
 ```
 
 ```bash
@@ -11256,7 +11256,7 @@ Numa máquina ligada, o disco pode ficar pendente até reiniciar, e o plano avis
 
 ### `proxmox guest disk move`
 
-Leva um disco de uma VM ou de um contêiner para outro armazenamento do mesmo nó. O volume antigo fica guardado como disco sem uso, a menos que você peça para apagar.
+Leva um disco de uma VM ou de um container para outro armazenamento do mesmo nó. O volume antigo fica guardado como disco sem uso, a menos que você peça para apagar.
 
 #### Sintaxe
 
@@ -11278,7 +11278,7 @@ Leva um disco de uma VM ou de um contêiner para outro armazenamento do mesmo n�
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--disk` `<disk>` | – | texto | – | não | R, O, L, S | Disco a mover, como `scsi1`, `rootfs` ou `mp0`. Sem ele, o comando recusa e lista os discos. |
-| `--storage` `<storage>` | – | texto | – | não | R, O, L, S | Armazenamento de destino, que precisa aceitar discos de VM (`images`) ou de contêiner (`rootdir`). Sem ele, o comando recusa. |
+| `--storage` `<storage>` | – | texto | – | não | R, O, L, S | Armazenamento de destino, que precisa aceitar discos de VM (`images`) ou de container (`rootdir`). Sem ele, o comando recusa. |
 | `--delete-source` | – | flag | `false` | não | R, O, L, S | Apaga o volume antigo depois da cópia, sem volta. |
 | `--format` `<format>` | – | `raw`, `qcow2`, `vmdk` | – | não | R, O, L, S | Formato do volume novo. Só para VMs. Sem ele, o Proxmox escolhe pelo destino. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `3600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
@@ -11299,7 +11299,7 @@ O token precisa de `VM.Config.Disk` na máquina e de `Datastore.AllocateSpace` n
 
 #### Recusas e exit codes
 
-Sem `--disk` ou `--storage`, disco `unused`, CD, pasta ou dispositivo do nó, destino igual ao atual ou que não aceita esse disco, `--format` num contêiner ou contêiner ligado: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina, disco ou armazenamento inexistente no nó: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
+Sem `--disk` ou `--storage`, disco `unused`, CD, pasta ou dispositivo do nó, destino igual ao atual ou que não aceita esse disco, `--format` num container ou container ligado: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina, disco ou armazenamento inexistente no nó: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
 
 Tarefa que termina com erro ou passa de `--timeout`: `NETWORK_OR_API` (5), com a mensagem e o UPID. Depois do prazo, a cópia continua no Proxmox: acompanhe a tarefa pelo UPID antes de repetir.
 
@@ -11311,7 +11311,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Uma VM pode ficar ligada: a cópia é feita com o disco em uso e pode demorar mais. Um contêiner precisa estar desligado. O Proxmox recusa `--delete-source` quando o disco tem snapshots e não os leva para o destino. Ele também não move o volume de um contêiner com a proteção ligada. Para mudar de nó, use `proxmox guest migrate`.
+Uma VM pode ficar ligada: a cópia é feita com o disco em uso e pode demorar mais. Um container precisa estar desligado. O Proxmox recusa `--delete-source` quando o disco tem snapshots e não os leva para o destino. Ele também não move o volume de um container com a proteção ligada. Para mudar de nó, use `proxmox guest migrate`.
 
 #### Exemplos
 
@@ -11332,12 +11332,12 @@ Uma VM pode ficar ligada: a cópia é feita com o disco em uso e pode demorar ma
 ```
 
 ```bash
-{{bin}} proxmox guest disk move 200 --disk rootfs --storage ssd --yes --json   # disco principal de um contêiner desligado, com resposta em JSON
+{{bin}} proxmox guest disk move 200 --disk rootfs --storage ssd --yes --json   # disco principal de um container desligado, com resposta em JSON
 ```
 
 ### `proxmox guest disk remove`
 
-Tira um disco de uma VM ou de um contêiner. O volume fica guardado como disco sem uso, por exemplo `unused0`, a não ser que você peça para apagar.
+Tira um disco de uma VM ou de um container. O volume fica guardado como disco sem uso, por exemplo `unused0`, a não ser que você peça para apagar.
 
 #### Sintaxe
 
@@ -11411,7 +11411,7 @@ Numa máquina ligada, a saída do disco pode ficar pendente até reiniciar. Ness
 ```
 
 ```bash
-{{bin}} proxmox guest disk remove 200 --disk mp0 --yes --json   # ponto de montagem de um contêiner, em JSON
+{{bin}} proxmox guest disk remove 200 --disk mp0 --yes --json   # ponto de montagem de um container, em JSON
 ```
 
 ### `proxmox guest media`
@@ -11457,7 +11457,7 @@ O token precisa de `VM.Config.CDROM` na VM. Para pôr uma ISO, precisa também d
 
 #### Recusas e exit codes
 
-Sem `--iso` e sem `--eject`, ou com as duas, `--iso` fora do formato `storage:iso/arquivo`, contêiner, `--drive` que é um disco ou o leitor do cloud-init, posição inválida para um leitor novo ou `ide2` ocupada por um disco sem `--drive`: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). VM inexistente, ISO que não está no nó da VM ou `--drive` que a VM não tem: `NOT_FOUND` (6), com os que existem. Nó offline ou tarefa que termina com erro: `NETWORK_OR_API` (5).
+Sem `--iso` e sem `--eject`, ou com as duas, `--iso` fora do formato `storage:iso/arquivo`, container, `--drive` que é um disco ou o leitor do cloud-init, posição inválida para um leitor novo ou `ide2` ocupada por um disco sem `--drive`: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). VM inexistente, ISO que não está no nó da VM ou `--drive` que a VM não tem: `NOT_FOUND` (6), com os que existem. Nó offline ou tarefa que termina com erro: `NETWORK_OR_API` (5).
 
 Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
 
@@ -11532,7 +11532,7 @@ Para ler, o token precisa de `VM.Audit` e `Sys.Audit`. Para mudar a ordem, preci
 
 #### Recusas e exit codes
 
-Contêiner, `--order` vazia, dispositivo repetido ou disco `unused`: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). VM inexistente ou dispositivo que ela não tem: `NOT_FOUND` (6), com os que existem. Nó offline ou tarefa que termina com erro: `NETWORK_OR_API` (5).
+Container, `--order` vazia, dispositivo repetido ou disco `unused`: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). VM inexistente ou dispositivo que ela não tem: `NOT_FOUND` (6), com os que existem. Nó offline ou tarefa que termina com erro: `NETWORK_OR_API` (5).
 
 Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
 
@@ -11604,7 +11604,7 @@ O token precisa de `VM.Audit` na VM e `Sys.Audit` para ler. O papel `PVEAuditor`
 
 #### Recusas e exit codes
 
-Sem o número, número inválido ou um contêiner, que não tem cloud-init: `USAGE` (2). VM inexistente: `NOT_FOUND` (6). Nó offline: `NETWORK_OR_API` (5).
+Sem o número, número inválido ou um container, que não tem cloud-init: `USAGE` (2). VM inexistente: `NOT_FOUND` (6). Nó offline: `NETWORK_OR_API` (5).
 
 Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
 
@@ -11692,7 +11692,7 @@ O token precisa de `VM.Config.Cloudinit` na VM. `--nameserver` e `--searchdomain
 
 #### Recusas e exit codes
 
-Nenhuma mudança pedida, contêiner, chave inválida ou privada, `--ssh-key` vazia, `--ssh-key` com `--no-ssh-keys`, usuário, DNS ou domínio inválido, placa repetida, endereço sem o tamanho da rede ou com rede menor que `/8` gateway junto de `dhcp` ou `auto` e volume que não é um snippet: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). VM, placa ou arquivo próprio inexistente: `NOT_FOUND` (6). Nó offline ou tarefa que termina com erro: `NETWORK_OR_API` (5).
+Nenhuma mudança pedida, container, chave inválida ou privada, `--ssh-key` vazia, `--ssh-key` com `--no-ssh-keys`, usuário, DNS ou domínio inválido, placa repetida, endereço sem o tamanho da rede ou com rede menor que `/8` gateway junto de `dhcp` ou `auto` e volume que não é um snippet: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). VM, placa ou arquivo próprio inexistente: `NOT_FOUND` (6). Nó offline ou tarefa que termina com erro: `NETWORK_OR_API` (5).
 
 Se os campos foram gravados e a imagem não foi refeita, a mensagem começa com `The configuration was saved, but the image was not regenerated`, com o código da causa. Corrija a causa e rode `proxmox guest cloudinit regenerate`.
 
@@ -11783,7 +11783,7 @@ O token precisa de `VM.Config.Cloudinit` e `VM.Config.CDROM` na VM. Para ler, us
 
 #### Recusas e exit codes
 
-Sem `--storage` e sem `--remove`, ou com os dois, `--drive` com `--remove`, posição inválida ou ocupada, contêiner, armazenamento que não aceita discos de VM, VM que já tem a unidade ou `--remove` numa VM sem ela: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). VM ou armazenamento inexistente no nó: `NOT_FOUND` (6). Nó offline ou tarefa que termina com erro: `NETWORK_OR_API` (5).
+Sem `--storage` e sem `--remove`, ou com os dois, `--drive` com `--remove`, posição inválida ou ocupada, container, armazenamento que não aceita discos de VM, VM que já tem a unidade ou `--remove` numa VM sem ela: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). VM ou armazenamento inexistente no nó: `NOT_FOUND` (6). Nó offline ou tarefa que termina com erro: `NETWORK_OR_API` (5).
 
 Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
 
@@ -11857,7 +11857,7 @@ O token precisa de `VM.Config.Cloudinit` na VM. Para ler, usa `VM.Audit` e `Sys.
 
 #### Recusas e exit codes
 
-VM sem unidade de cloud-init, com a indicação de `proxmox guest cloudinit drive`, ou contêiner: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). VM inexistente: `NOT_FOUND` (6). Nó offline ou pedido recusado pelo Proxmox: `NETWORK_OR_API` (5).
+VM sem unidade de cloud-init, com a indicação de `proxmox guest cloudinit drive`, ou container: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). VM inexistente: `NOT_FOUND` (6). Nó offline ou pedido recusado pelo Proxmox: `NETWORK_OR_API` (5).
 
 Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
 
@@ -11930,7 +11930,7 @@ O token precisa de `VM.Audit` na VM e `Sys.Audit`. Com `--type meta` numa VM que
 
 #### Recusas e exit codes
 
-Contêiner ou `--type` desconhecido: `USAGE` (2). VM inexistente: `NOT_FOUND` (6). Nó offline: `NETWORK_OR_API` (5).
+Container ou `--type` desconhecido: `USAGE` (2). VM inexistente: `NOT_FOUND` (6). Nó offline: `NETWORK_OR_API` (5).
 
 Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
 
@@ -11966,7 +11966,7 @@ O texto vem dos campos gravados, mesmo que a imagem ainda não tenha sido refeit
 
 ### `proxmox guest nic`
 
-Reúne as placas de rede de uma VM ou de um contêiner. Tem três subcommands: `add`, `set` e `remove`.
+Reúne as placas de rede de uma VM ou de um container. Tem três subcommands: `add`, `set` e `remove`.
 
 #### Sintaxe
 
@@ -12030,7 +12030,7 @@ Não cria nem altera bridges: isso é feito com `proxmox network`. Veja as que e
 
 ### `proxmox guest nic add`
 
-Adiciona uma placa de rede a uma VM ou a um contêiner, na primeira posição livre de `net0` a `net31`. O Proxmox gera o endereço MAC.
+Adiciona uma placa de rede a uma VM ou a um container, na primeira posição livre de `net0` a `net31`. O Proxmox gera o endereço MAC.
 
 #### Sintaxe
 
@@ -12055,8 +12055,8 @@ Adiciona uma placa de rede a uma VM ou a um contêiner, na primeira posição li
 | `--vlan` `<tag>` | – | inteiro de 1 a 4094 | – | não | R, O, L, S | Número da VLAN. |
 | `--firewall` `[state]` | – | `true`, `false` | `false` | não | R, O, L, S | Usa o firewall do Proxmox na placa. Sem valor, vale `true`. |
 | `--model` `<model>` | – | `virtio`, `e1000`, `rtl8139`, `vmxnet3` | `virtio` | não | R, O, L, S | Modelo da placa. Só para VMs. |
-| `--ip` `<address>` | – | `dhcp` ou IPv4 com máscara | `dhcp` | não | R, O, L, S | Endereço da placa, como `10.0.0.5/24`. Só para contêineres. |
-| `--gateway` `<address>` | – | IPv4 | – | não | R, O, L, S | Roteador da rede. Só para contêineres, com um endereço fixo em `--ip`. |
+| `--ip` `<address>` | – | `dhcp` ou IPv4 com máscara | `dhcp` | não | R, O, L, S | Endereço da placa, como `10.0.0.5/24`. Só para containers. |
+| `--gateway` `<address>` | – | IPv4 | – | não | R, O, L, S | Roteador da rede. Só para containers, com um endereço fixo em `--ip`. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
 
@@ -12074,7 +12074,7 @@ O token precisa de `VM.Config.Network` na máquina, além de `VM.Audit` e `Sys.A
 
 #### Recusas e exit codes
 
-Sem `--bridge`, VLAN fora da faixa, `--model` num contêiner, `--ip` ou `--gateway` numa VM, endereço inválido, `--gateway` sem endereço fixo ou nenhuma posição livre: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina ou bridge inexistente: `NOT_FOUND` (6). Nó offline: `NETWORK_OR_API` (5).
+Sem `--bridge`, VLAN fora da faixa, `--model` num container, `--ip` ou `--gateway` numa VM, endereço inválido, `--gateway` sem endereço fixo ou nenhuma posição livre: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina ou bridge inexistente: `NOT_FOUND` (6). Nó offline: `NETWORK_OR_API` (5).
 
 Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido feita; confira com `proxmox guest show` antes de repetir.
 
@@ -12103,16 +12103,16 @@ Numa máquina ligada, a mudança pode derrubar a rede dela, e o plano avisa. Num
 ```
 
 ```bash
-{{bin}} proxmox guest nic add 200 --bridge vmbr1 --yes   # contêiner com endereço por DHCP
+{{bin}} proxmox guest nic add 200 --bridge vmbr1 --yes   # container com endereço por DHCP
 ```
 
 ```bash
-{{bin}} proxmox guest nic add 200 --bridge vmbr1 --ip 10.0.0.5/24 --gateway 10.0.0.1 --yes --json   # contêiner com endereço fixo, em JSON
+{{bin}} proxmox guest nic add 200 --bridge vmbr1 --ip 10.0.0.5/24 --gateway 10.0.0.1 --yes --json   # container com endereço fixo, em JSON
 ```
 
 ### `proxmox guest nic set`
 
-Altera uma placa de rede de uma VM ou de um contêiner. O MAC e o que você não citar ficam como estão.
+Altera uma placa de rede de uma VM ou de um container. O MAC e o que você não citar ficam como estão.
 
 #### Sintaxe
 
@@ -12138,8 +12138,8 @@ Altera uma placa de rede de uma VM ou de um contêiner. O MAC e o que você não
 | `--vlan` `<tag\|none>` | – | inteiro de 1 a 4094 ou `none` | – | não | R, O, L, S | VLAN nova. `none` tira a atual. |
 | `--firewall` `<true\|false>` | – | `true`, `false` | – | não | R, O, L, S | Diz se a placa usa o firewall do Proxmox. |
 | `--model` `<model>` | – | `virtio`, `e1000`, `rtl8139`, `vmxnet3` | – | não | R, O, L, S | Modelo novo. Só para VMs. |
-| `--ip` `<address>` | – | `dhcp` ou IPv4 com máscara | – | não | R, O, L, S | Endereço novo. `dhcp` tira também o gateway. Só para contêineres. |
-| `--gateway` `<address>` | – | IPv4 | – | não | R, O, L, S | Roteador novo. Só para contêineres com endereço fixo. |
+| `--ip` `<address>` | – | `dhcp` ou IPv4 com máscara | – | não | R, O, L, S | Endereço novo. `dhcp` tira também o gateway. Só para containers. |
+| `--gateway` `<address>` | – | IPv4 | – | não | R, O, L, S | Roteador novo. Só para containers com endereço fixo. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com nó, estado e pedido, sem enviar nada. |
 
@@ -12157,7 +12157,7 @@ O token precisa de `VM.Config.Network` na máquina, além de `VM.Audit` e `Sys.A
 
 #### Recusas e exit codes
 
-Sem `--nic`, sem nenhum campo para mudar, VLAN fora da faixa, `--model` num contêiner, `--ip` ou `--gateway` numa VM, endereço inválido ou `--gateway` numa placa sem endereço fixo: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina, placa ou bridge inexistente: `NOT_FOUND` (6). Nó offline: `NETWORK_OR_API` (5).
+Sem `--nic`, sem nenhum campo para mudar, VLAN fora da faixa, `--model` num container, `--ip` ou `--gateway` numa VM, endereço inválido ou `--gateway` numa placa sem endereço fixo: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina, placa ou bridge inexistente: `NOT_FOUND` (6). Nó offline: `NETWORK_OR_API` (5).
 
 Resposta que passa de 10 segundos: `NETWORK_OR_API` (5). A mudança pode ter sido feita; confira com `proxmox guest show` antes de repetir.
 
@@ -12186,7 +12186,7 @@ Numa máquina ligada, a mudança pode derrubar a rede dela, e o plano avisa. Se 
 ```
 
 ```bash
-{{bin}} proxmox guest nic set 200 --nic net0 --ip 192.168.1.50/24 --gateway 192.168.1.1 --yes   # endereço fixo num contêiner
+{{bin}} proxmox guest nic set 200 --nic net0 --ip 192.168.1.50/24 --gateway 192.168.1.1 --yes   # endereço fixo num container
 ```
 
 ```bash
@@ -12195,7 +12195,7 @@ Numa máquina ligada, a mudança pode derrubar a rede dela, e o plano avisa. Se 
 
 ### `proxmox guest nic remove`
 
-Tira uma placa de rede de uma VM ou de um contêiner. O plano avisa quando ela é a única.
+Tira uma placa de rede de uma VM ou de um container. O plano avisa quando ela é a única.
 
 #### Sintaxe
 
@@ -12259,7 +12259,7 @@ Numa máquina ligada, a mudança pode derrubar a rede dela, e o plano avisa. Uma
 ```
 
 ```bash
-{{bin}} proxmox guest nic remove 200 --nic net1 --yes   # o mesmo num contêiner
+{{bin}} proxmox guest nic remove 200 --nic net1 --yes   # o mesmo num container
 ```
 
 ```bash
@@ -12272,7 +12272,7 @@ Numa máquina ligada, a mudança pode derrubar a rede dela, e o plano avisa. Uma
 
 ### `proxmox guest clone`
 
-Copia uma VM, um contêiner ou um modelo para uma máquina nova. O clone completo copia os discos inteiros e não depende do original. O clone ligado usa os discos do modelo, fica pronto logo e depende dele.
+Copia uma VM, um container ou um modelo para uma máquina nova. O clone completo copia os discos inteiros e não depende do original. O clone ligado usa os discos do modelo, fica pronto logo e depende dele.
 
 #### Sintaxe
 
@@ -12355,7 +12355,7 @@ O comando não muda CPU, memória, rede nem endereço IP. Antes de ligar as duas
 
 ### `proxmox guest migrate`
 
-Leva uma VM ou um contêiner para outro nó do mesmo cluster. Uma VM ligada muda sem desligar. Um contêiner ligado é desligado, movido e ligado de novo. Uma máquina desligada muda desligada.
+Leva uma VM ou um container para outro nó do mesmo cluster. Uma VM ligada muda sem desligar. Um container ligado é desligado, movido e ligado de novo. Uma máquina desligada muda desligada.
 
 #### Sintaxe
 
@@ -12369,7 +12369,7 @@ Leva uma VM ou um contêiner para outro nó do mesmo cluster. Uma VM ligada muda
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -12385,11 +12385,11 @@ Leva uma VM ou um contêiner para outro nó do mesmo cluster. Uma VM ligada muda
 
 #### Saída
 
-Texto com `✓`, a máquina, o nó de origem, o nó novo, o UPID e o fim da tarefa. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `node` (o nó lido depois da tarefa) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `status`, `node`, `target`, `targetStorage`, `mode`, `localDisks`, `needsLocalDisks`, `warning`, `method`, `path` e `params`) e `steps`. `mode` é `online` para VM ligada, `restart` para contêiner ligado e `offline` para máquina desligada.
+Texto com `✓`, a máquina, o nó de origem, o nó novo, o UPID e o fim da tarefa. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `node` (o nó lido depois da tarefa) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `vmid`, `name`, `type`, `status`, `node`, `target`, `targetStorage`, `mode`, `localDisks`, `needsLocalDisks`, `warning`, `method`, `path` e `params`) e `steps`. `mode` é `online` para VM ligada, `restart` para container ligado e `offline` para máquina desligada.
 
 #### Efeitos persistentes
 
-Muda a máquina de nó no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Um contêiner ligado fica fora do ar durante a mudança. Com `--dry-run`, nada é enviado nem gravado.
+Muda a máquina de nó no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Um container ligado fica fora do ar durante a mudança. Com `--dry-run`, nada é enviado nem gravado.
 
 #### Permissões
 
@@ -12397,7 +12397,7 @@ O token precisa de `VM.Migrate` na máquina, além de `VM.Audit`, `Datastore.Aud
 
 #### Recusas e exit codes
 
-Sem `--target`, destino igual ao nó atual, servidor com um nó só ou `--with-local-disks` num contêiner: `USAGE` (2). VM com disco local e sem `--with-local-disks`: `USAGE` (2), com a lista de discos; com `--dry-run`, o plano aparece com o aviso. VM com um CD local ou nó que o Proxmox não aceita para ela: `USAGE` (2), com o motivo; tire o CD com `proxmox guest media --eject`. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina, nó ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
+Sem `--target`, destino igual ao nó atual, servidor com um nó só ou `--with-local-disks` num container: `USAGE` (2). VM com disco local e sem `--with-local-disks`: `USAGE` (2), com a lista de discos; com `--dry-run`, o plano aparece com o aviso. VM com um CD local ou nó que o Proxmox não aceita para ela: `USAGE` (2), com o motivo; tire o CD com `proxmox guest media --eject`. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina, nó ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
 
 Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), com o UPID, e a migração continua no Proxmox.
 
@@ -12409,7 +12409,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Só entre nós do mesmo cluster. Para um contêiner, o Proxmox não informa os discos locais antes, e uma recusa aparece na tarefa. Com alta disponibilidade, a tarefa só pede a mudança: o resultado avisa quando a máquina ainda está no nó de origem.
+Só entre nós do mesmo cluster. Para um container, o Proxmox não informa os discos locais antes, e uma recusa aparece na tarefa. Com alta disponibilidade, a tarefa só pede a mudança: o resultado avisa quando a máquina ainda está no nó de origem.
 
 #### Exemplos
 
@@ -12422,7 +12422,7 @@ Só entre nós do mesmo cluster. Para um contêiner, o Proxmox não informa os d
 ```
 
 ```bash
-{{bin}} proxmox guest migrate 200 --target pve2 --yes   # move o contêiner, com reinício
+{{bin}} proxmox guest migrate 200 --target pve2 --yes   # move o container, com reinício
 ```
 
 ```bash
@@ -12435,7 +12435,7 @@ Só entre nós do mesmo cluster. Para um contêiner, o Proxmox não informa os d
 
 ### `proxmox guest remove`
 
-Apaga uma VM ou um contêiner desligado, com os discos. Não há como desfazer. O plano lista os discos que serão apagados.
+Apaga uma VM ou um container desligado, com os discos. Não há como desfazer. O plano lista os discos que serão apagados.
 
 #### Sintaxe
 
@@ -12449,7 +12449,7 @@ Apaga uma VM ou um contêiner desligado, com os discos. Não há como desfazer. 
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -12667,7 +12667,7 @@ Cria um disco e uma placa de rede. Acrescente outros depois, com `proxmox guest 
 
 ### `proxmox ct`
 
-Reúne a criação de contêineres LXC. Tem um subcommand: `create`.
+Reúne a criação de containers LXC. Tem um subcommand: `create`.
 
 #### Sintaxe
 
@@ -12718,20 +12718,20 @@ Só cria. Consultar, ligar, mudar e remover ficam em `proxmox guest`, e a lista 
 ```
 
 ```bash
-{{bin}} proxmox image list --kind template   # templates que o contêiner pode usar
+{{bin}} proxmox image list --kind template   # templates que o container pode usar
 ```
 
 ```bash
-{{bin}} proxmox ct create --node pve1 --hostname db --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 8 --dry-run   # plano de um contêiner novo
+{{bin}} proxmox ct create --node pve1 --hostname db --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 8 --dry-run   # plano de um container novo
 ```
 
 ```bash
-{{bin}} proxmox guests --type lxc   # contêineres que já existem
+{{bin}} proxmox guests --type lxc   # containers que já existem
 ```
 
 ### `proxmox ct create`
 
-Cria um contêiner LXC a partir de um template que já está no Proxmox. O contêiner nasce não privilegiado, com o sistema pronto.
+Cria um container LXC a partir de um template que já está no Proxmox. O container nasce não privilegiado, com o sistema pronto.
 
 #### Sintaxe
 
@@ -12751,20 +12751,20 @@ Nenhum.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | sim | R, O, L, S | Nó que recebe a máquina. Precisa existir e estar online. |
-| `--hostname` `<name>` | – | texto | – | sim | R, O, L, S | Nome do contêiner, com até 63 letras, números, hífens e pontos, começando e terminando por letra ou número. |
+| `--hostname` `<name>` | – | texto | – | sim | R, O, L, S | Nome do container, com até 63 letras, números, hífens e pontos, começando e terminando por letra ou número. |
 | `--template` `<volume>` | – | texto | – | sim | R, O, L, S | Template do sistema, como `local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst`. Veja os que existem com `proxmox image list --kind template`. |
-| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento do disco. Precisa aceitar discos de contêiner (`rootdir`). |
+| `--storage` `<storage>` | – | texto | – | sim | R, O, L, S | Armazenamento do disco. Precisa aceitar discos de container (`rootdir`). |
 | `--disk` `<GiB>` | – | inteiro de 1 para cima | – | sim | R, O, L, S | Tamanho do disco, em GiB. Dá para aumentar depois, mas não diminuir. |
 | `--vmid` `<vmid>` | – | inteiro de 100 a 999999999 | próximo ID livre | não | R, O, L, S | Número da máquina nova. Um ID em uso é recusado. |
-| `--cores` `<n>` | – | inteiro de 1 para cima | `1` | não | R, O, L, S | Núcleos do contêiner. |
+| `--cores` `<n>` | – | inteiro de 1 para cima | `1` | não | R, O, L, S | Núcleos do container. |
 | `--memory` `<MiB>` | – | inteiro de 16 para cima | `512` | não | R, O, L, S | Memória, em MiB. 1024 MiB são 1 GiB. |
 | `--bridge` `<bridge>` | – | texto | `vmbr0` | não | R, O, L, S | Bridge do nó em que a máquina entra. Veja as que existem com `proxmox bridges`. |
-| `--ip` `<address>` | – | `dhcp` ou IPv4 com máscara | `dhcp` | não | R, O, L, S | Endereço do contêiner, como `192.168.1.50/24`. |
+| `--ip` `<address>` | – | `dhcp` ou IPv4 com máscara | `dhcp` | não | R, O, L, S | Endereço do container, como `192.168.1.50/24`. |
 | `--gateway` `<address>` | – | IPv4 | – | não | R, O, L, S | Roteador da rede, como `192.168.1.1`. Só vale com um endereço fixo em `--ip`. |
 | `--swap` `<MiB>` | – | inteiro a partir de 0 | `512` | não | R, O, L, S | Swap, em MiB. `0` cria sem swap. |
 | `--ssh-public-key` `<key>` | – | chave pública OpenSSH | – | não | R, O, L, S | Chave pública que entra como root por SSH, como o conteúdo de `~/.ssh/id_ed25519.pub`. |
-| `--privileged` | – | flag | `false` | não | R, O, L, S | Cria o contêiner privilegiado: o root dele passa a ser o root do nó. |
-| `--nesting` | – | flag | `false` | não | R, O, L, S | Permite rodar contêineres dentro dele, como o Docker pede. |
+| `--privileged` | – | flag | `false` | não | R, O, L, S | Cria o container privilegiado: o root dele passa a ser o root do nó. |
+| `--nesting` | – | flag | `false` | não | R, O, L, S | Permite rodar containers dentro dele, como o Docker pede. |
 | `--onboot` | – | flag | `false` | não | R, O, L, S | Liga a máquina junto com o nó. |
 | `--start` | – | flag | `false` | não | R, O, L, S | Liga a máquina assim que a criação terminar. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `600` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
@@ -12773,11 +12773,11 @@ Nenhum.
 
 #### Saída
 
-Texto com `✓`, o contêiner, o nó e o estado, o UPID e o fim da tarefa. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `guest` (`vmid`, `name`, `type`, `node` e `status`) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `type`, `vmid`, `name`, `node`, `cores`, `memoryMiB`, `storage`, `diskGiB`, `bridge`, `onBoot`, `start`, `template`, `swapMiB`, `ip`, `gateway`, `sshPublicKey`, `unprivileged`, `nesting`, `warning`, `method`, `path` e `params`) e `steps`.
+Texto com `✓`, o container, o nó e o estado, o UPID e o fim da tarefa. `data` traz `plan`, `changed`, `upid`, `exitStatus`, `guest` (`vmid`, `name`, `type`, `node` e `status`) e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `plan` (`connection`, `type`, `vmid`, `name`, `node`, `cores`, `memoryMiB`, `storage`, `diskGiB`, `bridge`, `onBoot`, `start`, `template`, `swapMiB`, `ip`, `gateway`, `sshPublicKey`, `unprivileged`, `nesting`, `warning`, `method`, `path` e `params`) e `steps`.
 
 #### Efeitos persistentes
 
-Cria o contêiner e o disco no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Com `--start`, o contêiner termina ligado. Com `--dry-run`, nada é enviado nem gravado, e o ID do plano não fica reservado.
+Cria o container e o disco no Proxmox e grava o registro da execução em `~/.setupvibe/logs/`. Com `--start`, o container termina ligado. Com `--dry-run`, nada é enviado nem gravado, e o ID do plano não fica reservado.
 
 #### Permissões
 
@@ -12785,7 +12785,7 @@ O token precisa de `VM.Allocate`, `VM.Config.Disk`, `VM.Config.CPU`, `VM.Config.
 
 #### Recusas e exit codes
 
-Sem `--node`, `--hostname`, `--template`, `--storage` ou `--disk`, valor fora da faixa, nome, volume, endereço ou chave pública inválida, `--gateway` sem endereço fixo, ID em uso ou armazenamento que não aceita discos de contêiner: `USAGE` (2). A mensagem de uma chave inválida não repete o valor. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Nó, armazenamento, template ou bridge inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
+Sem `--node`, `--hostname`, `--template`, `--storage` ou `--disk`, valor fora da faixa, nome, volume, endereço ou chave pública inválida, `--gateway` sem endereço fixo, ID em uso ou armazenamento que não aceita discos de container: `USAGE` (2). A mensagem de uma chave inválida não repete o valor. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Nó, armazenamento, template ou bridge inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
 
 Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), com o UPID, e a criação continua no Proxmox. Acompanhe a tarefa lá antes de repetir, para não criar duas máquinas.
 
@@ -12814,7 +12814,7 @@ Não pede, não aceita e não gera senha. Sem `--ssh-public-key`, a entrada é p
 ```
 
 ```bash
-{{bin}} proxmox ct create --node pve2 --hostname apps --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 20 --cores 2 --memory 2048 --nesting --yes   # contêiner para rodar Docker
+{{bin}} proxmox ct create --node pve2 --hostname apps --template local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst --storage local-lvm --disk 20 --cores 2 --memory 2048 --nesting --yes   # container para rodar Docker
 ```
 
 ```bash
@@ -12823,7 +12823,7 @@ Não pede, não aceita e não gera senha. Sem `--ssh-public-key`, a entrada é p
 
 ### `proxmox snapshot`
 
-Reúne os snapshots de uma VM ou de um contêiner: `list`, `create`, `rollback` e `remove`. Um snapshot guarda o estado da máquina num momento, para você poder voltar a ele.
+Reúne os snapshots de uma VM ou de um container: `list`, `create`, `rollback` e `remove`. Um snapshot guarda o estado da máquina num momento, para você poder voltar a ele.
 
 #### Sintaxe
 
@@ -12887,7 +12887,7 @@ Um snapshot fica no mesmo armazenamento da máquina e não substitui um backup. 
 
 ### `proxmox snapshot list`
 
-Lista os snapshots de uma VM ou de um contêiner, do mais novo para o mais antigo.
+Lista os snapshots de uma VM ou de um container, do mais novo para o mais antigo.
 
 #### Sintaxe
 
@@ -12901,7 +12901,7 @@ Lista os snapshots de uma VM ou de um contêiner, do mais novo para o mais antig
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -12942,7 +12942,7 @@ O estado atual, que o Proxmox mostra como `current`, não entra na lista. O tama
 ```
 
 ```bash
-{{bin}} proxmox snapshot list 200   # snapshots do contêiner
+{{bin}} proxmox snapshot list 200   # snapshots do container
 ```
 
 ```bash
@@ -12959,7 +12959,7 @@ O estado atual, que o Proxmox mostra como `current`, não entra na lista. O tama
 
 ### `proxmox snapshot create`
 
-Guarda o estado atual de uma VM ou de um contêiner com um nome. Confere as regras, mostra o plano, acompanha a tarefa do Proxmox e lê o snapshot novo.
+Guarda o estado atual de uma VM ou de um container com um nome. Confere as regras, mostra o plano, acompanha a tarefa do Proxmox e lê o snapshot novo.
 
 #### Sintaxe
 
@@ -12973,7 +12973,7 @@ Guarda o estado atual de uma VM ou de um contêiner com um nome. Confere as regr
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 | `name` | – | texto | – | sim | R, O, L, S | Nome do snapshot: começa com letra e usa letras sem acento, números, hífens e sublinhados, de 2 a 40. `current` e `pending` são reservados. |
 
 ##### Opções
@@ -13001,7 +13001,7 @@ O token precisa de `VM.Snapshot` na máquina, além de `VM.Audit` e `Sys.Audit` 
 
 #### Recusas e exit codes
 
-Nome inválido, reservado ou já usado na máquina: `USAGE` (2). `--vmstate` num contêiner ou numa VM que não está ligada: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó.
+Nome inválido, reservado ou já usado na máquina: `USAGE` (2). `--vmstate` num container ou numa VM que não está ligada: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó.
 
 Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), e a tarefa segue no Proxmox.
 
@@ -13032,7 +13032,7 @@ Guardar a memória demora mais e ocupa mais espaço. Sem `--vmstate`, a VM fica 
 ```
 
 ```bash
-{{bin}} proxmox snapshot create 200 limpo --yes   # snapshot de um contêiner
+{{bin}} proxmox snapshot create 200 limpo --yes   # snapshot de um container
 ```
 
 ```bash
@@ -13041,7 +13041,7 @@ Guardar a memória demora mais e ocupa mais espaço. Sem `--vmstate`, a VM fica 
 
 ### `proxmox snapshot rollback`
 
-Volta uma VM ou um contêiner ao estado de um snapshot. Tudo o que mudou depois dele se perde.
+Volta uma VM ou um container ao estado de um snapshot. Tudo o que mudou depois dele se perde.
 
 #### Sintaxe
 
@@ -13055,7 +13055,7 @@ Volta uma VM ou um contêiner ao estado de um snapshot. Tudo o que mudou depois 
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 | `name` | – | texto | – | sim | R, O, L, S | Nome do snapshot, como em `snapshot list`. |
 
 ##### Opções
@@ -13133,7 +13133,7 @@ Apaga um snapshot. A máquina continua como está agora, e o snapshot não pode 
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 | `name` | – | texto | – | sim | R, O, L, S | Nome do snapshot, como em `snapshot list`. |
 
 ##### Opções
@@ -13197,7 +13197,7 @@ Cada chamada apaga um snapshot. Num disco grande, a tarefa pode passar dos 120 s
 
 ### `proxmox backup`
 
-Reúne os backups de VMs e contêineres: `list`, `create`, `update`, `remove`, `restore`, os agendamentos em `job` e as máquinas sem backup agendado em `uncovered`. Um backup é uma cópia completa, num armazenamento que você escolhe, e recupera a máquina mesmo depois de apagada.
+Reúne os backups de VMs e containers: `list`, `create`, `update`, `remove`, `restore`, os agendamentos em `job` e as máquinas sem backup agendado em `uncovered`. Um backup é uma cópia completa, num armazenamento que você escolhe, e recupera a máquina mesmo depois de apagada.
 
 #### Sintaxe
 
@@ -13280,7 +13280,7 @@ Nenhum.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--vmid` `<vmid>` | – | inteiro | – | não | R, O, L, S | Mostra só os backups desta VM ou deste contêiner. |
+| `--vmid` `<vmid>` | – | inteiro | – | não | R, O, L, S | Mostra só os backups desta VM ou deste container. |
 | `--storage` `<storage>` | – | texto | – | não | R, O, L, S | Lê só este armazenamento. |
 
 #### Saída
@@ -13333,7 +13333,7 @@ Sem `--storage`, armazenamento inativo e nó offline ficam fora da lista. Um arm
 
 ### `proxmox backup create`
 
-Faz o backup de uma VM ou de um contêiner, ligado ou desligado. Mostra o plano, acompanha a tarefa do Proxmox e lê o backup novo. Os backups antigos ficam, seja qual for a retenção do armazenamento.
+Faz o backup de uma VM ou de um container, ligado ou desligado. Mostra o plano, acompanha a tarefa do Proxmox e lê o backup novo. Os backups antigos ficam, seja qual for a retenção do armazenamento.
 
 #### Sintaxe
 
@@ -13347,7 +13347,7 @@ Faz o backup de uma VM ou de um contêiner, ligado ou desligado. Mostra o plano,
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -13406,7 +13406,7 @@ O comando não abre espaço: apague antes os backups que não servem mais. O bac
 ```
 
 ```bash
-{{bin}} proxmox backup create 200 --storage local --mode stop --compress gzip --yes   # contêiner desligado durante a cópia
+{{bin}} proxmox backup create 200 --storage local --mode stop --compress gzip --yes   # container desligado durante a cópia
 ```
 
 ```bash
@@ -13591,7 +13591,7 @@ Restaura um backup. Por padrão, cria uma máquina com o próximo ID livre e end
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--vmid` `<vmid>` | – | inteiro de 100 a 999999999 | próximo ID livre | não | R, O, L, S | Número da máquina restaurada. Obrigatória com `--force`. |
-| `--storage` `<storage>` | – | texto | o do backup para VM; o Proxmox escolhe para contêiner | não | R, O, L, S | Armazenamento dos discos. Informe para um contêiner, porque o padrão do Proxmox pode não aceitar discos dele. |
+| `--storage` `<storage>` | – | texto | o do backup para VM; o Proxmox escolhe para container | não | R, O, L, S | Armazenamento dos discos. Informe para um container, porque o padrão do Proxmox pode não aceitar discos dele. |
 | `--force` | – | flag | `false` | não | R, O, L, S | Substitui a máquina desligada que tem o ID. Os discos atuais dela são apagados. |
 | `--timeout` `<seconds>` | – | inteiro de 1 a 99999 | `1800` | não | R, O, L, S | Segundos de espera pela tarefa do Proxmox. |
 | `--confirm` `<vmid>` | – | texto | – | com `--force`, salvo com `--dry-run` | R, O, L, S | O número da máquina outra vez. `--yes` não substitui. |
@@ -13612,7 +13612,7 @@ O token precisa de `VM.Allocate` no ID de destino, `VM.Backup` na máquina do ba
 
 #### Recusas e exit codes
 
-ID inválido, ID em uso sem `--force`, `--force` sem `--vmid`, ou backup de VM sobre contêiner e o inverso: `USAGE` (2). Máquina de destino que não está desligada: `USAGE` (2). `--force` sem `--confirm` com o mesmo número: `USAGE` (2), também com `--yes`. Backup sem tipo conhecido, o mesmo volume em mais de um nó, backup local de outro nó com `--force` ou armazenamento que não aceita os discos: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Backup ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
+ID inválido, ID em uso sem `--force`, `--force` sem `--vmid`, ou backup de VM sobre container e o inverso: `USAGE` (2). Máquina de destino que não está desligada: `USAGE` (2). `--force` sem `--confirm` com o mesmo número: `USAGE` (2), também com `--yes`. Backup sem tipo conhecido, o mesmo volume em mais de um nó, backup local de outro nó com `--force` ou armazenamento que não aceita os discos: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Backup ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
 
 Tarefa que termina com erro no Proxmox: `NETWORK_OR_API` (5), com a mensagem e o UPID. Tempo de `--timeout` esgotado: `NETWORK_OR_API` (5), com o UPID, e a restauração continua no Proxmox. Acompanhe a tarefa lá antes de repetir, para não criar duas máquinas.
 
@@ -13637,7 +13637,7 @@ A máquina nova fica no nó em que o backup foi lido e traz a configuração gua
 ```
 
 ```bash
-{{bin}} proxmox backup restore local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst --vmid 210 --storage local-lvm --yes   # cria um contêiner com o ID escolhido
+{{bin}} proxmox backup restore local:backup/vzdump-lxc-200-2026_12_19-03_00_00.tar.zst --vmid 210 --storage local-lvm --yes   # cria um container com o ID escolhido
 ```
 
 ```bash
@@ -13782,7 +13782,7 @@ Um agendamento desligado aparece com `off` e sem próxima execução. O horário
 
 ### `proxmox backup job show`
 
-Mostra um agendamento de backup e as VMs e os contêineres que ele cobre hoje.
+Mostra um agendamento de backup e as VMs e os containers que ele cobre hoje.
 
 #### Sintaxe
 
@@ -13938,7 +13938,7 @@ Todas as regras em `0` guardam todos os backups. Um pool vazio ou inexistente pa
 ```
 
 ```bash
-{{bin}} proxmox backup job create --schedule 'sun 01:00' --storage local --vmid 200 --node pve2 --mode stop --compress gzip --keep-last 3 --yes   # contêiner desligado durante a cópia
+{{bin}} proxmox backup job create --schedule 'sun 01:00' --storage local --vmid 200 --node pve2 --mode stop --compress gzip --keep-last 3 --yes   # container desligado durante a cópia
 ```
 
 ```bash
@@ -14196,7 +14196,7 @@ Apaga um agendamento por vez, sem como desfazer. Sem ele, a retenção também d
 
 ### `proxmox backup uncovered`
 
-Lista as VMs e os contêineres que não estão em nenhum agendamento de backup. Use para achar a máquina esquecida antes de precisar do backup dela.
+Lista as VMs e os containers que não estão em nenhum agendamento de backup. Use para achar a máquina esquecida antes de precisar do backup dela.
 
 #### Sintaxe
 
@@ -14264,7 +14264,7 @@ O Proxmox conta também os agendamentos desligados: a máquina que só está num
 
 ### `proxmox image`
 
-Reúne as ISOs, os templates de contêiner e as imagens de disco do Proxmox. Tem sete subcommands: `list`, `targets`, `catalog`, `download`, `upload`, `template` e `remove`. Uma imagem de disco é um disco pronto, com o sistema já instalado. Uma imagem de nuvem é uma imagem de disco com o cloud-init, feita para virar modelo.
+Reúne as ISOs, os templates de container e as imagens de disco do Proxmox. Tem sete subcommands: `list`, `targets`, `catalog`, `download`, `upload`, `template` e `remove`. Uma imagem de disco é um disco pronto, com o sistema já instalado. Uma imagem de nuvem é uma imagem de disco com o cloud-init, feita para virar modelo.
 
 #### Sintaxe
 
@@ -14328,7 +14328,7 @@ As imagens de disco ficam em armazenamentos com o conteúdo `import` e podem ser
 
 ### `proxmox image list`
 
-Lista as ISOs, os templates de contêiner e as imagens de disco do armazenamento. O volume mostrado é o valor de `--iso` em `proxmox vm create`, de `--template` em `proxmox ct create` e, numa imagem de disco, o argumento de `proxmox image template`.
+Lista as ISOs, os templates de container e as imagens de disco do armazenamento. O volume mostrado é o valor de `--iso` em `proxmox vm create`, de `--template` em `proxmox ct create` e, numa imagem de disco, o argumento de `proxmox image template`.
 
 #### Sintaxe
 
@@ -14428,7 +14428,7 @@ Nenhum.
 
 #### Saída
 
-Tabela com `NODE`, `STORAGE`, `TYPE`, `TAKES`, `FREE` e `UPLOAD`. `TAKES` traz os conteúdos `iso`, `vztmpl` (template de contêiner), `import` (imagem de disco) e `snippets` (arquivo de cloud-init). `UPLOAD` diz `yes` quando o armazenamento é uma pasta e recebe um arquivo deste computador. `data` traz `connection`, `targets` (`node`, `storage`, `type`, `contents`, `folderBased`, `active`, `availableBytes` e `totalBytes`), `offlineNodes` e `nodesNotRead`.
+Tabela com `NODE`, `STORAGE`, `TYPE`, `TAKES`, `FREE` e `UPLOAD`. `TAKES` traz os conteúdos `iso`, `vztmpl` (template de container), `import` (imagem de disco) e `snippets` (arquivo de cloud-init). `UPLOAD` diz `yes` quando o armazenamento é uma pasta e recebe um arquivo deste computador. `data` traz `connection`, `targets` (`node`, `storage`, `type`, `contents`, `folderBased`, `active`, `availableBytes` e `totalBytes`), `offlineNodes` e `nodesNotRead`.
 
 #### Efeitos persistentes
 
@@ -14476,7 +14476,7 @@ Um armazenamento que só guarda discos, como o `local-lvm`, não aparece. Os nó
 
 ### `proxmox image catalog`
 
-Lista os templates de contêiner do catálogo do Proxmox, com versão, seção, sistema e o volume dos que o nó já tem. O nome mostrado é o valor de `--template` em `proxmox image download`.
+Lista os templates de container do catálogo do Proxmox, com versão, seção, sistema e o volume dos que o nó já tem. O nome mostrado é o valor de `--template` em `proxmox image download`.
 
 #### Sintaxe
 
@@ -14523,7 +14523,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-O catálogo é uma cópia guardada em cada nó. O SetupVibe não o atualiza: rode `pveam update` no nó, como root. O catálogo só tem templates de contêiner. Uma ISO é baixada por endereço.
+O catálogo é uma cópia guardada em cada nó. O SetupVibe não o atualiza: rode `pveam update` no nó, como root. O catálogo só tem templates de container. Uma ISO é baixada por endereço.
 
 #### Exemplos
 
@@ -14549,7 +14549,7 @@ O catálogo é uma cópia guardada em cada nó. O SetupVibe não o atualiza: rod
 
 ### `proxmox image download`
 
-Manda um nó baixar uma ISO, um template de contêiner ou uma imagem de disco, por endereço, ou um template pelo catálogo. O arquivo vai direto da internet para o armazenamento do nó, sem passar por este computador.
+Manda um nó baixar uma ISO, um template de container ou uma imagem de disco, por endereço, ou um template pelo catálogo. O arquivo vai direto da internet para o armazenamento do nó, sem passar por este computador.
 
 #### Sintaxe
 
@@ -14636,7 +14636,7 @@ Quem acessa a internet é o nó. As extensões aceitas são `.iso` e `.img` para
 
 ### `proxmox image upload`
 
-Envia um arquivo deste computador para o armazenamento de um nó: uma ISO, um template de contêiner ou uma imagem de disco. O arquivo é lido aos poucos, sem ser carregado inteiro na memória.
+Envia um arquivo deste computador para o armazenamento de um nó: uma ISO, um template de container ou uma imagem de disco. O arquivo é lido aos poucos, sem ser carregado inteiro na memória.
 
 #### Sintaxe
 
@@ -14878,7 +14878,7 @@ O endereço vem da option `--ip`, porque só a parte `user` foi trocada. Depois 
 
 ### `proxmox image remove`
 
-Apaga uma ISO, um template de contêiner ou uma imagem de disco do armazenamento. A exclusão não pode ser desfeita, e o plano mostra as VMs que têm a ISO no CD e os modelos feitos da imagem.
+Apaga uma ISO, um template de container ou uma imagem de disco do armazenamento. A exclusão não pode ser desfeita, e o plano mostra as VMs que têm a ISO no CD e os modelos feitos da imagem.
 
 #### Sintaxe
 
@@ -18713,7 +18713,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Há três níveis. Sem opção, o command trata do datacenter; `--node` escolhe um nó, e `--guest`, uma VM ou um contêiner. Com o firewall do datacenter desligado, nenhuma regra vale em nenhum nível. Redes SDN, a opção `nftables`, os ajustes finos do nó e o log ao vivo ficam na interface do Proxmox.
+Há três níveis. Sem opção, o command trata do datacenter; `--node` escolhe um nó, e `--guest`, uma VM ou um container. Com o firewall do datacenter desligado, nenhuma regra vale em nenhum nível. Redes SDN, a opção `nftables`, os ajustes finos do nó e o log ao vivo ficam na interface do Proxmox.
 
 #### Exemplos
 
@@ -18759,7 +18759,7 @@ Nenhum.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 
 #### Saída
 
@@ -18895,7 +18895,7 @@ Nenhum.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
 
 #### Saída
@@ -18968,7 +18968,7 @@ Nenhum.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
 | `--direction` `<direction>` | – | `in`, `out` | – | não | R, O, L, S | Sentido do tráfego: `in` entra e `out` sai. Obrigatória sem `--use-group`. |
 | `--action` `<action>` | – | `ACCEPT`, `DROP`, `REJECT` | – | não | R, O, L, S | `ACCEPT` aceita, `DROP` descarta em silêncio e `REJECT` recusa com resposta. Obrigatória sem `--use-group`. |
@@ -19071,7 +19071,7 @@ Altera uma regra, ou a liga e desliga. O que não for citado fica como está.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
 | `--direction` `<direction>` | – | `in`, `out` | – | não | R, O, L, S | Sentido do tráfego: `in` entra e `out` sai. |
 | `--action` `<action>` | – | `ACCEPT`, `DROP`, `REJECT` | – | não | R, O, L, S | `ACCEPT` aceita, `DROP` descarta em silêncio e `REJECT` recusa com resposta. |
@@ -19178,7 +19178,7 @@ Move uma regra para outra posição. A primeira que casa decide.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
 | `--to` `<position>` | – | texto | – | sim | R, O, L, S | Posição em que a regra termina. `0` é a primeira. |
 | `--expect` `<digest>` | – | texto | – | não | R, O, L, S | Digest da lista que você leu, do campo `digest` de `rule list --json`. A mudança só segue se as regras ainda são as mesmas. |
@@ -19270,7 +19270,7 @@ Remove uma regra pela posição.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--group` `<group>` | – | texto | – | não | R, O, L, S | Regras deste grupo de segurança. Use só uma entre `--node`, `--guest` e `--group`. |
 | `--expect` `<digest>` | – | texto | – | não | R, O, L, S | Digest da lista que você leu, do campo `digest` de `rule list --json`. A mudança só segue se as regras ainda são as mesmas. |
 | `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
@@ -19861,7 +19861,7 @@ Nenhum.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 
 #### Saída
 
@@ -19934,7 +19934,7 @@ Cria um alias.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--cidr` `<cidr>` | – | texto | – | sim | R, O, L, S | Endereço ou rede, como `203.0.113.0/24`. |
 | `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
@@ -20017,7 +20017,7 @@ Altera o endereço ou o comentário de um alias. As regras que o usam acompanham
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--cidr` `<cidr>` | – | texto | – | não | R, O, L, S | Endereço ou rede, como `203.0.113.0/24`. |
 | `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. Um valor vazio tira. |
 | `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
@@ -20101,7 +20101,7 @@ Remove um alias que nada usa.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
 
@@ -20242,7 +20242,7 @@ Nenhum.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 
 #### Saída
 
@@ -20315,7 +20315,7 @@ Mostra as entradas de um conjunto de IP.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 
 #### Saída
 
@@ -20388,7 +20388,7 @@ Cria um conjunto de IP vazio.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
@@ -20470,7 +20470,7 @@ Remove um conjunto de IP que nenhuma regra usa.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--force` | – | flag | `false` | não | R, O, L, S | Remove o conjunto com as entradas dele. Não vale para um conjunto em uso. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
@@ -20553,7 +20553,7 @@ Põe um endereço, uma rede ou um alias num conjunto de IP.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--nomatch` | – | flag | `false` | não | R, O, L, S | Deixa este endereço fora do conjunto, dentro de uma rede maior que está nele. |
 | `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário, sem senha nem segredo. |
 | `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
@@ -20638,7 +20638,7 @@ Tira uma entrada de um conjunto de IP.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--allow-lockout` | – | flag | `false` | não | R, O, L, S | Segue mesmo quando o SetupVibe e a interface do Proxmox podem ficar inalcançáveis. |
 | `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma a ação sem perguntar. Obrigatória fora de um terminal interativo. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar nada. |
@@ -20783,7 +20783,7 @@ Nenhum.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--enable` | – | flag | `false` | não | R, O, L, S | Liga o firewall do nível. Não combina com `--disable`. |
 | `--disable` | – | flag | `false` | não | R, O, L, S | Desliga o firewall do nível. |
 | `--policy-in` `<policy>` | – | `ACCEPT`, `DROP`, `REJECT` | – | não | R, O, L, S | O que fazer com o que entra e nenhuma regra decide. Não vale com `--node`. |
@@ -20948,7 +20948,7 @@ Nenhum.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Firewall deste nó, no lugar do firewall do datacenter. |
-| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste contêiner, no lugar do firewall do datacenter. |
+| `--guest` `<vmid>` | – | texto | – | não | R, O, L, S | Firewall desta VM ou deste container, no lugar do firewall do datacenter. |
 | `--lines` `<count>` | – | texto | `50` | não | R, O, L, S | Quantas linhas mostrar, a partir de `1`. |
 
 #### Saída
@@ -22020,7 +22020,7 @@ Mostra uma máquina da alta disponibilidade.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -22078,7 +22078,7 @@ Use este command para acompanhar `migrate`, `relocate` e `set`, que só põem o 
 
 ### `proxmox ha resource add`
 
-Põe uma VM ou um contêiner na alta disponibilidade, que a liga em outro nó quando o dela falha.
+Põe uma VM ou um container na alta disponibilidade, que a liga em outro nó quando o dela falha.
 
 #### Sintaxe
 
@@ -22092,7 +22092,7 @@ Põe uma VM ou um contêiner na alta disponibilidade, que a liga em outro nó qu
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -22175,7 +22175,7 @@ Muda o estado pedido, o grupo, os limites ou o comentário de uma máquina da al
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -22258,7 +22258,7 @@ Tira uma máquina da alta disponibilidade. A máquina fica como está.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -22336,7 +22336,7 @@ Pede à alta disponibilidade que leve uma máquina para outro nó, sem desligar 
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -22375,7 +22375,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Uma VM ligada muda de nó sem parar. Um contêiner é desligado e ligado de novo. Se o grupo prefere outro nó e não tem `--nofailback`, a máquina pode voltar depois.
+Uma VM ligada muda de nó sem parar. Um container é desligado e ligado de novo. Se o grupo prefere outro nó e não tem `--nofailback`, a máquina pode voltar depois.
 
 #### Exemplos
 
@@ -22392,7 +22392,7 @@ Uma VM ligada muda de nó sem parar. Um contêiner é desligado e ligado de novo
 ```
 
 ```bash
-{{bin}} proxmox ha resource migrate 200 --target pve2 --connection casa --yes   # um contêiner, por outra conexão
+{{bin}} proxmox ha resource migrate 200 --target pve2 --connection casa --yes   # um container, por outra conexão
 ```
 
 ```bash
@@ -22415,7 +22415,7 @@ Pede à alta disponibilidade que desligue uma máquina e a ligue de novo em outr
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do contêiner, de 100 para cima. |
+| `vmid` | – | inteiro | – | sim | R, O, L, S | Número da VM ou do container, de 100 para cima. |
 
 ##### Opções
 
@@ -22471,7 +22471,7 @@ A máquina fica fora do ar entre o desligamento e a partida. Para mover uma VM l
 ```
 
 ```bash
-{{bin}} proxmox ha resource relocate 200 --target pve2 --connection casa --yes   # um contêiner, por outra conexão
+{{bin}} proxmox ha resource relocate 200 --target pve2 --connection casa --yes   # um container, por outra conexão
 ```
 
 ```bash
@@ -23930,7 +23930,7 @@ O Proxmox não mede a leitura e a escrita de disco de um nó: veja a de cada má
 
 ### `proxmox metrics guest`
 
-Mostra o uso de uma VM ou de um contêiner ao longo do período: processador, memória, rede e disco.
+Mostra o uso de uma VM ou de um container ao longo do período: processador, memória, rede e disco.
 
 #### Sintaxe
 
@@ -23944,7 +23944,7 @@ Mostra o uso de uma VM ou de um contêiner ao longo do período: processador, me
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `vmid` | – | texto | – | sim | R, O, L, S | Número da VM ou do contêiner. O tipo e o nó são achados sozinhos. |
+| `vmid` | – | texto | – | sim | R, O, L, S | Número da VM ou do container. O tipo e o nó são achados sozinhos. |
 
 ##### Opções
 
@@ -23976,7 +23976,7 @@ O token precisa de `VM.Audit` em `/vms/<vmid>`. Na conexão local, o `pvesh` rod
 
 #### Recusas e exit codes
 
-Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline ou sem leitura: `NETWORK_OR_API` (5). `--metric rootfs` numa VM: `USAGE` (2), porque o Proxmox só mede o uso por dentro do disco nos contêineres. Período, `--cf`, métrica ou `--points` fora dos valores aceitos: `USAGE` (2).
+Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline ou sem leitura: `NETWORK_OR_API` (5). `--metric rootfs` numa VM: `USAGE` (2), porque o Proxmox só mede o uso por dentro do disco nos containers. Período, `--cf`, métrica ou `--points` fora dos valores aceitos: `USAGE` (2).
 
 Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
 
@@ -23999,7 +23999,7 @@ Enquanto a máquina está desligada, o Proxmox não grava o uso: esse trecho é 
 ```
 
 ```bash
-{{bin}} proxmox metrics guest 200 --metric rootfs --timeframe month   # disco do sistema de um contêiner
+{{bin}} proxmox metrics guest 200 --metric rootfs --timeframe month   # disco do sistema de um container
 ```
 
 ```bash
@@ -24095,7 +24095,7 @@ Um armazenamento compartilhado é lido de um nó que o alcança, de preferência
 
 ### `proxmox metrics top`
 
-Lista as VMs e os contêineres que mais usaram processador, memória, rede ou disco no período.
+Lista as VMs e os containers que mais usaram processador, memória, rede ou disco no período.
 
 #### Sintaxe
 

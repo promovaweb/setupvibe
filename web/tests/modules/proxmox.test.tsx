@@ -3,7 +3,7 @@ import { afterEach, expect, test } from "bun:test";
 import { browserLeftovers, callsTo, fireEvent, mount, reset, waitFor, within, world, type World } from "../harness.tsx";
 import { proxmox, proxmoxConnection, proxmoxFailing, proxmoxGuest } from "./fixtures.ts";
 
-const GUESTS = "VMs e contêineres";
+const GUESTS = "VMs e containers";
 const SECRET = "7c1d9f2e-5b3a-4c8d-9e6f-0a1b2c3d4e5f";
 const UPID = "UPID:pve1:0003A1B2:00F1E2D3:6766A1B2:qmshutdown:100:root@pam!setupvibe:";
 
@@ -75,7 +75,7 @@ test("AC-019: the guests filter by node, type, state and text, kept in the addre
   type(ui.getByLabelText("Filtrar por estado"), "paused");
   await waitFor(() => expect(rowIds(grid())).toEqual(["casa/103"]));
   type(ui.getByLabelText("Filtrar por nome ou ID"), "nada disso");
-  await ui.findByText("Nenhuma VM ou contêiner com esses filtros");
+  await ui.findByText("Nenhuma VM ou container com esses filtros");
   fireEvent.click(ui.getByRole("button", { name: "Limpar filtros" }));
   await waitFor(() => expect(rowIds(grid()).length).toBe(6));
 });
@@ -159,7 +159,7 @@ test("AC-019: the whole row leads to the detail, by mouse and by keyboard", asyn
 // SPECSFY: SPEC-0090 AC-019 US-004 FR-006 FR-014
 test("AC-019: a guest that does not exist says so and leads back", async () => {
   const ui = mount("/proxmox/casa/guests/999", linux());
-  await ui.findByText("Esta VM ou contêiner não existe");
+  await ui.findByText("Esta VM ou container não existe");
   expect((await ui.findAllByRole("link", { name: "Voltar ao Proxmox" }))[0]!.getAttribute("href")).toBe("/proxmox");
 });
 
@@ -304,7 +304,7 @@ test("AC-027: removing a server asks its name and says Proxmox stays as it is", 
   const ui = mount("/proxmox", w);
   fireEvent.click((await card(ui, "casa")).getByRole("button", { name: "Remover servidor casa" }));
   const dialog = within(await ui.findByRole("alertdialog", { name: "Remover servidor casa" }));
-  await dialog.findByText(/O Proxmox, as VMs e os contêineres ficam intactos/);
+  await dialog.findByText(/O Proxmox, as VMs e os containers ficam intactos/);
   const confirm = (await dialog.findByRole("button", { name: "Confirmar remoção" })) as HTMLButtonElement;
   expect(confirm.disabled).toBe(true);
   type(dialog.getByLabelText("Digite o nome do servidor para confirmar"), "casa");

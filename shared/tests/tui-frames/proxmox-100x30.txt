@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━ 1/5  Contêineres ━━━━━━━━━━━━━━━ 2/2  │ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━ 1/5  Containers ━━━━━━━━━━━━━━━ 2/2   │ │ ▌ casa              ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │ ▌ ! TLS sem verificação          │
  │ pve2  CPU ━━━━━━━━━━━━━━━  91% RAM ━━━━━━━━━━━━━━━  25%   │ │                                  │
  │ pve3  ✗ offline                                           │ │                                  │
@@ -15,12 +15,12 @@
  │   banco            ○ desligado █│ │ [,] Cloud-init  [.] Console  [d] Remover                  █│
  │   VM 101 · 4.0 GB              █│ │ Estado         ● ligado                                   █│
  │   proxy               ● ligado █│ │ CPU            ━━━━━━━━━━━━━━ 5% de 2 núcleo(s)           █│
- │   Contêiner 102 · CPU 5%       █│ │ Memória        ━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB            █│
+ │   Container 102 · CPU 5%       █│ │ Memória        ━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB            █│
  │   modelo              ◇ modelo █│ │ Discos         scsi0  local-lvm:vm-disk-0  32 GB          █│
  │   VM 110 · 4.0 GB              █│ │ Console        só gráfico · sem texto                     █│
  │ pve2 · 1/2                     █│ │ Ordem de boot  padrão do Proxmox                          █│
  │   cache               ● ligado █│ │ Redes          net0  vmbr0  VLAN 20  BC:24:11:00:00:01    █│
- │   Contêiner 200 · CPU 5%       ▀│ │ Tipo           VM 100                                     ▀│
+ │   Container 200 · CPU 5%       ▀│ │ Tipo           VM 100                                     ▀│
  │   homologa           ◐ pausado  │ │ Nó             pve1                                        │
  │   VM 201 · 4.0 GB               │ │ Sistema        Linux                                       │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

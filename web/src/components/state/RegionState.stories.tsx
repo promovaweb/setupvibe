@@ -60,7 +60,7 @@ export const Empty: Story = {
     onRetry: () => undefined,
     whenEmpty: (
       <EmptyNote
-        title="Nenhum contêiner ativo"
+        title="Nenhum container ativo"
         body="Inicie um serviço Docker para acompanhá-lo nesta tela."
         action={<Button variant="outline">Atualizar lista</Button>}
       />

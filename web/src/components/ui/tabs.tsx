@@ -25,7 +25,7 @@ export interface TabItem {
   /** Address of the tab; choosing it goes there. */
   href: string;
   icon?: LucideIcon;
-  /** Rows the tab holds, shown after the label. */
+  /** Rows the tab holds, shown after the label; with 0 the tab is not drawn unless it is open. */
   count?: number | string;
 }
 
@@ -52,7 +52,9 @@ export function useTabsId(): string {
   return `sv${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 }
 
-export function Tabs({ label, items, value, className, marker, replace, controls, base }: TabsProps & { base: string }) {
+export function Tabs({ label, items: all, value, className, marker, replace, controls, base }: TabsProps & { base: string }) {
+  // A tab that holds nothing is not drawn, except the open one, so an address never loses its tab.
+  const items = all.filter((item) => item.id === value || String(item.count) !== "0");
   const [, navigate] = useLocation();
   const list = useRef<HTMLDivElement>(null);
   const [ink, setInk] = useState<{ x: number; y: number; w: number; h: number }>();

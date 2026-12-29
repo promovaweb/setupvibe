@@ -81,7 +81,7 @@ sudo loginctl disable-linger "$USER"
 
 ## Problemas comuns
 
-- **`Failed to connect to bus` ou `System has not been booted with systemd`:** o ambiente (por exemplo um contêiner sem `systemd`) não roda `systemd-logind`. Confirme com `ps -p 1 -o comm=`.
+- **`Failed to connect to bus` ou `System has not been booted with systemd`:** o ambiente (por exemplo um container sem `systemd`) não roda `systemd-logind`. Confirme com `ps -p 1 -o comm=`.
 - **Sessão `tmux` ainda morreu ao sair do SSH:** o `loginctl enable-linger` foi ativado depois que a sessão já estava em `KillUserProcesses=yes` ou não retornou `Linger=yes`. Confirme com `loginctl show-user "$USER" --property=Linger`.
 
 ## Links

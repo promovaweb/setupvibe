@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━ 2/3 █│ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━ 2/3  █│ │ ▌ casa              ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │ ▌ pve.casa:8006                  │
  │ pve2  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%  █│ │                                  │
  │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%            █│ │                                  │
@@ -16,11 +16,11 @@
  │   cac│  Tab campo · ↑↓ opção · Enter mostra o plano · Esc cancela                       │     █│
  │   Con│                                                                                  │     █│
  │   pro╰──────────────────────────────────────────────────────────────────────────────────╯     █│
- │   Contêiner 102 · CPU 5%        │ │ Memória        ━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB            █│
+ │   Container 102 · CPU 5%        │ │ Memória        ━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB            █│
  │   modelo              ◇ modelo  │ │ Discos         scsi0  local-lvm:vm-100-disk-0  32 GB      █│
  │   VM 110 · 4.0 GB               │ │                scsi1  local-lvm:vm-100-disk-1  100 GB     ▀│
  │ pve2 · 1/1                      │ │                unused0  local-lvm:vm-100-disk-7  sem uso   │
  │   fila                ● ligado  │ │ Console        só gráfico · sem texto                      │
- │   Contêiner 200 · CPU 5%        │ │ Mídia          ide2  local:iso/debian-13.iso               │
+ │   Container 200 · CPU 5%        │ │ Mídia          ide2  local:iso/debian-13.iso               │
  │                                 │ │ Ordem de boot  scsi0, ide2                                 │
  ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

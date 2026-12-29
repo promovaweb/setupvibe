@@ -1,13 +1,13 @@
 {
   "id": "ctop",
   "pt-BR": {
-    "purpose": "O ctop mostra os contêineres como o top mostra processos, com CPU, memória e rede de cada um. É a forma mais rápida de ver o que está rodando no Docker.",
-    "whatItDoes": "A tela lista os contêineres e atualiza o consumo ao vivo. Pelo menu de um contêiner você abre os logs ou entra num shell, sem digitar outro comando. Ele fala com o Docker pela API local.",
+    "purpose": "O ctop mostra os containers como o top mostra processos, com CPU, memória e rede de cada um. É a forma mais rápida de ver o que está rodando no Docker.",
+    "whatItDoes": "A tela lista os containers e atualiza o consumo ao vivo. Pelo menu de um container você abre os logs ou entra num shell, sem digitar outro comando. Ele fala com o Docker pela API local.",
     "howToUse": [
       "Abra a tela com `ctop`.",
-      "Mostre só os contêineres ativos com `ctop -a`.",
+      "Mostre só os containers ativos com `ctop -a`.",
       "Comece filtrado por nome com `ctop -f api`.",
-      "Use Enter para abrir o menu e `l` para ver os logs do contêiner."
+      "Use Enter para abrir o menu e `l` para ver os logs do container."
     ],
     "quickStart": [
       {
@@ -18,23 +18,23 @@
       {
         "title": "Abra a tela",
         "command": "ctop",
-        "explain": "A lista mostra os contêineres com CPU, memória e rede, atualizados ao vivo."
+        "explain": "A lista mostra os containers com CPU, memória e rede, atualizados ao vivo."
       },
       {
         "title": "Só os ativos",
         "command": "ctop -a",
-        "explain": "A lista passa a esconder os contêineres que não estão rodando."
+        "explain": "A lista passa a esconder os containers que não estão rodando."
       },
       {
         "title": "Confira pelo Docker",
         "command": "docker ps",
-        "explain": "O ctop lê os mesmos contêineres que o Docker lista."
+        "explain": "O ctop lê os mesmos containers que o Docker lista."
       }
     ],
     "tips": [
-      "Enter abre o menu do contêiner selecionado, com logs e shell.",
-      "Sem permissão no socket do Docker, a lista não carrega os contêineres.",
-      "`q` sai da tela sem parar nenhum contêiner."
+      "Enter abre o menu do container selecionado, com logs e shell.",
+      "Sem permissão no socket do Docker, a lista não carrega os containers.",
+      "`q` sai da tela sem parar nenhum container."
     ]
   },
   "en": {

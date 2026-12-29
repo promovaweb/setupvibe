@@ -144,13 +144,26 @@ test("AC-007: Tabs and Segmented render as larger pills with icons, sliding indi
 });
 
 // SPECSFY: SPEC-0071 US-002 FR-005 FR-006 NFR-002 NFR-003 AC-008
-test("AC-008: PageHeader renders an edge-to-edge themed divider between the title block and content/tabs", async () => {
+test("AC-008: PageHeader is a band in the hue of the group of the page", async () => {
+  const band = () => document.querySelector<HTMLElement>("main [data-page-band]")!;
   const ui = mount("/machine", withFixtures());
   await ui.findByRole("heading", { name: "Sistema" });
-  const divider = document.querySelector<HTMLElement>("[data-page-divider]");
-  expect(divider).not.toBeNull();
-  expect(divider!.getAttribute("aria-hidden")).toBe("true");
-  expect(divider!.className).toMatch(/\bborder-rule\b/);
+  expect(band().dataset.pageBand).toBe("machine");
+  expect(band().className).toMatch(/\bhue-wash\b/);
+  // Edge to edge: it takes back the padding of the page.
+  expect(band().className).toMatch(/(^|\s)-mx-4\b/);
+  expect(band().className).toMatch(/(^|\s)-mt-4\b/);
+  expect(band().className).not.toMatch(/\brounded-/);
+  expect(band().contains(document.querySelector("h1"))).toBe(true);
+  expect(band().querySelector("[data-page-icon] svg")).not.toBeNull();
+  reset();
+  const other = mount("/doctor", withFixtures());
+  await other.findByRole("heading", { level: 1, name: "Doctor" });
+  expect(band().dataset.pageBand).toBe("health");
+  // The actions exist and stay out of the band.
+  const actions = document.querySelector<HTMLElement>("main [data-page-actions]")!;
+  expect(actions).not.toBeNull();
+  expect(band().contains(actions)).toBe(false);
 });
 
 // SPECSFY: SPEC-0071 US-001 US-002 US-003 FR-001 FR-007 FR-008 NFR-001 NFR-002 NFR-003 AC-010

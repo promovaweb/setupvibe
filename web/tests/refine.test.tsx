@@ -150,7 +150,7 @@ test("AC-003: the title of a region sits inside its card", async () => {
   inCards();
   reset();
   ui = mount("/docker", world({ dockerEnabled: true, docker: docker() }));
-  await ui.findByRole("grid", { name: "Contêineres" });
+  await ui.findByRole("grid", { name: "Containers" });
   inCards();
   reset();
   ui = mount("/tailscale/peers", world({ tailscale: tailscale() }));
@@ -236,7 +236,7 @@ test("AC-006: one focus, section titles alike and tabular figures", async () => 
   expect((system.querySelector("dl") as HTMLElement).className).toMatch(/\bgrid\b/);
   reset();
   ui = mount("/docker", world({ dockerEnabled: true, docker: docker() }));
-  await ui.findByRole("grid", { name: "Contêineres" });
+  await ui.findByRole("grid", { name: "Containers" });
   collect("/docker");
   expect(titleClasses.size).toBe(1);
 });
@@ -323,7 +323,7 @@ test("AC-011: no action is repeated inside one region", async () => {
   const row = within(grid).getAllByRole("row").find((item) => item.getAttribute("data-row") === "jq") as HTMLElement;
   const details = within(row).getByRole("link", { name: /^Ver detalhes: / });
   expect((details.textContent ?? "").trim()).toBe("");
-  expect(within(row).getAllByRole("button").filter((button) => (button.textContent ?? "").trim().length > 0 && button.getAttribute("role") !== "switch").length).toBeLessThanOrEqual(1);
+  expect(within(row).queryAllByRole("button").filter((button) => (button.textContent ?? "").trim().length > 0 && button.getAttribute("role") !== "switch").length).toBeLessThanOrEqual(1);
   reset();
   const log = logs();
   ui = mount("/logs", world({ logs: log }));

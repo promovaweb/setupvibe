@@ -3,7 +3,7 @@
  *
  * Renders `PageHeader` and `HomeSections` directly: named thematic sections
  * on a max-3-column fluid grid (`Máquina e recursos`, `Ferramentas e itens
- * instalados`, `Saúde e manutenção`, `Contêineres e virtualização`,
+ * instalados`, `Saúde e manutenção`, `Containers e virtualização`,
  * `Rede e acesso`, `Serviço e sistema`) with content-proportional cards fed
  * only by existing API routes and live WebSocket updates (`stats`, `overview`).
  *

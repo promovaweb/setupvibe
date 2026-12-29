@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1         │ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1          │ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · dir · iso                                     │ │ ▌ pve.casa:8006                      │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
  │                                                                                    │ │   200 GB de 400 GB · dir · iso, vztmpl                             │ │                                      │
@@ -19,7 +19,7 @@
  │ ▌ web-01                                       ● ligado  │ │ Estado         ● ligado                                                                                                               │
  │ ▌ VM 100 · CPU 5% · 2.0 GB                               │ │ CPU            ━━━━━━━━━━━━━━━━━━━━━━━━ 5% de 2 núcleo(s)                                                                             │
  │   proxy                                        ● ligado  │ │ Memória        ━━━━━━━━━━━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB                                                                              │
- │   Contêiner 102 · CPU 5% · 2.0 GB                        │ │ Discos         scsi0  local-lvm:vm-100-disk-0  32 GB                                                                                  │
+ │   Container 102 · CPU 5% · 2.0 GB                        │ │ Discos         scsi0  local-lvm:vm-100-disk-0  32 GB                                                                                  │
  │   modelo                                       ◇ modelo╭─ Remover disco de web-01 (100) ──────────────────────────────────────────────────╮                                                        │
  │   VM 110 · 4.0 GB                                      │                                                                                  │                                                        │
  │ pve2 · 0/0                                             │  Disco                  ◉ scsi1 · 100 GiB   ○ unused0 · sem uso                  │                                                        │

@@ -102,7 +102,7 @@ valores aceitos por `--tab` estão na tabela acima, além de `overview`.
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | troca a visão (Esta máquina, Máquinas e Diagnóstico), escolhe a máquina, roda o `netcheck` e relê o estado |
 | Tailscale | `n` | roda o `netcheck` |
 | Tailscale | `u` | recarrega o estado do cliente |
-| Sistema | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
+| Sistema | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Containers) |
 | Sistema | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) |
 | Sistema | `u` | recarrega a leitura |
 | Sobre | `U` | atualiza o binário pelo `SEMVER` da branch `v2` (plano `--dry-run`, confirmação `s`, progresso e resultado) |

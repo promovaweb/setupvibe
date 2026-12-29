@@ -7,8 +7,9 @@
  * above, and an optional part (a distribution, meters) takes the rest of
  * the row. The figures share the width in equal columns (auto-fit, 8.5rem
  * at least), so a strip of four numbers does not crowd the left edge; with a
- * part beside them, figures and part take half the row each from 80rem. On a
- * phone the figures wrap in two columns. A figure with `href`
+ * part beside them, figures and part take half the row each from 80rem. While
+ * the band is narrower than 56rem (phone and tablet) the figures sit in two
+ * columns, and a long value (an address, an email) wraps inside its own. A figure with `href`
  * names the view that details it: its label is a link there.
  *
  * Spec 0053: `aside` sits at the right of the figures (a badge, a toggle) and
@@ -51,9 +52,9 @@ interface SummaryStripProps {
 
 export function SummaryStrip({ label, figures = [], children, aside, after, className, style }: SummaryStripProps) {
   return (
-    <section data-strip="" aria-label={label} style={style} className={cn("grid items-center gap-x-8 gap-y-3 rounded-lg border border-rule bg-raised px-4 py-3", children && figures.length ? "xl:grid-cols-2" : aside && figures.length ? "lg:grid-cols-[minmax(0,1fr)_auto]" : "", className)}>
+    <section data-strip="" aria-label={label} style={style} className={cn("@container grid items-center gap-x-8 gap-y-3 rounded-lg border border-rule bg-raised px-4 py-3", children && figures.length ? "xl:grid-cols-2" : aside && figures.length ? "lg:grid-cols-[minmax(0,1fr)_auto]" : "", className)}>
       {figures.length ? (
-        <dl className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 @4xl:gap-x-8 @4xl:gap-y-2 @4xl:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
           {figures.map((figure) => {
             const Icon = figure.icon;
             return (
@@ -72,8 +73,8 @@ export function SummaryStrip({ label, figures = [], children, aside, after, clas
                   <span className="truncate">{figure.label}</span>
                 )}
               </dt>
-              <dd className={cn("num text-figure leading-tight font-semibold whitespace-nowrap", figure.tone && TONES[figure.tone])}>{figure.value}</dd>
-              {figure.detail ? <dd className="num truncate text-xs text-ink-2">{figure.detail}</dd> : null}
+              <dd className={cn("num text-base leading-tight @md:text-figure font-semibold wrap-anywhere", figure.tone && TONES[figure.tone])}>{figure.value}</dd>
+              {figure.detail ? <dd className="num text-xs text-ink-2 wrap-anywhere">{figure.detail}</dd> : null}
             </div>
             );
           })}

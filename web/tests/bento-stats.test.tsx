@@ -23,7 +23,7 @@ async function grid() {
 }
 
 // SPECSFY: SPEC-0053 AC-001 AC-002 US-001 US-002 FR-002 FR-003 FR-004 NFR-001 NFR-002
-test("AC-001: each card shows icon, name, description, tool tags, summarized count, Details and main action without meter", async () => {
+test("AC-001: each card shows icon, name, description, cover, summarized count, Details and main action without meter", async () => {
   await grid();
   for (const id of ["base", "laravel", "go", "javascript"]) {
     const c = cell(id);
@@ -31,17 +31,9 @@ test("AC-001: each card shows icon, name, description, tool tags, summarized cou
     expect(c.querySelector("[data-bundle-name]"), id).not.toBeNull();
     expect(c.querySelector("[data-bundle-description]")?.textContent?.length ?? 0, id).toBeGreaterThan(10);
     expect(c.querySelector('[role="meter"]'), `${id}: meter`).toBeNull();
-    const tools = within(c).getByRole("list", { name: new RegExp(`^Ferramentas de `) });
-    expect(tools.querySelector("[data-bundle-tool-tag]"), `${id}: tag`).not.toBeNull();
+    expect(c.querySelector("[data-kit-cover]"), `${id}: cover`).not.toBeNull();
+    expect(within(c).queryByRole("list"), `${id}: tools`).toBeNull();
   }
-  // More than 5 tools become "+N".
-  reset();
-  const many = bundles();
-  const extra: BundleItem[] = Array.from({ length: 12 }, (_, i) => ({ id: `tool-${i}`, name: `Tool ${i}`, status: "available", version: "1", method: "mise", counted: true }));
-  many.bundles[2] = { ...many.bundles[2]!, items: extra, total: 12, missing: extra.map((t) => t.id) };
-  mount("/inventory", world({ inventory: inventory(), bundles: many }));
-  await waitFor(() => expect(cell("go")).not.toBeNull());
-  expect(cell("go").querySelector("[data-more]")?.textContent).toBe("+7");
 });
 
 // SPECSFY: SPEC-0053 AC-003 AC-004 US-001 FR-001 FR-002 FR-003 NFR-002

@@ -22,7 +22,6 @@ import { AboutPage } from "../modules/about/AboutPage.tsx";
 import { DockerPage } from "../modules/docker/DockerPage.tsx";
 import { DockerLogsPage } from "../modules/docker/LogsPage.tsx";
 import { StackEditorPage } from "../modules/docker/StackEditorPage.tsx";
-import { StackMapPage } from "../modules/docker/StackMapPage.tsx";
 import { StackSourcesPage } from "../modules/docker/StackSourcesPage.tsx";
 import { StacksPage } from "../modules/docker/StacksPage.tsx";
 import { DoctorPage } from "../modules/doctor/DoctorPage.tsx";
@@ -75,6 +74,9 @@ const AnsibleProjectPage = onDemand(() => import("../modules/ansible/ProjectPage
 
 // QEMU is of one edition only (Omarchy): out of the first load too, to give room to the item of Ansible (spec 0109).
 const QemuPage = onDemand(() => import("../modules/qemu/QemuPage.tsx").then((module) => ({ default: module.QemuPage })));
+
+// The map of a stack is one screen behind the stack itself: out of the first load as well.
+const StackMapPage = onDemand(() => import("../modules/docker/StackMapPage.tsx").then((module) => ({ default: module.StackMapPage })));
 
 /** Page of each module (spec 0034); a module the edition lacks answers with the missing-module page. */
 const MODULE_ROUTES = [

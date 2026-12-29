@@ -273,7 +273,7 @@ test("AC-020: a container moves its volume while off, without a format, and wait
   const on = mount(CT, linux({ proxmoxGuests: { "casa/101": banco({ status: "running" }) } }));
   const running = await region(on, "Discos");
   expect(disabled((await ofRow(running, "Mover", "rootfs"))!)).toBe(true);
-  running.getByText("Para mover um disco, desligue antes o contêiner.");
+  running.getByText("Para mover um disco, desligue antes o container.");
 });
 
 // SPECSFY: SPEC-0096 AC-020 US-004 FR-007 NFR-002

@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━ 2/4  Contêineres ━━━━━━━━━━━━━━━ 1/1  │ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━ 2/4  Containers ━━━━━━━━━━━━━━━ 1/1   │ │ ▌ casa              ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │ ▌ pve.casa:8006                  │
  │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%             │ │                                  │
  ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
@@ -16,7 +16,7 @@
  │   parada           ○ desligado  │ │ =grafica&node=pve1&resize=off                              │
  │   VM 130 · 4.0 GB               │ │ Máquina        VM 110                                      │
  │   cache               ● ligado  │ │ Console        só gráfico                                  │
- │   Contêiner 200 · CPU 5%        │ │ Estado         ● ligado                                    │
+ │   Container 200 · CPU 5%        │ │ Estado         ● ligado                                    │
  │                                 │ │ Nó             pve1                                        │
  │                                 │ │                                                            │
  │                                 │ │                                                            │

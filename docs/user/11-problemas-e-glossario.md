@@ -55,7 +55,7 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `exists on more than one node` no `proxmox backup` | dois nós têm um backup com o mesmo volume | restaurar ou apagar pelo Proxmox, no nó certo |
 | `The restore did not finish in 1800 s` no `proxmox` | a restauração passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir a restauração |
 | `There is no ISO` ou `There is no template` no `proxmox` | a imagem não está num armazenamento ativo do nó | `setupvibe linux proxmox image list --node <nó>`; baixar a que falta com `proxmox image download` |
-| `does not take` ao criar uma máquina no `proxmox` | o armazenamento não aceita esse disco | escolher um com `images` (VM) ou `rootdir` (contêiner) em `setupvibe linux proxmox storage` |
+| `does not take` ao criar uma máquina no `proxmox` | o armazenamento não aceita esse disco | escolher um com `images` (VM) ou `rootdir` (container) em `setupvibe linux proxmox storage` |
 | `The catalog of node ... is empty` no `proxmox image catalog` | o nó nunca carregou a lista de templates | no nó, rodar `pveam update` como root |
 | `proxmox image download` termina com `The Proxmox task failed` | o nó está sem internet, o endereço não existe ou a soma do arquivo não bate | ler o log da tarefa no Proxmox pelo UPID e corrigir o endereço ou a soma |
 | `The download did not finish in 1800 s` no `proxmox` | o arquivo é grande ou a rede é lenta; o download continua no Proxmox | acompanhar a tarefa pelo UPID e, na próxima vez, aumentar `--timeout` |
@@ -103,7 +103,7 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | o texto de `proxmox guest cloudinit dump` não bate com a VM | ela usa arquivos próprios de `cicustom` | ler o arquivo com `setupvibe linux proxmox snippet show <volume>`, no nó |
 | `the size of the network goes from 8 to 32` no `proxmox guest cloudinit set` | falta o tamanho da rede no endereço, ou ele é menor que `/8` | escrever o tamanho, como `--ip net0=192.168.1.20/24` |
 | mudar o cloud-init sai com 7 | o token não tem `VM.Config.Cloudinit` ou, para a unidade, `VM.Config.CDROM` | dar os papéis `PVEVMUser` e `PVEAuditor` ao token no Proxmox |
-| `container that is on` no `proxmox guest disk move` | o Proxmox não move o disco de um contêiner ligado | `setupvibe linux proxmox guest shutdown <vmid>` e repetir |
+| `container that is on` no `proxmox guest disk move` | o Proxmox não move o disco de um container ligado | `setupvibe linux proxmox guest shutdown <vmid>` e repetir |
 | mover um disco falha com `with snapshots and delete the source` | o disco tem snapshots, e o Proxmox não apaga o volume antigo dele | repetir sem `--delete-source` |
 | o disco mudou de armazenamento, mas o antigo não ganhou espaço | o volume antigo ficou guardado como disco sem uso | `setupvibe linux proxmox guest disk remove <vmid> --disk unused0 --confirm <vmid>` |
 | `failed on 1 of 2 nodes` no `proxmox backup job run` | o backup falhou num nó e terminou no outro | corrigir a causa e rodar só nele, com `--node <nó>` |
@@ -111,7 +111,7 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `is already in use` ao criar uma máquina no `proxmox` | o número de `--vmid` é de outra máquina | escolher outro ou deixar `--vmid` de fora |
 | `No bridge` no `proxmox` | o nó não tem uma bridge com esse nome | usar uma das que aparecem em `setupvibe linux proxmox bridges --node <nó>` ou criar com `proxmox network create` |
 | `The creation did not finish in 600 s` no `proxmox` | a criação passou do `--timeout` e continua no Proxmox | acompanhar a tarefa pelo UPID, sem repetir a criação |
-| um contêiner novo do Proxmox não aceita login | ele foi criado sem chave pública, e o SetupVibe não define senha | no nó, entrar com `pct enter <vmid>` e gravar a chave pública |
+| um container novo do Proxmox não aceita login | ele foi criado sem chave pública, e o SetupVibe não define senha | no nó, entrar com `pct enter <vmid>` e gravar a chave pública |
 | núcleos ou memória novos não aparecem na máquina | ela estava ligada durante a mudança | `setupvibe linux proxmox guest reboot <vmid>` |
 | o disco da VM foi aumentado, mas o espaço não | a partição de dentro da VM não cresce sozinha | aumentar a partição e o sistema de arquivos dentro da VM |
 | `has local disks` no `proxmox guest migrate` | a VM tem discos que só existem no nó atual | repetir com `--with-local-disks` |
@@ -120,7 +120,7 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | abrir o console sai com 7 | o token não tem `VM.Console` na máquina ou `Sys.Console` no nó | dar o papel `PVEVMUser` para as máquinas ou `PVESysAdmin` para o nó, ou só o privilégio |
 | `has no text console` no `proxmox guest console` | a VM não tem porta serial | `setupvibe linux proxmox guest console <vmid> --link`, ou criar a porta no nó com `qm set <vmid> --serial0 socket` |
 | o console do Proxmox abre preto ou sem prompt | o prompt já tinha passado, ou o sistema não escreve na porta serial | apertar `Enter`; se nada aparece, usar `--link` |
-| o console de um contêiner novo não aceita o login | o root não tem senha | `setupvibe linux proxmox node console <nó>` e, nele, `pct enter <vmid>` e `passwd` |
+| o console de um container novo não aceita o login | o root não tem senha | `setupvibe linux proxmox node console <nó>` e, nele, `pct enter <vmid>` e `passwd` |
 | o shell do nó do Proxmox pede login | a conexão usa um token, e só o usuário `root@pam` entra direto | entrar com um usuário e uma senha do nó |
 | `The console needs an interactive terminal` no `proxmox` | a entrada ou a saída não é um terminal | rodar num terminal, usar `ssh -t` ou pedir `--link` |
 | `only opens the consoles of` no `proxmox guest console` | a máquina está em outro nó, e a conexão é local | rodar no nó da máquina ou cadastrar uma conexão por token |
@@ -274,16 +274,16 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | Proxmox VE | plataforma de virtualização que o módulo Proxmox consulta e controla pela API ou pelo `pvesh` |
 | conexão do Proxmox | um servidor cadastrado com `proxmox connection add`; o endereço fica em `service.db` e o segredo do token, no cofre |
 | nó | uma máquina física ou virtual que roda o Proxmox VE, sozinha ou num cluster |
-| LXC | contêiner de sistema do Proxmox, que divide o kernel com o nó |
+| LXC | container de sistema do Proxmox, que divide o kernel com o nó |
 | ISO | imagem de instalação de um sistema, usada para criar uma VM; `proxmox image download` a leva para o nó |
-| template de contêiner | arquivo com um sistema Linux pronto, usado para criar um contêiner; não é o mesmo que um modelo |
+| template de container | arquivo com um sistema Linux pronto, usado para criar um container; não é o mesmo que um modelo |
 | bridge | rede de um nó do Proxmox em que as máquinas entram, como `vmbr0` |
 | UPID | identificador que o Proxmox dá a cada tarefa, como ligar ou desligar uma máquina |
-| snapshot | estado de uma VM ou de um contêiner guardado num momento, para voltar a ele; não substitui um backup |
+| snapshot | estado de uma VM ou de um container guardado num momento, para voltar a ele; não substitui um backup |
 | imagem de disco | disco pronto, com o sistema já instalado, em `qcow2`, `raw` ou `vmdk`; fica num armazenamento com o conteúdo `import` |
 | imagem de nuvem | imagem de disco que traz o cloud-init, feita para virar modelo |
-| modelo | VM ou contêiner do Proxmox que não liga e serve de origem para clones |
-| backup do Proxmox | cópia completa de uma VM ou de um contêiner, que recupera a máquina mesmo depois de apagada |
+| modelo | VM ou container do Proxmox que não liga e serve de origem para clones |
+| backup do Proxmox | cópia completa de uma VM ou de um container, que recupera a máquina mesmo depois de apagada |
 | agendamento de backup | regra guardada no Proxmox que copia as máquinas escolhidas num horário, sem ninguém pedir |
 | retenção | quantos backups de cada máquina ficam guardados; o Proxmox apaga os que passam dela a cada execução |
 | backup protegido | backup que ninguém apaga, nem a retenção, até a proteção ser tirada |
@@ -295,7 +295,7 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | arquivo próprio de cloud-init | arquivo YAML ou JSON, o snippet do Proxmox, que uma VM usa numa das partes `user`, `network`, `meta` ou `vendor`; `proxmox snippet` cuida deles |
 | configuração gerada | texto que o Proxmox monta com os campos do cloud-init; `proxmox guest cloudinit dump` mostra |
 | ordem de boot | lista de dispositivos por onde uma VM tenta iniciar, do primeiro ao último, como `scsi0` e `ide2` |
-| catálogo do Proxmox | lista de templates de contêiner que um nó pode baixar, atualizada nele com `pveam update` |
+| catálogo do Proxmox | lista de templates de container que um nó pode baixar, atualizada nele com `pveam update` |
 | cluster do Proxmox | grupo de nós que trabalham juntos; uma máquina pode ir de um nó para outro |
 | migração do Proxmox | mudança de uma máquina para outro nó do mesmo cluster, com `proxmox guest migrate` |
 | console do Proxmox | acesso direto a uma máquina ou a um nó, sem depender da rede dela; o de texto abre no terminal e o gráfico, no navegador |

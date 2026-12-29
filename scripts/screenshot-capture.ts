@@ -341,7 +341,7 @@ async function dockerFlow(ui: Driver) {
   };
   dockerTuiDeps.access = () => true;
   dockerTuiDeps.read = async (collection) => collections[collection] as never;
-  dockerTuiDeps.run = async (args) => ({ code: 0, out: JSON.stringify({ ok: true, data: { dryRun: true, steps: [{ id: "docker", description: (lang === "en" ? "Stop container " : "Parar o contêiner ") + "web-1 (a1b2c3d4e5f6)" }] } }) });
+  dockerTuiDeps.run = async (args) => ({ code: 0, out: JSON.stringify({ ok: true, data: { dryRun: true, steps: [{ id: "docker", description: (lang === "en" ? "Stop container " : "Parar o container ") + "web-1 (a1b2c3d4e5f6)" }] } }) });
   try {
     await open(ui, "docker");
     await ui.wait(frame => frame.includes("db-1"), "the container list");

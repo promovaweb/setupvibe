@@ -32,7 +32,7 @@
 
 ## O que é
 
-O `lazydocker` é uma interface interativa de terminal (TUI) para operar Docker e Docker Compose: mostra contêineres, serviços, imagens, volumes, redes e logs em painéis lado a lado com atalhos de teclado. Ele está no SetupVibe para agilizar o dia a dia com [Docker](./docker.md).
+O `lazydocker` é uma interface interativa de terminal (TUI) para operar Docker e Docker Compose: mostra containers, serviços, imagens, volumes, redes e logs em painéis lado a lado com atalhos de teclado. Ele está no SetupVibe para agilizar o dia a dia com [Docker](./docker.md).
 
 ## Como o SetupVibe instala
 
@@ -58,7 +58,7 @@ Confira a versão instalada:
 lazydocker --version
 ```
 
-Abra o painel na pasta de um projeto com `compose.yml` (ou em qualquer diretório para ver todos os contêineres):
+Abra o painel na pasta de um projeto com `compose.yml` (ou em qualquer diretório para ver todos os containers):
 
 ```bash
 lazydocker
@@ -70,7 +70,7 @@ Aponte o `lazydocker` para um daemon remoto via `DOCKER_HOST`:
 DOCKER_HOST=ssh://usuario@servidor lazydocker
 ```
 
-Dentro da tela, use `?` para listar os atalhos do painel ativo, as setas para alternar entre contêineres, imagens e volumes, e `q` para sair.
+Dentro da tela, use `?` para listar os atalhos do painel ativo, as setas para alternar entre containers, imagens e volumes, e `q` para sair.
 
 ## Configuração
 

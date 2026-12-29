@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1     │ │ ▌ casa              ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ pve.casa:8006                  │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
  │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
@@ -16,7 +16,7 @@
  │ ▌ web-01       │                         local-lvm:vm-100-disk-1                                  │nit            █│
  │ ▌ VM 100 · CPU │  Apagar o volume        ◉ Não   ○ Sim                                            │               █│
  │   proxy        │                         Com Não, os dados ficam guardados num disco sem uso.     │               █│
- │   Contêiner 102│                                                                                  │)              █│
+ │   Container 102│                                                                                  │)              █│
  │   modelo       │   Ver o plano    Cancelar                                                        │               █│
  │   VM 110 · 4.0 │  Tab campo · Espaço opção · Enter mostra o plano · Esc cancela                   │               █│
  │ pve2 · 0/0     │                                                                                  │               █│

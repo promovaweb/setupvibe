@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 2/3         │ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 2/3          │ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · dir · iso                                     │ │ ▌ pve.casa:8006                      │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
  │                                                                                    │ │   200 GB de 400 GB · dir · iso, vztmpl                             │ │                                      │
@@ -21,14 +21,14 @@
  │ ▌ web-01                                       ● ligado  │ │ Estado         ● ligado                                                                                                               │
  │ ▌ VM 100 · CPU 5% · 2.0 GB                             ╭─ Ordem de boot de web-01 (100) ──────────────────────────────────────────────────╮                                                        │
  │   cache                                     ○ desligado│                                                                                  │                                                        │
- │   Contêiner 101 · 4.0 GB                               │  Dispositivos · 2/4     ▌ 1 ■ scsi0 · Disco · local-lvm:vm-100-disk-0 ▲ ▼        │                                                        │
+ │   Container 101 · 4.0 GB                               │  Dispositivos · 2/4     ▌ 1 ■ scsi0 · Disco · local-lvm:vm-100-disk-0 ▲ ▼        │                                                        │
  │   proxy                                        ● ligado│                           2 ■ ide2 · CD · local:iso/debian-13.iso     ▲ ▼        │                                                        │
- │   Contêiner 102 · CPU 5% · 2.0 GB                      │                             □ scsi1 · Disco · local-lvm:vm-100-disk-1            │                                                        │
+ │   Container 102 · CPU 5% · 2.0 GB                      │                             □ scsi1 · Disco · local-lvm:vm-100-disk-1            │                                                        │
  │   modelo                                       ◇ modelo│                             □ net0 · Rede · vmbr0                                │                                                        │
  │   VM 110 · 4.0 GB                                      │                         A VM tenta os marcados, de cima para baixo. As setas     │                                                        │
  │ pve2 · 1/1                                             │                         escolhem.                                                │                                                        │
  │   fila                                         ● ligado│                                                                                  │                                                        │
- │   Contêiner 200 · CPU 5% · 2.0 GB                      │   Ver o plano    Cancelar                                                        │                                                        │
+ │   Container 200 · CPU 5% · 2.0 GB                      │   Ver o plano    Cancelar                                                        │                                                        │
  │                                                        │  Espaço põe ou tira · + sobe · - desce · Enter plano · Esc cancela               │                                                        │
  │                                                        │                                                                                  │                                                        │
  │                                                        ╰──────────────────────────────────────────────────────────────────────────────────╯                                                        │

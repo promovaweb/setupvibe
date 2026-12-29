@@ -27,7 +27,7 @@ referência de estrutura e acabamento; as regras completas estão em
 - Design pela skill Hallmark, com Claude Fable no papel de design. `@pessoa` {#v001}
 - Tom de console de servidor: dado real do serviço, sem número, depoimento ou logo inventado. `@pessoa` {#v002}
 - Tudo o que a TUI de uma edição mostra ou faz existe na web, e o contrário. `@pessoa` {#v003}
-- Layout fluido: o conteúdo vai até a borda da janela, de 1366 a 2560 px, sem contêiner centrado. `@pessoa` {#v004}
+- Layout fluido: o conteúdo vai até a borda da janela, de 1366 a 2560 px, sem container centrado. `@pessoa` {#v004}
 - Toggle no lugar de checkbox em toda a web, inclusive na seleção de linhas. `@pessoa` {#v005}
 - Tela séria, limpa e com vida: movimento, gráficos, ícones e detalhes em todas as telas. `@pessoa` {#v006}
 
@@ -129,7 +129,7 @@ Marinho claro (`--color-accent: #4D7C0F`, `--color-accent-fill: #C5F23A`,
 
 - Use leituras reais do serviço. Sem o dado, a região mostra o vazio, não um exemplo. `@agente` {#d001}
 - Não use rótulo em caixa alta espaçada, ponto decorativo de estado, cartão dentro de cartão nem emoji como ícone. O ponto da conexão vale porque vem com a palavra "Ao vivo". `@agente` {#d002}
-- Não use contêiner centrado com largura máxima nem `type="checkbox"`. `@agente` {#d004}
+- Não use container centrado com largura máxima nem `type="checkbox"`. `@agente` {#d004}
 - Não repita um dado na mesma tela nem ponha régua sob o título do cartão; um destaque de cor por região e um botão com texto por linha de tabela (spec 0045). `@agente` {#d005}
 - Não carregue nada de outra origem: fontes, scripts e estilos saem do binário. `@agente` {#d003}
 

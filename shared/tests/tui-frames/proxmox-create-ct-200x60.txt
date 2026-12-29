@@ -1,9 +1,9 @@
  Atualiza a cada 15 s
  ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1         │ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1          │ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · dir · iso, vztmpl                             │ │ ▌ pve.casa:8006                      │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
- │ pve3  ✗ offline                                        ╭─ Novo contêiner em casa ─────────────────────────────────────────────────────────╮               │ │                                      │
+ │ pve3  ✗ offline                                        ╭─ Novo container em casa ─────────────────────────────────────────────────────────╮               │ │                                      │
  │                                                        │                                                                                  │               │ │                                      │
  │                                                        │  Nó                     ◉ pve1   ○ pve2                                          │               │ │                                      │
  │                                                        │                         Onde a máquina nova vai rodar.                           │               │ │                                      │
@@ -17,7 +17,7 @@
  │ ▌ web-01                                       ● ligado│  Núcleos                1                                                        │                                                        │
  │ ▌ VM 100 · CPU 5% · 2.0 GB                             │                         Quantos a máquina pode usar.                             │                                                        │
  │   proxy                                        ● ligado│  Memória (MiB)          512                                                      │                                                        │
- │   Contêiner 102 · CPU 5% · 2.0 GB                      │                         1024 MiB são 1 GiB.                                      │                                                        │
+ │   Container 102 · CPU 5% · 2.0 GB                      │                         1024 MiB são 1 GiB.                                      │                                                        │
  │   modelo                                       ◇ modelo│  Swap (MiB)             512                                                      │                                                        │
  │   VM 110 · 4.0 GB                                      │                         Use 0 para nenhum.                                       │                                                        │
  │ pve2 · 0/0                                             │  Armazenamento          ◉ local-lvm                                              │                                                        │
@@ -34,10 +34,10 @@
  │                                                        │                         id_ed25519.pub. Sem ela, a entrada é pelo console do     │                                                        │
  │                                                        │                         nó.                                                      │                                                        │
  │                                                        │  Privilegiado           ◉ Não   ○ Sim                                            │                                                        │
- │                                                        │                         O root do contêiner passa a ser o root do nó. Use só     │                                                        │
+ │                                                        │                         O root do container passa a ser o root do nó. Use só     │                                                        │
  │                                                        │                         quando o programa exigir.                                │                                                        │
  │                                                        │  Aninhamento            ◉ Não   ○ Sim                                            │                                                        │
- │                                                        │                         Permite rodar contêineres dentro dele, como o Docker     │────────────────────────────────────────────────────────╯
+ │                                                        │                         Permite rodar containers dentro dele, como o Docker      │────────────────────────────────────────────────────────╯
  │                                                        │                         pede.                                                    │────────────────────────────────────────────────────────╮
  │                                                        │  Início automático      ◉ Não   ○ Sim                                            │                                                        │
  │                                                        │                         Liga junto com o nó.                                     │                                                        │

@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1     │ │ ▌ casa              ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ 192.168.1.10:8006              │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
  │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
@@ -8,13 +8,13 @@
  ╭─   = · Armazenamentos · casa · 6 ──────────╮ ╭─   Plano · Remover armazenamento · nas ───────────────────────────╮
  │ [n] Novo  [i] Alterar  [d] Remover          │ │ ! Só a definição sai do Proxmox. Os dados ficam onde estão.        │
  │   local                           ● ligado  │ │   Deixam de aparecer no Proxmox: Imagens: 1, Backups: 2.           │
- │   Pasta · ISOs, Templates de contêiner,     │ │   Agendamentos que gravam aqui e ficam sem destino: noturno.       │
+ │   Pasta · ISOs, Templates de container,     │ │   Agendamentos que gravam aqui e ficam sem destino: noturno.       │
  │   Backups                                   │ │ Tecle d de novo para confirmar. Qualquer outra tecla cancela.      │
  │   ━━━━━━━━  66%  132 GB de 200 GB           │ │ [d] Confirmar  [Esc] Cancelar                                      │
  │   ◆ sistema                                 │ │ Nada foi alterado ainda.                                           │
  │   local-lvm                       ● ligado  │ │ Tipo           NFS                                                 │
  │   LVM thin · Discos de VM, Discos de        │ │ Servidor       192.168.1.5                                         │
- │   contêiner                                 │ │ Exportação     /volume1/pve                                        │
+ │   container                                 │ │ Exportação     /volume1/pve                                        │
  │   ━━━━━━━━  50%  200 GB de 400 GB           │ │ Montagem       vers=4.2                                            │
  │ ▌ nas                             ● ligado  │ │ Retenção       últimos 3                                           │
  │ ▌ NFS · ISOs, Backups                       │ │ Conteúdos      ISOs, Backups                                       │

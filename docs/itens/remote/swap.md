@@ -97,7 +97,7 @@ Depois, remova a linha `/swapfile none swap sw 0 0` de `/etc/fstab`.
 ## Problemas comuns
 
 - **Nenhum `/swapfile` foi criado pelo `auto`:** a máquina tem 4 GB ou mais de RAM, ou já possui swap/zram ativo. Confirme com `free -h` e `swapon --show`.
-- **`fallocate` ou `swapon` falha em sistema de arquivos Btrfs ou contêiner sem privilégio:** alguns filesystems (como Btrfs) exigem criar o arquivo sem Copy-on-Write (`chattr +C`) e contêineres não podem ativar swap do host. Confirme o tipo de filesystem com `df -T /`.
+- **`fallocate` ou `swapon` falha em sistema de arquivos Btrfs ou container sem privilégio:** alguns filesystems (como Btrfs) exigem criar o arquivo sem Copy-on-Write (`chattr +C`) e containers não podem ativar swap do host. Confirme o tipo de filesystem com `df -T /`.
 
 ## Links
 

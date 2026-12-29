@@ -31,7 +31,7 @@ O `time-sync` ativa a sincronização automática de relógio via NTP (`systemd-
 
 ## Como o SetupVibe instala
 
-- **Ubuntu, Debian, Mint e Zorin (`linux`, `server`):** gerenciado pelo módulo de segurança compartilhado (`shared/security/plan.ts`), método `config` (`timesyncd`). O módulo instala `systemd-timesyncd` via `apt-get` com sudo, executa `sudo timedatectl set-ntp true` (marcado como opcional para não quebrar contêineres ou VMs sem controle de relógio) e, quando um fuso horário é informado (`--timezone`), executa `sudo timedatectl set-timezone <fuso>`.
+- **Ubuntu, Debian, Mint e Zorin (`linux`, `server`):** gerenciado pelo módulo de segurança compartilhado (`shared/security/plan.ts`), método `config` (`timesyncd`). O módulo instala `systemd-timesyncd` via `apt-get` com sudo, executa `sudo timedatectl set-ntp true` (marcado como opcional para não quebrar containers ou VMs sem controle de relógio) e, quando um fuso horário é informado (`--timezone`), executa `sudo timedatectl set-timezone <fuso>`.
 - **WSL, macOS e Windows:** marcado como `unsupported`.
 - **Versão, verificação e idempotência:** política `system`. O `verify` consulta `timedatectl show --property=NTPSynchronized`. Reexecutar mantém o NTP ativo e atualiza o fuso horário se você passar outro valor.
 
@@ -79,7 +79,7 @@ Por ser um item de método `config`, `remove` não desliga o NTP automaticamente
 
 ## Problemas comuns
 
-- **`NTPSynchronized=no` em contêiner ou VM:** contêineres compartilham o relógio do host e não sincronizam NTP por conta própria; em VMs, confira se UDP porta `123` de saída não está bloqueada e rode `timedatectl timesync-status`.
+- **`NTPSynchronized=no` em container ou VM:** containers compartilham o relógio do host e não sincronizam NTP por conta própria; em VMs, confira se UDP porta `123` de saída não está bloqueada e rode `timedatectl timesync-status`.
 - **`System clock synchronized: no` logo após ativar:** a primeira sincronização pode levar alguns segundos; confira `systemctl status systemd-timesyncd`.
 
 ## Links

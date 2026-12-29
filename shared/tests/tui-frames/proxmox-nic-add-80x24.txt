@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
- │ VMs ━━━━━━━━ 1/2  Contêineres ━━━━━━━━ 1/1 █│ │ ▌ casa        ✓ conectado  │
+ │ VMs ━━━━━━━━ 1/2  Containers ━━━━━━━━ 1/1  █│ │ ▌ casa        ✓ conectado  │
  │╭─ Adicionar placa em proxy (102) ─────────────────────────────────────────╮│
  ││  Bridge                 ◉ vmbr0   ○ vmbr1                                ││
  ││  VLAN                                                                    ││

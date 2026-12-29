@@ -51,7 +51,7 @@ A pessoa descobre o que a API da máquina oferece e testa uma rota sem sair da w
 1. Item **API** na barra lateral, último do grupo Serviço, depois de Configurações, com ícone `Braces` e sem tecla numérica (a coluna da tecla fica vazia para alinhar).
 2. `PageHeader` com o título "API" e a frase do que a tela faz.
 3. `SummaryStrip` "Acesso à API": Versão da API, Endereço base `/api/v1` e, ao lado, "Baixar openapi.json" e as duas frases de autenticação (sessão do navegador; Authorize com `svk_...` só nesta visita).
-4. Swagger UI ocupando a área de conteúdo, fluido, sem contêiner de largura máxima: descrição da API, servidor e Authorize, grupos por tag com a descrição, operações com o método em chip colorido.
+4. Swagger UI ocupando a área de conteúdo, fluido, sem container de largura máxima: descrição da API, servidor e Authorize, grupos por tag com a descrição, operações com o método em chip colorido.
 
 ## Estados
 

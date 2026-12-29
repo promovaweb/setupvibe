@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1     │ │ ▌ casa              ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ pve.casa:8006                  │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
  │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
@@ -16,7 +16,7 @@
  │ ▌ web-01       │  Barramento             ◉ SCSI   ○ VirtIO   ○ SATA                               │nit            █│
  │ ▌ VM 100 · CPU │                         SCSI serve para quase toda VM.                           │               █│
  │   proxy        │  SSD                    ◉ Não   ○ Sim                                            │               █│
- │   Contêiner 102│                         Diz ao sistema da VM que o disco é um SSD.               │)              █│
+ │   Container 102│                         Diz ao sistema da VM que o disco é um SSD.               │)              █│
  │   modelo       │  Descarte               ◉ Não   ○ Sim                                            │               █│
  │   VM 110 · 4.0 │                         Devolve ao armazenamento o espaço que a VM libera.       │               █│
  │ pve2 · 0/0     │                                                                                  │               █│

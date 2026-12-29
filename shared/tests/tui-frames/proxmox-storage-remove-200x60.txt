@@ -1,17 +1,17 @@
  Atualiza a cada 15 s
  ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1         │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1          │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · lvmthin · images, rootdir                     │ │ ▌ 192.168.1.10:8006                  │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │                                                                    │ │                                      │
  ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
  ╭─   = · Armazenamentos · casa · 6 ───────────────────────────────────╮ ╭─   Plano · Remover armazenamento · nas ──────────────────────────────────────────────────────────────────────────────────╮
  │ [n] Novo  [i] Alterar  [d] Remover                                   │ │ ! Só a definição sai do Proxmox. Os dados ficam onde estão. Deixam de aparecer no Proxmox: Imagens: 1, Backups: 2.        │
  │   local                                                    ● ligado  │ │   Agendamentos que gravam aqui e ficam sem destino: noturno.                                                              │
- │   Pasta · ISOs, Templates de contêiner, Backups                      │ │ Tecle d de novo para confirmar. Qualquer outra tecla cancela.                                                             │
+ │   Pasta · ISOs, Templates de container, Backups                      │ │ Tecle d de novo para confirmar. Qualquer outra tecla cancela.                                                             │
  │   ━━━━━━━━━━━━━━━━━━━━━━━━  66%  132 GB de 200 GB                    │ │ [d] Confirmar  [Esc] Cancelar                                                                                             │
  │   ◆ sistema                                                          │ │ Nada foi alterado ainda.                                                                                                  │
  │   local-lvm                                                ● ligado  │ │ Tipo           NFS                                                                                                        │
- │   LVM thin · Discos de VM, Discos de contêiner                       │ │ Servidor       192.168.1.5                                                                                                │
+ │   LVM thin · Discos de VM, Discos de container                       │ │ Servidor       192.168.1.5                                                                                                │
  │   ━━━━━━━━━━━━━━━━━━━━━━━━  50%  200 GB de 400 GB                    │ │ Exportação     /volume1/pve                                                                                               │
  │ ▌ nas                                                      ● ligado  │ │ Montagem       vers=4.2                                                                                                   │
  │ ▌ NFS · ISOs, Backups                                                │ │ Retenção       últimos 3                                                                                                  │

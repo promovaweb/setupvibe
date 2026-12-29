@@ -31,8 +31,8 @@ const succeed = (w: World, data: Record<string, unknown>) => {
 };
 const command = (path: string, args: string[], options: Record<string, unknown>) => ({ command: ["proxmox", ...path.split(" ")], args, options: { connection: "casa", ...options } });
 
-const open = async (ui: Ui, name: "Nova VM" | "Novo contêiner") => {
-  const region = within(await ui.findByRole("region", { name: "VMs e contêineres" }));
+const open = async (ui: Ui, name: "Nova VM" | "Novo container") => {
+  const region = within(await ui.findByRole("region", { name: "VMs e containers" }));
   fireEvent.click(await region.findByRole("button", { name }));
   return within(await ui.findByRole("dialog", { name }));
 };
@@ -148,8 +148,8 @@ test("AC-025: with more than one server the form asks which one, and the creatio
 /* ------------------------------------------------------------------ AC-026 */
 
 // SPECSFY: SPEC-0094 AC-026 US-004 FR-009 FR-004
-test("AC-026: Novo contêiner opens with the templates, the storage of container disks, the bridges and the defaults", async () => {
-  const form = await ready(await open(mount("/proxmox", linux()), "Novo contêiner"));
+test("AC-026: Novo container opens with the templates, the storage of container disks, the bridges and the defaults", async () => {
+  const form = await ready(await open(mount("/proxmox", linux()), "Novo container"));
   expect(optionsOf(form.getByLabelText("Template"))).toEqual([TEMPLATE]);
   expect(optionsOf(form.getByLabelText("Armazenamento"))).toEqual(["local-lvm"]);
   expect(optionsOf(form.getByLabelText("Bridge"))).toEqual(["vmbr0", "vmbr1"]);
@@ -161,7 +161,7 @@ test("AC-026: Novo contêiner opens with the templates, the storage of container
 // SPECSFY: SPEC-0094 AC-026 US-004 FR-009 FR-004
 test("AC-026: a fixed address shows its fields, which are checked before anything is sent", async () => {
   const w = linux();
-  const form = await ready(await open(mount("/proxmox", w), "Novo contêiner"));
+  const form = await ready(await open(mount("/proxmox", w), "Novo container"));
   expect([gone(form.queryByLabelText("Endereço com máscara")), gone(form.queryByLabelText("Gateway"))]).toEqual([true, true]);
   fireEvent.click(form.getByRole("radio", { name: "Endereço fixo" }));
   type(form.getByLabelText("Nome"), "app01");
@@ -186,7 +186,7 @@ test("AC-026: creating sends the template, the disk, the key and the options of 
   const w = linux();
   succeed(w, { guest: { vmid: 104, name: "app01", type: "lxc", node: "pve1", status: "stopped" } });
   const ui = mount("/proxmox", w);
-  const form = await ready(await open(ui, "Novo contêiner"));
+  const form = await ready(await open(ui, "Novo container"));
   type(form.getByLabelText("Nome"), "app01");
   type(form.getByLabelText("Template"), TEMPLATE);
   type(form.getByLabelText("Tamanho (GiB)"), "8");
@@ -197,14 +197,14 @@ test("AC-026: creating sends the template, the disk, the key and the options of 
   fireEvent.click(planButton(form));
   const plan = within(await ui.findByRole("dialog", { name: "Criar app01" }));
   fireEvent.click(await plan.findByRole("button", { name: "Confirmar" }));
-  await plan.findByText("O contêiner app01 foi criado.", undefined, SLOW);
+  await plan.findByText("O container app01 foi criado.", undefined, SLOW);
   const body = command("ct create", [], { node: "pve1", hostname: "app01", template: TEMPLATE, cores: "1", memory: "512", swap: "0", storage: "local-lvm", disk: "8", bridge: "vmbr0", ip: "dhcp", "ssh-public-key": KEY, nesting: true, onboot: true });
   expect(posts(w)).toEqual([{ ...body, dry_run: true }, { ...body, confirm: true, plan_id: "plan-1" }]);
 });
 
 // SPECSFY: SPEC-0094 AC-026 US-004 FR-009 FR-004
 test("AC-026: there is no password field, and the form says how to get in", async () => {
-  const form = await ready(await open(mount("/proxmox", linux()), "Novo contêiner"));
+  const form = await ready(await open(mount("/proxmox", linux()), "Novo container"));
   form.getByText(/pela chave pública ou pelo console do nó/);
   expect(document.querySelectorAll("dialog input[type=password]").length).toBe(0);
   expect(gone(form.queryByLabelText(/senha/i))).toBe(true);
@@ -357,8 +357,8 @@ test("AC-028: without an ISO the VM goes without media, and the form says how to
 // SPECSFY: SPEC-0094 AC-028 US-004 FR-009
 test("AC-028: without a template the container form is empty, says the next step and creates nothing", async () => {
   const w = linux({ proxmoxImages: { casa: proxmoxImages({ images: proxmoxImages().images.filter((image) => image.kind === "iso") }) } });
-  const form = await open(mount("/proxmox", w), "Novo contêiner");
-  await form.findByText("Nenhum template de contêiner neste nó");
+  const form = await open(mount("/proxmox", w), "Novo container");
+  await form.findByText("Nenhum template de container neste nó");
   form.getByText(/Baixar imagem/);
   expect(disabled(planButton(form))).toBe(true);
   // Another node may have one, and the list can be read again after the download.

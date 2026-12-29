@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1    │ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1     │ │ ▌ casa              ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ pve.casa:8006                  │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
  │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
@@ -16,7 +16,7 @@
  │ ▌ web-01       │                         Vazio é sem VLAN.                                        │nit            █│
  │ ▌ VM 100 · CPU │  Firewall               ○ Não   ◉ Sim                                            │               █│
  │   proxy        │                         Aplica a esta placa as regras do firewall do Proxmox.    │               █│
- │   Contêiner 102│  Modelo                 ◉ VirtIO   ○ E1000   ○ RTL8139   ○ VMXNET3               │)              █│
+ │   Container 102│  Modelo                 ◉ VirtIO   ○ E1000   ○ RTL8139   ○ VMXNET3               │)              █│
  │   modelo       │                         VirtIO é o mais rápido. Use outro se o sistema não       │               █│
  │   VM 110 · 4.0 │                         reconhecer a placa.                                      │               █│
  │ pve2 · 0/0     │                                                                                  │               █│

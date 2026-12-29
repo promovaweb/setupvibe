@@ -77,7 +77,7 @@ test("AC-007: a fix with a translation reads as text in the chosen language, as 
   const data = doctor();
   data.findings.push({ id: "docker-exposed", level: "warn", text: "containers publish ports on every interface: web 0.0.0.0:80->80/tcp", fix: "publish on 127.0.0.1 (-p 127.0.0.1:PORT:PORT) and reach them through SSH or Tailscale", params: { list: "web 0.0.0.0:80->80/tcp" } });
   const ui = mount("/doctor", world({ doctor: data }));
-  const finding = within((await ui.findByText(/contêineres publicam portas em todas as interfaces/)).closest("li")!);
+  const finding = within((await ui.findByText(/containers publicam portas em todas as interfaces/)).closest("li")!);
   finding.getByText("publique em 127.0.0.1 (-p 127.0.0.1:PORTA:PORTA) e acesse por SSH ou Tailscale");
   expect(finding.queryByText(/reach them through SSH/)).toBeNull();
   expect(finding.queryByRole("button", { name: "Copiar" })).toBeNull();

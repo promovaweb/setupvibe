@@ -15,7 +15,7 @@ Kits prontos do SetupVibe (16 kits).
 | [Rust](./rust.md) | `linux`, `remote`, `macos` | 2 | Toolchain Rust pelo mise (rustc e cargo) com compiladores para ligação nativa. |
 | [Ruby e Rails](./ruby.md) | `linux`, `remote`, `macos`, `omarchy` | 3 | Ambiente Ruby pelo mise pronto para web com Bundler e Ruby on Rails. |
 | [IA](./ai.md) | `linux`, `remote`, `macos`, `omarchy`, `server` | 13 | Agentes de código no terminal (Claude Code, Codex, OpenCode, Antigravity), skills e Herdr. |
-| [Docker e DevOps](./devops.md) | `linux`, `remote`, `macos`, `omarchy`, `server` | 8 | Contêineres e automação: Docker, lazydocker, ctop, Portainer, Ansible e GitHub CLI. |
+| [Docker e DevOps](./devops.md) | `linux`, `remote`, `macos`, `omarchy`, `server` | 8 | Containers e automação: Docker, lazydocker, ctop, Portainer, Ansible e GitHub CLI. |
 | [Rede](./network.md) | `linux`, `remote`, `macos`, `omarchy`, `server` | 12 | Acesso remoto e diagnóstico de rede: Tailscale, OpenSSH, mosh, gping e trippy. |
 | [Segurança](./security.md) | `linux`, `server` | 4 | Proteção básica do servidor: firewall UFW, fail2ban, atualizações automáticas e NTP. |
 | [Documentos](./documents.md) | `linux`, `remote`, `macos`, `omarchy`, `server` | 9 | Conversão de documentos e mídia: Pandoc, WeasyPrint, Poppler, Calibre e ImageMagick. |

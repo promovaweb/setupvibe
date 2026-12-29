@@ -6,10 +6,18 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ### Alterado
 
-- **Barra lateral da web:** um pouco mais larga (304 px) e com grupos que abrem e fecham. O navegador guarda o estado de cada grupo; na primeira visita só o primeiro fica aberto. Um grupo fechado continua mostrando a soma das pendências.
+- **Barra lateral da web:** um pouco mais larga e com grupos que abrem e fecham. O navegador guarda o estado de cada grupo; na primeira visita só o primeiro fica aberto. Um grupo fechado continua mostrando a soma das pendências.
 - **Pílulas em telas estreitas:** as abas e os seletores da web quebram linha e ficam centralizados quando não cabem na largura, em vez de rolar para o lado.
 - **Grupos da barra lateral:** cada grupo da web tem ícone, borda discreta e cor própria, e os itens ficam recuados sob o nome dele. As cores acompanham a paleta escolhida.
-- **Barra lateral reorganizada:** Docker e Tailscale viram grupos próprios, com as telas de cada um dentro. Painel, Migração e Sistema ficam no topo e Sobre fica no fim. As teclas não mudam. As telas também ganharam mais respiro nas bordas.
+- **Barra lateral reorganizada:** Sistema, Tailscale e Docker viram grupos próprios, com as telas de cada um dentro. Painel e Migração ficam no topo e Sobre fica no fim. A barra ficou um pouco mais larga. As teclas não mudam. As telas também ganharam mais respiro nas bordas.
+- **Kits com capa:** cada kit do Inventário tem uma imagem com os símbolos das tecnologias dele, e os botões ocupam a largura do cartão. A lista de ferramentas fica na página do kit.
+- **Inventário mais limpo:** a tabela não repete o botão Instalar em cada linha (instale pela página do item ou marcando as linhas) e as abas com zero itens não aparecem.
+- **Cabeçalho das páginas:** cada página da web abre com uma faixa pontilhada na cor do grupo dela na barra lateral, com ícone maior e título. Os botões ficam logo abaixo.
+- **Container sem tradução:** a web, a TUI, a CLI e os manuais em português passam a usar "container" e "containers".
+
+### Corrigido
+
+- **Faixa de números em celular e tablet:** os dados ficam em duas colunas, e um valor longo, como o e-mail da tailnet, não encosta mais no número ao lado.
 
 ## [2.0.0-dev.123] - 2026-12-28
 

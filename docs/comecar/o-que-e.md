@@ -5,7 +5,7 @@ O SetupVibe 2 é um executável único, `setupvibe`, que instala e mantém um am
 ## O que o SetupVibe faz
 
 - **Detecta a máquina** antes de alterar qualquer arquivo: sistema operacional, versão, arquitetura, sessão gráfica, privilégios e ferramentas já presentes.
-- **Instala e fixa versões** de linguagens, CLIs, ferramentas de terminal, agentes de IA, contêineres e utilitários de rede a partir de um catálogo versionado em JSON.
+- **Instala e fixa versões** de linguagens, CLIs, ferramentas de terminal, agentes de IA, containers e utilitários de rede a partir de um catálogo versionado em JSON.
 - **Mostra o plano antes de agir** com `--dry-run` e preserva arquivos pessoais usando blocos delimitados no shell e arquivos `.local`.
 - **Verifica o resultado** com comandos de checagem declarados por item (`check`) e diagnósticos da máquina (`doctor`).
 - **Expõe o mesmo motor em quatro interfaces**:

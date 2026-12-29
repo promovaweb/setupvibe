@@ -508,7 +508,7 @@ export function RecentRunsCard({
   );
 }
 
-/* ───────────────────── Section 4: Contêineres e virtualização ───────────────────── */
+/* ───────────────────── Section 4: Containers e virtualização ───────────────────── */
 
 export function DockerStateCard({
   enabled,

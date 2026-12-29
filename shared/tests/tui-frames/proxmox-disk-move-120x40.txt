@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 2/3    │ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 2/3     │ │ ▌ casa              ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ pve.casa:8006                  │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
  │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
@@ -17,14 +17,14 @@
  │ ▌ web-01       │  Apagar o volume        ◉ Não   ○ Sim                                            │nit            █│
  │ ▌ VM 100 · CPU │                         O volume antigo fica guardado como disco sem uso e       │               █│
  │   cache        │                         continua ocupando espaço em local-lvm.                   │               █│
- │   Contêiner 101│  Formato                ◉ Manter   ○ raw   ○ qcow2   ○ vmdk                      │)              █│
+ │   Container 101│  Formato                ◉ Manter   ○ raw   ○ qcow2   ○ vmdk                      │)              █│
  │   proxy        │                         Manter deixa o Proxmox escolher pelo destino.            │               █│
- │   Contêiner 102│                                                                                  │               █│
+ │   Container 102│                                                                                  │               █│
  │   modelo       │   Ver o plano    Cancelar                                                        │               ▀│
  │   VM 110 · 4.0 │  Tab campo · ↑↓ opção · Enter mostra o plano · Esc cancela                       │                │
  │ pve2 · 1/1     │                                                                                  │                │
  │   fila         ╰──────────────────────────────────────────────────────────────────────────────────╯                │
- │   Contêiner 200 · CPU 5% · 2.0 GB      │ │ Ordem de boot  scsi0, ide2                                              │
+ │   Container 200 · CPU 5% · 2.0 GB      │ │ Ordem de boot  scsi0, ide2                                              │
  │                                        │ ╰─────────────────────────────────────────────────────────────────────────╯
  │                                        │ ╭─   p · Snapshots · 0 ──────────────────────────────────────────────────╮
  │                                        │ │ [n] Criar snapshot                                                      │

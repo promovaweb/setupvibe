@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 2/3         │ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 2/3          │ │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · dir · iso                                     │ │ ▌ pve.casa:8006                      │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │                                      │
  │                                                                                    │ │   200 GB de 400 GB · dir · iso, vztmpl                             │ │                                      │
@@ -21,14 +21,14 @@
  │ ▌ web-01                                       ● ligado  │ │ Estado         ● ligado                                                                                                               │
  │ ▌ VM 100 · CPU 5% · 2.0 GB                               │ │ CPU            ━━━━━━━━━━━━━━━━━━━━━━━━ 5% de 2 núcleo(s)                                                                             │
  │   cache                                     ○ desligado╭─ Mídia de web-01 (100) ──────────────────────────────────────────────────────────╮                                                        │
- │   Contêiner 101 · 4.0 GB                               │                                                                                  │                                                        │
+ │   Container 101 · 4.0 GB                               │                                                                                  │                                                        │
  │   proxy                                        ● ligado│  Mídia · 3               ○ Sem mídia                                             │                                                        │
- │   Contêiner 102 · CPU 5% · 2.0 GB                      │                         ▌◉ debian-13.iso  local · atual                          │                                                        │
+ │   Container 102 · CPU 5% · 2.0 GB                      │                         ▌◉ debian-13.iso  local · atual                          │                                                        │
  │   modelo                                       ◇ modelo│                          ○ ubuntu-24.04.iso  isos                                │                                                        │
  │   VM 110 · 4.0 GB                                      │                         local:iso/debian-13.iso · 668 MB                         │                                                        │
  │ pve2 · 1/1                                             │                                                                                  │                                                        │
  │   fila                                         ● ligado│   Ver o plano    Cancelar                                                        │                                                        │
- │   Contêiner 200 · CPU 5% · 2.0 GB                      │  Tab campo · ↑↓ opção · Enter mostra o plano · Esc cancela                       │                                                        │
+ │   Container 200 · CPU 5% · 2.0 GB                      │  Tab campo · ↑↓ opção · Enter mostra o plano · Esc cancela                       │                                                        │
  │                                                        │                                                                                  │                                                        │
  │                                                        ╰──────────────────────────────────────────────────────────────────────────────────╯                                                        │
  │                                                          │ │ Ligado há      1 h 0 min                                                                                                              │

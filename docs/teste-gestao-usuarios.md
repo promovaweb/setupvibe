@@ -6,7 +6,7 @@ sudo, trocar o modo de sudo e usar o painel **Usuários** da TUI. Todos os
 endereços apontam para a branch `v2`.
 
 Os comandos criam contas e regras sudo de verdade. Rode numa VPS de teste ou
-num contêiner, nunca na sua máquina de trabalho.
+num container, nunca na sua máquina de trabalho.
 
 ## 1. Preparar a máquina
 
@@ -15,7 +15,7 @@ Escolha uma das duas opções.
 **VPS Debian 12, Debian 13 ou Ubuntu 24.04.** Entre como root ou como um
 administrador com sudo.
 
-**Contêiner local.** Abre um Debian 13 limpo que some ao sair:
+**Container local.** Abre um Debian 13 limpo que some ao sair:
 
 ```bash
 docker run --rm -it debian:13 bash
@@ -166,7 +166,7 @@ setupvibe auto --user dev
 
 ## 9. Limpar
 
-No contêiner, basta sair. Na VPS, remova as contas de teste:
+No container, basta sair. Na VPS, remova as contas de teste:
 
 ```bash
 for u in ana bia caio davi eva dev; do sudo userdel -r "$u" 2>/dev/null; done

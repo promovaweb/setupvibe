@@ -45,7 +45,7 @@ instalar itens. Um clique no passo abre o módulo onde ele se resolve.
 | QEMU (cartão 8, edição `omarchy`) | host, medidor de VMs ativas, contagem de ativas e paradas e até cinco nomes |
 | Proxmox (cartão 8 na Remote, Linux e Server; sem número na Omarchy) | máquinas ligadas sobre o total e o estado de até quatro servidores Proxmox VE |
 | Ansible (cartão 8 na `macos`, 6 na `wsl`; sem número na Remote, Omarchy, Linux e Server) | quantos projetos estão registrados e o estado da chave de cada um |
-| Docker (cartão 9 na Remote, Omarchy, Linux e Server) | contêineres, quantos rodam, volumes e imagens |
+| Docker (cartão 9 na Remote, Omarchy, Linux e Server) | containers, quantos rodam, volumes e imagens |
 | Serviço (tecla `0` na Remote, Omarchy, Linux e Server) | atalho para o estado do serviço da web, os acessos e o tema |
 
 ![Tela Início da edição Linux com os cartões dos módulos e o próximo passo](../images/tui/linux-inicio.png)
@@ -294,7 +294,7 @@ dados dela, e a tela avisa para exportar antes.
 ## Proxmox
 
 Nas edições Remote, Omarchy, Linux e Server, o módulo **Proxmox** mostra os seus
-servidores Proxmox VE, baixa ISOs e templates, cria VMs e contêineres LXC, muda
+servidores Proxmox VE, baixa ISOs e templates, cria VMs e containers LXC, muda
 os recursos, os discos, a mídia de CD, a ordem de boot, o cloud-init e as placas
 de rede, controla a energia deles, cria snapshots, faz, agenda e restaura backups, clona,
 migra e remove máquinas e abre o console delas. A página de conceito
@@ -320,7 +320,7 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | --- | --- |
 | `c`, `g`, `p` e `o` | levam o foco aos servidores, às máquinas, aos snapshots e aos backups |
 | `h` | leva o foco aos agendamentos de backup do servidor |
-| `y` | abre as imagens do servidor: ISOs, templates de contêiner e imagens de disco |
+| `y` | abre as imagens do servidor: ISOs, templates de container e imagens de disco |
 | `\` | abre os arquivos de cloud-init do servidor |
 | `'` | abre os discos físicos e os pools dos nós |
 | `` ` `` | abre o nó da máquina selecionada: estado, serviços, atualizações, registros, tarefas e energia |
@@ -339,7 +339,7 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `R` | reinicia |
 | `z` e `v` | suspendem e retomam uma VM |
 | `x` | nas máquinas, para à força; nos servidores, remove a conexão; durante um envio, pergunta se é para cancelar |
-| `M` | nos servidores e nas máquinas, cria uma VM ou um contêiner |
+| `M` | nos servidores e nas máquinas, cria uma VM ou um container |
 | `n` | cria um snapshot da máquina; nos backups, faz um backup; nos agendamentos, cria um agendamento; nas imagens, baixa uma imagem |
 | `i` | nas máquinas, altera núcleos, memória, swap, nome, descrição e início automático; nos backups, muda as anotações e a proteção; nos agendamentos, altera o agendamento |
 | `w` | nas máquinas, adiciona, altera ou remove uma placa de rede; nos agendamentos, liga ou desliga o agendamento |
@@ -361,9 +361,9 @@ outra cancela. Parar à força corta a energia na hora, então a tela pede o nú
 da máquina. Remover um servidor pede o nome dele. Você pode sair da tela durante
 uma ação: ela continua, e o resultado traz o identificador da tarefa no Proxmox.
 
-Para criar uma máquina, aperte `M` e escolha VM ou contêiner. O formulário começa
+Para criar uma máquina, aperte `M` e escolha VM ou container. O formulário começa
 pelo nó, porque ele define os armazenamentos, as imagens e as bridges que você
-pode usar. Uma VM pede uma ISO para instalar o sistema. Um contêiner pede um
+pode usar. Uma VM pede uma ISO para instalar o sistema. Um container pede um
 template e já vem com o sistema pronto.
 
 Se a imagem ainda não está no servidor, aperte `y` e depois `n`. Em **Origem**,
@@ -423,7 +423,7 @@ Quando o nó estiver lento, abra **Maiores consumidores**, escolha a medida com 
 ritmo do último mês. É uma estimativa: a data muda quando o uso muda. O passo a passo está em
 [Proxmox](../conceitos/proxmox.md#do-uso-do-nó-à-previsão).
 
-O SetupVibe não define senha para o contêiner. Cole em **Chave pública** a linha
+O SetupVibe não define senha para o container. Cole em **Chave pública** a linha
 do seu arquivo `.pub` para entrar por SSH. Sem ela, a entrada é pelo console do
 nó, e o plano avisa. `Esc` no plano volta ao formulário com o que você digitou.
 
@@ -438,7 +438,7 @@ tela pede o número da máquina. Numa máquina ligada, o disco novo pode aparece
 só depois de reiniciar.
 
 Em **Mover**, na mesma tecla, você leva um disco para outro armazenamento do nó.
-Uma VM pode ficar ligada, e um contêiner precisa estar desligado. O volume antigo
+Uma VM pode ficar ligada, e um container precisa estar desligado. O volume antigo
 fica guardado como **sem uso** até você apagar, ou é apagado no fim da cópia se
 você escolher isso.
 
@@ -461,7 +461,7 @@ tela mostra a tecla de saída, e `Enter` entrega o terminal inteiro à sessão. 
 rede, você sai com `Ctrl+]`, e a TUI volta como estava. Se a tela vier vazia,
 aperte `Enter`. O console pede o login da máquina.
 
-Um contêiner tem console de texto. Uma VM só tem com uma porta serial: sem ela, a
+Um container tem console de texto. Uma VM só tem com uma porta serial: sem ela, a
 tela mostra o comando que cria a porta e o endereço do console gráfico, para abrir
 no navegador. Uma máquina desligada não abre console. Com o foco nos servidores,
 `.` abre o shell de um nó, que pede um usuário e uma senha dele quando a conexão
@@ -588,7 +588,7 @@ precisa estar desligada, perde os discos que tem, e a tela pede o ID. Apagar um
 backup, com `d`, pede o volume digitado.
 
 Num cluster, `m` leva a máquina para outro nó. Uma VM ligada muda sem desligar, e
-um contêiner ligado reinicia. Se a VM tem discos que só existem no nó atual, o
+um container ligado reinicia. Se a VM tem discos que só existem no nó atual, o
 plano avisa, e `Tab` aceita a cópia deles.
 
 Para clonar, `l` abre o formulário com o próximo ID livre já preenchido. No fim,

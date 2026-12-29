@@ -83,8 +83,8 @@ guardam o valor real.
 O Portainer do SetupVibe 1 roda num container chamado `portainer`, com os
 dados em `~/.setupvibe/portainer_data`, e o do SetupVibe 2 até a dev.96 usava
 `~/.setupvibe/portainer/data`. Ao instalar o item `portainer`, o SetupVibe 2
-para o contêiner antigo, copia os dados existentes para o volume Docker
-`portainer_data` quando o volume ainda está vazio, remove o contêiner antigo,
+para o container antigo, copia os dados existentes para o volume Docker
+`portainer_data` quando o volume ainda está vazio, remove o container antigo,
 apaga o `compose.yml` antigo e sobe a stack do Docker Swarm. O usuário e as
 configurações do Portainer continuam, e as pastas antigas não são apagadas.
 

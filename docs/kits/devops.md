@@ -2,7 +2,7 @@
 
 <!-- setupvibe:catalog:start -->
 
-**Docker e DevOps**: Contêineres e automação: Docker, lazydocker, ctop, Portainer, Ansible e GitHub CLI.
+**Docker e DevOps**: Containers e automação: Docker, lazydocker, ctop, Portainer, Ansible e GitHub CLI.
 
 - **Edições:** `linux`, `remote`, `macos`, `omarchy`, `server`
 
@@ -21,9 +21,9 @@
 
 ## Para quem é
 
-O kit `devops` equipa a máquina para construir e operar contêineres Docker, monitorar recursos em tempo real pelo terminal ou painel web, automatizar servidores com Ansible e trabalhar com o GitHub via CLI (`gh`).
+O kit `devops` equipa a máquina para construir e operar containers Docker, monitorar recursos em tempo real pelo terminal ou painel web, automatizar servidores com Ansible e trabalhar com o GitHub via CLI (`gh`).
 
-É indicado para pessoas desenvolvedoras full-stack, engenheiros DevOps e administradores de VPS que mantêm stacks em contêineres e pipelines de automação.
+É indicado para pessoas desenvolvedoras full-stack, engenheiros DevOps e administradores de VPS que mantêm stacks em containers e pipelines de automação.
 
 ## Antes de começar
 
@@ -57,8 +57,8 @@ O comando mostra a configuração do repositório oficial do Docker, a subida op
 Confira quais passos usam `sudo` e o papel de cada item:
 
 - [Docker](../itens/devops/docker.md): instala o Docker Engine com Buildx e Compose (ou Docker Desktop no macOS) e habilita o serviço.
-- [lazydocker](../itens/devops/lazydocker.md): fornece interface de terminal interativa para contêineres, logs, imagens e volumes.
-- [ctop](../itens/devops/ctop.md): monitora CPU, memória e rede dos contêineres em tempo real no terminal.
+- [lazydocker](../itens/devops/lazydocker.md): fornece interface de terminal interativa para containers, logs, imagens e volumes.
+- [ctop](../itens/devops/ctop.md): monitora CPU, memória e rede dos containers em tempo real no terminal.
 - [Portainer](../itens/devops/portainer.md): sobe o painel web de administração Docker na porta `9443` (escutando em `127.0.0.1` por padrão em hosts expostos).
 - [Ansible](../itens/devops/ansible.md): instala `ansible-core` para automação de servidores e playbooks.
 - [GitHub CLI](../itens/devops/gh.md): permite gerenciar repositórios, PRs, issues e releases pelo comando `gh`.
@@ -82,7 +82,7 @@ No Linux, para rodar `docker` sem `sudo`, abra uma nova sessão de login ou exec
 ### Pela TUI e pela interface web
 
 - **Na TUI:** abra `setupvibe`, entre em **Inventário** (`1`), selecione **Docker e DevOps** na visão **Pacotes** e pressione `Enter`. Use `espaço` para desmarcar itens (como `portainer`) e pressione `i` para confirmar o plano.
-- **Na interface web** (`linux`, `remote`, `omarchy` e `server`): abra **Inventário** (`/inventory`) na aba **Kits**, clique em **Detalhes** no cartão **Docker e DevOps** (`/inventory/kit-devops`), ajuste as chaves e clique em **Instalar**. Depois de autorizar o acesso ao socket Docker em **Configurações**, o módulo **Docker** (`/docker`) passa a exibir contêineres, imagens e volumes.
+- **Na interface web** (`linux`, `remote`, `omarchy` e `server`): abra **Inventário** (`/inventory`) na aba **Kits**, clique em **Detalhes** no cartão **Docker e DevOps** (`/inventory/kit-devops`), ajuste as chaves e clique em **Instalar**. Depois de autorizar o acesso ao socket Docker em **Configurações**, o módulo **Docker** (`/docker`) passa a exibir containers, imagens e volumes.
 
 ## Conferir
 
@@ -120,7 +120,7 @@ Para remover o `docker` (pacote nativo do sistema), passe `--include-native`:
 setupvibe linux remove docker --include-native --dry-run
 ```
 
-**O que fica na máquina:** volumes, imagens e redes em `/var/lib/docker`, contêineres em execução (incluindo o volume de dados do Portainer se não for removido no Docker), playbooks locais e credenciais do GitHub CLI em `~/.config/gh`.
+**O que fica na máquina:** volumes, imagens e redes em `/var/lib/docker`, containers em execução (incluindo o volume de dados do Portainer se não for removido no Docker), playbooks locais e credenciais do GitHub CLI em `~/.config/gh`.
 
 ## Problemas comuns
 

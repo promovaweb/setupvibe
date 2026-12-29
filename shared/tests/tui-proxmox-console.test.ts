@@ -201,7 +201,7 @@ describe("Opening the console from the TUI", () => {
       await h.open(ENTER);
       expect(h.frame()).toContain("Console · cache (200)");
       expect(h.frame()).toMatch(/Para sair +Ctrl\+\]/);
-      expect(h.flat()).toContain("Console contêiner");
+      expect(h.flat()).toContain("Console container");
       expect(h.opened).toEqual([]);
       await h.key("RETURN");
       await h.see("✓ Sessão encerrada · cache (200)");
@@ -325,7 +325,7 @@ describe("Opening the console from the TUI", () => {
       await h.key("ESCAPE");
       await h.select(200, "cache");
       await h.open(ENTER);
-      expect(h.flat()).toMatch(/pede o login do contêiner.*criado sem senha.*pct enter 200/);
+      expect(h.flat()).toMatch(/pede o login do container.*criado sem senha.*pct enter 200/);
       expect(h.frame()).toMatch(/Para sair +Ctrl\+\]/);
     }
   });
@@ -524,7 +524,7 @@ describe("Keys, mouse, parity and frames of the console", () => {
   // SPECSFY: AC-021
   test("AC-021 the detail says the type of the console and whether there is a text one", async () => {
     const h = await fixture({ width: 200, height: 60 });
-    for (const [vmid, name, words] of [[100, "web-01", "porta serial · com texto"], [110, "grafica", "só gráfico · sem texto"], [120, "modelo", "só gráfico · modelo não liga"], [130, "parada", "porta serial · abre com a máquina ligada"], [200, "cache", "contêiner · com texto"]] as const) {
+    for (const [vmid, name, words] of [[100, "web-01", "porta serial · com texto"], [110, "grafica", "só gráfico · sem texto"], [120, "modelo", "só gráfico · modelo não liga"], [130, "parada", "porta serial · abre com a máquina ligada"], [200, "cache", "container · com texto"]] as const) {
       await h.select(vmid, name);
       await h.see(new RegExp(`Console +${words}`));
     }

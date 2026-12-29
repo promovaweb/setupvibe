@@ -7,7 +7,7 @@ const VM = "/proxmox/casa/guests/100";
 const CT = "/proxmox/casa/guests/200";
 const OPEN = "Abrir console (abre em outra aba)";
 const LOGIN = /interface do Proxmox.*pede o login/;
-const CT_LOGIN = /console pede o login do contêiner.*pct enter 200/;
+const CT_LOGIN = /console pede o login do container.*pct enter 200/;
 const NO_ADDRESS = /conexão local não tem endereço de rede/;
 
 type Detail = Parameters<typeof proxmoxGuest>[0];
@@ -67,7 +67,7 @@ test("AC-016: Abrir console is a link to the address of the console, in another 
 test("AC-016: the container shows its command, which the button copies and announces", async () => {
   const ui = mount(CT, linux());
   const block = await region(ui);
-  await block.findByText("Console do contêiner");
+  await block.findByText("Console do container");
   block.getByText("setupvibe proxmox guest console 200");
   fireEvent.click(await block.findByRole("button", { name: "Copiar" }));
   await block.findByText("Copiado");
@@ -116,7 +116,7 @@ test("AC-016: a container that asks for a login says so and how to enter by the 
 test("AC-016: a container in the shell mode, one that is off and a VM do not speak of that login", async () => {
   for (const [path, w] of [[CT, container({}, { mode: "shell" })], [CT, container({ status: "stopped" })], [VM, linux()]] as const) {
     const block = await region(mount(path, w));
-    await block.findByText(/^Console (do contêiner|de texto)/);
+    await block.findByText(/^Console (do container|de texto)/);
     expect(isGone(block.queryByText(/pct enter/))).toBe(true);
     reset();
   }

@@ -16,7 +16,7 @@ const DOCKER_ROUTES = ["info", "containers", "services", "networks", "volumes", 
 
 describe("API Docker routes", () => {
   // SPECSFY: SPEC-0031 AC-007 US-002 FR-005 NFR-002
-  test("AC-007 com o Docker habilitado lista contêineres com uso e volumes com o tamanho medido", async () => {
+  test("AC-007 com o Docker habilitado lista containers com uso e volumes com o tamanho medido", async () => {
     const measured = Math.floor(Date.now() / 1000) - 120;
     fx = await startApiFixture({
       docker: true,

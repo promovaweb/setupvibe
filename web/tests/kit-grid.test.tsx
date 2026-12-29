@@ -55,34 +55,29 @@ test("AC-001: uniform 1/2/3-column grid without asymmetric bento spans or grid-f
 });
 
 // SPECSFY: SPEC-0058 AC-002 US-001 FR-001 FR-002 NFR-002
-test("AC-002: each card shows icon, title, description, 5 tool tags + '+N', summarized state, Details button and main action", async () => {
+test("AC-002: each card shows cover, title, description, summarized state, Details button and main action", async () => {
   mount("/inventory", world({ inventory: inventory(), bundles: richBundles() }));
   await waitFor(() => expect(document.querySelectorAll("[data-bundle-cell]").length).toBe(4));
 
-  // Base has 7 tools: shows 5 tags + "+2".
   const baseCard = card("base");
   expect(baseCard.querySelector("[data-cell-icon] svg")).not.toBeNull();
   expect(baseCard.querySelector("[data-bundle-name]")?.textContent).toBe("Base");
   expect(baseCard.querySelector("[data-bundle-description]")?.textContent?.length).toBeGreaterThan(10);
-  const baseTags = baseCard.querySelectorAll("[data-bundle-tool-tag]");
-  expect(baseTags.length).toBe(5);
-  expect(baseCard.querySelector("[data-more]")?.textContent).toBe("+2");
+  // The tools of the kit are on its page, not on the card; the two actions share the whole width.
+  expect(document.querySelector("[data-bundle-grid] [data-bundle-tool-tag], [data-bundle-grid] ul")).toBeNull();
+  expect(baseCard.querySelector("[data-bundle-actions]")!.className).toContain("grid-cols-2");
   expect(baseCard.querySelector("[data-bundle-summary]")?.textContent).toMatch(/3\s+de\s+7/);
   const baseDetails = within(baseCard).getByRole("link", { name: "Detalhes" });
   expect(baseDetails.getAttribute("href")).toBe("/inventory/kit-base");
   within(baseCard).getByRole("button", { name: "Instalar" });
 
-  // Laravel has 4 tools (<5): shows all 4 tags and no "+N".
   const laravelCard = card("laravel");
-  expect(laravelCard.querySelectorAll("[data-bundle-tool-tag]").length).toBe(4);
-  expect(laravelCard.querySelector("[data-more]")).toBeNull();
+  expect(laravelCard.querySelector("[data-kit-cover=laravel]")).not.toBeNull();
   expect(laravelCard.querySelector("[data-bundle-summary]")?.textContent).toMatch(/1\s+de\s+4/);
   expect(within(laravelCard).getByRole("link", { name: "Detalhes" }).getAttribute("href")).toBe("/inventory/kit-laravel");
 
-  // Go has 1 tool (<5): shows 1 tag and no "+N".
   const goCard = card("go");
-  expect(goCard.querySelectorAll("[data-bundle-tool-tag]").length).toBe(1);
-  expect(goCard.querySelector("[data-more]")).toBeNull();
+  expect(goCard.querySelector("[data-kit-cover=go]")).not.toBeNull();
   expect(goCard.querySelector("[data-bundle-summary]")?.textContent).toMatch(/0\s+de\s+1/);
 });
 
@@ -202,4 +197,27 @@ test("AC-006: kit page handles 404 unknown kit, empty filter state, and API erro
   // API error state with retry button.
   const ui3 = mount("/inventory/kit-laravel", world({ inventory: inventory(), bundles: undefined, failAll: 500 }));
   await ui3.findByRole("button", { name: "Tentar de novo" });
+});
+
+test("every kit of the catalog has a cover of its own, with a hue that exists in the tokens", async () => {
+  const catalog = (await import("../../shared/bundles.json")).default as { bundles: Array<{ id: string }> };
+  const { KitCover } = await import("../src/modules/inventory/KitCover.tsx");
+  const { render } = await import("@testing-library/react");
+  // The outlines come in a chunk of their own.
+  const first = render(<KitCover id="python" icon={(await import("lucide-react")).Package} />);
+  await waitFor(() => expect(first.container.querySelectorAll("path[d]").length).toBe(3));
+  first.unmount();
+  const { Package } = await import("lucide-react");
+  const css = await Bun.file(new URL("../src/styles/app.css", import.meta.url)).text();
+  const drawn = catalog.bundles.map(({ id }) => {
+    const ui = render(<KitCover id={id} icon={Package} />);
+    const cover = ui.container.querySelector<HTMLElement>("[data-kit-cover]")!;
+    expect(cover.querySelectorAll("svg").length, id).toBe(3);
+    expect(css).toContain(`--color-kit-${cover.dataset.kitCover}:`);
+    for (const svg of cover.querySelectorAll("svg")) expect(svg.childElementCount, id).toBeGreaterThan(0);
+    const html = cover.outerHTML;
+    ui.unmount();
+    return html;
+  });
+  expect(new Set(drawn).size).toBe(catalog.bundles.length);
 });

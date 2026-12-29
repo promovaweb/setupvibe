@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 2/3    │ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 2/3     │ │ ▌ casa              ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │ ▌ pve.casa:8006                  │
  │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%     │ │                                  │
  │ isos pve1       ━━━━━━━━━━━━━━━━━━━━━━━━  50%                                 │ │                                  │
@@ -17,14 +17,14 @@
  │ ▌ web-01       │                          ○ ubuntu-24.04.iso  isos                                │nit            █│
  │ ▌ VM 100 · CPU │                         local:iso/debian-13.iso · 668 MB                         │               █│
  │   cache        │                                                                                  │               █│
- │   Contêiner 101│   Ver o plano    Cancelar                                                        │)              █│
+ │   Container 101│   Ver o plano    Cancelar                                                        │)              █│
  │   proxy        │  Tab campo · ↑↓ opção · Enter mostra o plano · Esc cancela                       │               █│
- │   Contêiner 102│                                                                                  │               █│
+ │   Container 102│                                                                                  │               █│
  │   modelo       ╰──────────────────────────────────────────────────────────────────────────────────╯               ▀│
  │   VM 110 · 4.0 GB                      │ │                unused0  local-lvm:vm-100-disk-7  sem uso                │
  │ pve2 · 1/1                             │ │ Console        só gráfico · sem texto                                   │
  │   fila                       ● ligado  │ │ Mídia          ide2  local:iso/debian-13.iso                            │
- │   Contêiner 200 · CPU 5% · 2.0 GB      │ │ Ordem de boot  scsi0, ide2                                              │
+ │   Container 200 · CPU 5% · 2.0 GB      │ │ Ordem de boot  scsi0, ide2                                              │
  │                                        │ ╰─────────────────────────────────────────────────────────────────────────╯
  │                                        │ ╭─   p · Snapshots · 0 ──────────────────────────────────────────────────╮
  │                                        │ │ [n] Criar snapshot                                                      │

@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ─────────────────────────────────╮ ╭─   Armazenamento ──────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
- │ VMs ━━━━━━━━ 1/3  Contêineres ━━━━━━━━ 2/2  │ │ local-lvm pve1  ━━━━━━━━━━━━━  80%  │ │ ▌ casa                  ✓ conectado  │
+ │ VMs ━━━━━━━━ 1/3  Containers ━━━━━━━━ 2/2   │ │ local-lvm pve1  ━━━━━━━━━━━━━  80%  │ │ ▌ casa                  ✓ conectado  │
  │ pve1  CPU ━━━━━━━━  24% RAM ━━━━━━━━  63%   │ │   320 GB de 400 GB · lvmthin · im…  │ │ ▌ pve.casa:8006                      │
  │ pve2  CPU ━━━━━━━━  40% RAM ━━━━━━━━  25%   │ │ ssd pve1        ━━━━━━━━━━━━━  25%  │ │                                      │
  │                                             │ │   100 GB de 400 GB · zfspool · im…  │ │                                      │
@@ -17,12 +17,12 @@
  │   banco                       ○ desligado  │ │ CPU            ━━━━━━━━━━━━━━━━━━━━━━━━ 5% de 2 núcleo(s)                    █│
  │   VM 101 · 4.0 GB                          │ │ Memória        ━━━━━━━━━━━━━━━━━━━━━━━━ 2.0 GB de 4.0 GB                     █│
  │   proxy                          ● ligado  │ │ Discos         scsi0  local-lvm:vm-100-disk-0  32 GB                         █│
- │   Contêiner 102 · CPU 5% · 2.0 GB          │ │ Console        só gráfico · sem texto                                        █│
+ │   Container 102 · CPU 5% · 2.0 GB          │ │ Console        só gráfico · sem texto                                        █│
  │   modelo                         ◇ modelo  │ │ Ordem de boot  padrão do Proxmox                                             █│
  │   VM 9000 · 4.0 GB                         │ │ Redes          net0  vmbr0  BC:24:11:00:00:01                                █│
  │ pve2 · 1/1                                 │ │ Tipo           VM 100                                                        █│
  │   cache                          ● ligado  │ │ Nó             pve1                                                          █│
- │   Contêiner 200 · CPU 5% · 2.0 GB          │ │ Sistema        Linux                                                         █│
+ │   Container 200 · CPU 5% · 2.0 GB          │ │ Sistema        Linux                                                         █│
  │                                            │ │ Ligado há      1 h 0 min                                                      │
  │                                            │ ╰───────────────────────────────────────────────────────────────────────────────╯
  │                                            │ ╭─   p · Snapshots · 2 · web-01 ───────────────────────────────────────────────╮

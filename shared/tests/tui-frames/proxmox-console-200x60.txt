@@ -1,22 +1,22 @@
  Atualiza a cada 15 s
  ╭─   Resumo ────────────────────────────────────────────────────────────────────────╮ ╭─   Armazenamento ─────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────────╮
- │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 2/4  Contêineres ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1         │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 2/4  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1          │ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  50%                      │ │ ▌ casa                  ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  63%          │ │   200 GB de 400 GB · lvmthin · images, rootdir                     │ │ ▌ pve.casa:8006                      │
  │                                                                                    │ │                                                                    │ │                                      │
  ╰────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
  ╭─   g · Máquinas · 5/5 ──────────────────────────────────╮ ╭─   Console · cache (200) ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
  │ [M] Nova máquina                                         │ │ A sessão ocupa o terminal inteiro. No fim, esta tela volta como está.                                                                 │
- │ pve1 · 3/5                                               │ │ O console pede o login do contêiner. Se ele foi criado sem senha, entre pelo nó com pct enter 200.                                    │
+ │ pve1 · 3/5                                               │ │ O console pede o login do container. Se ele foi criado sem senha, entre pelo nó com pct enter 200.                                    │
  │   web-01                                       ● ligado  │ │ [Enter] Entrar  [Esc] Cancelar                                                                                                        │
  │   VM 100 · CPU 5% · 2.0 GB                               │ │ Para sair      Ctrl+]                                                                                                                 │
- │   grafica                                      ● ligado  │ │ Máquina        Contêiner 200                                                                                                          │
- │   VM 110 · CPU 5% · 2.0 GB                               │ │ Console        contêiner                                                                                                              │
+ │   grafica                                      ● ligado  │ │ Máquina        Container 200                                                                                                          │
+ │   VM 110 · CPU 5% · 2.0 GB                               │ │ Console        container                                                                                                              │
  │   modelo                                       ◇ modelo  │ │ Estado         ● ligado                                                                                                               │
  │   VM 120 · 4.0 GB                                        │ │ Nó             pve1                                                                                                                   │
  │   parada                                    ○ desligado  │ │ Comando        setupvibe proxmox guest console 200                                                                                    │
  │   VM 130 · 4.0 GB                                        │ │ Console no navegador, com o login do Proxmox:                                                                                         │
  │ ▌ cache                                        ● ligado  │ │ https://pve.casa:8006/?console=lxc&xtermjs=1&vmid=200&vmname=cache&node=pve1                                                          │
- │ ▌ Contêiner 200 · CPU 5% · 2.0 GB                        │ │                                                                                                                                       │
+ │ ▌ Container 200 · CPU 5% · 2.0 GB                        │ │                                                                                                                                       │
  │                                                          │ │                                                                                                                                       │
  │                                                          │ │                                                                                                                                       │
  │                                                          │ │                                                                                                                                       │

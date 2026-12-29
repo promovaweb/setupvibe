@@ -630,7 +630,7 @@ describe("Limits of the cloud-init in the TUI", () => {
     expect(h.frame()).not.toContain("[,]");
     const before = h.server.calls.length;
     await h.key(",");
-    await h.see("Contêiner não usa cloud-init.");
+    await h.see("Container não usa cloud-init.");
     expect(h.frame()).not.toContain("Regenerar imagem");
     await h.key("ESCAPE");
     await h.see("Detalhes · cache");

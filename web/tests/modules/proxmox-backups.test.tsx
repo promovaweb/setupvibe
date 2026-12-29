@@ -58,7 +58,7 @@ test("AC-021: /proxmox lists every backup with volume, guest, date, size, storag
   screenOf(1440);
   const ui = page(linux());
   const grid = await ui.findByRole("grid", { name: "Backups de casa" });
-  for (const header of [/^ID/, /^VM ou contêiner/, /^Data/, /^Tamanho/, /^Armazenamento/, /^Proteção/]) within(grid).getByRole("columnheader", { name: header });
+  for (const header of [/^ID/, /^VM ou container/, /^Data/, /^Tamanho/, /^Armazenamento/, /^Proteção/]) within(grid).getByRole("columnheader", { name: header });
   expect(rowIds(grid)).toEqual([PROTECTED, CONTAINER, OLD].map((volid) => `casa/pve1/${volid}`));
   const first = grid.querySelector("tr[data-row]")!.textContent!;
   for (const part of [PROTECTED, "100", "web", "2026", "12", "local", "protegido"]) expect([part, first.includes(part)]).toEqual([part, true]);
@@ -145,8 +145,8 @@ test("AC-021: without a backup the section offers one, and on the page the guest
   fireEvent.click(region.getByRole("button", { name: "Fazer backup" }));
   const form = within(await ui.findByRole("dialog", { name: "Fazer backup" }));
   fireEvent.click(form.getByRole("button", { name: "Ver o plano" }));
-  await form.findByText("Escolha a VM ou o contêiner.");
-  type(form.getByLabelText("VM ou contêiner"), "101");
+  await form.findByText("Escolha a VM ou o container.");
+  type(form.getByLabelText("VM ou container"), "101");
   // The only storage of the node is already chosen.
   await waitFor(() => expect(valueOf(form.getByLabelText("Armazenamento"))).toBe("local"));
   fireEvent.click(form.getByRole("button", { name: "Ver o plano" }));
@@ -174,7 +174,7 @@ test("AC-021: a server that fails says why inside the section and the rest of th
   const ui = page(w);
   const region = await section(ui);
   await region.findByText("O servidor demorou demais para responder.");
-  await ui.findByRole("grid", { name: "VMs e contêineres" });
+  await ui.findByRole("grid", { name: "VMs e containers" });
   w.proxmoxBackups = { casa: proxmoxBackups() };
   fireEvent.click(region.getByRole("button", { name: "Tentar de novo" }));
   await ui.findByRole("grid", { name: "Backups de casa" });
@@ -269,7 +269,7 @@ test("AC-022: an ID in use, a guest that is on and one of the other type are ref
   fireEvent.click(form.getByRole("switch", { name: "Substituir o guest existente" }));
   await refused("100", /Desligue web antes/);
   await refused("101", /101 é de outro tipo/);
-  await refused("555", /Nenhuma VM ou contêiner usa o ID 555/);
+  await refused("555", /Nenhuma VM ou container usa o ID 555/);
   expect(posts(w).length).toBe(sent);
 });
 
@@ -284,7 +284,7 @@ test("AC-022: a container asks the storage of its disks", async () => {
   await waitFor(() => expect(valueOf(form.getByLabelText("ID"))).toBe("104"));
   const sent = posts(w).length;
   fireEvent.click(form.getByRole("button", { name: "Ver o plano" }));
-  await form.findByText("Escolha onde ficam os discos do contêiner.");
+  await form.findByText("Escolha onde ficam os discos do container.");
   expect(posts(w).length).toBe(sent);
   type(form.getByLabelText("Armazenamento"), "ssd");
   fireEvent.click(form.getByRole("button", { name: "Ver o plano" }));
@@ -375,11 +375,11 @@ test("AC-023: a running container warns that it restarts and has no local disk t
   await waitFor(() => expect(disabled(migrate)).toBe(false));
   fireEvent.click(migrate);
   const form = within(await ui.findByRole("dialog", { name: "Migrar banco (101)" }));
-  await form.findByText(/O contêiner reinicia/);
+  await form.findByText(/O container reinicia/);
   expect(form.queryByRole("switch") === null).toBe(true);
   fireEvent.click(form.getByRole("button", { name: "Ver o plano" }));
   const plan = within(await ui.findByRole("dialog", { name: "Migrar banco para pve3" }));
-  await plan.findByText(/O contêiner reinicia/);
+  await plan.findByText(/O container reinicia/);
   expect(posts(w).at(-1)).toEqual({ command: ["proxmox", "guest", "migrate"], args: ["101"], options: { connection: "casa", target: "pve3" }, dry_run: true });
 });
 

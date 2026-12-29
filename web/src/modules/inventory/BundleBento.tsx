@@ -3,20 +3,23 @@
  * the asymmetric bento of spec 0053): equal-height cards in 1 column on a
  * phone, 2 on medium widths and at most 3 on wide screens.
  *
- * Each card carries a distinct Lucide icon, title in Space Grotesk, a 1-2 line
- * description, up to 5 tool tags with "+N" when more exist, summarized
- * installed/total state with a StateBadge, the "Detalhes" button opening
- * `/inventory/kit-<id>`, and the primary action (Install or Update).
+ * Each card opens with the cover of the kit (`KitCover`), then the title in
+ * Space Grotesk, the installed/total state with a StateBadge and a 1-2 line
+ * description. The primary action (Install or Update) and "Detalhes", which
+ * opens `/inventory/kit-<id>`, share the whole width in two columns. The tools
+ * of the kit are listed on its page.
  */
 import { ArrowRight } from "lucide-react";
 import { Link } from "wouter";
 import { enter } from "../../components/shell/PageHeader.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { StateBadge } from "../../components/ui/misc.tsx";
+import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import type { Bundle, BundleState, CardState } from "../../lib/types.ts";
-import { BUNDLE_ICON_COMPONENTS, primaryOf, toolTagsOf } from "./bundles.ts";
+import { KitCover } from "./KitCover.tsx";
+import { BUNDLE_ICON_COMPONENTS, primaryOf } from "./bundles.ts";
 
 const InstallIcon = conceptIcon("install");
 const UpdateIcon = conceptIcon("update");
@@ -42,7 +45,6 @@ export function BundleGrid({ bundles, href, onInstall, onUpdate, first = 0 }: Bu
         const Icon = BUNDLE_ICON_COMPONENTS[bundle.icon] ?? FallbackBundleIcon;
         const name = bundle.name[language];
         const primary = primaryOf(bundle);
-        const { visible, remaining } = toolTagsOf(bundle);
         const target = href(bundle);
         return (
           <article
@@ -54,12 +56,11 @@ export function BundleGrid({ bundles, href, onInstall, onUpdate, first = 0 }: Bu
               if (targetEl?.closest("a, button")) return;
               event.currentTarget.querySelector<HTMLAnchorElement>("[data-bundle-card-link]")?.click();
             }}
-            className="group relative enter-rise flex h-full min-w-0 cursor-pointer flex-col gap-3 rounded-lg border border-rule bg-raised p-4 text-ink motion-safe:transition-[border-color,translate] duration-(--dur-short) ease-out hover:border-rule-strong motion-safe:hover:-translate-y-0.5 has-[a[data-bundle-card-link]:focus-visible]:outline-2 has-[a[data-bundle-card-link]:focus-visible]:outline-offset-2 has-[a[data-bundle-card-link]:focus-visible]:outline-focus"
+            className="group relative enter-rise flex h-full min-w-0 cursor-pointer flex-col gap-3 rounded-lg border border-rule bg-raised text-ink motion-safe:transition-[border-color,translate] duration-(--dur-short) ease-out hover:border-rule-strong motion-safe:hover:-translate-y-0.5 has-[a[data-bundle-card-link]:focus-visible]:outline-2 has-[a[data-bundle-card-link]:focus-visible]:outline-offset-2 has-[a[data-bundle-card-link]:focus-visible]:outline-focus"
           >
+            <KitCover id={bundle.id} icon={Icon} />
+            <div className="flex flex-1 flex-col gap-3 p-4 pt-1">
             <div className="flex min-w-0 items-start gap-3">
-              <span data-cell-icon="" aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-md border border-rule bg-well text-ink">
-                <Icon size={20} />
-              </span>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <h3 className="m-0 font-display text-base leading-tight font-bold">
                   <Link
@@ -84,31 +85,11 @@ export function BundleGrid({ bundles, href, onInstall, onUpdate, first = 0 }: Bu
               {bundle.description[language]}
             </p>
 
-            <ul data-bundle-tools="" aria-label={t("bun.toolsOf", { name })} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-              {visible.map((tool) => (
-                <li
-                  key={tool.id}
-                  data-bundle-tool-tag={tool.id}
-                  className="inline-flex max-w-full items-center rounded-sm border border-rule bg-well px-2 py-0.5 font-mono text-xs leading-5 text-ink-2"
-                >
-                  <span className="truncate">{tool.label}</span>
-                </li>
-              ))}
-              {remaining > 0 ? (
-                <li
-                  data-more=""
-                  className="inline-flex items-center rounded-sm border border-rule bg-paper px-2 py-0.5 font-mono text-xs leading-5 font-medium text-muted"
-                >
-                  +{remaining}
-                </li>
-              ) : null}
-            </ul>
-
-            <div className="relative z-10 mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
-              <div className="flex flex-wrap items-center gap-2">
+            <div data-bundle-actions="" className={cn("relative z-10 mt-auto grid gap-2 pt-2", primary === "view" ? "grid-cols-1" : "grid-cols-2")}>
                 {primary === "install" ? (
                   <Button
                     variant="primary"
+                    className="w-full"
                     onClick={(event) => {
                       event.stopPropagation();
                       onInstall(bundle);
@@ -120,6 +101,7 @@ export function BundleGrid({ bundles, href, onInstall, onUpdate, first = 0 }: Bu
                 ) : primary === "update" ? (
                   <Button
                     variant="primary"
+                    className="w-full"
                     onClick={(event) => {
                       event.stopPropagation();
                       onUpdate(bundle);
@@ -129,13 +111,13 @@ export function BundleGrid({ bundles, href, onInstall, onUpdate, first = 0 }: Bu
                     {t("bun.update")}
                   </Button>
                 ) : null}
-                <Button variant={primary === "view" ? "primary" : "outline"} asChild>
+                <Button variant={primary === "view" ? "primary" : "outline"} className="w-full pointer-coarse:h-11" asChild>
                   <Link href={target}>
                     {t("bun.details")}
                     <ArrowRight size={15} aria-hidden="true" />
                   </Link>
                 </Button>
-              </div>
+            </div>
             </div>
           </article>
         );

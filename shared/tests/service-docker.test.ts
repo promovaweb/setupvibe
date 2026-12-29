@@ -52,7 +52,7 @@ const containers = [
 
 describe("docker source", () => {
   // SPECSFY: SPEC-0029 AC-016 US-004 FR-008 FR-009
-  test("Engine habilitado grava totais e uso por contêiner", async () => {
+  test("Engine habilitado grava totais e uso por container", async () => {
     const engine = startFakeEngine({ socket: join(home, "docker.sock"), containers, networks: 2, volumes: [1, 2, 3, 4].map((i) => ({ name: `v${i}`, size: i })), images: [{ id: "sha256:1", tag: "nginx:1.27", size: 10 }], services: 1, swarm: true });
     setDockerAccess(() => true);
     const clock = new FakeClock(T0);

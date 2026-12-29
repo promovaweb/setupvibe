@@ -56,7 +56,7 @@ As séries da 0001 não têm chave estrangeira: ligam-se pelo instante `ts`
 adiciona índices compostos por `(mount, ts)`, `(iface, ts)` e `(name, ts)` para
 consultas de histórico de 7 dias, projeção de 48 h e catálogo de itens. Tamanho
 estimado em 1.440 ciclos/dia: cerca de 1,5 MB/dia sem Docker (~10,5 MB em 7 dias)
-e cerca de 5,0 MB/dia com 10 contêineres ativos (~35 MB em 7 dias). As specs 0031
+e cerca de 5,0 MB/dia com 10 containers ativos (~35 MB em 7 dias). As specs 0031
 a 0034 acrescentam tabelas por novas migrations em `migrations/service/`.
 
 ### Estruturas de autenticação (`0002_auth`, spec 0030)

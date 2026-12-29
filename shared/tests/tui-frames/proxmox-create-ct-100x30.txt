@@ -1,4 +1,4 @@
- Atualiz╭─ Novo contêiner em casa ─────────────────────────────────────────────────────────╮
+ Atualiz╭─ Novo container em casa ─────────────────────────────────────────────────────────╮
  ╭─   R│                                                                                  │──────╮
  │ VMs ━│  Nó                     ◉ pve1   ○ pve2                                          │tado  │
  │ pve1 │  Nome                                                                            │      │

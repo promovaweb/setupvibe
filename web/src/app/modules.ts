@@ -119,12 +119,12 @@ export function viewIdOf(path: string, route: string): string {
 
 /**
  * Groups of the sidebar. The list keeps the TUI order and its keys; only the
- * drawing gathers the items, with System among the shortcuts at the top,
- * About alone at the end, and Docker and Tailscale as groups of their own whose
- * items are their views. A module the map does not know
+ * drawing gathers the items, with the shortcuts at the top, About alone at the
+ * end, and System, Tailscale and Docker as groups of their own whose items are
+ * their views. A module the map does not know
  * stays in the group of the item before it.
  */
-export type NavGroup = "home" | "docker" | "tailscale" | "env" | "health" | "virtual" | "service" | "end";
+export type NavGroup = "home" | "machine" | "docker" | "tailscale" | "env" | "health" | "virtual" | "service" | "end";
 
 /** Shortcuts at the two ends of the sidebar: they are always in reach. */
 export const foldable = (group: NavGroup) => group !== "home" && group !== "end";
@@ -136,7 +136,7 @@ const GROUPS: Record<string, NavGroup> = {
   doctor: "health",
   logs: "health",
   tailscale: "tailscale",
-  machine: "home",
+  machine: "machine",
   about: "end",
   qemu: "virtual",
   proxmox: "virtual",
@@ -147,10 +147,10 @@ const GROUPS: Record<string, NavGroup> = {
 };
 
 /** The groups that are one module: the name of the group is the module and the items are its views. */
-export const ownGroup = (group: NavGroup) => group === "docker" || group === "tailscale";
+export const ownGroup = (group: NavGroup) => group === "machine" || group === "docker" || group === "tailscale";
 
 /** Order of the groups in the sidebar. */
-const ORDER: readonly NavGroup[] = ["home", "docker", "tailscale", "env", "health", "virtual", "service", "end"];
+const ORDER: readonly NavGroup[] = ["home", "machine", "env", "tailscale", "docker", "health", "virtual", "service", "end"];
 
 /** The items gathered by group, in the order of the sidebar. */
 export function groupNav(items: readonly NavItem[]): Array<{ group: NavGroup; items: NavItem[] }> {

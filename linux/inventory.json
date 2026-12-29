@@ -2308,7 +2308,7 @@
       },
       "details": {
         "en": "Docker runs applications in containers. On Linux SetupVibe installs Docker Engine from the official repository with Buildx and Compose; on macOS it installs Docker Desktop.",
-        "pt-BR": "O Docker roda aplicações em contêineres. No Linux o SetupVibe instala o Docker Engine pelo repositório oficial, com o Buildx e o Compose; no macOS, o Docker Desktop."
+        "pt-BR": "O Docker roda aplicações em containers. No Linux o SetupVibe instala o Docker Engine pelo repositório oficial, com o Buildx e o Compose; no macOS, o Docker Desktop."
       },
       "homepage": "https://www.docker.com/",
       "docs": "https://docs.docker.com/",
@@ -2534,7 +2534,7 @@
       },
       "details": {
         "en": "ctop shows the running containers like top, with CPU, memory and network of each one. Enter opens the logs or a shell of a container.",
-        "pt-BR": "O ctop mostra os contêineres em execução como o top, com CPU, memória e rede de cada um. Enter abre os logs ou um shell de um contêiner."
+        "pt-BR": "O ctop mostra os containers em execução como o top, com CPU, memória e rede de cada um. Enter abre os logs ou um shell de um container."
       },
       "homepage": "https://ctop.sh/",
       "version": "0.7.7",

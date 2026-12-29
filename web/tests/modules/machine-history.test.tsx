@@ -62,7 +62,7 @@ test("AC-007: Machine submenus render history, period selector (24h/48h/72h/Sema
   const ui = mount("/machine/cpu", w);
   await waitFor(() => expect(document.querySelector("aside [data-sub='machine']")).not.toBeNull());
   const sub = within(document.querySelector("aside [data-sub='machine']") as HTMLElement);
-  for (const label of ["Visão geral", "CPU e load", "Memória", "Disco", "Rede", "Contêineres", "Processos"]) {
+  for (const label of ["Visão geral", "CPU e load", "Memória", "Disco", "Rede", "Containers", "Processos"]) {
     sub.getByRole("link", { name: label });
   }
 
@@ -88,8 +88,8 @@ test("AC-007: Machine submenus render history, period selector (24h/48h/72h/Sema
   await waitFor(() => expect(document.querySelector("[data-forecast-series='mem_used']")).not.toBeNull());
 
   // Navigate to Containers and check tracked container table
-  fireEvent.click(sub.getByRole("link", { name: "Contêineres" }));
-  const grid = within(await ui.findByRole("grid", { name: "Contêineres registrados" }));
+  fireEvent.click(sub.getByRole("link", { name: "Containers" }));
+  const grid = within(await ui.findByRole("grid", { name: "Containers registrados" }));
   grid.getByText("postgres");
 });
 

@@ -1,6 +1,6 @@
  Atualiza a cada 15 s
  ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
- │ VMs ━━━━━━━━━━━━━━━ 1/2  Contêineres ━━━━━━━━━━━━━━━ 2/2  │ │ ▌ casa              ✓ conectado  │
+ │ VMs ━━━━━━━━━━━━━━━ 1/2  Containers ━━━━━━━━━━━━━━━ 2/2   │ │ ▌ casa              ✓ conectado  │
  │ pve1  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │ ▌ pve.casa:8006                  │
  │ pve2  CPU ━━━━━━━━━━━━━━━  24% RAM ━━━━━━━━━━━━━━━  63%   │ │                                  │
  │ cofre           ━━━━━━━━━━━━━━━━━━━━━━━━  10%             │ │                                  │
@@ -16,10 +16,10 @@
  │   banco            ○ desligado  │ │ ▌ parado e a fila de envios vazia                          │
  │   VM 101 · 4.0 GB               │ │ ▌ nfs:backup/vzdump-qemu-100-2026_12_20-03_00_00.vma.zst   │
  │   proxy               ● ligado  │ │   2026-12-01 03:00 UTC                        ✓ protegido  │
- │   Contêiner 102 · CPU 5%        │ │   4.0 GB · nfs · antes da virada do ano                    │
+ │   Container 102 · CPU 5%        │ │   4.0 GB · nfs · antes da virada do ano                    │
  │ pve2 · 1/1                      │ │                                                            │
  │   cache               ● ligado  │ │                                                            │
- │   Contêiner 200 · CPU 5%        │ │                                                            │
+ │   Container 200 · CPU 5%        │ │                                                            │
  │                                 │ │                                                            │
  │                                 │ │                                                            │
  │                                 │ │                                                            │

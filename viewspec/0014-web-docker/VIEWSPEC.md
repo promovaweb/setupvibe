@@ -4,7 +4,7 @@ scope: view
 id: "0014"
 slug: web-docker
 title: Docker
-summary: Quem administra a máquina vê contêineres, serviços, redes, volumes e imagens e age sobre eles.
+summary: Quem administra a máquina vê containers, serviços, redes, volumes e imagens e age sobre eles.
 status: in_progress
 kind: table
 surface: webapp
@@ -57,15 +57,15 @@ A pessoa quer saber o que roda no Docker, quanto ocupa e parar ou remover o que 
 ## Estrutura
 
 1. Cabeçalho: `PageHeader` "Docker", com "Reler".
-2. Abas num cartão: Contêineres, Serviços, Redes, Volumes e Imagens, cada uma um link com ícone.
-3. "Resumo desta lista": `Distribution` das linhas da aba (contêineres em execução e parados, volumes medidos, imagens em uso) e as somas que a tabela já mostra (CPU, memória, tamanho).
+2. Abas num cartão: Containers, Serviços, Redes, Volumes e Imagens, cada uma um link com ícone.
+3. "Resumo desta lista": `Distribution` das linhas da aba (containers em execução e parados, volumes medidos, imagens em uso) e as somas que a tabela já mostra (CPU, memória, tamanho).
 4. Uma tabela por aba, com a coluna ID, a CPU em medidor e o menu de ações da linha, cada verbo com ícone.
 5. Indisponível e coleção vazia: `EmptyState` com o motivo e a ação (Configurações, Instalar ou Reler).
 
 ## Estados
 
 - Carregando: esqueleto com o número real de colunas e linhas da tabela, com `aria-busy`.
-- Vazio: "Nenhum contêiner." com o comando `docker run` em texto, sem executar; frase própria em cada coleção.
+- Vazio: "Nenhum container." com o comando `docker run` em texto, sem executar; frase própria em cada coleção.
 - Erro: a frase do que não carregou e "Tentar de novo", por região; uma releitura que falha mantém a última leitura na tela.
 - Cheio: a tabela e, com um item aberto, o painel de detalhe.
 

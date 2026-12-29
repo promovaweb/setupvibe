@@ -15,7 +15,7 @@ test("AC-022: five collections, one tab each, with the tab in the address", asyn
   const w = world({ dockerEnabled: true, docker: docker() });
   // A link of before spec 0046 lands on the address of the view, replacing the entry.
   const ui = mount("/docker?tab=containers", w);
-  const containers = await ui.findByRole("grid", { name: "Contêineres" });
+  const containers = await ui.findByRole("grid", { name: "Containers" });
   await waitFor(() => expect(location.pathname + location.search).toBe("/docker"));
   // Six data columns at most (spec 0046): ID, situation and creation live in the detail of the row.
   expect(headers(containers)).toEqual(["Nome", "Imagem", "Estado", "Portas", "CPU", "Memória"]);
@@ -30,8 +30,8 @@ test("AC-022: five collections, one tab each, with the tab in the address", asyn
 
   // Each collection is a view of Docker in the sidebar, with its own address.
   const tabs = within(document.querySelector("aside [data-sub='docker']") as HTMLElement);
-  expect(tabs.getAllByRole("link").map((link) => link.textContent)).toEqual(["Contêineres", "Serviços", "Stacks", "Redes", "Volumes", "Imagens"]);
-  expect(tabs.getByRole("link", { name: "Contêineres" }).getAttribute("aria-current")).toBe("page");
+  expect(tabs.getAllByRole("link").map((link) => link.textContent)).toEqual(["Containers", "Serviços", "Stacks", "Redes", "Volumes", "Imagens"]);
+  expect(tabs.getByRole("link", { name: "Containers" }).getAttribute("aria-current")).toBe("page");
 
   fireEvent.click(tabs.getByRole("link", { name: "Volumes" }));
   const volumes = await ui.findByRole("grid", { name: "Volumes" });
@@ -42,7 +42,7 @@ test("AC-022: five collections, one tab each, with the tab in the address", asyn
   fireEvent.click(tabs.getByRole("link", { name: "Serviços" }));
   expect(headers(await ui.findByRole("grid", { name: "Serviços" }))).toEqual(["ID", "Nome", "Modo", "Réplicas", "Imagem"]);
   fireEvent.click(tabs.getByRole("link", { name: "Redes" }));
-  expect(headers(await ui.findByRole("grid", { name: "Redes" }))).toEqual(["ID", "Nome", "Driver", "Escopo", "Contêineres"]);
+  expect(headers(await ui.findByRole("grid", { name: "Redes" }))).toEqual(["ID", "Nome", "Driver", "Escopo", "Containers"]);
   fireEvent.click(tabs.getByRole("link", { name: "Imagens" }));
   expect(headers(await ui.findByRole("grid", { name: "Imagens" }))).toEqual(["Tags", "Tamanho", "Criação", "Em uso"]);
 });
@@ -53,7 +53,7 @@ test("AC-023: stopping a container runs the docker command and shows the new sta
   w.ops.steps = [{ id: "docker-container-stop", description: "Stop container web-1 (3f9a1c7e5b2d)" }];
   w.ops.outcome = { status: "succeeded", exit_code: 0, result: { ok: true, data: { kind: "container", action: "stop", name: "web-1", state: "exited" } } };
   const ui = mount("/docker?tab=containers", w);
-  const grid = within(await ui.findByRole("grid", { name: "Contêineres" }));
+  const grid = within(await ui.findByRole("grid", { name: "Containers" }));
   fireEvent.click(grid.getByRole("button", { name: "Ações de web-1" }));
   fireEvent.click(within(await ui.findByRole("menu", { name: "Ações de web-1" })).getByRole("menuitem", { name: "Parar" }));
   const dialog = within(await ui.findByRole("dialog", { name: "Parar web-1" }));
@@ -154,7 +154,7 @@ test("AC-004/AC-005: services DataGrid exposes Logs, Scale, Restart and destruct
 test("AC-001: container row menu exposes Logs and navigates to /docker/logs/container/:ref", async () => {
   const w = world({ dockerEnabled: true, docker: docker() });
   const ui = mount("/docker", w);
-  const grid = within(await ui.findByRole("grid", { name: "Contêineres" }));
+  const grid = within(await ui.findByRole("grid", { name: "Containers" }));
   fireEvent.click(grid.getByRole("button", { name: "Ações de web-1" }));
   const menu = within(await ui.findByRole("menu", { name: "Ações de web-1" }));
   expect(menu.getByRole("menuitem", { name: "Logs" })).toBeDefined();

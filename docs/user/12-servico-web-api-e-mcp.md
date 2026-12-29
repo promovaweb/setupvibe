@@ -208,7 +208,7 @@ serviço leva qualquer página para `/setup`.
    - **Habilitar a API** aceita chamadas com a chave da API em `/api/v1`. A
      sessão do navegador funciona com ela desligada.
    - **Habilitar o Docker** deixa o serviço abrir o socket do Docker para ler e
-     mudar contêineres, coletar as estatísticas do Docker e mostrar o módulo
+     mudar containers, coletar as estatísticas do Docker e mostrar o módulo
      Docker na web.
 
 **Criar conta** grava a conta, apaga o código e já abre a sessão. Uma segunda
@@ -287,8 +287,8 @@ registrados, com plano, confirmação, progresso e resultado.
 
 A barra lateral exibe a marca no topo, reúne os módulos em grupos e
 numera cada um de `1` a `9` e `0`. Ao lado do nome aparece o número de
-pendências do módulo. **Painel** e **Sistema** ficam no topo e
-**Sobre** fica no fim, sempre visíveis. **Docker** e **Tailscale** são grupos
+pendências do módulo. **Painel** fica no topo e **Sobre**
+fica no fim, sempre visíveis. **Sistema**, **Tailscale** e **Docker** são grupos
 próprios, com as telas de cada um dentro. Cada grupo tem ícone e cor próprios. Clique no nome de um grupo para abrir ou fechar. O
 navegador guarda o estado de cada grupo, e na primeira visita só o primeiro
 fica aberto. Um grupo fechado mostra a soma das pendências, e abrir uma página
@@ -351,7 +351,7 @@ compartilhar:
 | Módulo | Visões e endereços |
 | --- | --- |
 | Sistema | Resumo (`/machine`), CPU e memória (`/machine/cpu`), Armazenamento (`/machine/storage`), Rede (`/machine/network`) e Processos (`/machine/processes`) |
-| Docker | Contêineres (`/docker`), Serviços (`/docker/services`), Stacks (`/docker/stacks`, `/docker/stacks/fontes`, `/docker/stacks/:name`, `/docker/stacks/:name/mapa`, `/docker/stacks/new`, `/docker/stacks/:name/edit`), Redes (`/docker/networks`), Volumes (`/docker/volumes`), Imagens (`/docker/images`) e Logs ao vivo (`/docker/logs/:kind/:ref`) |
+| Docker | Containers (`/docker`), Serviços (`/docker/services`), Stacks (`/docker/stacks`, `/docker/stacks/fontes`, `/docker/stacks/:name`, `/docker/stacks/:name/mapa`, `/docker/stacks/new`, `/docker/stacks/:name/edit`), Redes (`/docker/networks`), Volumes (`/docker/volumes`), Imagens (`/docker/images`) e Logs ao vivo (`/docker/logs/:kind/:ref`) |
 | Tailscale | Esta máquina (`/tailscale`), Serviços (`/tailscale/services`), Funnel (`/tailscale/funnel`), Painel (`/tailscale/panel`), Configurações (`/tailscale/settings`), Máquinas (`/tailscale/peers`) e Diagnóstico (`/tailscale/check`); Serviços, Funnel, Painel e Configurações só na Remote, na Server, na Linux e na Omarchy |
 | Configurações | Acesso (`/settings`), Segredos (`/settings/secrets`), Edição (`/settings/edition`) e Aparência (`/settings/appearance`) |
 
@@ -405,7 +405,7 @@ já atende outro destino abre o alerta Substituir, que nomeia esse destino.
 
 As tabelas mostram até seis colunas. Clicar numa linha abre o detalhe ao
 lado, com todos os dados dela, inclusive os que não cabem na tabela, como o
-ID e a criação de um contêiner do Docker.
+ID e a criação de um container do Docker.
 
 Um link salvo antes desta organização continua valendo e a web o leva ao
 endereço novo: `/docker?tab=images` redireciona para `/docker/images`,
@@ -421,7 +421,7 @@ No Painel, a faixa do topo traz CPU, memória, disco e rede ao vivo, cada
 indicador com um anel, o número e a linha das últimas seis horas. Abaixo vêm
 o próximo passo e as seções operacionais com os cards proporcionais de cada
 módulo (discos, máquina, inventário, atualizações pendentes, Doctor, últimas
-execuções, contêineres, Tailscale, usuários, serviço e sistema), sem abas.
+execuções, containers, Tailscale, usuários, serviço e sistema), sem abas.
 Links antigos como `/?tab=history` abrem o mesmo Painel normalmente; o
 histórico completo com projeção fica no módulo **Sistema** (`/machine`).
 Listas vazias dizem o que falta, o motivo e a ação que resolve.
@@ -436,8 +436,8 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, contêineres LXC e armazenamento, mostra o uso ao longo do tempo e a previsão de quando um armazenamento enche, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`) e a de cada nó (`/proxmox/:connection/node/:node`), baixa, envia e apaga ISOs, templates e imagens de disco, cria modelos, VMs e contêineres, cuida dos arquivos de cloud-init, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console, cuida da rede dos nós, define os armazenamentos, mostra os discos físicos e cria pools sobre eles e cuida de usuários, papéis, tokens, permissões e do firewall |
-| Docker | `/docker` | `9` | Docker | lista contêineres, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
+| Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, containers LXC e armazenamento, mostra o uso ao longo do tempo e a previsão de quando um armazenamento enche, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`) e a de cada nó (`/proxmox/:connection/node/:node`), baixa, envia e apaga ISOs, templates e imagens de disco, cria modelos, VMs e containers, cuida dos arquivos de cloud-init, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console, cuida da rede dos nós, define os armazenamentos, mostra os discos físicos e cria pools sobre eles e cuida de usuários, papéis, tokens, permissões e do firewall |
+| Docker | `/docker` | `9` | Docker | lista containers, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em containers, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
 | Migração | `/migrate` | `M` | Migração | aparece só enquanto há um SetupVibe 1 a migrar; mostra o que foi encontrado e roda o `migrate` |
@@ -450,11 +450,11 @@ tecla e abre pela barra lateral. Sem sessão, a web abre em
 ### Inventário e a ficha de um item
 
 O Inventário abre na aba **Kits** (`/inventory`), com os kits de
-instalação em uma grade uniforme de até três colunas: cada cartão mostra o
-ícone distinto do kit, o nome, a descrição curta, até cinco tags com os
-nomes das ferramentas (e `+N` quando houver mais), o estado resumido com a
-contagem de instaladas, o botão **Detalhes** e a ação principal (**Instalar**
-ou **Atualizar**). Clicar em **Detalhes** abre a página própria do kit em
+instalação em uma grade uniforme de até três colunas: cada cartão mostra uma
+capa com os símbolos das tecnologias do kit, o nome, o estado resumido com a
+contagem de instaladas, a descrição curta, a ação principal (**Instalar** ou
+**Atualizar**) e o botão **Detalhes**. A lista de ferramentas fica na página do
+kit. Clicar em **Detalhes** abre a página própria do kit em
 `/inventory/kit-<id>` (por exemplo `/inventory/kit-python` ou
 `/inventory/kit-laravel`), com botão **Voltar** para a grade, cabeçalho com o
 estado e a ação do kit, filtro por estado e a tabela completa das
@@ -477,14 +477,16 @@ detectado, e no cabeçalho da página (ao lado de **Ler de novo**) o botão
 desktop ou painel lateral no celular) a explicação de cada status com o que
 fazer, inclusive os raros (gráfico, do sistema, do init e indisponível), sem
 deslocar a faixa de resumo nem as abas logo abaixo. Abaixo, as abas filtram por
-situação e mostram quantos itens há em cada uma, e o cabeçalho da lista escolhe
+situação e mostram quantos itens há em cada uma (uma aba com zero itens não
+aparece), e o cabeçalho da lista escolhe
 a categoria. Cada linha tem uma chave para marcar o item e agir em lote. A chave
 do cabeçalho marca os itens visíveis que aceitam marcação, igual à tecla `a`.
 
 ![Inventário da web com a faixa de números dos status, as abas de filtro com a contagem e a tabela com uma chave por linha](../images/web/inventario.png)
 
-Cada linha tem um botão com a ação do status (**Instalar**, **Atualizar** ou
-**Remover**) e o ícone **Ver detalhes**. Clicar no nome da ferramenta, na
+A linha de um item instalado tem o botão **Atualizar** ou **Remover**, e toda
+linha tem o ícone **Ver detalhes**. Para instalar, abra a página do item ou
+marque uma ou mais linhas e use **Instalar** na barra de seleção. Clicar no nome da ferramenta, na
 linha ou em **Ver detalhes** abre a página própria do item em `/inventory/<id>`
 (links antigos `/inventory?item=<id>` redirecionam para essa rota). O mesmo vale
 para as ferramentas listadas na página de um kit (`/inventory/kit-<id>`). A
@@ -532,7 +534,7 @@ mais velha que a instalada.
 
 A página `/proxmox` reúne os servidores cadastrados, com o mesmo conteúdo do
 módulo da TUI. O topo resume quantos servidores respondem, os nós online e as
-máquinas ligadas. Abaixo ficam os servidores, os nós, as VMs e os contêineres,
+máquinas ligadas. Abaixo ficam os servidores, os nós, as VMs e os containers,
 com filtros por texto, nó, tipo e estado, o armazenamento e as imagens.
 
 **Adicionar servidor** abre o formulário, com o passo a passo para criar o token.
@@ -547,11 +549,11 @@ uma máquina mostra recursos, discos, redes, snapshots, backups e as ações que
 estado permite. A ação segue o mesmo caminho de plano, confirmação, execução e
 resultado, e **Parar à força** pede o ID da máquina.
 
-**Nova VM** e **Novo contêiner**, na lista de máquinas, abrem o formulário de
+**Nova VM** e **Novo container**, na lista de máquinas, abrem o formulário de
 criação. Quando há mais de um servidor respondendo, escolha primeiro o servidor e
 depois o nó. O nó define os armazenamentos, as imagens e as bridges que aparecem.
 Uma VM pede uma ISO, ou **Sem mídia** para instalar o sistema mais tarde. Um
-contêiner pede um template e, se você quiser entrar por SSH, a **Chave pública**.
+container pede um template e, se você quiser entrar por SSH, a **Chave pública**.
 O SetupVibe não define senha: sem a chave, a entrada é pelo console do nó. Se a
 imagem ainda não está no servidor, baixe na seção **Imagens**, e **Ler de novo**
 atualiza os templates. Um plano recusado volta ao formulário com o que você digitou.
@@ -588,7 +590,7 @@ não entrega o conteúdo. Remover funciona nos dois casos, e um arquivo em uso p
 **Remover mesmo em uso**.
 
 Na página de uma máquina, **Editar** muda núcleos, memória, swap (só em
-contêiner), nome, descrição e início automático. Se ela estiver ligada, núcleos e
+container), nome, descrição e início automático. Se ela estiver ligada, núcleos e
 memória podem valer só depois de reiniciar. Em cada disco, **Aumentar** oferece
 **Acrescentar**, que soma ao tamanho atual, ou **Tamanho final**. O disco não
 diminui depois. Numa VM, aumente também a partição, dentro dela. O botão não
@@ -596,15 +598,15 @@ aparece em CD, modelo, pasta ou dispositivo do nó, nem em disco sem tamanho
 conhecido.
 
 **Adicionar disco** pede o armazenamento e o tamanho. Uma VM tem ainda
-**Barramento**, **SSD** e **Descarte**, e um contêiner, **Caminho de montagem**
+**Barramento**, **SSD** e **Descarte**, e um container, **Caminho de montagem**
 e **Entra no backup**. **Remover** tira o disco da máquina e guarda o volume,
 que passa a aparecer como **Sem uso**. A chave **Apagar o volume**, no plano,
 apaga também os dados e pede o ID da máquina. Um disco sem uso só pode ser
-apagado, com o ID digitado. O disco de boot e o principal de um contêiner não
+apagado, com o ID digitado. O disco de boot e o principal de um container não
 têm o botão.
 
 **Mover**, em cada disco, pede o **Armazenamento de destino**, no mesmo nó. Uma VM
-tem ainda **Formato** e pode ficar ligada durante a cópia. Um contêiner precisa
+tem ainda **Formato** e pode ficar ligada durante a cópia. Um container precisa
 estar desligado. A chave **Apagar o volume antigo** libera o espaço no fim. Sem
 ela, o volume antigo passa a aparecer como **Sem uso**.
 
@@ -616,7 +618,7 @@ leitor é criado. Se o nó não tem nenhuma ISO, a janela mostra o caminho para
 **Ordem de boot**, na página de uma VM, mostra os dispositivos por onde ela tenta
 iniciar. Ligue os que devem entrar e use **Subir** e **Descer**. A janela avisa
 quando nenhum disco está na ordem. Se a VM estiver ligada, a ordem nova vale no
-próximo início. Contêineres não têm mídia nem ordem de boot.
+próximo início. Containers não têm mídia nem ordem de boot.
 
 **Cloud-init**, na página de uma VM, mostra a unidade, o usuário, se há senha
 gravada, as chaves públicas, o endereço de cada placa, o DNS e o que ainda não está
@@ -628,13 +630,13 @@ Em **Arquivos próprios**, escolha um arquivo para **Usuário e sistema**, **Red
 senha oculta. **Regenerar imagem** refaz a imagem com os campos gravados. Sem
 unidade, use **Adicionar unidade**: os campos ficam guardados, mas só chegam à VM
 por ela. **Remover unidade** apaga o volume e mantém os campos. A VM lê a imagem no
-próximo início. Contêineres não têm essa seção. Se a VM só tem chaves que o SetupVibe
+próximo início. Containers não têm essa seção. Se a VM só tem chaves que o SetupVibe
 não consegue ler, a web não as tira: rode `setupvibe linux proxmox guest cloudinit set
 <vmid> --no-ssh-keys` no terminal.
 
 **Abrir console**, no topo da página de uma máquina, abre o console dela em outra aba,
 na interface do Proxmox, que pede o login dela. O bloco **Console** diz o que a
-máquina oferece: console de texto num contêiner, console gráfico numa VM e os dois
+máquina oferece: console de texto num container, console gráfico numa VM e os dois
 numa VM com porta serial. Ele traz também o comando que abre o console de texto,
 para copiar e rodar no terminal. Sem porta serial, o bloco mostra o comando que a
 cria. Com a máquina desligada, o link fica desabilitado, com o motivo ao lado. Em
@@ -644,7 +646,7 @@ credencial dela não passa pelo serviço.
 
 Em cada placa de rede há **Editar** e **Remover**, e **Adicionar placa** cria
 outra. O formulário traz a bridge, a VLAN e o firewall. Uma VM tem ainda o
-modelo, e um contêiner, o endereço e o gateway. Editar mantém o endereço MAC. Se
+modelo, e um container, o endereço e o gateway. Editar mantém o endereço MAC. Se
 a máquina estiver ligada, a mudança pode cortar o acesso a ela pela rede, e a
 janela avisa.
 
@@ -723,7 +725,7 @@ O passo a passo está em [Proxmox](../conceitos/proxmox.md#administração-do-n�
 
 O uso ao longo do tempo aparece em três lugares. Na página do nó, a aba **Histórico** traz
 processador, memória, rede, carga, disco do sistema e os **Maiores consumidores**, em que cada
-linha abre a máquina. Na página de uma VM ou de um contêiner, **Uso ao longo do tempo** traz
+linha abre a máquina. Na página de uma VM ou de um container, **Uso ao longo do tempo** traz
 processador, memória, rede e disco. Na seção de armazenamentos, cada um mostra o uso do último
 mês e em quantos dias enche.
 
@@ -1012,21 +1014,21 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/users/:name` | sessão ou chave | ficha de uma conta: grupos, pasta, shell, regras de sudo e datas da senha |
 | `GET /api/v1/logs` | sessão ou chave | execuções, da mais nova para a mais antiga, e os eventos de uma delas |
 | `GET /api/v1/qemu` | sessão ou chave | VMs do QEMU, mídias e conferência do host; só na Omarchy |
-| `GET /api/v1/proxmox` | sessão ou chave | conexões do Proxmox, cada uma com nós, VMs, contêineres e armazenamento; `console` de cada nó traz o endereço (`url`) e o command (`command`) do shell e `online`; a conexão com falha traz `error` com `kind` e `message` e não derruba as outras |
-| `GET /api/v1/proxmox/:connection/guests/:vmid` | sessão ou chave | uma VM ou um contêiner com recursos, discos, discos sem uso e redes; `bootOrder` traz a ordem de boot de uma VM (`null` num contêiner, lista vazia quando vale a padrão do Proxmox), `bootDevices`, os dispositivos que podem entrar nela, `cloudInit`, a unidade e os campos do cloud-init (`null` num contêiner), e `console`, com o tipo (`kind`), se há texto agora (`text`), o motivo quando não há (`reason`), o endereço (`url`) e o command (`command`); conexão ou número desconhecido devolve 404 |
-| `GET /api/v1/proxmox/:connection/guests/:vmid/cloudinit-dump` | sessão ou chave | configuração que o cloud-init entrega a uma VM, em `text`, com a senha oculta; aceita `type` (`user`, `network` ou `meta`; sem ele, `user`); `type` inválido ou contêiner devolve 400, conexão ou número desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox` | sessão ou chave | conexões do Proxmox, cada uma com nós, VMs, containers e armazenamento; `console` de cada nó traz o endereço (`url`) e o command (`command`) do shell e `online`; a conexão com falha traz `error` com `kind` e `message` e não derruba as outras |
+| `GET /api/v1/proxmox/:connection/guests/:vmid` | sessão ou chave | uma VM ou um container com recursos, discos, discos sem uso e redes; `bootOrder` traz a ordem de boot de uma VM (`null` num container, lista vazia quando vale a padrão do Proxmox), `bootDevices`, os dispositivos que podem entrar nela, `cloudInit`, a unidade e os campos do cloud-init (`null` num container), e `console`, com o tipo (`kind`), se há texto agora (`text`), o motivo quando não há (`reason`), o endereço (`url`) e o command (`command`); conexão ou número desconhecido devolve 404 |
+| `GET /api/v1/proxmox/:connection/guests/:vmid/cloudinit-dump` | sessão ou chave | configuração que o cloud-init entrega a uma VM, em `text`, com a senha oculta; aceita `type` (`user`, `network` ou `meta`; sem ele, `user`); `type` inválido ou container devolve 400, conexão ou número desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/guests/:vmid/snapshots` | sessão ou chave | snapshots da máquina, do mais novo para o mais antigo, com nome, descrição, data, snapshot anterior e memória; conexão ou número desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/backups` | sessão ou chave | backups do servidor, do mais novo para o mais antigo, com volume, máquina, data, tamanho, armazenamento, nó, proteção e notas; aceita `vmid` e `storage`; conexão ou armazenamento desconhecido devolve 404, `vmid` inválido ou armazenamento que não aceita backups, 400, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/backup-jobs` | sessão ou chave | agendamentos de backup do servidor, com horário, estado, armazenamento, máquinas, retenção e próxima execução; conexão desconhecida devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/backup-jobs/uncovered` | sessão ou chave | máquinas que não estão em nenhum agendamento, com número, nome e tipo; mesmos erros da lista |
 | `GET /api/v1/proxmox/:connection/backup-jobs/:id` | sessão ou chave | um agendamento com as máquinas que ele cobre hoje; ID impossível devolve 400 e agendamento desconhecido, 404 |
-| `GET /api/v1/proxmox/:connection/images` | sessão ou chave | ISOs, templates de contêiner e imagens de disco, com volume, nome, tipo, armazenamento, nó, tamanho e, nas imagens de disco, `format`; aceita `kind` (`iso`, `template` ou `disk`), `storage` e `node`; `kind` inválido ou armazenamento que não aceita o tipo devolve 400, conexão, nó ou armazenamento desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox/:connection/images` | sessão ou chave | ISOs, templates de container e imagens de disco, com volume, nome, tipo, armazenamento, nó, tamanho e, nas imagens de disco, `format`; aceita `kind` (`iso`, `template` ou `disk`), `storage` e `node`; `kind` inválido ou armazenamento que não aceita o tipo devolve 400, conexão, nó ou armazenamento desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/image-targets` | sessão ou chave | armazenamentos que recebem arquivos, com o conteúdo aceito, `folderBased` e o espaço livre; aceita `node`; `folderBased: false` diz que ele não recebe um arquivo enviado |
 | `POST /api/v1/proxmox/:connection/images/upload` | sessão ou chave | envia uma imagem no corpo, em `application/octet-stream`, com `Content-Length`; na URL, `node`, `storage`, `filename` e, se quiser, `kind`, `checksum`, `checksum_algorithm` e `overwrite`; responde 201 no fim, com a operação; com `dry_run=true` e `size`, sem corpo, devolve só o plano (200) |
 | `GET /api/v1/proxmox/:connection/snippets` | sessão ou chave | arquivos de cloud-init, com tamanho e `usedBy`; aceita `storage` e `node`; por token sem `Datastore.Allocate`, a lista vem vazia |
 | `GET /api/v1/proxmox/:connection/snippets/content` | só sessão | conteúdo de um arquivo, em `volume`, com as senhas ocultas; aceita `node`; a chave da API recebe `403 session_required`, uma conexão por token, `409 conflict` com o caminho em `details.path`, e um arquivo com mais de 1 MiB, `413 too_large` |
 | `PUT /api/v1/proxmox/:connection/snippets/content` | só sessão | grava um arquivo com `name`, `storage`, `content` e, se quiser, `node`, `overwrite` e `dry_run`; só numa conexão local; por token ou com um arquivo que já existe, `409 conflict`, conteúdo com mais de 1 MiB, `413 too_large`, e campo inválido ou máscara no conteúdo, 400 |
-| `GET /api/v1/proxmox/:connection/image-catalog` | sessão ou chave | templates de contêiner que o Proxmox oferece, com nome, versão, seção, sistema, descrição e o volume dos já baixados, o nó lido em `node` e o tamanho do catálogo em `total`; aceita `node`, `section` e `search`; `total` igual a 0 pede `pveam update` no nó; conexão ou nó desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
+| `GET /api/v1/proxmox/:connection/image-catalog` | sessão ou chave | templates de container que o Proxmox oferece, com nome, versão, seção, sistema, descrição e o volume dos já baixados, o nó lido em `node` e o tamanho do catálogo em `total`; aceita `node`, `section` e `search`; `total` igual a 0 pede `pveam update` no nó; conexão ou nó desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/bridges` | sessão ou chave | bridges de rede dos nós, com estado, endereço e comentário, e `offlineNodes` com os nós que não foram lidos; aceita `node`; conexão ou nó desconhecido devolve 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/network` | sessão ou chave | interfaces de rede dos nós, com os valores pendentes; `nodes` traz a diferença por aplicar (`pending`), se ela é conhecida (`pendingKnown`) e a gerência (`management`), e `offlineNodes`, os nós que não foram lidos; aceita `node` e `type` (`eth`, `bridge`, `bond`, `vlan` ou `other`); `type` inválido devolve 400, conexão ou nó desconhecido, 404, falta de permissão, 403, e servidor sem resposta, 502 |
 | `GET /api/v1/proxmox/:connection/network/:iface` | sessão ou chave | uma interface com `usedBy`: máquinas, bridge ou bond e VLANs que a usam; aceita `node`, obrigatório quando a conexão tem mais de um (sem ele, 400); interface desconhecida devolve 404 |
@@ -1047,7 +1049,7 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/proxmox/:connection/nodes/:node/tasks` | sessão ou chave | tarefas, das mais novas para as mais antigas; aceita `errors` (`true` ou `false`), `type`, `user`, `since`, `limit` (1 a 500, padrão 50) e `vmid` |
 | `GET /api/v1/proxmox/:connection/nodes/:node/tasks/detail` | sessão ou chave | uma tarefa com as últimas linhas do registro; pede `upid` e aceita `lines`; o UPID de outro nó devolve 400 |
 | `GET /api/v1/proxmox/:connection/metrics/node` | sessão ou chave | histórico de uso de um nó; pede `node` e aceita `timeframe` (`hour`, `day`, `week`, `month` ou `year`, padrão `day`), `cf` (`average` ou `max`), `metric`, repetido ou com vírgulas, e `points` (1 a 500, padrão 70); em `values`, `null` é um trecho sem dado; nestas cinco rotas, valor ausente ou inválido devolve 400, com o campo, alvo ou conexão desconhecida, 404, falta de permissão, 403, com o privilégio, e servidor sem resposta ou nó offline, 502 |
-| `GET /api/v1/proxmox/:connection/metrics/guest` | sessão ou chave | histórico de uma VM ou de um contêiner; pede `vmid` e aceita `timeframe`, `cf`, `metric` e `points`; a métrica `rootfs` só existe em contêiner |
+| `GET /api/v1/proxmox/:connection/metrics/guest` | sessão ou chave | histórico de uma VM ou de um container; pede `vmid` e aceita `timeframe`, `cf`, `metric` e `points`; a métrica `rootfs` só existe em container |
 | `GET /api/v1/proxmox/:connection/metrics/storage` | sessão ou chave | histórico do espaço de um armazenamento; pede `storage` e aceita `node`, necessário quando cada nó tem o seu com o mesmo nome, `timeframe`, `cf`, `metric` e `points` |
 | `GET /api/v1/proxmox/:connection/metrics/top` | sessão ou chave | máquinas que mais usaram; aceita `metric` (`cpu`, `memory`, `network` ou `disk-io`), `by` (`average` ou `max`), `node`, `limit` (1 a 50, padrão 10) e `timeframe`; lê até 200 máquinas, e `warnings` diz o que ficou de fora |
 | `GET /api/v1/proxmox/:connection/metrics/forecast` | sessão ou chave | estimativa de quando cada armazenamento enche; aceita `storage`, `node`, `threshold` (1 a 100, padrão 100) e `timeframe` (padrão `month`); com menos de uma semana de dados, `state` vem `insufficient`, sem número |
@@ -1097,11 +1099,11 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/stats/live` | sessão ou chave | última leitura: CPU, núcleos, memória, swap, carga, rede, discos, temperaturas e processos |
 | `GET /api/v1/stats/history` | sessão ou chave | histórico de uma métrica com `metric`, `period` (`24h`, `48h`, `72h` ou `7d`), `from`, `to` e `step`, em pontos com média, mínimo e máximo |
 | `GET /api/v1/stats/forecast` | sessão ou chave | projeção para as próximas 48 h (ou `horizon` de 1 a 72 h) com faixa de incerteza e data estimada de disco cheio quando houver tendência |
-| `GET /api/v1/stats/items` | sessão ou chave | montagens de disco, interfaces de rede e contêineres Docker pelo nome registrados nos últimos 7 dias |
+| `GET /api/v1/stats/items` | sessão ou chave | montagens de disco, interfaces de rede e containers Docker pelo nome registrados nos últimos 7 dias |
 | `GET /api/v1/disks` | sessão ou chave | pontos de montagem com tamanho, uso e taxas de leitura e escrita |
 | `GET /api/v1/directories` | sessão ou chave | último tamanho medido de cada pasta de `service.directories` |
 | `GET /api/v1/docker/info` | sessão ou chave | versão do Docker Engine, contagens e uso de disco |
-| `GET /api/v1/docker/containers` | sessão ou chave | contêineres com estado, portas e o último uso de CPU e memória |
+| `GET /api/v1/docker/containers` | sessão ou chave | containers com estado, portas e o último uso de CPU e memória |
 | `GET /api/v1/docker/services` | sessão ou chave | serviços do Swarm; vazio fora de um manager |
 | `GET /api/v1/docker/stacks` | sessão ou chave | stacks do Swarm (em execução e paradas registradas em `managed_stacks`), serviços, réplicas e metadados do arquivo fonte |
 | `GET /api/v1/docker/stacks/candidates` | sessão ou chave | candidatos de arquivo fonte encontrados em `docker.stackSearchPaths`, ordenados por semelhança com os serviços em execução (`?name=` opcional) |
@@ -1109,10 +1111,10 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/docker/stacks/:name/graph` | sessão ou chave | mapa visual da stack (serviços, redes, volumes, segredos, configs, portas, arestas e diferenças arquivo × Swarm) |
 | `GET /api/v1/docker/stacks/:name/source` | sessão ou chave | caminho, conteúdo YAML e SHA-256 atual do arquivo fonte registrado |
 | `PUT /api/v1/docker/stacks/:name/file` | sessão ou chave | valida com `docker stack config` na pasta do arquivo (`dryRun`), exige `baseSha256` em stacks geridas (retorna `409` se mudou por fora) e grava no próprio arquivo fonte guardando até 10 versões |
-| `GET /api/v1/docker/networks` | sessão ou chave | redes com driver, escopo e contêineres |
+| `GET /api/v1/docker/networks` | sessão ou chave | redes com driver, escopo e containers |
 | `GET /api/v1/docker/volumes` | sessão ou chave | volumes com o último tamanho medido |
 | `GET /api/v1/docker/images` | sessão ou chave | imagens com tags e tamanho |
-| `GET /api/v1/docker/logs` | sessão ou chave | últimas linhas do log de um contêiner ou serviço (`kind`, `ref`, `tail`, `since`, `timestamps`), com o fluxo, o horário e, no serviço, a tarefa e o nó |
+| `GET /api/v1/docker/logs` | sessão ou chave | últimas linhas do log de um container ou serviço (`kind`, `ref`, `tail`, `since`, `timestamps`), com o fluxo, o horário e, no serviço, a tarefa e o nó |
 | `GET /api/v1/docker/logs/stream` | sessão ou chave | o mesmo log ao vivo por SSE, com os eventos `line` e `end`; no máximo 4 fluxos abertos por sessão (`429 too_many_streams`) |
 | `POST /api/v1/operations` | sessão ou chave | planeja uma operação do catálogo ou executa um plano confirmado |
 | `GET /api/v1/operations` | sessão ou chave | as 50 operações mais novas, sem eventos |
@@ -1291,7 +1293,7 @@ voltou com a recusa do próprio command:
 ```
 
 Testar e remover um servidor Proxmox, baixar e apagar imagens, criar um modelo, remover um
-arquivo de cloud-init, criar uma VM ou um contêiner, mudar recursos, adicionar, aumentar, mover e remover discos, trocar a
+arquivo de cloud-init, criar uma VM ou um container, mudar recursos, adicionar, aumentar, mover e remover discos, trocar a
 mídia de CD, mudar a ordem de boot e o cloud-init, adicionar, alterar e remover placas de rede,
 controlar a energia de uma máquina, criar snapshots, fazer, agendar, rodar um
 agendamento, restaurar e apagar backups, clonar, migrar e remover também passam por
@@ -1634,12 +1636,12 @@ traz `topic`, `at` e `data`. O serviço atende até 32 clientes ao vivo e confer
 a credencial de cada um a cada 5 segundos: uma sessão encerrada ou uma chave
 revogada fecha a conexão.
 
-Para logs de contêineres e serviços do Swarm, a API oferece duas rotas dedicadas
+Para logs de containers e serviços do Swarm, a API oferece duas rotas dedicadas
 (exigindo sessão ou chave de API e o acesso ao Docker ligado):
 `GET /api/v1/docker/logs?kind=container|service&ref=<id>&tail=<n>&since=<duração>&timestamps=true`
 para ler as últimas linhas (até 5000) e `GET /api/v1/docker/logs/stream` com os
 mesmos parâmetros para receber o fluxo ao vivo por SSE (eventos `line` e `end`).
-Na web, a ação **Logs** em contêineres e serviços abre `/docker/logs/:kind/:ref`,
+Na web, a ação **Logs** em containers e serviços abre `/docker/logs/:kind/:ref`,
 e a lista de serviços oferece **Escalar**, **Reiniciar** e **Remover** pelo mesmo
 diálogo de operação (`POST /api/v1/operations`), recusando escalar serviço global
 e recusando remover sozinho um serviço que pertence a uma stack.
@@ -1686,7 +1688,7 @@ volume   data                  -         local     -
 A cada minuto, o coletor grava em `service.db` uma amostra de CPU, carga,
 memória, swap, uso de cada disco real e tráfego de cada interface de rede. Com
 o acesso ao Docker ligado, grava também o estado do Docker e o uso de CPU e
-memória de cada contêiner. A cada 10 minutos, mede o tamanho dos volumes, das
+memória de cada container. A cada 10 minutos, mede o tamanho dos volumes, das
 imagens e do cache do Docker e das pastas da chave `service.directories`. O
 que passa de 7 dias é apagado sozinho.
 
@@ -1700,7 +1702,7 @@ próximas 48 h sobre o histórico do SQLite usando regressão linear robusta com
 sazonalidade diária, faixa de incerteza e, em discos com crescimento, a data
 estimada em que o volume enche; abaixo de 6 h de dados devolve
 `insufficient_data` sem inventar números. `GET /api/v1/stats/items` lista as
-montagens, interfaces e contêineres Docker pelo nome já registrados. Na web, a
+montagens, interfaces e containers Docker pelo nome já registrados. Na web, a
 página Sistema organiza essas visões em submenus na barra lateral (`/machine`,
 `/machine/cpu`, `/machine/memory`, `/machine/storage`, `/machine/network`,
 `/machine/containers` e `/machine/processes`), com seletor de período (24 h,
@@ -1864,7 +1866,7 @@ O que cada permissão libera:
 | Permissão | Ligada | Desligada |
 | --- | --- | --- |
 | API | a chave `svk_` lê os dados e pede operações em `/api/v1` | só a sessão do navegador usa a API; a chave recebe `403 api_disabled` |
-| Docker | o serviço abre o socket do Docker para ler e mudar contêineres, coletar estatísticas do Docker e atender as tools de Docker do MCP | nada abre o socket; o módulo Docker fica desabilitado e as rotas recebem `docker_disabled` |
+| Docker | o serviço abre o socket do Docker para ler e mudar containers, coletar estatísticas do Docker e atender as tools de Docker do MCP | nada abre o socket; o módulo Docker fica desabilitado e as rotas recebem `docker_disabled` |
 
 Quem tem a chave da API ou a URL do MCP pode pedir operações que mudam a
 máquina. Guarde as duas como senha e revogue na hora em que vazarem.
@@ -1933,7 +1935,7 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | uma VM recusa a chave gravada em **Cloud-init** | ela não tem a unidade, a imagem não foi refeita ou a VM não reiniciou | use **Adicionar unidade** ou **Regenerar imagem** e reinicie a VM |
 | a unidade de cloud-init não aparece ou não sai da VM | a VM estava ligada, e a mudança ficou pendente | desligue, ligue e abra a página de novo |
 | mudar o cloud-init falha por falta de permissão | o token não tem `VM.Config.Cloudinit` ou, para a unidade, `VM.Config.CDROM` | dê ao token os papéis `PVEVMUser` e `PVEAuditor` |
-| **Mover** aparece desabilitado num contêiner | ele está ligado | desligue o contêiner e abra a página de novo |
+| **Mover** aparece desabilitado num container | ele está ligado | desligue o container e abra a página de novo |
 | **Abrir console** aparece desabilitado | a máquina está desligada ou é um modelo | ligue a máquina; de um modelo, crie um clone |
 | **Abrir console** não aparece numa conexão local | o Proxmox não informou o IP do nó | abra a interface do Proxmox pelo endereço que você já usa |
 | uma VM não tem console de texto | falta a porta serial | rode no nó o comando que o bloco **Console** mostra, ponha `console=ttyS0` nos parâmetros do kernel, desligue e ligue a VM |

@@ -101,11 +101,27 @@
   --color-side-muted: #8D97A6;
   --color-side-signal: #C5F23A;
   /* One hue for each group of the sidebar, away from the green, amber and red of the states. Each palette blends them with its own ink. */
+  --color-group-machine: #D97BE6;
   --color-group-docker: #4A9EFF;
   --color-group-env: #2CC5C0;
   --color-group-health: #F06AA8;
   --color-group-virtual: #A78BFA;
   --color-group-service: #E8956B;
+  /* Hue of the cover of each kit in the Inventory, close to the colour of its technology. */
+  --color-kit-base: #C5F23A;
+  --color-kit-laravel: #FF5A4D;
+  --color-kit-go: #35C4E8;
+  --color-kit-rust: #E8875A;
+  --color-kit-node: #7CC86B;
+  --color-kit-astro: #C77DFF;
+  --color-kit-python: #5AA2E6;
+  --color-kit-ruby: #F0566B;
+  --color-kit-ai: #E89A7A;
+  --color-kit-docker: #4A9EFF;
+  --color-kit-network: #93A4C4;
+  --color-kit-security: #3CCF9B;
+  --color-kit-documents: #E6B655;
+  --color-kit-promovaweb: #2BB6CF;
   /* Texture of the entry screens (spec 0041). */
   --color-grid: #BDC5D014;
   --color-glow: #C5F23A38;
@@ -195,7 +211,7 @@
   --dur-step: 45ms;
   --dur-stage: 560ms;
   --tick: 1s;
-  --sidebar: 19rem;
+  --sidebar: 20.5rem;
   --sidebar-collapsed: 4rem;
   --topbar: 4rem;
 }
@@ -5134,6 +5150,58 @@
  * module enter under their item by opacity and transform, never by height.
  * Both rest in place under reduced motion (the block below).
  */
+/* Dotted wash in one hue: the covers of the kits and the band at the top of each page. One color-mix per rule: the CSS minifier drops the others. */
+.hue-wash {
+  --kit: color-mix(in srgb, var(--kit-hue) 82%, var(--color-ink));
+}
+:root[data-theme="light"] .hue-wash {
+  --kit: color-mix(in srgb, var(--kit-hue) 62%, var(--color-ink));
+}
+.hue-wash {
+  --kit-wash: color-mix(in srgb, var(--kit) 26%, var(--color-well));
+}
+.hue-wash {
+  --kit-line: color-mix(in srgb, var(--kit) 34%, transparent);
+}
+.hue-wash {
+  --kit-dot: color-mix(in srgb, var(--kit) 22%, transparent);
+}
+.hue-wash {
+  background-color: var(--color-well);
+  background-image: radial-gradient(var(--kit-dot) 1px, transparent 1.5px), radial-gradient(ellipse 75% 110% at 50% 0%, var(--kit-wash), transparent);
+  background-size: 16px 16px, 100% 100%;
+}
+.kit-main,
+.kit-side {
+  border-color: var(--kit-line);
+  background-color: var(--color-raised);
+  color: var(--kit);
+}
+.kit-side {
+  color: var(--color-ink-2);
+}
+[data-page-band] { --kit-hue: var(--color-side-muted); }
+[data-page-band="machine"] { --kit-hue: var(--color-group-machine); }
+[data-page-band="docker"] { --kit-hue: var(--color-group-docker); }
+[data-page-band="env"] { --kit-hue: var(--color-group-env); }
+[data-page-band="health"] { --kit-hue: var(--color-group-health); }
+[data-page-band="virtual"] { --kit-hue: var(--color-group-virtual); }
+[data-page-band="service"] { --kit-hue: var(--color-group-service); }
+[data-palette="monocromo"] [data-page-band] { --kit-hue: var(--color-side-muted); }
+[data-kit-cover="base"] { --kit-hue: var(--color-kit-base); }
+[data-kit-cover="laravel"] { --kit-hue: var(--color-kit-laravel); }
+[data-kit-cover="go"] { --kit-hue: var(--color-kit-go); }
+[data-kit-cover="rust"] { --kit-hue: var(--color-kit-rust); }
+[data-kit-cover="node"] { --kit-hue: var(--color-kit-node); }
+[data-kit-cover="astro"] { --kit-hue: var(--color-kit-astro); }
+[data-kit-cover="python"] { --kit-hue: var(--color-kit-python); }
+[data-kit-cover="ruby"] { --kit-hue: var(--color-kit-ruby); }
+[data-kit-cover="ai"] { --kit-hue: var(--color-kit-ai); }
+[data-kit-cover="docker"] { --kit-hue: var(--color-kit-docker); }
+[data-kit-cover="network"] { --kit-hue: var(--color-kit-network); }
+[data-kit-cover="security"] { --kit-hue: var(--color-kit-security); }
+[data-kit-cover="documents"] { --kit-hue: var(--color-kit-documents); }
+[data-kit-cover="promovaweb"] { --kit-hue: var(--color-kit-promovaweb); }
 /* Groups of the sidebar: a faint border and a name in the hue of the group. */
 [data-side-group] {
   --side-group: color-mix(in srgb, var(--side-group-hue) var(--side-group-share, 70%), var(--color-side-ink));
@@ -5152,6 +5220,7 @@
 [data-side-group="home"],
 [data-side-group="tailscale"],
 [data-side-group="end"] { --side-group-hue: var(--color-side-muted); }
+[data-side-group="machine"] { --side-group-hue: var(--color-group-machine); }
 [data-side-group="docker"] { --side-group-hue: var(--color-group-docker); }
 [data-side-group="env"] { --side-group-hue: var(--color-group-env); }
 [data-side-group="health"] { --side-group-hue: var(--color-group-health); }

@@ -189,19 +189,19 @@ import { canInstall, canRemove, canUpdate } from "../../src/modules/inventory/mo
 const rowOf = (grid: ReturnType<typeof within>, id: string) => grid.getAllByRole("row").find((row: HTMLElement) => row.getAttribute("data-row") === id)!;
 
 // SPECSFY: SPEC-0042 AC-006 US-002 FR-004 FR-006
-test("AC-006 (0042): each row has the button of its allowed action and See details; a button does not open the row, the rest of the row does", async () => {
+test("AC-006 (0042): an installed row has the button of its action, no row installs, and every row has See details; a button does not open the row, the rest of the row does", async () => {
   const w = world({ inventory: inventory() });
   const ui = mount("/inventory", w);
   const grid = within(await ui.findByRole("grid", { name: "Itens" }));
-  const cases: Array<[string, string, string[]]> = [
-    ["jq", "Instalar", ["Atualizar", "Remover"]],
-    ["docker", "Instalar", ["Atualizar"]],
+  const cases: Array<[string, string | undefined, string[]]> = [
+    ["jq", undefined, ["Instalar", "Atualizar", "Remover"]],
+    ["docker", undefined, ["Instalar", "Atualizar"]],
     ["node", "Atualizar", ["Instalar"]],
     ["btop", "Remover", ["Instalar", "Atualizar"]],
   ];
   for (const [id, action, absent] of cases) {
     const row = within(rowOf(grid, id));
-    row.getByRole("button", { name: new RegExp(`^${action}\\b`) });
+    if (action) row.getByRole("button", { name: new RegExp(`^${action}\\b`) });
     for (const other of absent) expect(row.queryByRole("button", { name: new RegExp(`^${other}\\b`) }), `${id}: ${other}`).toBeNull();
     // See details opens the dedicated tool page `/inventory/<id>` (spec 0072).
     expect(new URL(row.getByRole("link", { name: /^Ver detalhes/ }).getAttribute("href")!, "http://x").pathname).toBe(`/inventory/${id}`);
@@ -213,10 +213,10 @@ test("AC-006 (0042): each row has the button of its allowed action and See detai
     expect(web, status).toEqual(actionsFor(status));
   }
   // The button of the row opens the operation, not the detail of the row.
-  fireEvent.click(within(rowOf(grid, "jq")).getByRole("button", { name: /^Instalar/ }));
-  await ui.findByRole("dialog", { name: "Instalar jq" });
+  fireEvent.click(within(rowOf(grid, "btop")).getByRole("button", { name: /^Remover/ }));
+  await ui.findByRole("alertdialog", { name: "Remover btop" });
   expect(new URLSearchParams(location.search).get("item")).toBeNull();
-  fireEvent.click(within(ui.getByRole("dialog", { name: "Instalar jq" })).getByRole("button", { name: "Cancelar" }));
+  fireEvent.click(within(ui.getByRole("alertdialog", { name: "Remover btop" })).getByRole("button", { name: "Cancelar" }));
   // A click on the rest of the row still opens the detail page.
   fireEvent.click(within(rowOf(grid, "jq")).getByText("Jq"));
   await ui.findByRole("heading", { level: 1, name: "Jq" });
@@ -249,17 +249,19 @@ test("AC-007 (0042): Mark visible is a control of the table, and the batch bar c
 });
 
 // SPECSFY: SPEC-0042 AC-008 US-002 FR-004 NFR-002
-test("AC-008 (0042): the row button and the batch bar go through the operation dialog, and nothing runs before the confirmation", async () => {
+test("AC-008 (0042): the batch bar goes through the operation dialog, and nothing runs before the confirmation", async () => {
   const w = world({ inventory: inventory() });
   w.ops.steps = [{ id: "jq", description: "Install jq 1.7.1" }];
   const ui = mount("/inventory", w);
   const grid = within(await ui.findByRole("grid", { name: "Itens" }));
-  fireEvent.click(within(rowOf(grid, "jq")).getByRole("button", { name: /^Instalar/ }));
+  fireEvent.click(grid.getByRole("switch", { name: "Marcar jq" }));
+  fireEvent.click(within(ui.getByRole("region", { name: "Seleção" })).getByRole("button", { name: "Instalar (1)" }));
   const install = within(await ui.findByRole("dialog", { name: "Instalar jq" }));
   await install.findByText("Install jq 1.7.1");
   expect(operations(w)).toEqual([{ command: ["install"], args: ["jq"], options: {}, dry_run: true }]);
   fireEvent.click(install.getByRole("button", { name: "Cancelar" }));
   await waitFor(() => expect(ui.queryByRole("dialog", { name: "Instalar jq" })).toBeNull());
+  fireEvent.click(grid.getByRole("switch", { name: "Marcar jq" }));
 
   fireEvent.click(grid.getByRole("switch", { name: "Marcar btop" }));
   fireEvent.click(grid.getByRole("switch", { name: "Marcar kubectl" }));

@@ -8,9 +8,9 @@
  ╭─   =│  Versão do SMB          ‹ Automática ›  1/6                                      │──────╮
  │ ▌ nas│  Opções de montagem                                                              │gado  │
  │ ▌ NFS│  Conteúdos · 1/7         ■ Discos de VM                                          │      │
- │ ▌ ━━━│                          □ Discos de contêiner                                   │      │
+ │ ▌ ━━━│                          □ Discos de container                                   │      │
  │ ▌ ◇ c│                          □ ISOs                                                  │      │
- │   pve│                          □ Templates de contêiner                                │     █│
+ │   pve│                          □ Templates de container                                │     █│
  │   pve│                          □ Backups                                               │     █│
  │   Tip│                          □ Snippets                                              │     █│
  │   Ser│                          □ Imagens para importar                                 │     █│
