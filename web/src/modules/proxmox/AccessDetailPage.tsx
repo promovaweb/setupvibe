@@ -210,7 +210,7 @@ export function AccessDetailPage() {
             <Panel aria-labelledby="sv-pve-ac-eff" style={enter(4)} className="enter-rise h-auto">
               <PanelHeader id="sv-pve-ac-eff" title={t("pve.ac.effective")} icon={conceptIcon("security")} />
               <div className="p-4">
-                <AccessEffective key={`effective ${itemKey(connection, item)}`} connection={connection} subject={itemId(item)} places={places} version={item.row} load={api.proxmoxEffective} />
+                <AccessEffective key={`effective ${itemKey(connection, item)}`} connection={connection} subject={itemId(item)} places={places} version={item.row} load={api.proxmoxEffective} labelledBy="sv-pve-ac-eff" />
               </div>
             </Panel>
           ) : null}

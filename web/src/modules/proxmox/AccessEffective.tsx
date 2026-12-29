@@ -12,7 +12,7 @@ import { RegionState } from "../../components/state/RegionState.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { ProxmoxEffectiveData } from "../../lib/types.ts";
-import { Part, PrivilegeFacts } from "./AccessParts.tsx";
+import { PrivilegeFacts } from "./AccessParts.tsx";
 import { isPath, pathOptions, type AccessPlaces } from "./access.ts";
 import { failureKey, failureKind } from "./model.ts";
 
@@ -27,7 +27,8 @@ interface EffectiveProps {
   load: LoadEffective;
 }
 
-export function AccessEffective({ places, ...props }: EffectiveProps & { places: AccessPlaces }) {
+/** Goes inside the panel that names it: `labelledBy` is the id of its heading. */
+export function AccessEffective({ places, labelledBy, ...props }: EffectiveProps & { places: AccessPlaces; labelledBy: string }) {
   const { t } = useI18n();
   const pathsId = useId();
   const [path, setPath] = useState("");
@@ -41,39 +42,35 @@ export function AccessEffective({ places, ...props }: EffectiveProps & { places:
     if (valid) setAsked((last) => ({ path: wanted, turn: (last?.turn ?? 0) + 1 }));
   };
   return (
-    <Part title={t("pve.ac.effective")}>
-      {(id) => (
-        <>
-          <form noValidate onSubmit={submit} className="flex flex-col items-start gap-2">
-            <Field label={t("pve.ac.effectivePath")} help={t("pve.ac.h.effectivePath")} error={wrong ? t("pve.ac.e.effectivePath") : undefined} className="w-full min-w-0">
-              {(tie) => (
-                <Input
-                  {...tie}
-                  name="path"
-                  list={pathsId}
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="/vms/100"
-                  value={path}
-                  onChange={(event) => {
-                    setPath(event.target.value);
-                    setWrong(false);
-                  }}
-                />
-              )}
-            </Field>
-            <datalist id={pathsId}>
-              {pathOptions(places).map((option) => (
-                <option key={option.value} value={option.value} label={option.label} />
-              ))}
-            </datalist>
-            <Button type="submit">{t("pve.ac.effectiveSee")}</Button>
-          </form>
-          {asked ? <Held key={asked.turn} {...props} path={asked.path} labelledBy={id} /> : null}
-        </>
-      )}
-    </Part>
+    <div className="flex flex-col gap-2">
+      <form noValidate onSubmit={submit} className="flex flex-col items-start gap-2">
+        <Field label={t("pve.ac.effectivePath")} help={t("pve.ac.h.effectivePath")} error={wrong ? t("pve.ac.e.effectivePath") : undefined} className="w-full min-w-0">
+          {(tie) => (
+            <Input
+              {...tie}
+              name="path"
+              list={pathsId}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="/vms/100"
+              value={path}
+              onChange={(event) => {
+                setPath(event.target.value);
+                setWrong(false);
+              }}
+            />
+          )}
+        </Field>
+        <datalist id={pathsId}>
+          {pathOptions(places).map((option) => (
+            <option key={option.value} value={option.value} label={option.label} />
+          ))}
+        </datalist>
+        <Button type="submit">{t("pve.ac.effectiveSee")}</Button>
+      </form>
+      {asked ? <Held key={asked.turn} {...props} path={asked.path} labelledBy={labelledBy} /> : null}
+    </div>
   );
 }
 

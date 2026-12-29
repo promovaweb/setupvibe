@@ -50,7 +50,7 @@ export function FirewallList({ connection, kind, title, items, href, activeId, c
     const comment = <K extends FirewallKind>(of: K, extra?: Partial<Column>) => column(of, "comment", t("pve.fw.comment"), (row) => row.comment ?? "", (row) => (row.comment ? <span className="wrap-anywhere">{row.comment}</span> : dash(null)), extra);
     const id: Column = { id: "id", header: "ID", accessorFn: itemId, nowrap: true, cell: ({ row: { original } }) => itemId(original), ...(kind === "rule" ? { enableSorting: false } : {}) };
     if (kind === "group") return [id, comment("group", { grow: true }), column("group", "rules", t("pve.fw.rules"), (row) => row.rules, undefined, { numeric: true }), column("group", "used", t("pve.fw.usedIn"), (row) => row.usedBy.length, undefined, { numeric: true })];
-    if (kind === "alias") return [id, column("alias", "cidr", t("pve.fw.address"), (row) => row.cidr, (row) => <span className="num wrap-anywhere">{row.cidr}</span>), comment("alias", { grow: true })];
+    if (kind === "alias") return [id, column("alias", "cidr", t("pve.fw.address"), (row) => row.cidr, (row) => <span className="num whitespace-nowrap">{row.cidr}</span>), comment("alias", { grow: true })];
     if (kind === "ipset") return [id, comment("ipset", { grow: true }), column("ipset", "entries", t("pve.fw.entries"), (row) => row.entries, undefined, { numeric: true })];
 
     const end = (value: string | null) => (value ? <span className="wrap-break-word">{value}</span> : <span className="text-ink-2">{t("pve.fw.any")}</span>);
