@@ -2,19 +2,30 @@
  * `machines` command for Remote, Server, Linux and Omarchy editions
  * (spec 0118, T051: list, show, add, edit, remove, import, trust and keys).
  *
- * Batch 2 adds `status` and `tailscale install|use-address` to this command.
+ * Batch 2 (T055) adds `status` (FR-010) and `tailscale install|use-address`
+ * (FR-011, FR-012), with plan, confirmation, progress per machine and the
+ * exit codes 0, 2 and 10. The sudo password of a machine is asked only on a
+ * terminal, in a hidden field, and lives only in memory (FR-013). The
+ * import of the tailnet reads `listDevices` of spec 0117 when the credential
+ * exists, and the peers of the local client otherwise (DEC-017).
  */
 import { currentEditionId, type EditionId } from "../core/app/edition.ts";
 import { error } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import { manifest } from "../core/app/manifest.ts";
+import { AppError } from "../core/app/errors.ts";
 import { color } from "../core/cli/format.ts";
 import { confirm } from "../core/cli/input.ts";
 import type { Command, Context, OptionDefinition, Result } from "../core/cli/registry.ts";
 import { createLocalKey, installKeyOnMachine, listLocalKeys, removeKeyFromMachine } from "../machines/keys.ts";
 import { applyImport, IMPORT_SOURCES, previewImport, type ImportSource, type SourcesDeps } from "../machines/sources.ts";
 import { trustMachine } from "../machines/ssh.ts";
+import { readStatuses, statusExitCode, type MachineStatus, type StatusDeps } from "../machines/status.ts";
 import { addMachine, editMachine, listMachines, removeMachine, requireMachine } from "../machines/store.ts";
+import { askSudoPassword, type SudoDeps } from "../machines/sudo.ts";
+import { planTailscaleInstall, runTailscaleInstall, useTailscaleAddress, type InstallPlan, type MachineInstallResult, type TailscaleDeps } from "../machines/tailscale.ts";
+import { openStoredClient } from "../tailscale/credential.ts";
+import { listDevices } from "../tailscale/devices.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
 
 /** Editions that expose the `machines` module (spec 0118, DEC-002). */
@@ -24,10 +35,53 @@ export function hasMachines(id: EditionId): boolean {
   return MACHINES_EDITIONS.includes(id);
 }
 
-export type MachinesCommandDeps = SourcesDeps;
+export type MachinesCommandDeps = SourcesDeps & StatusDeps & TailscaleDeps & Pick<SudoDeps, "promptSecret">;
+
+/**
+ * The tailnet for the import: `listDevices` of spec 0117 with the stored
+ * credential; `null` (local client peers) when there is no usable credential.
+ */
+export function tailnetDevicesOf(deps: MachinesCommandDeps): NonNullable<SourcesDeps["listTailscaleDevices"]> {
+  return async () => {
+    let opened;
+    try {
+      opened = (deps.openTailscale ?? openStoredClient)();
+    } catch (e) {
+      if ((e as AppError)?.code === ExitCode.CREDENTIALS) return null;
+      throw e;
+    }
+    try {
+      const devices = await listDevices({ client: opened.client, ...(deps.tailscaleLocal ? { local: deps.tailscaleLocal } : {}) });
+      return devices.map((d) => ({ id: d.id, name: d.name, dnsName: d.fqdn, addresses: d.addresses, isSelf: d.self }));
+    } catch {
+      return null;
+    }
+  };
+}
 
 const YES_OPTION: OptionDefinition = { name: "--yes", aliases: ["-y"], description: "Do not ask for confirmation." };
 const CONFIRM_NAME_OPTION: OptionDefinition = { name: "--confirm-name", description: "Machine name repeated to confirm removal.", argument: { name: "name" } };
+
+/** Machines named, or chosen by --tag or --all; one of the three is required. */
+function selectNames(ctx: Context, deps: MachinesCommandDeps): string[] {
+  if (ctx.args.length) return ctx.args.map((n) => requireMachine(n, deps).name);
+  const tag = typeof ctx.options.tag === "string" ? ctx.options.tag : undefined;
+  if (tag) {
+    const tagged = listMachines(deps).filter((m) => m.tags.includes(tag));
+    if (!tagged.length) throw error.notFound(`No machine has the tag ${tag}.`, { option: "--tag" });
+    return tagged.map((m) => m.name);
+  }
+  if (ctx.options.all === true) return listMachines(deps).map((m) => m.name);
+  throw error.usage("Name the machines, or choose them with --tag <tag> or --all.", { argument: "names" });
+}
+
+/** Ctrl+C on a terminal cancels the batch: open sessions close and unused keys go away. */
+function interruptible<T>(ctx: Context, work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const ctl = new AbortController();
+  const onSignal = () => ctl.abort();
+  if (ctx.interactive) process.once("SIGINT", onSignal);
+  return work(ctl.signal).finally(() => process.removeListener("SIGINT", onSignal));
+}
 
 const textOption = (ctx: Context, name: string) => {
   const value = ctx.options[name];
@@ -377,8 +431,139 @@ async function runKeysRemove(ctx: Context, deps: MachinesCommandDeps): Promise<R
   };
 }
 
+const STATUS_MARK: Record<MachineStatus["status"], string> = { up: "✓", down: "✗", refused: "!", failed: "✗", cancelled: "-" };
+
+function statusTable(results: readonly MachineStatus[]): string {
+  const gb = (kb: number) => `${(kb / 1_048_576).toFixed(1)} GB`;
+  return table(
+    ["NAME", "STATE", "SYSTEM", "UPTIME", "LOAD", "MEMORY FREE", "DISK FREE", "UPDATES", "DOCKER", "TAILSCALE"],
+    results.map((r) => [
+      r.machine,
+      `${STATUS_MARK[r.status]} ${r.status}${r.reason ? ` (${r.reason})` : ""}`,
+      r.system ? [r.system.id, r.system.version].filter(Boolean).join(" ") : "-",
+      r.uptimeSeconds === null ? "-" : `${Math.floor(r.uptimeSeconds / 86400)}d ${Math.floor((r.uptimeSeconds % 86400) / 3600)}h`,
+      r.cpu?.load ? r.cpu.load.join(" ") : "-",
+      r.memory ? gb(r.memory.availableKb) : "-",
+      r.disk ? gb(r.disk.availableKb) : "-",
+      r.updates === null ? "-" : String(r.updates),
+      r.docker ? (r.docker.installed ? `${r.docker.version ?? "yes"}${r.swarm && r.swarm !== "inactive" ? ` swarm:${r.swarm}` : ""}` : "no") : "-",
+      r.tailscale ? (r.tailscale.installed ? r.tailscale.state ?? "installed" : "no") : "-",
+    ]),
+  );
+}
+
+async function runStatus(ctx: Context, deps: MachinesCommandDeps): Promise<Result> {
+  const names = selectNames(ctx, deps);
+  const results = await interruptible(ctx, (signal) =>
+    readStatuses(names, {
+      ...deps,
+      signal,
+      onProgress: (s) => {
+        if (!ctx.json) ctx.stderr(`${STATUS_MARK[s.status]} ${s.machine} ${s.status}${s.reason ? ` (${s.reason})` : ""}`);
+      },
+    }),
+  );
+  const code = statusExitCode(results);
+  const problems = results.filter((r) => r.status !== "up" && r.hint).map((r) => `! ${r.machine}: ${r.hint}`);
+  return {
+    ...(code !== ExitCode.SUCCESS ? { code } : {}),
+    data: { machines: results },
+    text: results.length ? [statusTable(results), ...problems].join("\n") : "No machines to read.",
+  };
+}
+
+function installPlanText(plan: InstallPlan): string {
+  if (!plan.credential.available) {
+    return [`! The Tailscale credential is not usable: ${plan.credential.reason ?? "missing"}`, `  Connect it with: ${plan.credential.next}`, "Nothing ran."].join("\n");
+  }
+  const lines: string[] = [`Tailscale install plan (tailnet ${plan.credential.tailnet ?? "of the credential"}):`];
+  for (const m of plan.machines) {
+    const head = m.action === "install" || m.action === "enter" ? "•" : m.action === "skip" ? "-" : "!";
+    lines.push(`${head} ${m.machine} (${m.address}): ${m.action}${m.reason ? ` [${m.reason}]` : ""}. ${m.message}`);
+    if (m.action === "install" || m.action === "enter") {
+      lines.push(`    system  ${m.system ? `${m.system.name || m.system.id} (${m.system.codename})` : "-"}`);
+      lines.push(`    method  ${m.method}`);
+      lines.push(`    sudo    ${m.sudo === "password" ? "password, asked now in a hidden field" : m.sudo}`);
+      lines.push(`    key     ${m.tag}, ${m.keyExpiry}`);
+    }
+    if (m.hint) lines.push(`    next    ${m.hint}`);
+  }
+  lines.push(...plan.untouched.map((u) => `  ${u}`));
+  return lines.join("\n");
+}
+
+const INSTALL_MARK: Record<MachineInstallResult["status"], string> = { connected: "✓", skipped: "-", refused: "!", failed: "✗", cancelled: "-" };
+
+async function runTailscaleInstallCommand(ctx: Context, deps: MachinesCommandDeps): Promise<Result> {
+  const names = selectNames(ctx, deps);
+  return interruptible(ctx, async (signal) => {
+    const plan = await planTailscaleInstall(names, { ...deps, signal });
+    const planText = installPlanText(plan);
+    if (!plan.credential.available) return { code: ExitCode.CREDENTIALS, data: { applied: false, plan }, text: planText };
+    const actionable = plan.machines.filter((m) => m.action === "install" || m.action === "enter");
+    if (ctx.options["dry-run"] || (ctx.options.yes !== true && !ctx.interactive) || !actionable.length) {
+      const tail = actionable.length ? "Run again with --yes to install." : "Nothing to install.";
+      return { data: { applied: false, plan }, text: `${planText}\n${tail}` };
+    }
+    if (ctx.options.yes !== true) {
+      ctx.stderr(planText);
+      const ok = await confirm(`Install Tailscale on ${actionable.length} machine(s)?`);
+      if (!ok) return { code: ExitCode.INTERRUPTED, data: { applied: false, cancelled: true, plan }, text: "Cancelled." };
+    }
+    // The sudo passwords, one hidden field per machine, only on a terminal.
+    const passwords = new Map<string, string>();
+    const interactive = deps.interactive ?? ctx.interactive;
+    if (interactive) {
+      for (const m of actionable.filter((x) => x.sudo === "password")) {
+        passwords.set(m.machine, await askSudoPassword(m.machine, { ...deps, interactive: true }));
+      }
+    }
+    const results = await runTailscaleInstall(plan, {
+      ...deps,
+      signal,
+      passwords,
+      onProgress: (r) => {
+        if (!ctx.json) ctx.stderr(`${INSTALL_MARK[r.status]} ${r.machine} ${r.status}`);
+      },
+    });
+    passwords.clear();
+    const code = results.some((r) => r.status === "cancelled")
+      ? ExitCode.INTERRUPTED
+      : results.every((r) => r.status === "connected" || r.status === "skipped")
+        ? ExitCode.SUCCESS
+        : ExitCode.PARTIAL;
+    return {
+      ...(code !== ExitCode.SUCCESS ? { code } : {}),
+      data: { applied: true, plan, results },
+      text: results.map((r) => `${INSTALL_MARK[r.status]} ${r.machine}: ${r.status}${r.reason ? ` [${r.reason}]` : ""}. ${r.message}${r.hint ? `\n    next ${r.hint}` : ""}`).join("\n"),
+    };
+  });
+}
+
+async function runUseAddress(ctx: Context, deps: MachinesCommandDeps): Promise<Result> {
+  const machine = requireMachine(ctx.args[0]!, deps);
+  const dns = ctx.options.dns === true;
+  if (ctx.options["dry-run"]) {
+    return {
+      data: { dryRun: true, machine: machine.name, dns },
+      text: `• Read the tailnet address of ${machine.name}, check that it presents the confirmed SSH host key, log in through it with BatchMode=yes, and only then switch from ${machine.address} (kept as the previous address).`,
+    };
+  }
+  if (ctx.options.yes !== true) {
+    if (!ctx.interactive) throw error.usage("Switching the address requires confirmation: pass --yes or --dry-run.", { option: "--yes" });
+    const ok = await confirm(`Switch ${machine.name} to its ${dns ? "MagicDNS name" : "tailnet address"} after the checks?`);
+    if (!ok) return { code: ExitCode.INTERRUPTED, data: { cancelled: true }, text: "Cancelled." };
+  }
+  const changed = await useTailscaleAddress(machine.name, { dns }, deps);
+  return {
+    data: changed,
+    text: `${color.ok("✓")} ${changed.machine} now uses ${changed.address} (same SSH identity ${changed.fingerprint}). Go back with: ${manifest.bin} ${currentEditionId()} machines edit ${changed.machine} --address ${changed.previousAddress}`,
+  };
+}
+
 /** Builds the `machines` command tree with optional injected dependencies for tests. */
-export function createMachinesCommand(deps: MachinesCommandDeps = {}): Command {
+export function createMachinesCommand(given: MachinesCommandDeps = {}): Command {
+  const deps: MachinesCommandDeps = { ...given, listTailscaleDevices: given.listTailscaleDevices ?? tailnetDevicesOf(given) };
   const bin = `${manifest.bin} machines`;
   return {
     name: "machines",
@@ -472,6 +657,19 @@ export function createMachinesCommand(deps: MachinesCommandDeps = {}): Command {
         run: (ctx) => runTrust(ctx, deps),
       },
       {
+        name: "status",
+        description: "Read the state of machines: system, uptime, CPU, memory, disk, updates, Docker, Swarm and Tailscale.",
+        longDescription: "Sends one fixed read-only script on the stdin of sh -s, without sudo, eight machines at a time with 15 seconds each. Fields a system does not report come as null with the reason. Exits 0 when every machine was read and 10 when one failed.",
+        arguments: [{ name: "names", description: "Machine names; or use --tag or --all.", variadic: true }],
+        options: [
+          { name: "--tag", description: "Read the machines with this tag.", argument: { name: "tag" } },
+          { name: "--all", description: "Read every machine." },
+        ],
+        exitCodes: [ExitCode.USAGE, ExitCode.NOT_FOUND, ExitCode.PARTIAL, ExitCode.INTERRUPTED],
+        examples: [`${bin} status web-1 --json`, `${bin} status --tag prod`, `${bin} status --all --json`],
+        run: (ctx) => runStatus(ctx, deps),
+      },
+      {
         name: "keys",
         description: "List, create, install and safely remove SSH keys.",
         subcommands: [
@@ -517,6 +715,40 @@ export function createMachinesCommand(deps: MachinesCommandDeps = {}): Command {
             exitCodes: [ExitCode.CONFIG, ExitCode.NETWORK_OR_API, ExitCode.NOT_FOUND],
             examples: [`${bin} keys remove web-1 --key ~/.ssh/old.pub --confirm-name web-1`],
             run: (ctx) => runKeysRemove(ctx, deps),
+          },
+        ],
+      },
+      {
+        name: "tailscale",
+        description: "Install Tailscale on machines and switch them to their tailnet address.",
+        subcommands: [
+          {
+            name: "install",
+            description: "Install Tailscale on Debian and Ubuntu machines and enter the tailnet with a single use key.",
+            longDescription: "Shows the plan per machine (system, pinned APT repository of pkgs.tailscale.com, sudo, tag and key expiry) and asks before anything runs. Each machine gets its own single use key of one hour, created with the stored credential and sent only on the stdin of its SSH session to tailscale up --auth-key=file:/dev/stdin. A machine already connected is skipped, one in another tailnet is left as it is, and the key of a machine that did not enter is deleted. Four machines at a time, ten minutes each. Never closes a port, changes a firewall or the SSH server configuration.",
+            arguments: [{ name: "names", description: "Machine names; or use --tag or --all.", variadic: true }],
+            options: [
+              { name: "--tag", description: "Install on the machines with this tag.", argument: { name: "tag" } },
+              { name: "--all", description: "Install on every machine." },
+              YES_OPTION,
+              DRY_RUN_OPTION,
+            ],
+            exitCodes: [ExitCode.USAGE, ExitCode.CREDENTIALS, ExitCode.NOT_FOUND, ExitCode.PARTIAL, ExitCode.SUDO_PASSWORD, ExitCode.INTERRUPTED],
+            examples: [`${bin} tailscale install web-1 web-2`, `${bin} tailscale install --tag prod --yes`],
+            run: (ctx) => runTailscaleInstallCommand(ctx, deps),
+          },
+          {
+            name: "use-address",
+            description: "Switch a machine to its tailnet address after the same SSH identity and a real login there.",
+            arguments: [{ name: "name", description: "Machine name.", required: true }],
+            options: [
+              { name: "--dns", description: "Use the MagicDNS name of the node instead of its IPv4." },
+              YES_OPTION,
+              DRY_RUN_OPTION,
+            ],
+            exitCodes: [ExitCode.USAGE, ExitCode.NETWORK_OR_API, ExitCode.NOT_FOUND, ExitCode.INTERRUPTED],
+            examples: [`${bin} tailscale use-address web-1 --yes`, `${bin} tailscale use-address web-1 --dns --yes`],
+            run: (ctx) => runUseAddress(ctx, deps),
           },
         ],
       },
