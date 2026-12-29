@@ -22,6 +22,7 @@ import type { AnsibleCall } from "../ansible/run";
 import { ANSIBLE_SURFACES, parityRows } from "../parity";
 import { createAnsibleScreen } from "../tui/ansible";
 import { ansibleTuiDeps } from "../tui/ansible-data";
+import { playbookPlanLines } from "../tui/ansible-run";
 import { resetTuiLanguage, TEXT_KEYS, tr, TUI_ONLY_KEYS } from "../tui/i18n";
 import { resetIcons } from "../tui/icons";
 import { fixture as recorded, KEY, Lab, SECRET } from "./fixtures/ansible/harness";
@@ -583,4 +584,16 @@ describe("AC-027 TUI: keys, states, sizes and themes", () => {
     expect(TUI_ONLY_KEYS.some((k) => k === "ans.t.part.playbooks")).toBe(true);
     expect(TUI_ONLY_KEYS.some((k) => k === "ans.t.part.history")).toBe(true);
   });
+});
+
+test("AC-025 the plan says once, in the language of the TUI, that a task ignores the simulation", () => {
+  const plan = {
+    file: "playbooks/site.yml", environment: "producao", hosts: ["web-1"], hostCount: 1, selectedTags: [], skipTags: [], vars: {}, timeoutSeconds: 60, tasks: [],
+    droppedHosts: [], playbookChanged: false, checkModeDisabled: ["Prova"], warnings: ["Tasks with check_mode disabled (Prova): simulation will still execute them.", "Another warning"],
+  } as unknown as Parameters<typeof playbookPlanLines>[1];
+  const job = { title: "", key: "s", body: [], done: "", request: { path: ["playbook", "simulate"], args: [], options: {} } } as Parameters<typeof playbookPlanLines>[0];
+  const text = playbookPlanLines(job, plan, 200).map((line) => (line.spans ?? []).map((one) => one.text).join("")).join("\n");
+  expect(text).not.toContain("check_mode");
+  expect(text.split("Prova").length - 1).toBe(1);
+  expect(text).toContain("Another warning");
 });

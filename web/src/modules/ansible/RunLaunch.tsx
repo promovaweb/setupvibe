@@ -64,7 +64,7 @@ export function RunPlan({ data }: { data: AnsibleData | undefined }) {
   const hosts = plan.hosts ?? [];
   const vars = Object.entries(plan.vars ?? {}).map(([name, value]) => `${name}=${value}`);
   // The two the service writes about a repeated run are said below, in the language of the page.
-  const said = (plan.warnings ?? []).filter((warning) => !(plan.playbookChanged && /changed since execution/.test(warning)) && !(plan.droppedHosts?.length && /^Left out because/.test(warning)));
+  const said = (plan.warnings ?? []).filter((warning) => !(plan.playbookChanged && /changed since execution/.test(warning)) && !(plan.droppedHosts?.length && /^Left out because/.test(warning)) && !(plan.checkModeDisabled?.length && /^Tasks with check_mode disabled/.test(warning)));
   const notes = [
     ...(plan.checkModeDisabled?.length ? [t("ans.r.checkModeOff", { names: plan.checkModeDisabled.map(nameOf).filter(Boolean).join(", ") })] : []),
     ...(plan.playbookChanged ? [t("ans.r.fileChanged")] : []),

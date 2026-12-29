@@ -453,7 +453,8 @@ export function playbookPlanLines(job: Job, plan: PlaybookPlan, width: number): 
     ...(plan.checkModeDisabled.length ? [tr("ans.t.run.checkModeOff", { tasks: plan.checkModeDisabled.join(", ") })] : []),
     ...(plan.playbookChanged ? [tr("ans.t.run.playbookChanged")] : []),
     ...(plan.droppedHosts.length ? [tr("ans.t.run.droppedHosts", { hosts: plan.droppedHosts.join(", ") })] : []),
-    ...plan.warnings.map((w) => clean(w)),
+    // The engine says the same in English; the line above already says it in the language of the TUI.
+    ...plan.warnings.filter((w) => !/^Tasks with check_mode disabled/.test(w)).map((w) => clean(w)),
   ];
   return [
     ...paragraph(`${tr("ans.t.planHead")} ${tr("ans.t.planHint", { key: job.key })}`, width, "warn"),
