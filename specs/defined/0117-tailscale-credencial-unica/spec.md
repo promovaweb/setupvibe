@@ -1665,13 +1665,13 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T031 [TEST] [TDD] [US-007] Escrever o teste RED de AC-031 (manuais nas quatro edições) em `shared/tests/tailscale-network-docs.test.ts`, com o marcador `SPECSFY: AC-031` e transporte e executor falsos — Refs: AC-031, US-007, FR-014, NFR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-docs.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T031 [TEST] [TDD] [US-007] Escrever o teste RED de AC-031 (manuais nas quatro edições) em `shared/tests/tailscale-network-docs.test.ts`, com o marcador `SPECSFY: AC-031` e transporte e executor falsos — Refs: AC-031, US-007, FR-014, NFR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-docs.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [x] T032 [TEST] [TDD] [US-007] Escrever o teste RED de AC-032 (edições sem o módulo completo) em `shared/tests/tailscale-network-mcp.test.ts`, com o marcador `SPECSFY: AC-032` e transporte e executor falsos — Refs: AC-032, US-007, FR-010, FR-014, NFR-005 — Depends: none
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1781,13 +1781,14 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 
 #### Fase 3 — Documentação e regressão
 
-- [ ] T043 [DOC] [US-007] Documentar commands, opções, tools, rotas, visões, teclas e códigos de saída nos manuais de `remote`, `server`, `linux` e `omarchy` em português e inglês (`<edição>/docs/{cli,mcp,tui}.md` e `<edição>/docs/en/`), em `docs/comandos.md`, em `docs/user/12-servico-web-api-e-mcp.md` e nas páginas novas `docs/conceitos/tailscale-credencial.md` e `docs/en/concepts/tailscale-credential.md` — Refs: AC-015, AC-031, AC-032, US-004, US-007, FR-006, FR-010, FR-012, FR-013, FR-014, NFR-005 — Depends: T031, T033, T034, T035, T036, T037, T038, T039, T040, T041, T042
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-docs.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T043 [DOC] [US-007] Documentar commands, opções, tools, rotas, visões, teclas e códigos de saída nos manuais de `remote`, `server`, `linux` e `omarchy` em português e inglês (`<edição>/docs/{cli,mcp,tui}.md` e `<edição>/docs/en/`), em `docs/comandos.md`, em `docs/user/12-servico-web-api-e-mcp.md` e nas páginas novas `docs/conceitos/tailscale-credencial.md` e `docs/en/concepts/tailscale-credential.md` — Refs: AC-015, AC-031, AC-032, US-004, US-007, FR-006, FR-010, FR-012, FR-013, FR-014, NFR-005 — Depends: T031, T033, T034, T035, T036, T037, T038, T039, T040, T041, T042
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-docs.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T043","refs":["AC-015","AC-031","AC-032","US-004","US-007","FR-006","FR-010","FR-012","FR-013","FR-014","NFR-005"],"files":["docs/comandos.md","docs/user/12-servico-web-api-e-mcp.md","docs/conceitos/tailscale-credencial.md","docs/en/concepts/tailscale-credential.md"],"commands":[{"run":"bun test shared/tests/tailscale-network-docs.test.ts","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
 - [ ] T044 [TEST] [US-007] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/tailscale-network-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-025, AC-030, AC-031, AC-032, US-007, FR-010, FR-011, FR-013, FR-014, NFR-005 — Depends: T043
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.

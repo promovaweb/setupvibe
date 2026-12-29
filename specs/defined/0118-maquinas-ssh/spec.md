@@ -2062,13 +2062,13 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T041 [TEST] [TDD] [US-009] Escrever o teste RED de AC-041 (manuais nas quatro edições) em `shared/tests/machines-docs.test.ts`, com o marcador `SPECSFY: AC-041` e o executor de SSH, o transporte e o relógio falsos — Refs: US-009, FR-020, NFR-006, AC-041 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-docs.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T041 [TEST] [TDD] [US-009] Escrever o teste RED de AC-041 (manuais nas quatro edições) em `shared/tests/machines-docs.test.ts`, com o marcador `SPECSFY: AC-041` e o executor de SSH, o transporte e o relógio falsos — Refs: US-009, FR-020, NFR-006, AC-041 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-docs.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [x] T042 [TEST] [TDD] [US-009] Escrever o teste RED de AC-042 (edições sem o módulo) em `shared/tests/machines-api.test.ts`, com o marcador `SPECSFY: AC-042` e o executor de SSH, o transporte e o relógio falsos — Refs: US-009, FR-016, FR-019, FR-020, NFR-006, AC-042 — Depends: none
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -2094,13 +2094,13 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T045 [TEST] [TDD] [US-009] Escrever o teste RED de AC-045 (ajuda embutida e cobertura) em `shared/tests/machines-docs.test.ts`, com o marcador `SPECSFY: AC-045` e o executor de SSH, o transporte e o relógio falsos — Refs: US-009, FR-020, NFR-006, AC-045 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-docs.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T045 [TEST] [TDD] [US-009] Escrever o teste RED de AC-045 (ajuda embutida e cobertura) em `shared/tests/machines-docs.test.ts`, com o marcador `SPECSFY: AC-045` e o executor de SSH, o transporte e o relógio falsos — Refs: US-009, FR-020, NFR-006, AC-045 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-docs.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase 2 — Código, por história
 
@@ -2247,13 +2247,14 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 
 #### Fase 3 — Documentação e regressão
 
-- [ ] T061 [DOC] [US-009] Documentar commands, opções, tools, rotas, telas, teclas e códigos de saída nos manuais de `remote`, `server`, `linux` e `omarchy` em português e inglês (`<edição>/docs/{cli,mcp,tui}.md` e `<edição>/docs/en/`), em `docs/comandos.md`, em `docs/user/12-servico-web-api-e-mcp.md` e nas páginas novas `docs/conceitos/maquinas.md` e `docs/en/concepts/machines.md` — Refs: US-009, FR-020, NFR-006, AC-041, AC-045 — Depends: T051, T055, T056, T057, T058, T059, T060, T041, T045
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-docs.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T061 [DOC] [US-009] Documentar commands, opções, tools, rotas, telas, teclas e códigos de saída nos manuais de `remote`, `server`, `linux` e `omarchy` em português e inglês (`<edição>/docs/{cli,mcp,tui}.md` e `<edição>/docs/en/`), em `docs/comandos.md`, em `docs/user/12-servico-web-api-e-mcp.md` e nas páginas novas `docs/conceitos/maquinas.md` e `docs/en/concepts/machines.md` — Refs: US-009, FR-020, NFR-006, AC-041, AC-045 — Depends: T051, T055, T056, T057, T058, T059, T060, T041, T045
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-docs.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T061","refs":["US-009","FR-020","NFR-006","AC-041","AC-045"],"files":["docs/comandos.md","docs/user/12-servico-web-api-e-mcp.md","docs/conceitos/maquinas.md","docs/en/concepts/machines.md"],"commands":[{"run":"bun test shared/tests/machines-docs.test.ts","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
 - [ ] T062 [TEST] [US-009] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/machines-mcp.test.ts`, conferir só por leitura `machines import ssh-config` e `machines keys list` nesta máquina, e registrar a evidência na seção 12 — Refs: US-009, FR-016, FR-017, FR-018, FR-019, FR-020, NFR-003, NFR-006, NFR-007, AC-035, AC-038, AC-042, AC-045 — Depends: T061
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
