@@ -9,7 +9,17 @@
       "target": null,
       "summary": null,
       "milestones": [],
-      "items": []
+      "items": [
+        {
+          "id": "i-0000-943",
+          "type": "changed",
+          "text": "**Barra lateral da web:** um pouco mais larga (304 px) e com grupos que abrem e fecham. O navegador guarda o estado de cada grupo; na primeira visita só o primeiro fica aberto. Um grupo fechado continua mostrando a soma das pendências.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T00:17:24Z"
+        }
+      ]
     },
     {
       "version": "2.0.0-dev.123",

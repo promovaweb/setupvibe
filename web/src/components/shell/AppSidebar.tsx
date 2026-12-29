@@ -3,7 +3,8 @@
  * height with the brand at the top, the modules of the edition in labelled
  * groups and, at the foot, the version and its state. The modules keep the
  * order and the keys of the TUI; a group only labels a stretch of that
- * order. Each item has an icon, a label, its key and, when its card of the
+ * order, and opens and closes on its own; the browser keeps the state of each
+ * one, and a closed group still shows what is pending inside. Each item has an icon, a label, its key and, when its card of the
  * overview reports something pending, a counter. The active item carries
  * `aria-current="page"` (or `"true"` when its views are open). Docker stays
  * listed with the word "desabilitado" while its access is off. The same
@@ -20,10 +21,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowUpCircle, Check, ChevronDown, ChevronRight, CircleHelp, RotateCw, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import mark from "../../../../brand/logo/icon-dark.svg";
-import { groupNav, matchesRoute, viewForPath, type NavItem } from "../../app/modules.ts";
+import { groupNav, matchesRoute, viewForPath, type NavGroup, type NavItem } from "../../app/modules.ts";
 import { useApp } from "../../app/state.tsx";
 import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { readStored, writeStored } from "../../lib/theme.ts";
 import type { CardState, ModuleCard } from "../../lib/types.ts";
 
 /** Active-item marker variants of the redesigned sidebar (spec 0056). */
@@ -52,6 +54,23 @@ export function navCounts(cards: readonly ModuleCard[] | undefined): Record<stri
   return counts;
 }
 
+/** Whether each group is open, kept in this browser. A group without a choice follows `openAtFirst`. */
+export const GROUPS_KEY = "sv.groups";
+type OpenGroups = Partial<Record<NavGroup, boolean>>;
+
+function readGroups(): OpenGroups {
+  try {
+    const saved: unknown = JSON.parse(readStored(GROUPS_KEY) ?? "null");
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+    return Object.fromEntries(Object.entries(saved).filter(([, open]) => typeof open === "boolean")) as OpenGroups;
+  } catch {
+    return {};
+  }
+}
+
+/** On the first visit only the first group that folds is open. */
+const openAtFirst = (group: NavGroup, items: readonly NavItem[]) => group === items.find((item) => item.group !== "home")?.group;
+
 interface AppSidebarProps {
   items: readonly NavItem[];
   counts?: Record<string, NavCount>;
@@ -74,6 +93,18 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
   const { t } = useI18n();
   const { system } = useApp();
   const [path] = useLocation();
+  const [groups, setGroups] = useState<OpenGroups>(readGroups);
+  const keepGroup = useCallback((group: NavGroup, open: boolean) => {
+    // Read again before writing: the menu of small screens is another copy of this list.
+    const next = { ...readGroups(), [group]: open };
+    setGroups((current) => ({ ...current, ...next }));
+    writeStored(GROUPS_KEY, JSON.stringify(next));
+  }, []);
+  const activeGroup = items.find((item) => matchesRoute(item.route, path))?.group;
+  // Arriving at a page by its key, a link or the palette opens the group it is in, and that is kept too.
+  useEffect(() => {
+    if (activeGroup && activeGroup !== "home") keepGroup(activeGroup, true);
+  }, [path, activeGroup, keepGroup]);
   const update = system?.update;
   const fresh = update?.source === "network" || update?.source === "cache";
   const state = update?.installed?.restartRequired
@@ -139,17 +170,35 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
           data-sidebar-marker={marker}
           data-more-above={more.above || undefined}
           data-more-below={more.below || undefined}
-          className={cn("flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain py-3.5", collapsed ? "px-2" : "px-2.5")}
+          className={cn("flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain py-3.5", collapsed ? "px-2" : "px-2.5")}
         >
-          {groupNav(items).map(({ group, items: entries }) => (
-            <div key={group} role="group" aria-label={t(`nav.g.${group}`)} className="flex flex-col gap-1">
+          {groupNav(items).map(({ group, items: entries }) => {
+            const folds = group !== "home" && !collapsed;
+            const shut = folds && !(groups[group] ?? openAtFirst(group, items));
+            const waiting = entries.reduce((sum, item) => sum + (counts[item.id]?.n ?? 0), 0);
+            const worst: CardState = entries.some((item) => counts[item.id]?.tone === "error") ? "error" : "warn";
+            const holds = group === activeGroup;
+            return (
+            <div key={group} role="group" aria-label={t(`nav.g.${group}`)} className="flex flex-col">
               {group === "home" ? null : collapsed ? (
                 <span aria-hidden="true" className="mx-2 mb-1.5 block border-t border-side-rule" />
               ) : (
-                <p aria-hidden="true" className="px-2.5 pb-1 text-xs font-medium text-side-muted">
-                  {t(`nav.g.${group}`)}
-                </p>
+                <button
+                  type="button"
+                  aria-expanded={!shut}
+                  aria-controls={`side-${group}`}
+                  data-hit
+                  onClick={() => { keepGroup(group, shut); setTimeout(measure, 240); }}
+                  className="group/head flex h-9 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs font-semibold text-side-muted outline-offset-1 transition-colors duration-(--dur-micro) hover:bg-side-2/60 hover:text-side-ink pointer-coarse:h-11"
+                >
+                  <span className="min-w-0 flex-1 truncate">{t(`nav.g.${group}`)}</span>
+                  {shut && holds ? <span aria-hidden="true" className="size-1.5 rotate-45 bg-side-signal" /> : null}
+                  {shut && waiting ? <span className={cn("num min-w-5 rounded-sm px-1 text-center text-xs leading-5 font-semibold", countTones[worst])}>{waiting}</span> : null}
+                  <ChevronDown size={14} aria-hidden="true" className={cn("shrink-0 transition-transform duration-(--dur-short) ease-out motion-reduce:transition-none", shut && "-rotate-90")} />
+                </button>
               )}
+              <div id={`side-${group}`} inert={shut} className={cn("grid transition-[grid-template-rows,opacity] duration-(--dur-short) ease-out motion-reduce:transition-none", shut ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100")}>
+              <div className={cn("flex min-h-0 min-w-0 flex-col gap-1", folds && "-mx-1 overflow-hidden px-1 py-0.5")}>
               {entries.map((item) => {
                 const active = matchesRoute(item.route, path);
                 const Icon = item.icon;
@@ -306,8 +355,11 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                   ) : null,
                 ];
               })}
+              </div>
+              </div>
             </div>
-          ))}
+            );
+          })}
         </nav>
         {/* The fades over the ends of the list: more modules above or below. */}
         <span aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 top-0 h-6 bg-linear-to-b from-side to-transparent transition-opacity duration-(--dur-short)", more.above ? "opacity-100" : "opacity-0")} />

@@ -40,7 +40,7 @@ test("NFR-001: a visit that creates the account and both secrets leaves none of 
   const everything = `${browserLeftovers()}\n${printed}\n${sockets}\n${location.href}`;
   for (const secret of [PIN, PASSWORD, SETUP_CODE, API_KEY, MCP_URL, MCP_URL.split("/").at(-1)!]) expect(everything).not.toContain(secret);
   // The browser keeps the theme and the language, nothing else.
-  for (let i = 0; i < localStorage.length; i++) expect(["sv.theme", "sv.lang"]).toContain(localStorage.key(i)!);
+  for (let i = 0; i < localStorage.length; i++) expect(["sv.theme", "sv.lang", "sv.groups"]).toContain(localStorage.key(i)!);
   expect(sessionStorage.length).toBe(0);
   for (const spy of spies) spy.mockRestore();
 });

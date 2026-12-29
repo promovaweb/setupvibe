@@ -358,7 +358,11 @@ do SetupVibe.
 - Barra lateral escura de altura inteira (`side-*`), fixa à esquerda: marca
   no topo, módulos em grupos com rótulo na ordem da TUI, ícone e tecla por
   item, contador de pendências vindo do `/overview` e rodapé com versão e
-  estado da atualização. No celular ela abre como folha.
+  estado da atualização. No celular ela abre como folha. Cada grupo abre e
+  fecha pelo título, e o navegador guarda o estado de cada um. Na primeira
+  visita só o primeiro fica aberto; abrir uma página abre o grupo dela. O
+  grupo fechado mostra a soma das pendências e um losango quando tem a página
+  atual.
 - Barra superior com a trilha, o indicador de conexão (ponto com a
   palavra "Ao vivo"), idioma, tema em três rádios e a conta.
 - `PageHeader` com título em Inter 700, descrição e ações à direita. Todo
@@ -620,7 +624,7 @@ figura de 19 px (`--text-figure: 1.1875rem`). Com ponteiro grosso, os campos
 ficam em 16 px, para o navegador do celular não ampliar a página. Três pesos: 400 no texto, 600 em figura e rótulo forte, 700 em título.
 Raio por nível: `sm` 6 px (pílula, chave), `md` 8 px (controle), `lg` 12 px
 (cartão). Espaço entre cartões de 20 px (`--spacing-gutter`). Largura da barra
-lateral expandida em `--sidebar: 17rem` (272 px).
+lateral expandida em `--sidebar: 19rem` (304 px).
 
 ### Tokens
 

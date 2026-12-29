@@ -287,7 +287,10 @@ registrados, com plano, confirmação, progresso e resultado.
 
 A barra lateral exibe a marca no topo, reúne os módulos em grupos e
 numera cada um de `1` a `9` e `0`. Ao lado do nome aparece o número de
-pendências do módulo. O rodapé da barra traz a versão e o estado da
+pendências do módulo. Clique no nome de um grupo para abrir ou fechar. O
+navegador guarda o estado de cada grupo, e na primeira visita só **Ambiente**
+fica aberto. Um grupo fechado mostra a soma das pendências, e abrir uma página
+pela tecla ou por um link abre o grupo dela. O rodapé da barra traz a versão e o estado da
 atualização. `Esc` volta ao Painel. No topo ficam o breadcrumb (com a pílula
 da edição no início, que leva a **Configurações › Edição**, seguida do nome da
 máquina e da tela atual), o estado da conexão (**Ao vivo**), o idioma (PT ou

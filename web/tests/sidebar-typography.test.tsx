@@ -86,7 +86,7 @@ test("AC-002: Space Grotesk OFL is embedded locally and the typography scale is 
   expect(theme).toMatch(/--text-xl:\s*1\.1875rem/);
   expect(theme).toMatch(/--text-2xl:\s*1\.375rem/);
   expect(theme).toMatch(/--text-figure:\s*1\.1875rem/);
-  expect(theme).toMatch(/--sidebar:\s*17rem/);
+  expect(theme).toMatch(/--sidebar:\s*19rem/);
 });
 
 // SPECSFY: SPEC-0056 US-001 US-002 US-003 FR-001 FR-002 FR-003 FR-004 FR-005 FR-006 NFR-001 NFR-002 NFR-003 NFR-004 AC-003

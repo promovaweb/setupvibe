@@ -4,6 +4,10 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+### Alterado
+
+- **Barra lateral da web:** um pouco mais larga (304 px) e com grupos que abrem e fecham. O navegador guarda o estado de cada grupo; na primeira visita só o primeiro fica aberto. Um grupo fechado continua mostrando a soma das pendências.
+
 ## [2.0.0-dev.123] - 2026-12-28
 
 O Carbon volta a instalar, na versão 3.17.0, que corrige duas falhas de segurança.
