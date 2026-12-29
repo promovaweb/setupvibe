@@ -51,6 +51,9 @@
  * The operations of Ansible take no value, key or phrase, nor a variable that
  * has a secret of the project, and the change and the removal of a key need the
  * name of the environment (spec 0109): `routes/ansible.ts` takes the values.
+ * `tailscale credential connect` is refused with its own route and `tailscale
+ * key create` with the terminal, and `tailscale enroll` always runs with
+ * `--after 5`, so the answer arrives before the tailnet drops (spec 0117).
  *
  * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
  * HTTP (spec 0032) which commands change the machine, so they are recorded
@@ -305,6 +308,19 @@ const FILE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
   "proxmox snippet write": "An operation does not take the content of a snippet, because it may have a password and operations are stored: send it to PUT /api/v1/proxmox/:connection/snippets/content.",
 });
 
+/**
+ * The commands of the one Tailscale credential that are not operations (spec
+ * 0117, FR-010 and DEC-008): the credential has a route of its own, only for a
+ * session, and the entry key only leaves through a terminal.
+ */
+const TAILSCALE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
+  "tailscale credential connect": "An operation does not take the Tailscale credential, because operations are stored: send it to POST /api/v1/tailscale/credential, which takes a signed-in session.",
+  "tailscale key create": "The API never creates an entry key, because its value would be in the answer and in the history of operations: run tailscale key create --reveal in a terminal of this machine. GET /api/v1/tailscale/network/key answers the plan and that command.",
+});
+
+/** Internal options of the Tailscale commands that a request never sends: the detached half of enroll --after reads its job from stdin. */
+const TAILSCALE_INTERNAL_OPTIONS: readonly string[] = Object.freeze(["--detached-run"]);
+
 /** The Swarm commands that take a value (spec 0114, NFR-003 and NFR-004): operations are stored, so each has a route of its own that takes the session. */
 const DOCKER_VALUE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
   "docker secret create": "An operation does not take the value of a secret, because operations are stored: send it to POST /api/v1/docker/secrets, which takes a session.",
@@ -497,7 +513,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   if (path.join(" ") === TOKEN_CREATE && commandShape(edition, path)) {
     throw apiError("invalid_argument", "An operation does not create a token, because operations are stored and its secret would be too: send it to POST /api/v1/proxmox/:connection/access/tokens, which answers the secret once.", { field: "command" });
   }
-  const fileRoute = FILE_ROUTES[path.join(" ")] ?? ANSIBLE_ROUTES[path.join(" ")] ?? DOCKER_VALUE_ROUTES[path.join(" ")];
+  const fileRoute = FILE_ROUTES[path.join(" ")] ?? ANSIBLE_ROUTES[path.join(" ")] ?? DOCKER_VALUE_ROUTES[path.join(" ")] ?? TAILSCALE_ROUTES[path.join(" ")];
   if (fileRoute !== undefined && commandShape(edition, path)) throw apiError("invalid_argument", fileRoute, { field: "command" });
   if (FORBIDDEN_ROOTS.includes(path[0]!) || !webOperations(edition).some((a) => a.command!.join(" ") === path.join(" "))) {
     throw apiError("command_not_allowed", "This command is not one the web may run: it is outside the parity table of this edition.", { field: "command" });
@@ -531,6 +547,9 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     }
     if (VERSION_TIED[key] === option) {
       throw apiError("unknown_option", "The service sends the version read in the plan itself: plan the operation and run it with the plan_id.", { field: "options", option });
+    }
+    if (path[0] === "tailscale" && TAILSCALE_INTERNAL_OPTIONS.includes(option)) {
+      throw apiError("unknown_option", "This option is not accepted for this command through the API.", { field: "options", option });
     }
     if (key.startsWith("proxmox storage ")) refuseStorageSecret(option, sent);
     if (key.startsWith("proxmox access ")) refuseAccessSecret(key, option, sent);

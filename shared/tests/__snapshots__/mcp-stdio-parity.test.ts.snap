@@ -71,6 +71,14 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "tailscale_manage",
     },
     {
+      "description": "Reads the tailnet through the one Tailscale credential stored by a person, never its value: resource credential (kind, tailnet, permissions and expiry), devices (the machines with tags, owner, connection, key expiry, update and approval), device (one machine, with addresses, system and client version), policy (the plan of the tag:setupvibe tag, with the difference, nothing written), key (the plan and the terminal command that shows an entry key; no key is created) or enroll (the result of the last entry of this machine in the background). Without a credential the reads answer available: false and the reason. Approving a machine goes through tailscale_network_action.",
+      "name": "tailscale_network",
+    },
+    {
+      "description": "Approves a machine of the tailnet that waits for approval, with the one Tailscale credential. Without confirm: true it answers the plan and nothing is sent; show it to the user and send confirm: true to approve. Writing the policy, entering this machine, creating an entry key, the key expiry, removing a machine and removing the credential are not here: a person does them in the CLI, the TUI or the web interface.",
+      "name": "tailscale_network_action",
+    },
+    {
       "description": "Reads the Docker Swarm resources: nodes with quorum, one node with labels and tasks, how a machine joins (the address, the steps and the command that shows the token in a terminal, never the token), one network or volume with who uses it, the secrets (never a value) and the configs (the content only with content: true). Each resource is the answer of its docker command.",
       "name": "docker_swarm",
     },

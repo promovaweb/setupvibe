@@ -153,6 +153,63 @@ const ansibleActions = (): ParityAction[] => ANSIBLE_SURFACES.map(({ command, la
   return web === "operation" ? op(label, key, path, { changes, ...(required ? { required } : {}) }) : { label, ...(key ? { key } : {}), command: path, route: web, changes };
 });
 
+/** Where a command of the one Tailscale credential is outside the CLI, or why it is not there (spec 0117, DEC-008 to DEC-010). */
+interface TailscaleNetworkSurface {
+  /** Words after `tailscale`. */
+  command: string;
+  label: string;
+  /** View of the Tailscale module of the TUI and the web: Credential, This machine or Network. */
+  view: "credential" | "this machine" | "network";
+  /** Key of the TUI in that view (DEC-010); none when the view itself is the read. */
+  key?: string;
+  /** Route of the API, or `operation` for the ones of the catalog. */
+  web: string;
+  /** `<tool> <resource|action>`. */
+  mcp?: string;
+  /** Why the MCP does not have it (DEC-008 and DEC-009). */
+  mcpReason?: string;
+  required?: string[];
+  /** False when it only reads. */
+  changes?: boolean;
+  /** Only a terminal shows its result: the web, the TUI and the MCP show the command to copy (DEC-008). */
+  terminalOnly?: boolean;
+}
+
+const TS_READ = "GET /api/v1/tailscale";
+/** Why an agent leaves the changes of the tailnet to a person (spec 0117, DEC-009). */
+const TS_PERSON = "DEC-009: it may cut the access of the tailnet or hand the network to the context of an agent, so a person does it in the CLI, in the TUI or in the web interface.";
+
+/**
+ * Every command of the one Tailscale credential (spec 0117) and its place in
+ * the TUI, the web and the MCP. The actions of the Tailscale row and
+ * `tailscaleNetworkSurfaces` come from here. The web enters with `--after 5`,
+ * so the answer arrives before the tailnet connection drops; the result is
+ * read from `GET /api/v1/tailscale/enroll`.
+ */
+export const TAILSCALE_NETWORK_SURFACES: readonly TailscaleNetworkSurface[] = Object.freeze([
+  { command: "credential show", label: "credential", view: "credential", web: `${TS_READ}/credential`, mcp: "tailscale_network credential", changes: false },
+  { command: "credential connect", label: "connect credential", view: "credential", key: "C", web: "POST /api/v1/tailscale/credential", mcpReason: "DEC-009: an agent never receives the credential, which gives the whole tailnet: a person pastes it in the CLI, in the TUI or in the web interface." },
+  { command: "credential remove", label: "remove credential", view: "credential", key: "X", web: "operation", mcpReason: TS_PERSON, required: YES },
+  { command: "network prepare", label: "prepare the tag", view: "network", key: "t", web: "operation", mcpReason: `${TS_PERSON} The plan, with the difference, is read with tailscale_network policy.`, required: YES },
+  { command: "enroll", label: "enter with the credential", view: "this machine", key: "e", web: "operation", mcpReason: TS_PERSON, required: ["--yes", "--after", "5"] },
+  { command: "key create", label: "key for a new server", view: "network", key: "N", web: `${TS_READ}/network/key`, mcpReason: "DEC-008: the entry key only leaves through tailscale key create --reveal, in a terminal; tailscale_network key shows that command.", terminalOnly: true },
+  { command: "devices", label: "machines of the tailnet", view: "network", web: `${TS_READ}/network`, mcp: "tailscale_network devices", changes: false },
+  { command: "device show", label: "one machine", view: "network", key: "enter", web: `${TS_READ}/network/devices/:id`, mcp: "tailscale_network device", changes: false },
+  { command: "device approve", label: "approve machine", view: "network", key: "A", web: "operation", mcp: "tailscale_network_action approve", required: YES },
+  { command: "device expiry", label: "key expiry", view: "network", key: "V", web: "operation", mcpReason: TS_PERSON, required: YES },
+  { command: "device remove", label: "remove machine", view: "network", key: "R", web: "operation", mcpReason: TS_PERSON, required: YES },
+]);
+
+/** The actions of the Tailscale row for the one credential, from the table above. */
+const tailscaleNetworkActions = (): ParityAction[] => [
+  ...TAILSCALE_NETWORK_SURFACES.map(({ command, label, key, web, required, changes = true, terminalOnly }) => {
+    const path = ["tailscale", ...command.split(" ")];
+    if (web === "operation") return op(label, key, path, { changes, ...(required ? { required } : {}) });
+    return { label, ...(key ? { key } : {}), command: path, route: web, changes, ...(terminalOnly ? { terminalOnly } : {}) };
+  }),
+  read("result of the entry", undefined, `${TS_READ}/enroll`),
+];
+
 /** Where a command of the groups of Proxmox is outside the CLI, or why it is not there (spec 0108). */
 interface GroupSurface {
   /** Words after `proxmox`. */
@@ -375,6 +432,8 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("connect", "c", ["tailscale", "up"]),
       op("disconnect", "d", ["tailscale", "down"]),
       op("sign out", "o", ["tailscale", "logout"]),
+      // Spec 0117: the one credential, with the views Credential and Network (DEC-010).
+      ...tailscaleNetworkActions(),
       op("install Tailscale", undefined, ["install"]),
     ],
     owner: "SPEC-0049",
@@ -804,6 +863,27 @@ export function logHistorySurfaces(edition: EditionId): Array<{ command: string;
       cli: { at: `docker logs history ${command}` },
       tui: key ? { at: `docker [H] [${key}]` } : { reason: tuiReason! },
       web: { at: web === "operation" ? `operation docker logs history ${command}` : web },
+      mcp: mcp ? { at: mcp } : { reason: mcpReason! },
+    },
+  }));
+}
+
+const VIEW_NAME: Record<TailscaleNetworkSurface["view"], string> = { credential: "Credential", "this machine": "This machine", network: "Network" };
+
+/**
+ * Where each command of the one Tailscale credential is in the four surfaces
+ * of an edition (spec 0117, AC-025, AC-032 and NFR-005), with the reason of
+ * each absence in the MCP. The TUI places follow DEC-010 and are delivered by
+ * the TUI batch of the spec. Empty in the editions without the service.
+ */
+export function tailscaleNetworkSurfaces(edition: EditionId): Array<{ command: string; surfaces: Record<"cli" | "tui" | "web" | "mcp", SurfacePlace> }> {
+  if (!PARITY_EDITIONS.includes(edition)) return [];
+  return TAILSCALE_NETWORK_SURFACES.map(({ command, view, key, web, mcp, mcpReason, terminalOnly }) => ({
+    command,
+    surfaces: {
+      cli: { at: `tailscale ${command}` },
+      tui: { at: `tailscale ${VIEW_NAME[view]}${key ? ` [${key}]` : ""}`, owner: "SPEC-0117", ...(terminalOnly ? { reason: "DEC-008: the TUI shows the command to copy, never the key." } : {}) },
+      web: terminalOnly ? { at: web, reason: "DEC-008: the web shows the command to copy, never the key." } : { at: web === "operation" ? `operation tailscale ${command}` : web, owner: "SPEC-0117" },
       mcp: mcp ? { at: mcp } : { reason: mcpReason! },
     },
   }));

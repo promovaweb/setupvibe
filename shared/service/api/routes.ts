@@ -14,7 +14,8 @@
  * registered SetupVibe commands of the closed catalog; no route builds a
  * shell command. The addition of a Proxmox connection (spec 0090) has its own
  * route because its secret cannot be stored with an operation, and so do the
- * values and the keys of Ansible (spec 0109).
+ * values and the keys of Ansible (spec 0109) and the Tailscale credential
+ * (spec 0117).
  */
 import type { Database } from "bun:sqlite";
 import { withEdition, type EditionId } from "../../core/app/edition.ts";
@@ -32,6 +33,7 @@ import { pruneOperations } from "./operations/store.ts";
 import { ansibleRoutes } from "./routes/ansible.ts";
 import { dockerRoutes } from "./routes/docker.ts";
 import { proxmoxRoutes } from "./routes/proxmox.ts";
+import { tailscaleNetworkRoutes } from "./routes/tailscale.ts";
 import { migrationRoutes } from "./routes/migration.ts";
 import { modulesData, moduleRoutes } from "./routes/modules.ts";
 import { statsRoutes } from "./routes/stats.ts";
@@ -90,7 +92,7 @@ export function editionRoutes(edition: EditionId, hub: () => LiveHub = () => {
 
 /** Every declared route (before the edition filter). */
 export function apiRoutes(): ApiRoute[] {
-  return [...systemRoutes, ...moduleRoutes, ...migrationRoutes, overviewRoute, ...statsRoutes, ...dockerRoutes, ...proxmoxRoutes, ...ansibleRoutes, ...operationRoutes];
+  return [...systemRoutes, ...moduleRoutes, ...migrationRoutes, overviewRoute, ...statsRoutes, ...dockerRoutes, ...proxmoxRoutes, ...ansibleRoutes, ...tailscaleNetworkRoutes, ...operationRoutes];
 }
 
 export interface InstallApiOptions {
