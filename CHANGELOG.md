@@ -4,6 +4,14 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.130] - 2026-12-29
+
+As telas das Máquinas mostram o uso, as pendências e o próximo passo de cada uma, e o cadastro entende o comando ssh colado.
+
+### Alterado
+
+- **Telas das Máquinas com mais informação e ajuda (spec 0122):** a lista mostra o estado, o sistema, o uso de CPU, memória e disco, as pendências e o próximo passo de cada máquina, com o botão que o resolve. O próximo passo é o mesmo na CLI, na API, no MCP, na web e na TUI. No cadastro, cole o comando `ssh` que o provedor mandou e os campos se preenchem, sem executar nada; a ajuda acompanha o campo e, ao salvar, a tela segue para confirmar a identidade. A lista vazia e a importação explicam por onde começar.
+
 ## [2.0.0-dev.129] - 2026-12-29
 
 As Máquinas ganham terminal, comandos, atualização, reinício e histórico por SSH. Esta versão também entrega as novidades da dev.128.

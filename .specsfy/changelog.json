@@ -12,6 +12,27 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.130",
+      "status": "released",
+      "date": "2026-12-29",
+      "target": null,
+      "summary": "As telas das Máquinas mostram o uso, as pendências e o próximo passo de cada uma, e o cadastro entende o comando ssh colado.",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0122-01",
+          "type": "changed",
+          "text": "**Telas das Máquinas com mais informação e ajuda (spec 0122):** a lista mostra o estado, o sistema, o uso de CPU, memória e disco, as pendências e o próximo passo de cada máquina, com o botão que o resolve. O próximo passo é o mesmo na CLI, na API, no MCP, na web e na TUI. No cadastro, cole o comando `ssh` que o provedor mandou e os campos se preenchem, sem executar nada; a ajuda acompanha o campo e, ao salvar, a tela segue para confirmar a identidade. A lista vazia e a importação explicam por onde começar.",
+          "spec": "0122",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T19:33:01Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-29T19:33:01Z"
+    },
+    {
       "version": "2.0.0-dev.129",
       "status": "released",
       "date": "2026-12-29",
