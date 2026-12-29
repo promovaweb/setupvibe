@@ -10,7 +10,7 @@
 import "../../main.ts";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
-import { homedir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -85,7 +85,7 @@ function pve(permissions: Row = FULL, options: { privsep?: number | null; config
 const saved = { home: process.env[HOME_VARIABLE], key: process.env[MASTER_KEY_VARIABLE], macs: localMachine.macs };
 let home: string;
 beforeEach(() => {
-  home = mkdtempSync(join(homedir(), ".cache", "tmp", "sv-pve-simple-"));
+  home = mkdtempSync(join(tmpdir(), "sv-pve-simple-"));
   process.env[HOME_VARIABLE] = join(home, ".setupvibe");
   delete process.env[MASTER_KEY_VARIABLE];
   // This machine has the card of VM 100 and a Docker bridge.

@@ -10,7 +10,7 @@
 import "../../linux/src/edition.ts";
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
-import { homedir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createTestRenderer } from "@opentui/core/testing";
 import { HOME_VARIABLE, MASTER_KEY_VARIABLE } from "../core/config/paths";
@@ -33,7 +33,7 @@ const cleanup: Array<() => void | Promise<void>> = [];
 afterEach(async () => { while (cleanup.length) await cleanup.pop()!(); });
 
 async function fixture({ en = false, width = 130, height = 40, local = false } = {}) {
-  const dir = mkdtempSync(join(homedir(), ".cache", "tmp", "sv-tui-pve-edit-"));
+  const dir = mkdtempSync(join(tmpdir(), "sv-tui-pve-edit-"));
   const names = [HOME_VARIABLE, "SETUPVIBE_LANG", MASTER_KEY_VARIABLE, "SETUPVIBE_ICONS"];
   const saved = names.map((name) => process.env[name]);
   process.env[HOME_VARIABLE] = dir;

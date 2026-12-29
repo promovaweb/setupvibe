@@ -8,7 +8,7 @@
 import "../../main.ts";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { homedir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createProxmoxCommand } from "../commands/proxmox";
 import { AppError } from "../core/app/errors";
@@ -53,7 +53,7 @@ describe("core and CLI", () => {
   const saved = { home: process.env[HOME_VARIABLE], key: process.env[MASTER_KEY_VARIABLE] };
   let home: string;
   beforeEach(() => {
-    home = mkdtempSync(join(homedir(), ".cache", "tmp", "sv-pve-edit-"));
+    home = mkdtempSync(join(tmpdir(), "sv-pve-edit-"));
     process.env[HOME_VARIABLE] = join(home, ".setupvibe");
     delete process.env[MASTER_KEY_VARIABLE];
     requests = [];

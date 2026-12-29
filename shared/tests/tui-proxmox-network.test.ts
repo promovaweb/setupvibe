@@ -343,7 +343,10 @@ describe("The interfaces of a node in the TUI", () => {
   test("AC-021 it opens on the node of the selected guest, or on the first online one, and the arrows change the node", async () => {
     const h = await fixture({ before: (server) => { server.nodes = [["pve0", "offline"], ["pve1", "online"], ["pve2", "online"]]; server.addGuest(300, "longe", "pve2"); server.bridges[300] = "vmbr0"; } });
     await h.see("longe");
-    await h.click("longe");
+    // On a busy machine the list may still move under the click: the guest is selected before the network opens.
+    const chosen = /▌[^│\n]*longe/;
+    for (let i = 0; i < 20 && !chosen.test(h.frame()); i++) await h.click("longe");
+    await h.see(chosen);
     await h.key(";");
     await h.see("Rede · pve2 · 2");
     expect(h.bar()).toMatch(/←→ +nó/);
