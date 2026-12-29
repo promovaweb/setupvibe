@@ -7,9 +7,10 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { Ellipsis } from "lucide-react";
 import { Link } from "wouter";
-import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
+import { DataGrid, type GridColumn, type GridSelection } from "../../components/data/DataGrid.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { DropdownMenu } from "../../components/ui/misc.tsx";
+import { Switch } from "../../components/ui/switch.tsx";
 import { bytes, percent } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
@@ -19,28 +20,41 @@ import { Meta } from "./Meta.tsx";
 
 const PHONE = "(max-width: 40rem)";
 
-/** True under 40rem; false where the browser cannot answer. */
-export function usePhone(): boolean {
+/** True while the media query matches; false where the browser cannot answer. */
+function useMedia(media: string): boolean {
   return useSyncExternalStore(
     (listener) => {
-      const query = typeof matchMedia === "function" ? matchMedia(PHONE) : undefined;
+      const query = typeof matchMedia === "function" ? matchMedia(media) : undefined;
       query?.addEventListener?.("change", listener);
       return () => query?.removeEventListener?.("change", listener);
     },
-    () => (typeof matchMedia === "function" ? matchMedia(PHONE).matches : false),
+    () => (typeof matchMedia === "function" ? matchMedia(media).matches : false),
   );
 }
+
+/** True under 40rem; false where the browser cannot answer. */
+export function usePhone(): boolean {
+  return useMedia(PHONE);
+}
+
+/** Under 80rem the switches of a selection take the room of the processor column (spec 0108). */
+const NARROW = "(max-width: 80rem)";
 
 interface GuestListProps {
   rows: readonly GuestRow[];
   /** Shows which server each guest is on, when there is more than one. */
   servers?: boolean;
   onAction(ask: GuestAsk): void;
+  /** The switches that mark guests for an action on a group (spec 0108). */
+  selection?: GridSelection;
+  /** The name of the grid, when it is not the list of every guest. */
+  label?: string;
 }
 
-export function GuestList({ rows, servers, onAction }: GuestListProps) {
+export function GuestList({ rows, servers, onAction, selection, label }: GuestListProps) {
   const { t, language } = useI18n();
   const phone = usePhone();
+  const narrow = useMedia(NARROW) && selection !== undefined;
   const memory = (guest: GuestRow) => (guest.memTotalBytes === null ? "—" : guest.memUsedBytes === null ? bytes(guest.memTotalBytes, language) : t("pve.of", { used: bytes(guest.memUsedBytes, language), total: bytes(guest.memTotalBytes, language) }));
   const cpu = (guest: GuestRow) => (guest.cpu === null ? "—" : percent(guest.cpu * 100));
   const state = (guest: GuestRow) => (guest.template ? <StatusBadge tone="off">{t("pve.template")}</StatusBadge> : <StatusBadge tone={guestTone(guest.status)}>{t(guestStateKey(guest.status))}</StatusBadge>);
@@ -64,18 +78,18 @@ export function GuestList({ rows, servers, onAction }: GuestListProps) {
       { id: "node", header: t("pve.node"), accessorKey: "node", nowrap: true },
       { id: "type", header: t("pve.type"), accessorKey: "type", nowrap: true, cell: (cell) => t(`pve.type.${cell.row.original.type}`) },
       { id: "status", header: t("vm.d.state"), accessorKey: "status", cell: (cell) => state(cell.row.original) },
-      { id: "cpu", header: "CPU", accessorKey: "cpu", numeric: true, cell: (cell) => cpu(cell.row.original) },
+      ...(narrow ? [] : [{ id: "cpu", header: "CPU", accessorKey: "cpu", numeric: true, cell: (cell) => cpu(cell.row.original) } satisfies GridColumn<GuestRow>]),
       { id: "memory", header: t("vm.f.memory"), accessorKey: "memUsedBytes", numeric: true, cell: (cell) => memory(cell.row.original) },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, language, servers],
+    [t, language, servers, narrow],
   );
 
   if (!phone) {
     return (
       <DataGrid
         flush
-        label={t("pve.guests")}
+        label={label ?? t("pve.guests")}
         columns={columns}
         rows={rows}
         rowId={(guest) => `${guest.connection}/${guest.vmid}`}
@@ -83,16 +97,34 @@ export function GuestList({ rows, servers, onAction }: GuestListProps) {
         link="name"
         actionsLabel={t("mod.actions")}
         actions={menu}
+        selection={selection}
       />
     );
   }
   return (
-    <ul aria-label={t("pve.guests")} className="mt-3 flex flex-col border-t border-rule">
+    <ul aria-label={label ?? t("pve.guests")} className="mt-3 flex flex-col border-t border-rule">
       {rows.map((guest) => {
         const Icon = conceptIcon(guest.type === "vm" ? "vm" : "containers");
         return (
           <li key={`${guest.connection}/${guest.vmid}`} data-guest-card={guest.vmid} className="relative flex items-start gap-3 border-b border-rule px-4 py-3 last:border-b-0">
-            <Icon size={16} aria-hidden="true" className="mt-1 shrink-0 text-muted" />
+            {selection ? (
+              <span className="relative z-10 mt-1 flex shrink-0">
+                <Switch
+                  size="sm"
+                  aria-label={selection.rowLabel(`${guest.connection}/${guest.vmid}`)}
+                  checked={selection.selected.has(`${guest.connection}/${guest.vmid}`)}
+                  onCheckedChange={(on) => {
+                    const next = new Set(selection.selected);
+                    const id = `${guest.connection}/${guest.vmid}`;
+                    if (on) next.add(id);
+                    else next.delete(id);
+                    selection.onChange(next);
+                  }}
+                />
+              </span>
+            ) : (
+              <Icon size={16} aria-hidden="true" className="mt-1 shrink-0 text-muted" />
+            )}
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               {/* The link covers the whole card; the menu sits above it. */}
               <Link href={guestHref(guest.connection, guest.vmid)} className="font-medium break-words text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus">

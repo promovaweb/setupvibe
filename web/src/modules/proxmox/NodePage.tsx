@@ -7,18 +7,20 @@
  * page waits for it instead of showing an error.
  */
 import { useEffect, useState } from "react";
-import { ArrowLeft, Power, RefreshCw, RotateCcw, SearchX, WifiOff } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Boxes, Play, Power, RefreshCw, RotateCcw, SearchX, Square, WifiOff } from "lucide-react";
 import { Link, useRoute } from "wouter";
 import { ActionText, enter, PageHeader } from "../../components/shell/PageHeader.tsx";
 import { EmptyNote } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
-import { ErrorNote, Skeleton } from "../../components/ui/misc.tsx";
+import { DropdownMenu, ErrorNote, Skeleton } from "../../components/ui/misc.tsx";
 import { TabPanel, Tabs, tabId, useTabsId } from "../../components/ui/tabs.tsx";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import { decodeSegment } from "../../lib/url.ts";
+import { NodeGuestsDialog } from "./BulkNodeDialog.tsx";
+import type { ProxmoxNodeGuestsAction } from "../../lib/types.ts";
 import { Meta } from "./Meta.tsx";
 import type { ReadMetrics } from "./metrics.ts";
 import { isMissing, NODE_TABS, nodeFailure, type NodeTab, type PowerAction, type ReadNode } from "./node.ts";
@@ -60,6 +62,7 @@ export function NodePage({ connection: givenConnection, node: givenNode, tab: gi
   const rawTab = givenTab ?? decodeSegment(params?.tab);
   const tab = NODE_TABS.find((name) => name === rawTab) ?? "summary";
   const [asked, setAsked] = useState<PowerAction>();
+  const [guests, setGuests] = useState<ProxmoxNodeGuestsAction>();
   const [lost, setLost] = useState(givenLost);
   const [waiting, setWaiting] = useState<"asking" | "silent">();
   const [turn, setTurn] = useState(0);
@@ -118,6 +121,20 @@ export function NodePage({ connection: givenConnection, node: givenNode, tab: gi
             </Button>
             {detail ? (
               <>
+                <DropdownMenu
+                  label={t("pve.gr.node")}
+                  trigger={
+                    <>
+                      <Boxes size={16} aria-hidden="true" />
+                      <ActionText>{t("pve.gr.node")}</ActionText>
+                    </>
+                  }
+                  items={[
+                    { label: t("pve.gr.node.start"), icon: Play, onSelect: () => setGuests("start") },
+                    { label: t("pve.gr.node.stop"), icon: Square, onSelect: () => setGuests("stop") },
+                    { label: t("pve.gr.node.migrate"), icon: ArrowRightLeft, onSelect: () => setGuests("migrate") },
+                  ]}
+                />
                 <Button onClick={() => setAsked("reboot")}>
                   <RotateCcw size={16} aria-hidden="true" />
                   <ActionText>{t("pve.nd.reboot")}</ActionText>
@@ -189,6 +206,17 @@ export function NodePage({ connection: givenConnection, node: givenNode, tab: gi
           </TabPanel>
         </>
       )}
+      {guests ? (
+        <NodeGuestsDialog
+          connection={connection}
+          node={node}
+          action={guests}
+          onClose={(changed) => {
+            setGuests(undefined);
+            if (changed) reload();
+          }}
+        />
+      ) : null}
       {asked ? (
         <NodePowerDialog
           connection={connection}

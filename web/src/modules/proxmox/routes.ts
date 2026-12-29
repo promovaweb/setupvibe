@@ -99,6 +99,7 @@ const enc = (value: string | number) => encodeURIComponent(String(value));
 
 export const SERVER_SECTIONS = [
   "overview",
+  "groups",
   "storage",
   "disks",
   "access",
@@ -120,6 +121,16 @@ export type GuestTab = (typeof GUEST_TABS)[number];
 export function serverHref(connection: string, section: ServerSection = "overview"): string {
   const base = `/proxmox/${enc(connection)}`;
   return section === "overview" ? base : `${base}/${section}`;
+}
+
+/** Address of the page of a resource pool (spec 0108). */
+export function groupPoolHref(connection: string, pool: string): string {
+  return `/proxmox/${enc(connection)}/groups/pools/${enc(pool)}`;
+}
+
+/** Address of the page of the machines with a tag (spec 0108). */
+export function groupTagHref(connection: string, tag: string): string {
+  return `/proxmox/${enc(connection)}/groups/tags/${enc(tag)}`;
 }
 
 /** Address of a defined storage detail page. */

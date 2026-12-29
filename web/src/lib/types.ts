@@ -2742,3 +2742,191 @@ export interface AnsibleReads {
   playbook: AnsiblePlaybookData;
   runs: { runs: AnsibleRunSummary[] };
 }
+
+/* ------------------------------------------------- Proxmox groups (spec 0108) */
+
+/** One resource pool in the list of `GET /api/v1/proxmox/:connection/pools`. */
+export interface ProxmoxPoolSummary {
+  poolid: string;
+  comment: string | null;
+  vms: number;
+  containers: number;
+  storages: number;
+}
+/** A guest that is a member of a pool, with what it uses. */
+export interface ProxmoxPoolGuest {
+  vmid: number;
+  name: string;
+  type: "vm" | "lxc";
+  node: string;
+  status: ProxmoxGuest["status"];
+  template: boolean;
+  cpu: number | null;
+  cores: number | null;
+  memUsedBytes: number | null;
+  memTotalBytes: number | null;
+  diskUsedBytes: number | null;
+  diskTotalBytes: number | null;
+  tags: string[];
+}
+export interface ProxmoxPoolStorage {
+  storage: string;
+  node: string;
+  type: string | null;
+  status: string | null;
+  usedBytes: number | null;
+  totalBytes: number | null;
+}
+/** What the members of a pool use together. */
+export interface ProxmoxPoolUsage {
+  cpuUsed: number | null;
+  cores: number;
+  memUsedBytes: number;
+  memTotalBytes: number;
+  diskUsedBytes: number;
+  diskTotalBytes: number;
+}
+export interface ProxmoxPoolDetail {
+  poolid: string;
+  comment: string | null;
+  guests: ProxmoxPoolGuest[];
+  storages: ProxmoxPoolStorage[];
+  usage: ProxmoxPoolUsage;
+}
+export interface ProxmoxTagColor {
+  /** Hex digits without `#`, as Proxmox keeps them. */
+  background: string;
+  text: string | null;
+}
+export interface ProxmoxTagSummary {
+  tag: string;
+  count: number;
+  color: ProxmoxTagColor | null;
+  registered: boolean;
+}
+/** The tag rules of the datacenter, only read. */
+export interface ProxmoxTagRules {
+  registeredTags: string[];
+  userAllow: "free" | "list" | "existing" | "none";
+  userAllowList: string[];
+  ordering: "alphabetical" | "config";
+  caseSensitive: boolean;
+  shape: string | null;
+  allowedTags: string[] | null;
+}
+export type ProxmoxBulkAction = "start" | "shutdown" | "stop" | "reboot" | "suspend";
+export type ProxmoxNodeGuestsAction = "start" | "stop" | "migrate";
+/** The criteria of a group: they combine by intersection. */
+export interface ProxmoxGroupSelector {
+  tags?: string[];
+  pool?: string;
+  node?: string;
+  type?: "vm" | "lxc";
+  vmids?: number[];
+}
+export type ProxmoxExcludedReason = "template" | "already-in-state" | "locked" | "unsupported-type" | "unreachable";
+export interface ProxmoxBulkTarget {
+  vmid: number;
+  name: string;
+  type: "vm" | "lxc";
+  node: string;
+  status: ProxmoxGuest["status"];
+  protection: boolean;
+  ha: boolean;
+  startupOrder: number | null;
+  path: string;
+  warnings: string[];
+}
+export interface ProxmoxBulkExcluded {
+  vmid: number;
+  name: string;
+  type: "vm" | "lxc";
+  node: string;
+  status: ProxmoxGuest["status"];
+  reason: ProxmoxExcludedReason;
+  detail: string;
+}
+/** Plan of an action on a group: who gets the request and who stays out, and why. */
+export interface ProxmoxBulkPlan {
+  connection: string;
+  action: ProxmoxBulkAction;
+  selector: ProxmoxGroupSelector;
+  parallel: number;
+  stopOnError: boolean;
+  timeoutSeconds: number | null;
+  requiresConfirmCount: boolean;
+  targets: ProxmoxBulkTarget[];
+  excluded: ProxmoxBulkExcluded[];
+  warning: string | null;
+}
+/** One guest of the result of an action on a group. */
+export interface ProxmoxBulkResult {
+  vmid: number;
+  name: string;
+  type: "vm" | "lxc";
+  node: string;
+  status: "ok" | "failed" | "skipped";
+  upid: string | null;
+  exitStatus: string | null;
+  error: string | null;
+}
+export interface ProxmoxTagChange {
+  vmid: number;
+  name: string;
+  type: "vm" | "lxc";
+  node: string;
+  status: ProxmoxGuest["status"];
+  before: string[];
+  after: string[];
+  path: string;
+}
+export interface ProxmoxTagPlan {
+  connection: string;
+  action: "add" | "remove";
+  tag: string;
+  changes: ProxmoxTagChange[];
+  skipped: Array<{ vmid: number; name: string; type: "vm" | "lxc"; node: string; reason: string }>;
+  warning: string | null;
+}
+/** Plan of `proxmox pool add`, with the guests that come from another pool. */
+export interface ProxmoxPoolAddPlan {
+  connection: string;
+  poolid: string;
+  addVmids: number[];
+  addStorages: string[];
+  alreadyInPool: string[];
+  movingFrom: Array<{ vmid: number; name: string; fromPool: string }>;
+  move: boolean;
+  noop: boolean;
+  refusal: string | null;
+  warning: string | null;
+}
+export interface ProxmoxPoolDropPlan {
+  connection: string;
+  poolid: string;
+  dropVmids: number[];
+  dropStorages: string[];
+  notInPool: string[];
+  noop: boolean;
+  warning: string | null;
+}
+/** Plan of starting, stopping or migrating every guest of a node. */
+export interface ProxmoxNodeGuestsPlan {
+  connection: string;
+  node: string;
+  action: ProxmoxNodeGuestsAction;
+  target: string | null;
+  maxWorkers: number | null;
+  withLocalDisks: boolean;
+  requiresConfirmName: boolean;
+  guests: Array<{ vmid: number; name: string; type: "vm" | "lxc"; status: ProxmoxGuest["status"]; mode: "online" | "restart" | "offline"; canMigrate: boolean; reason: string | null }>;
+  warning: string | null;
+}
+/** GET /api/v1/proxmox/:connection/<key> of the groups (spec 0108). */
+export interface ProxmoxGroupsReads {
+  pools: { connection: string; pools: ProxmoxPoolSummary[] };
+  "pools/detail": { connection: string; pool: ProxmoxPoolDetail };
+  tags: { connection: string; tags: ProxmoxTagSummary[]; rules: ProxmoxTagRules; warning: string | null };
+  "tags/detail": { connection: string; tag: string; color: ProxmoxTagColor | null; registered: boolean; guests: ProxmoxGuest[] };
+  "bulk/selection": { connection: string; plan: ProxmoxBulkPlan };
+}

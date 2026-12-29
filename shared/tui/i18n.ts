@@ -3799,7 +3799,7 @@ const ptTui = {
   "px.gr.excluded": "De fora",
   "px.gr.r.template": "modelo não entra em ação de grupo",
   "px.gr.r.already-in-state": "já está nesse estado",
-  "px.gr.r.paused": "está pausada: use continuar",
+  "px.gr.r.paused": "está pausada: use Retomar",
   "px.gr.r.locked": "travada por",
   "px.gr.r.unsupported-type": "container não aceita suspender",
   "px.gr.r.unreachable": "nó fora do ar",

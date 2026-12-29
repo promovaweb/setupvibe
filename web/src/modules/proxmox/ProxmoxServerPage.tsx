@@ -38,6 +38,9 @@ import { FirewallSection, type LoadFirewall } from "./FirewallSection.tsx";
 import type { FirewallScope, FirewallTab } from "./firewall.ts";
 import { GuestActionDialog, type GuestAsk } from "./GuestActionDialog.tsx";
 import { GuestCreateForm } from "./GuestCreateForm.tsx";
+import { GroupActions, useGuestSelection } from "./BulkBar.tsx";
+import { GroupSection } from "./GroupSection.tsx";
+import type { ReadGroups } from "./groups.ts";
 import { GuestList, usePhone } from "./GuestList.tsx";
 import { ImageSection } from "./ImageSection.tsx";
 import { JobSection, type LoadJobs } from "./JobSection.tsx";
@@ -53,6 +56,7 @@ const STATES = ["running", "stopped", "paused", "suspended", "unknown"] as const
 
 const SECTION_ICONS: Record<ServerSection, string> = {
   overview: "details",
+  groups: "bundles",
   storage: "storage",
   disks: "disk",
   access: "security",
@@ -107,6 +111,8 @@ interface ProxmoxServerPageProps {
   loadImages?(connection: string): Promise<ProxmoxImagesData>;
   loadSnippets?: LoadSnippets;
   loadJobs?: LoadJobs;
+  /** The reads of the pools, the tags and the actions on a group (spec 0108). */
+  loadGroups?: ReadGroups;
 }
 
 export function ProxmoxServerPage({
@@ -122,6 +128,7 @@ export function ProxmoxServerPage({
   loadImages,
   loadSnippets,
   loadJobs,
+  loadGroups,
 }: ProxmoxServerPageProps) {
   const { t } = useI18n();
   const [path, navigate] = useLocation();
@@ -175,6 +182,7 @@ export function ProxmoxServerPage({
       (!filter.type || guest.type === filter.type) &&
       (!filter.state || guestStateKey(guest.status) === `pve.state.${filter.state}`),
   );
+  const picked = useGuestSelection(guests);
   const running = guests.filter((guest) => guest.status === "running").length;
   const online = nodes.filter((node) => node.status === "online").length;
 
@@ -248,8 +256,13 @@ export function ProxmoxServerPage({
               </FilterBar>
             </div>
           ) : null}
+          {guests.length ? (
+            <div className="px-4 pt-3">
+              <GroupActions connection={server.name} marked={picked.marked} read={loadGroups} onClear={picked.clear} onChanged={reload} />
+            </div>
+          ) : null}
           {visible.length ? (
-            <GuestList rows={visible} onAction={setAsk} />
+            <GuestList rows={visible} onAction={setAsk} selection={picked.grid} />
           ) : (
             <EmptyNote
               framed={false}
@@ -269,6 +282,8 @@ export function ProxmoxServerPage({
           )}
         </Panel>
       </div>
+    ) : section === "groups" ? (
+      <GroupSection connection={server.name} turn={turn} order={2} onChanged={reload} read={loadGroups} />
     ) : section === "storage" ? (
       <StorageSection connection={server.name} nodes={server.nodes.map((node) => node.name)} turn={turn} order={2} onChanged={reload} load={loadStorages}>
         {server.storage.length ? (

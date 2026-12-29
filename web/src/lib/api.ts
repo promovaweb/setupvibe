@@ -52,7 +52,7 @@ import type {
   ProxmoxImagesData, ProxmoxImageTargetsData, ProxmoxNewSnippet, ProxmoxSnippetContentData, ProxmoxSnippetSaved, ProxmoxSnippetsData, ProxmoxUpload, ProxmoxUploadPlan, ProxmoxInterfaceData, ProxmoxNetworkData,
   ProxmoxNewStorage, ProxmoxStorageCreated, ProxmoxStorageData, ProxmoxStoragesData,
   ProxmoxAccessReads, ProxmoxAccessRoleData, ProxmoxAccessUserData, ProxmoxEffectiveData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxTokenCreated, ProxmoxUserCreated,
-  ProxmoxClusterReads, ProxmoxDiskData, ProxmoxDiskPool, ProxmoxDiskPoolData, ProxmoxDiskPoolsData, ProxmoxDisksData, ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallQuery, ProxmoxFirewallReads,
+  ProxmoxClusterReads, ProxmoxGroupsReads, ProxmoxDiskData, ProxmoxDiskPool, ProxmoxDiskPoolData, ProxmoxDiskPoolsData, ProxmoxDisksData, ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallQuery, ProxmoxFirewallReads,
   ProxmoxNewConnection,
   ProxmoxMetricReads, ProxmoxNodeReads,
   ProxmoxSnapshotsData,
@@ -324,6 +324,11 @@ export const api = {
   proxmoxFirewallIpset: (connection: string, name: string, level: ProxmoxFirewallQuery = {}) => request<ProxmoxFirewallIpsetData>("GET", `/proxmox/${encodeURIComponent(connection)}/firewall/ipsets/${encodeURIComponent(name)}?${query(level)}`),
   /** The cluster, the options of the datacenter and the high availability (spec 0103). */
   proxmoxClusterRead: <K extends keyof ProxmoxClusterReads>(connection: string, resource: K) => request<ProxmoxClusterReads[K]>("GET", `/proxmox/${encodeURIComponent(connection)}/${resource}`),
+  /** The resource pools, the tags in use and the guests a group reaches (spec 0108); a list goes with commas. */
+  proxmoxGroupsRead: <K extends keyof ProxmoxGroupsReads>(connection: string, resource: K, params: Record<string, string | number> = {}) => {
+    const search = query(params);
+    return request<ProxmoxGroupsReads[K]>("GET", `/proxmox/${encodeURIComponent(connection)}/${resource}${search ? `?${search}` : ""}`);
+  },
   /** Disks of the nodes, with their health, and the pools over them (spec 0105). */
   proxmoxDisks: (connection: string) => request<ProxmoxDisksData>("GET", `/proxmox/${encodeURIComponent(connection)}/disks`),
   proxmoxDisk: (connection: string, node: string, disk: string) => request<ProxmoxDiskData>("GET", `/proxmox/${encodeURIComponent(connection)}/disks/detail?${query({ node, disk })}`),

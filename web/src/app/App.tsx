@@ -77,6 +77,8 @@ const DiskDetailPage = onDemand(() => import("../modules/proxmox/DiskDetailPage.
 const PoolDetailPage = onDemand(() => import("../modules/proxmox/DiskDetailPage.tsx").then((module) => ({ default: module.PoolDetailPage })));
 const AccessDetailPage = onDemand(() => import("../modules/proxmox/AccessDetailPage.tsx").then((module) => ({ default: module.AccessDetailPage })));
 const FirewallDetailPage = onDemand(() => import("../modules/proxmox/FirewallDetailPage.tsx").then((module) => ({ default: module.FirewallDetailPage })));
+const GroupPoolPage = onDemand(() => import("../modules/proxmox/GroupPoolPage.tsx").then((module) => ({ default: module.GroupPoolPage })));
+const GroupTagPage = onDemand(() => import("../modules/proxmox/GroupTagPage.tsx").then((module) => ({ default: module.GroupTagPage })));
 const ClusterDetailPage = onDemand(() => import("../modules/proxmox/ClusterDetailPage.tsx").then((module) => ({ default: module.ClusterDetailPage })));
 const NetworkDetailPage = onDemand(() => import("../modules/proxmox/NetworkDetailPage.tsx").then((module) => ({ default: module.NetworkDetailPage })));
 const SnippetDetailPage = onDemand(() => import("../modules/proxmox/SnippetDetailPage.tsx").then((module) => ({ default: module.SnippetDetailPage })));
@@ -142,6 +144,9 @@ const MODULE_ROUTES = [
   ["/proxmox/:connection/firewall/guest/:vmid/:tab?", ofProxmox(ProxmoxServerPage)],
   ["/proxmox/:connection/firewall/:tab/:item", ofProxmox(FirewallDetailPage)],
   ["/proxmox/:connection/firewall/:tab?", ofProxmox(ProxmoxServerPage)],
+  // Spec 0108: the page of a resource pool and of a tag.
+  ["/proxmox/:connection/groups/pools/:pool", ofProxmox(GroupPoolPage)],
+  ["/proxmox/:connection/groups/tags/:tag", ofProxmox(GroupTagPage)],
   ["/proxmox/:connection/cluster/:tab/:item", ofProxmox(ClusterDetailPage)],
   ["/proxmox/:connection/cluster/:tab?", ofProxmox(ProxmoxServerPage)],
   ["/proxmox/:connection/network/:node/:iface", ofProxmox(NetworkDetailPage)],

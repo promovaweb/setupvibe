@@ -175,9 +175,7 @@ const GROUP_PERSON = "An agent that takes several machines down at once cannot b
 /**
  * Every command of the pools, the tags and the actions on a group of Proxmox
  * (spec 0108, AC-017 and NFR-004). The rows of the parity table and
- * `groupSurfaces` come from here. The screen of the TUI and the module of the
- * web are delivered by later batches of the same spec: `groupSurfaces` names
- * them with the owner, as a row of the table with `owner`.
+ * `groupSurfaces` come from here.
  */
 export const GROUP_SURFACES: readonly GroupSurface[] = Object.freeze([
   { command: "pool list", key: "#", label: "resource pools", web: `${PROXMOX_READ}/pools`, mcp: "proxmox_groups pools" },
@@ -661,9 +659,7 @@ export function ansibleSurfaces(edition: EditionId): Array<{ command: string; su
 /**
  * Where each command of the groups of Proxmox is in the four surfaces of an
  * edition (spec 0108, AC-017 and NFR-004), with the reason of each absence in
- * the MCP. The screen of the TUI and the module of the web are delivered by
- * later batches of the spec, so their place carries the owner; the routes and
- * the operations of the web are already in the API.
+ * the MCP.
  */
 export function groupSurfaces(edition: EditionId): Array<{ command: string; surfaces: Record<"cli" | "tui" | "web" | "mcp", SurfacePlace> }> {
   if (!PARITY_EDITIONS.includes(edition)) return [];
@@ -672,7 +668,7 @@ export function groupSurfaces(edition: EditionId): Array<{ command: string; surf
     surfaces: {
       cli: { at: `proxmox ${command}` },
       tui: { at: `proxmox [${key}]` },
-      web: { at: web === "operation" ? `operation proxmox ${command}` : web, owner: "SPEC-0108" },
+      web: { at: web === "operation" ? `operation proxmox ${command}` : web },
       mcp: mcp ? { at: mcp } : { reason: mcpReason! },
     },
   }));

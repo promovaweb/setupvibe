@@ -7,6 +7,7 @@
  */
 import type { ProxmoxBackupJobsData, ProxmoxBackupsData, ProxmoxBridgesData, ProxmoxCatalogData, ProxmoxCloudInit, ProxmoxCloudInitDump, ProxmoxCloudInitDumpType, ProxmoxData, ProxmoxGuestData, ProxmoxGuestDetail, ProxmoxImagesData, ProxmoxNetworkData, ProxmoxSnapshotsData, ProxmoxStoragesData, ProxmoxUncoveredData } from "../../web/src/lib/types.ts";
 import { proxmox, proxmoxAccess, proxmoxBackups, proxmoxBridges, proxmoxCatalog, proxmoxCloudInit, proxmoxCloudInitDump, proxmoxCloudInitNoDrive, proxmoxCluster, proxmoxClusterSample, proxmoxConnection, proxmoxConsole, proxmoxDiskImages, proxmoxDisksSample, proxmoxFailing, proxmoxFiles, proxmoxFirewall, proxmoxGuest, proxmoxImages, proxmoxJobs, proxmoxMetricsEmpty, proxmoxMetricsSample, proxmoxNetwork, proxmoxNodeCalm, proxmoxNodeSample, proxmoxSnapshots, PVE_QUORUM_LOST, proxmoxStorages, proxmoxUncovered, type ProxmoxAccessSample, type ProxmoxClusterSample, type ProxmoxDisksSample, type ProxmoxFilesSample, type ProxmoxFirewallSample, type ProxmoxMetricsSample, type ProxmoxNodeSample } from "../../web/tests/modules/fixtures.ts";
+import { proxmoxGroupsEmpty, proxmoxGroupsSample, type ProxmoxGroupsSample } from "../../web/tests/modules/proxmox-groups-fixtures.ts";
 import { buildWorld, DEFAULT_SEED, normalizeVariant, type MockupDataContext, type MockupWorldData } from "../lib/world.ts";
 
 const shell = (path: string, variant: "default" | "empty" | "error", context: MockupDataContext) =>
@@ -35,6 +36,8 @@ interface IndexSample {
   firewall: ProxmoxFirewallSample | null;
   /** Cluster (spec 0103): `lab` with quorum and a node offline, a machine that is on, one that is off and one in error in the high availability, a group with priorities and a migration network. */
   cluster: ProxmoxClusterSample | null;
+  /** Pools, tags and actions on a group (spec 0108): producao with two machines and a storage, laboratorio, an empty pool and the tag web with a color. */
+  groups: ProxmoxGroupsSample | null;
   /** Files (spec 0104): two disk images, a template made from one of them, and three snippets, one used by two machines and one by none. `?mode=local` reads their content. */
   files: ProxmoxFilesSample | null;
   /** Disks (spec 0105): on pve1 one of the system, two in the mirror of ZFS `tank`, one in the group `dados`, a worn SSD and a failing HDD without use and a USB one without SMART; on pve3 a directory. `?mode=local` wipes them. */
@@ -56,9 +59,9 @@ function withTemplate() {
 export function index(rawVariant = "default", context: MockupDataContext = {}): IndexSample {
   const variant = normalizeVariant(rawVariant);
   const world = shell("/proxmox", variant, context);
-  if (variant === "empty") return { world, data: { connections: [] }, backups: null, jobs: null, uncovered: null, images: null, catalog: null, bridges: null, network: null, storages: null, access: null, firewall: null, cluster: null, files: null, disks: null, metrics: null };
-  if (variant === "error") return { world, data: null, backups: null, jobs: null, uncovered: null, images: null, catalog: null, bridges: null, network: null, storages: null, access: null, firewall: null, cluster: null, files: null, disks: null, metrics: null };
-  return { world, backups: proxmoxBackups(), jobs: proxmoxJobs(), uncovered: proxmoxUncovered(), images: images(), files: proxmoxFiles(), disks: proxmoxDisksSample(), metrics: proxmoxMetricsSample(), catalog: proxmoxCatalog(), bridges: proxmoxBridges(), network: proxmoxNetwork(), storages: proxmoxStorages(), access: proxmoxAccess(), firewall: proxmoxFirewall(), cluster: proxmoxClusterSample(), data: proxmox(withTemplate(), proxmoxFailing(), proxmoxFailing("cliente", "forbidden")) };
+  if (variant === "empty") return { world, data: { connections: [] }, backups: null, jobs: null, uncovered: null, images: null, catalog: null, bridges: null, network: null, storages: null, access: null, firewall: null, cluster: null, groups: proxmoxGroupsEmpty(), files: null, disks: null, metrics: null };
+  if (variant === "error") return { world, data: null, backups: null, jobs: null, uncovered: null, images: null, catalog: null, bridges: null, network: null, storages: null, access: null, firewall: null, cluster: null, groups: null, files: null, disks: null, metrics: null };
+  return { world, groups: proxmoxGroupsSample(), backups: proxmoxBackups(), jobs: proxmoxJobs(), uncovered: proxmoxUncovered(), images: images(), files: proxmoxFiles(), disks: proxmoxDisksSample(), metrics: proxmoxMetricsSample(), catalog: proxmoxCatalog(), bridges: proxmoxBridges(), network: proxmoxNetwork(), storages: proxmoxStorages(), access: proxmoxAccess(), firewall: proxmoxFirewall(), cluster: proxmoxClusterSample(), data: proxmox(withTemplate(), proxmoxFailing(), proxmoxFailing("cliente", "forbidden")) };
 }
 
 type ConsoleSample = "serial" | "no-serial" | "container" | "container-shell" | "stopped" | "template" | "no-address";
@@ -145,15 +148,17 @@ interface NodeSample {
   through: ProxmoxNodeSample | null;
   /** Use over time and top consumers (spec 0107): a day with the processor busy at night and half an hour without data. */
   metrics: ProxmoxMetricsSample | null;
+  /** The plans of Start all, Shut down all and Migrate all (spec 0108). */
+  groups: ProxmoxGroupsSample | null;
 }
 
 /** One node (spec 0106): `pve1` with a kernel that waits for a restart, six updates, a failed service and a certificate near its end; empty, up to date and without tasks. */
 export function node(rawVariant = "default", context: MockupDataContext = {}): NodeSample {
   const variant = normalizeVariant(rawVariant);
   const world = shell("/proxmox/casa/node/pve1", variant, context);
-  if (variant === "error") return { world, node: null, through: null, metrics: null };
+  if (variant === "error") return { world, node: null, through: null, metrics: null, groups: null };
   const through = { throughNode: true, quorum: PVE_QUORUM_LOST };
   return variant === "empty"
-    ? { world, metrics: proxmoxMetricsEmpty(), node: proxmoxNodeCalm({ tasks: [], log: [] }), through: proxmoxNodeCalm({ tasks: [], log: [], ...through }) }
-    : { world, metrics: proxmoxMetricsSample(), node: proxmoxNodeSample(), through: proxmoxNodeSample(through) };
+    ? { world, groups: proxmoxGroupsEmpty(), metrics: proxmoxMetricsEmpty(), node: proxmoxNodeCalm({ tasks: [], log: [] }), through: proxmoxNodeCalm({ tasks: [], log: [], ...through }) }
+    : { world, groups: proxmoxGroupsSample(), metrics: proxmoxMetricsSample(), node: proxmoxNodeSample(), through: proxmoxNodeSample(through) };
 }
