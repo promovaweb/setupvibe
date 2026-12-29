@@ -39,6 +39,13 @@
  * service log and each run event is published on the `operations` topic.
  * `submitOperation` is the same path for the MCP tools of spec 0032.
  *
+ * The run of an operation of `SELECTION_TIED` (the actions on a group of
+ * Proxmox and its tags, spec 0108) acts only on the guests of its plan: the
+ * service plans again with those vmids before the run, and refuses with 409
+ * `plan_mismatch` when the list is another, even with the same count, or 400
+ * `invalid_argument` when the plan has no guest. The plan stays, until it
+ * expires.
+ *
  * `runInService` is an operation of a route that gets a file in its body (spec
  * 0104): the service itself does the work, because no command can receive it,
  * in the same turn, with the same record, events, audit and cancellation.
@@ -56,7 +63,7 @@ import { actorOf } from "../actor.ts";
 import { auditOperation } from "../audit.ts";
 import { ApiError, apiError } from "../errors.ts";
 import { Answer, type ApiRoute, type ApiRuntime } from "../runtime.ts";
-import { validateOperation, type ValidOperation } from "./catalog.ts";
+import { plannedGuests, SELECTION_TIED, validateOperation, type ValidOperation } from "./catalog.ts";
 import { isEnvelope, lastEnvelope, operationActor, parseLine, RunSlot } from "./runner.ts";
 import { operationSchema } from "./schema.ts";
 import { planSudo, SUDO_SECRET_MAX, SudoLimiter, sudoDeps } from "./sudo.ts";
@@ -296,13 +303,13 @@ export async function runInService(runtime: ApiRuntime, op: Pick<ValidOperation,
  * Starts a confirmed run; `secret` goes to the stdin of the command and
  * `sudoSecret` to its sudo channel, and nowhere else.
  */
-function runOperation(runtime: ApiRuntime, op: ValidOperation, who: SubmitContext, planId: string | null, secret?: string, sudoSecret?: string, notices: string[] = [], expect?: string) {
+function runOperation(runtime: ApiRuntime, op: ValidOperation, who: SubmitContext, planId: string | null, secret?: string, sudoSecret?: string, notices: string[] = [], expect?: string, guests?: readonly number[]) {
   const concurrent = CONCURRENT_OPERATIONS.has(op.command.join(" "));
   if (!concurrent) requireFree(runtime);
   if (planId && !closePlan(runtime.db(), planId, "consumed")) throw apiError("plan_mismatch", "This plan was already used.", { field: "plan_id" });
   const { record, event, finish } = beginRun(runtime, op, who, planId);
   let cancelled = false;
-  const handle = operationActor.run(who.actor, () => runtime.executor(op.argv(false, expect), (line) => {
+  const handle = operationActor.run(who.actor, () => runtime.executor(op.argv(false, expect, guests), (line) => {
     const parsed = parseLine(line);
     // Lines of the indented envelope are not events; an empty object is not one either.
     if (!parsed || isEnvelope(parsed) || !Object.keys(parsed).length) return;
@@ -320,6 +327,30 @@ function runOperation(runtime: ApiRuntime, op: ValidOperation, who: SubmitContex
     slotOf(runtime).take(record.id, op.command.join(" "), { done: handle.done, kill: (signal) => ((cancelled = true), handle.kill(signal)) }, done);
   }
   return { status: 202 as const, data: { ...view(record), ...(notices.length ? { notices } : {}) } };
+}
+
+/**
+ * The guests a run of `SELECTION_TIED` acts on: the ones of its plan, after a
+ * new plan with them found the same list. Undefined for another command.
+ *
+ * @throws ApiError invalid_argument (a plan without guests) or plan_mismatch (the selection changed); the plan is kept
+ */
+async function tiedGuests(runtime: ApiRuntime, op: ValidOperation, who: SubmitContext, planned: unknown): Promise<number[] | undefined> {
+  if (!SELECTION_TIED[op.command.join(" ")]) return undefined;
+  const guests = plannedGuests(op.command, planned);
+  if (!guests) throw apiError("plan_mismatch", "This plan has no list of guests; plan the operation again.", { field: "plan_id" });
+  if (!guests.length) throw apiError("invalid_argument", "The plan has no guest to change, so nothing runs.", { field: "plan_id" });
+  requireFree(runtime);
+  const handle = operationActor.run(who.actor, () => runtime.executor(op.argv(true), () => {}));
+  const end = await handle.done;
+  const envelope = lastEnvelope(end.stdout);
+  const now = end.exitCode === 0 && envelope?.ok === true ? plannedGuests(op.command, { data: envelope.data }) : undefined;
+  const same = (list: readonly number[]) => [...list].sort((a, b) => a - b).join(",");
+  if (!now || same(now) !== same(guests)) {
+    const reason = now ? `the plan had ${guests.join(", ")}, and now it has ${now.join(", ") || "none"}` : String((envelope?.error as { message?: unknown } | undefined)?.message ?? "the new plan failed");
+    throw apiError("plan_mismatch", `The selection changed since the plan: ${reason}. Plan the operation again.`, { field: "plan_id", planned: guests, ...(now ? { now } : {}) });
+  }
+  return guests;
 }
 
 /**
@@ -390,7 +421,8 @@ export async function submitOperation(runtime: ApiRuntime, input: SubmitInput, w
     if (JSON.stringify({ command: plan.command, args: plan.args, options: plan.options }) !== op.key) throw apiError("plan_mismatch", "The plan was made for another command, arguments or options.", { field: "plan_id" });
     const notices: string[] = [];
     const sudoSecret = await resolveSudo(runtime, who, plan.plan, flags.sudoSecret, notices);
-    return runOperation(runtime, op, who, plan.id, flags.secret, sudoSecret, notices, planDigest(op, plan.plan));
+    const guests = await tiedGuests(runtime, op, who, plan.plan);
+    return runOperation(runtime, op, who, plan.id, flags.secret, sudoSecret, notices, planDigest(op, plan.plan), guests);
   } catch (error) {
     if (error instanceof ApiError) auditOperation(runtime.log, "operation_refused", { command, status: error.code, actor: who.actor, ip: who.ip, code: error.status });
     throw error;
@@ -419,7 +451,7 @@ export { operationSchema };
 export const operationBodySchema = z.object({
   command: z.array(z.string()).describe("Command path of the catalog, such as [\"install\"]."),
   args: z.array(z.string()).optional(),
-  options: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string()).describe("Only for an option that takes several values, such as ssh-key, ip and ip6 of proxmox guest cloudinit set, or ports and members of proxmox network create and set.")])).optional(),
+  options: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string()).describe("Only for an option that takes several values, such as ssh-key, ip and ip6 of proxmox guest cloudinit set, ports and members of proxmox network create and set, or tag, vmid and storage of proxmox pool, tag and bulk.")])).optional(),
   dry_run: z.boolean().optional().describe("Plan only (the default without confirm)."),
   confirm: z.boolean().optional().describe("Run the plan named by plan_id."),
   plan_id: z.string().optional(),

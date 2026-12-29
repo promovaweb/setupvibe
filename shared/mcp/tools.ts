@@ -25,7 +25,7 @@
  * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
  * | language_versions | `languages versions <id>`: stable lines mise knows |
  * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
- * | proxmox_* | fifty-one tools over `proxmox` (specs 0090 to 0107), the same on stdio and HTTP |
+ * | proxmox_* | fifty-three tools over `proxmox` (specs 0090 to 0108), the same on stdio and HTTP |
  * | ansible_projects, ansible_action | `ansible` (spec 0109), the same on stdio and HTTP; no value of a secret nor key |
  *
  * A tool that runs a command follows the command tree of the edition: with
@@ -79,13 +79,14 @@ import { declaresElevation, elevationArgs, ELEVATION_NOTICE } from "../commands/
 import { MAX_MCP_LOG_TAIL } from "../docker/logs.ts";
 import { asAppError } from "../commands/proxmox.ts";
 import { carriesAccessSecret, listRealms } from "../proxmox/access.ts";
-import { GUEST_ACTIONS } from "../proxmox/actions.ts";
+import { ACTION_TIMEOUT_MS, GUEST_ACTIONS } from "../proxmox/actions.ts";
 import { CLEARABLE, KEEP_RULES } from "../proxmox/backup-jobs.ts";
 import { BACKUP_COMPRESSIONS, BACKUP_MODES } from "../proxmox/backups.ts";
 import { CLOUDINIT_DUMP_TYPES } from "../proxmox/cloudinit.ts";
 import { CONSOLE_VIEWERS, HA_SHUTDOWN_POLICIES, HA_STATES, MIGRATION_TYPES } from "../proxmox/cluster.ts";
 import { CONNECTION_NAME_PATTERN, openTransport, resolveConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
 import { DISK_FILESYSTEMS, DISK_POOL_KINDS, ZFS_COMPRESSIONS, ZFS_RAID_LEVELS } from "../proxmox/disks.ts";
+import { BULK_ACTIONS, BULK_PARALLEL_DEFAULT, BULK_PARALLEL_MAX, POOL_NAME_PATTERN, TAG_PATTERN } from "../proxmox/groups.ts";
 import { GUEST_FILTERS, RULE_ACTIONS, RULE_DIRECTIONS, RULE_LOG_LEVELS } from "../proxmox/firewall.ts";
 import { DISK_BUSES, DISK_FORMATS, NIC_MODELS } from "../proxmox/guest-hardware.ts";
 import { CHECKSUM_ALGORITHMS } from "../proxmox/images.ts";
@@ -898,7 +899,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
-  // Specs 0090 to 0106: the fifty Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
+  // Specs 0090 to 0108: the fifty-three Proxmox tools. They have no access switch, so stdio and HTTP register the same ones.
   const pveName = z.string().regex(CONNECTION_NAME_PATTERN);
   const pveConnection = pveName.optional().describe("Connection name, as listed by proxmox_connections; optional when there is only one.");
   const pveNode = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/).optional().describe("Only this node.");
@@ -2537,6 +2538,126 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
         "proxmox", "node", path, String(input.action), String(input[positional]), ...pveOptions({ connection, node: positional === "node" ? undefined : node }),
         ...(server as string[]).flatMap((address) => ["--server", address]), ...pveOptions({ search, timezone, timeout }), dry_run !== false ? "--dry-run" : "--yes",
       ];
+    },
+  });
+
+  // Resource pools, tags and actions on a group (spec 0108, DEC-004). The MCP reads all of it, creates and edits pools, puts and takes members and tags, and starts a group. Nothing here takes several machines down at once, removes a pool or acts on every guest of a node: an agent cannot bring them back.
+  const PVE_GROUP_PERSON = `This tool does not shut down, stop, reboot or suspend a group, does not remove a pool and does not act on every guest of a node. ${PVE_ACCESS_PERSON}`;
+  const pvePool = z.string().regex(POOL_NAME_PATTERN, "use letters, digits, dots, underscores and hyphens").regex(/^[A-Za-z0-9]/, "start with a letter or a digit").optional();
+  const pveTag = z.string().regex(TAG_PATTERN, "use lowercase letters, digits, -, _, . and +, starting with a letter or a digit");
+  /** The criteria of a selection, which combine: a guest enters only when it meets all of them. */
+  const pveSelector = {
+    tags: z.array(pveTag).min(1).optional().describe("Criterion: only the guests that have all these tags."),
+    node: pveNode.describe("Criterion: only the guests of this node, as listed by proxmox_nodes."),
+    type: z.enum(GUEST_TYPES).optional().describe("Criterion: only VMs (vm) or only containers (lxc)."),
+    vmids: z.array(pveVmid).min(1).optional().describe("Criterion: only these guests. A vmid that does not exist is refused."),
+  };
+  const pveSelectorFields = ["tags", "pool", "node", "type", "vmids"];
+  const pveSelectorArgs = ({ tags = [], pool, node, type, vmids = [] }: Record<string, unknown>) => [
+    ...(tags as string[]).flatMap((tag) => ["--tag", tag]), ...pveOptions({ pool, node, type }), ...(vmids as number[]).flatMap((vmid) => ["--vmid", String(vmid)]),
+  ];
+  /** The command of each read, its argument and the fields it takes; the ones in `needed` it does not go without. */
+  const pveGroupReads: Record<string, { path: string[]; positional?: string; needed: string[]; filters: string[] }> = {
+    pools: { path: ["pool", "list"], needed: [], filters: [] },
+    pool: { path: ["pool", "show"], positional: "pool", needed: ["pool"], filters: [] },
+    tags: { path: ["tag", "list"], needed: [], filters: [] },
+    tag: { path: ["tag", "show"], positional: "tag", needed: ["tag"], filters: [] },
+    selection: { path: ["bulk", "plan"], needed: [], filters: ["bulk_action", "parallel", ...pveSelectorFields] },
+  };
+  const pveGroupReadFields = {
+    pool: pvePool.describe("With pool, which needs it: name of the resource pool, as listed by pools. With selection, a criterion: only the guests of this pool."),
+    tag: pveTag.optional().describe("Only with tag, which needs it: the tag, as listed by tags."),
+    bulk_action: z.enum(BULK_ACTIONS).optional().describe("Only with selection: the action to plan, start by default. The plan only reads, whatever the action."),
+    parallel: z.number().int().min(1).max(BULK_PARALLEL_MAX).optional().describe(`Only with selection: how many at a time the run would take (${BULK_PARALLEL_DEFAULT} by default).`),
+    ...pveSelector,
+  };
+  command({
+    name: "proxmox_groups", path: ["proxmox", "bulk"], title: "Proxmox pools, tags and groups", strict: PVE_GROUP_PERSON,
+    summary: "Resource pools of Proxmox with their members and use, the tags in use with the rules of the datacenter, and the guests a group of criteria reaches, with the ones left out and why.",
+    description: `Runs proxmox pool list (pools), pool show (pool), tag list (tags), tag show (tag) or bulk plan (selection). selection takes the criteria tags, pool, node, type and vmids, which combine, at least one of them: each guest comes with its vmid, name, type, node and state, and excluded has the ones left out, with the reason (template, already-in-state, locked, unsupported-type, unreachable). Templates never enter a group. warning tells when the token may not see every guest. A field of another resource is refused. Read-only. ${PVE_GROUP_PERSON}`,
+    input: {
+      connection: pveConnection,
+      resource: z.enum(["pools", "pool", "tags", "tag", "selection"]).describe("What to read."),
+      ...pveGroupReadFields,
+    },
+    annotations: { readOnlyHint: true },
+    guard: (input) => {
+      const resource = String(input.resource);
+      const { needed, filters } = pveGroupReads[resource]!;
+      const wrong = Object.keys(pveGroupReadFields).filter((field) => input[field] !== undefined && ![...needed, ...filters].includes(field));
+      if (wrong.length) return pveRefuse(`${resource} does not take ${wrong.join(", ")}.`);
+      const missing = needed.filter((field) => input[field] === undefined);
+      if (missing.length) return pveRefuse(missing.map((field) => `${resource} needs ${field}.`).join(" "));
+      return resource === "selection" && pveSelectorFields.every((field) => input[field] === undefined) ? pveRefuse(`selection needs at least one of ${pveSelectorFields.join(", ")}.`) : undefined;
+    },
+    args: (input) => {
+      const { path, positional } = pveGroupReads[String(input.resource)]!;
+      const { connection, bulk_action, parallel } = input;
+      if (input.resource === "selection") return ["proxmox", ...path, String(bulk_action ?? "start"), ...pveOptions({ connection }), ...pveSelectorArgs(input), ...pveOptions({ parallel })];
+      return ["proxmox", ...path, ...(positional ? [String(input[positional])] : []), ...pveOptions({ connection })];
+    },
+  });
+  const pveGroupFields = {
+    pool: pvePool.describe("For pool, which needs it: name of the resource pool. For tag and group, a criterion: only the guests of this pool."),
+    comment: z.string().max(4096).regex(/^[^\r\n\0]*$/, "use one line").optional().describe("Only for pool create and set, which needs it: the comment of the pool."),
+    storages: z.array(pveStorage.unwrap()).min(1).optional().describe("Only for pool add and drop: the storages to put in the pool or to take out of it. A storage may be in several pools."),
+    move: z.boolean().optional().describe("Only for pool add: take a guest out of the pool it is in. Without it, a guest in another pool is refused."),
+    tag: pveTag.optional().describe("Only for tag, which needs it: the tag to put or to take."),
+    ...pveSelector,
+    vmids: z.array(pveVmid).min(1).optional().describe("For pool add and drop: the guests to put in the pool or to take out of it. For tag and group, a criterion: only these guests; a vmid that does not exist is refused."),
+    parallel: z.number().int().min(1).max(BULK_PARALLEL_MAX).optional().describe(`Only for group start: how many at a time (${BULK_PARALLEL_DEFAULT} by default).`),
+    stop_on_error: z.boolean().optional().describe("Only for group start: start no other guest after the first failure. Without it, the others go on."),
+    timeout: pveTimeout(Math.round(ACTION_TIMEOUT_MS / 1000)).describe(`Only for group start: seconds to wait for the task of each guest (${Math.round(ACTION_TIMEOUT_MS / 1000)} by default).`),
+  };
+  /** Per resource and action: the words of its command, its argument, what it needs and takes; one of `change` makes a change. */
+  const pveGroupTakes: Record<string, { path: string[]; positional?: string; needed: string[]; extra: string[]; change?: string[]; what: string }> = {
+    "pool create": { path: ["pool", "create"], positional: "pool", needed: ["pool"], extra: ["comment"], what: "Creating a pool" },
+    "pool set": { path: ["pool", "set"], positional: "pool", needed: ["pool", "comment"], extra: [], what: "Changing the comment of a pool" },
+    "pool add": { path: ["pool", "add"], positional: "pool", needed: ["pool"], extra: ["vmids", "storages", "move"], change: ["vmids", "storages"], what: "Putting members in a pool" },
+    "pool drop": { path: ["pool", "drop"], positional: "pool", needed: ["pool"], extra: ["vmids", "storages"], change: ["vmids", "storages"], what: "Taking members out of a pool" },
+    "tag add": { path: ["tag", "add"], positional: "tag", needed: ["tag"], extra: pveSelectorFields, change: pveSelectorFields, what: "Putting a tag" },
+    "tag remove": { path: ["tag", "remove"], positional: "tag", needed: ["tag"], extra: pveSelectorFields, change: pveSelectorFields, what: "Taking a tag out" },
+    "group start": { path: ["bulk", "start"], needed: [], extra: [...pveSelectorFields, "parallel", "stop_on_error", "timeout"], change: pveSelectorFields, what: "Starting a group" },
+  };
+  const PVE_GROUP_ACTIONS = "create, set, add or drop for a pool, add or remove for a tag, start for a group";
+  command({
+    name: "proxmox_groups_action", path: ["proxmox", "bulk"], title: "Change Proxmox pools, tags and groups", strict: PVE_GROUP_PERSON,
+    summary: "Creates and edits a Proxmox resource pool, puts and takes its members, puts and takes a tag on a selection of guests, or starts a group; dry run by default and needs confirm: true. Never takes several machines down, removes a pool or acts on a whole node.",
+    description: `Runs proxmox pool create, pool set, pool add, pool drop, tag add, tag remove or bulk start. pool takes create, set, add and drop; tag, add and remove; group, start. The criteria tags, pool, node, type and vmids choose the guests of tag and group: they combine, and at least one is needed. The plan lists each guest with its vmid, name, type, node and state; the one of a tag has the tags of before and of after, and the one of a group the guests left out, with the reason: a guest that is already on, a template or a locked one. A group sends one request per guest, the start order first, and the result has every guest of the plan, also the ones that failed. ${PVE_GROUP_PERSON} There a person types the count of the group or the name of the pool or of the node. A field of another action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.`,
+    input: {
+      connection: pveConnection,
+      resource: z.enum(["pool", "tag", "group"], { error: ({ input }) => (input === undefined ? undefined : `The resource is pool, tag or group. ${PVE_GROUP_PERSON}`) }).describe("What to change: a resource pool, a tag or a group of guests."),
+      action: z.enum(["create", "set", "add", "drop", "remove", "start"], { error: ({ input }) => (input === undefined ? `Send the action: ${PVE_GROUP_ACTIONS}.` : `The action is ${PVE_GROUP_ACTIONS}. ${PVE_GROUP_PERSON}`) }).describe("What to do with it."),
+      ...pveGroupFields,
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    annotations: { destructiveHint: true },
+    guard: (input) => {
+      const [resource, action] = [String(input.resource), String(input.action)];
+      const takes = pveGroupTakes[`${resource} ${action}`];
+      if (!takes) {
+        const own = Object.keys(pveGroupTakes).filter((key) => key.startsWith(`${resource} `)).map((key) => key.split(" ")[1]);
+        return pveRefuse(resource === "pool" && action === "remove" ? `Removing a pool is not here. ${PVE_GROUP_PERSON}` : `${resource} takes ${own.join(", ")}, not ${action}.`);
+      }
+      const wrong = Object.keys(pveGroupFields).filter((field) => input[field] !== undefined && ![...takes.needed, ...takes.extra].includes(field));
+      if (wrong.length) return pveRefuse(`${resource} ${action} does not take ${wrong.join(", ")}.`);
+      const missing = takes.needed.filter((field) => input[field] === undefined);
+      if (missing.length) return pveRefuse(`${resource} ${action} needs ${missing.join(" and ")}.`);
+      if (takes.change?.every((field) => input[field] === undefined)) return pveRefuse(`${resource} ${action} needs at least one of ${takes.change.join(", ")}.`);
+      return pveGuard(takes.what)(input);
+    },
+    args: (input) => {
+      const { path, positional } = pveGroupTakes[`${String(input.resource)} ${String(input.action)}`]!;
+      const { connection, comment, vmids = [], storages = [], move, parallel, stop_on_error, timeout, dry_run } = input;
+      const words = ["proxmox", ...path, ...(positional ? [String(input[positional])] : []), ...pveOptions({ connection })];
+      if (input.resource === "pool") {
+        return [
+          ...words, ...pveTexts({ comment }), ...(vmids as number[]).flatMap((vmid) => ["--vmid", String(vmid)]), ...(storages as string[]).flatMap((storage) => ["--storage", storage]),
+          ...(move === true ? ["--move"] : []), dry_run !== false ? "--dry-run" : "--yes",
+        ];
+      }
+      return [...words, ...pveSelectorArgs(input), ...pveOptions({ parallel, timeout }), ...(stop_on_error === true ? ["--stop-on-error"] : []), dry_run !== false ? "--dry-run" : "--yes"];
     },
   });
 

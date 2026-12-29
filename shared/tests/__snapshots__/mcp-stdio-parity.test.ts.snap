@@ -463,6 +463,14 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "proxmox_node_action",
     },
     {
+      "description": "Resource pools of Proxmox with their members and use, the tags in use with the rules of the datacenter, and the guests a group of criteria reaches, with the ones left out and why.",
+      "name": "proxmox_groups",
+    },
+    {
+      "description": "Creates and edits a Proxmox resource pool, puts and takes its members, puts and takes a tag on a selection of guests, or starts a group; dry run by default and needs confirm: true. Never takes several machines down, removes a pool or acts on a whole node.",
+      "name": "proxmox_groups_action",
+    },
+    {
       "description": "History of use of a Proxmox node, guest or storage with the summary and the trend of each metric, the guests that used the most and an estimate of when each storage fills. The points come only when asked for.",
       "name": "proxmox_metrics",
     },

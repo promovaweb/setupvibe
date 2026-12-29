@@ -281,7 +281,7 @@ describe("operations", () => {
   // SPECSFY: AC-013
   test("AC-013 the catalog takes the nine writes, each one with a real plan, and no read", async () => {
     for (const edition of WITH) {
-      const entries = operationCatalog(edition).filter((e) => e.path[0] === "proxmox" && e.path[1] === "node");
+      const entries = operationCatalog(edition).filter((e) => e.path[0] === "proxmox" && e.path[1] === "node" && e.path[2] !== "guests");
       expect(entries.map((e) => e.path.slice(2).join(" ")).sort(), edition).toEqual(OPERATIONS);
       expect(entries.every((e) => e.dryRun && !e.readOnly)).toBe(true);
       const having = (option: string) => entries.filter((e) => e.options.includes(option)).map((e) => e.path.slice(2).join(" ")).sort();

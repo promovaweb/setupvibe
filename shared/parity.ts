@@ -153,6 +153,53 @@ const ansibleActions = (): ParityAction[] => ANSIBLE_SURFACES.map(({ command, la
   return web === "operation" ? op(label, key, path, { changes, ...(required ? { required } : {}) }) : { label, ...(key ? { key } : {}), command: path, route: web, changes };
 });
 
+/** Where a command of the groups of Proxmox is outside the CLI, or why it is not there (spec 0108). */
+interface GroupSurface {
+  /** Words after `proxmox`. */
+  command: string;
+  label: string;
+  /** Route of the API, or `operation` for the ones of the catalog. */
+  web: string;
+  /** `<tool> <resource> [action]`. */
+  mcp?: string;
+  /** Why the MCP does not have it. */
+  mcpReason?: string;
+}
+
+const PROXMOX_READ = "GET /api/v1/proxmox/:connection";
+/** Why the MCP has no action that turns several machines off or touches a whole node (spec 0108, DEC-004). */
+const GROUP_PERSON = "An agent that takes several machines down at once cannot bring them back: a person does it in the CLI, in the TUI or in the web interface.";
+
+/**
+ * Every command of the pools, the tags and the actions on a group of Proxmox
+ * (spec 0108, AC-017 and NFR-004). The rows of the parity table and
+ * `groupSurfaces` come from here. The screen of the TUI and the module of the
+ * web are delivered by later batches of the same spec: `groupSurfaces` names
+ * them with the owner, as a row of the table with `owner`.
+ */
+export const GROUP_SURFACES: readonly GroupSurface[] = Object.freeze([
+  { command: "pool list", label: "resource pools", web: `${PROXMOX_READ}/pools`, mcp: "proxmox_groups pools" },
+  { command: "pool show", label: "one resource pool", web: `${PROXMOX_READ}/pools/detail`, mcp: "proxmox_groups pool" },
+  { command: "pool create", label: "create resource pool", web: "operation", mcp: "proxmox_groups_action pool create" },
+  { command: "pool set", label: "update resource pool", web: "operation", mcp: "proxmox_groups_action pool set" },
+  { command: "pool add", label: "add pool members", web: "operation", mcp: "proxmox_groups_action pool add" },
+  { command: "pool drop", label: "drop pool members", web: "operation", mcp: "proxmox_groups_action pool drop" },
+  { command: "pool remove", label: "remove resource pool", web: "operation", mcpReason: "Removing a pool is left to a person: it is done in the CLI, in the TUI or in the web interface, with its name typed." },
+  { command: "tag list", label: "tags in use", web: `${PROXMOX_READ}/tags`, mcp: "proxmox_groups tags" },
+  { command: "tag show", label: "guests of a tag", web: `${PROXMOX_READ}/tags/detail`, mcp: "proxmox_groups tag" },
+  { command: "tag add", label: "add tag", web: "operation", mcp: "proxmox_groups_action tag add" },
+  { command: "tag remove", label: "remove tag", web: "operation", mcp: "proxmox_groups_action tag remove" },
+  { command: "bulk plan", label: "plan of a group action", web: `${PROXMOX_READ}/bulk/selection`, mcp: "proxmox_groups selection" },
+  { command: "bulk start", label: "start group", web: "operation", mcp: "proxmox_groups_action group start" },
+  { command: "bulk shutdown", label: "shut down group", web: "operation", mcpReason: GROUP_PERSON },
+  { command: "bulk stop", label: "stop group", web: "operation", mcpReason: GROUP_PERSON },
+  { command: "bulk reboot", label: "reboot group", web: "operation", mcpReason: GROUP_PERSON },
+  { command: "bulk suspend", label: "suspend group", web: "operation", mcpReason: GROUP_PERSON },
+  { command: "node guests start", label: "start all guests of node", web: "operation", mcpReason: GROUP_PERSON },
+  { command: "node guests stop", label: "stop all guests of node", web: "operation", mcpReason: GROUP_PERSON },
+  { command: "node guests migrate", label: "migrate all guests of node", web: "operation", mcpReason: GROUP_PERSON },
+]);
+
 /** The parity table of section 10 of spec 0034, one row per line. */
 const ROWS: readonly ParityRow[] = Object.freeze([
   {
@@ -423,6 +470,10 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       read("proxmox metrics storage", "%", "GET /api/v1/proxmox/:connection/metrics/storage"),
       read("proxmox metrics top", "%", "GET /api/v1/proxmox/:connection/metrics/top"),
       read("proxmox metrics forecast", "%", "GET /api/v1/proxmox/:connection/metrics/forecast"),
+      // Spec 0108: resource pools, tags and actions on a group. The keys of the TUI come with its screen, in a later batch of the same spec (GROUP_SURFACES).
+      // The removal of a pool and the whole node take `--confirm-name`, and the group actions that are not a start `--confirm-count`: both come from the request, and `--yes` does not replace them.
+      ...GROUP_SURFACES.filter((s) => s.web !== "operation").map((s) => read(`proxmox ${s.command}`, undefined, s.web)),
+      ...GROUP_SURFACES.filter((s) => s.web === "operation").map((s) => op(s.label, undefined, ["proxmox", ...s.command.split(" ")], { required: ["--yes"] })),
       // Not an operation: the operations are stored and this one carries the token secret.
       { label: "add connection", key: "a", command: ["proxmox", "connection", "add"], route: "POST /api/v1/proxmox/connections", changes: true },
       op("test connection", "t", ["proxmox", "connection", "test"], { changes: false }),
@@ -577,6 +628,8 @@ export function webCommandAllowed(edition: EditionId, argv: readonly string[]): 
 export interface SurfacePlace {
   at?: string;
   reason?: string;
+  /** Spec that delivers this place in a later batch, as `owner` in a row of the table. */
+  owner?: string;
 }
 
 /** Editions with Ansible: all but Windows, where Ansible does not run. */
@@ -598,6 +651,26 @@ export function ansibleSurfaces(edition: EditionId): Array<{ command: string; su
       web: !service ? { reason: "This edition has no service, so it has no web interface." }
         : web === null ? { reason: "The value is only shown in a terminal: the web shows the command to copy." }
         : { at: web === "operation" ? `operation ansible ${command}` : web },
+      mcp: mcp ? { at: mcp } : { reason: mcpReason! },
+    },
+  }));
+}
+
+/**
+ * Where each command of the groups of Proxmox is in the four surfaces of an
+ * edition (spec 0108, AC-017 and NFR-004), with the reason of each absence in
+ * the MCP. The screen of the TUI and the module of the web are delivered by
+ * later batches of the spec, so their place carries the owner; the routes and
+ * the operations of the web are already in the API.
+ */
+export function groupSurfaces(edition: EditionId): Array<{ command: string; surfaces: Record<"cli" | "tui" | "web" | "mcp", SurfacePlace> }> {
+  if (!PARITY_EDITIONS.includes(edition)) return [];
+  return GROUP_SURFACES.map(({ command, web, mcp, mcpReason }) => ({
+    command,
+    surfaces: {
+      cli: { at: `proxmox ${command}` },
+      tui: { at: "proxmox", owner: "SPEC-0108" },
+      web: { at: web === "operation" ? `operation proxmox ${command}` : web, owner: "SPEC-0108" },
       mcp: mcp ? { at: mcp } : { reason: mcpReason! },
     },
   }));

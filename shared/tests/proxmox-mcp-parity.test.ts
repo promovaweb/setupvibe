@@ -32,11 +32,12 @@ const TOOLS = [
   "proxmox_disks", "proxmox_disks_action",
   "proxmox_files", "proxmox_files_action",
   "proxmox_firewall", "proxmox_firewall_action",
+  "proxmox_groups", "proxmox_groups_action",
   "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests",
   "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_metrics", "proxmox_network", "proxmox_network_action", "proxmox_node", "proxmox_node_action", "proxmox_nodes",
   "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_action", "proxmox_storage_config",
 ];
-const READS = ["proxmox_access", "proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_cluster", "proxmox_connections", "proxmox_console", "proxmox_disks", "proxmox_files", "proxmox_firewall", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_metrics", "proxmox_network", "proxmox_node", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_config"];
+const READS = ["proxmox_access", "proxmox_backup_jobs", "proxmox_backup_uncovered", "proxmox_backups", "proxmox_bridges", "proxmox_cluster", "proxmox_connections", "proxmox_console", "proxmox_disks", "proxmox_files", "proxmox_firewall", "proxmox_groups", "proxmox_guest", "proxmox_guest_cloudinit", "proxmox_guests", "proxmox_image_catalog", "proxmox_images", "proxmox_metrics", "proxmox_network", "proxmox_node", "proxmox_nodes", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_config"];
 const WITH = ["remote", "omarchy", "linux", "server"] as const;
 const WITHOUT = ["macos", "windows", "wsl"] as const;
 const SECRET = "test-secret-0000";
@@ -271,8 +272,14 @@ describe("reads and connections", () => {
     for (const input of [{ resource: "updates", action: "refresh" }, { resource: "dns", action: "set", search: "example.lan" }, { resource: "time", action: "set", timezone: "UTC" }]) await t.proxmox_node_action!.call({ ...input, node: "pve1" });
     // Spec 0107: history of use.
     for (const input of [{ resource: "node", node: "pve1" }, { resource: "guest", vmid: 100 }, { resource: "storage", storage: "local" }, { resource: "top" }, { resource: "forecast" }]) await t.proxmox_metrics!.call(input);
+    // Spec 0108: pools, tags and groups. Taking several machines down, removing a pool and acting on a whole node are left to a person.
+    for (const input of [{ resource: "pools" }, { resource: "pool", pool: "producao" }, { resource: "tags" }, { resource: "tag", tag: "web" }, { resource: "selection", tags: ["web"] }]) await t.proxmox_groups!.call(input);
+    for (const input of [
+      { resource: "pool", action: "create", pool: "novo" }, { resource: "pool", action: "set", pool: "novo", comment: "x" }, { resource: "pool", action: "add", pool: "novo", vmids: [100] }, { resource: "pool", action: "drop", pool: "novo", vmids: [100] },
+      { resource: "tag", action: "add", tag: "web", vmids: [100] }, { resource: "tag", action: "remove", tag: "web", vmids: [100] }, { resource: "group", action: "start", vmids: [100] },
+    ]) await t.proxmox_groups_action!.call(input);
     // Left to a person: the content of a snippet and the secret of a token would pass through the agent, and creating a cluster, joining one and removing a node cannot be undone and are done with pvecm on the node. A wipe and the removal of a pool erase data, which the MCP never does. The restart and the shutdown of a node take its machines down, and maybe the connection: the MCP does neither.
-    const person = ["proxmox snippet show", "proxmox access token create", "proxmox cluster create", "proxmox cluster join", "proxmox cluster node remove", "proxmox disk wipe", "proxmox disk pool remove", "proxmox node power reboot", "proxmox node power shutdown"];
+    const person = ["proxmox snippet show", "proxmox access token create", "proxmox cluster create", "proxmox cluster join", "proxmox cluster node remove", "proxmox disk wipe", "proxmox disk pool remove", "proxmox node power reboot", "proxmox node power shutdown", "proxmox pool remove", "proxmox bulk shutdown", "proxmox bulk stop", "proxmox bulk reboot", "proxmox bulk suspend", "proxmox node guests start", "proxmox node guests stop", "proxmox node guests migrate"];
     const leaves: string[] = [];
     const walk = (c: Command, path: string[]) => {
       if (c.run) leaves.push([...path, c.name].join(" "));

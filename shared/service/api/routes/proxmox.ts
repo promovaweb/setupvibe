@@ -66,6 +66,8 @@ import { CLUSTER_OPTION_NAMES, getClusterOptions, getClusterStatus, getHaGroup, 
 import { DISK_POOL_KINDS, listDiskPools, listDisks, readDisk, readDiskPool, type DiskDetail, type DiskList, type DiskPoolDetail, type DiskPoolList } from "../../../proxmox/disks.ts";
 import { CONSOLE_KINDS, CONSOLE_MODES, CONSOLE_REASONS } from "../../../proxmox/console.ts";
 import { LOG_LINES, LOG_LINES_MAX, listNodeCertificates, listNodeServices, listNodeTasks, listNodeUpdates, readNode, readNodeDns, readNodeLog, readNodeTask, readNodeTime, readPackageChangelog, readUpdateGuide, TASK_LIMIT, TASK_LIMIT_MAX } from "../../../proxmox/node.ts";
+import { BULK_ACTIONS, BULK_PARALLEL_DEFAULT, BULK_PARALLEL_MAX, getPool, getTag, hasSelector, listPools, listTags, validatePoolName, validateTagName, type GroupSelector } from "../../../proxmox/groups.ts";
+import { planBulkAction, type BulkActionPlan } from "../../../proxmox/groups-write.ts";
 import { FORECAST_THRESHOLD, forecastStorage, GUEST_METRICS, METRIC_CONSOLIDATIONS, METRIC_POINTS, METRIC_POINTS_MAX, METRIC_TIMEFRAMES, NODE_METRICS, readGuestMetrics, readNodeMetrics, readStorageMetrics, STORAGE_METRICS, TOP_LIMIT, TOP_LIMIT_MAX, TOP_METRICS, topConsumers, type HistoryRequest, type MetricHistory, type MetricName } from "../../../proxmox/metrics.ts";
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
 import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
@@ -1876,6 +1878,150 @@ const forecastSchema = z.object({
 });
 const createdSchema = z.object({ connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }) });
 
+/* ------------------------------------------------------------------ Groups */
+
+/** Strict, as the others. The handler and the core check the values, to answer `invalid_argument` (spec 0108). */
+const poolDetailQuery = z.strictObject({ pool: z.string().optional().describe("Needed: name of the resource pool.") });
+const tagDetailQuery = z.strictObject({ tag: z.string().optional().describe("Needed: the tag, as listed by tags.") });
+const selectionQuery = z.strictObject({
+  action: z.string().optional().meta({ enum: [...BULK_ACTIONS] }).describe("Action to plan for the group; start by default. It only reads."),
+  tag: z.string().optional().describe("Only the guests with this tag; repeat it, or send several with commas, for the guests that have all of them."),
+  pool: z.string().optional().describe("Only the guests of this resource pool."),
+  node: z.string().optional().describe("Only the guests of this node."),
+  type: z.string().optional().meta({ enum: [...GUEST_TYPES] }).describe("Only VMs or only containers."),
+  vmid: z.string().optional().describe("Only these guests: repeat it, or send several with commas. A vmid that does not exist is refused."),
+  parallel: z.string().optional().describe(`How many at a time the run would take, 1 to ${BULK_PARALLEL_MAX}; ${BULK_PARALLEL_DEFAULT} by default.`),
+});
+
+/** A read of the groups: a value the command would refuse is `invalid_argument`, with its field. */
+const groupRead = <T extends object>(needed: string | undefined, read: (transport: ProxmoxTransport, query: NodeQuery, input: ApiInput) => Promise<T>) => (input: ApiInput) => {
+  const query = input.query as NodeQuery;
+  if (needed !== undefined) needs(query, needed);
+  return connectionRead(async (transport) => {
+    try {
+      return await read(transport, query, input);
+    } catch (e) {
+      throw usageError(e);
+    }
+  })(input);
+};
+
+/** The query keeps only the last of a repeated parameter, so the lists come from the address. */
+const listOf = ({ ctx }: ApiInput, field: string) => ctx.url.searchParams.getAll(field).flatMap((list) => list.split(",")).map((item) => item.trim()).filter(Boolean);
+
+/** The selection of `proxmox bulk plan`, from the query; the checks are the ones of the command. */
+function selectorOf(query: NodeQuery, input: ApiInput): GroupSelector {
+  const type = oneOf(query, "type", GUEST_TYPES);
+  const tags = listOf(input, "tag");
+  const vmids = listOf(input, "vmid").map((raw) => vmidFilter(raw));
+  return { ...(tags.length ? { tags } : {}), ...(query.pool ? { pool: query.pool } : {}), ...(query.node ? { node: query.node } : {}), ...(type ? { type } : {}), ...(vmids.length ? { vmids } : {}) };
+}
+
+const readSelection = (input: ApiInput) => {
+  const query = input.query as NodeQuery;
+  const action = oneOf(query, "action", BULK_ACTIONS) ?? "start";
+  if (query.parallel !== undefined && !/^\d+$/.test(query.parallel)) throw apiError("invalid_argument", "parallel takes a whole number.", { field: "parallel" });
+  const selector = selectorOf(query, input);
+  if (!hasSelector(selector)) throw apiError("invalid_argument", "Send at least one of tag, pool, node, type and vmid.", { field: "tag" });
+  return groupRead(undefined, async (transport, { parallel }): Promise<{ plan: BulkActionPlan }> => ({
+    plan: await planBulkAction(transport, { connection: input.params.connection!, action, selector, parallel: parallel === undefined ? undefined : Number(parallel) }),
+  }))(input);
+};
+
+const tagColor = z.object({ background: z.string().describe("Background, as hexadecimal."), text: word.describe("Text color, as hexadecimal; null when Proxmox chooses it.") }).nullable().describe("Color of the datacenter for the tag; null without one.");
+const poolsSchema = z.object({
+  connection: z.string(),
+  pools: z.array(z.object({
+    poolid: z.string().describe("Name of the pool."),
+    comment: word.describe("Comment of the pool; null without one."),
+    vms: z.number().describe("How many VMs it has."),
+    containers: z.number().describe("How many containers it has."),
+    storages: z.number().describe("How many storages it has."),
+  })).describe("Resource pools, by name."),
+});
+const poolDetailSchema = z.object({
+  connection: z.string(),
+  pool: z.object({
+    poolid: z.string().describe("Name of the pool."),
+    comment: word.describe("Comment of the pool; null without one."),
+    guests: z.array(z.object({
+      vmid: z.number().describe("Id of the VM or container."), name: z.string().describe("Name of the guest."), type: z.enum(GUEST_TYPES).describe("vm or lxc."), node: z.string().describe("Node where it is."),
+      status: z.enum(GUEST_STATUSES).describe("State of the guest."), template: z.boolean().describe("A template, which never enters an action on a group."),
+      cpu: count.describe("Used fraction of the CPU, 0 to 1."), cores: count.describe("Cores of the guest."), memUsedBytes: count.describe("Memory in use, in bytes."), memTotalBytes: count.describe("Memory of the guest, in bytes."),
+      diskUsedBytes: count.describe("Disk in use, in bytes."), diskTotalBytes: count.describe("Size of the disk, in bytes."), tags: z.array(z.string()).describe("Tags of the guest."),
+    })).describe("VMs and containers of the pool."),
+    storages: z.array(z.object({
+      storage: z.string().describe("Name of the storage."), node: z.string().describe("Node it is read on."), type: word.describe("Type of the storage."), status: word.describe("State of the storage."),
+      usedBytes: count.describe("Space in use, in bytes."), totalBytes: count.describe("Size, in bytes."),
+    })).describe("Storages of the pool. A storage may be in several pools."),
+    usage: z.object({
+      cpuUsed: count.describe("Sum of the cores in use, of the guests that run."), cores: z.number().describe("Sum of the cores of the guests."),
+      memUsedBytes: z.number().describe("Sum of the memory in use, in bytes."), memTotalBytes: z.number().describe("Sum of the memory of the guests, in bytes."),
+      diskUsedBytes: z.number().describe("Sum of the disk in use, in bytes."), diskTotalBytes: z.number().describe("Sum of the size of the disks, in bytes."),
+    }).describe("Use of the pool, summed over its guests."),
+  }).describe("The pool with its members and its use."),
+});
+const tagsSchema = z.object({
+  connection: z.string(),
+  tags: z.array(z.object({
+    tag: z.string().describe("The tag."), count: z.number().describe("How many guests have it."), color: tagColor, registered: z.boolean().describe("Registered in the datacenter."),
+  })).describe("Tags in use, by name."),
+  rules: z.object({
+    registeredTags: z.array(z.string()).describe("Tags registered in the datacenter."),
+    userAllow: z.enum(["free", "list", "existing", "none"]).describe("Which tags a user without Sys.Modify may use: any (free), the list (list), the ones in use (existing) or none."),
+    userAllowList: z.array(z.string()).describe("Tags of the list, with list."),
+    ordering: z.enum(["alphabetical", "config"]).describe("Order Proxmox shows the tags in."),
+    caseSensitive: z.boolean().describe("Whether Web and web are two tags."),
+    shape: word.describe("Shape of the tag in the web interface of Proxmox."),
+    allowedTags: z.array(z.string()).nullable().describe("Tags this token may put; null when it may put any."),
+  }).describe("Rules of the datacenter for the tags."),
+  warning: word.describe("What the token could not read, such as the registered tags without Sys.Audit; null when it read everything."),
+});
+/** A guest as the reads of the groups bring it, each field described. */
+const groupGuest = {
+  vmid: z.number().describe("Id of the VM or container."), name: z.string().describe("Name of the guest."), type: z.enum(GUEST_TYPES).describe("vm or lxc."), node: z.string().describe("Node where it is."),
+  status: z.enum(GUEST_STATUSES).describe("State of the guest."), template: z.boolean().describe("A template, which never enters an action on a group."),
+  cpu: count.describe("Used fraction of the CPU, 0 to 1."), cores: count.describe("Cores of the guest."), memUsedBytes: count.describe("Memory in use, in bytes."), memTotalBytes: count.describe("Memory of the guest, in bytes."),
+  diskUsedBytes: count.describe("Disk in use, in bytes."), diskTotalBytes: count.describe("Size of the disk, in bytes."), uptimeSeconds: count.describe("Seconds since it started; null when it is off."), tags: z.array(z.string()).describe("Tags of the guest."),
+};
+const tagDetailSchema = z.object({
+  connection: z.string(),
+  tag: z.string().describe("The tag."),
+  color: tagColor,
+  registered: z.boolean().describe("Registered in the datacenter."),
+  guests: z.array(z.object(groupGuest).partial({ uptimeSeconds: true })).describe("Guests with the tag, also the templates."),
+});
+const placeOf = { vmid: z.number().describe("Id of the VM or container."), name: z.string().describe("Name of the guest."), type: z.enum(GUEST_TYPES).describe("vm or lxc."), node: z.string().describe("Node where it is."), status: z.enum(GUEST_STATUSES).describe("State of the guest.") };
+const selectionSchema = z.object({
+  connection: z.string(),
+  plan: z.object({
+    connection: z.string().describe("Name of the connection."),
+    action: z.enum(BULK_ACTIONS).describe("Action planned."),
+    selector: z.object({
+      tags: z.array(z.string()).optional().describe("Tags, all of them."), pool: z.string().optional().describe("Resource pool."), node: z.string().optional().describe("Node."),
+      type: z.enum(GUEST_TYPES).optional().describe("vm or lxc."), vmids: z.array(z.number()).optional().describe("Ids of the guests."),
+    }).describe("The criteria, which combine: a guest enters only when it meets all of them."),
+    parallel: z.number().describe("How many at a time the run takes."),
+    stopOnError: z.boolean().describe("Whether the run stops at the first failure."),
+    timeoutSeconds: count.describe("Seconds to wait for each task; null for the default."),
+    requiresConfirmCount: z.boolean().describe("Whether the run needs the count of targets typed, in confirm-count: every action but start."),
+    targets: z.array(z.object({
+      ...placeOf,
+      protection: z.boolean().describe("Protection is on: Proxmox does not remove it, and the power actions work."),
+      ha: z.boolean().describe("Watched by the high availability: the request goes through its manager."),
+      startupOrder: count.describe("Order of boot of the guest; null without one."),
+      path: z.string().describe("Request that the run sends for this guest."),
+      warnings: z.array(z.string()).describe("What to know about this guest before the run."),
+    })).describe("Guests the run acts on, in the order of boot and then of vmid."),
+    excluded: z.array(z.object({
+      ...placeOf,
+      reason: z.enum(["template", "already-in-state", "locked", "unsupported-type", "unreachable"]).describe("Why it is out."),
+      detail: z.string().describe("The reason, in words."),
+    })).describe("Guests of the criteria that the run leaves out, with the reason."),
+    warning: word.describe("What the token may not see; null when it sees every guest."),
+  }).describe("Plan of proxmox bulk plan: what the action would do. Nothing is sent."),
+});
+
 const available = (edition: EditionId) => EDITION_CAPABILITIES[edition].includes("proxmox");
 
 export const proxmoxRoutes: ApiRoute[] = [
@@ -2651,6 +2797,61 @@ export const proxmoxRoutes: ApiRoute[] = [
     data: forecastSchema,
     errors: [400, 403, 404, 502],
     handler: readForecast,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/pools",
+    summary: "Resource pools with their comment and how many members each has.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: poolsSchema,
+    errors: [400, 403, 404, 502],
+    handler: groupRead(undefined, async (transport) => ({ pools: await listPools(transport) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/pools/detail",
+    summary: "One resource pool with its guests, its storages and the use summed.",
+    tag: "proxmox",
+    available,
+    query: poolDetailQuery,
+    data: poolDetailSchema,
+    errors: [400, 403, 404, 502],
+    handler: groupRead("pool", async (transport, { pool }) => (validatePoolName(pool!), { pool: await getPool(transport, pool!) })),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/tags",
+    summary: "Tags in use with how many guests have each, and the rules of the datacenter.",
+    tag: "proxmox",
+    available,
+    query: noQuery,
+    data: tagsSchema,
+    errors: [400, 403, 404, 502],
+    handler: groupRead(undefined, (transport) => listTags(transport)),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/tags/detail",
+    summary: "The guests that have one tag.",
+    tag: "proxmox",
+    available,
+    query: tagDetailQuery,
+    data: tagDetailSchema,
+    errors: [400, 403, 404, 502],
+    handler: groupRead("tag", (transport, { tag }) => (validateTagName(tag!), getTag(transport, tag!))),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/proxmox/:connection/bulk/selection",
+    summary: "The guests that a group of criteria reaches, as an action would take them.",
+    tag: "proxmox",
+    available,
+    query: selectionQuery,
+    data: selectionSchema,
+    errors: [400, 403, 404, 502],
+    handler: readSelection,
   },
   {
     method: "POST",

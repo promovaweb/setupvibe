@@ -41,7 +41,13 @@
  * removal of a pool, from the request as well (spec 0105): without the right
  * one the command refuses, and the operation ends as failed with the reason.
  * So do `--allow-essential` of the services of a node, and `--confirm-name`
- * and `--allow-quorum-loss` of its power (spec 0106).
+ * and `--allow-quorum-loss` of its power (spec 0106). The pools, the tags and
+ * the actions on a group take `--confirm-name`, of the removal of a pool and
+ * of the stop and the migration of every guest of a node, and
+ * `--confirm-count`, of the actions on a group that are not a start, from the
+ * request too (spec 0108): the command checks them, and a run without the
+ * right one ends as failed with the reason. The run of an action on a group or
+ * of a tag acts only on the guests of its plan (`SELECTION_TIED`).
  * The operations of Ansible take no value, key or phrase, nor a variable that
  * has a secret of the project, and the change and the removal of a key need the
  * name of the environment (spec 0109): `routes/ansible.ts` takes the values.
@@ -214,8 +220,44 @@ const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze
 /** Options that take `on` or `off`: a boolean is that word, not a flag. */
 const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--upgrade"] });
 
+/**
+ * The pools, the tags and the actions on a group (spec 0108): the selection
+ * takes several tags and vmids, and the members of a pool several vmids and
+ * storages.
+ */
+const SELECTOR_REPEATABLE = ["--tag", "--vmid"] as const;
+const GROUP_REPEATABLE: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  "proxmox pool add": ["--vmid", "--storage"],
+  "proxmox pool drop": ["--vmid", "--storage"],
+  ...Object.fromEntries(["tag add", "tag remove", "bulk start", "bulk shutdown", "bulk stop", "bulk reboot", "bulk suspend"].map((command) => [`proxmox ${command}`, SELECTOR_REPEATABLE])),
+});
+
 /** Options that take a text or a list of texts; the command reads one value per line. */
-const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "ansible project init": ["--env"], "ansible host add": ["--group"], "ansible host set": ["--group", "--remove-group"], "ansible playbook run": ["--tag", "--skip-tag", "--var"], "ansible playbook simulate": ["--tag", "--skip-tag", "--var"], "ansible lint fix": ["--rule"], "ansible template apply": ["--var"], "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"], "proxmox node dns set": ["--server"] });
+const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "ansible project init": ["--env"], "ansible host add": ["--group"], "ansible host set": ["--group", "--remove-group"], "ansible playbook run": ["--tag", "--skip-tag", "--var"], "ansible playbook simulate": ["--tag", "--skip-tag", "--var"], "ansible lint fix": ["--rule"], "ansible template apply": ["--var"], "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"], "proxmox node dns set": ["--server"], ...GROUP_REPEATABLE });
+
+/**
+ * Operations whose run acts on the guests its plan listed, and only on them
+ * (spec 0108, NFR-003): the vmids of the plan replace the selection of the
+ * request in the run, and the service plans again before it and refuses when
+ * the list is another, also with the same count. Each one names where the
+ * plan has its guests: the targets of an action on a group, or the guests a
+ * tag changes.
+ */
+export const SELECTION_TIED: Readonly<Record<string, "targets" | "changes">> = Object.freeze({
+  ...Object.fromEntries(["start", "shutdown", "stop", "reboot", "suspend"].map((action) => [`proxmox bulk ${action}`, "targets" as const])),
+  "proxmox tag add": "changes",
+  "proxmox tag remove": "changes",
+});
+
+/** The vmids of the guests a plan of `SELECTION_TIED` acts on, in its order; undefined for another command or a plan without them. */
+export function plannedGuests(command: readonly string[], plan: unknown): number[] | undefined {
+  const where = SELECTION_TIED[command.join(" ")];
+  if (!where) return undefined;
+  const found = (plan as { data?: { plan?: Record<string, unknown> } } | null)?.data?.plan?.[where];
+  if (!Array.isArray(found)) return undefined;
+  const vmids = found.map((guest) => (guest as { vmid?: unknown }).vmid);
+  return vmids.every((vmid) => typeof vmid === "number" && Number.isInteger(vmid)) ? (vmids as number[]) : undefined;
+}
 
 /** Options that are a check: null and false are refused, because leaving them out would run without it (spec 0105). The plan of a disk without a serial number answers null. */
 const CHECK_OPTIONS: readonly string[] = Object.freeze(["--expect-serial"]);
@@ -400,8 +442,12 @@ export interface ValidOperation {
   args: string[];
   /** Options with their `--` name, sorted. */
   options: Record<string, string | true>;
-  /** argv after the binary, for the plan or the real run; `expect` ties the run to the digest of the plan. */
-  argv(dryRun: boolean, expect?: string): string[];
+  /**
+   * argv after the binary, for the plan or the real run; `expect` ties the run
+   * to the digest of the plan, and `guests` replaces the `--vmid` of the
+   * selection with the vmids of the plan (`SELECTION_TIED`).
+   */
+  argv(dryRun: boolean, expect?: string, guests?: readonly number[]): string[];
   /** Key that two equal requests share. */
   key: string;
 }
@@ -500,7 +546,9 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     throw apiError("invalid_argument", `This command deletes data, cuts the power or takes a protection off: send the option confirm equal to its ${typed.name}, in the plan and in the run.`, { field: "options", option: "--confirm" });
   }
   // A value that is empty or starts with - (a description, for example) only reaches the command as --name=value.
-  const optionArgs = Object.entries(sorted).flatMap(([name, value]) => (value === true ? [name] : value === "" || value.startsWith("-") ? [`${name}=${value}`] : [name, value]));
+  const optionWords = (options: Record<string, string | true>) => Object.entries(options).flatMap(([name, value]) => (value === true ? [name] : value === "" || value.startsWith("-") ? [`${name}=${value}`] : [name, value]));
+  const optionArgs = optionWords(sorted);
+  const pinned = (guests: readonly number[]) => optionWords(Object.fromEntries(Object.entries({ ...sorted, "--vmid": guests.join("\n") }).sort(([a], [b]) => a.localeCompare(b))));
   // The value of a variable may have spaces or start with a hyphen.
   const words = key === "ansible var set" ? [args[0]!, `--value=${args[1]}`] : args;
   if (!webCommandAllowed(edition, [...path, ...words, ...optionArgs, ...(entry.fixed ?? [])])) {
@@ -511,7 +559,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     command: path,
     args,
     options: sorted,
-    argv: (dryRun, expect) => [edition, ...path, ...words, ...optionArgs, ...(expect === undefined ? [] : ["--expect", expect]), ...(entry.fixed ?? []), ...(dryRun ? ["--dry-run"] : []), "--json"],
+    argv: (dryRun, expect, guests) => [edition, ...path, ...words, ...(guests === undefined ? optionArgs : pinned(guests)), ...(expect === undefined ? [] : ["--expect", expect]), ...(entry.fixed ?? []), ...(dryRun ? ["--dry-run"] : []), "--json"],
     key: JSON.stringify({ command: path, args, options: sorted }),
   };
 }
