@@ -2,7 +2,7 @@
 
 Ansible configures several servers from one machine. You describe in a file how each server should be, and it enters by SSH and makes the changes, without installing anything permanent on the other side.
 
-The Ansible module of SetupVibe takes care of what comes before that: the list of machines, the variables, the encrypted passwords, the key that opens them, the connection test and the diagnosis. It works in the CLI, the TUI, the web interface, the API and MCP, in every edition except `windows`.
+The Ansible module of SetupVibe takes care of the inventory, variables, encrypted passwords, the key that opens them, connection checks, diagnosis, and running playbooks and ad-hoc commands with history. It works in the CLI, the TUI, the web interface, the API and MCP, in every edition except `windows`.
 
 The files are the ones of Ansible itself. Whoever receives the project without SetupVibe can use it with `ansible-playbook`.
 
@@ -43,7 +43,8 @@ The files are the ones of Ansible itself. Whoever receives the project without S
 | Variables of a group or a machine | `group_vars/<group>/vars.yml` or `host_vars/<machine>/vars.yml` |
 | Secrets, encrypted | `vault.yml`, beside the `vars.yml` of the same scope |
 | Key of each environment | SetupVibe vault, in `~/.setupvibe/`, outside the project |
-| List of projects | `~/.setupvibe/service.db` |
+| List of projects and execution history | `~/.setupvibe/service.db` |
+| Built-in progress callback | `~/.setupvibe/ansible/callbacks/` |
 | Copies made before a key change | `~/.setupvibe/ansible/backups/` |
 
 A secret takes two places. The encrypted value goes to `vault.yml` with the name `vault_db_password`, and `vars.yml` gets `db_password: "{{ vault_db_password }}"`. In the playbook you use `db_password`, and whoever reads the project sees that the secret exists without seeing its value.
@@ -185,34 +186,84 @@ The old copy of the key no longer opens the new files. Send the change by Git an
 
 ## Run a playbook
 
-SetupVibe does not run playbooks yet. Use `ansible-playbook`, with the key kept in the vault. Create `~/infra/playbooks/check.yml`:
+SetupVibe runs playbooks straight from the project, using the key kept in the vault without asking for the Vault password. The full path avoids surprises in production:
 
-```yaml
-- name: Check the web servers
-  hosts: web
-  tasks:
-    - name: Show the system
-      ansible.builtin.debug:
-        msg: "{{ ansible_facts['distribution'] }}"
-```
+1. **List the project playbooks.** Lists the YAML files with their plays and targets, without calling Ansible or connecting to any machine:
 
-Run it from inside the folder of the project:
+   ```bash
+   setupvibe linux ansible playbook list
+   ```
 
-```bash
-cd ~/infra
-ansible-playbook playbooks/check.yml --vault-id production@~/.setupvibe/ansible/setupvibe-linux-client
-```
+2. **Inspect the playbook and check syntax.** Shows the reached machines, tasks in order and tags, and validates syntax before opening SSH:
 
-The `setupvibe-linux-client` program reads the key from the vault and hands it to Ansible, without writing it to any file. The name follows the edition, such as `setupvibe-remote-client`. It appears after the first command that uses the key, such as `ansible ping`, and finds the project by the current folder. For another environment, change both parts: the inventory with `-i inventory/staging` and the name before the `@`.
+   ```bash
+   setupvibe linux ansible playbook show playbooks/site.yml --env production
+   setupvibe linux ansible playbook syntax playbooks/site.yml --env production
+   ```
+
+3. **Simulate and read the diffs.** Runs with `--check --diff` and shows, per machine, what would change and the diff of each file, without applying changes. If any task disables `check_mode`, the plan warns and asks for confirmation first. Add `--dry-run` to see only the plan without connecting:
+
+   ```bash
+   setupvibe linux ansible playbook simulate playbooks/site.yml --env production
+   ```
+
+4. **Run and follow live.** Shows the plan, asks for confirmation (or `--yes`) and streams one event per task and machine while running. Use `--diff` to view file differences during execution, and `--limit`, `--tag`, `--skip-tag`, `--var` or `--start-at` to narrow the run:
+
+   ```bash
+   setupvibe linux ansible playbook run playbooks/site.yml --env production --diff
+   ```
+
+5. **Cancel if needed.** Press `Ctrl+C` in the terminal or run `ansible playbook cancel <id>` from another tab, the TUI, the web or MCP. SetupVibe checks the process by PID and start stamp, sends `SIGINT` (and `SIGTERM` if it does not stop in time) and saves `cancelled` with everything already done. Changes already applied on servers before cancellation do not roll back.
+
+   ```bash
+   setupvibe linux ansible playbook cancel 0194b1a2-0000-7000-8000-000000000001
+   ```
+
+6. **Retry only the machines that failed.** When a machine fails or becomes unreachable, the others are still reported and you do not have to rebuild the whole command. `retry` reads the original run, builds the plan only for the failed machines (with the same options) and links the new run to the previous one:
+
+   ```bash
+   setupvibe linux ansible playbook retry 0194b1a2-0000-7000-8000-000000000001 --dry-run
+   setupvibe linux ansible playbook retry 0194b1a2-0000-7000-8000-000000000001 --yes
+   ```
+
+7. **Run an ad-hoc command.** To check or restart something quickly without writing a playbook, use `ansible adhoc` (the default module is `command`):
+
+   ```bash
+   setupvibe linux ansible adhoc web --args uptime --dry-run
+   setupvibe linux ansible adhoc web --module service --args "name=nginx state=restarted" --yes
+   ```
+
+8. **Check the history.** Every run, simulation and ad-hoc command is stored in `~/.setupvibe/service.db` with project, environment, options, actor (`cli`, `session`, `key:<prefix>` or `mcp`), start, end, per-machine totals and masked events. Each project keeps the 200 newest executions; removing the project deletes its history:
+
+   ```bash
+   setupvibe linux ansible history list --project infra
+   setupvibe linux ansible history show 0194b1a2-0000-7000-8000-000000000001
+   ```
+
+Progress works with `ansible-core` alone, through a callback written to `~/.setupvibe/ansible/callbacks/`, without needing the `ansible.posix` collection or changing any file in the project. If you run `ansible-playbook` directly outside SetupVibe, keep using `--vault-id production@~/.setupvibe/ansible/setupvibe-linux-client`.
+
+## Why secrets never go in `--var` or `--args`
+
+Command-line arguments appear in the system process list (`ps`), shell history, API operation records and SetupVibe execution history. Passing a password, token or `Authorization: Bearer` header in `--var` or `--args` would leak that value in all of those places.
+
+That is why SetupVibe refuses names and values that look like secrets in `--var` and `--args`, without repeating the value in the error message. Instead:
+
+1. Save the encrypted value in the environment with `ansible secret set` (or generate a random one with `ansible secret generate`):
+
+   ```bash
+   setupvibe linux ansible secret set api_token --group web
+   ```
+
+2. Reference the variable name in the playbook (`{{ api_token }}`). SetupVibe hands the environment key to Ansible through the internal client and masks any secret value as `(secret)` before emitting events, diffs or writing to history.
 
 ## Who can see what
 
 | Where | What it does with secrets and keys |
 | --- | --- |
-| CLI | saves, generates, encrypts and shows a value, only in a terminal and with `--reveal`; takes care of the keys |
-| TUI and web | save and generate secrets, take care of the keys and never show a saved value |
-| API | receives values and keys only with the session of the web interface, in routes of their own; the API key is refused there |
-| MCP | sees the names, generates a new secret and encrypts an open value; does not receive or show a value or a key |
+| CLI | saves, generates, encrypts and shows a value, only in a terminal and with `--reveal`; takes care of the keys; runs playbooks and ad-hoc commands |
+| TUI and web | save and generate secrets, take care of the keys, run with plan and confirmation and never show a saved value |
+| API | receives values and keys only with the session of the web interface, in routes of their own; the API key is refused there; executes via operations with plan and confirmation |
+| MCP | sees names, playbooks and masked history; simulates (returns only the plan) by default and requires `dry_run: false` with `confirm: true` to run; never receives or shows a value or a key |
 
 MCP stays away from the values because everything a tool returns enters the conversation of the agent and may be kept there.
 
@@ -231,12 +282,15 @@ MCP stays away from the values because everything a tool returns enters the conv
 | the sudo password is missing | the account needs a password to manage the machine | save it with `ansible secret set --as become --host <machine>` |
 | Python is missing | the machine does not have Python 3, which Ansible uses | install the `python3` package on it |
 | `changed since the plan` | a file changed after the plan | read the plan again and repeat |
+| `Interactive playbooks are not supported` | the playbook uses `vars_prompt` or `pause` without a duration | pass plain values with `--var` or store secrets with `ansible secret set` |
+| `cannot be passed with --var` or `--args` | name or value looks like a secret on the command line | store the secret with `ansible secret set` and reference the variable in the playbook |
+| some machines failed during the run | one or more machines failed or were unreachable | fix the cause and run `ansible playbook retry <id>` to re-run only on those |
 
 ## What does not exist yet
 
-- Running playbooks, with progress and history: for now, use `ansible-playbook`.
 - Installing roles and collections from Galaxy: use `ansible-galaxy`.
 - Checking the style of the playbooks with `ansible-lint`.
+- Editing playbook text inside SetupVibe or scheduling runs.
 
 ## Where to look
 

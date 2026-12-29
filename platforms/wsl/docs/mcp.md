@@ -539,43 +539,53 @@ Campos de `operation`:
 
 ### Tool `ansible_projects`
 
-**Finalidade.** Lê os projetos Ansible desta máquina: ambientes, grupos, máquinas, variáveis, nomes dos segredos, senhas abertas nos arquivos, estado das chaves e diagnóstico. Nunca traz o valor de um segredo nem uma chave.
+**Finalidade.** Lê os projetos Ansible desta máquina: ambientes, grupos, máquinas, variáveis, nomes dos segredos, senhas abertas nos arquivos, estado das chaves, playbooks, histórico de execuções e diagnóstico. Nunca traz o valor de um segredo nem uma chave.
 
 **Entrada.**
 
-- `resource`: `projects`, `project`, `inventory`, `host`, `secrets`, `secret_scan`, `keys` ou `doctor`; obrigatório: sim; padrão: nenhum. O que ler.
+- `resource`: `projects`, `project`, `inventory`, `host`, `secrets`, `secret_scan`, `keys`, `doctor`, `playbooks`, `playbook`, `runs` ou `run`; obrigatório: sim; padrão: nenhum. O que ler.
 - `project`: string; obrigatório: não; padrão: nenhum. Nome do projeto; dispensável quando só há um, menos em `project`, que o exige.
-- `environment`: string; obrigatório: não; padrão: nenhum. Só em `inventory`, `host` e `secrets`: ambiente do projeto; dispensável quando ele só tem um.
+- `environment`: string; obrigatório: não; padrão: nenhum. Só em `inventory`, `host`, `secrets` e `playbook`: ambiente do projeto; dispensável quando ele só tem um.
 - `host`: string; obrigatório: não; padrão: nenhum. Só em `host`, e obrigatório nele, e em `secrets`: máquina do inventário.
 - `group`: string; obrigatório: não; padrão: nenhum. Só em `secrets`: grupo dono dos segredos. Não combina com `host`.
+- `file`: string; obrigatório: não; padrão: nenhum. Só em `playbook`, e obrigatório nele: caminho do playbook dentro do projeto.
+- `status`: `running`, `succeeded`, `failed`, `cancelled`, `timed_out` ou `interrupted`; obrigatório: não; padrão: nenhum. Só em `runs`: filtra execuções pelo estado.
+- `limit`: integer; obrigatório: não; padrão: `50`. Só em `runs`: máximo de execuções devolvidas, de 1 a 200.
+- `execution`: string; obrigatório: não; padrão: nenhum. Só em `run`, e obrigatório nele: identificador da execução obtido em `runs`.
+- `since`: string; obrigatório: não; padrão: nenhum. Só em `runs` e `run`: filtra por duração relativa (`15m`, `1h`, `1d`) ou data ISO-8601.
+- `max_events`: integer; obrigatório: não; padrão: `100`. Só em `run`: máximo de eventos mais novos devolvidos, de 1 a 200.
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com o mesmo `data` do comando: `projects` (`ansible project list`), `project` (`project show`), `inventory` (`inventory show`), `host` (`host show`), `secrets` (`secret list`), `secret_scan` (`secret scan`), `keys` (`key list`) e `doctor`. No lugar do valor de um segredo vem `(secret)`.
+**Saída.** Envelope com o mesmo `data` do comando: `projects` (`ansible project list`), `project` (`project show`), `inventory` (`inventory show`), `host` (`host show`), `secrets` (`secret list`), `secret_scan` (`secret scan`), `keys` (`key list`), `doctor`, `playbooks` (`playbook list`), `playbook` (`playbook show`), `runs` (`history list`) e `run` (`history show`). Em `run`, os eventos vêm dos mais novos até `max_events` (padrão 100, máximo 200) e com teto de 64 KiB; quando há corte, `eventsTruncated` fica `true`. No lugar do valor de um segredo vem `(secret)`.
 
-**Efeitos e permissões.** Só leitura. Lê a pasta do projeto e o cofre do SetupVibe pela conta que roda o servidor. `inventory` e `host` precisam do Ansible instalado. Não conecta nas máquinas.
+**Efeitos e permissões.** Só leitura. Lê a pasta do projeto, o cofre e o histórico do SetupVibe pela conta que roda o servidor. `inventory`, `host` e `playbook` precisam do Ansible instalado; `playbooks` lê apenas os YAML. Não conecta nas máquinas.
 
-**Recusas e limites.** O valor de um segredo e a chave não passam por aqui porque o agente os veria, e a conversa poderia guardá-los. Para ver um valor, a pessoa usa `ansible secret show --reveal` no terminal. Campo de outro `resource`, campo obrigatório que falta, ou `group` com `host` devolve `2`. Projeto, ambiente ou máquina que não existe, ou Ansible ausente, devolve `6`. `doctor` devolve `3` quando há um problema, com a lista completa. O Ansible não roda no Windows: aqui, o que precisa dele devolve `6`. Use a conexão da edição `remote` dentro da distro.
+**Recusas e limites.** O valor de um segredo e a chave não passam por aqui porque o agente os veria, e a conversa poderia guardá-los. Para ver um valor, a pessoa usa `ansible secret show --reveal` no terminal. Campo de outro `resource`, campo obrigatório que falta, `since` inválido ou `group` com `host` devolve `2`. Projeto, ambiente, máquina, playbook ou execução que não existe, ou Ansible ausente, devolve `6`. `doctor` devolve `3` quando há um problema, com a lista completa.
 
 **Exemplos.**
 
 - **Listar os projetos:** `ansible_projects { "resource": "projects" }` traz o nome, a pasta e os ambientes de cada um.
 - **Ver as máquinas:** `ansible_projects { "resource": "inventory", "project": "infra", "environment": "production" }` traz máquinas, grupos e nomes de segredos.
 - **Ver uma máquina:** `ansible_projects { "resource": "host", "host": "web-01" }` traz as variáveis em uso e o arquivo de cada uma.
+- **Listar os playbooks:** `ansible_projects { "resource": "playbooks", "project": "infra" }` lista os playbooks e os alvos sem chamar o Ansible.
+- **Ver um playbook:** `ansible_projects { "resource": "playbook", "project": "infra", "environment": "production", "file": "playbooks/site.yml" }` traz tarefas, tags e máquinas alcançadas sem conectar.
+- **Consultar o histórico:** `ansible_projects { "resource": "runs", "project": "infra", "status": "failed", "since": "24h" }` lista as execuções com falha das últimas 24 horas.
+- **Ver eventos de uma execução:** `ansible_projects { "resource": "run", "execution": "0194b1a2-0000-7000-8000-000000000001", "max_events": 50 }` traz os 50 eventos mais novos mascarados.
 - **Achar senhas abertas:** `ansible_projects { "resource": "secret_scan", "project": "infra" }` traz o arquivo, a linha e o motivo, sem o valor.
 - **Conferir as chaves:** `ansible_projects { "resource": "keys", "project": "infra" }` diz se cada chave abre os arquivos e quando foi copiada.
 - **Diagnosticar:** `ansible_projects { "resource": "doctor", "project": "infra" }` traz os problemas com a solução de cada um.
 
 ### Tool `ansible_action`
 
-**Finalidade.** Registra ou cria um projeto Ansible, muda máquinas, grupos e variáveis abertas, gera um segredo que falta, cifra um valor aberto, testa a conexão e lê os dados de uma máquina.
+**Finalidade.** Registra ou cria um projeto Ansible, muda máquinas, grupos e variáveis abertas, gera um segredo que falta, cifra um valor aberto, testa a conexão, lê dados de uma máquina, confere sintaxe, simula, executa, repete ou cancela playbooks e executa comandos avulsos. Simula (devolve o plano) por padrão.
 
 **Entrada.**
 
-- `resource`: `project`, `host`, `group`, `variable`, `secret` ou `connection`; obrigatório: sim; padrão: nenhum. O que mudar, ou `connection` para alcançar as máquinas.
-- `action`: `add`, `init`, `set`, `remove`, `generate`, `protect`, `ping` ou `facts`; obrigatório: sim; padrão: nenhum. O que fazer: `add` ou `init` em `project`; `add`, `set` ou `remove` em `host`; `add` ou `remove` em `group`; `set` ou `remove` em `variable`; `generate` ou `protect` em `secret`; `ping` ou `facts` em `connection`.
+- `resource`: `project`, `host`, `group`, `variable`, `secret`, `connection`, `playbook` ou `adhoc`; obrigatório: sim; padrão: nenhum. O que mudar, alcançar ou executar.
+- `action`: `add`, `init`, `set`, `remove`, `generate`, `protect`, `ping`, `facts`, `syntax`, `simulate`, `run`, `retry` ou `cancel`; obrigatório: sim; padrão: nenhum. O que fazer: `add` ou `init` em `project`; `add`, `set` ou `remove` em `host`; `add` ou `remove` em `group`; `set` ou `remove` em `variable`; `generate` ou `protect` em `secret`; `ping` ou `facts` em `connection`; `syntax`, `simulate`, `run`, `retry` ou `cancel` em `playbook`; `run` em `adhoc`.
 - `project`: string; obrigatório: não; padrão: nenhum. Nome do projeto; dispensável quando só há um. Não vale em `project`, que usa `name`.
-- `environment`: string; obrigatório: não; padrão: nenhum. Ambiente do projeto; dispensável quando ele só tem um. Não vale em `project`.
+- `environment`: string; obrigatório: não; padrão: nenhum. Ambiente do projeto; dispensável quando ele só tem um. Não vale em `project`, `playbook retry` nem `playbook cancel`.
 - `host`: string; obrigatório: não; padrão: nenhum. Obrigatório em `host` e em `connection facts`: a máquina. Em `variable` e `secret`, a máquina dona do valor.
 - `group`: string; obrigatório: não; padrão: nenhum. Obrigatório em `group`: o grupo. Em `variable` e `secret`, o grupo dono do valor. Não combina com `host`.
 - `name`: string; obrigatório: não; padrão: nenhum. Nome da variável ou do segredo; obrigatório em `variable` e em `secret protect`. Em `project`, o nome do cadastro; sem ele, vale o da pasta.
@@ -590,21 +600,31 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - `value`: string; obrigatório: não; padrão: nenhum. Só em `variable set`, e obrigatório nele: um valor aberto, nunca um segredo.
 - `as`: `become` ou `ssh`; obrigatório: não; padrão: nenhum. Só em `secret generate`, no lugar de `name`: a senha do sudo ou a do login.
 - `length`: integer; obrigatório: não; padrão: nenhum. Só em `secret generate`: quantas letras e números, de 12 a 512; sem ele, 32.
-- `file`: string; obrigatório: não; padrão: nenhum. Só em `secret protect`, e obrigatório nele: arquivo com o valor aberto, como `secret_scan` mostra.
+- `file`: string; obrigatório: não; padrão: nenhum. Obrigatório em `secret protect` e em `playbook syntax`, `simulate` e `run`: caminho do arquivo dentro do projeto.
 - `line`: integer; obrigatório: não; padrão: nenhum. Só em `secret protect`: linha do nome, quando ele se repete no arquivo.
 - `to`: string; obrigatório: não; padrão: nenhum. Só em `secret protect`: nome do segredo; sem ele, vale o da variável.
-- `limit`: string; obrigatório: não; padrão: nenhum. Só em `connection ping`: só estas máquinas ou grupos, como `web` ou `web:!web-02`.
-- `expect`: string; obrigatório: não; padrão: nenhum. O `digest` do plano que a pessoa leu: recusa gravar se os arquivos mudaram desde então. Não vale em `project` nem em `connection`.
-- `dry_run`: boolean; obrigatório: não; padrão: `true`. Quando `true`, mostra o plano sem mudar nada.
-- `confirm`: boolean; obrigatório: não; padrão: `false`. Precisa ser `true` para aplicar com `dry_run: false`.
+- `limit`: string; obrigatório: não; padrão: nenhum. Só em `connection ping` e em `playbook simulate` e `run`: só estas máquinas ou grupos, como `web` ou `web:!web-02`.
+- `expect`: string; obrigatório: não; padrão: nenhum. O `digest` do plano que a pessoa leu: recusa gravar se os arquivos mudaram desde então. Não vale em `project`, `connection`, `playbook` nem `adhoc`.
+- `execution`: string; obrigatório: não; padrão: nenhum. Obrigatório em `playbook retry` e `playbook cancel`: identificador da execução obtido em `ansible_projects` com `resource: "runs"`.
+- `tags`: array; obrigatório: não; padrão: nenhum. Só em `playbook simulate` e `run`: executa apenas tarefas com estas tags.
+- `skip_tags`: array; obrigatório: não; padrão: nenhum. Só em `playbook simulate` e `run`: pula tarefas com estas tags.
+- `vars`: array ou object; obrigatório: não; padrão: nenhum. Só em `playbook simulate` e `run`: variáveis extras como lista `name=value` ou mapa chave-valor. Recusa segredos.
+- `start_at`: string; obrigatório: não; padrão: nenhum. Só em `playbook simulate` e `run`: começa na tarefa com este nome exato.
+- `timeout`: integer; obrigatório: não; padrão: `3600`. Só em `playbook simulate`, `run`, `retry` e `adhoc run`: tempo limite em segundos, de 1 a 86400.
+- `diff`: boolean; obrigatório: não; padrão: `false`. Só em `playbook run`: mostra diferenças de arquivo durante a execução.
+- `target`: string; obrigatório: não; padrão: nenhum. Obrigatório em `adhoc run`: padrão de máquinas ou grupos, como `all`, `web` ou `web-01`.
+- `module`: string; obrigatório: não; padrão: `command`. Só em `adhoc run`: módulo do Ansible a executar.
+- `args`: string; obrigatório: não; padrão: nenhum. Só em `adhoc run`: argumentos do módulo. Recusa segredos.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. Quando `true` (padrão), devolve só o plano sem conectar nem mudar nada.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. Precisa ser `true` junto com `dry_run: false` para aplicar ou executar (exceto `playbook syntax`, que é só leitura).
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Com `dry_run: true`, o plano: a diferença de cada arquivo, as notas e `digest`, para enviar em `expect`. Na conexão, o plano diz só o que seria feito. Depois de aplicar, o mesmo `data` do comando, com `changed` e `log`; em `ping`, o resultado de cada máquina; em `facts`, os dados lidos.
+**Saída.** Com `dry_run: true` (padrão), devolve só o plano sem conectar nas máquinas: diferença de arquivos com `digest` (em edições locais) ou máquinas alcançadas, tarefas, tags, variáveis e avisos (em `playbook` e `adhoc`). Depois de confirmar (`dry_run: false` e `confirm: true`), devolve o mesmo `data` do comando: resumo por máquina, `id` da execução gravada com autor `mcp` e eventos mascarados.
 
-**Efeitos e permissões.** Muda os arquivos do projeto e mantém os comentários deles. `project` grava o cadastro no SetupVibe. `connection` entra nas máquinas por SSH e não muda nada nelas. Nada é aplicado sem `dry_run: false` e `confirm: true`.
+**Efeitos e permissões.** Ações locais (`project`, `host`, `group`, `variable`, `secret`) nunca conectam nas máquinas e alteram apenas os arquivos do projeto ou o cadastro do SetupVibe. `playbook syntax` é só leitura local e não precisa de `confirm`. `connection ping` e `facts` conectam por SSH sem mudar nada. `playbook simulate` conecta por SSH em `--check --diff` sem aplicar mudanças (salvo tarefas com `check_mode` desligado, avisadas no plano). `playbook run` e `retry` conectam por SSH e alteram as máquinas. `adhoc run` conecta por SSH e pode alterar as máquinas conforme o módulo. `playbook cancel` envia `SIGINT` ao processo local sem conectar por SSH e roda mesmo enquanto outra execução está ativa. Nada muda sem `dry_run: false` e `confirm: true`.
 
-**Recusas e limites.** Gravar ou mostrar o valor de um segredo, trocar ou remover um segredo, remover um projeto e tudo sobre chaves ficam fora desta tool, porque o agente veria a senha ou a chave: a pessoa faz isso no CLI, na TUI ou na web. `variable set` recusa nome ou valor que parece um segredo, e `secret generate` recusa um segredo que já existe. Combinação que não existe, campo de outra ação, campo obrigatório que falta ou `dry_run: false` sem `confirm` devolve `2`. Projeto, máquina ou grupo que não existe devolve `6`; arquivo que mudou desde o plano, `3`; ambiente sem a chave certa, `4`; máquina que não respondeu, `5`. O Ansible não roda no Windows: aqui, o que precisa dele devolve `6`. Use a conexão da edição `remote` dentro da distro.
+**Recusas e limites.** Gravar ou mostrar o valor de um segredo, trocar ou remover um segredo, remover um projeto e tudo sobre chaves ficam fora desta tool, porque o agente veria a senha ou a chave: a pessoa faz isso no CLI, na TUI ou na web. `variable set`, `playbook` (`vars`) e `adhoc` (`args`) recusam nomes ou valores que pareçam segredos sem repetir o valor, e `secret generate` recusa um segredo que já existe. Combinação que não existe, campo de outra ação, campo obrigatório que falta ou `dry_run: false` sem `confirm` devolve `2`. Projeto, máquina, grupo, playbook ou execução que não existe devolve `6`; arquivo que mudou desde o plano, `3`; ambiente sem a chave certa, `4`; máquina que não respondeu ou falhou, `5`.
 
 **Exemplos.**
 
@@ -614,8 +634,10 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Gerar um segredo:** `ansible_action { "resource": "secret", "action": "generate", "name": "db_password", "length": 40, "dry_run": false, "confirm": true }` grava um valor aleatório sem mostrá-lo.
 - **Cifrar um valor aberto:** `ansible_action { "resource": "secret", "action": "protect", "name": "smtp_password", "file": "inventory/production/group_vars/web/vars.yml" }` mostra o plano da mudança.
 - **Testar a conexão:** `ansible_action { "resource": "connection", "action": "ping", "limit": "web", "dry_run": false, "confirm": true }` traz o resultado de cada máquina do grupo.
-
-## Resources
+- **Planejar uma simulação:** `ansible_action { "resource": "playbook", "action": "simulate", "project": "infra", "environment": "production", "file": "playbooks/site.yml" }` devolve só o plano (padrão `dry_run: true`), sem conectar.
+- **Executar um playbook:** `ansible_action { "resource": "playbook", "action": "run", "project": "infra", "environment": "production", "file": "playbooks/site.yml", "diff": true, "dry_run": false, "confirm": true }` aplica o playbook e grava a execução no histórico.
+- **Cancelar uma execução:** `ansible_action { "resource": "playbook", "action": "cancel", "execution": "0194b1a2-0000-7000-8000-000000000001", "dry_run": false, "confirm": true }` encerra a execução em andamento nesta máquina.
+- **Rodar comando avulso:** `ansible_action { "resource": "adhoc", "action": "run", "project": "infra", "environment": "production", "target": "web", "args": "uptime", "dry_run": false, "confirm": true }` executa `uptime` no grupo `web`.
 
 ### Resource `setupvibe://inventory`
 

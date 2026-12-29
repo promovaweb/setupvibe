@@ -456,6 +456,18 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`ansible secret remove`](#ansible-secret-remove) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
 | [`ansible secret scan`](#ansible-secret-scan) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
 | [`ansible secret protect`](#ansible-secret-protect) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible playbook`](#ansible-playbook) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible playbook list`](#ansible-playbook-list) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible playbook show`](#ansible-playbook-show) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible playbook syntax`](#ansible-playbook-syntax) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible playbook simulate`](#ansible-playbook-simulate) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible playbook run`](#ansible-playbook-run) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible playbook retry`](#ansible-playbook-retry) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible playbook cancel`](#ansible-playbook-cancel) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible adhoc`](#ansible-adhoc) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible history`](#ansible-history) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible history list`](#ansible-history-list) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| [`ansible history show`](#ansible-history-show) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
 | [`ansible ping`](#ansible-ping) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
 | [`ansible facts`](#ansible-facts) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
 | [`ansible doctor`](#ansible-doctor) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
@@ -10189,6 +10201,335 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe linux ansible secret protect smtp_password --file inventory/production/group_vars/web/vars.yml --dry-run
+```
+
+### `ansible playbook`
+
+Lists, inspects, checks syntax, simulates, runs, retries and cancels Ansible playbooks of the project.
+
+```bash
+setupvibe linux ansible playbook <subcommand> [options]
+```
+
+Subcommands: `list`, `show`, `syntax`, `simulate`, `run`, `retry` and `cancel`.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible playbook --help
+```
+
+### `ansible playbook list`
+
+Lists playbooks of the project with plays and targets, reading only the YAML files.
+
+```bash
+setupvibe linux ansible playbook list [project] [--project <name>]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | text | – | no | R, M, WS, O, L, S | Name of the project. Not needed when only one is registered. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible playbook list --project infra
+```
+
+### `ansible playbook show`
+
+Shows reached machines, tasks in order and tags of a playbook without connecting.
+
+```bash
+setupvibe linux ansible playbook show <file> [--project <name>] [--env <name>]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | path | – | yes | R, M, WS, O, L, S | Playbook file path inside the project. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e`, `--environment` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible playbook show playbooks/site.yml --project infra --environment production
+```
+
+### `ansible playbook syntax`
+
+Checks playbook syntax without connecting to any machine.
+
+```bash
+setupvibe linux ansible playbook syntax <file> [--project <name>] [--env <name>]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | path | – | yes | R, M, WS, O, L, S | Playbook file path inside the project. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e`, `--environment` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible playbook syntax playbooks/site.yml --project infra
+```
+
+### `ansible playbook simulate`
+
+Simulates a playbook in `--check --diff` mode and shows per machine what would change.
+
+```bash
+setupvibe linux ansible playbook simulate <file> [--project <name>] [--env <name>] [--limit <pattern>] [--tag <tag>] [--skip-tag <tag>] [--var <name=value>] [--start-at <task>] [--timeout <seconds>] [--dry-run] [--yes]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | path | – | yes | R, M, WS, O, L, S | Playbook file path inside the project. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e`, `--environment` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--limit` `<pattern>` | `-l` | machines or groups | – | no | R, M, WS, O, L, S | Targets only these machines or groups. |
+| `--tag` `<tag>` | `-t` | text | – | no | R, M, WS, O, L, S | Runs only tasks with this tag; repeat for more than one. |
+| `--skip-tag` `<tag>` | – | text | – | no | R, M, WS, O, L, S | Skips tasks with this tag; repeat for more than one. |
+| `--var` `<name=value>` | – | `name=value` | – | no | R, M, WS, O, L, S | Extra variable as JSON; refuses secrets. |
+| `--start-at` `<task>` | – | text | – | no | R, M, WS, O, L, S | Starts at the task with this exact name. |
+| `--timeout` `<seconds>` | – | integer 1 to 86400 | `3600` | no | R, M, WS, O, L, S | Timeout in seconds. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without connecting. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking when a task disables `check_mode`. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe linux ansible playbook simulate playbooks/site.yml --dry-run
+```
+
+### `ansible playbook run`
+
+Runs a playbook with live per-machine progress and history.
+
+```bash
+setupvibe linux ansible playbook run <file> [--diff] [--project <name>] [--env <name>] [--limit <pattern>] [--tag <tag>] [--skip-tag <tag>] [--var <name=value>] [--start-at <task>] [--timeout <seconds>] [--dry-run] [--yes]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | path | – | yes | R, M, WS, O, L, S | Playbook file path inside the project. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--diff` | – | flag | `false` | no | R, M, WS, O, L, S | Shows file differences during execution. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e`, `--environment` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--limit` `<pattern>` | `-l` | machines or groups | – | no | R, M, WS, O, L, S | Targets only these machines or groups. |
+| `--tag` `<tag>` | `-t` | text | – | no | R, M, WS, O, L, S | Runs only tasks with this tag; repeat for more than one. |
+| `--skip-tag` `<tag>` | – | text | – | no | R, M, WS, O, L, S | Skips tasks with this tag; repeat for more than one. |
+| `--var` `<name=value>` | – | `name=value` | – | no | R, M, WS, O, L, S | Extra variable as JSON; refuses secrets. |
+| `--start-at` `<task>` | – | text | – | no | R, M, WS, O, L, S | Starts at the task with this exact name. |
+| `--timeout` `<seconds>` | – | integer 1 to 86400 | `3600` | no | R, M, WS, O, L, S | Timeout in seconds. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without connecting or applying anything. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe linux ansible playbook run playbooks/site.yml --dry-run
+```
+
+### `ansible playbook retry`
+
+Re-runs a previous playbook execution only on the machines that failed or were unreachable.
+
+```bash
+setupvibe linux ansible playbook retry <execution> [--timeout <seconds>] [--dry-run] [--yes]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `execution` | – | identifier | – | yes | R, M, WS, O, L, S | Identifier from `ansible history list`. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--timeout` `<seconds>` | – | integer 1 to 86400 | `3600` | no | R, M, WS, O, L, S | New timeout in seconds. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without connecting. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe linux ansible playbook retry 0194b1a2-0000-7000-8000-000000000001 --dry-run
+```
+
+### `ansible playbook cancel`
+
+Cancels a running Ansible execution on this machine.
+
+```bash
+setupvibe linux ansible playbook cancel <execution>
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `execution` | – | identifier | – | yes | R, M, WS, O, L, S | Identifier from `ansible history list`. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible playbook cancel 0194b1a2-0000-7000-8000-000000000001
+```
+
+### `ansible adhoc`
+
+Runs an Ansible ad-hoc module on a host pattern with plan, confirmation and history.
+
+```bash
+setupvibe linux ansible adhoc <target> [--module <module>] [--args <args>] [--project <name>] [--env <name>] [--timeout <seconds>] [--dry-run] [--yes]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `target` | – | machines or groups | – | yes | R, M, WS, O, L, S | Target pattern, such as `all`, `web` or `web-01`. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--module` `<module>` | `-m` | text | `command` | no | R, M, WS, O, L, S | Ansible module to run. |
+| `--args` `<args>` | `-a` | text | – | no | R, M, WS, O, L, S | Arguments passed to the module. Refuses secrets. |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Project to use. Not needed when only one is registered. |
+| `--env` `<name>` | `-e`, `--environment` | text | – | no | R, M, WS, O, L, S | Environment to use. Not needed when the project has only one. |
+| `--timeout` `<seconds>` | – | integer 1 to 86400 | `3600` | no | R, M, WS, O, L, S | Timeout in seconds. |
+| `--dry-run` | – | flag | `false` | no | R, M, WS, O, L, S | Shows the plan without connecting. |
+| `--yes` | `-y` | flag | `false` | no | R, M, WS, O, L, S | Confirms without asking. Needed outside a terminal. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe linux ansible adhoc web --args uptime --dry-run
+```
+
+### `ansible history`
+
+Lists and inspects stored Ansible executions.
+
+```bash
+setupvibe linux ansible history <subcommand> [options]
+```
+
+Subcommands: `list` and `show`.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible history --help
+```
+
+### `ansible history list`
+
+Lists stored Ansible executions, newest first.
+
+```bash
+setupvibe linux ansible history list [--project <name>] [--status <status>] [--limit <number>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R, M, WS, O, L, S | Filters by project. |
+| `--status` `<status>` | – | `running`, `succeeded`, `failed`, `cancelled`, `timed_out`, `interrupted` | – | no | R, M, WS, O, L, S | Filters by execution status. |
+| `--limit` `<number>` | – | integer 1 to 200 | `50` | no | R, M, WS, O, L, S | Maximum number of executions shown. |
+
+Exit codes `0`, `1`, `2`, `3`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible history list --project infra --status failed
+```
+
+### `ansible history show`
+
+Shows details, per-machine totals and masked events of one execution from history.
+
+```bash
+setupvibe linux ansible history show <execution>
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `execution` | – | identifier | – | yes | R, M, WS, O, L, S | Identifier from `ansible history list`. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux ansible history show 0194b1a2-0000-7000-8000-000000000001
 ```
 
 ### `ansible ping`

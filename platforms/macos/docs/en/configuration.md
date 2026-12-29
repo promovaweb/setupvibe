@@ -138,6 +138,7 @@ The encryption protects against casual reading and backup copies, such as Time M
 | `SETUPVIBE_CACHE_DIR` | single download folder, exported to `MISE_CACHE_DIR`, `npm_config_cache`, `UV_CACHE_DIR` and `HOMEBREW_CACHE` |
 | `SETUPVIBE_VERBOSE` | `1` shows the full output of each command, same as `--verbose` |
 | `SETUPVIBE_SUDO_FD` | internal to the web service of the `remote`, `linux` and `omarchy` editions (spec 0036): number of the inherited descriptor that carries the sudo password typed in the web; the binary reads it once, closes it and removes the variable, which never carries the password; only 3 or higher is accepted; do not set it by hand |
+| `SETUPVIBE_OPERATION_ACTOR` | internal to the web service and MCP to record the actor of Ansible executions in history (`session`, `key:<prefix>` or `mcp`; defaults to `cli` outside the service); do not set it by hand |
 
 ### Credential vault
 

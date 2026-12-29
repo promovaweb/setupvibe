@@ -24313,7 +24313,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Escolha um subcomando (`project`, `inventory`, `host`, `group`, `var`, `secret`, `ping`, `facts`, `doctor`, `key`). Ainda não executa playbooks, não instala coleções do Galaxy e não roda o lint: use `ansible-playbook` e `ansible-galaxy` na pasta do projeto. O exemplo completo está na página de conceito Ansible.
+Escolha um subcomando (`project`, `inventory`, `host`, `group`, `var`, `secret`, `playbook`, `adhoc`, `history`, `ping`, `facts`, `doctor`, `key`). Ainda não instala coleções do Galaxy nem roda o lint: use `ansible-galaxy` e `ansible-lint` na pasta do projeto. O exemplo completo está na página de conceito Ansible.
 
 #### Exemplos
 
@@ -24693,11 +24693,11 @@ Tira um projeto da lista. A pasta e as chaves ficam.
 
 #### Saída
 
-Diz o que ficou guardado. `data` traz `name`, `keysKept` e, no plano, `dryRun` e `steps`; depois de tirar, `removed` e `log`.
+Diz o que ficou guardado e quantas execuções do histórico serão apagadas. `data` traz `name`, `keysKept` e, no plano, `dryRun`, `runsToRemove` e `steps`; depois de tirar, `removed`, `runsRemoved` e `log`.
 
 #### Efeitos persistentes
 
-Apaga o cadastro em `~/.setupvibe/service.db`. Não apaga arquivos nem chaves: registrar a pasta de novo com o mesmo nome volta a usar as mesmas chaves.
+Apaga o cadastro e o histórico de execuções do projeto em `~/.setupvibe/service.db`. Não apaga arquivos nem chaves: registrar a pasta de novo com o mesmo nome volta a usar as mesmas chaves.
 
 #### Permissões
 
@@ -26203,6 +26203,827 @@ Um valor que já foi para o Git continua no histórico dele. Troque a senha no s
 
 ```bash
 {{bin}} ansible secret protect smtp_password --file group_vars/web/vars.yml --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} ansible playbook`
+
+Lista, inspeciona, confere a sintaxe, simula, executa, repete e cancela playbooks Ansible do projeto.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible playbook <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+Nenhum. A ajuda apenas lê a árvore de comandos, sem conectar nas máquinas nem alterar nada.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Sem subcomando ou com um que não existe: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Escolha um subcomando (`list`, `show`, `syntax`, `simulate`, `run`, `retry` ou `cancel`). Não edita o texto de um playbook nem agenda execuções.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible playbook --help   # mostra os subcomandos de playbook
+```
+
+```bash
+{{bin}} ansible playbook list --project infra   # lista os playbooks do projeto
+```
+
+```bash
+{{bin}} ansible playbook syntax playbooks/site.yml   # confere a sintaxe sem conectar
+```
+
+```bash
+{{bin}} ansible playbook simulate playbooks/site.yml --dry-run   # mostra o plano da simulação
+```
+
+```bash
+{{bin}} ansible playbook run playbooks/site.yml --diff --yes   # executa com diferenças
+```
+
+### `{{bin}} ansible playbook list`
+
+Lista os playbooks de um projeto com os plays e o alvo de cada um, lendo apenas os arquivos YAML.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible playbook list [project] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `project` | – | texto | – | não | R, M, WS, O, L, S | Nome do projeto. Dispensável quando só há um registrado. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+
+#### Saída
+
+Tabela com `FILE`, `PLAYS`, `TARGET` e `ERROR`. Arquivos YAML inválidos aparecem na lista com o erro na coluna `ERROR`. `data` traz `project` e `playbooks` (`file`, `plays` com `name`, `hosts` ou `importPlaybook`, e `error`).
+
+#### Efeitos persistentes
+
+Não conecta nas máquinas e não muda nada nelas nem na pasta do projeto. Anota no SetupVibe a data da última leitura do projeto.
+
+#### Permissões
+
+Leitura da pasta do projeto pela conta atual. Não precisa do Ansible instalado.
+
+#### Recusas e exit codes
+
+Projeto que não existe ou pasta que sumiu: `NOT_FOUND` (6). Mais de um projeto sem informar o nome: `USAGE` (2), com os nomes. Banco de estado do SetupVibe ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Procura arquivos `.yml` e `.yaml` na raiz do projeto e até 3 níveis dentro de `playbooks/`. Arquivos de tarefas dentro de `roles/`, `tasks/`, `group_vars/` e `host_vars/` ficam de fora.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible playbook list   # único projeto registrado
+```
+
+```bash
+{{bin}} ansible playbook list infra   # projeto por argumento
+```
+
+```bash
+{{bin}} ansible playbook list --project infra   # projeto por option
+```
+
+```bash
+{{bin}} ansible playbook list --json   # lista em JSON
+```
+
+```bash
+{{bin}} ansible playbook list infra --json | jq '.data.playbooks[].file'   # apenas os caminhos
+```
+
+### `{{bin}} ansible playbook show`
+
+Mostra as máquinas alcançadas, as tarefas em ordem e as tags de um playbook, usando `--list-hosts`, `--list-tasks` e `--list-tags`.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible playbook show <file> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | caminho | – | sim | R, M, WS, O, L, S | Caminho do playbook dentro da pasta do projeto, como `playbooks/site.yml`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e`, `--environment` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+
+#### Saída
+
+Resumo com o arquivo, o projeto, o ambiente, as máquinas alcançadas, as tags e a tabela `PLAY`, `TASK` e `TAGS`. `data` traz `project`, `environment`, `file`, `hosts`, `tasks` (`play`, `name`, `tags`), `tags` e `warnings`.
+
+#### Efeitos persistentes
+
+Não conecta nas máquinas e não muda nada nelas nem na pasta do projeto. Anota no SetupVibe a data da última leitura do projeto.
+
+#### Permissões
+
+Leitura da pasta do projeto, do cofre do SetupVibe e do `ansible-playbook` instalado.
+
+#### Recusas e exit codes
+
+Caminho que começa com hífen ou aponta para fora da pasta real do projeto (inclusive por link): `USAGE` (2). Playbook, projeto, ambiente ou `ansible-playbook` ausente: `NOT_FOUND` (6). Mais de um projeto sem `--project` ou mais de um ambiente sem `--env`: `USAGE` (2). Erro de sintaxe ou de inventário no Ansible: `CONFIG` (3). Cofre do SetupVibe ilegível: `CREDENTIALS` (4). Sem permissão num arquivo do projeto: `PERMISSION` (7).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Avalia o inventário do ambiente escolhido sem abrir SSH. Tarefas incluídas dinamicamente só em tempo de execução podem não aparecer em `--list-tasks`.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible playbook show playbooks/site.yml   # único projeto e ambiente
+```
+
+```bash
+{{bin}} ansible playbook show playbooks/site.yml --project infra --environment production   # projeto e ambiente escolhidos
+```
+
+```bash
+{{bin}} ansible playbook show playbooks/site.yml --env staging   # outro ambiente
+```
+
+```bash
+{{bin}} ansible playbook show playbooks/site.yml --json   # detalhe completo em JSON
+```
+
+```bash
+{{bin}} ansible playbook show playbooks/site.yml --json | jq '.data.hosts'   # lista de máquinas alcançadas
+```
+
+### `{{bin}} ansible playbook syntax`
+
+Confere a sintaxe de um playbook com `ansible-playbook --syntax-check`, sem conectar em nenhuma máquina.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible playbook syntax <file> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | caminho | – | sim | R, M, WS, O, L, S | Caminho do playbook dentro da pasta do projeto. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e`, `--environment` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+
+#### Saída
+
+Confirma `syntax is valid.` quando o arquivo está certo; quando há erro, mostra o arquivo, a linha, a coluna (se disponível) e a causa. `data` traz `project`, `file`, `valid`, `line`, `column` e `cause`.
+
+#### Efeitos persistentes
+
+Nenhum. Não conecta nas máquinas e não muda nada nelas nem na pasta do projeto.
+
+#### Permissões
+
+Leitura da pasta do projeto, do cofre do SetupVibe e do `ansible-playbook` instalado.
+
+#### Recusas e exit codes
+
+Erro de sintaxe no playbook: `CONFIG` (3), com arquivo, linha e causa. Caminho fora da pasta do projeto ou iniciado com hífen: `USAGE` (2). Playbook, projeto, ambiente ou `ansible-playbook` ausente: `NOT_FOUND` (6). Cofre ilegível: `CREDENTIALS` (4). Sem permissão de leitura: `PERMISSION` (7).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Valida apenas a sintaxe YAML e a estrutura do playbook segundo o `ansible-playbook --syntax-check`. Não testa se os comandos dentro das tarefas funcionam nos servidores nem roda `ansible-lint`.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible playbook syntax playbooks/site.yml   # único projeto e ambiente
+```
+
+```bash
+{{bin}} ansible playbook syntax playbooks/site.yml --project infra   # projeto escolhido
+```
+
+```bash
+{{bin}} ansible playbook syntax playbooks/site.yml --project infra --env production   # projeto e ambiente
+```
+
+```bash
+{{bin}} ansible playbook syntax playbooks/site.yml --json   # resultado em JSON
+```
+
+```bash
+{{bin}} ansible playbook syntax playbooks/site.yml --json | jq '.data.valid'   # apenas verdadeiro ou falso
+```
+
+### `{{bin}} ansible playbook simulate`
+
+Executa um playbook em modo de simulação com diferenças (`--check --diff`), mostrando por máquina o que mudaria sem aplicar alterações.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible playbook simulate <file> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | caminho | – | sim | R, M, WS, O, L, S | Caminho do playbook dentro da pasta do projeto. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e`, `--environment` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--limit` `<pattern>` | `-l` | máquinas ou grupos | – | não | R, M, WS, O, L, S | Alcança só estas máquinas ou grupos, como `web` ou `web:!web-02`. |
+| `--tag` `<tag>` | `-t` | texto | – | não | R, M, WS, O, L, S | Executa só tarefas com esta tag. Repita para informar mais de uma. |
+| `--skip-tag` `<tag>` | – | texto | – | não | R, M, WS, O, L, S | Pula tarefas com esta tag. Repita para informar mais de uma. |
+| `--var` `<name=value>` | – | `nome=valor` | – | não | R, M, WS, O, L, S | Variável extra enviada em JSON. Repita para mais de uma. Recusa segredos. |
+| `--start-at` `<task>` | – | texto | – | não | R, M, WS, O, L, S | Começa a simulação na tarefa com este nome exato. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 86400 | `3600` | não | R, M, WS, O, L, S | Tempo máximo em segundos antes de encerrar a execução. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano (máquinas, tarefas, tags, variáveis e avisos) sem conectar. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar quando há tarefa com `check_mode` desligado. |
+
+#### Saída
+
+Com `--dry-run`, mostra o plano sem conectar; `data` traz `dryRun` e `plan`. Na simulação, imprime cada play, tarefa e resultado por máquina ao vivo (`ok`, `changed`, `failed`, `unreachable` ou `skipped`) e o resumo final com o identificador `Run <id>`. `data` traz `id`, `kind` (`simulate`), `status`, `project`, `environment`, `target`, `parentRunId`, `hosts`, `failedHosts`, `events`, `eventsTruncated` e `log`. Qualquer valor de segredo aparece mascarado como `(secret)`.
+
+#### Efeitos persistentes
+
+Com `--dry-run`, não conecta nas máquinas nem grava histórico. Sem `--dry-run`, conecta nas máquinas por SSH em modo `--check --diff` e não aplica mudanças nelas, salvo em tarefas que desligam `check_mode` explicitamente (nesse caso o plano avisa e exige confirmação). Não altera arquivos do projeto. Grava a execução no histórico (`~/.setupvibe/service.db`) e o callback interno em `~/.setupvibe/ansible/callbacks/`.
+
+#### Permissões
+
+Acesso por SSH às máquinas do ambiente, `ansible-playbook` instalado e leitura do cofre do SetupVibe.
+
+#### Recusas e exit codes
+
+Opções inválidas, playbook interativo (`vars_prompt` ou `pause` sem duração), segredo em `--var`, arquivo alterado após o plano, ou confirmação exigida (tarefa com `check_mode` desligado) sem `--yes` fora de um terminal: `USAGE` (2). Falha de tarefa, máquina inalcançável ou tempo esgotado (`--timeout`): `NETWORK_OR_API` (5), com o resultado das demais máquinas. Playbook, projeto, ambiente, Ansible ausente ou nenhuma máquina alcançada pelo `--limit`: `NOT_FOUND` (6). Erro de sintaxe ou configuração do projeto: `CONFIG` (3). Cofre ilegível ou chave ausente: `CREDENTIALS` (4). Sem permissão num arquivo: `PERMISSION` (7). Cancelado por `Ctrl+C`, `ansible playbook cancel` ou confirmação recusada: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Simular depende do suporte de cada módulo do Ansible ao `check_mode`: tarefas com `check_mode: false` realmente rodam nas máquinas, por isso exigem confirmação. Funciona só com o `ansible-core`, sem exigir a coleção `ansible.posix`.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible playbook simulate playbooks/site.yml --dry-run   # vê o plano sem conectar
+```
+
+```bash
+{{bin}} ansible playbook simulate playbooks/site.yml --project infra --env production   # simula com diferenças
+```
+
+```bash
+{{bin}} ansible playbook simulate playbooks/site.yml --limit web-01 --tag nginx   # limita máquina e tag
+```
+
+```bash
+{{bin}} ansible playbook simulate playbooks/site.yml --var app_version=2.1.0 --skip-tag slow   # passa variável extra e pula tag
+```
+
+```bash
+{{bin}} ansible playbook simulate playbooks/site.yml --yes --json   # simula com saída em JSON
+```
+
+### `{{bin}} ansible playbook run`
+
+Executa um playbook nas máquinas do ambiente com andamento ao vivo por máquina e registro no histórico.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible playbook run <file> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | caminho | – | sim | R, M, WS, O, L, S | Caminho do playbook dentro da pasta do projeto. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--diff` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra as diferenças de arquivo durante a execução. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e`, `--environment` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--limit` `<pattern>` | `-l` | máquinas ou grupos | – | não | R, M, WS, O, L, S | Alcança só estas máquinas ou grupos, como `web` ou `web:!web-02`. |
+| `--tag` `<tag>` | `-t` | texto | – | não | R, M, WS, O, L, S | Executa só tarefas com esta tag. Repita para informar mais de uma. |
+| `--skip-tag` `<tag>` | – | texto | – | não | R, M, WS, O, L, S | Pula tarefas com esta tag. Repita para informar mais de uma. |
+| `--var` `<name=value>` | – | `nome=valor` | – | não | R, M, WS, O, L, S | Variável extra enviada em JSON. Repita para mais de uma. Recusa segredos. |
+| `--start-at` `<task>` | – | texto | – | não | R, M, WS, O, L, S | Começa a execução na tarefa com este nome exato. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 86400 | `3600` | não | R, M, WS, O, L, S | Tempo máximo em segundos antes de encerrar a execução. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano completo sem conectar nem aplicar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+Com `--dry-run`, mostra o plano; `data` traz `dryRun` e `plan`. Ao executar, transmite um evento por máquina e tarefa ao vivo e exibe o resumo por máquina ao final (as que falharam primeiro, com a tarefa e a causa) seguido de `Run <id>`. `data` traz `id`, `kind` (`run`), `status`, `project`, `environment`, `target`, `parentRunId`, `hosts`, `failedHosts`, `events`, `eventsTruncated` e `log`. Valores de segredos e chaves saem sempre mascarados.
+
+#### Efeitos persistentes
+
+Com `--dry-run`, não conecta nas máquinas nem altera nada. Ao confirmar e executar, conecta por SSH e aplica as mudanças descritas no playbook nas máquinas alcançadas. Não altera nenhum arquivo na pasta do projeto. Grava a execução e os eventos mascarados em `~/.setupvibe/service.db` e mantém o callback em `~/.setupvibe/ansible/callbacks/`.
+
+#### Permissões
+
+Acesso por SSH (e privilégios configurados no playbook, como `become`) nas máquinas alcançadas, `ansible-playbook` instalado e acesso ao cofre do SetupVibe.
+
+#### Recusas e exit codes
+
+Sem `--yes` fora de um terminal (devolve o plano em `data.plan`), opção inválida, segredo em `--var`, playbook interativo (`vars_prompt` ou `pause` sem duração) ou arquivo modificado depois do plano: `USAGE` (2). Uma ou mais máquinas com falha, inalcançáveis ou tempo esgotado (`--timeout`): `NETWORK_OR_API` (5), preservando o relato das demais. Playbook, projeto, ambiente, Ansible ausente ou nenhuma máquina alcançada: `NOT_FOUND` (6). Erro de sintaxe ou configuração: `CONFIG` (3). Cofre ilegível ou chave ausente: `CREDENTIALS` (4). Sem permissão num arquivo: `PERMISSION` (7). Confirmação recusada, `Ctrl+C` ou `ansible playbook cancel`: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Sempre exige confirmação (ou `--yes`). Tarefas em laço (`loop`) emitem um evento por tarefa e máquina. Tarefas com `no_log` ocultam o resultado. Se o playbook falhar em parte das máquinas, use `ansible playbook retry <id>` para repetir só nelas.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible playbook run playbooks/site.yml --dry-run   # confere o plano antes de executar
+```
+
+```bash
+{{bin}} ansible playbook run playbooks/site.yml --project infra --env production --yes   # executa sem perguntar
+```
+
+```bash
+{{bin}} ansible playbook run playbooks/site.yml --diff --limit web-01 --yes   # mostra diferenças em uma máquina
+```
+
+```bash
+{{bin}} ansible playbook run playbooks/site.yml --tag deploy --var release=2026-12 --timeout 1800 --yes   # filtra tag, passa variável e ajusta timeout
+```
+
+```bash
+{{bin}} ansible playbook run playbooks/site.yml --start-at "Reload nginx" --yes --json   # retoma numa tarefa específica em JSON
+```
+
+### `{{bin}} ansible playbook retry`
+
+Repete uma execução anterior de playbook apenas nas máquinas que falharam ou ficaram inalcançáveis, reutilizando as mesmas opções.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible playbook retry <execution> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `execution` | – | identificador | – | sim | R, M, WS, O, L, S | Identificador da execução obtido em `ansible history list`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 86400 | `3600` | não | R, M, WS, O, L, S | Novo tempo máximo em segundos; sem ele, usa o da execução original. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o plano com as máquinas selecionadas e avisos, sem conectar. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+Com `--dry-run`, mostra o plano com `Retry of: <id>` e avisos caso o playbook tenha mudado ou alguma máquina tenha saído do inventário. Na execução, transmite o andamento ao vivo e o resumo final. `data` traz o mesmo formato de `ansible playbook run`, com `parentRunId` apontando para a execução original.
+
+#### Efeitos persistentes
+
+Com `--dry-run`, não conecta nas máquinas nem altera nada. Ao confirmar, conecta por SSH apenas nas máquinas que falharam ou ficaram inalcançáveis (ou no limite original, se a execução foi `interrupted`) e aplica as mudanças se a execução original era `run` (ou simula, se era `simulate`). Grava uma nova linha no histórico ligada por `parentRunId`.
+
+#### Permissões
+
+As mesmas de `ansible playbook run` ou `ansible playbook simulate`, conforme o tipo da execução original.
+
+#### Recusas e exit codes
+
+Execução original sem falhas (exceto `interrupted`), execução do tipo `adhoc`, `--timeout` inválido ou sem `--yes` fora de um terminal: `USAGE` (2). Execução não encontrada, projeto/ambiente/playbook ausente ou todas as máquinas que falharam removidas do inventário: `NOT_FOUND` (6). Nova falha de tarefa, máquina inalcançável ou tempo esgotado: `NETWORK_OR_API` (5). Erro de configuração ou banco ilegível: `CONFIG` (3). Cofre ilegível: `CREDENTIALS` (4). Sem permissão num arquivo: `PERMISSION` (7). Confirmação recusada ou cancelamento: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Vale apenas para execuções de playbook (`run` e `simulate`), não para `ansible adhoc`. Se o arquivo do playbook mudou desde a execução original, o plano avisa; máquinas removidas do inventário ficam de fora com aviso.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible playbook retry 0194b1a2-0000-7000-8000-000000000001 --dry-run   # vê quais máquinas serão repetidas
+```
+
+```bash
+{{bin}} ansible playbook retry 0194b1a2-0000-7000-8000-000000000001 --yes   # repete sem perguntar
+```
+
+```bash
+{{bin}} ansible playbook retry 0194b1a2-0000-7000-8000-000000000001 --timeout 1800 --yes   # repete com timeout menor
+```
+
+```bash
+{{bin}} ansible playbook retry 0194b1a2-0000-7000-8000-000000000001 --dry-run --json   # plano da repetição em JSON
+```
+
+```bash
+{{bin}} ansible playbook retry 0194b1a2-0000-7000-8000-000000000001 --yes --json   # resultado completo em JSON
+```
+
+### `{{bin}} ansible playbook cancel`
+
+Cancela uma execução do Ansible em andamento nesta máquina, verificando antes se o processo ainda é o dela.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible playbook cancel <execution> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `execution` | – | identificador | – | sim | R, M, WS, O, L, S | Identificador da execução obtido em `ansible history list`. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Informa se a execução foi cancelada (`Cancelled execution <id>.`), se o sinal foi enviado e ela ainda está encerrando, ou se já havia terminado (`has already finished`). `data` traz `id`, `status`, `alreadyFinished` e `signaled`.
+
+#### Efeitos persistentes
+
+Não conecta nas máquinas por SSH. Envia `SIGINT` ao processo local da execução em andamento (com escalonamento para `SIGTERM` no executor se não sair no prazo) e a execução passa ao estado `cancelled` no histórico, preservando os eventos já registrados. O que já mudou nos servidores antes do cancelamento não é desfeito.
+
+#### Permissões
+
+Permissão do sistema para enviar sinal ao processo da execução (mesma conta que a iniciou) e acesso ao `~/.setupvibe/service.db`.
+
+#### Recusas e exit codes
+
+Execução não encontrada no histórico: `NOT_FOUND` (6). Argumento ausente ou inválido: `USAGE` (2). Banco de estado do SetupVibe ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só cancela execuções iniciadas nesta mesma máquina. Confere tanto o PID quanto o carimbo de início do processo para nunca sinalizar um processo diferente. Se a execução já terminou, responde sem tocar em nenhum processo.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible playbook cancel 0194b1a2-0000-7000-8000-000000000001   # cancela a execução em andamento
+```
+
+```bash
+{{bin}} ansible playbook cancel 0194b1a2-0000-7000-8000-000000000001 --json   # retorna o estado em JSON
+```
+
+```bash
+{{bin}} ansible playbook cancel 0194b1a2-0000-7000-8000-000000000001 --no-color   # saída sem cores ANSI
+```
+
+```bash
+{{bin}} ansible playbook cancel 0194b1a2-0000-7000-8000-000000000001 --json | jq '.data.status'   # consulta apenas o estado final
+```
+
+```bash
+{{bin}} ansible playbook cancel 0194b1a2-0000-7000-8000-000000000001 --json | jq '.data.alreadyFinished'   # verifica se já tinha terminado
+```
+
+### `{{bin}} ansible adhoc`
+
+Executa um módulo avulso do Ansible num padrão de máquinas ou grupos, com plano, confirmação, andamento por máquina e histórico.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible adhoc <target> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `target` | – | máquinas ou grupos | – | sim | R, M, WS, O, L, S | Padrão de alvo do inventário, como `all`, `web` ou `web-01`. Recusa `@arquivo` e hífen inicial. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--module` `<module>` | `-m` | texto | `command` | não | R, M, WS, O, L, S | Módulo do Ansible a executar, como `command`, `service` ou `ansible.builtin.ping`. |
+| `--args` `<args>` | `-a` | texto | – | não | R, M, WS, O, L, S | Argumentos passados ao módulo. Segredos e cabeçalhos de autenticação são recusados. |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Projeto usado. Dispensável quando só há um registrado. |
+| `--env` `<name>` | `-e`, `--environment` | texto | – | não | R, M, WS, O, L, S | Ambiente usado. Dispensável quando o projeto só tem um. |
+| `--timeout` `<seconds>` | – | inteiro de 1 a 86400 | `3600` | não | R, M, WS, O, L, S | Tempo máximo em segundos antes de encerrar a execução. |
+| `--dry-run` | – | flag | `false` | não | R, M, WS, O, L, S | Mostra o módulo, os argumentos e as máquinas alcançadas sem conectar. |
+| `--yes` | `-y` | flag | `false` | não | R, M, WS, O, L, S | Confirma sem perguntar. Necessária fora de um terminal. |
+
+#### Saída
+
+Com `--dry-run`, mostra o plano com as máquinas alcançadas; `data` traz `dryRun` e `plan`. Na execução, imprime a saída mascarada por máquina ao vivo e o resumo final com `Run <id>`. `data` traz `id`, `kind` (`adhoc`), `status`, `project`, `environment`, `target` (nome do módulo), `hosts`, `failedHosts`, `events`, `eventsTruncated` e `log`.
+
+#### Efeitos persistentes
+
+Com `--dry-run`, não conecta nas máquinas nem altera nada. Ao confirmar, conecta por SSH nas máquinas alcançadas e executa o módulo pedido, o que pode alterar as máquinas conforme o módulo e os argumentos. Não altera arquivos do projeto. Grava a execução no histórico em `~/.setupvibe/service.db`.
+
+#### Permissões
+
+Acesso por SSH às máquinas do alvo, binário `ansible` instalado e leitura do cofre do SetupVibe.
+
+#### Recusas e exit codes
+
+Alvo inválido (`@arquivo` ou iniciado com hífen), nome de módulo inválido, segredo em `--args`, `--timeout` fora da faixa ou sem `--yes` fora de um terminal: `USAGE` (2). Projeto, ambiente, `ansible` ausente ou nenhuma máquina alcançada pelo alvo: `NOT_FOUND` (6). Falha em máquina, inalcançável ou tempo esgotado: `NETWORK_OR_API` (5). Erro de inventário ou configuração: `CONFIG` (3). Cofre ilegível ou chave ausente: `CREDENTIALS` (4). Sem permissão num arquivo: `PERMISSION` (7). Confirmação recusada ou cancelamento: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não aceita `ansible playbook retry`. Qualquer valor que pareça segredo em `--args` (senha, token, chave privada ou `Authorization: Bearer`) é recusado sem repetir o valor: guarde segredos com `ansible secret set` e use um playbook.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible adhoc web --args uptime --dry-run   # mostra o plano sem conectar
+```
+
+```bash
+{{bin}} ansible adhoc web --args uptime --yes   # executa uptime no grupo web
+```
+
+```bash
+{{bin}} ansible adhoc web-01 --module service --args "name=nginx state=restarted" --yes   # reinicia serviço em uma máquina
+```
+
+```bash
+{{bin}} ansible adhoc all --project infra --env production --args "df -h" --timeout 300 --yes   # checa disco em todo o ambiente
+```
+
+```bash
+{{bin}} ansible adhoc web --args "uname -r" --yes --json   # saída estruturada em JSON
+```
+
+### `{{bin}} ansible history`
+
+Lista e consulta o histórico de execuções do Ansible gravado no SetupVibe.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible history <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+Nenhum. Apenas lê a árvore de comandos, sem conectar nas máquinas nem alterar nada.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Sem subcomando ou com um que não existe: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Escolha um subcomando (`list` ou `show`). Cada projeto guarda as 200 execuções mais novas; ao remover o projeto com `ansible project remove`, o histórico dele é apagado.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible history --help   # mostra os subcomandos do histórico
+```
+
+```bash
+{{bin}} ansible history list   # lista as execuções mais recentes
+```
+
+```bash
+{{bin}} ansible history list --project infra --status failed   # filtra falhas de um projeto
+```
+
+```bash
+{{bin}} ansible history show 0194b1a2-0000-7000-8000-000000000001   # detalhe de uma execução
+```
+
+```bash
+{{bin}} ansible history list --json   # lista o histórico em JSON
+```
+
+### `{{bin}} ansible history list`
+
+Lista as execuções gravadas do Ansible, das mais novas para as mais antigas, com filtro por projeto, estado e limite.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible history list [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | texto | – | não | R, M, WS, O, L, S | Filtra pelo nome do projeto. |
+| `--status` `<status>` | – | `running`, `succeeded`, `failed`, `cancelled`, `timed_out`, `interrupted` | – | não | R, M, WS, O, L, S | Filtra pelo estado da execução. |
+| `--limit` `<number>` | – | inteiro de 1 a 200 | `50` | não | R, M, WS, O, L, S | Número máximo de execuções mostradas. |
+
+#### Saída
+
+Tabela com `ID`, `PROJECT`, `ENV`, `KIND`, `TARGET`, `STATUS`, `ACTOR` e `STARTED`. `data` traz `runs` com o resumo de cada execução (sem a lista completa de eventos).
+
+#### Efeitos persistentes
+
+Não conecta nas máquinas e não muda nada nelas. Apenas lê `~/.setupvibe/service.db`; se uma execução marcada como `running` tiver o processo morto, atualiza o estado dela para `interrupted`.
+
+#### Permissões
+
+Leitura e escrita no banco `~/.setupvibe/service.db` pela conta atual.
+
+#### Recusas e exit codes
+
+`--status` fora da lista ou `--limit` que não é inteiro positivo: `USAGE` (2). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Retém no máximo 200 execuções por projeto. Sem execuções gravadas, informa que ainda não há registro e sai com 0.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible history list   # até 50 execuções mais novas
+```
+
+```bash
+{{bin}} ansible history list --project infra   # apenas do projeto infra
+```
+
+```bash
+{{bin}} ansible history list --status failed   # apenas execuções com falha
+```
+
+```bash
+{{bin}} ansible history list --project infra --limit 10   # dez mais novas do projeto
+```
+
+```bash
+{{bin}} ansible history list --json | jq '.data.runs[] | {id, target, status}'   # resumo em JSON
+```
+
+### `{{bin}} ansible history show`
+
+Mostra os detalhes, os totais por máquina e os eventos mascarados de uma execução do histórico.
+
+#### Sintaxe
+
+```bash
+{{bin}} ansible history show <execution> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `execution` | – | identificador | – | sim | R, M, WS, O, L, S | Identificador da execução obtido em `ansible history list`. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Cabeçalho com identificador, estado, tipo (`run`, `simulate` ou `adhoc`), projeto, ambiente, alvo, autor, início, fim, `Retry of` (se for repetição) e a tabela por máquina (`MACHINE`, `STATUS`, `OK`, `CHANGED`, `FAILED`, `UNREACHABLE`, `SKIPPED`). `data` traz `run` com todos os metadados, `options`, `hosts`, `events` mascarados e `eventsTruncated`.
+
+#### Efeitos persistentes
+
+Não conecta nas máquinas e não muda nada nelas. Apenas lê `~/.setupvibe/service.db`; se o processo de uma execução `running` já morreu, marca-a como `interrupted`.
+
+#### Permissões
+
+Acesso ao banco `~/.setupvibe/service.db` pela conta atual.
+
+#### Recusas e exit codes
+
+Execução não encontrada: `NOT_FOUND` (6). Identificador ausente: `USAGE` (2). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Cada execução guarda até 1000 eventos (priorizando falhas e o resumo final) e até 4096 caracteres por campo de texto; quando há corte, `eventsTruncated` fica `true` e aparece um aviso. Segredos nunca aparecem nos eventos.
+
+#### Exemplos
+
+```bash
+{{bin}} ansible history show 0194b1a2-0000-7000-8000-000000000001   # detalhe em texto
+```
+
+```bash
+{{bin}} ansible history show 0194b1a2-0000-7000-8000-000000000001 --json   # detalhe e eventos em JSON
+```
+
+```bash
+{{bin}} ansible history show 0194b1a2-0000-7000-8000-000000000001 --no-color   # saída sem cores ANSI
+```
+
+```bash
+{{bin}} ansible history show 0194b1a2-0000-7000-8000-000000000001 --json | jq '.data.run.hosts'   # totais por máquina
+```
+
+```bash
+{{bin}} ansible history show 0194b1a2-0000-7000-8000-000000000001 --json | jq '.data.run.events[] | select(.status == "failed")'   # apenas eventos de falha
 ```
 
 ### `{{bin}} ansible ping`

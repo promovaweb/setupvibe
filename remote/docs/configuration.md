@@ -147,6 +147,7 @@ MCP devolve valor de credencial.
 | `SETUPVIBE_CACHE_DIR` | pasta única de downloads |
 | `SETUPVIBE_VERBOSE` | `1` mostra a saída completa de cada comando |
 | `SETUPVIBE_SUDO_FD` | uso interno do serviço web das edições `remote`, `linux` e `omarchy` (spec 0036): número do descritor herdado que traz a senha do sudo digitada na web; o binário lê o descritor uma vez, fecha e apaga a variável, que nunca carrega a senha; aceita só 3 ou mais; não defina à mão |
+| `SETUPVIBE_OPERATION_ACTOR` | uso interno do serviço web e do MCP para gravar o autor das execuções do Ansible no histórico (`session`, `key:<prefix>` ou `mcp`; padrão `cli` fora do serviço); não defina à mão |
 | `SETUPVIBE_USER` | conta de trabalho |
 | `SETUPVIBE_SSH_KEY` | chave pública ou arquivo com ela |
 | `SETUPVIBE_GIT_NAME`, `SETUPVIBE_GIT_EMAIL` | identidade do Git |

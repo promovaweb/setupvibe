@@ -96,6 +96,7 @@ The vault uses AES-256-GCM with a 32-byte master key. The key comes from `SETUPV
 | `SETUPVIBE_MASTER_KEY` | vault master key in 64 hex characters; masked in logs |
 | `SETUPVIBE_VERBOSE` | `1` shows the full output of every external command and every host check |
 | `SETUPVIBE_SUDO_FD` | internal to the web service of the `remote`, `linux` and `omarchy` editions (spec 0036): number of the inherited descriptor that carries the sudo password typed in the web; the binary reads it once, closes it and removes the variable, which never carries the password; only 3 or higher is accepted; do not set it by hand |
+| `SETUPVIBE_OPERATION_ACTOR` | internal to the web service and MCP to record the actor of Ansible executions in history (`session`, `key:<prefix>` or `mcp`; defaults to `cli` outside the service); do not set it by hand |
 | `NO_COLOR` | any value turns colors off, like `--no-color` |
 
 ### Network and cache

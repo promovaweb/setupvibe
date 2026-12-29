@@ -147,6 +147,7 @@ a credential value.
 | `SETUPVIBE_CACHE_DIR` | single download folder |
 | `SETUPVIBE_VERBOSE` | `1` shows the full output of each command |
 | `SETUPVIBE_SUDO_FD` | internal to the web service of the `remote`, `linux` and `omarchy` editions (spec 0036): number of the inherited descriptor that carries the sudo password typed in the web; the binary reads it once, closes it and removes the variable, which never carries the password; only 3 or higher is accepted; do not set it by hand |
+| `SETUPVIBE_OPERATION_ACTOR` | internal to the web service and MCP to record the actor of Ansible executions in history (`session`, `key:<prefix>` or `mcp`; defaults to `cli` outside the service); do not set it by hand |
 | `SETUPVIBE_USER` | working account |
 | `SETUPVIBE_SSH_KEY` | public key or a file with it |
 | `SETUPVIBE_GIT_NAME`, `SETUPVIBE_GIT_EMAIL` | Git identity |

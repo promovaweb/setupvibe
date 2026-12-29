@@ -96,6 +96,7 @@ O cofre usa AES-256-GCM com uma chave mestra de 32 bytes. A chave vem de `SETUPV
 | `SETUPVIBE_MASTER_KEY` | chave mestra do cofre em 64 hexadecimais; mascarada nos logs |
 | `SETUPVIBE_VERBOSE` | `1` mostra a saída completa de cada comando externo e cada conferência do host |
 | `SETUPVIBE_SUDO_FD` | uso interno do serviço web das edições `remote`, `linux` e `omarchy` (spec 0036): número do descritor herdado que traz a senha do sudo digitada na web; o binário lê o descritor uma vez, fecha e apaga a variável, que nunca carrega a senha; aceita só 3 ou mais; não defina à mão |
+| `SETUPVIBE_OPERATION_ACTOR` | uso interno do serviço web e do MCP para gravar o autor das execuções do Ansible no histórico (`session`, `key:<prefix>` ou `mcp`; padrão `cli` fora do serviço); não defina à mão |
 | `NO_COLOR` | qualquer valor desliga as cores, como `--no-color` |
 
 ### Rede e cache

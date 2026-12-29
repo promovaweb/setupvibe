@@ -658,43 +658,53 @@ Tools that change the machine run the CLI in another process and return its enve
 
 ### Tool `ansible_projects`
 
-**Purpose.** Reads the Ansible projects of this machine: environments, groups, machines, variables, names of the secrets, open passwords in the files, state of the keys and diagnosis. It never brings the value of a secret or a key.
+**Purpose.** Reads the Ansible projects of this machine: environments, groups, machines, variables, names of the secrets, open passwords in the files, state of the keys, playbooks, execution history and diagnosis. It never brings the value of a secret or a key.
 
 **Input.**
 
-- `resource`: `projects`, `project`, `inventory`, `host`, `secrets`, `secret_scan`, `keys` or `doctor`; required: yes; default: none. What to read.
+- `resource`: `projects`, `project`, `inventory`, `host`, `secrets`, `secret_scan`, `keys`, `doctor`, `playbooks`, `playbook`, `runs` or `run`; required: yes; default: none. What to read.
 - `project`: string; required: no; default: none. Name of the project; not needed when there is only one, except in `project`, which needs it.
-- `environment`: string; required: no; default: none. Only in `inventory`, `host` and `secrets`: environment of the project; not needed when it has only one.
+- `environment`: string; required: no; default: none. Only in `inventory`, `host`, `secrets` and `playbook`: environment of the project; not needed when it has only one.
 - `host`: string; required: no; default: none. Only in `host`, required there, and in `secrets`: machine of the inventory.
 - `group`: string; required: no; default: none. Only in `secrets`: group that owns the secrets. It does not go with `host`.
+- `file`: string; required: no; default: none. Only in `playbook`, and required there: playbook file path inside the project.
+- `status`: `running`, `succeeded`, `failed`, `cancelled`, `timed_out` or `interrupted`; required: no; default: none. Only in `runs`: filters executions by status.
+- `limit`: integer; required: no; default: `50`. Only in `runs`: maximum number of executions returned, from 1 to 200.
+- `execution`: string; required: no; default: none. Only in `run`, and required there: execution identifier from `runs`.
+- `since`: string; required: no; default: none. Only in `runs` and `run`: filters by relative duration (`15m`, `1h`, `1d`) or ISO-8601 timestamp.
+- `max_events`: integer; required: no; default: `100`. Only in `run`: maximum number of newest events returned, from 1 to 200.
 
 Common field: `edition`, optional text with the edition of the request; without it, the edition of the connection applies.
 
-**Output.** Envelope with the same `data` as the command: `projects` (`ansible project list`), `project` (`project show`), `inventory` (`inventory show`), `host` (`host show`), `secrets` (`secret list`), `secret_scan` (`secret scan`), `keys` (`key list`) and `doctor`. `(secret)` takes the place of the value of a secret.
+**Output.** Envelope with the same `data` as the command: `projects` (`ansible project list`), `project` (`project show`), `inventory` (`inventory show`), `host` (`host show`), `secrets` (`secret list`), `secret_scan` (`secret scan`), `keys` (`key list`), `doctor`, `playbooks` (`playbook list`), `playbook` (`playbook show`), `runs` (`history list`) and `run` (`history show`). In `run`, events come newest first up to `max_events` (default 100, max 200) and capped at 64 KiB; when cut, `eventsTruncated` is `true`. `(secret)` takes the place of the value of a secret.
 
-**Effects and permissions.** Read-only. It reads the folder of the project and the SetupVibe vault with the account that runs the server. `inventory` and `host` need Ansible installed. It does not connect to the machines.
+**Effects and permissions.** Read-only. It reads the folder of the project, the SetupVibe vault and the execution history with the account that runs the server. `inventory`, `host` and `playbook` need Ansible installed; `playbooks` reads only the YAML files. It does not connect to the machines.
 
-**Refusals and limits.** The value of a secret and the key do not go through here because the agent would see them, and the conversation could keep them. To see a value, a person uses `ansible secret show --reveal` in the terminal. A field of another `resource`, a missing required field, or `group` with `host` returns `2`. A project, an environment or a machine that does not exist, or a missing Ansible, returns `6`. `doctor` returns `3` when there is a problem, with the full list.
+**Refusals and limits.** The value of a secret and the key do not go through here because the agent would see them, and the conversation could keep them. To see a value, a person uses `ansible secret show --reveal` in the terminal. A field of another `resource`, a missing required field, an invalid `since` or `group` with `host` returns `2`. A project, environment, machine, playbook or execution that does not exist, or a missing Ansible, returns `6`. `doctor` returns `3` when there is a problem, with the full list.
 
 **Examples.**
 
 - **List the projects:** `ansible_projects { "resource": "projects" }` brings the name, the folder and the environments of each one.
 - **See the machines:** `ansible_projects { "resource": "inventory", "project": "infra", "environment": "production" }` brings machines, groups and names of secrets.
 - **See a machine:** `ansible_projects { "resource": "host", "host": "web-01" }` brings the variables in use and the file of each one.
+- **List the playbooks:** `ansible_projects { "resource": "playbooks", "project": "infra" }` lists the playbooks and their targets without calling Ansible.
+- **Inspect a playbook:** `ansible_projects { "resource": "playbook", "project": "infra", "environment": "production", "file": "playbooks/site.yml" }` brings tasks, tags and reached machines without connecting.
+- **Read execution history:** `ansible_projects { "resource": "runs", "project": "infra", "status": "failed", "since": "24h" }` lists failed executions from the last 24 hours.
+- **Read events of one run:** `ansible_projects { "resource": "run", "execution": "0194b1a2-0000-7000-8000-000000000001", "max_events": 50 }` returns the 50 newest masked events.
 - **Find open passwords:** `ansible_projects { "resource": "secret_scan", "project": "infra" }` brings the file, the line and the reason, without the value.
 - **Check the keys:** `ansible_projects { "resource": "keys", "project": "infra" }` tells if each key opens the files and when it was copied.
 - **Diagnose:** `ansible_projects { "resource": "doctor", "project": "infra" }` brings the problems with the solution of each one.
 
 ### Tool `ansible_action`
 
-**Purpose.** Registers or creates an Ansible project, changes machines, groups and open variables, generates a missing secret, encrypts an open value, tests the connection and reads the data of a machine.
+**Purpose.** Registers or creates an Ansible project, changes machines, groups and open variables, generates a missing secret, encrypts an open value, tests the connection, reads machine data, checks syntax, simulates, runs, retries or cancels playbooks and runs ad-hoc commands. Returns only the plan by default.
 
 **Input.**
 
-- `resource`: `project`, `host`, `group`, `variable`, `secret` or `connection`; required: yes; default: none. What to change, or `connection` to reach the machines.
-- `action`: `add`, `init`, `set`, `remove`, `generate`, `protect`, `ping` or `facts`; required: yes; default: none. What to do: `add` or `init` in `project`; `add`, `set` or `remove` in `host`; `add` or `remove` in `group`; `set` or `remove` in `variable`; `generate` or `protect` in `secret`; `ping` or `facts` in `connection`.
+- `resource`: `project`, `host`, `group`, `variable`, `secret`, `connection`, `playbook` or `adhoc`; required: yes; default: none. What to change, connect to or execute.
+- `action`: `add`, `init`, `set`, `remove`, `generate`, `protect`, `ping`, `facts`, `syntax`, `simulate`, `run`, `retry` or `cancel`; required: yes; default: none. What to do: `add` or `init` in `project`; `add`, `set` or `remove` in `host`; `add` or `remove` in `group`; `set` or `remove` in `variable`; `generate` or `protect` in `secret`; `ping` or `facts` in `connection`; `syntax`, `simulate`, `run`, `retry` or `cancel` in `playbook`; `run` in `adhoc`.
 - `project`: string; required: no; default: none. Name of the project; not needed when there is only one. Not for `project`, which uses `name`.
-- `environment`: string; required: no; default: none. Environment of the project; not needed when it has only one. Not for `project`.
+- `environment`: string; required: no; default: none. Environment of the project; not needed when it has only one. Not for `project`, `playbook retry` or `playbook cancel`.
 - `host`: string; required: no; default: none. Required in `host` and in `connection facts`: the machine. In `variable` and `secret`, the machine that owns the value.
 - `group`: string; required: no; default: none. Required in `group`: the group. In `variable` and `secret`, the group that owns the value. It does not go with `host`.
 - `name`: string; required: no; default: none. Name of the variable or of the secret; required in `variable` and in `secret protect`. In `project`, the name to register; without it, the one of the folder applies.
@@ -709,21 +719,31 @@ Common field: `edition`, optional text with the edition of the request; without 
 - `value`: string; required: no; default: none. Only in `variable set`, and required there: an open value, never a secret.
 - `as`: `become` or `ssh`; required: no; default: none. Only in `secret generate`, in the place of `name`: the sudo password or the one of the login.
 - `length`: integer; required: no; default: none. Only in `secret generate`: how many letters and digits, from 12 to 512; without it, 32.
-- `file`: string; required: no; default: none. Only in `secret protect`, and required there: file with the open value, as `secret_scan` shows it.
+- `file`: string; required: no; default: none. Required in `secret protect` and in `playbook syntax`, `simulate` and `run`: file path inside the project.
 - `line`: integer; required: no; default: none. Only in `secret protect`: line of the name, when it repeats in the file.
 - `to`: string; required: no; default: none. Only in `secret protect`: name for the secret; without it, the one of the variable applies.
-- `limit`: string; required: no; default: none. Only in `connection ping`: only these machines or groups, such as `web` or `web:!web-02`.
-- `expect`: string; required: no; default: none. The `digest` of the plan that the person read: it refuses to write if the files changed since then. Not for `project` or `connection`.
-- `dry_run`: boolean; required: no; default: `true`. When `true`, shows the plan without changing anything.
-- `confirm`: boolean; required: no; default: `false`. It has to be `true` to apply with `dry_run: false`.
+- `limit`: string; required: no; default: none. Only in `connection ping` and in `playbook simulate` and `run`: only these machines or groups, such as `web` or `web:!web-02`.
+- `expect`: string; required: no; default: none. The `digest` of the plan that the person read: it refuses to write if the files changed since then. Not for `project`, `connection`, `playbook` or `adhoc`.
+- `execution`: string; required: no; default: none. Required in `playbook retry` and `playbook cancel`: execution identifier from `ansible_projects` with `resource: "runs"`.
+- `tags`: array; required: no; default: none. Only in `playbook simulate` and `run`: runs only tasks with these tags.
+- `skip_tags`: array; required: no; default: none. Only in `playbook simulate` and `run`: skips tasks with these tags.
+- `vars`: array or object; required: no; default: none. Only in `playbook simulate` and `run`: extra variables as `name=value` strings or a key-value map. Secrets are refused.
+- `start_at`: string; required: no; default: none. Only in `playbook simulate` and `run`: starts at the task with this exact name.
+- `timeout`: integer; required: no; default: `3600`. Only in `playbook simulate`, `run`, `retry` and `adhoc run`: timeout in seconds, from 1 to 86400.
+- `diff`: boolean; required: no; default: `false`. Only in `playbook run`: shows file differences during execution.
+- `target`: string; required: no; default: none. Required in `adhoc run`: machine or group pattern, such as `all`, `web` or `web-01`.
+- `module`: string; required: no; default: `command`. Only in `adhoc run`: Ansible module to run.
+- `args`: string; required: no; default: none. Only in `adhoc run`: arguments passed to the module. Secrets are refused.
+- `dry_run`: boolean; required: no; default: `true`. When `true` (default), returns only the plan without connecting or changing anything.
+- `confirm`: boolean; required: no; default: `false`. Must be `true` together with `dry_run: false` to apply or execute (except `playbook syntax`, which is read-only).
 
 Common field: `edition`, optional text with the edition of the request; without it, the edition of the connection applies.
 
-**Output.** With `dry_run: true`, the plan: the difference of each file, the notes and `digest`, to send in `expect`. For the connection, the plan only tells what would be done. After applying, the same `data` as the command, with `changed` and `log`; in `ping`, the result of each machine; in `facts`, the data read.
+**Output.** With `dry_run: true` (default), returns only the plan without connecting to machines: file diffs with `digest` (for local edits) or reached machines, tasks, tags, variables and warnings (for `playbook` and `adhoc`). After confirming (`dry_run: false` and `confirm: true`), returns the same `data` as the command: per-machine summary, execution `id` recorded with actor `mcp` and masked events.
 
-**Effects and permissions.** Changes the files of the project and keeps their comments. `project` writes the entry in SetupVibe. `connection` enters the machines by SSH and changes nothing on them. Nothing is applied without `dry_run: false` and `confirm: true`.
+**Effects and permissions.** Local actions (`project`, `host`, `group`, `variable`, `secret`) never connect to machines and edit only project files or the SetupVibe registry. `playbook syntax` is read-only locally and does not need `confirm`. `connection ping` and `facts` connect by SSH without changing anything. `playbook simulate` connects by SSH in `--check --diff` mode without applying changes (except tasks with `check_mode` disabled, warned in the plan). `playbook run` and `retry` connect by SSH and change machines. `adhoc run` connects by SSH and may change machines depending on the module. `playbook cancel` sends `SIGINT` to the local process without connecting by SSH and runs even while another execution is active. Nothing changes without `dry_run: false` and `confirm: true`.
 
-**Refusals and limits.** Writing or showing the value of a secret, changing or removing a secret, removing a project and everything about keys stay out of this tool, because the agent would see the password or the key: a person does that in the CLI, in the TUI or in the web. `variable set` refuses a name or a value that looks like a secret, and `secret generate` refuses a secret that already exists. A combination that does not exist, a field of another action, a missing required field or `dry_run: false` without `confirm` returns `2`. A project, a machine or a group that does not exist returns `6`; a file that changed since the plan, `3`; an environment without the right key, `4`; a machine that did not answer, `5`.
+**Refusals and limits.** Writing or showing the value of a secret, changing or removing a secret, removing a project and everything about keys stay out of this tool, because the agent would see the password or the key: a person does that in the CLI, in the TUI or in the web. `variable set`, `playbook` (`vars`) and `adhoc` (`args`) refuse names or values that look like secrets without repeating the value, and `secret generate` refuses a secret that already exists. A combination that does not exist, a field of another action, a missing required field or `dry_run: false` without `confirm` returns `2`. A project, machine, group, playbook or execution that does not exist returns `6`; a file that changed since the plan, `3`; an environment without the right key, `4`; a machine that did not answer or failed, `5`.
 
 **Examples.**
 
@@ -733,8 +753,10 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Generate a secret:** `ansible_action { "resource": "secret", "action": "generate", "name": "db_password", "length": 40, "dry_run": false, "confirm": true }` saves a random value without showing it.
 - **Encrypt an open value:** `ansible_action { "resource": "secret", "action": "protect", "name": "smtp_password", "file": "inventory/production/group_vars/web/vars.yml" }` shows the plan of the change.
 - **Test the connection:** `ansible_action { "resource": "connection", "action": "ping", "limit": "web", "dry_run": false, "confirm": true }` brings the result of each machine of the group.
-
-## Resources
+- **Plan a simulation:** `ansible_action { "resource": "playbook", "action": "simulate", "project": "infra", "environment": "production", "file": "playbooks/site.yml" }` returns only the plan (default `dry_run: true`), without connecting.
+- **Run a playbook:** `ansible_action { "resource": "playbook", "action": "run", "project": "infra", "environment": "production", "file": "playbooks/site.yml", "diff": true, "dry_run": false, "confirm": true }` applies the playbook and records the run in history.
+- **Cancel an execution:** `ansible_action { "resource": "playbook", "action": "cancel", "execution": "0194b1a2-0000-7000-8000-000000000001", "dry_run": false, "confirm": true }` stops the running execution on this machine.
+- **Run an ad-hoc command:** `ansible_action { "resource": "adhoc", "action": "run", "project": "infra", "environment": "production", "target": "web", "args": "uptime", "dry_run": false, "confirm": true }` runs `uptime` on the `web` group.
 
 ### Resource `setupvibe://inventory`
 

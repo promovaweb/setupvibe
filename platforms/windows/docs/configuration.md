@@ -135,6 +135,7 @@ código comum lê e o kit nativo ignora.
 | `SETUPVIBE_ICONS` | `0` desliga os ícones da Nerd Font |
 | `SETUPVIBE_VERBOSE` | `1` mostra cada sondagem do kit e a saída completa dos passos |
 | `SETUPVIBE_SUDO_FD` | uso interno do serviço web das edições `remote`, `linux` e `omarchy` (spec 0036): número do descritor herdado que traz a senha do sudo digitada na web; o binário lê o descritor uma vez, fecha e apaga a variável, que nunca carrega a senha; aceita só 3 ou mais; não defina à mão |
+| `SETUPVIBE_OPERATION_ACTOR` | uso interno do serviço web e do MCP para gravar o autor das execuções do Ansible no histórico (`session`, `key:<prefix>` ou `mcp`); sem efeito no Windows |
 | `SETUPVIBE_MASTER_KEY` | chave mestra do cofre, 64 caracteres hexadecimais; também a chave nova de `credentials rotate-key --from-env` |
 | `SETUPVIBE_PROFILE` | perfil do `auto` (`essencial` ou `none`) |
 | `SETUPVIBE_ONLY` | IDs acrescentados pelo `auto`, separados por vírgula |

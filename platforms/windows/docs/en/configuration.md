@@ -136,6 +136,7 @@ ignores.
 | `SETUPVIBE_ICONS` | `0` turns the Nerd Font icons off |
 | `SETUPVIBE_VERBOSE` | `1` shows each kit probe and the full output of the steps |
 | `SETUPVIBE_SUDO_FD` | internal to the web service of the `remote`, `linux` and `omarchy` editions (spec 0036): number of the inherited descriptor that carries the sudo password typed in the web; the binary reads it once, closes it and removes the variable, which never carries the password; only 3 or higher is accepted; do not set it by hand |
+| `SETUPVIBE_OPERATION_ACTOR` | internal to the web service and MCP to record the actor of Ansible executions in history (`session`, `key:<prefix>` or `mcp`); no effect on Windows |
 | `SETUPVIBE_MASTER_KEY` | vault master key, 64 hexadecimal characters; also the new key of `credentials rotate-key --from-env` |
 | `SETUPVIBE_PROFILE` | `auto` profile (`essencial` or `none`) |
 | `SETUPVIBE_ONLY` | IDs added by `auto`, comma-separated |
