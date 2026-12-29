@@ -26,7 +26,10 @@ import { getCredential, listCredentials } from "../core/config/credentials.ts";
 import { MASTER_KEY_VARIABLE, paths } from "../core/config/paths.ts";
 import type { CmdResult } from "../exec/runner.ts";
 import type { Inventory } from "../inventory.ts";
+import { SECRET_VARIABLES } from "../state/log.ts";
 import { homedir } from "../system/home.ts";
+import { ensureCallback, parseCallbackLine, type AnsibleDiff, type AnsibleEvent } from "./callback.ts";
+import { formatOf } from "./scan.ts";
 
 /** Word shown in the place of a secret. */
 export const MASK = "(secret)";
@@ -40,6 +43,15 @@ export interface AnsibleCall {
   env: Record<string, string>;
   input?: string | Uint8Array;
   timeoutMs: number;
+  /** Optional line callbacks for streaming runs (spec 0110). */
+  onStdoutLine?: (line: string) => void;
+  onStderrLine?: (line: string) => void;
+  /** Optional cancellation signal (spec 0110). */
+  signal?: AbortSignal;
+  /** Grace period in ms between SIGINT and SIGTERM on cancel (default 10 s). */
+  cancelGraceMs?: number;
+  /** Called with the child PID as soon as the process is spawned. */
+  onSpawn?: (pid: number) => void;
 }
 export type AnsibleExec = (call: AnsibleCall) => Promise<CmdResult>;
 
@@ -283,18 +295,123 @@ export function ansibleEnv(base: Record<string, string | undefined> = process.en
   };
 }
 
-const realExec: AnsibleExec = async (call) => {
-  const child = Bun.spawn(call.argv, { cwd: call.cwd, env: call.env, stdin: call.input === undefined ? "ignore" : new Blob([typeof call.input === "string" ? call.input : new Uint8Array(call.input)]), stdout: "pipe", stderr: "pipe" });
-  const kill = () => child.kill("SIGTERM");
-  let late = false;
-  const timer = setTimeout(() => { late = true; kill(); }, call.timeoutMs);
-  process.once("exit", kill);
+/** Grace period between SIGINT and SIGTERM when cancelling an Ansible process group. */
+export const ANSIBLE_CANCEL_GRACE_MS = 10_000;
+
+/** Reads a stream line by line, delivering each line as it arrives and returning the full text. */
+async function readStreamLines(stream: ReadableStream<Uint8Array>, onLine?: (line: string) => void): Promise<string> {
+  if (!onLine) return new Response(stream).text();
+  const reader = stream.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let full = "";
+  let pending = "";
   try {
-    const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
-    return late ? { code: 124, stdout, stderr: `${stderr}\ntimed out after ${call.timeoutMs / 1000} s` } : { code, stdout, stderr };
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const chunk = decoder.decode(value, { stream: true });
+      full += chunk;
+      pending += chunk;
+      let nl = pending.indexOf("\n");
+      while (nl >= 0) {
+        const line = pending.slice(0, nl).replace(/\r$/, "");
+        pending = pending.slice(nl + 1);
+        onLine(line);
+        nl = pending.indexOf("\n");
+      }
+    }
+    const tail = decoder.decode();
+    if (tail) {
+      full += tail;
+      pending += tail;
+    }
+    if (pending.length > 0) onLine(pending.replace(/\r$/, ""));
+  } finally {
+    reader.releaseLock();
+  }
+  return full;
+}
+
+/** Last wait before SIGKILL, for a process that ignores SIGTERM too. */
+const KILL_WAIT_MS = 5_000;
+/** Signals that end SetupVibe: a streaming run in its own group would survive them. */
+const END_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+
+const realExec: AnsibleExec = async (call) => {
+  // Only a streaming run gets a group of its own. The others stay in the group of the terminal, where Ctrl+C reaches them.
+  const streaming = call.onStdoutLine !== undefined || call.signal !== undefined;
+  const detached = streaming && process.platform !== "win32";
+  const child = Bun.spawn(call.argv, {
+    cwd: call.cwd,
+    env: call.env,
+    stdin: call.input === undefined ? "ignore" : new Blob([typeof call.input === "string" ? call.input : new Uint8Array(call.input)]),
+    stdout: "pipe",
+    stderr: "pipe",
+    ...(detached ? { detached: true } : {}),
+  });
+  call.onSpawn?.(child.pid);
+
+  const signalGroup = (sig: NodeJS.Signals) => {
+    if (detached && child.pid > 0) {
+      try {
+        process.kill(-child.pid, sig);
+        return;
+      } catch {
+        // Fall back to signaling the child directly when the process group is already gone.
+      }
+    }
+    try {
+      child.kill(sig);
+    } catch {
+      // Already exited.
+    }
+  };
+
+  let cancelled = false;
+  let late = false;
+  let terminating = false;
+  let graceTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const terminate = (reason: "cancelled" | "timed_out") => {
+    if (reason === "cancelled") cancelled = true;
+    else late = true;
+    if (terminating) return;
+    terminating = true;
+    const term = () => {
+      signalGroup("SIGTERM");
+      graceTimer = setTimeout(() => signalGroup("SIGKILL"), KILL_WAIT_MS);
+    };
+    if (!streaming) return term();
+    signalGroup("SIGINT");
+    graceTimer = setTimeout(term, call.cancelGraceMs ?? ANSIBLE_CANCEL_GRACE_MS);
+  };
+
+  const hardKill = () => signalGroup("SIGTERM");
+  const onAbort = () => terminate("cancelled");
+  const timer = setTimeout(() => terminate("timed_out"), call.timeoutMs);
+  if (call.signal) {
+    if (call.signal.aborted) onAbort();
+    else call.signal.addEventListener("abort", onAbort, { once: true });
+  }
+  process.once("exit", hardKill);
+  if (streaming) for (const name of END_SIGNALS) process.on(name, onAbort);
+  try {
+    const [stdout, stderr, code] = await Promise.all([
+      readStreamLines(child.stdout, call.onStdoutLine),
+      readStreamLines(child.stderr, call.onStderrLine),
+      child.exited,
+    ]);
+    if (cancelled) return { code: 130, stdout, stderr };
+    if (late) return { code: 124, stdout, stderr: `${stderr}\ntimed out after ${call.timeoutMs / 1000} s` };
+    return { code, stdout, stderr };
   } finally {
     clearTimeout(timer);
-    process.removeListener("exit", kill);
+    if (graceTimer !== undefined) clearTimeout(graceTimer);
+    // The program left, but something of its group that closed the output may still be there.
+    if (terminating && detached) signalGroup("SIGKILL");
+    if (streaming) for (const name of END_SIGNALS) process.removeListener(name, onAbort);
+    call.signal?.removeEventListener("abort", onAbort);
+    process.removeListener("exit", hardKill);
   }
 };
 
@@ -381,6 +498,178 @@ function parseJson(stdout: string): unknown {
   }
 }
 
+/** Adds every sensitive environment variable of SetupVibe present in `env` to the masker. */
+function addEnvSecrets(masker: Masker, env: Record<string, string | undefined>): void {
+  masker.addValue(env[MASTER_KEY_VARIABLE]);
+  for (const name of SECRET_VARIABLES) masker.addValue(env[name]);
+}
+
+/**
+ * Masks one multi-line text using `Masker` (by value and by the name of the
+ * variable in `name: value` and `NAME=value` lines) plus `formatOf` (private keys, known tokens and URL passwords).
+ */
+function maskTextBlock(text: string, masker: Masker, isDiff: boolean): string {
+  let inPrivateKey = false;
+  return text
+    .split(/\r?\n/)
+    .map((rawLine) => {
+      const diffPrefix = isDiff && /^[+-]/.test(rawLine) && !/^-----(BEGIN|END) /.test(rawLine) ? rawLine[0]! : "";
+      const body = diffPrefix ? rawLine.slice(1) : rawLine;
+      if (inPrivateKey) {
+        if (/-----END [A-Z ]*PRIVATE KEY( BLOCK)?-----/.test(body)) inPrivateKey = false;
+        return `${diffPrefix}${MASK}`;
+      }
+      const base = masker.line(body);
+      const reason = formatOf(base);
+      if (!reason) return `${diffPrefix}${base}`;
+      if (reason === "private-key") {
+        if (!/-----END [A-Z ]*PRIVATE KEY( BLOCK)?-----/.test(base)) inPrivateKey = true;
+        return `${diffPrefix}${MASK}`;
+      }
+      const kv = /^(\s*(?:-\s+)?["']?[\w.-]+["']?\s*[:=]\s*)\S.*$/.exec(base);
+      return kv ? `${diffPrefix}${kv[1]}${MASK}` : `${diffPrefix}${MASK}`;
+    })
+    .join("\n");
+}
+
+function maskDiffEntries(diff: AnsibleDiff[] | null, masker: Masker): AnsibleDiff[] | null {
+  if (!diff) return null;
+  return diff.map((entry) => {
+    const next: AnsibleDiff = {};
+    if (entry.before_header !== undefined) next.before_header = masker.text(entry.before_header);
+    if (entry.after_header !== undefined) next.after_header = masker.text(entry.after_header);
+    if (entry.before !== undefined) next.before = maskTextBlock(entry.before, masker, true);
+    if (entry.after !== undefined) next.after = maskTextBlock(entry.after, masker, true);
+    if (entry.prepared !== undefined) next.prepared = maskTextBlock(entry.prepared, masker, true);
+    return next;
+  });
+}
+
+function maskEvent(event: AnsibleEvent, masker: Masker): AnsibleEvent {
+  switch (event.type) {
+    case "play_start":
+      return { ...event, play: masker.text(event.play) };
+    case "task_start":
+      return { ...event, task: masker.text(event.task) };
+    case "host_result":
+      return {
+        ...event,
+        task: masker.text(event.task),
+        message: event.message === null ? null : maskTextBlock(event.message, masker, false),
+        stdout: event.stdout === null ? null : maskTextBlock(event.stdout, masker, false),
+        stderr: event.stderr === null ? null : maskTextBlock(event.stderr, masker, false),
+        diff: maskDiffEntries(event.diff, masker),
+      };
+    case "recap":
+      return event;
+  }
+}
+
+/** Default timeout for streaming playbook/ad-hoc runs (60 minutes, spec 0110 DEC-006). */
+export const ANSIBLE_STREAM_TIMEOUT_MS = 60 * 60_000;
+
+export interface StreamOptions {
+  masker: Masker;
+  /** Called for each callback event, already masked, before the process finishes. */
+  onEvent?: (event: AnsibleEvent) => void;
+  /** Called with the child PID as soon as the process is spawned. */
+  onSpawn?: (pid: number) => void;
+  /** Aborts the run (SIGINT to process group, then SIGTERM after grace period). */
+  signal?: AbortSignal;
+  /** Grace period in ms between SIGINT and SIGTERM (default 10 s). */
+  cancelGraceMs?: number;
+  env?: Record<string, string>;
+  timeoutMs?: number;
+}
+
+export type StreamOutcome = "completed" | "cancelled" | "timed_out";
+
+export interface StreamAnsibleResult {
+  code: number;
+  outcome: StreamOutcome;
+  /** Callback events received, already masked. */
+  events: AnsibleEvent[];
+  /** Stderr of the process, masked. */
+  stderr: string;
+  /** Non-callback lines written to stdout, masked (never emitted as events). */
+  nonEventOutput: string;
+}
+
+/**
+ * Runs one Ansible program in the folder of the project, streaming callback
+ * events line by line through the mask before invoking `onEvent`.
+ */
+export async function streamAnsible(
+  program: string,
+  args: string[],
+  target: AnsibleTarget,
+  options: StreamOptions,
+  deps: AnsibleDeps = {},
+): Promise<StreamAnsibleResult> {
+  const { masker } = options;
+  const executable = requireProgram(program, deps);
+  const key = target.environment === undefined ? undefined : environmentKey(target.project, target.environment);
+  if (key !== undefined) masker.addValue(key);
+  addEnvSecrets(masker, deps.env ?? process.env);
+
+  const callback = ensureCallback();
+  const identity = key === undefined ? [] : ["--vault-id", `${vaultLabel(target.environment!)}@${ensureKeyClient(deps)}`];
+  const events: AnsibleEvent[] = [];
+  const nonEventLines: string[] = [];
+  let streamedAny = false;
+
+  const handleLine = (line: string) => {
+    const parsed = parseCallbackLine(line);
+    if (parsed !== null) {
+      const masked = maskEvent(parsed, masker);
+      events.push(masked);
+      options.onEvent?.(masked);
+      return;
+    }
+    if (line.trim().length > 0) nonEventLines.push(maskTextBlock(line, masker, false));
+  };
+
+  const result = await (deps.exec ?? realExec)({
+    argv: [executable, ...identity, ...args],
+    cwd: target.path,
+    env: {
+      ...ansibleEnv(deps.env),
+      ...options.env,
+      ANSIBLE_CALLBACK_PLUGINS: callback.dir,
+      ANSIBLE_STDOUT_CALLBACK: callback.name,
+      ANSIBLE_LOAD_CALLBACK_PLUGINS: "1",
+    },
+    timeoutMs: options.timeoutMs ?? ANSIBLE_STREAM_TIMEOUT_MS,
+    onStdoutLine: (line) => {
+      streamedAny = true;
+      handleLine(line);
+    },
+    ...(options.signal ? { signal: options.signal } : {}),
+    ...(options.cancelGraceMs !== undefined ? { cancelGraceMs: options.cancelGraceMs } : {}),
+    ...(options.onSpawn ? { onSpawn: options.onSpawn } : {}),
+  });
+
+  // Fallback for test executors that return stdout without invoking `onStdoutLine`.
+  if (!streamedAny && result.stdout) {
+    for (const line of result.stdout.split(/\r?\n/)) handleLine(line);
+  }
+
+  // 130 also comes from a signal sent to SetupVibe itself, as Ctrl+C or the cancel of the service.
+  const outcome: StreamOutcome = options.signal?.aborted || result.code === 130
+    ? "cancelled"
+    : result.code === 124 && /timed out after/i.test(result.stderr)
+      ? "timed_out"
+      : "completed";
+
+  return {
+    code: outcome === "cancelled" ? 130 : result.code,
+    outcome,
+    events,
+    stderr: maskTextBlock(result.stderr, masker, false),
+    nonEventOutput: nonEventLines.join("\n"),
+  };
+}
+
 /**
  * Runs one Ansible program in the folder of the project and returns only
  * masked output. `args` never carries a secret.
@@ -391,7 +680,7 @@ export async function runAnsible(program: string, args: string[], target: Ansibl
   const key = target.environment === undefined ? undefined : (options.next ? nextKey : environmentKey)(target.project, target.environment);
   if (key !== undefined) masker.addValue(key);
   // The client needs the master key when it comes from the environment; the facts of this machine could show it.
-  masker.addValue((deps.env ?? process.env)[MASTER_KEY_VARIABLE]);
+  addEnvSecrets(masker, deps.env ?? process.env);
   const identity = key === undefined ? [] : ["--vault-id", `${vaultLabel(target.environment!)}@${ensureKeyClient(deps, options.next)}`];
   const result = await (deps.exec ?? realExec)({
     argv: [executable, ...(options.subcommand === undefined ? [] : [options.subcommand]), ...identity, ...args],

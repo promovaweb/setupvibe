@@ -62,7 +62,7 @@ describe("service.db", () => {
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
     const old = new Database(path, { create: true });
     old.exec("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)");
-    old.exec("INSERT INTO schema_migrations VALUES (9, 'future', '2030-01-01T00:00:00Z')");
+    old.exec("INSERT INTO schema_migrations VALUES (10, 'future', '2030-01-01T00:00:00Z')");
     old.close();
     const before = readFileSync(path);
 
@@ -75,7 +75,7 @@ describe("service.db", () => {
     expect(caught).toBeInstanceOf(AppError);
     const error = caught as AppError;
     expect(error.code).toBe(ExitCode.CONFIG);
-    expect(error.message).toContain("9");
+    expect(error.message).toContain("10");
     expect(error.message).toContain(String(SERVICE_MIGRATIONS.at(-1)!.version));
     expect(error.message).toContain("upgrade");
     expect(Buffer.compare(readFileSync(path), before)).toBe(0);

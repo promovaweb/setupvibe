@@ -1,0 +1,4 @@
+{"type":"play_start","play":"Ansible Ad-Hoc","hosts":["all"],"checkMode":false,"setupvibe":"ansible"}
+{"type":"task_start","task":"command","action":"command","isConditional":false,"setupvibe":"ansible"}
+{"type":"host_result","host":"web-01","task":"command","action":"command","status":"changed","changed":true,"ignored":false,"message":null,"stdout":"hello-from-adhoc","stderr":null,"rc":0,"diff":null,"durationMs":277,"items":null,"noLog":false,"setupvibe":"ansible"}
+{"type":"recap","hosts":{"web-01":{"ok":1,"changed":1,"unreachable":0,"failed":0,"skipped":0,"rescued":0,"ignored":0}},"setupvibe":"ansible"}
