@@ -82,7 +82,7 @@ const pt = {
   "ans.md.previous": "Página anterior",
   "ans.md.next": "Próxima página",
   "ans.md.none": "Nenhum módulo encontrado",
-  "ans.md.noneBody": "Procure por outra palavra. Um módulo de uma coleção que falta aparece depois que você a instala pelo Galaxy.",
+  "ans.md.noneBody": "Procure por outra palavra. O módulo de uma coleção ausente aparece depois que você a instala pelo Galaxy.",
   "ans.md.clear": "Limpar a busca",
   "ans.md.error": "Não foi possível ler os módulos.",
   "ans.md.warnings": "Coleções que ficaram de fora",

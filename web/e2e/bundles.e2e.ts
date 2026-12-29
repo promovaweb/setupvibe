@@ -241,6 +241,9 @@ export default async function bundles(journey: Journey): Promise<void> {
     await dialog.waitFor();
     await dialog.getByRole("button", { name: "Confirmar" }).waitFor({ timeout: 30_000 });
     await page.screenshot({ path: join(EVIDENCE, "kit-plano-1366-dark.png") });
+    // A machine whose sudo asks for a password shows the field; the run is faked, so any text will do.
+    const sudo = dialog.locator('input[type="password"]');
+    if (await sudo.count()) await sudo.fill("ensaio");
     await dialog.getByRole("button", { name: "Confirmar" }).click();
     await page.waitForTimeout(800);
     expect(confirmed.length === 1, `confirmações: ${confirmed.length}`);
