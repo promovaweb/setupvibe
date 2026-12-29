@@ -127,6 +127,16 @@ Dono e retenção: a CLI, a API, a TUI e o MCP gravam por
 `shared/machines/store.ts`. Cada máquina fica até a pessoa remover com
 `--confirm-name`; só o último estado conhecido fica em `last_state`.
 
+### Histórico de ações das Máquinas (`0012_machine_runs`, spec 0119)
+
+| Estrutura | Tipo | Campos | Chave e índices | Constraints |
+| --- | --- | --- | --- | --- |
+| `machine_runs` | tabela | `id`, `machine`, `action`, `origin`, `started_at`, `finished_at`, `code`, `state`, `summary` | PK `id`; índices `idx_machine_runs_machine_started` (`machine`, `started_at DESC`) e `idx_machine_runs_started` (`started_at DESC`) | FK `machine` → `machines.name` (ON DELETE CASCADE); `origin` em `cli`, `tui`, `web`, `mcp`; `state` em `ok`, `failed`, `timeout`, `refused`, `skipped`, `cancelled`; `summary` limpo com até 4 KiB, sem saída completa nem segredo |
+
+Dono e retenção: a CLI, a API, a TUI e o MCP gravam por
+`shared/machines/runs.ts`. Linhas com mais de 90 dias e as acima de 5.000
+são apagadas na gravação seguinte; remover a máquina apaga suas linhas junto.
+
 Os demais dados do SetupVibe continuam em arquivos JSON e TOML de
 `~/.setupvibe/` (estado, credenciais cifradas, configurações), validados por
 `shared/state/schemas.ts`.

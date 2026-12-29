@@ -66,6 +66,8 @@ export interface Context {
   mcpEdition?: EditionId;
   /** Positional arguments in the given order. */
   args: string[];
+  /** How many arguments came before `--`; absent when there was none. */
+  separator?: number;
   /** Resolved options (long name without `--`). */
   options: Options;
   /** `true` when output must be JSON. */

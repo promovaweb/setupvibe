@@ -16,6 +16,8 @@ export interface Parsed {
   path: string[];
   args: string[];
   options: Options;
+  /** How many arguments came before `--`; absent when there was none. */
+  separator?: number;
 }
 
 function visibleOptions(chain: Command[]): OptionDefinition[] {
@@ -40,6 +42,7 @@ export function parse(root: Command, argv: readonly string[]): Parsed {
   const args: string[] = [];
   const options: Options = {};
   let readingOptions = true;
+  let separator: number | undefined;
   let i = 0;
 
   while (i < argv.length) {
@@ -47,6 +50,7 @@ export function parse(root: Command, argv: readonly string[]): Parsed {
 
     if (readingOptions && token === "--") {
       readingOptions = false;
+      separator = args.length;
       i += 1;
       continue;
     }
@@ -117,7 +121,7 @@ export function parse(root: Command, argv: readonly string[]): Parsed {
     }
   }
 
-  return { command, path, args, options };
+  return { command, path, args, options, ...(separator !== undefined ? { separator } : {}) };
 }
 
 function splitInline(token: string): [string, string | undefined] {

@@ -223,7 +223,7 @@ describe("machines store", () => {
     const key = createFakeKeyPair(fakeHome, "id_ed25519");
     const db = openServiceDb();
     try {
-      expect(schemaVersion(db)).toBe(11);
+      expect(schemaVersion(db)).toBe(12);
       const machineCols = (db.query("PRAGMA table_info(machines)").all() as Array<{ name: string }>).map((c) => c.name);
       const originCols = (db.query("PRAGMA table_info(machine_origins)").all() as Array<{ name: string }>).map((c) => c.name);
 

@@ -90,6 +90,7 @@ export async function runCli(argv: readonly string[], features: Pick<Context, "c
       options,
       json,
       path,
+      ...(parsed.separator !== undefined ? { separator: parsed.separator } : {}),
       stdout: write,
       stderr: writeError,
       interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY),
