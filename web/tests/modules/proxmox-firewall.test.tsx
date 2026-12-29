@@ -38,7 +38,7 @@ const linux = (overrides: Partial<World> = {}, sample: ProxmoxFirewallSample = p
   w.ops.outcome = { status: "succeeded", exit_code: 0, result: { ok: true, data: { changed: true } } };
   return w;
 };
-const at = (tab: string, id?: string, level?: string) => `/proxmox?${new URLSearchParams({ fwtab: tab, ...(id === undefined ? {} : { fwitem: `casa/${id}` }), ...(level ? { fw: `casa/${level}` } : {}) })}`;
+const at = (tab: string, id?: string, level?: string) => `/proxmox/casa/firewall${level ? `/${level}` : ""}/${tab}${id === undefined ? "" : `/${encodeURIComponent(id)}`}`;
 const runs = (w: World) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body).filter((body) => body.confirm).map(({ plan_id: _id, ...sent }) => sent);
 const reads = (w: World, resource: string) => callsTo(w, "GET", `${ROUTE}/${resource}`).length;
 const run = (words: string, args: string[], options: Record<string, unknown> = {}) => ({ command: ["proxmox", "firewall", ...words.split(" ")], args, options: { connection: "casa", ...options }, confirm: true });
@@ -48,7 +48,7 @@ const valueOf = (field: HTMLElement) => (field as HTMLInputElement).value;
 const disabled = (control: HTMLElement) => (control as HTMLButtonElement).disabled;
 const describedBy = (field: HTMLElement) => (field.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
 const fact = (scope: Scope, label: string) => scope.getByText(label, { selector: "dt" }).parentElement!.querySelector("dd")!.textContent ?? "";
-const param = (name: string) => new URLSearchParams(location.search).get(name);
+const here = () => decodeURIComponent(location.pathname) + location.search;
 
 const section = async (ui: Scope) => within(await ui.findByRole("region", { name: "Firewall" }, SLOW));
 const grid = async (ui: Scope, name: string) => within(await (await section(ui)).findByRole("grid", { name: `${name} do firewall de casa` }, SLOW));
@@ -65,7 +65,12 @@ const click = async (scope: Scope, name: string) => {
   await waitFor(() => expect(disabled(scope.getByRole("button", { name }))).toBe(false), SLOW);
   fireEvent.click(scope.getByRole("button", { name }));
 };
-const detail = async (ui: Scope, name: string) => within(await ui.findByRole("complementary", { name }, SLOW));
+/** The item in its own page: the heading of it is the title. */
+const detail = async (ui: Scope, name: string) => {
+  await ui.findByRole("heading", { level: 1, name }, SLOW);
+  await waitFor(() => expect(document.querySelector('main [role="status"][aria-busy="true"]') === null).toBe(true), SLOW);
+  return within(document.querySelector<HTMLElement>("main")!);
+};
 const openCreate = async (ui: Scope, button: string) => {
   await click(await section(ui), button);
   const form = await dialog(button);
@@ -96,7 +101,7 @@ const DIGEST = pveRulesDigest(proxmoxFirewall().cluster.rules);
 test("AC-018: the datacenter has its five tabs, each with its table and the ID column, and only the open one is read", async () => {
   screenOf(1600);
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/firewall", w);
   const rules = await grid(ui, "Regras");
   expect(headers(rules)).toEqual(["ID", "Sentido", "Ação", "Casa com", "Origem", "Destino", "Ligada", "Comentário", "Ordem"]);
   expect(cells(rules, "0").slice(0, 6)).toEqual(["0", "entrada", "aceitar", "tcp porta 8006cobre a gerência", "+gerencia", "qualquer"]);
@@ -111,7 +116,7 @@ test("AC-018: the datacenter has its five tabs, each with its table and the ID c
   expect(tabs.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Regras", "Grupos", "Aliases", "Conjuntos de IP", "Opções"]);
   fireEvent.click(tabs.getByRole("tab", { name: "Grupos" }));
   const groups = await grid(ui, "Grupos");
-  expect(param("fwtab")).toBe("groups");
+  expect(here()).toBe("/proxmox/casa/firewall/groups");
   expect([headers(groups), cells(groups, "web")]).toEqual([["ID", "Comentário", "Regras", "Usado em"], ["web", "Sites públicos", "2", "2"]]);
   fireEvent.click(tabs.getByRole("tab", { name: "Aliases" }));
   const aliases = await grid(ui, "Aliases");
@@ -128,19 +133,19 @@ test("AC-018: the datacenter has its five tabs, each with its table and the ID c
 // SPECSFY: SPEC-0102 AC-018 US-003 FR-006
 test("AC-018: the level is chosen among the datacenter, the nodes and a machine, and is in the address", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/firewall", w);
   await grid(ui, "Regras");
   const level = (await section(ui)).getByLabelText("Nível");
   expect([...level.querySelectorAll("option")].map((option) => option.textContent)).toEqual(["Datacenter", "Nó pve1", "Nó pve2 (sem resposta)", "Nó pve3", "Máquina"]);
   type(level, "node/pve1");
   await waitFor(() => expect(cells(within((ui.getByRole("grid", { name: "Regras do firewall de casa" }))), "0").join(" ").includes("3128")).toBe(true), SLOW);
-  expect(param("fw")).toBe("casa/node/pve1");
+  expect(here()).toBe("/proxmox/casa/firewall/node/pve1/rules");
   const tabs = () => within(ui.getByRole("tablist", { name: "Firewall" })).getAllByRole("tab").map((tab) => tab.textContent);
   expect(tabs()).toEqual(["Regras", "Opções"]);
 
   type((await section(ui)).getByLabelText("Nível"), "guest");
   const machine = await (await section(ui)).findByLabelText("Máquina", {}, SLOW);
-  expect(param("fw")).toBe("casa/guest/100");
+  expect(here()).toBe("/proxmox/casa/firewall/guest/100/rules");
   expect([...machine.querySelectorAll("option")].slice(0, 2).map((option) => option.textContent)).toEqual(["100 web", "101 banco"]);
   expect(tabs()).toEqual(["Regras", "Aliases", "Conjuntos de IP", "Opções"]);
   await waitFor(() => expect(cells(within(ui.getByRole("grid", { name: "Regras do firewall de casa" })), "2").includes("rejeitar") || ui.getByRole("grid", { name: "Regras do firewall de casa" }).textContent!.includes("rejeitar")).toBe(true), SLOW);
@@ -149,7 +154,7 @@ test("AC-018: the level is chosen among the datacenter, the nodes and a machine,
 
 // SPECSFY: SPEC-0102 AC-018 US-003 FR-006
 test("AC-018: the header says whether the firewall is on, the policies and whether the management is covered", async () => {
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa/firewall", linux());
   const scope = await section(ui);
   await scope.findByText("gerência coberta", {}, SLOW);
   scope.getByText("firewall ligado");
@@ -158,7 +163,7 @@ test("AC-018: the header says whether the firewall is on, the policies and wheth
   expect(scope.queryByText("gerência sem regra") === null).toBe(true);
   reset();
 
-  const bare = await section(mount("/proxmox", linux({}, datacenter({ rules: [] }))));
+  const bare = await section(mount("/proxmox/casa/firewall", linux({}, datacenter({ rules: [] }))));
   await bare.findByText("gerência sem regra", {}, SLOW);
   bare.getByText(/nenhuma regra do datacenter ou do nó aceita a porta 8006 vinda do SetupVibe/);
   bare.getByText(/rede local do nó/);
@@ -166,14 +171,14 @@ test("AC-018: the header says whether the firewall is on, the policies and wheth
 
 // SPECSFY: SPEC-0102 AC-018 US-003 FR-006
 test("AC-018: a rule opens by the whole row, by the mouse and by the keyboard, with every field and its actions", async () => {
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa/firewall", linux());
   fireEvent.click(row(await grid(ui, "Regras"), "4").cells[1]!);
   const rule = await detail(ui, "Regra 4");
-  expect(param("fwitem")).toBe("casa/4");
+  expect(here()).toBe("/proxmox/casa/firewall/rules/4");
   expect(["Sentido", "Ação", "Protocolo", "Porta de destino", "Porta de origem", "Origem", "Destino", "Interface", "Registro no log", "Estado", "Comentário"].map((label) => fact(rule, label))).toEqual(["entrada", "descartar", "udp", "111", "—", "qualquer", "qualquer", "—", "info", "ligada", "—"]);
   expect(["Editar", "Desligar", "Mover para", "Remover"].map((name) => disabled(rule.getByRole("button", { name })))).toEqual([false, false, false, false]);
-  fireEvent.click(rule.getByRole("button", { name: "Fechar detalhes" }));
-  await waitFor(() => expect(param("fwitem")).toBe(null), SLOW);
+  fireEvent.click(rule.getByRole("link", { name: "Voltar" }));
+  await waitFor(() => expect(here()).toBe("/proxmox/casa/firewall/rules"), SLOW);
   fireEvent.keyDown(row(await grid(ui, "Regras"), "0"), { key: "Enter" });
   const first = await detail(ui, "Regra 0");
   first.getByText("cobre a gerência");
@@ -215,7 +220,7 @@ test("AC-018: the log of a node is read only when asked", async () => {
 // SPECSFY: SPEC-0102 AC-019 US-003 FR-006 NFR-003
 test("AC-019: a new rule goes from the form to the plan and is sent to the end of the list", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/firewall", w);
   const form = await openCreate(ui, "Nova regra");
   fireEvent.click(form.getByRole("radio", { name: /^Protocolo e portas/ }));
   type(form.getByLabelText("Protocolo"), "tcp");
@@ -241,7 +246,7 @@ test("AC-019: a new rule goes from the form to the plan and is sent to the end o
 // SPECSFY: SPEC-0102 AC-019 US-003 FR-006 NFR-003
 test("AC-019: a rule that uses a group swaps the form, and a wrong port is said in its field", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/firewall", w);
   const form = await openCreate(ui, "Nova regra");
   fireEvent.click(form.getByRole("radio", { name: /^Protocolo e portas/ }));
   type(form.getByLabelText("Protocolo"), "tcp");
@@ -282,7 +287,7 @@ test("AC-019: editing opens with the present values and sends only what changed,
 test("AC-019: moving a rule up and down carries the digest that was read, and the ends of the list say why they stop", async () => {
   screenOf(1600);
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/firewall", w);
   const rules = await grid(ui, "Regras");
   const up = rules.getByRole("button", { name: "Subir a regra 0" });
   expect([disabled(up), describedBy(up)]).toEqual([true, "Já é a primeira"]);
@@ -307,7 +312,7 @@ test("AC-019: moving a rule up and down carries the digest that was read, and th
 // SPECSFY: SPEC-0102 AC-019 US-003 FR-006 NFR-003
 test("AC-019: the switch of a rule goes through a plan, in the list and in a group", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/firewall", w);
   const off = (await grid(ui, "Regras")).getByRole("switch", { name: "Regra 3 ligada" });
   expect(off.getAttribute("aria-checked")).toBe("false");
   fireEvent.click(off);
@@ -492,12 +497,12 @@ test("AC-020: with the firewall of the datacenter off, every level says that its
 
 // SPECSFY: SPEC-0102 AC-020 US-003 FR-006 NFR-001
 test("AC-020: empty, a read that failed, a token without the privilege and a node that does not answer have their own state", async () => {
-  const empty = await section(mount("/proxmox", linux({}, proxmoxFirewallEmpty())));
+  const empty = await section(mount("/proxmox/casa/firewall", linux({}, proxmoxFirewallEmpty())));
   await empty.findByText("Nenhuma regra neste nível", {}, SLOW);
   reset();
 
   const w = linux({ proxmoxFirewallError: { all: { status: 502, code: "timeout", details: { kind: "timeout" } } } });
-  const failed = await section(mount("/proxmox", w));
+  const failed = await section(mount("/proxmox/casa/firewall", w));
   await failed.findByText("O servidor demorou demais para responder.", {}, SLOW);
   w.proxmoxFirewallError = undefined;
   await click(failed, "Tentar de novo");
@@ -536,12 +541,12 @@ test("AC-020: a refused plan, an answer of Proxmox with an error and a run in pr
 // SPECSFY: SPEC-0102 AC-020 US-003 FR-006 NFR-001
 test("AC-020: on a phone the tabs are a list of choice and the rules are cards", async () => {
   screenOf(390);
-  const ui = mount("/proxmox", linux({}, { ...proxmoxFirewall(), nodes: { pve1: pveFirewallState({ policyIn: null, policyOut: null }) } }));
+  const ui = mount("/proxmox/casa/firewall", linux({}, { ...proxmoxFirewall(), nodes: { pve1: pveFirewallState({ policyIn: null, policyOut: null }) } }));
   const scope = await section(ui);
   const list = within(await scope.findByRole("list", { name: "Regras do firewall de casa" }, SLOW));
   expect([list.getAllByRole("link").length, scope.queryByRole("grid") === null, scope.queryByRole("tablist") === null]).toEqual([6, true, true]);
   list.getByRole("switch", { name: "Regra 3 ligada" });
   type(scope.getByLabelText("O que ver"), "aliases");
   await scope.findByRole("list", { name: "Aliases do firewall de casa" }, SLOW);
-  expect(param("fwtab")).toBe("aliases");
+  expect(here()).toBe("/proxmox/casa/firewall/aliases");
 });

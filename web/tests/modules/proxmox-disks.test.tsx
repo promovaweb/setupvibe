@@ -37,8 +37,8 @@ const linux = (sample: ProxmoxDisksSample = proxmoxDisksSample(), overrides: Par
   w.ops.outcome = { status: "succeeded", exit_code: 0, result: { ok: true, data: { changed: true } } };
   return w;
 };
-const atDisk = (path: string, node = "pve1") => `/proxmox?${new URLSearchParams({ disk: `casa/${node}${path}` })}`;
-const atPool = (key: string) => `/proxmox?${new URLSearchParams({ pool: `casa/${key}` })}`;
+const atDisk = (path: string, node = "pve1") => `/proxmox/casa/disks/device/${node}/${encodeURIComponent(path)}`;
+const atPool = (key: string) => `/proxmox/casa/disks/pool/${encodeURIComponent(key)}`;
 const sent = (w: World) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body);
 const plans = (w: World) => sent(w).filter((body) => body.dry_run);
 const runs = (w: World) => sent(w).filter((body) => body.confirm).map(({ plan_id: _id, ...body }) => body);
@@ -48,7 +48,7 @@ const type = (field: HTMLElement, value: string) => fireEvent.change(field, { ta
 const disabled = (control: HTMLElement) => (control as HTMLButtonElement).disabled;
 const describedBy = (field: HTMLElement) => (field.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
 const fact = (scope: Scope, label: string) => scope.getByText(label, { selector: "dt" }).parentElement!.querySelector("dd")!.textContent ?? "";
-const param = (name: string) => new URLSearchParams(location.search).get(name);
+const here = () => decodeURIComponent(location.pathname) + location.search;
 const absent = (scope: Scope, role: string, name: string | RegExp) => scope.queryByRole(role as "button", { name }) === null;
 
 const section = async (ui: Scope) => within(await ui.findByRole("region", { name: "Discos" }, SLOW));
@@ -59,7 +59,12 @@ const cells = (table: Scope, path: string, node?: string) => [...row(table, path
 const rowIds = (table: Scope) => table.getAllByRole("row").flatMap((line: HTMLElement) => line.getAttribute("data-row") ?? []);
 const pools = async (ui: Scope) => within(await (await section(ui)).findByRole("list", { name: "Pools de casa" }, SLOW));
 const pool = async (ui: Scope, name: string) => within((await pools(ui)).getByRole("link", { name }).closest("li")!);
-const detail = async (ui: Scope, name: string) => within(await ui.findByRole("complementary", { name }, SLOW));
+/** The item in its own page: the heading of it is the title. */
+const detail = async (ui: Scope, name: string) => {
+  await ui.findByRole("heading", { level: 1, name }, SLOW);
+  await waitFor(() => expect(document.querySelector('main [role="status"][aria-busy="true"]') === null).toBe(true), SLOW);
+  return within(document.querySelector<HTMLElement>("main")!);
+};
 const openDialog = (title: string) => {
   const open = document.querySelector<HTMLElement>("dialog[open]");
   return open?.querySelector("h2")?.textContent === title ? open : undefined;
@@ -90,7 +95,7 @@ const free = (count: number, extra: Partial<ProxmoxDisksSample> = {}) => proxmox
 // SPECSFY: SPEC-0105 AC-018 US-003 FR-007
 test("AC-018: the disks come in a table with the ID column, model, serial, size, type, use, health and wear", async () => {
   screenOf(1600);
-  const table = await grid(mount("/proxmox", linux()));
+  const table = await grid(mount("/proxmox/casa/disks", linux()));
   expect(headers(table)).toEqual(["ID", "Nó", "Modelo e série", "Tamanho", "Tipo", "Uso", "Saúde", "Desgaste"]);
   expect(cells(table, "/dev/nvme0n1")).toEqual(["/dev/nvme0n1sistema", "pve1", "Samsung SSD 980 1TBS649NX0T123456", "932 GB", "NVMe", "grupo de volumes pve", "boa", "12% usado"]);
   expect(cells(table, "/dev/sdd").slice(5)).toEqual(["sem uso", "boa", "81% usado"]);
@@ -101,7 +106,7 @@ test("AC-018: the disks come in a table with the ID column, model, serial, size,
 
 // SPECSFY: SPEC-0105 AC-018 US-003 FR-007
 test("AC-018: the pools come in cards with the kind, the free space in a meter, the disks, the health and the storage", async () => {
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa/disks", linux());
   const tank = await pool(ui, "tank");
   tank.getByText("ZFS");
   tank.getByText("saudável");
@@ -115,25 +120,26 @@ test("AC-018: the pools come in cards with the kind, the free space in a meter, 
 });
 
 // SPECSFY: SPEC-0105 AC-018 US-003 FR-007
-test("AC-018: the filter keeps only the disks without use, in the address", async () => {
-  const ui = mount("/proxmox", linux());
+test("AC-018: the filter keeps only the disks without use, without changing the address", async () => {
+  const ui = mount("/proxmox/casa/disks", linux());
   expect(rowIds(await grid(ui)).length).toBe(8);
   fireEvent.click((await section(ui)).getByRole("switch", { name: "Só sem uso" }));
-  await waitFor(() => expect(param("free")).toBe("1"), SLOW);
-  expect(rowIds(await grid(ui))).toEqual(["casa/pve1/dev/sdd", "casa/pve1/dev/sde"]);
+  await waitFor(() => expect(rowIds(within(ui.getByRole("grid", { name: "Discos de casa" })))).toEqual(["casa/pve1/dev/sdd", "casa/pve1/dev/sde"]), SLOW);
+  expect(here()).toBe("/proxmox/casa/disks");
   reset();
 
-  const none = await section(mount("/proxmox?free=1", linux(proxmoxDisksSample({ disks: proxmoxDisksSample().disks.filter((disk) => !disk.unused) }))));
+  const none = await section(mount("/proxmox/casa/disks", linux(proxmoxDisksSample({ disks: proxmoxDisksSample().disks.filter((disk) => !disk.unused) }))));
+  fireEvent.click(await none.findByRole("switch", { name: "Só sem uso" }, SLOW));
   await none.findByText("Nenhum disco sem uso", {}, SLOW);
 }, LONG);
 
 // SPECSFY: SPEC-0105 AC-018 US-003 FR-007
 test("AC-018: the whole row opens the disk, with its data, its partitions and SMART in a table", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/disks", w);
   fireEvent.click(row(await grid(ui), "/dev/sde").cells[3]!);
   const panel = await detail(ui, "/dev/sde");
-  expect(param("disk")).toBe("casa/pve1/dev/sde");
+  expect(here()).toBe("/proxmox/casa/disks/device/pve1//dev/sde");
   expect([fact(panel, "Modelo"), fact(panel, "Número de série"), fact(panel, "Tamanho")]).toEqual(["ST4000VN008-2DR166", "ZGY0AAAA", "3,6 TB"]);
   const smart = within(await panel.findByRole("table", { name: "SMART" }, SLOW));
   expect([...(smart.getByText("Reallocated_Sector_Ct").closest("tr") as HTMLTableRowElement).cells].map((cell) => cell.textContent)).toEqual(["Reallocated_Sector_Ctfalhou", "1", "1", "10", "3904"]);
@@ -154,7 +160,8 @@ test("AC-018: SMART of an NVMe is text, a USB without it says so, and one that t
   const slow = proxmoxDisksSample({ healthNotRead: ["pve1"], disks: [pvePhysicalDisk("/dev/sdd", { healthy: null, smart: { available: false, health: null, healthy: null, type: null, attributes: [], text: null, reason: "timed out" } })] });
   const ui = mount(atDisk("/dev/sdd"), linux(slow));
   await (await detail(ui, "/dev/sdd")).findByText(/O SMART não pôde ser lido/, {}, SLOW);
-  (await section(ui)).getByText(/O SMART demorou demais em pve1/);
+  fireEvent.click((await detail(ui, "/dev/sdd")).getByRole("link", { name: "Voltar" }));
+  await (await section(ui)).findByText(/O SMART demorou demais em pve1/, {}, SLOW);
 }, LONG);
 
 // SPECSFY: SPEC-0105 AC-018 US-003 FR-007
@@ -169,7 +176,7 @@ test("AC-018: a ZFS pool opens with its state, the tree of disks with the errors
 // SPECSFY: SPEC-0105 AC-018 US-003 FR-007
 test("AC-018: loading, no disk, an error with a way to try again, forbidden and offline nodes", async () => {
   const w = linux(proxmoxDisksEmpty({ offlineNodes: ["pve2"] }), { proxmoxDisksError: { all: { status: 504, code: "proxmox_error", details: { kind: "timeout" } } } });
-  const scope = await section(mount("/proxmox", w));
+  const scope = await section(mount("/proxmox/casa/disks", w));
   await scope.findByText("O servidor demorou demais para responder.", {}, SLOW);
   w.proxmoxDisksError = {};
   await click(scope, "Tentar de novo");
@@ -177,11 +184,11 @@ test("AC-018: loading, no disk, an error with a way to try again, forbidden and 
   scope.getByText("Sem leitura, por estarem offline: pve2");
   reset();
 
-  const forbidden = await section(mount("/proxmox", linux(undefined, { proxmoxDisksError: { all: { status: 403, code: "proxmox_error", details: { kind: "forbidden" } } } })));
+  const forbidden = await section(mount("/proxmox/casa/disks", linux(undefined, { proxmoxDisksError: { all: { status: 403, code: "proxmox_error", details: { kind: "forbidden" } } } })));
   await forbidden.findByText(/Sys\.Audit/, {}, SLOW);
   reset();
 
-  const ui = mount("/proxmox", linux(undefined, { proxmoxDisksError: { "disk-pools": { status: 502, code: "proxmox_error", details: { kind: "timeout" } } } }));
+  const ui = mount("/proxmox/casa/disks", linux(undefined, { proxmoxDisksError: { "disk-pools": { status: 502, code: "proxmox_error", details: { kind: "timeout" } } } }));
   await grid(ui);
   (await section(ui)).getByText("Não foi possível ler os pools.");
 }, LONG);
@@ -189,11 +196,11 @@ test("AC-018: loading, no disk, an error with a way to try again, forbidden and 
 // SPECSFY: SPEC-0105 AC-018 US-003 FR-007
 test("AC-018: on a phone the disks are cards, each one whole a link to its detail", async () => {
   screenOf(390);
-  const scope = await section(mount("/proxmox", linux()));
+  const scope = await section(mount("/proxmox/casa/disks", linux()));
   const list = within(await scope.findByRole("list", { name: "Discos de casa" }, SLOW));
   expect(list.getAllByRole("listitem").length).toBe(8);
   const link = list.getByRole("link", { name: "/dev/sdd" });
-  expect([link.getAttribute("href")?.includes("disk=casa%2Fpve1%2Fdev%2Fsdd"), within(link.closest("li")!).getByText("S6PTNM0R700001") !== null]).toEqual([true, true]);
+  expect([link.getAttribute("href"), within(link.closest("li")!).getByText("S6PTNM0R700001") !== null]).toEqual(["/proxmox/casa/disks/device/pve1/%2Fdev%2Fsdd", true]);
 });
 
 /* ------------------------------------------------------------------ AC-019 */
@@ -201,7 +208,7 @@ test("AC-018: on a phone the disks are cards, each one whole a link to its detai
 // SPECSFY: SPEC-0105 AC-019 US-003 FR-007 NFR-001 NFR-003
 test("AC-019: a ZFS pool sends the serial of each disk, in the order of the disks, in the plan and in the run", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/disks", w);
   const form = await newPool(ui);
   pick(form, "radio", /^ZFS/);
   type(form.getByLabelText("Nome do pool"), "rapido");
@@ -224,7 +231,7 @@ test("AC-019: a ZFS pool sends the serial of each disk, in the order of the disk
 
 // SPECSFY: SPEC-0105 AC-019 US-003 FR-007 NFR-001 NFR-003
 test("AC-019: a level of ZFS with too few disks says it at the field, and the plan waits", async () => {
-  const form = await newPool(mount("/proxmox", linux(free(3))));
+  const form = await newPool(mount("/proxmox/casa/disks", linux(free(3))));
   pick(form, "radio", /^ZFS/);
   type(form.getByLabelText("Nome do pool"), "rapido");
   pick(form, "switch", /^\/dev\/sdg/);
@@ -240,7 +247,7 @@ test("AC-019: a level of ZFS with too few disks says it at the field, and the pl
 // SPECSFY: SPEC-0105 AC-019 US-003 FR-007 NFR-001 NFR-003
 test("AC-019: only disks without use are offered, one for LVM, LVM-thin and a directory", async () => {
   const w = linux();
-  const form = await newPool(mount("/proxmox", w));
+  const form = await newPool(mount("/proxmox/casa/disks", w));
   const offered = () => within(form.getByRole("radiogroup", { name: "Disco" })).getAllByRole("radio").map((radio) => (radio as HTMLInputElement).value);
   for (const kind of [/^LVM-thin/, /^LVM ?um/i, /^Diretório/]) {
     pick(form, "radio", kind);
@@ -257,7 +264,7 @@ test("AC-019: only disks without use are offered, one for LVM, LVM-thin and a di
 
 // SPECSFY: SPEC-0105 AC-019 US-003 FR-007 NFR-001 NFR-003
 test("AC-019: the name is checked at its field, and one in use is refused there", async () => {
-  const form = await newPool(mount("/proxmox", linux()));
+  const form = await newPool(mount("/proxmox/casa/disks", linux()));
   const name = form.getByLabelText("Nome do pool");
   for (const [value, message] of [["1dados", "comece com uma letra"], ["dados", "já é usado"], ["local-lvm", "já é usado"]] as const) {
     type(name, value);
@@ -271,13 +278,13 @@ test("AC-019: the name is checked at its field, and one in use is refused there"
 
 // SPECSFY: SPEC-0105 AC-019 US-003 FR-007 NFR-001 NFR-003
 test("AC-019: without a free disk the form says what to do, and a disk without a serial goes without the check, said in the plan", async () => {
-  const none = await newPool(mount("/proxmox", linux(proxmoxDisksSample({ disks: proxmoxDisksSample().disks.filter((disk) => !disk.unused) }))));
+  const none = await newPool(mount("/proxmox/casa/disks", linux(proxmoxDisksSample({ disks: proxmoxDisksSample().disks.filter((disk) => !disk.unused) }))));
   none.getByText("Nenhum disco sem uso em pve1");
   expect(absent(none, "button", "Ver o plano")).toBe(true);
   reset();
 
   const w = linux(proxmoxDisksEmpty({ disks: [pvePhysicalDisk("/dev/sdg", { serial: null })] }));
-  const form = await newPool(mount("/proxmox", w));
+  const form = await newPool(mount("/proxmox/casa/disks", w));
   type(form.getByLabelText("Nome do pool"), "novo");
   pick(form, "radio", /^\/dev\/sdg/);
   await click(form, "Ver o plano");
@@ -352,7 +359,7 @@ test("AC-020: a disk of the system has no action, and one in use has them off wi
 // SPECSFY: SPEC-0105 AC-020 US-003 FR-007 NFR-001 NFR-003
 test("AC-020: Remove a pool waits for its typed name and sends confirm-name and the cleanups chosen", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/disks", w);
   await click(await pool(ui, "dados"), "Remover o pool dados");
   const form = await dialog("Remover o pool dados");
   expect(form.getByRole("switch", { name: "Tirar o armazenamento" }).getAttribute("aria-checked")).toBe("true");

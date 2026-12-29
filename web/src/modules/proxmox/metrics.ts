@@ -8,7 +8,7 @@
 import { addWebMessages } from "../../i18n/web-messages.ts";
 import type { api } from "../../lib/api.ts";
 import type { ProxmoxConsolidation, ProxmoxStorageForecast, ProxmoxTimeframe } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
+import { useScreenState } from "../../lib/url.ts";
 import { metricsMessages } from "./metrics-messages.ts";
 import { failureKey, failureKind } from "./model.ts";
 import type { Translate } from "./network.ts";
@@ -20,16 +20,16 @@ export type ReadMetrics = typeof api.proxmoxMetrics;
 
 export const TIMEFRAMES = ["hour", "day", "week", "month", "year"] as const satisfies readonly ProxmoxTimeframe[];
 
-/** The period and the kind of value of the address; a value it does not know is the usual one. */
+/** The period and the kind of value in `history.state`; a value it does not know is the usual one. */
 export function useHistoryChoice() {
-  const url = useUrlState();
-  const timeframe: ProxmoxTimeframe = TIMEFRAMES.find((name) => name === url.get("period")) ?? "day";
-  const cf: ProxmoxConsolidation = url.get("value") === "max" ? "max" : "average";
+  const screen = useScreenState();
+  const timeframe: ProxmoxTimeframe = TIMEFRAMES.find((name) => name === screen.get("period")) ?? "day";
+  const cf: ProxmoxConsolidation = screen.get("value") === "max" ? "max" : "average";
   return {
     timeframe,
     cf,
-    setTimeframe: (next: ProxmoxTimeframe) => url.set({ period: next === "day" ? null : next }, { replace: true }),
-    setCf: (next: ProxmoxConsolidation) => url.set({ value: next === "max" ? "max" : null }, { replace: true }),
+    setTimeframe: (next: ProxmoxTimeframe) => screen.set({ period: next === "day" ? null : next }),
+    setCf: (next: ProxmoxConsolidation) => screen.set({ value: next === "max" ? "max" : null }),
   };
 }
 

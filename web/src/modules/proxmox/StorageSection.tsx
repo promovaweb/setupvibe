@@ -1,7 +1,7 @@
 /**
- * The storages of a server on /proxmox (spec 0100, T029): the defined ones by
- * their own read, so a failure here leaves the rest of the page, with the open
- * one beside them (`?storage=`) and the dialogs that create, change and
+ * The storages of a server (spec 0100, T029; `/proxmox/:connection/storage`): the defined ones by
+ * their own read, so a failure here leaves the rest of the page, where each
+ * one opens its own page (`StorageDetailPage`) and the dialogs that create, change and
  * remove. The use on each node, which comes with the page, stays under them
  * as `children`, followed by the use over time and the forecast (spec 0107).
  */
@@ -16,13 +16,12 @@ import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import type { ProxmoxStorageDefinition, ProxmoxStoragesData } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
 import type { ReadMetrics } from "./metrics.ts";
 import { failureKey, failureKind } from "./model.ts";
-import { storageId } from "./storage.ts";
+import { storageDetailHref } from "./routes.ts";
 import { StorageDialog } from "./StorageDialog.tsx";
 import { StorageHistory } from "./StorageHistory.tsx";
-import { StorageDetail, StorageList, type LoadStorage } from "./StorageList.tsx";
+import { StorageList, type LoadStorage } from "./StorageList.tsx";
 import { StorageRemoveDialog } from "./StorageRemoveDialog.tsx";
 
 /** The reads of the section; the stories give their own. */
@@ -38,8 +37,6 @@ interface StorageSectionProps {
   connection: string;
   /** Nodes of the server, which a storage may be limited to. */
   nodes: readonly string[];
-  /** The page shows more than one server: the title says whose storages these are. */
-  several?: boolean;
   /** Changes each time the page is read again; the section follows it. */
   turn?: number;
   /** Place in the entrance of the page. */
@@ -53,9 +50,8 @@ interface StorageSectionProps {
 
 type Asked = { action: "create" } | { action: "edit" | "remove"; row: ProxmoxStorageDefinition };
 
-export function StorageSection({ connection, nodes, several, turn = 0, order = 5, onChanged, load = READS, children }: StorageSectionProps) {
+export function StorageSection({ connection, nodes, turn = 0, order = 5, onChanged, load = READS, children }: StorageSectionProps) {
   const { t } = useI18n();
-  const url = useUrlState();
   const [failure, setFailure] = useState<unknown>();
   const [asked, setAsked] = useState<Asked>();
   const resource = useResource(async () => {
@@ -68,7 +64,6 @@ export function StorageSection({ connection, nodes, several, turn = 0, order = 5
   }, [connection, turn]);
 
   const data = resource.data;
-  const open = data?.storages.find((row) => storageId(connection, row) === url.get("storage"));
   const close = (changed: boolean) => {
     setAsked(undefined);
     if (changed) onChanged();
@@ -85,7 +80,7 @@ export function StorageSection({ connection, nodes, several, turn = 0, order = 5
   return (
     <div style={enter(order)} className="enter-rise flex min-w-0 flex-col gap-gutter xl:flex-row xl:items-start">
       <Panel aria-labelledby={titleId} className="h-auto w-full min-w-0 flex-1">
-        <PanelHeader id={titleId} title={several ? t("pve.sg.of", { name: connection }) : t("pve.sg.title")} icon={conceptIcon("storage")}>
+        <PanelHeader id={titleId} title={t("pve.sg.title")} icon={conceptIcon("storage")}>
           {data ? create : null}
         </PanelHeader>
         <div className={data ? "pt-3" : "p-4"}>
@@ -107,7 +102,7 @@ export function StorageSection({ connection, nodes, several, turn = 0, order = 5
             {data ? (
               <>
                 {data.storages.length ? (
-                  <StorageList connection={connection} rows={data.storages} href={(row) => url.href({ storage: storageId(connection, row) })} activeId={open && storageId(connection, open)} compact={open !== undefined} />
+                  <StorageList connection={connection} rows={data.storages} href={(row) => storageDetailHref(connection, row.name)} />
                 ) : (
                   <EmptyNote framed={false} className="p-4" icon={conceptIcon("storage")} title={t("pve.sg.empty")} body={t("pve.sg.emptyBody")} />
                 )}
@@ -135,7 +130,6 @@ export function StorageSection({ connection, nodes, several, turn = 0, order = 5
         ) : null}
         {data ? <StorageHistory connection={connection} turn={turn} load={load.metrics} /> : null}
       </Panel>
-      {open ? <StorageDetail connection={connection} row={open} closeHref={url.href({ storage: null })} load={load.storage} onEdit={() => setAsked({ action: "edit", row: open })} onRemove={() => setAsked({ action: "remove", row: open })} /> : null}
       {asked?.action === "create" && data ? <StorageDialog connection={connection} nodes={nodes} taken={data.storages.map((row) => row.name)} onClose={close} /> : null}
       {asked?.action === "edit" ? <StorageDialog connection={connection} nodes={nodes} taken={[]} row={asked.row} onClose={close} /> : null}
       {asked?.action === "remove" ? <StorageRemoveDialog connection={connection} row={asked.row} onClose={close} /> : null}

@@ -7,8 +7,9 @@ import { proxmox, proxmoxCluster, proxmoxForecast, proxmoxForecasts, proxmoxGues
 const SLOW = { timeout: 4000 };
 const LONG = 30_000;
 const NODE = "/proxmox/casa/node/pve1";
-const HISTORY = `${NODE}?tab=history`;
+const HISTORY = `${NODE}/history`;
 const GUEST = "/proxmox/casa/guests/100";
+const GUEST_HISTORY = `${GUEST}/history`;
 const READS = "/api/v1/proxmox/casa/metrics";
 
 const realMatchMedia = globalThis.matchMedia;
@@ -37,7 +38,7 @@ const server = (sample: ProxmoxMetricsSample = proxmoxMetricsSample(), overrides
   });
 const reads = (w: World, resource: string) => callsTo(w, "GET", `${READS}/${resource}`);
 const asked = (w: World, resource: string, name: string) => reads(w, resource).map((call) => call.query.get(name));
-const param = (name: string) => new URLSearchParams(location.search).get(name);
+const checked = (ui: Scope, name: string) => (ui.getByRole("radio", { name }) as HTMLInputElement).checked;
 /** The card of a chart, once it has what to draw. */
 const chart = async (ui: Scope, name: string) => {
   const card = await ui.findByRole("region", { name }, SLOW);
@@ -64,14 +65,14 @@ test("AC-018: the History tab of a node shows its charts, each with the lowest, 
     expect([name, ...told]).toEqual([name, true, true, true]);
     expect(card.getAllByText(/^último valor/i).length > 0).toBe(true);
   }
-  expect(param("tab")).toBe("history");
+  expect(location.pathname + location.search).toBe(HISTORY);
   const memory = await chart(ui, "Memória");
   memory.getByText(/Total de 64,0 GB/);
   memory.getByText("subindo");
 }, LONG);
 
 // SPECSFY: SPEC-0107 AC-018 US-003 FR-007
-test("AC-018: the period and the kind of value read again and stay in the address", async () => {
+test("AC-018: the period and the kind of value read again, leave the address as it is and survive a reload", async () => {
   const w = server();
   const ui = mount(HISTORY, w);
   await chart(ui, "Processador");
@@ -80,21 +81,21 @@ test("AC-018: the period and the kind of value read again and stay in the addres
   fireEvent.click(ui.getByRole("radio", { name: "Semana" }));
   await waitFor(() => expect(asked(w, "node", "timeframe").slice(before).filter((value) => value === "week").length).toBe(5), SLOW);
   await waitFor(() => expect(asked(w, "top", "timeframe").at(-1)).toBe("week"), SLOW);
-  expect(param("period")).toBe("week");
+  expect([location.pathname + location.search, checked(ui, "Semana")]).toEqual([HISTORY, true]);
   fireEvent.click(ui.getByRole("radio", { name: "Máximo" }));
-  await waitFor(() => expect([asked(w, "node", "cf").at(-1), asked(w, "top", "by").at(-1), param("value")]).toEqual(["max", "max", "max"]), SLOW);
+  await waitFor(() => expect([asked(w, "node", "cf").at(-1), asked(w, "top", "by").at(-1), checked(ui, "Máximo")]).toEqual(["max", "max", true]), SLOW);
 }, LONG);
 
 // SPECSFY: SPEC-0107 AC-018 US-003 FR-007
-test("AC-018: the address opens the period it carries, and an unknown one is the day", async () => {
+test("AC-018: the entry of the history opens the period it carries, and an unknown one is the day", async () => {
   const w = server();
-  const ui = mount(`${HISTORY}&period=month`, w);
+  const ui = mount(HISTORY, w, { __sv_screen: { period: "month" } });
   await chart(ui, "Processador");
-  expect((ui.getByRole("radio", { name: "Mês" }) as HTMLInputElement).checked).toBe(true);
+  expect(checked(ui, "Mês")).toBe(true);
   expect(new Set(asked(w, "node", "timeframe"))).toEqual(new Set(["month"]));
   reset();
   const other = server();
-  const again = mount(`${HISTORY}&period=century`, other);
+  const again = mount(HISTORY, other, { __sv_screen: { period: "century" } });
   await chart(again, "Processador");
   expect(new Set(asked(other, "node", "timeframe"))).toEqual(new Set(["day"]));
 }, LONG);
@@ -135,20 +136,20 @@ test("AC-018: each chart has a table with the same values, closed until a button
 // SPECSFY: SPEC-0107 AC-019 US-003 FR-007
 test("AC-019: the detail of a guest shows processor, memory, network and disk with the period", async () => {
   const w = server();
-  const ui = mount(GUEST, w);
+  const ui = mount(GUEST_HISTORY, w);
   for (const name of ["Processador", "Memória", "Rede", "Disco"]) await chart(ui, name);
   expect([...new Set(asked(w, "guest", "vmid"))]).toEqual(["100"]);
   expect(asked(w, "guest", "metric").sort()).toEqual(["cpu", "disk-read,disk-write", "memory", "net-in,net-out"]);
   const before = reads(w, "guest").length;
   fireEvent.click(ui.getByRole("radio", { name: "Mês" }));
   await waitFor(() => expect(asked(w, "guest", "timeframe").slice(before)).toEqual(["month", "month", "month", "month"]), SLOW);
-  expect(param("period")).toBe("month");
+  expect([location.pathname + location.search, checked(ui, "Mês")]).toEqual([GUEST_HISTORY, true]);
 }, LONG);
 
 // SPECSFY: SPEC-0107 AC-019 US-003 FR-004 FR-007
 test("AC-019: a storage that fills shows its use, the days that are left and that it is an estimate", async () => {
   const w = server();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/storage", w);
   const filling = await storage(ui, "local-lvm");
   filling.getByText("enche em cerca de 23 dias");
   filling.getByText(/estimativa/i);
@@ -162,7 +163,7 @@ test("AC-019: a storage that fills shows its use, the days that are left and tha
 // SPECSFY: SPEC-0107 AC-019 US-003 FR-004 FR-007
 test("AC-019: a storage that is stable, shrinks or has little history says so, without a number", async () => {
   const sample = proxmoxMetricsSample({ storages: [...proxmoxForecasts(), proxmoxForecast("cofre", { state: "shrinking", perDayBytes: -(1024 ** 3) }), proxmoxForecast("usb", { state: "insufficient", perDayBytes: null, historyDays: 2.4 })] });
-  const ui = mount("/proxmox", server(sample));
+  const ui = mount("/proxmox/casa/storage", server(sample));
   for (const [name, words] of [["nas", "estável"], ["cofre", "encolhendo"], ["usb", "histórico insuficiente"]] as const) {
     const card = await storage(ui, name);
     await card.findByRole("group", { name: `Pontos de ${name}` }, SLOW);
@@ -176,7 +177,7 @@ test("AC-019: under 30 days the forecast stands out, and a full or a slow one ha
   const sample = proxmoxMetricsSample({
     storages: [proxmoxForecast("cheio", { state: "filling", usedBytes: 500 * 1024 ** 3, daysLeft: 0, reached: true }), proxmoxForecast("amanha", { state: "filling", daysLeft: 1 }), proxmoxForecast("breve", { state: "filling", daysLeft: 29.4 }), proxmoxForecast("longe", { state: "filling", daysLeft: 64 }), proxmoxForecast("lento", { state: "filling", overTenYears: true })],
   });
-  const ui = mount("/proxmox", server(sample));
+  const ui = mount("/proxmox/casa/storage", server(sample));
   const shown = [];
   for (const name of ["cheio", "amanha", "breve", "longe", "lento"]) {
     const mark = (await storage(ui, name)).getByText(/che/, { selector: "[data-tone] span, [data-tone]" }).closest("[data-tone]")!;
@@ -216,7 +217,7 @@ test("AC-020: the arrows of the keyboard tell the value of each point, gap inclu
   await waitFor(() => expect(told()).toMatch(/Usosem dado/), SLOW);
   fireEvent.keyDown(root, { key: "Escape" });
   await waitFor(() => expect(told()).toBe(""), SLOW);
-  expect(location.pathname).toBe(NODE);
+  expect(location.pathname).toBe(HISTORY);
 }, LONG);
 
 // SPECSFY: SPEC-0107 AC-020 US-003 FR-007 NFR-001
@@ -242,7 +243,7 @@ test("AC-020: a token without the privilege and a node that does not answer say 
   const forbidden = mount(HISTORY, server(undefined, { proxmoxMetricsError: failing((call) => call.path.endsWith("/node"), "forbidden") }));
   await waitFor(() => expect(forbidden.queryAllByText(/Sys\.Audit em \/nodes\/pve1/).length).toBe(5), SLOW);
   reset();
-  const guest = mount(GUEST, server(undefined, { proxmoxMetricsError: failing((call) => call.path.endsWith("/guest"), "forbidden") }));
+  const guest = mount(GUEST_HISTORY, server(undefined, { proxmoxMetricsError: failing((call) => call.path.endsWith("/guest"), "forbidden") }));
   await waitFor(() => expect(guest.queryAllByText(/VM\.Audit em \/vms\/100/).length).toBe(4), SLOW);
   reset();
   const offline = mount(HISTORY, server(undefined, { proxmoxMetricsError: failing((call) => call.path.endsWith("/node"), "unreachable") }));
@@ -255,7 +256,7 @@ test("AC-020: the texts of the charts do not depend on the page of a node, which
     const source = readFileSync(new URL(`../../src/modules/proxmox/${name}`, import.meta.url), "utf8");
     expect([name, source.includes('"pve.nd.')]).toEqual([name, false]);
   }
-  const guest = mount(GUEST, server(undefined, { proxmoxMetricsError: failing((call) => call.path.endsWith("/guest"), "timeout") }));
+  const guest = mount(GUEST_HISTORY, server(undefined, { proxmoxMetricsError: failing((call) => call.path.endsWith("/guest"), "timeout") }));
   await waitFor(() => expect(guest.queryAllByText("O nó pve1 não respondeu").length).toBe(4), SLOW);
 }, LONG);
 
@@ -266,7 +267,7 @@ test("AC-020: without data the chart says why, and a guest that is off has its o
   expect(document.querySelectorAll("path[data-series]").length).toBe(0);
   await ui.findByText("Nenhuma máquina com dado neste período", {}, SLOW);
   reset();
-  const off = mount(GUEST, server(proxmoxMetricsEmpty(), { proxmoxGuests: { "casa/100": proxmoxGuest({ status: "stopped", cpu: null, memUsedBytes: null, uptimeSeconds: null }) } }));
+  const off = mount(GUEST_HISTORY, server(proxmoxMetricsEmpty(), { proxmoxGuests: { "casa/100": proxmoxGuest({ status: "stopped", cpu: null, memUsedBytes: null, uptimeSeconds: null }) } }));
   await off.findByText("Desligada durante todo o período", {}, SLOW);
 }, LONG);
 

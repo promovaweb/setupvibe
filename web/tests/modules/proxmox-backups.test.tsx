@@ -36,8 +36,15 @@ const guests = {
 };
 const linux = (overrides: Partial<World> = {}) => world({ edition: "linux", proxmox: proxmox(), proxmoxGuests: guests, proxmoxBackups: { casa: proxmoxBackups() }, ...overrides });
 const cluster = (overrides: Partial<World> = {}) => linux({ proxmox: proxmox(proxmoxCluster()), ...overrides });
-const page = (w: World) => mount("/proxmox", w);
-const guest = (w: World, vmid = 100) => mount(`/proxmox/casa/guests/${vmid}`, w);
+/** The item in its own page: the heading of it is the title. */
+const item = async (ui: ReturnType<typeof mount>, name: string) => {
+  await ui.findByRole("heading", { level: 1, name });
+  await waitFor(() => expect(document.querySelector('main [role="status"][aria-busy="true"]') === null).toBe(true), SLOW);
+  return within(document.querySelector<HTMLElement>("main")!);
+};
+const page = (w: World) => mount("/proxmox/casa/backups", w);
+const guest = (w: World, vmid = 100) => mount(`/proxmox/casa/guests/${vmid}/backups`, w);
+const summary = (w: World, vmid = 100) => mount(`/proxmox/casa/guests/${vmid}`, w);
 const posts = (w: World) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body);
 const runs = (w: World) => posts(w).filter((body) => body.confirm).map(({ plan_id: _id, ...sent }) => sent);
 const reads = (w: World) => callsTo(w, "GET", READ);
@@ -154,18 +161,19 @@ test("AC-021: without a backup the section offers one, and on the page the guest
 });
 
 // SPECSFY: SPEC-0092 AC-021 US-004 FR-008
-test("AC-021: the row opens the detail of the backup on the same screen, by keyboard and by mouse", async () => {
+test("AC-021: the row opens the detail of the backup in its own page, by keyboard and by mouse", async () => {
   const ui = page(linux());
   const grid = await ui.findByRole("grid", { name: "Backups de casa" });
   fireEvent.keyDown(grid.querySelector("tr[data-row]")!, { key: "Enter" });
-  const panel = within(await ui.findByRole("complementary", { name: "Backup de web" }));
-  expect(location.pathname).toBe("/proxmox");
+  const panel = await item(ui, "Backup de web");
+  expect(decodeURIComponent(location.pathname) + location.search).toBe(`/proxmox/casa/backups/pve1/${PROTECTED}`);
   panel.getByText("Antes de atualizar o PHP");
   panel.getByText(PROTECTED);
-  fireEvent.click(grid.querySelector("tr[data-row$='tar.zst'] td:nth-child(2)")!);
-  const other = within(await ui.findByRole("complementary", { name: "Backup de banco" }));
-  fireEvent.click(other.getByRole("button", { name: "Fechar detalhes" }));
-  await waitFor(() => expect(ui.queryByRole("complementary", { name: "Backup de banco" }) === null).toBe(true));
+  fireEvent.click(panel.getByRole("link", { name: "Voltar" }));
+  fireEvent.click((await ui.findByRole("grid", { name: "Backups de casa" })).querySelector("tr[data-row$='tar.zst'] td:nth-child(2)")!);
+  const other = await item(ui, "Backup de banco");
+  fireEvent.click(other.getByRole("link", { name: "Voltar" }));
+  await waitFor(() => expect(location.pathname + location.search).toBe("/proxmox/casa/backups"));
 });
 
 // SPECSFY: SPEC-0092 AC-021 US-004 FR-008
@@ -174,19 +182,23 @@ test("AC-021: a server that fails says why inside the section and the rest of th
   const ui = page(w);
   const region = await section(ui);
   await region.findByText("O servidor demorou demais para responder.");
-  await ui.findByRole("grid", { name: "VMs e containers" });
+  ui.getByRole("heading", { level: 1, name: "casa" });
+  ui.getByRole("tab", { name: "Agendamentos" });
   w.proxmoxBackups = { casa: proxmoxBackups() };
   fireEvent.click(region.getByRole("button", { name: "Tentar de novo" }));
   await ui.findByRole("grid", { name: "Backups de casa" });
 });
 
 // SPECSFY: SPEC-0092 AC-021 US-004 FR-008
-test("AC-021: each server that answers has its own section", async () => {
-  const w = linux({ proxmox: proxmox(proxmoxConnection(), proxmoxConnection({ name: "escritorio" }), proxmoxFailing("cliente")) });
-  const ui = page(w);
-  await (await section(ui, "Backups de casa")).findByRole("grid");
-  await (await section(ui, "Backups de escritorio")).findByText("Nenhum backup ainda");
-  expect(ui.queryByRole("region", { name: "Backups de cliente" }) === null).toBe(true);
+test("AC-021: each server that answers has its own page", async () => {
+  const servers = () => linux({ proxmox: proxmox(proxmoxConnection(), proxmoxConnection({ name: "escritorio" }), proxmoxFailing("cliente")) });
+  await (await section(page(servers()), "Backups")).findByRole("grid", { name: "Backups de casa" });
+  reset();
+  await (await section(mount("/proxmox/escritorio/backups", servers()), "Backups")).findByText("Nenhum backup ainda");
+  reset();
+  const failing = mount("/proxmox/cliente/backups", servers());
+  await failing.findByText("O servidor não respondeu neste endereço.");
+  expect(failing.queryByRole("region", { name: "Backups" }) === null).toBe(true);
 });
 
 /* ------------------------------------------------------------------ AC-022 */
@@ -323,7 +335,7 @@ test("AC-022: a protected backup keeps Apagar disabled and says why", async () =
   const grid = await ui.findByRole("grid", { name: "Backups de web" });
   expect(disabled(within(grid).getByRole("button", { name: `Apagar backup: ${PROTECTED}` }))).toBe(true);
   fireEvent.click(within(grid).getByRole("link", { name: PROTECTED }));
-  const panel = within(await ui.findByRole("complementary", { name: "Backup de web" }));
+  const panel = await item(ui, "Backup de web");
   const remove = panel.getByRole("button", { name: "Apagar" });
   expect(disabled(remove)).toBe(true);
   expect(reasonOf(remove)).toBe("Backup protegido. Tire a proteção em Editar antes de apagar.");
@@ -340,7 +352,7 @@ test("AC-023: migrating lists the online nodes and asks to copy the local disks"
   w.ops.steps = [{ id: "proxmox-guest-migrate", description: "Migrate vm 100 (web) from pve1 to pve3, online" }];
   w.ops.planPayload = { node: "pve1", target: "pve3", mode: "online", needsLocalDisks: true, localDisks: [{ volid: "local-lvm:vm-100-disk-0", sizeBytes: 1024 }] };
   succeed(w, { plan: { status: "running" }, node: "pve3" });
-  const ui = guest(w);
+  const ui = summary(w);
   const migrate = await ui.findByRole("button", { name: "Migrar" });
   await waitFor(() => expect(disabled(migrate)).toBe(false));
   fireEvent.click(migrate);
@@ -370,7 +382,7 @@ test("AC-023: migrating lists the online nodes and asks to copy the local disks"
 test("AC-023: a running container warns that it restarts and has no local disk to accept", async () => {
   const w = cluster();
   w.ops.planPayload = { mode: "restart", needsLocalDisks: false, localDisks: null };
-  const ui = guest(w, 101);
+  const ui = summary(w, 101);
   const migrate = await ui.findByRole("button", { name: "Migrar" });
   await waitFor(() => expect(disabled(migrate)).toBe(false));
   fireEvent.click(migrate);
@@ -387,7 +399,7 @@ test("AC-023: a running container warns that it restarts and has no local disk t
 test("AC-023: a node Proxmox refuses shows the reason in the field", async () => {
   const w = cluster();
   w.ops.refuse = { ok: false, error: { code: 2, message: "Proxmox does not allow vm 100 on node pve3: unavailable storages: nas." } } as any;
-  const ui = guest(w);
+  const ui = summary(w);
   const migrate = await ui.findByRole("button", { name: "Migrar" });
   await waitFor(() => expect(disabled(migrate)).toBe(false));
   fireEvent.click(migrate);
@@ -404,7 +416,7 @@ test("AC-023: without a cluster Migrar is disabled and says why", async () => {
   const single = proxmoxConnection();
   single.nodes = single.nodes.slice(0, 1);
   const w = linux({ proxmox: proxmox(single) });
-  const ui = guest(w);
+  const ui = summary(w);
   const migrate = await ui.findByRole("button", { name: "Migrar" });
   await waitFor(() => expect(reasonOf(migrate)).toBe("Este servidor tem um nó só. Para migrar, ele precisa de um cluster com outro nó."));
   expect(disabled(migrate)).toBe(true);
@@ -419,7 +431,7 @@ test("AC-023: at 390 px the backups become a list of cards with the same link an
   const list = within(await ui.findByRole("list", { name: "Backups de casa" }));
   expect(ui.queryByRole("grid") === null).toBe(true);
   expect(list.getAllByRole("listitem").length).toBe(3);
-  expect(list.getByRole("link", { name: OLD }).getAttribute("href")).toBe(`/proxmox?backup=${encodeURIComponent(`casa/pve1/${OLD}`)}`);
+  expect(list.getByRole("link", { name: OLD }).getAttribute("href")).toBe(`/proxmox/casa/backups/pve1/${encodeURIComponent(OLD)}`);
   expect(disabled(list.getByRole("button", { name: `Apagar backup: ${PROTECTED}` }))).toBe(true);
   fireEvent.click(list.getByRole("button", { name: `Restaurar backup: ${OLD}` }));
   await ui.findByRole("dialog", { name: "Restaurar backup de web" });

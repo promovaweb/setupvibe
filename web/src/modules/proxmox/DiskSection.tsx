@@ -1,8 +1,8 @@
 /**
- * The physical disks of a server and the pools over them on /proxmox (spec
- * 0105, T029), by their own reads: a failure here leaves the rest of the page,
- * and one of the pools leaves the disks. The open disk (`?disk=`) or pool
- * (`?pool=`) is beside the lists, and `?free=1` keeps the disks without use.
+ * The physical disks of a server and the pools over them (spec 0105,
+ * T029; `/proxmox/:connection/disks`), by their own reads: a failure here leaves the rest of the page,
+ * and one of the pools leaves the disks. Each disk and pool opens
+ * its own page (`DiskDetailPage`); the filter of the disks without use is a screen state.
  */
 import { useState } from "react";
 import { CircleAlert, Plus, WifiOff, type LucideIcon } from "lucide-react";
@@ -17,24 +17,22 @@ import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import type { ProxmoxDisk, ProxmoxDiskPool, ProxmoxDiskPoolsData } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
-import { DiskDetail } from "./DiskDetail.tsx";
+import { useScreenState } from "../../lib/url.ts";
 import { DiskInitDialog } from "./DiskInitDialog.tsx";
 import { DiskList } from "./DiskList.tsx";
 import { DiskPoolDialog } from "./DiskPoolDialog.tsx";
 import { DiskPoolRemoveDialog } from "./DiskPoolRemoveDialog.tsx";
-import { PoolCards, PoolDetail } from "./DiskPools.tsx";
-import { diskKey, poolKey, type DiskPlaces, type ReadDisks } from "./disks.ts";
+import { PoolCards } from "./DiskPools.tsx";
+import type { DiskPlaces, ReadDisks } from "./disks.ts";
 import { DiskWipeDialog } from "./DiskWipeDialog.tsx";
 import { failureKey, failureKind } from "./model.ts";
+import { diskDetailHref, poolDetailHref } from "./routes.ts";
 
 const READS: ReadDisks = { disks: api.proxmoxDisks, disk: api.proxmoxDisk, pools: api.proxmoxDiskPools, pool: api.proxmoxDiskPool };
 
 interface DiskSectionProps {
   connection: string;
   places: DiskPlaces;
-  /** The page shows more than one server: the title says whose disks these are. */
-  several?: boolean;
   /** Changes each time the page is read again; the section follows it. */
   turn?: number;
   /** Place in the entrance of the page. */
@@ -55,9 +53,9 @@ function Notice({ icon: Icon, warn, children }: { icon: LucideIcon; warn?: boole
   );
 }
 
-export function DiskSection({ connection, places, several, turn = 0, order = 6, onChanged, load = READS }: DiskSectionProps) {
+export function DiskSection({ connection, places, turn = 0, order = 6, onChanged, load = READS }: DiskSectionProps) {
   const { t } = useI18n();
-  const url = useUrlState();
+  const screen = useScreenState();
   const [failure, setFailure] = useState<unknown>();
   const [asked, setAsked] = useState<Asked>();
   const resource = useResource(async () => {
@@ -73,9 +71,7 @@ export function DiskSection({ connection, places, several, turn = 0, order = 6, 
 
   const data = resource.data;
   const pools = data?.pools?.pools ?? [];
-  const disk = data?.disks.find((row) => diskKey(connection, row) === url.get("disk"));
-  const pool = disk ? undefined : pools.find((row) => poolKey(connection, row) === url.get("pool"));
-  const onlyFree = url.get("free") === "1";
+  const onlyFree = screen.get("free") === "1";
   const rows = data?.disks.filter((row) => !onlyFree || (row.unused && !row.system)) ?? [];
   const close = (changed: boolean) => {
     setAsked(undefined);
@@ -83,12 +79,11 @@ export function DiskSection({ connection, places, several, turn = 0, order = 6, 
   };
   const reason = failureKey(failureKind(failure));
   const titleId = `sv-pve-disks-${connection}`;
-  const closeHref = url.href({ disk: null, pool: null });
 
   return (
     <div style={enter(order)} className="enter-rise flex min-w-0 flex-col gap-gutter xl:flex-row xl:items-start">
       <Panel aria-labelledby={titleId} className="h-auto w-full min-w-0 flex-1">
-        <PanelHeader id={titleId} title={several ? t("pve.dk.of", { name: connection }) : t("pve.dk.title")} icon={conceptIcon("disk")}>
+        <PanelHeader id={titleId} title={t("pve.dk.title")} icon={conceptIcon("disk")}>
           {data?.disks.length ? (
             <Button onClick={() => setAsked({ action: "create" })}>
               <Plus size={16} aria-hidden="true" />
@@ -125,7 +120,7 @@ export function DiskSection({ connection, places, several, turn = 0, order = 6, 
                       {data.pools === null ? (
                         <ErrorNote message={t("pve.dk.poolsError")} retryLabel={t("app.retry")} onRetry={resource.reload} />
                       ) : pools.length ? (
-                        <PoolCards connection={connection} pools={pools} href={(row) => url.href({ pool: poolKey(connection, row), disk: null })} activeId={pool && poolKey(connection, pool)} onRemove={(row) => setAsked({ action: "remove", pool: row })} />
+                        <PoolCards connection={connection} pools={pools} href={(row) => poolDetailHref(connection, row)} onRemove={(row) => setAsked({ action: "remove", pool: row })} />
                       ) : (
                         <EmptyNote framed={false} icon={conceptIcon("storage")} title={t("pve.dk.noPools")} body={t("pve.dk.noPoolsBody")} />
                       )}
@@ -141,15 +136,15 @@ export function DiskSection({ connection, places, several, turn = 0, order = 6, 
                       <div className="flex items-center gap-4 text-sm">
                         <span className="num text-ink-2">{t("pve.dk.count", { n: rows.length, m: data.disks.length })}</span>
                         <label className="flex cursor-pointer items-center gap-2 pointer-coarse:min-h-11">
-                          <Switch size="sm" aria-label={t("pve.dk.onlyFree")} checked={onlyFree} onCheckedChange={(on) => url.set({ free: on ? "1" : null, disk: null })} />
+                          <Switch size="sm" aria-label={t("pve.dk.onlyFree")} checked={onlyFree} onCheckedChange={(on) => screen.set({ free: on ? "1" : null })} />
                           {t("pve.dk.onlyFree")}
                         </label>
                       </div>
                     </div>
                     {rows.length ? (
-                      <DiskList connection={connection} rows={rows} href={(row) => url.href({ disk: diskKey(connection, row), pool: null })} activeId={disk && diskKey(connection, disk)} compact={disk !== undefined || pool !== undefined} />
+                      <DiskList connection={connection} rows={rows} href={(row) => diskDetailHref(connection, row.node, row.path)} />
                     ) : (
-                      <EmptyNote framed={false} className="border-t border-rule p-4" icon={conceptIcon("disk")} title={t("pve.dk.noFree")} body={t("pve.dk.noFreeBody")} action={<Button onClick={() => url.set({ free: null })}>{t("pve.dk.showAll")}</Button>} />
+                      <EmptyNote framed={false} className="border-t border-rule p-4" icon={conceptIcon("disk")} title={t("pve.dk.noFree")} body={t("pve.dk.noFreeBody")} action={<Button onClick={() => screen.set({ free: null })}>{t("pve.dk.showAll")}</Button>} />
                     )}
                   </>
                 ) : (
@@ -163,8 +158,6 @@ export function DiskSection({ connection, places, several, turn = 0, order = 6, 
           </RegionState>
         </div>
       </Panel>
-      {disk ? <DiskDetail connection={connection} row={disk} closeHref={closeHref} load={load.disk} onInit={() => setAsked({ action: "init", disk })} onWipe={() => setAsked({ action: "wipe", disk })} /> : null}
-      {pool ? <PoolDetail connection={connection} pool={pool} closeHref={closeHref} load={load.pool} onRemove={() => setAsked({ action: "remove", pool })} /> : null}
       {asked?.action === "create" && data ? <DiskPoolDialog connection={connection} places={places} disks={data.disks} pools={pools} onClose={close} /> : null}
       {asked?.action === "init" ? <DiskInitDialog connection={connection} disk={asked.disk} onClose={close} /> : null}
       {asked?.action === "wipe" ? <DiskWipeDialog connection={connection} disk={asked.disk} onClose={close} /> : null}

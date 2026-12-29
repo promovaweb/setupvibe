@@ -156,6 +156,8 @@ export interface World {
   proxmoxBackups?: Record<string, ProxmoxBackupsData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** Backup jobs of a connection (spec 0093), by its name, or how the read fails; a connection without an entry has none. */
   proxmoxJobs?: Record<string, ProxmoxBackupJobsData | { status: number; code: string; details?: Record<string, unknown> }>;
+  /** The answer to the read of one backup job, while the list goes on. */
+  proxmoxJobError?: { status: number; code: string; details?: Record<string, unknown> };
   /** Guests outside every job (spec 0093), by connection, or how the read fails; without an entry, none. */
   proxmoxUncovered?: Record<string, ProxmoxUncoveredData | { status: number; code: string; details?: Record<string, unknown> }>;
   /** ISOs and templates, and bridges, of GET /api/v1/proxmox/:connection/images and /bridges (spec 0094), filtered as the service does. */
@@ -598,6 +600,7 @@ function answer(w: World, call: Call): Response {
     const given = w.proxmoxJobs?.[connection] ?? { connection, jobs: [] };
     if ("status" in given) return fail(given.status, given.code, {}, given.details);
     if (jobs[2] === undefined) return ok(given);
+    if (w.proxmoxJobError) return fail(w.proxmoxJobError.status, w.proxmoxJobError.code, {}, w.proxmoxJobError.details);
     const job = given.jobs.find((entry) => entry.id === decodeURIComponent(jobs[2]!));
     return job ? ok(proxmoxJob(job, w.proxmox?.connections.find((entry) => entry.name === connection)?.guests)) : fail(404, "not_found");
   }
@@ -823,7 +826,8 @@ export class FakeUpload {
 }
 
 /** Installs the fake service and socket, sets the route and renders the application. */
-export function mount(path: string, w: World) {
+/** Opens the application at `path`; `state` is what the entry of the history already carries. */
+export function mount(path: string, w: World, state: Record<string, unknown> | null = null) {
   FakeSocket.instances = [];
   (globalThis as any).WebSocket = FakeSocket;
   FakeUpload.instances = [];
@@ -841,7 +845,7 @@ export function mount(path: string, w: World) {
     }
     return answer(w, call);
   };
-  history.replaceState(null, "", path);
+  history.replaceState(state, "", path);
   render(<App />);
   return within(document.body);
 }

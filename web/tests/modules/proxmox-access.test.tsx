@@ -36,7 +36,7 @@ const linux = (overrides: Partial<World> = {}, sample: ProxmoxAccessSample = pro
   w.ops.outcome = { status: "succeeded", exit_code: 0, result: { ok: true, data: { changed: true } } };
   return w;
 };
-const at = (tab: string, id?: string) => `/proxmox?tab=${tab}${id ? `&access=${encodeURIComponent(`casa/${id}`)}` : ""}`;
+const at = (tab: string, id?: string) => `/proxmox/casa/access/${tab}${id ? `/${encodeURIComponent(id)}` : ""}`;
 const posts = (w: World) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body);
 const runs = (w: World) => posts(w).filter((body) => body.confirm).map(({ plan_id: _id, ...sent }) => sent);
 const created = (w: World, resource: "users" | "tokens") => callsTo(w, "POST", `${ROUTE}/${resource}`).map((call) => call.body);
@@ -66,7 +66,12 @@ const click = async (scope: Scope, name: string) => {
   await waitFor(() => expect(disabled(scope.getByRole("button", { name }))).toBe(false), SLOW);
   fireEvent.click(scope.getByRole("button", { name }));
 };
-const detail = async (ui: Scope, name: string) => within(await ui.findByRole("complementary", { name }, SLOW));
+/** The item in its own page: the heading of it is the title. */
+const detail = async (ui: Scope, name: string) => {
+  await ui.findByRole("heading", { level: 1, name }, SLOW);
+  await waitFor(() => expect(document.querySelector('main [role="status"][aria-busy="true"]') === null).toBe(true), SLOW);
+  return within(document.querySelector<HTMLElement>("main")!);
+};
 const openCreate = async (ui: Scope, button: string) => {
   await click(await section(ui), button);
   const form = await dialog(button);
@@ -85,7 +90,7 @@ const openEdit = async (ui: Scope, id: string) => {
 // SPECSFY: SPEC-0101 AC-018 US-003 FR-007
 test("AC-018: the five tabs have their table with the ID column, and only the open one is read", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/access", w);
   const users = await grid(ui, "Usuários");
   expect(headers(users)).toEqual(["ID", "Nome", "E-mail", "Grupos", "Estado", "Validade", "Tokens"]);
   expect(cells(users, "ana@pve")).toEqual(["ana@pve", "Ana Souza", "ana@exemplo.com", "operadores", "ligado", "30/06/2099", "1"]);
@@ -95,7 +100,7 @@ test("AC-018: the five tabs have their table with the ID column, and only the op
 
   fireEvent.click(within(tabs).getByRole("tab", { name: "Grupos" }));
   const groups = await grid(ui, "Grupos");
-  expect(new URLSearchParams(location.search).get("tab")).toBe("groups");
+  expect(location.pathname + location.search).toBe("/proxmox/casa/access/groups");
   expect([headers(groups), cells(groups, "operadores")]).toEqual([["ID", "Comentário", "Membros"], ["operadores", "—", "ana@pve, carla@pam"]]);
 
   // The keyboard of tabs: the arrow opens the next one.
@@ -117,16 +122,16 @@ test("AC-018: the five tabs have their table with the ID column, and only the op
 // SPECSFY: SPEC-0101 AC-018 US-003 FR-007
 test("AC-018: the user opens by the whole row, with the data, the groups, the tokens and the permissions of both", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/access", w);
   fireEvent.click(row(await grid(ui, "Usuários"), "ana@pve").cells[2]!);
   const ana = await detail(ui, "ana@pve");
-  expect(new URLSearchParams(location.search).get("access")).toBe("casa/ana@pve");
+  expect(decodeURIComponent(location.pathname) + location.search).toBe("/proxmox/casa/access/users/ana@pve");
   expect([fact(ana, "Nome"), fact(ana, "E-mail"), fact(ana, "Validade"), fact(ana, "Grupos")]).toEqual(["Ana Souza", "ana@exemplo.com", "30/06/2099", "operadores"]);
   await ana.findByRole("link", { name: "ana@pve!deploy" }, SLOW);
   const given = within(ana.getByRole("list", { name: "Permissões" })).getAllByRole("listitem").map((item) => item.textContent);
   expect(given).toEqual(["/storage/localPVEDatastoreUserpelo grupo operadores", "/vmsPVEVMUserpelo grupo operadores", "/vms/100PVEVMAdmin"]);
   expect([disabled(ana.getByRole("button", { name: "Editar" })), disabled(ana.getByRole("button", { name: "Remover" }))]).toEqual([false, false]);
-  fireEvent.click(ana.getByRole("button", { name: "Fechar detalhes" }));
+  fireEvent.click(ana.getByRole("link", { name: "Voltar" }));
   // And by the keyboard.
   fireEvent.keyDown(row(await grid(ui, "Usuários"), "bruno@pve"), { key: "Enter" });
   const bruno = await detail(ui, "bruno@pve");
@@ -145,12 +150,13 @@ test("AC-018: a role shows its privileges by area and where it is used", async (
 // SPECSFY: SPEC-0101 AC-018 US-003 FR-007
 test("AC-018: what the connection uses is marked, and no secret of a token is on the page", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/access", w);
   expect(cells(await grid(ui, "Usuários"), "root@pam")[0]).toBe("root@pamesta conexão");
   expect((await grid(ui, "Usuários")).queryAllByText("esta conexão").length).toBe(1);
   reset();
-  const other = mount(at("tokens", "root@pam!setupvibe"), linux());
+  const other = mount(at("tokens"), linux());
   expect(cells(await grid(other, "Tokens"), "root@pam!setupvibe")[0]).toBe("root@pam!setupvibeesta conexão");
+  fireEvent.click(row(await grid(other, "Tokens"), "root@pam!setupvibe").cells[0]!);
   const token = await detail(other, "root@pam!setupvibe");
   expect(gone(token.queryByText(/segredo/i))).toBe(true);
   expect(browserLeftovers().includes(PVE_TOKEN_SECRET)).toBe(false);
@@ -159,7 +165,7 @@ test("AC-018: what the connection uses is marked, and no secret of a token is on
 // SPECSFY: SPEC-0101 AC-018 US-003 FR-007
 test("AC-018: on a phone the tabs are a select and the table is a list of cards", async () => {
   screenOf(390);
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa/access", linux());
   const access = await section(ui);
   const cards = await access.findByRole("list", { name: "Usuários de casa" }, SLOW);
   expect(within(cards).getAllByRole("link").map((link) => link.textContent)).toEqual(["ana@pve", "bruno@pve", "carla@pam", "root@pam"]);
@@ -191,6 +197,7 @@ test("AC-018: what is in effect of a user is read on demand, by path and by area
   expect([found.length, found[2]![0], found[2]![1]!.includes("Snapshot.Rollback")]).toEqual([3, "/vms/100", true]);
   expect(asked(w)).toEqual([{ subject: "ana@pve" }]);
   // Another user starts without an answer.
+  fireEvent.click(ana.getByRole("link", { name: "Voltar" }));
   fireEvent.click(row(await grid(ui, "Usuários"), "bruno@pve").cells[0]!);
   const bruno = await detail(ui, "bruno@pve");
   bruno.getByRole("button", { name: SEE });
@@ -249,7 +256,7 @@ test("AC-018: a failure of what is in effect is tried again, the lack of permiss
 // SPECSFY: SPEC-0101 AC-019 US-003 FR-007 NFR-002
 test("AC-019: a new user with a password uses its own route, no operation has the password and the field is empty after the send", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/access", w);
   const form = await openCreate(ui, "Novo usuário");
   // The realm of the system keeps no password in Proxmox.
   type(form.getByLabelText("Realm"), "pam");
@@ -500,12 +507,12 @@ test("AC-020: a role that reaches the connection asks the same confirmation when
 
 // SPECSFY: SPEC-0101 AC-020 US-003 FR-007
 test("AC-020: empty, failed with another try, without permission and partial each say so", async () => {
-  let ui = mount("/proxmox", linux({}, proxmoxAccessEmpty()));
+  let ui = mount("/proxmox/casa/access", linux({}, proxmoxAccessEmpty()));
   await (await section(ui)).findByText("Nenhum usuário", undefined, SLOW);
   reset();
 
   const w = linux({ proxmoxAccessError: { users: { status: 502, code: "proxmox_error", details: { kind: "timeout" } } } });
-  ui = mount("/proxmox", w);
+  ui = mount("/proxmox/casa/access", w);
   const failed = await section(ui);
   await failed.findByText("O servidor demorou demais para responder.", undefined, SLOW);
   w.proxmoxAccessError = {};
@@ -517,7 +524,7 @@ test("AC-020: empty, failed with another try, without permission and partial eac
   await (await section(ui)).findByText(/Sys\.Audit em \/access/, undefined, SLOW);
   reset();
 
-  ui = mount("/proxmox", linux({}, proxmoxAccess({ complete: false })));
+  ui = mount("/proxmox/casa/access", linux({}, proxmoxAccess({ complete: false })));
   await (await section(ui)).findByText(/A lista pode estar incompleta/, undefined, SLOW);
   expect(cells(await grid(ui, "Usuários"), "bruno@pve")[4]).toBe("desligado");
   expect(cells(await grid(ui, "Usuários"), "carla@pam")[5]).toBe("venceu em 30/11/2025");
@@ -526,7 +533,7 @@ test("AC-020: empty, failed with another try, without permission and partial eac
 // SPECSFY: SPEC-0101 AC-020 US-003 FR-007 NFR-002
 test("AC-020: a wrong value says so on its field, and so does what the service refuses, without the password", async () => {
   const w = linux({ onAccessCreate: () => ({ status: 409, code: "conflict", message: "ana@pve already exists: change it instead.", details: { field: "userid" } }) });
-  const form = await openCreate(mount("/proxmox", w), "Novo usuário");
+  const form = await openCreate(mount("/proxmox/casa/access", w), "Novo usuário");
   type(form.getByLabelText("Realm"), "pve");
   const name = form.getByLabelText("Usuário");
   type(name, "com espaço");

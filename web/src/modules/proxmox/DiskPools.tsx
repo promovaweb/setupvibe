@@ -7,32 +7,26 @@
 import { useId } from "react";
 import { Trash2 } from "lucide-react";
 import { Link } from "wouter";
-import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
-import { ErrorNote, Meter, Skeleton, toneOf } from "../../components/ui/misc.tsx";
-import { useResource } from "../../features/dashboard/useResource.ts";
-import { api } from "../../lib/api.ts";
+import { Meter, toneOf } from "../../components/ui/misc.tsx";
 import { cn } from "../../lib/cn.ts";
 import { bytes } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
-import { conceptIcon } from "../../lib/icons.ts";
 import type { ProxmoxDiskPool, ProxmoxDiskPoolDetail, ProxmoxZfsDevice } from "../../lib/types.ts";
-import { Part } from "./AccessParts.tsx";
-import { poolKey, type ReadDisks } from "./disks.ts";
+import { poolKey } from "./disks.ts";
 import { DiskPath, DiskWhoList, SystemMark } from "./DiskParts.tsx";
 import { Meta } from "./Meta.tsx";
 import { share } from "./model.ts";
-import { PlanWarning } from "./NetworkOperation.tsx";
 
-function PoolHealth({ pool }: { pool: ProxmoxDiskPool }) {
+export function PoolHealth({ pool }: { pool: ProxmoxDiskPool }) {
   const { t } = useI18n();
   if (pool.healthy === null) return null;
   return <StatusBadge tone={pool.healthy ? "ok" : "error"}>{pool.healthy ? t("pve.dk.healthy") : t("pve.dk.sick", { state: pool.health ?? "" })}</StatusBadge>;
 }
 
 /** The free space in text and the used one in a bar. */
-function PoolSpace({ pool }: { pool: ProxmoxDiskPool }) {
+export function PoolSpace({ pool }: { pool: ProxmoxDiskPool }) {
   const { t, language } = useI18n();
   const { sizeBytes: size, freeBytes: free } = pool;
   const used = size === null || free === null ? undefined : share(size - free, size);
@@ -123,83 +117,5 @@ export function ZfsTree({ zfs, labelledBy }: { zfs: NonNullable<ProxmoxDiskPoolD
         ))}
       </tbody>
     </table>
-  );
-}
-
-interface PoolDetailProps {
-  connection: string;
-  pool: ProxmoxDiskPool;
-  closeHref: string;
-  onRemove(): void;
-  load?: ReadDisks["pool"];
-}
-
-export function PoolDetail({ connection, pool, closeHref, onRemove, load = api.proxmoxDiskPool }: PoolDetailProps) {
-  const { t } = useI18n();
-  const why = useId();
-  const isZfs = pool.kind === "zfs";
-  // The other kinds have nothing more than what the list brought.
-  const read = useResource(() => (isZfs ? load(connection, pool) : Promise.resolve(undefined)), [connection, pool]);
-  const zfs = read.data && poolKey(connection, read.data.pool) === poolKey(connection, pool) ? read.data.pool.zfs : undefined;
-  return (
-    <DetailPanel
-      title={pool.name}
-      icon={conceptIcon("storage")}
-      closeHref={closeHref}
-      closeLabel={t("detail.close")}
-      footer={
-        <>
-          <Button variant="danger" onClick={onRemove} disabled={pool.system} aria-describedby={pool.system ? why : undefined}>
-            <Trash2 size={16} aria-hidden="true" />
-            {t("pve.removeShort")}
-          </Button>
-          {pool.system ? <p id={why} className="w-full text-sm text-ink-2">{t("pve.dk.why.systemPool")}</p> : null}
-        </>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <PoolSpace pool={pool} />
-        <Facts
-          rows={[
-            [t("pve.type"), t(`pve.dk.kind.${pool.kind}`)],
-            [t("pve.node"), pool.node],
-            ...(isZfs ? [[t("pve.dk.health"), <PoolHealth pool={pool} />] as const] : []),
-            ...(pool.volumeGroup ? [[t("pve.dk.volumeGroup"), pool.volumeGroup] as const] : []),
-            ...(pool.logicalVolumes === null ? [] : [[t("pve.dk.volumes"), pool.logicalVolumes] as const]),
-            ...(pool.mountPoint ? [[t("pve.dk.mountPoint"), <DiskPath>{pool.mountPoint}</DiskPath>] as const] : []),
-            ...(pool.filesystem ? [[t("pve.dk.filesystem"), pool.filesystem] as const] : []),
-            [t("pve.dk.storage"), pool.storages === null ? t("pve.dk.storageNotRead") : pool.storages.map((storage) => storage.name).join(", ") || t("pve.dk.noStorage")],
-          ]}
-        />
-        <Part title={t("pve.dk.disks")} empty={pool.disks.length ? undefined : t("pve.dk.diskUnknown")}>
-          {(id) => (
-            <>
-              <DiskWhoList disks={pool.disks} labelledBy={id} />
-              {pool.disksInferred ? <p className="text-sm text-ink-2">{t("pve.dk.inferred")}</p> : null}
-            </>
-          )}
-        </Part>
-        {!isZfs ? null : (
-          <Part title={t("pve.dk.poolDisks")}>
-            {(id) =>
-              zfs ? (
-                <div className="flex flex-col gap-3">
-                  {zfs.status || zfs.action ? <PlanWarning>{[zfs.status, zfs.action].filter(Boolean).map((line) => <span key={line} className="block">{line}</span>)}</PlanWarning> : null}
-                  <ZfsTree zfs={zfs} labelledBy={id} />
-                  <Facts stack rows={[[t("pve.dk.state"), zfs.state], [t("pve.dk.scan"), zfs.scan ?? t("pve.dk.noScan")], [t("pve.dk.errors"), zfs.errors]]} />
-                </div>
-              ) : read.failed ? (
-                <ErrorNote message={t("pve.dk.poolError")} retryLabel={t("app.retry")} onRetry={read.reload} />
-              ) : (
-                <div role="status" aria-label={t("app.loading")} aria-busy="true" className="flex flex-col gap-2">
-                  <Skeleton className="h-5 w-full" />
-                  <Skeleton className="h-5 w-2/3" />
-                </div>
-              )
-            }
-          </Part>
-        )}
-      </div>
-    </DetailPanel>
   );
 }

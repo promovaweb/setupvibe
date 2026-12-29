@@ -1,11 +1,11 @@
 /** Storybook stories for ClusterSection (spec 0103). The component lives in web/src/modules/proxmox/. */
-import type { Decorator, Meta, StoryObj } from "@storybook/react";
-import { Router } from "wouter";
-import { memoryLocation } from "wouter/memory-location";
+import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
+import { inProxmox } from "../../../../.storybook/proxmox-service.tsx";
 import { proxmoxCluster, proxmoxClusterAlone, proxmoxClusterRead, proxmoxClusterSample, pveCluster, pveClusterNode, type ProxmoxClusterSample } from "../../../tests/modules/fixtures.ts";
 import { ApiError } from "../../lib/api.ts";
 import type { ReadCluster } from "../../modules/proxmox/cluster.ts";
+import { ClusterDetailPage } from "../../modules/proxmox/ClusterDetailPage.tsx";
 import { ClusterSection } from "../../modules/proxmox/ClusterSection.tsx";
 
 const reads = (sample: ProxmoxClusterSample = proxmoxClusterSample()) => (async (connection, resource) => proxmoxClusterRead(sample, resource, connection)) as ReadCluster;
@@ -13,24 +13,10 @@ const failing = (kind: string): ReadCluster => async () => {
   throw new ApiError(502, "proxmox_error", "story", undefined, undefined, { kind });
 };
 const inquorate = proxmoxClusterSample({ cluster: pveCluster([pveClusterNode(1), pveClusterNode(2, { online: false }), pveClusterNode(3, { online: false })]) });
-/** The tab and the open line are in the query, which the router of the shared decorator does not give to the page. */
-const at = (path: string): Decorator[] => {
-  const [pathname, searchPath] = path.split("?");
-  const { hook, searchHook } = memoryLocation({ path: pathname, searchPath });
-  return [
-    (Story) => (
-      <Router hook={hook} searchHook={searchHook}>
-        <Story />
-      </Router>
-    ),
-    withMockService({ edition: "server" }),
-  ];
-};
-
 const meta: Meta<typeof ClusterSection> = {
   title: "Proxmox/ClusterSection",
   component: ClusterSection,
-  decorators: at("/"),
+  decorators: [withMockService({ edition: "server" })],
   args: { connection: "casa", places: proxmoxCluster(), onChanged: () => undefined, load: reads() },
 };
 
@@ -41,27 +27,27 @@ type Story = StoryObj<typeof ClusterSection>;
 export const Default: Story = {};
 
 /** The node of the connection: Remove is off, with the reason. */
-export const OpenNode: Story = { decorators: at("/?clitem=casa%2Fpve1") };
+export const OpenNode: Story = { render: () => <ClusterDetailPage />, decorators: inProxmox({ route: "/proxmox/:connection/cluster/:tab/:item", at: "/proxmox/casa/cluster/nodes/pve1" }) };
 
-export const HighAvailability: Story = { decorators: at("/?cltab=ha") };
+export const HighAvailability: Story = { args: { tab: "ha" } };
 
-export const OpenResource: Story = { decorators: at("/?cltab=ha&clitem=casa%2F100") };
+export const OpenResource: Story = { render: () => <ClusterDetailPage />, decorators: inProxmox({ route: "/proxmox/:connection/cluster/:tab/:item", at: "/proxmox/casa/cluster/ha/100" }) };
 
-export const Groups: Story = { decorators: at("/?cltab=groups") };
+export const Groups: Story = { args: { tab: "groups" } };
 
-export const OpenGroup: Story = { decorators: at("/?cltab=groups&clitem=casa%2Fprincipal") };
+export const OpenGroup: Story = { render: () => <ClusterDetailPage />, decorators: inProxmox({ route: "/proxmox/:connection/cluster/:tab/:item", at: "/proxmox/casa/cluster/groups/principal" }) };
 
-export const Options: Story = { decorators: at("/?cltab=options") };
+export const Options: Story = { args: { tab: "options" } };
 
 /** A server in no cluster, with the two ways into one. */
 export const Alone: Story = { args: { load: reads(proxmoxClusterAlone()) } };
 
 export const NoQuorum: Story = { args: { load: reads(inquorate) } };
 
-export const EmptyHighAvailability: Story = { decorators: at("/?cltab=ha"), args: { load: reads(proxmoxClusterSample({ resources: [] })) } };
+export const EmptyHighAvailability: Story = { args: { tab: "ha", load: reads(proxmoxClusterSample({ resources: [] })) } };
 
 /** Proxmox VE 9 changed the groups for rules. */
-export const GroupsGone: Story = { decorators: at("/?cltab=groups"), args: { load: reads(proxmoxClusterSample({ groups: null })) } };
+export const GroupsGone: Story = { args: { tab: "groups", load: reads(proxmoxClusterSample({ groups: null })) } };
 
 export const Loading: Story = { args: { load: () => new Promise<never>(() => undefined) } };
 

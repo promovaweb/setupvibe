@@ -1,8 +1,9 @@
-/** Storybook stories for SnapshotList and SnapshotDetail (spec 0091). The components live in web/src/modules/proxmox/. */
+/** Storybook stories for SnapshotList (spec 0091, spec 0111). The component lives in web/src/modules/proxmox/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
 import { proxmoxSnapshots } from "../../../tests/modules/fixtures.ts";
-import { SnapshotDetail, SnapshotList } from "../../modules/proxmox/SnapshotList.tsx";
+import { snapshotDetailHref } from "../../modules/proxmox/routes.ts";
+import { SnapshotList } from "../../modules/proxmox/SnapshotList.tsx";
 
 const meta: Meta<typeof SnapshotList> = {
   title: "Proxmox/SnapshotList",
@@ -15,7 +16,7 @@ type Story = StoryObj<typeof SnapshotList>;
 
 const noop = () => undefined;
 const { snapshots } = proxmoxSnapshots();
-const list = { guest: "web", snapshots, href: ({ name }: { name: string }) => `/proxmox/casa/guests/100?snapshot=${name}`, onRollback: noop, onRemove: noop, onCreate: noop };
+const list = { guest: "web", snapshots, href: ({ name }: { name: string }) => snapshotDetailHref("casa", 100, name), onRollback: noop, onRemove: noop, onCreate: noop };
 
 export const Default: Story = { args: list };
 
@@ -32,10 +33,4 @@ export const LongContent: Story = {
       ...snapshots,
     ],
   },
-};
-
-/** What the page shows beside the list. */
-export const Detail: Story = {
-  args: { ...list, activeId: "antes-upgrade" },
-  render: () => <SnapshotDetail snapshot={snapshots[0]!} closeHref="/proxmox/casa/guests/100" onRollback={noop} onRemove={noop} />,
 };

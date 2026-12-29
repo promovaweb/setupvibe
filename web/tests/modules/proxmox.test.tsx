@@ -40,7 +40,7 @@ async function menuOf(ui: ReturnType<typeof mount>, guest: string) {
 }
 
 // SPECSFY: SPEC-0090 AC-019 US-004 FR-005 FR-006 FR-008 FR-014
-test("AC-019: the page shows connections, nodes with meters, guests and storage", async () => {
+test("AC-019: the page shows connections, nodes with meters and guests, and the storage has its own", async () => {
   const ui = mount("/proxmox", linux());
   await ui.findByRole("heading", { level: 1, name: "Proxmox" });
   (await card(ui, "casa")).getByText("https://pve.casa.lan:8006");
@@ -54,7 +54,9 @@ test("AC-019: the page shows connections, nodes with meters, guests and storage"
   expect(rowIds(grid)).toEqual(["casa/100", "casa/101", "casa/102", "casa/103", "casa/200", "casa/9000"]);
   within(grid).getByText("100");
 
-  const storage = within(await ui.findByRole("region", { name: "Armazenamento" }));
+  reset();
+  const own = mount("/proxmox/casa/storage", linux());
+  const storage = within(await own.findByRole("region", { name: "Armazenamento" }));
   expect((await storage.findByRole("meter", { name: "Uso de local-lvm em pve1" })).getAttribute("aria-valuenow")).toBe("82");
   // A storage nobody could read has no bar.
   storage.getByText("nas");
@@ -62,12 +64,12 @@ test("AC-019: the page shows connections, nodes with meters, guests and storage"
 });
 
 // SPECSFY: SPEC-0090 AC-019 US-004 FR-006 FR-014
-test("AC-019: the guests filter by node, type, state and text, kept in the address", async () => {
+test("AC-019: the guests filter by node, type, state and text, without changing the address", async () => {
   const ui = mount("/proxmox", linux());
   const grid = () => ui.getByRole("grid", { name: GUESTS });
   type(await ui.findByLabelText("Filtrar por tipo"), "lxc");
   await waitFor(() => expect(rowIds(grid())).toEqual(["casa/101"]));
-  expect(new URLSearchParams(location.search).get("type")).toBe("lxc");
+  expect(location.pathname + location.search).toBe("/proxmox");
   type(ui.getByLabelText("Filtrar por tipo"), "");
   type(ui.getByLabelText("Filtrar por nó"), "pve2");
   await waitFor(() => expect(rowIds(grid())).toEqual(["casa/200"]));
@@ -160,7 +162,7 @@ test("AC-019: the whole row leads to the detail, by mouse and by keyboard", asyn
 test("AC-019: a guest that does not exist says so and leads back", async () => {
   const ui = mount("/proxmox/casa/guests/999", linux());
   await ui.findByText("Esta VM ou container não existe");
-  expect((await ui.findAllByRole("link", { name: "Voltar ao Proxmox" }))[0]!.getAttribute("href")).toBe("/proxmox");
+  expect((await ui.findAllByRole("link", { name: "Voltar a casa" }))[0]!.getAttribute("href")).toBe("/proxmox/casa");
 });
 
 // SPECSFY: SPEC-0090 AC-019 US-004 FR-014
@@ -272,13 +274,15 @@ test("AC-027: a connection with an error shows it with Testar and the others sta
 });
 
 // SPECSFY: SPEC-0090 AC-027 US-004 FR-014
-test("AC-027: with more than one server, the selector at the top narrows the page", async () => {
+test("AC-027: with more than one server, each one has its own page with only what is of it", async () => {
   const office = proxmoxConnection({ name: "escritorio", nodes: [], storage: [], guests: [{ ...proxmoxConnection().guests[0]!, vmid: 300, name: "erp" }] });
   const ui = mount("/proxmox", linux({ proxmox: proxmox(proxmoxConnection(), office) }));
   expect(rowIds(await ui.findByRole("grid", { name: GUESTS }))).toContain("escritorio/300");
-  fireEvent.click(await ui.findByRole("radio", { name: "escritorio" }));
-  await waitFor(() => expect(rowIds(ui.getByRole("grid", { name: GUESTS }))).toEqual(["escritorio/300"]));
   await card(ui, "casa");
+  fireEvent.click((await card(ui, "escritorio")).getByRole("link", { name: "escritorio" }));
+  await ui.findByRole("heading", { level: 1, name: "escritorio" });
+  expect(location.pathname + location.search).toBe("/proxmox/escritorio");
+  await waitFor(() => expect(rowIds(ui.getByRole("grid", { name: GUESTS }))).toEqual(["escritorio/300"]));
 });
 
 // SPECSFY: SPEC-0090 AC-027 US-004 FR-014

@@ -30,7 +30,13 @@ afterEach(() => {
 
 const linux = (overrides: Partial<World> = {}) =>
   world({ edition: "linux", proxmox: proxmox(), proxmoxGuests: { "casa/100": proxmoxGuest() }, proxmoxBackups: { casa: proxmoxBackups() }, proxmoxJobs: { casa: proxmoxJobs() }, ...overrides });
-const page = (w: World, address = "/proxmox") => mount(address, w);
+/** The item in its own page: the heading of it is the title. */
+const item = async (ui: ReturnType<typeof mount>, name: string) => {
+  await ui.findByRole("heading", { level: 1, name });
+  await waitFor(() => expect(document.querySelector('main [role="status"][aria-busy="true"]') === null).toBe(true), SLOW);
+  return within(document.querySelector<HTMLElement>("main")!);
+};
+const page = (w: World, address = "/proxmox/casa/jobs") => mount(address, w);
 const posts = (w: World) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body);
 const runs = (w: World) => posts(w).filter((body) => body.confirm).map(({ plan_id: _id, ...sent }) => sent);
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
@@ -66,22 +72,23 @@ test("AC-023: the section lists the jobs with ID, schedule, machines, storage, r
 });
 
 // SPECSFY: SPEC-0093 AC-023 US-004 FR-009 FR-001
-test("AC-023: the row opens the detail on the same screen, by keyboard and by mouse, with the machines covered", async () => {
+test("AC-023: the row opens the detail in its own page, by keyboard and by mouse, with the machines covered", async () => {
   screenOf(1440);
   const w = linux();
   const ui = page(w);
   const grid = await table(ui);
   fireEvent.keyDown(grid.querySelector("tr[data-row]")!, { key: "Enter" });
-  const panel = within(await ui.findByRole("complementary", { name: "Detalhes do agendamento" }));
-  expect(location.pathname).toBe("/proxmox");
+  const panel = await item(ui, ON);
+  expect(decodeURIComponent(location.pathname) + location.search).toBe(`/proxmox/casa/jobs/${ON}`);
   const covered = within(await panel.findByRole("list", { name: "Máquinas cobertas" }));
   expect(covered.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["web", "/proxmox/casa/guests/100"], ["banco", "/proxmox/casa/guests/101"]]);
   panel.getByText("Produção");
   expect(callsTo(w, "GET", `${READ}/${ON}`).length).toBe(1);
+  fireEvent.click(panel.getByRole("link", { name: "Voltar" }));
   fireEvent.click((await table(ui)).querySelectorAll("tr[data-row] td:nth-child(2)")[1]!);
   await waitFor(() => expect(callsTo(w, "GET", `${READ}/${OFF}`).length).toBe(1));
-  fireEvent.click(ui.getByRole("button", { name: "Fechar detalhes" }));
-  await waitFor(() => expect(gone(ui.queryByRole("complementary", { name: "Detalhes do agendamento" }))).toBe(true));
+  fireEvent.click((await item(ui, OFF)).getByRole("link", { name: "Voltar" }));
+  await waitFor(() => expect(location.pathname + location.search).toBe("/proxmox/casa/jobs"));
 });
 
 // SPECSFY: SPEC-0093 AC-023 US-004 FR-009 FR-001
@@ -99,7 +106,7 @@ test("AC-023: a read that fails says the cause inside the section and can be tri
   const ui = page(w);
   const region = await section(ui);
   await region.findByText("O servidor demorou demais para responder.");
-  await ui.findByRole("grid", { name: "Backups de casa" });
+  ui.getByRole("heading", { level: 1, name: "casa" });
   w.proxmoxJobs = { casa: proxmoxJobs() };
   fireEvent.click(region.getByRole("button", { name: "Tentar de novo" }));
   await table(ui);
@@ -110,12 +117,12 @@ test("AC-023: a detail that fails keeps the facts of the job and can be tried ag
   const w = linux();
   const ui = page(w);
   await table(ui);
-  w.failAll = 502;
+  w.proxmoxJobError = { status: 502, code: "proxmox_error", details: { kind: "timeout" } };
   fireEvent.click(within(await table(ui)).getByRole("link", { name: ON }));
-  const panel = within(await ui.findByRole("complementary", { name: "Detalhes do agendamento" }));
+  const panel = await item(ui, ON);
   await panel.findByText("Não foi possível ler as máquinas deste agendamento.");
   panel.getByText("Produção");
-  w.failAll = undefined;
+  w.proxmoxJobError = undefined;
   fireEvent.click(panel.getByRole("button", { name: "Tentar de novo" }));
   await panel.findByRole("list", { name: "Máquinas cobertas" });
 });
@@ -127,18 +134,22 @@ test("AC-023: at 390 px the jobs become cards with the same link, toggle and act
   const list = within(await ui.findByRole("list", { name: "Agendamentos de casa" }));
   expect(gone(ui.queryByRole("grid"))).toBe(true);
   expect(list.getAllByRole("listitem").length).toBe(2);
-  expect(list.getByRole("link", { name: ON }).getAttribute("href")).toBe(`/proxmox?job=${encodeURIComponent(`casa/${ON}`)}`);
+  expect(list.getByRole("link", { name: ON }).getAttribute("href")).toBe(`/proxmox/casa/jobs/${encodeURIComponent(ON)}`);
   expect(isOn(list.getByRole("switch", { name: `Ligado: ${ON}` }))).toBe(true);
   fireEvent.click(list.getByRole("button", { name: `Editar agendamento: ${ON}` }));
   await ui.findByRole("dialog", { name: "Editar agendamento" });
 });
 
 // SPECSFY: SPEC-0093 AC-023 US-004 FR-009 FR-001
-test("AC-023: each server that answers has its own section of jobs", async () => {
-  const ui = page(linux({ proxmox: proxmox(proxmoxConnection(), proxmoxConnection({ name: "escritorio" }), proxmoxFailing("cliente")) }));
-  await (await section(ui, "Agendamentos de casa")).findByRole("grid");
-  await (await section(ui, "Agendamentos de escritorio")).findByText("Nenhum agendamento ainda");
-  expect(gone(ui.queryByRole("region", { name: "Agendamentos de cliente" }))).toBe(true);
+test("AC-023: each server that answers has its own page of jobs", async () => {
+  const servers = () => linux({ proxmox: proxmox(proxmoxConnection(), proxmoxConnection({ name: "escritorio" }), proxmoxFailing("cliente")) });
+  await (await section(page(servers()), "Agendamentos")).findByRole("grid", { name: "Agendamentos de casa" });
+  reset();
+  await (await section(mount("/proxmox/escritorio/jobs", servers()), "Agendamentos")).findByText("Nenhum agendamento ainda");
+  reset();
+  const failing = mount("/proxmox/cliente/jobs", servers());
+  await failing.findByText("O servidor não respondeu neste endereço.");
+  expect(failing.queryByRole("region", { name: "Agendamentos" }) === null).toBe(true);
 });
 
 /* ------------------------------------------------------------------ AC-024 */
@@ -370,7 +381,7 @@ test("AC-025: with every machine covered there is no notice, and a check that fa
 
 const openBackup = async (ui: ReturnType<typeof mount>, volid: string) => {
   fireEvent.click(await ui.findByRole("link", { name: volid }));
-  const panel = within(await ui.findByRole("complementary", { name: "Backup de web" }));
+  const panel = await item(ui, "Backup de web");
   fireEvent.click(panel.getByRole("button", { name: "Editar" }));
   return within(await ui.findByRole("dialog", { name: "Editar backup de web" }));
 };
@@ -379,7 +390,7 @@ const openBackup = async (ui: ReturnType<typeof mount>, volid: string) => {
 test("AC-026: changing the note sends only the note, and an empty one erases it", async () => {
   const w = linux();
   succeed(w, {});
-  const ui = page(w);
+  const ui = page(w, "/proxmox/casa/backups");
   const form = await openBackup(ui, PROTECTED);
   const update = form.getByRole("button", { name: "Atualizar" });
   expect([valueOf(form.getByLabelText("Anotações")), isOn(form.getByRole("switch", { name: "Protegido" })), disabled(update)]).toEqual(["Antes de atualizar o PHP", true, true]);
@@ -401,7 +412,7 @@ test("AC-026: changing the note sends only the note, and an empty one erases it"
 test("AC-026: protecting asks no volume typed", async () => {
   const w = linux();
   succeed(w, {});
-  const ui = page(w);
+  const ui = page(w, "/proxmox/casa/backups");
   const form = await openBackup(ui, OLD);
   fireEvent.click(form.getByRole("switch", { name: "Protegido" }));
   fireEvent.click(form.getByRole("button", { name: "Atualizar" }));
@@ -421,7 +432,7 @@ test("AC-026: taking the protection off warns about the retention and waits for 
   w.ops.onRun = () => {
     w.proxmoxBackups = { casa: proxmoxBackups({ backups: proxmoxBackups().backups.map((backup) => ({ ...backup, protected: false })) }) };
   };
-  const ui = page(w);
+  const ui = page(w, "/proxmox/casa/backups");
   const form = await openBackup(ui, PROTECTED);
   fireEvent.click(form.getByRole("switch", { name: "Protegido" }));
   fireEvent.click(form.getByRole("button", { name: "Atualizar" }));
@@ -439,5 +450,5 @@ test("AC-026: taking the protection off warns about the retention and waits for 
   const body = command("update", [PROTECTED], { protected: "false", confirm: PROTECTED });
   expect(posts(w)).toEqual([{ ...body, dry_run: true }, { ...body, confirm: true, plan_id: "plan-1" }]);
   fireEvent.click(plan.getByRole("button", { name: "Fechar" }));
-  await waitFor(() => expect(disabled(ui.getByRole("button", { name: `Apagar backup: ${PROTECTED}`, hidden: true }))).toBe(false));
+  await waitFor(() => expect(disabled((within(document.querySelector<HTMLElement>("main")!)).getByRole("button", { name: "Apagar", hidden: true }))).toBe(false));
 });

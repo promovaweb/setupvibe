@@ -7,10 +7,9 @@
  * the id, and the storage is already the first word of the volume.
  */
 import { useMemo, useSyncExternalStore } from "react";
-import { ArchiveRestore, DatabaseBackup, Pencil, Trash2 } from "lucide-react";
+import { ArchiveRestore, DatabaseBackup, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
-import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { EmptyNote } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
@@ -19,7 +18,7 @@ import { useI18n } from "../../lib/i18n.tsx";
 import type { ProxmoxBackup, ProxmoxGuest } from "../../lib/types.ts";
 import { usePhone } from "./GuestList.tsx";
 import { Meta } from "./Meta.tsx";
-import { backupGuestName, backupId, backupType } from "./model.ts";
+import { backupGuestName, backupId } from "./model.ts";
 
 const ROOMY = "(min-width: 90rem)";
 
@@ -155,68 +154,4 @@ export function BackupList({ connection, name, backups, guests, href, activeId, 
 /** Name of the guest with its id, unless the name already is the id. */
 function GuestName({ name, vmid }: { name: string; vmid: number | null }) {
   return <Meta items={[name, vmid !== null && !name.endsWith(String(vmid)) ? <span className="num text-ink-2">{vmid}</span> : null]} />;
-}
-
-interface BackupDetailProps extends BackupActions {
-  /** Opens the notes and the protection (spec 0093). */
-  onEdit(backup: ProxmoxBackup): void;
-  backup: ProxmoxBackup;
-  guests: KnownGuests;
-  closeHref: string;
-}
-
-/** Everything about one backup, beside the list, with its three actions. */
-export function BackupDetail({ backup, guests, closeHref, onEdit, onRestore, onRemove }: BackupDetailProps) {
-  const { t, language } = useI18n();
-  const name = backupGuestName(backup, guests, t);
-  const type = backupType(backup);
-  return (
-    <DetailPanel
-      title={t("pve.bk.one", { name })}
-      icon={DatabaseBackup}
-      closeHref={closeHref}
-      closeLabel={t("detail.close")}
-      footer={
-        <>
-          <Button disabled={type === null} aria-describedby={type === null ? "sv-pve-backup-type" : undefined} onClick={() => onRestore(backup)}>
-            <ArchiveRestore size={16} aria-hidden="true" />
-            {t("pve.bk.restore")}
-          </Button>
-          <Button onClick={() => onEdit(backup)}>
-            <Pencil size={16} aria-hidden="true" />
-            {t("pve.edit")}
-          </Button>
-          <Button variant="danger" disabled={backup.protected} aria-describedby={backup.protected ? "sv-pve-backup-protected" : undefined} onClick={() => onRemove(backup)}>
-            <Trash2 size={16} aria-hidden="true" />
-            {t("pve.bk.remove")}
-          </Button>
-          {type === null ? (
-            <p id="sv-pve-backup-type" className="w-full text-sm text-ink-2">
-              {t("pve.bk.noType")}
-            </p>
-          ) : null}
-          {backup.protected ? (
-            <p id="sv-pve-backup-protected" className="w-full text-sm text-ink-2">
-              {t("pve.bk.protectedWhy")}
-            </p>
-          ) : null}
-        </>
-      }
-    >
-      <Facts
-        rows={[
-          ["ID", <span className="wrap-anywhere">{backup.volid}</span>],
-          [t("pve.bk.guest"), <GuestName name={name} vmid={backup.vmid} />],
-          [t("pve.type"), type ? t(`pve.type.${type}`) : undefined],
-          [t("pve.sn.date"), dateTime(backup.createdAt ?? undefined, language)],
-          [t("pve.bk.size"), backup.size === null ? undefined : <span className="num">{bytes(backup.size, language)}</span>],
-          [t("pve.storage"), backup.storage],
-          [t("pve.node"), backup.node],
-          [t("pve.bk.format"), backup.format],
-          [t("pve.bk.protection"), t(backup.protected ? "pve.bk.protected" : "pve.bk.notProtected")],
-          [t("pve.notes"), backup.notes ? <span className="whitespace-pre-line">{backup.notes}</span> : undefined],
-        ]}
-      />
-    </DetailPanel>
-  );
 }

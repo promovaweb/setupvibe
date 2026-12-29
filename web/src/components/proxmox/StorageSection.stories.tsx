@@ -1,10 +1,12 @@
 /** Storybook stories for StorageSection (spec 0100). The component lives in web/src/modules/proxmox/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
+import { inProxmox } from "../../../../.storybook/proxmox-service.tsx";
 import { proxmoxMetricsRead, proxmoxMetricsSample, proxmoxStorage, proxmoxStorages } from "../../../tests/modules/fixtures.ts";
 import { ApiError } from "../../lib/api.ts";
 import type { ProxmoxStoragesData } from "../../lib/types.ts";
 import type { ReadMetrics } from "../../modules/proxmox/metrics.ts";
+import { StorageDetailPage } from "../../modules/proxmox/StorageDetailPage.tsx";
 import { StorageSection, type LoadStorages } from "../../modules/proxmox/StorageSection.tsx";
 
 /** The history of use, from the sample of the tests (spec 0107). */
@@ -35,7 +37,7 @@ type Story = StoryObj<typeof StorageSection>;
 export const Default: Story = {};
 
 /** The detail of the Proxmox Backup Server, which only says that there is a password. */
-export const Open: Story = { decorators: [withMockService({ edition: "server", path: "/?storage=casa%2Fcofre" })] };
+export const Open: Story = { render: () => <StorageDetailPage />, decorators: inProxmox({ route: "/proxmox/:connection/storage/:storage", at: "/proxmox/casa/storage/cofre" }) };
 
 export const Empty: Story = { args: { load: reads(proxmoxStorages({ storages: [], offlineNodes: [] })) } };
 

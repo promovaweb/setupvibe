@@ -1,13 +1,14 @@
 /**
- * The cluster of a server on /proxmox (spec 0103, T029), under its firewall:
+ * The cluster of a server (spec 0103, T029; `/proxmox/:connection/cluster/:tab`):
  * its name, the quorum and the votes, and one tab for its nodes, its high
- * availability, the groups of it and the options of the datacenter
- * (`?cltab=`), where only the open one is read, and the open line (`?clitem=`).
+ * availability, the groups of it and the options of the datacenter,
+ * where only the open one is read. Each line opens its own page (`ClusterDetailPage`).
  * A server in no cluster has its node and its options, and the two ways into
  * one. On a phone the tabs are a select.
  */
 import { useState } from "react";
 import { KeyRound, LogIn, Plus } from "lucide-react";
+import { useLocation } from "wouter";
 import { enter } from "../../components/shell/PageHeader.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
@@ -19,21 +20,20 @@ import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
-import { useUrlState } from "../../lib/url.ts";
-import { itemKey, readTab, TAB_ICONS, tabsOf, type ClusterList as List, type ClusterPlaces, type ClusterTab, type ReadCluster } from "./cluster.ts";
-import { ClusterDetail } from "./ClusterDetail.tsx";
+import { itemId, readTab, TAB_ICONS, tabsOf, type ClusterList as List, type ClusterPlaces, type ClusterTab, type ReadCluster } from "./cluster.ts";
 import { ClusterDialog, type ClusterAsk } from "./ClusterDialog.tsx";
 import { ClusterList } from "./ClusterList.tsx";
 import { ClusterRemoveDialog, type ClusterRemoval } from "./ClusterRemoveDialog.tsx";
 import { ClusterOptions, ClusterSummary, ManagerState } from "./ClusterState.tsx";
 import { usePhone } from "./GuestList.tsx";
 import { failureKey, failureKind } from "./model.ts";
+import { clusterItemHref, clusterTabHref } from "./routes.ts";
 
 interface ClusterSectionProps {
   connection: string;
   places: ClusterPlaces;
-  /** The page shows more than one server: the title says whose cluster this is. */
-  several?: boolean;
+  /** Active tab from the route path (`/proxmox/:connection/cluster/:tab`). */
+  tab?: string;
   /** Changes each time the page is read again; the section follows it. */
   turn?: number;
   /** Place in the entrance of the page. */
@@ -52,9 +52,9 @@ const skeleton = (
   </div>
 );
 
-export function ClusterSection({ connection, places, several, turn = 0, order = 8, onChanged, load = api.proxmoxClusterRead }: ClusterSectionProps) {
+export function ClusterSection({ connection, places, tab: givenTab, turn = 0, order = 8, onChanged, load = api.proxmoxClusterRead }: ClusterSectionProps) {
   const { t } = useI18n();
-  const url = useUrlState();
+  const [, navigate] = useLocation();
   const phone = usePhone();
   const tabsId = useTabsId();
   const [failures, setFailures] = useState<{ state?: unknown; list?: unknown }>({});
@@ -68,13 +68,12 @@ export function ClusterSection({ connection, places, several, turn = 0, order = 
   const cluster = state.data;
   const alone = cluster?.clustered === false;
   const tabs = tabsOf(cluster);
-  const tab = tabs.find((id) => id === url.get("cltab")) ?? "nodes";
+  const tab = tabs.find((id) => id === givenTab) ?? "nodes";
   const list = useResource<List | undefined>(async () => (tab === "nodes" ? undefined : readTab(load, connection, tab).catch(failed("list"))), [connection, tab, turn]);
 
   // What is held may still be of the tab that was open before.
   const data: List | undefined = tab === "nodes" ? cluster && { tab, items: cluster.nodes.map((row) => ({ kind: "node", row })) } : list.data?.tab === tab ? list.data : undefined;
   const reading = tab === "nodes" ? state : list;
-  const open = data?.items.find((item) => itemKey(connection, item) === url.get("clitem"));
   const close = (changed: boolean) => {
     setAsk(undefined);
     setRemoval(undefined);
@@ -84,7 +83,7 @@ export function ClusterSection({ connection, places, several, turn = 0, order = 
   const reason = failureKey(failureKind(failures[tab === "nodes" ? "state" : "list"]));
   const hint = reason === "pve.err.forbidden" ? t("pve.clu.forbidden") : t(`${reason}.fix`);
   const titleId = `sv-pve-cluster-${connection}`;
-  const title = several ? t("pve.clu.of", { name: connection }) : t("pve.clu.title");
+  const title = t("pve.clu.title");
   const retry = () => {
     if (state.failed) state.reload();
     if (tab !== "nodes") list.reload();
@@ -98,7 +97,7 @@ export function ClusterSection({ connection, places, several, turn = 0, order = 
       <>
         {read.tab === "ha" ? <ManagerState ha={read.ha} /> : null}
         {read.items.length ? (
-          <ClusterList connection={connection} kind={read.items[0]!.kind} title={t(`pve.clu.tab.${read.tab}`)} items={read.items} href={(item) => url.href({ cltab: read.tab, clitem: itemKey(connection, item) })} activeId={open && itemKey(connection, open)} compact={open !== undefined} />
+          <ClusterList connection={connection} kind={read.items[0]!.kind} title={t(`pve.clu.tab.${read.tab}`)} items={read.items} href={(item) => clusterItemHref(connection, read.tab, itemId(item))} />
         ) : (
           empty(`pve.clu.empty.${read.tab}`, `pve.clu.emptyBody.${read.tab}`)
         )}
@@ -145,7 +144,7 @@ export function ClusterSection({ connection, places, several, turn = 0, order = 
           <>
             <Field label={t("pve.clu.pick")} reserve={false} className="px-4 pt-3 pb-4">
               {(tie) => (
-                <Select {...tie} value={tab} onChange={(event) => url.set({ cltab: event.target.value as ClusterTab, clitem: null }, { replace: true })}>
+                <Select {...tie} value={tab} onChange={(event) => navigate(clusterTabHref(connection, event.target.value as ClusterTab))}>
                   {tabs.map((id) => (
                     <option key={id} value={id}>
                       {t(`pve.clu.tab.${id}`)}
@@ -159,7 +158,7 @@ export function ClusterSection({ connection, places, several, turn = 0, order = 
         ) : (
           <>
             <div className="px-4 pt-3 pb-4">
-              <Tabs base={tabsId} label={title} value={tab} replace items={tabs.map((id) => ({ id, label: t(`pve.clu.tab.${id}`), icon: conceptIcon(TAB_ICONS[id]), href: url.href({ cltab: id, clitem: null }) }))} />
+              <Tabs base={tabsId} label={title} value={tab} items={tabs.map((id) => ({ id, label: t(`pve.clu.tab.${id}`), icon: conceptIcon(TAB_ICONS[id]), href: clusterTabHref(connection, id) }))} />
             </div>
             <TabPanel base={tabsId} value={tab}>
               {content}
@@ -167,16 +166,6 @@ export function ClusterSection({ connection, places, several, turn = 0, order = 
           </>
         )}
       </Panel>
-      {open ? (
-        <ClusterDetail
-          item={open}
-          alone={alone}
-          closeHref={url.href({ clitem: null })}
-          onEdit={() => (open.kind === "resource" ? setAsk({ action: "resource", row: open.row }) : open.kind === "group" ? setAsk({ action: "group", row: open.row }) : undefined)}
-          onMove={(move) => (open.kind === "resource" ? setAsk({ action: "move", move, row: open.row }) : undefined)}
-          onRemove={() => setRemoval(open)}
-        />
-      ) : null}
       {ask ? <ClusterDialog connection={connection} ask={ask} places={places} read={load} onClose={close} /> : null}
       {removal ? <ClusterRemoveDialog connection={connection} removal={removal} onClose={close} /> : null}
     </div>

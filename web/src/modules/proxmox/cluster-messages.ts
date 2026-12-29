@@ -1,7 +1,6 @@
 /** Texts of the cluster and of the high availability of Proxmox (spec 0103). They come with its page: the first load of the web does not carry them. */
 const pt = {
   "pve.clu.title": "Cluster",
-  "pve.clu.of": "Cluster de {name}",
   "pve.clu.list": "{what} do cluster de {name}",
   "pve.clu.pick": "O que ver",
   "pve.clu.tab.nodes": "Nós",
@@ -246,7 +245,6 @@ const pt = {
 
 const en: Record<keyof typeof pt, string> = {
   "pve.clu.title": "Cluster",
-  "pve.clu.of": "Cluster of {name}",
   "pve.clu.list": "{what} of the cluster of {name}",
   "pve.clu.pick": "What to see",
   "pve.clu.tab.nodes": "Nodes",

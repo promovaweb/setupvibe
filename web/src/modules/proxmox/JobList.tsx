@@ -10,21 +10,17 @@ import { useMemo } from "react";
 import { CalendarClock, CalendarPlus, Pencil, Play, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
-import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { EmptyNote } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
-import { ErrorNote, Skeleton } from "../../components/ui/misc.tsx";
 import { Switch } from "../../components/ui/switch.tsx";
-import { useResource } from "../../features/dashboard/useResource.ts";
-import { api } from "../../lib/api.ts";
 import { dateTime } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { ProxmoxBackupJob, ProxmoxBackupJobData, ProxmoxGuest } from "../../lib/types.ts";
 import { useRoomy } from "./BackupList.tsx";
 import { usePhone } from "./GuestList.tsx";
 import { Meta } from "./Meta.tsx";
-import { BACKUP_COMPRESSIONS, BACKUP_MODES, guestHref, jobId, retentionText, scheduleText, selectionText } from "./model.ts";
+import { jobId, retentionText, scheduleText, selectionText } from "./model.ts";
 
 interface JobActions {
   onRun(job: ProxmoxBackupJob): void;
@@ -168,91 +164,3 @@ export function JobList({ connection, jobs, guests, href, activeId, switching, o
 }
 
 export type LoadJob = (connection: string, id: string) => Promise<ProxmoxBackupJobData>;
-
-interface JobDetailProps extends JobActions {
-  connection: string;
-  job: ProxmoxBackupJob;
-  guests: KnownGuests;
-  closeHref: string;
-  load?: LoadJob;
-}
-
-/** Everything about one job, beside the list, with the machines it covers today, which are read apart. */
-export function JobDetail({ connection, job, guests, closeHref, onRun, onEdit, onRemove, load = api.proxmoxBackupJob }: JobDetailProps) {
-  const { t, language } = useI18n();
-  // The page reads the jobs again after an action: the machines of this one follow.
-  const detail = useResource(() => load(connection, job.id), [connection, job]);
-  const covered = detail.data?.job.id === job.id ? detail.data.job.guests : undefined;
-  const named = (group: string, values: readonly string[], value: string | null) => (value && values.includes(value) ? t(`${group}.${value}`) : value);
-  return (
-    <DetailPanel
-      title={t("pve.jb.detail")}
-      icon={CalendarClock}
-      closeHref={closeHref}
-      closeLabel={t("detail.close")}
-      footer={
-        <>
-          <Button onClick={() => onRun(job)}>
-            <Play size={16} aria-hidden="true" />
-            {t("pve.jr.action")}
-          </Button>
-          <Button onClick={() => onEdit(job)}>
-            <Pencil size={16} aria-hidden="true" />
-            {t("pve.edit")}
-          </Button>
-          <Button variant="danger" onClick={() => onRemove(job)}>
-            <Trash2 size={16} aria-hidden="true" />
-            {t("pve.bk.remove")}
-          </Button>
-        </>
-      }
-    >
-      <Facts
-        rows={[
-          ["ID", <span className="wrap-anywhere">{job.id}</span>],
-          [t("pve.jb.state"), <StatusBadge tone={job.enabled ? "ok" : "off"}>{t(job.enabled ? "pve.jb.on" : "pve.jb.off")}</StatusBadge>],
-          [t("pve.jb.schedule"), scheduleText(job.schedule, t)],
-          [t("pve.jb.nextRun"), job.enabled ? dateTime(job.nextRun ?? undefined, language) : t("pve.jb.noRun")],
-          [t("pve.storage"), job.storage],
-          [t("pve.jb.machines"), selectionText(job.selection, guests, t)],
-          [t("pve.node"), job.node ?? t("pve.jb.anyNode")],
-          [t("pve.bk.mode"), named("pve.bk.mode", BACKUP_MODES, job.mode)],
-          [t("pve.bk.compress"), named("pve.bk.compress", BACKUP_COMPRESSIONS, job.compress)],
-          [t("pve.jb.retention"), retentionText(job.retention, t)],
-          [t("pve.jb.notes"), job.notesTemplate ? <span className="whitespace-pre-line">{job.notesTemplate}</span> : undefined],
-          [t("pve.jb.comment"), job.comment ? <span className="whitespace-pre-line">{job.comment}</span> : undefined],
-        ]}
-      />
-      <section className="flex flex-col gap-2 border-t border-rule pt-4">
-        <h3 className="text-sm font-medium">{t("pve.jb.covered")}</h3>
-        {covered ? (
-          covered.length ? (
-            <ul aria-label={t("pve.jb.covered")} className="flex max-h-64 flex-col overflow-y-auto text-sm">
-              {covered.map((guest) => (
-                <li key={guest.vmid} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-rule py-1.5 last:border-b-0">
-                  {guest.type ? (
-                    <Link href={guestHref(connection, guest.vmid)} className="min-w-0 break-words text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
-                      {guest.name ?? String(guest.vmid)}
-                    </Link>
-                  ) : (
-                    <span className="text-ink-2">{t("pve.jb.missing")}</span>
-                  )}
-                  <span className="num text-ink-2">{guest.vmid}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-ink-2">{t("pve.jb.coversNone")}</p>
-          )
-        ) : detail.failed ? (
-          <ErrorNote message={t("pve.jb.coveredError")} retryLabel={t("app.retry")} onRetry={detail.reload} />
-        ) : (
-          <div aria-busy="true" className="flex flex-col gap-2">
-            <Skeleton className="h-5 w-full" />
-            <Skeleton className="h-5 w-2/3" />
-          </div>
-        )}
-      </section>
-    </DetailPanel>
-  );
-}

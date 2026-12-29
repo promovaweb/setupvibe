@@ -79,7 +79,7 @@ const openDownload = async (ui: Ui) => {
 // SPECSFY: SPEC-0095 AC-025 US-004 FR-009
 test("AC-025: the section shows name, type, storage, node and size of each image", async () => {
   const w = linux();
-  const section = await region(mount("/proxmox", w), "Imagens");
+  const section = await region(mount("/proxmox/casa/images", w), "Imagens");
   const grid = within(await section.findByRole("grid", { name: "Imagens de casa" }));
   const rows = grid.getAllByRole("row").slice(1).map((row) => row.textContent);
   expect(rows.length).toBe(5);
@@ -97,7 +97,7 @@ test("AC-025: a download by URL takes the name and the type from the address, ru
     const { images } = proxmoxImages();
     w.proxmoxImages = { casa: proxmoxImages({ images: [...images, { ...images[0]!, name: "debian-13.2.0-amd64-netinst.iso", volume: "local:iso/debian-13.2.0-amd64-netinst.iso" }] }) };
   };
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/images", w);
   const form = await openDownload(ui);
   expect(optionsOf(form.getByLabelText("Nó"))).toEqual(["pve1", "pve3"]);
   // Only what takes images: neither the disks of the VMs nor the backup server.
@@ -118,7 +118,7 @@ test("AC-025: a download by URL takes the name and the type from the address, ru
 // SPECSFY: SPEC-0095 AC-025 US-004 FR-009
 test("AC-025: a typed name wins over the address, and the checksum goes with its algorithm", async () => {
   const w = linux();
-  const form = await openDownload(mount("/proxmox", w));
+  const form = await openDownload(mount("/proxmox/casa/images", w));
   type(form.getByLabelText("Endereço da imagem"), "https://example.com/baixar?id=7");
   type(form.getByLabelText("Nome do arquivo"), "alpine.tar.xz");
   type(form.getByLabelText("Endereço da imagem"), "https://example.com/baixar?id=8");
@@ -133,7 +133,7 @@ test("AC-025: a typed name wins over the address, and the checksum goes with its
 // SPECSFY: SPEC-0095 AC-025 US-004 FR-009
 test("AC-025: the catalog filters by section, refuses what is already there and sends the chosen template", async () => {
   const w = linux();
-  const form = await openDownload(mount("/proxmox", w));
+  const form = await openDownload(mount("/proxmox/casa/images", w));
   expect(callsTo(w, "GET", "/api/v1/proxmox/casa/image-catalog").length).toBe(0);
   fireEvent.click(form.getByRole("radio", { name: "Catálogo" }));
   const list = within(await form.findByRole("radiogroup", { name: "Template" }));
@@ -155,7 +155,7 @@ test("AC-025: the catalog filters by section, refuses what is already there and 
 // SPECSFY: SPEC-0095 AC-025 US-004 FR-009
 test("AC-025: an empty catalog says why and does not go on; read again, it does", async () => {
   const w = linux({ proxmoxCatalog: {} });
-  const form = await openDownload(mount("/proxmox", w));
+  const form = await openDownload(mount("/proxmox/casa/images", w));
   fireEvent.click(form.getByRole("radio", { name: "Catálogo" }));
   await form.findByText("O catálogo de pve1 está vazio");
   form.getByText("pveam update");
@@ -169,7 +169,7 @@ test("AC-025: an empty catalog says why and does not go on; read again, it does"
 // SPECSFY: SPEC-0095 AC-025 US-004 FR-009
 test("AC-025: without images the section offers the download, and a failed read says the cause and tries again", async () => {
   const w = linux({ proxmoxImages: { casa: { status: 502, code: "timeout", details: { kind: "timeout" } } } });
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/images", w);
   const section = await region(ui, "Imagens");
   await section.findByText("O servidor demorou demais para responder.");
   w.proxmoxImages = { casa: proxmoxImages({ images: [] }) };
@@ -191,7 +191,7 @@ const openImageRemoval = async (ui: Ui) => {
 test("AC-026: the button waits for the volume, and the machines that use the ISO are named", async () => {
   const w = linux();
   w.ops.planPayload = { usedBy: [100], unchecked: [] };
-  const form = await openImageRemoval(mount("/proxmox", w));
+  const form = await openImageRemoval(mount("/proxmox/casa/images", w));
   await form.findByText(/Está no leitor de CD de: web \(100\)/);
   const confirm = await form.findByRole("button", { name: "Confirmar remoção" });
   expect(disabled(confirm)).toBe(true);
@@ -209,7 +209,7 @@ test("AC-026: confirming sends the volume, its node and the confirmation, and th
   w.ops.onRun = () => {
     w.proxmoxImages = { casa: proxmoxImages({ images: proxmoxImages().images.filter((image) => image.volume !== ISO) }) };
   };
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/images", w);
   const form = await openImageRemoval(ui);
   type(await form.findByLabelText("Digite o volume para confirmar"), ISO);
   await press(form, "Confirmar remoção");
@@ -223,7 +223,7 @@ test("AC-026: confirming sends the volume, its node and the confirmation, and th
 // SPECSFY: SPEC-0095 AC-026 US-004 FR-009 NFR-001
 test("AC-026: an address, a name or a type that the command refuses is pointed and no plan is asked", async () => {
   const w = linux();
-  const form = await openDownload(mount("/proxmox", w));
+  const form = await openDownload(mount("/proxmox/casa/images", w));
   const address = form.getByLabelText("Endereço da imagem");
   type(address, "ftp://x/a.iso");
   await press(form, "Ver o plano");

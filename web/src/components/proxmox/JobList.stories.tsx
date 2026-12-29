@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
 import { proxmoxConnection, proxmoxJobs } from "../../../tests/modules/fixtures.ts";
 import { Panel } from "../ui/misc.tsx";
+import { jobDetailHref } from "../../modules/proxmox/routes.ts";
 import { JobList } from "../../modules/proxmox/JobList.tsx";
 
 const [on, off] = proxmoxJobs().jobs as [ReturnType<typeof proxmoxJobs>["jobs"][number], ReturnType<typeof proxmoxJobs>["jobs"][number]];
@@ -18,7 +19,7 @@ const meta: Meta<typeof JobList> = {
     ),
     withMockService({ edition: "server" }),
   ],
-  args: { connection: "casa", jobs: [on, off], guests: proxmoxConnection().guests, href: (job) => `?job=${job.id}`, onSwitch: () => undefined, onRun: () => undefined, onEdit: () => undefined, onRemove: () => undefined, onCreate: () => undefined },
+  args: { connection: "casa", jobs: [on, off], guests: proxmoxConnection().guests, href: (job) => jobDetailHref("casa", job.id), onSwitch: () => undefined, onRun: () => undefined, onEdit: () => undefined, onRemove: () => undefined, onCreate: () => undefined },
 };
 
 export default meta;

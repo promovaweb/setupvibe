@@ -18,7 +18,7 @@ import { TabPanel, Tabs, tabId, useTabsId } from "../../components/ui/tabs.tsx";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
-import { useUrlState } from "../../lib/url.ts";
+import { decodeSegment } from "../../lib/url.ts";
 import { Meta } from "./Meta.tsx";
 import type { ReadMetrics } from "./metrics.ts";
 import { isMissing, NODE_TABS, nodeFailure, type NodeTab, type PowerAction, type ReadNode } from "./node.ts";
@@ -32,16 +32,17 @@ import { NodeServices } from "./NodeServices.tsx";
 import { NodeSummary } from "./NodeSummary.tsx";
 import { NodeTasks } from "./NodeTasks.tsx";
 import { NodeUpdates } from "./NodeUpdates.tsx";
+import { nodeTabHref, serverHref } from "./routes.ts";
 
 const ICONS: Record<NodeTab, string> = { summary: "details", history: "history", services: "services", updates: "outdated", network: "network", certificates: "security", log: "logs", tasks: "runs" };
 const PARTS = { services: NodeServices, updates: NodeUpdates, network: NodeNetwork, certificates: NodeCertificates, log: NodeLog, tasks: NodeTasks };
-/** What only one tab understands leaves the address with it. */
-const OWN = { task: null, errors: null, lines: null, since: null, service: null, period: null, value: null, metric: null };
 
 interface NodePageProps {
   /** The node to show; without it, the one of the address. */
   connection?: string;
   node?: string;
+  /** Optional tab override for stories. */
+  tab?: NodeTab;
   /** The read of every part; the mockup and the stories give their own. */
   load?: ReadNode;
   /** The read of the history, which also comes from the guests. */
@@ -50,21 +51,21 @@ interface NodePageProps {
   lost?: PowerAction;
 }
 
-export function NodePage({ connection: givenConnection, node: givenNode, load = api.proxmoxNodeRead, loadMetrics, lost: givenLost }: NodePageProps) {
+export function NodePage({ connection: givenConnection, node: givenNode, tab: givenTab, load = api.proxmoxNodeRead, loadMetrics, lost: givenLost }: NodePageProps) {
   const { t } = useI18n();
-  const url = useUrlState();
   const tabs = useTabsId();
-  const [, params] = useRoute<{ connection: string; node: string }>("/proxmox/:connection/node/:node");
-  const connection = givenConnection ?? decodeURIComponent(params?.connection ?? "");
-  const node = givenNode ?? decodeURIComponent(params?.node ?? "");
-  const tab = NODE_TABS.find((name) => name === url.get("tab")) ?? "summary";
+  const [, params] = useRoute<{ connection: string; node: string; tab?: string }>("/proxmox/:connection/node/:node/:tab?");
+  const connection = givenConnection ?? decodeSegment(params?.connection);
+  const node = givenNode ?? decodeSegment(params?.node);
+  const rawTab = givenTab ?? decodeSegment(params?.tab);
+  const tab = NODE_TABS.find((name) => name === rawTab) ?? "summary";
   const [asked, setAsked] = useState<PowerAction>();
   const [lost, setLost] = useState(givenLost);
   const [waiting, setWaiting] = useState<"asking" | "silent">();
   const [turn, setTurn] = useState(0);
   const resource = useNodeResource(() => load(connection, node, "status"), [connection, node]);
   const detail = lost ? undefined : resource.data?.node;
-  const tabHref = (name: NodeTab) => url.href({ ...OWN, tab: name === "summary" ? null : name });
+  const tabHref = (name: NodeTab) => nodeTabHref(connection, node, name);
 
   // On a phone the strip of the tabs scrolls by itself: the open one is brought into it, without moving the page.
   useEffect(() => {
@@ -110,9 +111,9 @@ export function NodePage({ connection: givenConnection, node: givenNode, load = 
         actions={
           <>
             <Button asChild>
-              <Link href="/proxmox">
+              <Link href={serverHref(connection)}>
                 <ArrowLeft size={16} aria-hidden="true" />
-                <ActionText>{t("pve.back")}</ActionText>
+                <ActionText>{t("pve.srv.back", { name: connection })}</ActionText>
               </Link>
             </Button>
             {detail ? (
@@ -158,9 +159,9 @@ export function NodePage({ connection: givenConnection, node: givenNode, load = 
           className="max-w-none"
           action={
             <Button asChild variant="primary">
-              <Link href="/proxmox">
+              <Link href={serverHref(connection)}>
                 <ArrowLeft size={16} aria-hidden="true" />
-                {t("pve.back")}
+                {t("pve.srv.back", { name: connection })}
               </Link>
             </Button>
           }

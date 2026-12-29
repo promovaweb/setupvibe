@@ -1,8 +1,8 @@
 /**
- * The network of the nodes of a server on /proxmox (spec 0099, T029), under
- * its storage: its own read, so a failure here leaves the rest of the page.
- * Each online node has what waits to be applied and its interfaces, with the
- * open one beside them (`?iface=`), and the dialogs create, change and remove.
+ * The network of the nodes of a server (spec 0099, T029;
+ * `/proxmox/:connection/network`): its own read, so a failure here leaves the rest of the page.
+ * Each online node has what waits to be applied and its interfaces, where
+ * each one opens its own page (`NetworkDetailPage`), and the dialogs create, change and remove.
  */
 import { useState } from "react";
 import { Network, Plus, TriangleAlert, WifiOff } from "lucide-react";
@@ -15,13 +15,12 @@ import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { ProxmoxInterface, ProxmoxNetworkData } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
 import { failureKey, failureKind } from "./model.ts";
-import { interfaceId } from "./network.ts";
 import { NetworkDialog } from "./NetworkDialog.tsx";
-import { NetworkDetail, NetworkList, type LoadInterface } from "./NetworkList.tsx";
+import { NetworkList, type LoadInterface } from "./NetworkList.tsx";
 import { NetworkPending } from "./NetworkPending.tsx";
 import { NetworkRemoveDialog } from "./NetworkRemoveDialog.tsx";
+import { networkDetailHref } from "./routes.ts";
 
 /** The two reads of the section; the stories give their own. */
 export interface LoadNetwork {
@@ -33,8 +32,6 @@ const READS: LoadNetwork = { network: api.proxmoxNetwork, interface: api.proxmox
 
 interface NetworkSectionProps {
   connection: string;
-  /** The page shows more than one server: the title says whose network this is. */
-  several?: boolean;
   /** Changes each time the page is read again; the section follows it. */
   turn?: number;
   /** Place in the entrance of the page. */
@@ -46,9 +43,8 @@ interface NetworkSectionProps {
 
 type Asked = { action: "create" } | { action: "edit" | "remove"; row: ProxmoxInterface };
 
-export function NetworkSection({ connection, several, turn = 0, order = 6, onChanged, load = READS }: NetworkSectionProps) {
+export function NetworkSection({ connection, turn = 0, order = 6, onChanged, load = READS }: NetworkSectionProps) {
   const { t } = useI18n();
-  const url = useUrlState();
   const [failure, setFailure] = useState<unknown>();
   const [asked, setAsked] = useState<Asked>();
   const resource = useResource(async () => {
@@ -61,7 +57,6 @@ export function NetworkSection({ connection, several, turn = 0, order = 6, onCha
   }, [connection, turn]);
 
   const data = resource.data;
-  const open = data?.interfaces.find((row) => interfaceId(connection, row) === url.get("iface"));
   const close = (changed: boolean) => {
     setAsked(undefined);
     if (changed) onChanged();
@@ -72,7 +67,7 @@ export function NetworkSection({ connection, several, turn = 0, order = 6, onCha
   return (
     <div style={enter(order)} className="enter-rise flex min-w-0 flex-col gap-gutter xl:flex-row xl:items-start">
       <Panel aria-labelledby={titleId} className="h-auto w-full min-w-0 flex-1">
-        <PanelHeader id={titleId} title={several ? t("pve.nw.of", { name: connection }) : t("pve.nw.title")} icon={Network}>
+        <PanelHeader id={titleId} title={t("pve.nw.title")} icon={Network}>
           {data?.nodes.length ? (
             <Button onClick={() => setAsked({ action: "create" })}>
               <Plus size={16} aria-hidden="true" />
@@ -120,7 +115,7 @@ export function NetworkSection({ connection, several, turn = 0, order = 6, onCha
                         ))}
                       </div>
                       {rows.length ? (
-                        <NetworkList connection={connection} node={node} rows={rows} href={(row) => url.href({ iface: interfaceId(connection, row) })} activeId={open && interfaceId(connection, open)} compact={open !== undefined} />
+                        <NetworkList connection={connection} node={node} rows={rows} href={(row) => networkDetailHref(connection, row.node, row.name)} />
                       ) : (
                         <EmptyNote framed={false} className="px-4 pt-1 pb-4" icon={Network} title={t("pve.nw.empty", { node })} body={t("pve.nw.emptyBody")} />
                       )}
@@ -138,7 +133,6 @@ export function NetworkSection({ connection, several, turn = 0, order = 6, onCha
           </RegionState>
         </div>
       </Panel>
-      {open ? <NetworkDetail connection={connection} row={open} closeHref={url.href({ iface: null })} load={load.interface} onEdit={() => setAsked({ action: "edit", row: open })} onRemove={() => setAsked({ action: "remove", row: open })} /> : null}
       {asked?.action === "create" && data ? <NetworkDialog connection={connection} network={data} onClose={close} /> : null}
       {asked?.action === "edit" && data ? <NetworkDialog connection={connection} network={data} row={asked.row} onClose={close} /> : null}
       {asked?.action === "remove" ? <NetworkRemoveDialog connection={connection} row={asked.row} managementUnknown={!data?.nodes.find((state) => state.node === asked.row.node)?.management.length} onClose={close} /> : null}

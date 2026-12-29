@@ -17,7 +17,7 @@ const withRow = (name: string, extra: Partial<Storages["storages"][number]>): St
   const all = proxmoxStorages();
   return { ...all, storages: all.storages.map((row) => (row.name === name ? { ...row, ...extra } : row)) };
 };
-const at = (name: string) => `/proxmox?storage=${encodeURIComponent(`casa/${name}`)}`;
+const at = (name: string) => `/proxmox/casa/storage/${encodeURIComponent(name)}`;
 
 const posts = (w: World) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body);
 const runs = (w: World) => posts(w).filter((body) => body.confirm).map(({ plan_id: _id, ...sent }) => sent);
@@ -55,7 +55,12 @@ const click = async (scope: Scope, name: string) => {
   await waitFor(() => expect(disabled(scope.getByRole("button", { name }))).toBe(false), SLOW);
   fireEvent.click(scope.getByRole("button", { name }));
 };
-const detail = async (ui: Scope, name: string) => within(await ui.findByRole("complementary", { name }, SLOW));
+/** The item in its own page: the heading of it is the title. */
+const detail = async (ui: Scope, name: string) => {
+  await ui.findByRole("heading", { level: 1, name }, SLOW);
+  await waitFor(() => expect(document.querySelector('main [role="status"][aria-busy="true"]') === null).toBe(true), SLOW);
+  return within(document.querySelector<HTMLElement>("main")!);
+};
 const openCreate = async (ui: Scope, kind?: RegExp) => {
   await click(await section(ui), "Novo armazenamento");
   const form = await dialog("Novo armazenamento");
@@ -84,7 +89,7 @@ const nowhere = (w: World) => {
 
 // SPECSFY: SPEC-0100 AC-018 US-003 FR-005
 test("AC-018: the table has ID, type, contents, nodes, state and the summed use", async () => {
-  const table = await grid(mount("/proxmox", linux()));
+  const table = await grid(mount("/proxmox/casa/storage", linux()));
   expect(table.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["ID", "Tipo", "Conteúdos", "Nós", "Estado", "Uso"]);
   expect([...row(table, "local").cells].slice(0, 5).map((cell) => cell.textContent)).toEqual(["localsistema", "Pasta", "Backups, ISOs, Templates de container", "todos", "ligado"]);
   // Not shared: the two nodes are summed. Shared: it is the same space, counted once.
@@ -96,7 +101,7 @@ test("AC-018: the table has ID, type, contents, nodes, state and the summed use"
 
 // SPECSFY: SPEC-0100 AC-018 US-003 FR-005
 test("AC-018: the marks and the states are words: system, shared, read only, off and inactive on a node", async () => {
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa/storage", linux());
   const table = await grid(ui);
   expect(row(table, "nas").textContent).toContain("compartilhado");
   expect(row(table, "ceph").textContent).toContain("somente leitura");
@@ -110,16 +115,16 @@ test("AC-018: the marks and the states are words: system, shared, read only, off
 // SPECSFY: SPEC-0100 AC-018 US-003 FR-005
 test("AC-018: the whole row opens the detail, by mouse and by keyboard, with the fields, the use per node and who uses it", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/storage", w);
   fireEvent.click(row(await grid(ui), "local-lvm").cells[2]!);
   const lvm = await detail(ui, "local-lvm");
-  expect(new URLSearchParams(location.search).get("storage")).toBe("casa/local-lvm");
+  expect(location.pathname + location.search).toBe("/proxmox/casa/storage/local-lvm");
   expect([fact(lvm, "Grupo de volumes"), fact(lvm, "Thin pool")]).toEqual(["pve", "data"]);
   lvm.getByRole("meter", { name: "Uso de local-lvm em pve1" });
   await lvm.findByRole("link", { name: "web" }, SLOW);
   lvm.getByRole("link", { name: "banco" });
   expect(callsTo(w, "GET", `${ROUTE}/local-lvm`).length > 0).toBe(true);
-  fireEvent.click(lvm.getByRole("button", { name: "Fechar detalhes" }));
+  fireEvent.click(lvm.getByRole("link", { name: "Voltar" }));
   fireEvent.keyDown(row(await grid(ui), "nas"), { key: "Enter" });
   const nas = await detail(ui, "nas");
   expect([fact(nas, "Servidor"), fact(nas, "Exportação"), fact(nas, "Opções de montagem")]).toEqual(["192.0.2.5", "/volume1/pve", "vers=4.2"]);
@@ -148,7 +153,7 @@ test("AC-018: the detail says only whether there is a password and an encryption
 // SPECSFY: SPEC-0100 AC-019 US-003 FR-005 NFR-002
 test("AC-019: a new NFS shows the plan, is created on the confirmation and the list is read again", async () => {
   const w = linux();
-  const form = await openCreate(mount("/proxmox", w), /^NFS/);
+  const form = await openCreate(mount("/proxmox/casa/storage", w), /^NFS/);
   type(form.getByLabelText("Nome"), "nas2");
   type(form.getByLabelText("Servidor"), "192.0.2.5");
   type(form.getByLabelText("Exportação"), "/volume1/iso");
@@ -173,7 +178,7 @@ test("AC-019: a new NFS shows the plan, is created on the confirmation and the l
 // SPECSFY: SPEC-0100 AC-019 US-003 FR-005 NFR-002
 test("AC-019: a password goes only to the route of the storages, and its field is empty after the send", async () => {
   const w = linux();
-  const form = await openCreate(mount("/proxmox", w), /^Proxmox Backup Server/);
+  const form = await openCreate(mount("/proxmox/casa/storage", w), /^Proxmox Backup Server/);
   const field = form.getByLabelText("Senha") as HTMLInputElement;
   expect([field.type, field.autocomplete, field.value]).toEqual(["password", "new-password", ""]);
   fillPbs(form);
@@ -202,7 +207,7 @@ test("AC-019: a password goes only to the route of the storages, and its field i
 // SPECSFY: SPEC-0100 AC-019 US-003 FR-005 NFR-002
 test("AC-019: a creation that fails after the plan shows the whole error and gives the form back without the password", async () => {
   const w = linux({ onStorageSecret: (call) => (call.body.dry_run ? undefined : { status: 502, code: "server_error", message: "create storage failed: 401 authentication failure" }) });
-  const form = await openCreate(mount("/proxmox", w), /^Proxmox Backup Server/);
+  const form = await openCreate(mount("/proxmox/casa/storage", w), /^Proxmox Backup Server/);
   fillPbs(form);
   await click(form, "Ver o plano");
   const plan = await dialog("Criar cofre2");
@@ -344,7 +349,7 @@ test("AC-020: turning off one that machines in use have waits for the toggle, wh
 
 // SPECSFY: SPEC-0100 AC-020 US-003 FR-005 NFR-001 NFR-003
 test("AC-020: the form has only the fields and the contents of the chosen type", async () => {
-  const form = await openCreate(mount("/proxmox", linux()));
+  const form = await openCreate(mount("/proxmox/casa/storage", linux()));
   expect(form.getAllByRole("radio").length).toBe(7);
   const contents = () => within(form.getByRole("group", { name: "Conteúdos" })).getAllByRole("switch").map((toggle: HTMLElement) => toggle.getAttribute("aria-label"));
   const own: Array<[RegExp, string[], number, boolean]> = [
@@ -366,7 +371,7 @@ test("AC-020: the form has only the fields and the contents of the chosen type",
 // SPECSFY: SPEC-0100 AC-020 US-003 FR-005 NFR-001 NFR-003
 test("AC-020: a wrong value says so on its field, and so does what the service refuses", async () => {
   const w = linux({ onStorageSecret: () => ({ status: 422, code: "invalid_field", message: "This connection is local, and pvesh only takes it as an argument.", details: { field: "password" } }) });
-  const form = await openCreate(mount("/proxmox", w), /^Proxmox Backup Server/);
+  const form = await openCreate(mount("/proxmox/casa/storage", w), /^Proxmox Backup Server/);
   const leave = (label: string, value: string) => {
     const field = form.getByLabelText(label);
     type(field, value);
@@ -400,7 +405,7 @@ test("AC-020: a wrong value says so on its field, and so does what the service r
 // SPECSFY: SPEC-0100 AC-020 US-003 FR-005 NFR-001 NFR-003
 test("AC-020: the section treats a failed read, a lack of permission, an empty list and an offline node", async () => {
   const w = linux({}, { casa: { status: 502, code: "timeout", details: { kind: "timeout" } } });
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/storage", w);
   await (await section(ui)).findByText("O servidor demorou demais para responder.", undefined, SLOW);
   // The use per node comes with the page and stays.
   (await section(ui)).getByRole("meter", { name: "Uso de local-lvm em pve1" });
@@ -412,7 +417,7 @@ test("AC-020: the section treats a failed read, a lack of permission, an empty l
   await click(await section(ui), "Tentar de novo");
   await (await section(ui)).findByText("Nenhum armazenamento definido", undefined, SLOW);
   reset();
-  const offline = mount("/proxmox", linux());
+  const offline = mount("/proxmox/casa/storage", linux());
   await grid(offline);
   (await section(offline)).getByText(/Sem leitura.*pve2/);
 });

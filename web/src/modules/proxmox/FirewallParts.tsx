@@ -39,7 +39,7 @@ export function Covers() {
 }
 
 /** Every field of a rule; a rule that uses a group has only its own. */
-export function RuleFacts({ rule, more = [] }: { rule: PlannedRule; more?: ReadonlyArray<readonly [label: string, value: ReactNode]> }) {
+export function RuleFacts({ rule, more = [], columns }: { rule: PlannedRule; more?: ReadonlyArray<readonly [label: string, value: ReactNode]>; columns?: boolean }) {
   const { t } = useI18n();
   const any = t("pve.fw.any");
   const state = <StatusBadge tone={rule.enabled ? "ok" : "off"}>{t(rule.enabled ? "pve.fw.onRule" : "pve.fw.offRule")}</StatusBadge>;
@@ -55,7 +55,7 @@ export function RuleFacts({ rule, more = [] }: { rule: PlannedRule; more?: Reado
           [t("pve.fw.source"), rule.source ?? any],
           [t("pve.fw.dest"), rule.dest ?? any],
         ];
-  return <Facts rows={[...own, [t("pve.fw.iface"), rule.iface], ...(rule.group !== null ? [] : [[t("pve.fw.log"), rule.log] as const]), [t("pve.fw.state"), state], [t("pve.fw.comment"), rule.comment], ...more]} />;
+  return <Facts columns={columns} rows={[...own, [t("pve.fw.iface"), rule.iface], ...(rule.group !== null ? [] : [[t("pve.fw.log"), rule.log] as const]), [t("pve.fw.state"), state], [t("pve.fw.comment"), rule.comment], ...more]} />;
 }
 
 /** A rule in one line, for the lists of a group and of a plan. */

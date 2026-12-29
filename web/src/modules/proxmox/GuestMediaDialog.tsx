@@ -18,6 +18,7 @@ import { bytes } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { ProxmoxGuestDetail, ProxmoxImagesData } from "../../lib/types.ts";
 import { failureKey, failureKind, mediaOf, mediaRequest, newDrive, taskLines, type GuestDisk } from "./model.ts";
+import { serverHref } from "./routes.ts";
 import { Meta } from "./Meta.tsx";
 import { RadioCards } from "./RadioCards.tsx";
 import { useNodeRead } from "./useNodeRead.ts";
@@ -132,7 +133,7 @@ export function GuestMediaDialog({ connection, guest, drive, onClose, loadImages
             body={t("pve.md.noIsoBody")}
             action={
               <Button asChild>
-                <Link href="/proxmox">
+                <Link href={serverHref(connection, "images")}>
                   {t("pve.md.toImages")}
                   <ArrowRight size={16} aria-hidden="true" />
                 </Link>

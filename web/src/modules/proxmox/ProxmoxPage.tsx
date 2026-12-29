@@ -1,16 +1,15 @@
 /**
- * Proxmox of the web (spec 0090, T031): the servers that were added, the
- * nodes with their use, the VMs and containers with filters kept in the
- * address (`?conn=`, `?q=`, `?node=`, `?type=`, `?state=`) and, for each server that answers, its storages (spec 0100), its disks and pools (spec 0105), its
- * access (spec 0101), its firewall (spec 0102), its cluster (spec 0103), its network (spec 0099), its images (spec 0095), its files of cloud-init (spec 0104), its backups (spec 0092) and its backup jobs (spec 0093). The header of the VMs
- * and containers creates a new one (spec 0094). Each online node offers its
- * shell (spec 0098).
- * With more than one server a selector at the top narrows everything under
- * the servers. Without any, the page is the form that adds the first one.
+ * Proxmox servers list of the web (`/proxmox`, spec 0090, spec 0111): the
+ * servers that were added, each linking to its own page (`/proxmox/:connection`),
+ * plus the nodes and VMs/containers across all servers with filters stored in
+ * `history.state` (`useScreenState`). Heavy server sections (storage, disks,
+ * access, firewall, cluster, network, images, cloud-init, backups, schedules)
+ * live on their own pages under `/proxmox/:connection/:section` so `/proxmox`
+ * only reads `/api/v1/proxmox`.
  *
  * Keys: `/` filters, `n` adds a server and `u` reads again.
  */
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FilterX, Plus, RefreshCw, SearchX, ServerOff } from "lucide-react";
 import { Link } from "wouter";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
@@ -21,7 +20,7 @@ import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { Dialog } from "../../components/ui/dialog.tsx";
 import { Select } from "../../components/ui/field.tsx";
-import { Panel, PanelHeader, Segmented, Skeleton } from "../../components/ui/misc.tsx";
+import { Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
 import { MeterRow } from "../../components/viz/MeterRow.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
@@ -29,35 +28,24 @@ import { bytes } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import { isTextTarget } from "../../lib/shortcuts.ts";
-import type { ProxmoxData, ProxmoxImagesData, ProxmoxNode, ProxmoxStorage } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
+import type { ProxmoxData, ProxmoxNode, ProxmoxStorage } from "../../lib/types.ts";
+import { useScreenState } from "../../lib/url.ts";
 import { uptime } from "../machine/MachinePage.tsx";
-import { AccessSection, type LoadAccess } from "./AccessSection.tsx";
-import { BackupSection, type LoadBackups } from "./BackupSection.tsx";
 import { ConnectionCard, ConnectionRemoveDialog, ConnectionTestDialog } from "./ConnectionCard.tsx";
 import { ConnectionForm } from "./ConnectionForm.tsx";
 import { ConsoleAccess } from "./ConsoleAccess.tsx";
-import { ClusterSection } from "./ClusterSection.tsx";
-import type { ReadCluster } from "./cluster.ts";
-import type { ReadDisks } from "./disks.ts";
-import { DiskSection } from "./DiskSection.tsx";
-import { FirewallSection, type LoadFirewall } from "./FirewallSection.tsx";
 import { GuestActionDialog, type GuestAsk } from "./GuestActionDialog.tsx";
 import { GuestCreateForm } from "./GuestCreateForm.tsx";
 import { GuestList } from "./GuestList.tsx";
-import { ImageSection } from "./ImageSection.tsx";
-import { SnippetSection, type LoadSnippets } from "./SnippetSection.tsx";
-import { guestRows, guestStateKey, nodeHref, share, type CreateKind } from "./model.ts";
-import { JobSection, type LoadJobs } from "./JobSection.tsx";
 import { Meta } from "./Meta.tsx";
-import { NetworkSection, type LoadNetwork } from "./NetworkSection.tsx";
-import { StorageSection, type LoadStorages } from "./StorageSection.tsx";
+import { guestRows, guestStateKey, nodeHref, share, type CreateKind } from "./model.ts";
+import "./routes.ts";
 
 const STATES = ["running", "stopped", "paused", "suspended", "unknown"] as const;
 const CARDS = "grid gap-gutter sm:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]";
 
 /** The page while the servers are read: they answer over the network, so it may take a few seconds. */
-function ProxmoxSkeleton() {
+export function ProxmoxSkeleton() {
   return (
     <div aria-hidden="true" className="flex flex-col gap-gutter">
       <Skeleton className="h-16 w-full rounded-lg" />
@@ -81,7 +69,7 @@ function ProxmoxSkeleton() {
   );
 }
 
-function NodeItem({ connection, node, server }: { connection: string; node: ProxmoxNode; server?: string }) {
+export function NodeItem({ connection, node, server }: { connection: string; node: ProxmoxNode; server?: string }) {
   const { t, language } = useI18n();
   const cpu = node.cpu === null ? undefined : node.cpu * 100;
   const memory = share(node.memUsedBytes, node.memTotalBytes);
@@ -107,7 +95,7 @@ function NodeItem({ connection, node, server }: { connection: string; node: Prox
   );
 }
 
-function StorageItem({ storage }: { storage: ProxmoxStorage }) {
+export function StorageItem({ storage }: { storage: ProxmoxStorage }) {
   const { t, language } = useI18n();
   const used = share(storage.usedBytes, storage.totalBytes);
   const about = [storage.shared ? t("pve.s.shared") : storage.node, storage.type, storage.content.join(", ")];
@@ -129,29 +117,14 @@ function StorageItem({ storage }: { storage: ProxmoxStorage }) {
 interface ProxmoxPageProps {
   /** The read of the page; the mockup gives its own sample. */
   load?(): Promise<ProxmoxData>;
-  loadNetwork?: LoadNetwork;
-  /** The two reads of the defined storages (spec 0100). */
-  loadStorages?: LoadStorages;
-  /** The reads of the access (spec 0101). */
-  loadAccess?: LoadAccess;
-  /** The reads of the firewall (spec 0102). */
-  loadFirewall?: LoadFirewall;
-  loadCluster?: ReadCluster;
-  loadDisks?: ReadDisks;
-  loadBackups?: LoadBackups;
-  loadImages?(connection: string): Promise<ProxmoxImagesData>;
-  loadSnippets?: LoadSnippets;
-  loadJobs?: LoadJobs;
 }
 
-export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadStorages, loadAccess, loadFirewall, loadCluster, loadDisks, loadBackups, loadImages, loadSnippets, loadJobs }: ProxmoxPageProps) {
+export function ProxmoxPage({ load = api.proxmox }: ProxmoxPageProps) {
   const { t } = useI18n();
-  const url = useUrlState();
+  const screen = useScreenState();
   const data = useResource(load, []);
-  const [turn, setTurn] = useState(0);
   const reload = () => {
     data.reload();
-    setTurn((value) => value + 1);
   };
   const [adding, setAdding] = useState(false);
   const [testing, setTesting] = useState<string>();
@@ -161,15 +134,12 @@ export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadStorages, loa
 
   const connections = useMemo(() => data.data?.connections ?? [], [data.data]);
   const several = connections.length > 1;
-  const picked = several ? connections.find((connection) => connection.name === url.get("conn"))?.name : undefined;
-  const shown = useMemo(() => (picked ? connections.filter((connection) => connection.name === picked) : connections), [connections, picked]);
-
-  const reachable = shown.filter((connection) => !connection.error);
-  const guests = useMemo(() => guestRows(shown), [shown]);
-  const nodes = shown.flatMap((connection) => connection.nodes.map((node) => ({ node, server: connection.name })));
-  const storage = shown.flatMap((connection) => connection.storage.map((entry) => ({ entry, server: connection.name })));
+  const reachable = connections.filter((connection) => !connection.error);
+  const guests = useMemo(() => guestRows(connections), [connections]);
+  const nodes = connections.flatMap((connection) => connection.nodes.map((node) => ({ node, server: connection.name })));
+  const storage = connections.flatMap((connection) => connection.storage.map((entry) => ({ entry, server: connection.name })));
   const nodeNames = [...new Set(nodes.map(({ node }) => node.name))].sort();
-  const filter = { q: (url.get("q") ?? "").trim().toLowerCase(), node: url.get("node") ?? "", type: url.get("type") ?? "", state: url.get("state") ?? "" };
+  const filter = { q: (screen.get("q") ?? "").trim().toLowerCase(), node: screen.get("node") ?? "", type: screen.get("type") ?? "", state: screen.get("state") ?? "" };
   const visible = guests.filter(
     (guest) =>
       (!filter.q || guest.name.toLowerCase().includes(filter.q) || String(guest.vmid).includes(filter.q)) &&
@@ -200,7 +170,7 @@ export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadStorages, loa
     if (changed) data.reload();
   };
   const choice = (name: "node" | "type" | "state", label: string, all: string, options: ReadonlyArray<readonly [value: string, label: string]>) => (
-    <Select aria-label={label} value={filter[name]} onChange={(event) => url.set({ [name]: event.target.value }, { replace: true })} className="w-full sm:w-auto">
+    <Select aria-label={label} value={filter[name]} onChange={(event) => screen.set({ [name]: event.target.value })} className="w-full sm:w-auto">
       <option value="">{all}</option>
       {options.map(([value, text]) => (
         <option key={value} value={value}>
@@ -252,14 +222,6 @@ export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadStorages, loa
           </div>
         }
       >
-        {several ? (
-          <Segmented
-            label={t("pve.pick")}
-            value={picked ?? ""}
-            onChange={(value) => url.set({ conn: value, node: null })}
-            options={[{ value: "", label: t("pve.pickAll") }, ...connections.map((connection) => ({ value: connection.name, label: connection.name }))]}
-          />
-        ) : null}
         <SummaryStrip
           label={t("pve.summary")}
           style={enter(1)}
@@ -320,7 +282,7 @@ export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadStorages, loa
                 body={t(guests.length ? "pve.noMatchBody" : "pve.noGuestsBody")}
                 action={
                   guests.length ? (
-                    <Button onClick={() => url.set({ q: null, node: null, type: null, state: null })}>
+                    <Button onClick={() => screen.set({ q: null, node: null, type: null, state: null })}>
                       <FilterX size={16} aria-hidden="true" />
                       {t("pve.filter.clear")}
                     </Button>
@@ -330,31 +292,6 @@ export function ProxmoxPage({ load = api.proxmox, loadNetwork, loadStorages, loa
             )}
           </Panel>
         ) : null}
-
-        {shown.map((connection) =>
-          connection.error ? null : (
-            <Fragment key={connection.name}>
-              <StorageSection connection={connection.name} nodes={connection.nodes.map((node) => node.name)} several={several} turn={turn} order={5} onChanged={reload} load={loadStorages}>
-                {connection.storage.length ? (
-                  <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
-                    {connection.storage.map((entry) => (
-                      <StorageItem key={`${entry.node}/${entry.name}`} storage={entry} />
-                    ))}
-                  </ul>
-                ) : null}
-              </StorageSection>
-              <DiskSection connection={connection.name} places={connection} several={several} turn={turn} order={6} onChanged={reload} load={loadDisks} />
-              <AccessSection connection={connection.name} places={connection} several={several} turn={turn} order={7} onChanged={reload} load={loadAccess} />
-              <FirewallSection connection={connection.name} places={connection} several={several} turn={turn} order={8} onChanged={reload} load={loadFirewall} />
-              <ClusterSection connection={connection.name} places={connection} several={several} turn={turn} order={9} onChanged={reload} load={loadCluster} />
-              <NetworkSection connection={connection.name} several={several} turn={turn} order={10} onChanged={reload} load={loadNetwork} />
-              <ImageSection connection={connection.name} places={connection} several={several} turn={turn} order={11} onChanged={reload} load={loadImages} />
-              <SnippetSection connection={connection.name} mode={connection.mode} places={connection} several={several} turn={turn} order={12} onChanged={reload} load={loadSnippets} />
-              <BackupSection connection={connection.name} places={connection} several={several} turn={turn} order={13} onChanged={reload} load={loadBackups} />
-              <JobSection connection={connection.name} places={connection} several={several} turn={turn} order={14} onChanged={reload} load={loadJobs} />
-            </Fragment>
-          ),
-        )}
       </RegionState>
 
       {adding ? (

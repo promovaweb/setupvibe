@@ -1,7 +1,6 @@
 /**
- * The ISOs, container templates and disk images of a server on /proxmox (specs
- * 0095, T038, and 0104, T029),
- * under its storage: its own read, so a failure here leaves the rest of the
+ * The ISOs, container templates and disk images of a server (specs 0095, T038,
+ * and 0104, T029; `/proxmox/:connection/images`): its own read, so a failure here leaves the rest of the
  * page, a grid of the full width with the action that deletes each image and,
  * on a disk image, the one that makes a template of a VM, and the download or
  * the upload of a new one. An image has no detail: the row already says all
@@ -31,8 +30,6 @@ interface ImageSectionProps {
   connection: string;
   /** The server as the page read it: nodes, storages and the names of the VMs. */
   places: Places;
-  /** The page shows more than one server: the title says whose images these are. */
-  several?: boolean;
   /** Changes each time the page is read again; the section follows it. */
   turn?: number;
   /** Place in the entrance of the page. */
@@ -42,7 +39,7 @@ interface ImageSectionProps {
   load?(connection: string): Promise<ProxmoxImagesData>;
 }
 
-export function ImageSection({ connection, places, several, turn = 0, order = 6, onChanged, load = api.proxmoxImages }: ImageSectionProps) {
+export function ImageSection({ connection, places, turn = 0, order = 6, onChanged, load = api.proxmoxImages }: ImageSectionProps) {
   const { t, language } = useI18n();
   const phone = usePhone();
   const [failure, setFailure] = useState<unknown>();
@@ -108,7 +105,7 @@ export function ImageSection({ connection, places, several, turn = 0, order = 6,
   return (
     <>
       <Panel aria-labelledby={titleId} style={enter(order)} className="enter-rise h-auto min-w-0">
-        <PanelHeader id={titleId} title={several ? label : t("pve.im.title")} icon={Disc3}>
+        <PanelHeader id={titleId} title={t("pve.im.title")} icon={Disc3}>
           {images.length ? add() : null}
         </PanelHeader>
         <div className={resource.data ? undefined : "p-4"}>

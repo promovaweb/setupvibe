@@ -11,7 +11,7 @@ import { Field, Input, Select } from "../../components/ui/field.tsx";
 import { Panel, PanelHeader } from "../../components/ui/misc.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
-import { useUrlState } from "../../lib/url.ts";
+import { useScreenState } from "../../lib/url.ts";
 import { NodeRegion, useNodeResource, type NodePart } from "./NodeRegion.tsx";
 
 const COUNTS = ["100", "500", "1000", "5000"];
@@ -22,20 +22,20 @@ const TYPING_MS = 500;
 
 export function NodeLog({ connection, node, load }: NodePart) {
   const { t } = useI18n();
-  const url = useUrlState();
-  const lines = COUNTS.find((count) => count === url.get("lines")) ?? "100";
-  const since = PERIODS.find((period) => period === url.get("since")) ?? "";
-  const asked = url.get("service") ?? "";
+  const screen = useScreenState();
+  const lines = COUNTS.find((count) => count === screen.get("lines")) ?? "100";
+  const since = PERIODS.find((period) => period === screen.get("since")) ?? "";
+  const asked = screen.get("service") ?? "";
   const service = SERVICE.test(asked) ? asked : "";
   const [typed, setTyped] = useState(asked);
   const wrong = typed.trim() !== "" && !SERVICE.test(typed.trim());
   const resource = useNodeResource(() => load(connection, node, "log", { lines, ...(since ? { since } : {}), ...(service ? { service } : {}) }), [connection, node, lines, since, service]);
 
-  const latest = useRef(url.set);
-  latest.current = url.set;
+  const latest = useRef(screen.set);
+  latest.current = screen.set;
   useEffect(() => {
     if (wrong || typed.trim() === service) return;
-    const timer = setTimeout(() => latest.current({ service: typed.trim() || null }, { replace: true }), TYPING_MS);
+    const timer = setTimeout(() => latest.current({ service: typed.trim() || null }), TYPING_MS);
     return () => clearTimeout(timer);
   }, [typed, wrong, service]);
 
@@ -63,7 +63,7 @@ export function NodeLog({ connection, node, load }: NodePart) {
           </Field>
           <Field label={t("pve.nd.since")} className="min-w-0">
             {(tie) => (
-              <Select {...tie} value={since} onChange={(event) => url.set({ since: event.target.value || null }, { replace: true })}>
+              <Select {...tie} value={since} onChange={(event) => screen.set({ since: event.target.value || null })}>
                 <option value="">{t("pve.nd.since.all")}</option>
                 {PERIODS.map((period) => (
                   <option key={period} value={period}>
@@ -75,7 +75,7 @@ export function NodeLog({ connection, node, load }: NodePart) {
           </Field>
           <Field label={t("pve.nd.lines")} className="min-w-0">
             {(tie) => (
-              <Select {...tie} value={lines} onChange={(event) => url.set({ lines: event.target.value === "100" ? null : event.target.value }, { replace: true })}>
+              <Select {...tie} value={lines} onChange={(event) => screen.set({ lines: event.target.value === "100" ? null : event.target.value })}>
                 {COUNTS.map((count) => (
                   <option key={count} value={count}>
                     {count}

@@ -5,7 +5,6 @@
  */
 const pt = {
   "pve.ac.title": "Acesso",
-  "pve.ac.of": "Acesso de {name}",
   "pve.ac.pick": "Ver",
   "pve.ac.list": "{what} de {name}",
   "pve.ac.partial": "A lista pode estar incompleta: o token desta conexão não tem privilégio para ver tudo.",
@@ -225,7 +224,6 @@ const pt = {
 
 const en: Record<keyof typeof pt, string> = {
   "pve.ac.title": "Access",
-  "pve.ac.of": "Access of {name}",
   "pve.ac.pick": "Show",
   "pve.ac.list": "{what} of {name}",
   "pve.ac.partial": "The list may be incomplete: the token of this connection has no privilege to see everything.",

@@ -1,7 +1,7 @@
-/** Storybook stories for ProxmoxPage (specs 0090, 0092, 0093, 0095, 0099 and 0100). The component lives in web/src/modules/proxmox/. */
+/** Storybook stories for ProxmoxPage (spec 0090, spec 0111). The component lives in web/src/modules/proxmox/. */
 import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
-import { proxmox, proxmoxBackups, proxmoxConnection, proxmoxFailing, proxmoxImages, proxmoxInterface, proxmoxJob, proxmoxJobs, proxmoxNetwork, proxmoxStorage, proxmoxStorages, proxmoxUncovered } from "../../../tests/modules/fixtures.ts";
+import { proxmox, proxmoxConnection, proxmoxFailing } from "../../../tests/modules/fixtures.ts";
 import { ProxmoxPage } from "../../modules/proxmox/ProxmoxPage.tsx";
 
 const meta: Meta<typeof ProxmoxPage> = {
@@ -16,7 +16,6 @@ const meta: Meta<typeof ProxmoxPage> = {
     ),
     withMockService({ edition: "server" }),
   ],
-  args: { loadStorages: { storages: async () => proxmoxStorages(), storage: async (_connection, name) => proxmoxStorage(proxmoxStorages().storages.find((row) => row.name === name)!) }, loadNetwork: { network: async () => proxmoxNetwork(), interface: async (_connection, node, name) => proxmoxInterface(proxmoxNetwork().interfaces.find((row) => row.node === node && row.name === name)!) }, loadBackups: async () => proxmoxBackups(), loadImages: async () => proxmoxImages(), loadJobs: { jobs: async () => proxmoxJobs(), job: async (_connection, id) => proxmoxJob(proxmoxJobs().jobs.find((job) => job.id === id)), uncovered: async () => proxmoxUncovered() } },
 };
 
 export default meta;

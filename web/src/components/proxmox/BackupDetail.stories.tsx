@@ -1,24 +1,20 @@
-/** Storybook stories for BackupDetail (spec 0092). The component lives in web/src/modules/proxmox/. */
+/** Storybook stories for BackupDetailPage (spec 0092, spec 0111). The component lives in web/src/modules/proxmox/. */
 import type { Meta, StoryObj } from "@storybook/react";
-import { withMockService } from "../../../../.storybook/decorators.tsx";
-import { proxmoxBackups, proxmoxConnection } from "../../../tests/modules/fixtures.ts";
-import { BackupDetail } from "../../modules/proxmox/BackupList.tsx";
+import { inProxmox } from "../../../../.storybook/proxmox-service.tsx";
+import { proxmoxBackups } from "../../../tests/modules/fixtures.ts";
+import { backupDetailHref } from "../../modules/proxmox/routes.ts";
+import { BackupDetailPage } from "../../modules/proxmox/BackupDetailPage.tsx";
 
-const [locked, , free] = proxmoxBackups().backups;
-
-const meta: Meta<typeof BackupDetail> = {
+const meta: Meta<typeof BackupDetailPage> = {
   title: "Proxmox/BackupDetail",
-  component: BackupDetail,
-  decorators: [withMockService({ edition: "server" })],
-  args: { backup: free!, guests: proxmoxConnection().guests, closeHref: "/proxmox", onEdit: () => undefined, onRestore: () => undefined, onRemove: () => undefined },
+  component: BackupDetailPage,
+  decorators: inProxmox({ route: "/proxmox/:connection/backups/:node/:volid", at: backupDetailHref("casa", proxmoxBackups().backups[0]!.node, proxmoxBackups().backups[0]!.volid) }),
 };
 
 export default meta;
-type Story = StoryObj<typeof BackupDetail>;
+type Story = StoryObj<typeof BackupDetailPage>;
 
 export const Default: Story = {};
 
-export const Protected: Story = { args: { backup: locked! } };
-
-/** Proxmox does not tell the type: the restore is refused with the reason. */
-export const UnknownType: Story = { args: { backup: { ...free!, vmid: null, type: null } } };
+/** The item is gone: the page says so and leads to the list. */
+export const Missing: Story = { decorators: inProxmox({ route: "/proxmox/:connection/backups/:node/:volid", at: backupDetailHref("casa", "pve1", "local:backup/antigo.vma.zst") }) };

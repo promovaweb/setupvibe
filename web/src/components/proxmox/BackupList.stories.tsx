@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { withMockService } from "../../../../.storybook/decorators.tsx";
 import { proxmoxBackups, proxmoxConnection } from "../../../tests/modules/fixtures.ts";
 import { Panel } from "../ui/misc.tsx";
+import { backupDetailHref } from "../../modules/proxmox/routes.ts";
 import { BackupList } from "../../modules/proxmox/BackupList.tsx";
 
 const meta: Meta<typeof BackupList> = {
@@ -16,7 +17,7 @@ const meta: Meta<typeof BackupList> = {
     ),
     withMockService({ edition: "server" }),
   ],
-  args: { connection: "casa", name: "casa", backups: proxmoxBackups().backups, guests: proxmoxConnection().guests, href: (backup) => `?backup=${backup.volid}`, onRestore: () => undefined, onRemove: () => undefined, onCreate: () => undefined },
+  args: { connection: "casa", name: "casa", backups: proxmoxBackups().backups, guests: proxmoxConnection().guests, href: (backup) => backupDetailHref("casa", backup.node, backup.volid), onRestore: () => undefined, onRemove: () => undefined, onCreate: () => undefined },
 };
 
 export default meta;

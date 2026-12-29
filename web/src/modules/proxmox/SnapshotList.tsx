@@ -9,7 +9,6 @@ import { useMemo } from "react";
 import { Camera, History, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
-import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { EmptyNote } from "../../components/state/RegionState.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { dateTime } from "../../lib/format.ts";
@@ -104,44 +103,5 @@ export function SnapshotList({ guest, snapshots, href, activeId, onRollback, onR
         </li>
       ))}
     </ul>
-  );
-}
-
-interface SnapshotDetailProps extends SnapshotActions {
-  snapshot: ProxmoxSnapshot;
-  closeHref: string;
-}
-
-/** Everything about one snapshot, beside the list, with its two actions. */
-export function SnapshotDetail({ snapshot, closeHref, onRollback, onRemove }: SnapshotDetailProps) {
-  const { t, language } = useI18n();
-  return (
-    <DetailPanel
-      title={snapshot.name}
-      icon={Camera}
-      closeHref={closeHref}
-      closeLabel={t("detail.close")}
-      footer={
-        <>
-          <Button onClick={() => onRollback(snapshot)}>
-            <History size={16} aria-hidden="true" />
-            {t("pve.sn.rollback")}
-          </Button>
-          <Button variant="danger" onClick={() => onRemove(snapshot)}>
-            <Trash2 size={16} aria-hidden="true" />
-            {t("pve.sn.remove")}
-          </Button>
-        </>
-      }
-    >
-      <Facts
-        rows={[
-          [t("pve.f.description"), snapshot.description ? <span className="whitespace-pre-line">{snapshot.description}</span> : undefined],
-          [t("pve.sn.date"), dateTime(snapshot.createdAt ?? undefined, language)],
-          [t("pve.sn.memory"), t(snapshot.vmstate ? "pve.sn.kept" : "pve.sn.notKept")],
-          [t("pve.sn.parent"), snapshot.parent],
-        ]}
-      />
-    </DetailPanel>
   );
 }

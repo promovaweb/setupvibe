@@ -68,8 +68,21 @@ function onDemand(load: () => Promise<{ default: ComponentType }>): ComponentTyp
   };
 }
 const ProxmoxPage = onDemand(() => import("../modules/proxmox/ProxmoxPage.tsx").then((module) => ({ default: module.ProxmoxPage })));
+const ProxmoxServerPage = onDemand(() => import("../modules/proxmox/ProxmoxServerPage.tsx").then((module) => ({ default: module.ProxmoxServerPage })));
 const NodePage = onDemand(() => import("../modules/proxmox/NodePage.tsx").then((module) => ({ default: module.NodePage })));
+const NodeTaskPage = onDemand(() => import("../modules/proxmox/NodeTaskPage.tsx").then((module) => ({ default: module.NodeTaskPage })));
 const GuestDetailPage = onDemand(() => import("../modules/proxmox/GuestDetailPage.tsx").then((module) => ({ default: module.GuestDetailPage })));
+const SnapshotDetailPage = onDemand(() => import("../modules/proxmox/SnapshotDetailPage.tsx").then((module) => ({ default: module.SnapshotDetailPage })));
+const StorageDetailPage = onDemand(() => import("../modules/proxmox/StorageDetailPage.tsx").then((module) => ({ default: module.StorageDetailPage })));
+const DiskDetailPage = onDemand(() => import("../modules/proxmox/DiskDetailPage.tsx").then((module) => ({ default: module.DiskDetailPage })));
+const PoolDetailPage = onDemand(() => import("../modules/proxmox/DiskDetailPage.tsx").then((module) => ({ default: module.PoolDetailPage })));
+const AccessDetailPage = onDemand(() => import("../modules/proxmox/AccessDetailPage.tsx").then((module) => ({ default: module.AccessDetailPage })));
+const FirewallDetailPage = onDemand(() => import("../modules/proxmox/FirewallDetailPage.tsx").then((module) => ({ default: module.FirewallDetailPage })));
+const ClusterDetailPage = onDemand(() => import("../modules/proxmox/ClusterDetailPage.tsx").then((module) => ({ default: module.ClusterDetailPage })));
+const NetworkDetailPage = onDemand(() => import("../modules/proxmox/NetworkDetailPage.tsx").then((module) => ({ default: module.NetworkDetailPage })));
+const SnippetDetailPage = onDemand(() => import("../modules/proxmox/SnippetDetailPage.tsx").then((module) => ({ default: module.SnippetDetailPage })));
+const BackupDetailPage = onDemand(() => import("../modules/proxmox/BackupDetailPage.tsx").then((module) => ({ default: module.BackupDetailPage })));
+const JobDetailPage = onDemand(() => import("../modules/proxmox/JobDetailPage.tsx").then((module) => ({ default: module.JobDetailPage })));
 
 // Ansible (spec 0109) comes the same way: its texts and its forms are not in the first load.
 const AnsiblePage = onDemand(() => import("../modules/ansible/AnsiblePage.tsx").then((module) => ({ default: module.AnsiblePage })));
@@ -107,11 +120,31 @@ const MODULE_ROUTES = [
   // QEMU VM detail page precedes the tab route (spec 0111).
   ["/qemu/vms/:vm", ofEdition("qemu", QemuVmPage)],
   ["/qemu/:tab?", ofEdition("qemu", QemuPage)],
-  // Spec 0090: the servers and, at its own address, one VM or container.
+  // Spec 0090, spec 0106, spec 0111: Proxmox servers, sections, nodes, guests and full-page item details.
+  ["/proxmox/:connection/node/:node/tasks/:task", ofProxmox(NodeTaskPage)],
+  ["/proxmox/:connection/node/:node/:tab?", ofProxmox(NodePage)],
+  ["/proxmox/:connection/guests/:vmid/snapshots/:snapshot", ofProxmox(SnapshotDetailPage)],
+  ["/proxmox/:connection/guests/:vmid/backups/:node/:volid", ofProxmox(BackupDetailPage)],
+  ["/proxmox/:connection/guests/:vmid/:tab?", ofProxmox(GuestDetailPage)],
+  ["/proxmox/:connection/storage/:storage", ofProxmox(StorageDetailPage)],
+  ["/proxmox/:connection/disks/device/:node/:path", ofProxmox(DiskDetailPage)],
+  ["/proxmox/:connection/disks/pool/:pool", ofProxmox(PoolDetailPage)],
+  ["/proxmox/:connection/access/:tab/:item", ofProxmox(AccessDetailPage)],
+  ["/proxmox/:connection/access/:tab?", ofProxmox(ProxmoxServerPage)],
+  ["/proxmox/:connection/firewall/node/:node/:tab/:item", ofProxmox(FirewallDetailPage)],
+  ["/proxmox/:connection/firewall/node/:node/:tab?", ofProxmox(ProxmoxServerPage)],
+  ["/proxmox/:connection/firewall/guest/:vmid/:tab/:item", ofProxmox(FirewallDetailPage)],
+  ["/proxmox/:connection/firewall/guest/:vmid/:tab?", ofProxmox(ProxmoxServerPage)],
+  ["/proxmox/:connection/firewall/:tab/:item", ofProxmox(FirewallDetailPage)],
+  ["/proxmox/:connection/firewall/:tab?", ofProxmox(ProxmoxServerPage)],
+  ["/proxmox/:connection/cluster/:tab/:item", ofProxmox(ClusterDetailPage)],
+  ["/proxmox/:connection/cluster/:tab?", ofProxmox(ProxmoxServerPage)],
+  ["/proxmox/:connection/network/:node/:iface", ofProxmox(NetworkDetailPage)],
+  ["/proxmox/:connection/snippets/:node/:volume", ofProxmox(SnippetDetailPage)],
+  ["/proxmox/:connection/backups/:node/:volid", ofProxmox(BackupDetailPage)],
+  ["/proxmox/:connection/jobs/:job", ofProxmox(JobDetailPage)],
+  ["/proxmox/:connection/:section?", ofProxmox(ProxmoxServerPage)],
   ["/proxmox", ofProxmox(ProxmoxPage)],
-  ["/proxmox/:connection/guests/:vmid", ofProxmox(GuestDetailPage)],
-  // Spec 0106: one node of the server.
-  ["/proxmox/:connection/node/:node", ofProxmox(NodePage)],
   // Spec 0109: the projects and one of them.
   ["/ansible", ofAnsible(AnsiblePage)],
   ["/ansible/:project", ofAnsible(AnsibleProjectPage)],

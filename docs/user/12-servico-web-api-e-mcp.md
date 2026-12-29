@@ -194,7 +194,8 @@ No unit setupvibe.service is installed; nothing to remove.
 
 Na primeira vez, você cria o único acesso da máquina em três passos, numa
 tela só. Abra um dos endereços de `service url` no navegador: sem conta, o
-serviço leva qualquer página para `/setup`.
+serviço leva qualquer página para `/setup`. O rodapé da tela traz o comando
+`setupvibe service status`, com o botão **Copiar**.
 
 ![Tela Primeira execução com o código do terminal, o PIN de seis dígitos e as permissões da API e do Docker](../images/web/primeira-execucao.png)
 
@@ -241,7 +242,8 @@ reiniciar o serviço.
 
 ## Entrar, trocar o PIN e recuperar o acesso
 
-Com a conta criada, você entra só com o PIN. A sessão dura até 7 dias sem uso
+Com a conta criada, você entra só com o PIN: o sexto dígito envia sozinho e
+`Esc` limpa o campo. A sessão dura até 7 dias sem uso
 e no máximo 30 dias.
 
 ![Tela Entrar com os seis campos do PIN](../images/web/entrada.png)
@@ -537,7 +539,29 @@ mais velha que a instalada.
 A página `/proxmox` reúne os servidores cadastrados, com o mesmo conteúdo do
 módulo da TUI. O topo resume quantos servidores respondem, os nós online e as
 máquinas ligadas. Abaixo ficam os servidores, os nós, as VMs e os containers,
-com filtros por texto, nó, tipo e estado, o armazenamento e as imagens.
+com filtros por texto, nó, tipo e estado.
+
+O nome de um servidor abre a página dele, em `/proxmox/:connection`. Uma faixa leva
+a cada seção, que tem o próprio endereço e só lê os próprios dados. No celular, a
+faixa vira uma lista de seleção.
+
+| Seção | Endereço | Um item |
+| --- | --- | --- |
+| Visão geral | `/proxmox/:connection` | `/proxmox/:connection/node/:node` e `/proxmox/:connection/guests/:vmid` |
+| Armazenamentos | `/proxmox/:connection/storage` | `/storage/:storage` |
+| Discos | `/proxmox/:connection/disks` | `/disks/device/:node/:path` e `/disks/pool/:pool` |
+| Acesso | `/proxmox/:connection/access/:tab` | `/access/:tab/:item` |
+| Firewall | `/proxmox/:connection/firewall/:tab`, `/firewall/node/:node/:tab` e `/firewall/guest/:vmid/:tab` | o mesmo endereço, com `/:item` |
+| Cluster | `/proxmox/:connection/cluster/:tab` | `/cluster/:tab/:item` |
+| Rede | `/proxmox/:connection/network` | `/network/:node/:iface` |
+| Imagens | `/proxmox/:connection/images` | as ações ficam na linha |
+| Cloud-init | `/proxmox/:connection/snippets` | `/snippets/:node/:volume` |
+| Backups | `/proxmox/:connection/backups` | `/backups/:node/:volid` |
+| Agendamentos | `/proxmox/:connection/jobs` | `/jobs/:job` |
+
+Abrir uma linha leva à página do item, com os dados, as ações e **Voltar**. Um
+endereço pode ser guardado ou enviado a outra pessoa. Filtros e períodos não
+entram nele: ficam no histórico do navegador e continuam lá quando você volta.
 
 **Adicionar servidor** abre o formulário, com o passo a passo para criar o token.
 Escolha **Pela rede** para outro servidor ou **Nesta máquina** quando o
@@ -652,9 +676,9 @@ modelo, e um container, o endereço e o gateway. Editar mantém o endereço MAC.
 a máquina estiver ligada, a mudança pode cortar o acesso a ela pela rede, e a
 janela avisa.
 
-Em `/proxmox`, a seção **Rede** mostra as interfaces de cada nó, com tipo, endereço,
+Na página do servidor, a seção **Rede** mostra as interfaces de cada nó, com tipo, endereço,
 portas e estado. Abra uma para ver quem a usa. **Nova interface** cria uma bridge,
-uma VLAN ou um bond, e **Editar** e **Remover** ficam no detalhe. A mudança é
+uma VLAN ou um bond, e **Editar** e **Remover** ficam na página dela. A mudança é
 gravada e fica pendente: uma faixa mostra a diferença, com **Aplicar** e
 **Descartar**. As duas valem para tudo o que está pendente no nó, também o que foi
 mudado no Proxmox. Se a diferença mudar antes de você confirmar, nada é enviado, e
@@ -705,7 +729,8 @@ pool com disco de alguma máquina não é removido. O passo a passo está em
 O nome de um nó, em `/proxmox`, abre a página dele, em `/proxmox/:connection/node/:node`. O
 **Resumo** traz os medidores de uso, a versão, o kernel, a assinatura, os repositórios e os
 **Avisos**, que levam à aba do problema. As outras abas são **Histórico**, **Serviços**, **Atualizações**,
-**Rede e hora**, **Certificados**, **Registros** e **Tarefas**.
+**Rede e hora**, **Certificados**, **Registros** e **Tarefas**, cada uma em
+`/proxmox/:connection/node/:node/:tab`.
 
 Em **Serviços**, cada linha tem **Iniciar**, **Parar**, **Reiniciar** e **Recarregar**, conforme o
 estado. Num serviço **essencial**, **Parar** fica desligado, e reiniciar pede a chave **Reiniciar
@@ -796,8 +821,8 @@ A seção **Snapshots** lista os snapshots do mais novo para o mais antigo.
 este snapshot** ou **Apagar snapshot**. As duas ações pedem o nome digitado, e
 voltar descarta tudo o que mudou depois.
 
-A seção **Backups** aparece na página de cada máquina, com os backups dela, e em
-`/proxmox`, com todos os do servidor, inclusive os de máquinas que já foram
+A seção **Backups** aparece na página de cada máquina, com os backups dela, e na
+página do servidor, com todos os dele, inclusive os de máquinas que já foram
 apagadas. **Fazer backup** pede o armazenamento, como copiar (**Sem parar**,
 **Pausar** ou **Desligar**), a compressão, as notas e a proteção contra exclusão.
 Abra um backup para ver os dados dele e usar **Restaurar** ou **Apagar**.

@@ -1,7 +1,7 @@
 /**
- * The files of cloud-init of a server on /proxmox (spec 0104, T029), under its
- * images: a grid of the full width whose whole row opens the file
- * (`?cifile=`) and, under 40rem, a list of cards with the same link. It reads
+ * The files of cloud-init of a server (spec 0104, T029;
+ * `/proxmox/:connection/snippets`): a grid of the full width whose whole row opens the page of the
+ * file and, under 40rem, a list of cards with the same link. It reads
  * the files and the storages that take them; without the second, the page
  * only does not know that none does.
  */
@@ -21,12 +21,12 @@ import { bytes } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { commandLine } from "../../lib/operations.ts";
 import type { ProxmoxConnection, ProxmoxImageTargetsData, ProxmoxSnippet, ProxmoxSnippetsData } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
 import { enableSnippets, machineName, snippetId, targetsOf } from "./files.ts";
 import { usePhone } from "./GuestList.tsx";
 import { Meta } from "./Meta.tsx";
 import { failureKey, failureKind, guestNames, type Places } from "./model.ts";
-import { SnippetDetail, UncheckedNote, type LoadSnippetContent } from "./SnippetDetail.tsx";
+import { snippetDetailHref } from "./routes.ts";
+import { UncheckedNote, type LoadSnippetContent } from "./SnippetDetail.tsx";
 import { SnippetDialog } from "./SnippetDialog.tsx";
 import { SnippetRemoveDialog } from "./SnippetRemoveDialog.tsx";
 
@@ -43,8 +43,6 @@ interface SnippetSectionProps {
   /** By a token the content is neither read nor written. */
   mode: ProxmoxConnection["mode"];
   places: Places;
-  /** The page shows more than one server: the title says whose files these are. */
-  several?: boolean;
   /** Changes each time the page is read again; the section follows it. */
   turn?: number;
   /** Place in the entrance of the page. */
@@ -55,11 +53,10 @@ interface SnippetSectionProps {
 
 type Asked = { action: "create" } | { action: "edit"; snippet: ProxmoxSnippet; content: string } | { action: "remove"; snippet: ProxmoxSnippet };
 
-export function SnippetSection({ connection, mode, places, several, turn = 0, order = 11, onChanged, load = READS }: SnippetSectionProps) {
+export function SnippetSection({ connection, mode, places, turn = 0, order = 11, onChanged, load = READS }: SnippetSectionProps) {
   const { t, language } = useI18n();
   const { system } = useApp();
   const phone = usePhone();
-  const url = useUrlState();
   const whyId = useId();
   const [failure, setFailure] = useState<unknown>();
   const [asked, setAsked] = useState<Asked>();
@@ -78,9 +75,8 @@ export function SnippetSection({ connection, mode, places, several, turn = 0, or
   const byToken = mode === "api";
   const takes = data?.targets && targetsOf(data.targets, "snippets");
   const none = !rows.length && takes?.length === 0;
-  const open = rows.find((row) => snippetId(connection, row) === url.get("cifile"));
   const label = t("pve.fl.snippetsOf", { name: connection });
-  const href = (row: ProxmoxSnippet) => url.href({ cifile: snippetId(connection, row) });
+  const href = (row: ProxmoxSnippet) => snippetDetailHref(connection, row.node, row.volume);
   const size = (row: ProxmoxSnippet) => (row.sizeBytes === null ? "—" : bytes(row.sizeBytes, language));
   const users = (row: ProxmoxSnippet) => (row.usedBy.length ? <Meta items={row.usedBy.map(machineName)} /> : <span className="text-ink-2">{t("pve.fl.noneUses")}</span>);
   const unchecked = guestNames((data?.unchecked ?? []).map((vmid) => ({ vmid, name: places.guests.find((guest) => guest.vmid === vmid)?.name ?? null })), t);
@@ -112,7 +108,7 @@ export function SnippetSection({ connection, mode, places, several, turn = 0, or
   return (
     <div style={enter(order)} className="enter-rise flex min-w-0 flex-col gap-gutter xl:flex-row xl:items-start">
       <Panel aria-labelledby={titleId} className="h-auto w-full min-w-0 flex-1">
-        <PanelHeader id={titleId} title={several ? label : t("pve.fl.snippets")} icon={FileCog}>
+        <PanelHeader id={titleId} title={t("pve.fl.snippets")} icon={FileCog}>
           {rows.length ? create() : null}
         </PanelHeader>
         {data && byToken && !none ? (
@@ -175,7 +171,7 @@ export function SnippetSection({ connection, mode, places, several, turn = 0, or
                 ))}
               </ul>
             ) : (
-              <DataGrid<ProxmoxSnippet> flush className="mt-0" label={label} columns={columns} rows={rows} rowId={(row) => snippetId(connection, row)} activeId={open && snippetId(connection, open)} href={href} link="name" />
+              <DataGrid<ProxmoxSnippet> flush className="mt-0" label={label} columns={columns} rows={rows} rowId={(row) => snippetId(connection, row)} href={href} link="name" />
             )}
           </RegionState>
           {unchecked ? (
@@ -191,18 +187,6 @@ export function SnippetSection({ connection, mode, places, several, turn = 0, or
           ) : null}
         </div>
       </Panel>
-      {open ? (
-        <SnippetDetail
-          key={snippetId(connection, open)}
-          connection={connection}
-          snippet={open}
-          closeHref={url.href({ cifile: null })}
-          turn={turn}
-          load={load.content}
-          onEdit={(content) => setAsked({ action: "edit", snippet: open, content })}
-          onRemove={() => setAsked({ action: "remove", snippet: open })}
-        />
-      ) : null}
       {asked?.action === "create" ? <SnippetDialog connection={connection} targets={takes ?? []} onClose={close} /> : null}
       {asked?.action === "edit" ? <SnippetDialog connection={connection} snippet={asked.snippet} content={asked.content} targets={[]} onClose={close} /> : null}
       {asked?.action === "remove" ? <SnippetRemoveDialog connection={connection} snippet={asked.snippet} guests={places.guests} onClose={close} /> : null}

@@ -13,8 +13,8 @@ import { readHistoryState, subscribeHistoryState, writeHistoryState } from "./lo
 
 const SCREEN_KEY = "__sv_screen";
 
-/** Modules still migrating to path-only addresses in batches U3 and U4 of spec 0111. */
-export const DEFERRED_QUERY_PREFIXES = ["/proxmox", "/ansible"] as const;
+/** Modules still migrating to path-only addresses in batch U4 of spec 0111. */
+export const DEFERRED_QUERY_PREFIXES = ["/ansible"] as const;
 
 /** True when `path` belongs to a module that still uses query parameters until U2-U4. */
 export function isDeferredQueryPath(path: string): boolean {
@@ -87,7 +87,7 @@ export interface UrlState {
   set(changes: Record<string, string | null | undefined>, options?: { replace?: boolean }): void;
 }
 
-/** Legacy query-parameter state, kept for Docker (U2), Proxmox (U3) and Ansible (U4). */
+/** Legacy query-parameter state, kept for Ansible (U4). */
 export function useUrlState(): UrlState {
   const [path, navigate] = useLocation();
   const search = useSearch();

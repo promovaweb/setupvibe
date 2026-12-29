@@ -14,7 +14,7 @@ import { useResource } from "../../features/dashboard/useResource.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import type { ProxmoxConsolidation, ProxmoxTimeframe, ProxmoxTopConsumer, ProxmoxTopMetric } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
+import { useScreenState } from "../../lib/url.ts";
 import { usePhone } from "./GuestList.tsx";
 import { Meta } from "./Meta.tsx";
 import { metricFailure, metricWarning, type ReadMetrics } from "./metrics.ts";
@@ -25,9 +25,9 @@ const LIMIT = 8;
 
 export function TopConsumers({ connection, node, timeframe, cf, load, className }: { connection: string; node: string; timeframe: ProxmoxTimeframe; cf: ProxmoxConsolidation; load: ReadMetrics; className?: string }) {
   const { t, language } = useI18n();
-  const url = useUrlState();
+  const screen = useScreenState();
   const phone = usePhone();
-  const metric = METRICS.find((name) => name === url.get("metric")) ?? "cpu";
+  const metric = METRICS.find((name) => name === screen.get("metric")) ?? "cpu";
   const [failure, setFailure] = useState<unknown>();
   const resource = useResource(async () => {
     try {
@@ -67,7 +67,7 @@ export function TopConsumers({ connection, node, timeframe, cf, load, className 
   return (
     <Panel aria-labelledby={id} className={className}>
       <PanelHeader id={id} title={t("pve.mt.top")} icon={conceptIcon("processes")}>
-        <Segmented label={t("pve.mt.topMetric")} value={metric} options={METRICS.map((value) => ({ value, label: t(`pve.mt.${value}`) }))} onChange={(next) => url.set({ metric: next === "cpu" ? null : next }, { replace: true })} />
+        <Segmented label={t("pve.mt.topMetric")} value={metric} options={METRICS.map((value) => ({ value, label: t(`pve.mt.${value}`) }))} onChange={(next) => screen.set({ metric: next === "cpu" ? null : next })} />
       </PanelHeader>
       {resource.failed ? (
         <ErrorNote {...metricFailure(failure, { need: "VM.Audit", path: "/vms", node }, t)} retryLabel={t("app.retry")} onRetry={resource.reload} className="p-4" />

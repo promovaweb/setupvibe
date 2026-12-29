@@ -5,7 +5,6 @@
  */
 const pt = {
   "pve.nw.title": "Rede",
-  "pve.nw.of": "Rede de {name}",
   "pve.nw.new": "Nova interface",
   "pve.nw.list": "Interfaces de {node}",
   "pve.nw.type.eth": "Física",
@@ -142,7 +141,6 @@ const pt = {
 
 const en: Record<keyof typeof pt, string> = {
   "pve.nw.title": "Network",
-  "pve.nw.of": "Network of {name}",
   "pve.nw.new": "New interface",
   "pve.nw.list": "Interfaces of {node}",
   "pve.nw.type.eth": "Physical",

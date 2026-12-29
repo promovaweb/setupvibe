@@ -289,7 +289,7 @@ test("AC-020: neither the CD drive nor an unused disk can be moved", async () =>
 test("AC-021: Rodar agora shows the machines of each node and the options before anything runs", async () => {
   const w = linux();
   w.ops.planPayload = { ...proxmoxJobRun() };
-  const form = await openRun(mount("/proxmox", w));
+  const form = await openRun(mount("/proxmox/casa/jobs", w));
   const nodes = within(await form.findByRole("list", { name: "Máquinas por nó" })).getAllByRole("listitem").map((row) => row.textContent);
   expect(nodes.length).toBe(2);
   for (const part of ["pve1", "web (100), banco (101)"]) expect(nodes[0]).toContain(part);
@@ -306,7 +306,7 @@ test("AC-021: confirming runs the job, shows the node in progress and ends with 
   const w = linux();
   w.ops.planPayload = { ...proxmoxJobRun() };
   w.ops.hold = true;
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/jobs", w);
   const form = await openRun(ui);
   await click(form, "Confirmar");
   await form.findByText("Em execução");
@@ -328,7 +328,7 @@ test("AC-021: when one node fails the result keeps the lines of both, with the m
   const w = linux();
   w.ops.planPayload = { ...proxmoxJobRun() };
   failWith(w, "The backup job failed on 1 of 2 nodes.", { failed: true, runs: proxmoxJobRuns() });
-  const form = await openRun(mount("/proxmox", w));
+  const form = await openRun(mount("/proxmox/casa/jobs", w));
   await click(form, "Confirmar");
   await form.findByText("O backup falhou em 1 de 2 nós.", undefined, SLOW);
   const rows = within(form.getByRole("list", { name: "Resultado por nó" })).getAllByRole("listitem").map((row) => row.textContent);
@@ -340,7 +340,7 @@ test("AC-021: when one node fails the result keeps the lines of both, with the m
 test("AC-021: a job that is off warns before it runs, as does what stays out", async () => {
   const w = linux();
   w.ops.planPayload = { ...proxmoxJobRun({ job: { enabled: false }, mode: "stop", warning: "The job is off; running it now does not turn it on. Node pve2 is offline: 200 stay out. No longer exist: 777. Each guest stays off while its backup is copied. Something new of the command." }) };
-  const form = await openRun(mount("/proxmox", w), JOB_OFF);
+  const form = await openRun(mount("/proxmox/casa/jobs", w), JOB_OFF);
   await form.findByText("O agendamento está desligado, e rodar agora não muda isso.");
   form.getByText("O nó pve2 está offline. Ficam de fora: filial (200).");
   form.getByText("Não existem mais: 777.");
@@ -380,7 +380,7 @@ test("AC-022: without an ISO the dialog points to Baixar imagem and still ejects
   const form = await openMedia(mount(VM, w));
   await form.findByText("Nenhuma ISO em pve1");
   form.getByText(/Baixar imagem/);
-  expect(form.getByRole("link", { name: "Ir para o Proxmox" }).getAttribute("href")).toBe("/proxmox");
+  expect(form.getByRole("link", { name: "Ir para o Proxmox" }).getAttribute("href")).toBe("/proxmox/casa/images");
   fireEvent.click(form.getByRole("radio", { name: /^Sem mídia/ }));
   await press(form, "Atualizar");
   await waitFor(() => expect(posts(w)).toEqual([{ ...command("guest media", ["100"], { drive: "ide2", eject: true }), dry_run: true }]));
@@ -438,7 +438,7 @@ test("AC-022: a refused plan shows its cause and the form comes back; a refused 
   reset();
   const other = linux();
   other.ops.refuse = { ok: false, error: { code: 4, message: "covers no VM or container that exists" } };
-  const run = await openRun(mount("/proxmox", other));
+  const run = await openRun(mount("/proxmox/casa/jobs", other));
   await run.findByText(/covers no VM or container/);
   expect(gone(run.queryByRole("button", { name: "Confirmar" }))).toBe(true);
 });

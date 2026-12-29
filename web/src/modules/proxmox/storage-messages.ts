@@ -5,7 +5,6 @@
  */
 const pt = {
   "pve.sg.title": "Armazenamento",
-  "pve.sg.of": "Armazenamento de {name}",
   "pve.sg.new": "Novo armazenamento",
   "pve.sg.list": "Armazenamentos de {name}",
   "pve.sg.perNode": "Uso por nó",
@@ -179,7 +178,6 @@ const pt = {
 
 const en: Record<keyof typeof pt, string> = {
   "pve.sg.title": "Storage",
-  "pve.sg.of": "Storage of {name}",
   "pve.sg.new": "New storage",
   "pve.sg.list": "Storages of {name}",
   "pve.sg.perNode": "Use per node",

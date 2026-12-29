@@ -36,6 +36,14 @@ const guests = {
 };
 const linux = (overrides: Partial<World> = {}) =>
   world({ edition: "linux", proxmox: proxmox(), proxmoxGuests: guests, proxmoxSnapshots: { "casa/100": proxmoxSnapshots() }, ...overrides });
+/** The item in its own page: the heading of it is the title. */
+const item = async (ui: ReturnType<typeof mount>, name: string) => {
+  await ui.findByRole("heading", { level: 1, name });
+  await waitFor(() => expect(document.querySelector('main [role="status"][aria-busy="true"]') === null).toBe(true), SLOW);
+  return within(document.querySelector<HTMLElement>("main")!);
+};
+/** The snapshots of a guest have their own page. */
+const snapshotsOf = (w: World, vmid = 100) => mount(`/proxmox/casa/guests/${vmid}/snapshots`, w);
 const open = (w: World, vmid = 100) => mount(`/proxmox/casa/guests/${vmid}`, w);
 const posts = (w: World) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body);
 const runs = (w: World) => posts(w).filter((body) => body.confirm);
@@ -51,7 +59,7 @@ const succeed = (w: World, data: Record<string, unknown>) => {
 
 // SPECSFY: SPEC-0091 AC-021 US-004 FR-009
 test("AC-021: the section lists the snapshots with name, description, date and memory", async () => {
-  const ui = open(linux());
+  const ui = snapshotsOf(linux());
   const grid = within(await ui.findByRole("grid", { name: "Snapshots de web" }));
   for (const header of [/^ID/, /^Descrição/, /^Data/, /^Memória/]) grid.getByRole("columnheader", { name: header });
   expect(grid.getAllByRole("row").slice(1).map((row) => row.getAttribute("data-row"))).toEqual(["antes-upgrade", "limpo"]);
@@ -67,7 +75,7 @@ test("AC-021: creating sends the operation with name, description and memory, an
   const w = linux();
   w.ops.steps = [{ id: "proxmox-snapshot-create", description: "Create snapshot pre-php of vm 100 (web)" }];
   succeed(w, { snapshot: { name: "pre-php" } });
-  const ui = open(w);
+  const ui = snapshotsOf(w);
   await ui.findByRole("grid", { name: "Snapshots de web" });
   fireEvent.click((await section(ui)).getByRole("button", { name: "Criar snapshot" }));
   const form = within(await ui.findByRole("dialog", { name: "Criar snapshot de web (100)" }));
@@ -91,7 +99,7 @@ test("AC-021: creating sends the operation with name, description and memory, an
 
 // SPECSFY: SPEC-0091 AC-021 US-004 FR-009
 test("AC-021: without a snapshot the section explains itself and offers to create one", async () => {
-  const ui = open(linux({ proxmoxSnapshots: {} }));
+  const ui = snapshotsOf(linux({ proxmoxSnapshots: {} }));
   const region = await section(ui);
   await region.findByText("Nenhum snapshot ainda");
   fireEvent.click(region.getByRole("button", { name: "Criar snapshot" }));
@@ -101,7 +109,7 @@ test("AC-021: without a snapshot the section explains itself and offers to creat
 // SPECSFY: SPEC-0091 AC-021 US-004 FR-002 FR-009
 test("AC-021: an invalid, reserved or repeated name shows the error in the field and sends nothing", async () => {
   const w = linux();
-  const ui = open(w);
+  const ui = snapshotsOf(w);
   await ui.findByRole("grid", { name: "Snapshots de web" });
   fireEvent.click((await section(ui)).getByRole("button", { name: "Criar snapshot" }));
   const form = within(await ui.findByRole("dialog", { name: "Criar snapshot de web (100)" }));
@@ -121,7 +129,7 @@ test("AC-021: an invalid, reserved or repeated name shows the error in the field
 // SPECSFY: SPEC-0091 AC-021 US-004 FR-002 FR-009
 test("AC-021: only a running VM offers to keep the memory", async () => {
   for (const vmid of [101, 102]) {
-    const ui = open(linux(), vmid);
+    const ui = snapshotsOf(linux(), vmid);
     fireEvent.click(await (await section(ui)).findByRole("button", { name: "Criar snapshot" }));
     const form = within(await ui.findByRole("dialog", { name: /^Criar snapshot de/ }));
     form.getByLabelText("Nome");
@@ -131,29 +139,31 @@ test("AC-021: only a running VM offers to keep the memory", async () => {
 });
 
 // SPECSFY: SPEC-0091 AC-021 US-004 FR-009
-test("AC-021: the row opens the detail of the snapshot on the same screen, by keyboard and by mouse", async () => {
-  const ui = open(linux());
+test("AC-021: the row opens the detail of the snapshot in its own page, by keyboard and by mouse", async () => {
+  const ui = snapshotsOf(linux());
   const grid = await ui.findByRole("grid", { name: "Snapshots de web" });
   fireEvent.keyDown(grid.querySelector("tr[data-row='limpo']")!, { key: "Enter" });
-  const panel = within(await ui.findByRole("complementary", { name: "limpo" }));
-  expect(location.pathname).toBe("/proxmox/casa/guests/100");
-  expect(new URLSearchParams(location.search).get("snapshot")).toBe("limpo");
+  const panel = await item(ui, "limpo");
+  expect(location.pathname + location.search).toBe("/proxmox/casa/guests/100/snapshots/limpo");
   panel.getByRole("button", { name: "Voltar a este snapshot" });
-  fireEvent.click(grid.querySelector("tr[data-row='antes-upgrade'] td:nth-child(2)")!);
-  const other = within(await ui.findByRole("complementary", { name: "antes-upgrade" }));
+  fireEvent.click(panel.getByRole("link", { name: "Voltar" }));
+  const again = await ui.findByRole("grid", { name: "Snapshots de web" });
+  fireEvent.click(again.querySelector("tr[data-row='antes-upgrade'] td:nth-child(2)")!);
+  const other = await item(ui, "antes-upgrade");
   // The parent lives only in the detail.
   other.getByText("limpo");
-  fireEvent.click(other.getByRole("button", { name: "Fechar detalhes" }));
-  await waitFor(() => expect(ui.queryByRole("complementary", { name: "antes-upgrade" }) === null).toBe(true));
+  fireEvent.click(other.getByRole("link", { name: "Voltar" }));
+  await waitFor(() => expect(location.pathname + location.search).toBe("/proxmox/casa/guests/100/snapshots"));
 });
 
 // SPECSFY: SPEC-0091 AC-021 US-004 FR-009
 test("AC-021: a server that fails says why inside the section and the guest stays on the page", async () => {
   const w = linux({ proxmoxSnapshots: { "casa/100": { status: 502, code: "timeout", details: { kind: "timeout" } } } });
-  const ui = open(w);
+  const ui = snapshotsOf(w);
   const region = await section(ui);
   await region.findByText("O servidor demorou demais para responder.");
-  ui.getByText("local-lvm:vm-100-disk-0");
+  ui.getByRole("heading", { level: 1, name: "web" });
+  ui.getByRole("tab", { name: "Resumo" });
   w.proxmoxSnapshots = { "casa/100": proxmoxSnapshots() };
   fireEvent.click(region.getByRole("button", { name: "Tentar de novo" }));
   await ui.findByRole("grid", { name: "Snapshots de web" });
@@ -167,7 +177,7 @@ test("AC-022: going back shows the loss of the plan and waits for the name typed
   w.ops.steps = [{ id: "proxmox-snapshot-rollback", description: "Roll back to snapshot limpo of vm 100 (web)" }];
   w.ops.planPayload = { status: "running", warning: 'Everything that changed after "limpo" will be lost.' };
   succeed(w, { plan: { status: "running" }, status: "stopped" });
-  const ui = open(w);
+  const ui = snapshotsOf(w);
   fireEvent.click(await ui.findByRole("button", { name: "Voltar a este snapshot: limpo" }));
   const dialog = within(await ui.findByRole("alertdialog", { name: "Voltar web ao snapshot limpo" }));
   await dialog.findByText('Tudo o que mudou depois de "limpo" será perdido.');
@@ -189,7 +199,7 @@ test("AC-022: going back shows the loss of the plan and waits for the name typed
 test("AC-022: a loss this version does not know is shown as the plan wrote it", async () => {
   const w = linux();
   w.ops.planPayload = { warning: "The replica of this guest stops." };
-  const ui = open(w);
+  const ui = snapshotsOf(w);
   fireEvent.click(await ui.findByRole("button", { name: "Voltar a este snapshot: limpo" }));
   const dialog = within(await ui.findByRole("alertdialog", { name: "Voltar web ao snapshot limpo" }));
   await dialog.findByText("The replica of this guest stops.");
@@ -203,7 +213,7 @@ test("AC-022: deleting a snapshot asks its name before the button is released", 
   w.ops.onRun = () => {
     w.proxmoxSnapshots = { "casa/100": { ...proxmoxSnapshots(), snapshots: proxmoxSnapshots().snapshots.slice(0, 1) } };
   };
-  const ui = open(w);
+  const ui = snapshotsOf(w);
   fireEvent.click(await ui.findByRole("button", { name: "Apagar snapshot: limpo" }));
   const dialog = within(await ui.findByRole("alertdialog", { name: "Apagar o snapshot limpo" }));
   const confirm = await dialog.findByRole("button", { name: "Confirmar remoção" });
@@ -219,7 +229,7 @@ test("AC-022: deleting a snapshot asks its name before the button is released", 
 });
 
 // SPECSFY: SPEC-0091 AC-022 US-004 FR-006 FR-009 NFR-001
-test("AC-022: removing a stopped VM asks its ID, takes the cleanup and leads back to Proxmox", async () => {
+test("AC-022: removing a stopped VM asks its ID, takes the cleanup and leads back to the server", async () => {
   const w = linux();
   w.ops.steps = [{ id: "proxmox-guest-remove", description: "Remove vm 102 (laboratorio)" }];
   succeed(w, { removed: true });
@@ -238,7 +248,7 @@ test("AC-022: removing a stopped VM asks its ID, takes the cleanup and leads bac
   await dialog.findByText("O Proxmox removeu laboratorio.", undefined, SLOW);
   expect(runs(w)).toEqual([{ command: ["proxmox", "guest", "remove"], args: ["102"], options: { connection: "casa", confirm: "102", purge: true }, confirm: true, plan_id: "plan-2" }]);
   fireEvent.click(dialog.getByRole("button", { name: "Fechar" }));
-  await waitFor(() => expect(location.pathname).toBe("/proxmox"));
+  await waitFor(() => expect(location.pathname + location.search).toBe("/proxmox/casa"));
 });
 
 // SPECSFY: SPEC-0091 AC-022 US-004 FR-006 FR-009 NFR-001
@@ -350,11 +360,11 @@ test("AC-023: a name with a space and an ID out of range show the error in the f
 // SPECSFY: SPEC-0091 AC-023 US-004 FR-009
 test("AC-023: at 390 px the snapshots become a list of cards with the same link and actions", async () => {
   phone();
-  const ui = open(linux());
+  const ui = snapshotsOf(linux());
   const list = within(await ui.findByRole("list", { name: "Snapshots de web" }));
   expect(ui.queryByRole("grid")).toBeNull();
   expect(list.getAllByRole("listitem").length).toBe(2);
-  expect(list.getByRole("link", { name: "limpo" }).getAttribute("href")).toBe("/proxmox/casa/guests/100?snapshot=limpo");
+  expect(list.getByRole("link", { name: "limpo" }).getAttribute("href")).toBe("/proxmox/casa/guests/100/snapshots/limpo");
   list.getByRole("button", { name: "Apagar snapshot: limpo" });
   fireEvent.click(list.getByRole("button", { name: "Voltar a este snapshot: limpo" }));
   await ui.findByRole("alertdialog", { name: "Voltar web ao snapshot limpo" });

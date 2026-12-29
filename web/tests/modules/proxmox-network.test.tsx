@@ -17,7 +17,7 @@ const withRow = (node: string, name: string, extra: Partial<Row>): Network => {
   const all = proxmoxNetwork();
   return { ...all, interfaces: all.interfaces.map((row) => (row.node === node && row.name === name ? { ...row, ...extra } : row)) };
 };
-const at = (node: string, name: string) => `/proxmox?iface=${encodeURIComponent(`casa/${node}/${name}`)}`;
+const at = (node: string, name: string) => `/proxmox/casa/network/${node}/${encodeURIComponent(name)}`;
 
 const posts = (w: World) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body);
 const runs = (w: World) => posts(w).filter((body) => body.confirm).map(({ plan_id: _id, ...sent }) => sent);
@@ -54,7 +54,12 @@ const click = async (scope: Scope, name: string) => {
   await waitFor(() => expect(disabled(scope.getByRole("button", { name }))).toBe(false), SLOW);
   fireEvent.click(scope.getByRole("button", { name }));
 };
-const detail = async (ui: Scope, name: string) => within(await ui.findByRole("complementary", { name }, SLOW));
+/** The item in its own page: the heading of it is the title. */
+const detail = async (ui: Scope, name: string) => {
+  await ui.findByRole("heading", { level: 1, name }, SLOW);
+  await waitFor(() => expect(document.querySelector('main [role="status"][aria-busy="true"]') === null).toBe(true), SLOW);
+  return within(document.querySelector<HTMLElement>("main")!);
+};
 const openCreate = async (ui: Scope) => {
   await click(await section(ui), "Nova interface");
   return dialog("Nova interface");
@@ -68,7 +73,7 @@ const openEdit = async (ui: Scope, name: string) => {
 
 // SPECSFY: SPEC-0099 AC-018 US-003 FR-006
 test("AC-018: one table per online node, with ID, type, state, address, ports and start", async () => {
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa/network", linux());
   const pve1 = await grid(ui, "pve1");
   expect(pve1.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["ID", "Tipo", "Estado", "Endereço", "Portas ou membros", "Sobe no boot"]);
   expect([...row(pve1, "vmbr0").cells].map((cell) => cell.textContent)).toEqual(["vmbr0gerência", "Bridge", "ativa", "192.168.1.10/24", "eno1", "sim"]);
@@ -86,7 +91,7 @@ test("AC-018: one table per online node, with ID, type, state, address, ports an
 
 // SPECSFY: SPEC-0099 AC-018 US-003 FR-006
 test("AC-018: the management interface, the pending one and the one that is only read carry their marks", async () => {
-  const pve1 = await grid(mount("/proxmox", linux()), "pve1");
+  const pve1 = await grid(mount("/proxmox/casa/network", linux()), "pve1");
   expect(row(pve1, "vmbr0").textContent).toContain("gerência");
   expect(row(pve1, "vmbr1").textContent).toContain("pendente");
   expect(row(pve1, "vmbr1").textContent).not.toContain("gerência");
@@ -97,18 +102,18 @@ test("AC-018: the management interface, the pending one and the one that is only
 // SPECSFY: SPEC-0099 AC-018 US-003 FR-006
 test("AC-018: the whole row opens the detail, by mouse and by keyboard, with the fields and who uses it", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/network", w);
   const pve1 = await grid(ui, "pve1");
   fireEvent.click(row(pve1, "vmbr1").cells[3]!);
   const vmbr1 = await detail(ui, "vmbr1");
-  expect(new URLSearchParams(location.search).get("iface")).toBe("casa/pve1/vmbr1");
+  expect(location.pathname + location.search).toBe("/proxmox/casa/network/pve1/vmbr1");
   expect(fact(vmbr1, "Portas")).toBe("bond0");
   expect(fact(vmbr1, "MTU")).toBe("9000");
   expect(fact(vmbr1, "Comentário")).toBe("Rede interna");
   await vmbr1.findByRole("link", { name: "web" }, SLOW);
   vmbr1.getByRole("link", { name: "banco" });
   expect(callsTo(w, "GET", "/api/v1/proxmox/casa/network/vmbr1")[0]!.query.get("node")).toBe("pve1");
-  fireEvent.click(vmbr1.getByRole("button", { name: "Fechar detalhes" }));
+  fireEvent.click(vmbr1.getByRole("link", { name: "Voltar" }));
   fireEvent.keyDown(row(await grid(ui, "pve1"), "bond0"), { key: "Enter" });
   const bond = await detail(ui, "bond0");
   expect(fact(bond, "Modo")).toBe("active-backup");
@@ -127,7 +132,7 @@ test("AC-018: the detail of the management interface explains the mark, and its 
 // SPECSFY: SPEC-0099 AC-018 US-003 FR-006
 test("AC-018: a read that failed offers another try, and a lack of permission names the role", async () => {
   const w = linux({}, { casa: { status: 502, code: "timeout", details: { kind: "timeout" } } });
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/network", w);
   await (await section(ui)).findByText("O servidor demorou demais para responder.", undefined, SLOW);
   w.proxmoxNetwork = { casa: { status: 403, code: "forbidden", details: { kind: "forbidden" } } };
   await click(await section(ui), "Tentar de novo");
@@ -140,7 +145,7 @@ test("AC-018: a read that failed offers another try, and a lack of permission na
 // SPECSFY: SPEC-0099 AC-018 US-003 FR-006
 test("AC-018: a node without an interface says so, and one without a bridge tells that the token may not see them", async () => {
   const all = proxmoxNetwork();
-  const ui = mount("/proxmox", linux({}, { casa: { ...all, interfaces: all.interfaces.filter((entry) => entry.node === "pve1" && entry.type === "eth") } }));
+  const ui = mount("/proxmox/casa/network", linux({}, { casa: { ...all, interfaces: all.interfaces.filter((entry) => entry.node === "pve1" && entry.type === "eth") } }));
   const network = await section(ui);
   await network.findByText("Nenhuma interface em pve3", undefined, SLOW);
   expect(network.getAllByText(/SDN\.Audit/).length).toBe(2);
@@ -154,7 +159,7 @@ test("AC-019: a new bridge has the next free name, takes free ports and goes thr
   w.ops.steps = steps("create");
   w.ops.planPayload = { type: "bridge", name: "vmbr2", values: [{ field: "ports", value: "eno4" }, { field: "autostart", value: "yes" }], warning: null, touchesManagement: false };
   succeed(w);
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/network", w);
   const form = await openCreate(ui);
   expect(valueOf(form.getByLabelText("Nome"))).toBe("vmbr2");
   // In another bridge or bond, only read, or another bridge: not offered.
@@ -178,7 +183,7 @@ test("AC-019: a new bridge has the next free name, takes free ports and goes thr
 test("AC-019: a VLAN takes its name from the interface and the number, and a number out of range is refused", async () => {
   const w = linux();
   w.ops.steps = steps("create");
-  const form = await openCreate(mount("/proxmox", w));
+  const form = await openCreate(mount("/proxmox/casa/network", w));
   fireEvent.click(form.getByRole("radio", { name: /^VLAN/ }));
   type(form.getByLabelText("Interface de base"), "vmbr1");
   const number = form.getByLabelText("Número da VLAN");
@@ -198,7 +203,7 @@ test("AC-019: a VLAN takes its name from the interface and the number, and a num
 test("AC-019: a bond asks two members, and the primary only in the mode that has one", async () => {
   const w = linux();
   w.ops.steps = steps("create");
-  const form = await openCreate(mount("/proxmox", w));
+  const form = await openCreate(mount("/proxmox/casa/network", w));
   fireEvent.click(form.getByRole("radio", { name: /^Bond/ }));
   expect(valueOf(form.getByLabelText("Nome"))).toBe("bond1");
   expect(gone(form.queryByLabelText("Primária"))).toBe(true);
@@ -218,7 +223,7 @@ test("AC-019: a bond asks two members, and the primary only in the mode that has
 
 // SPECSFY: SPEC-0099 AC-019 US-003 FR-006
 test("AC-019: an address, a gateway and an MTU that are wrong say so on their field, and the node is only asked when there is more than one", async () => {
-  const form = await openCreate(mount("/proxmox", linux()));
+  const form = await openCreate(mount("/proxmox/casa/network", linux()));
   expect(optionsOf(form.getByLabelText("Nó"))).toEqual(["pve1", "pve3"]);
   const leave = (label: string, value: string) => {
     const field = form.getByLabelText(label);
@@ -234,7 +239,7 @@ test("AC-019: an address, a gateway and an MTU that are wrong say so on their fi
   expect(leave("Nome", "vmbr0")).toContain("já existe");
   reset();
   const all = proxmoxNetwork();
-  const one = await openCreate(mount("/proxmox", linux({ proxmox: proxmox(proxmoxConnection()) }, { casa: { ...all, nodes: all.nodes.slice(0, 1) } })));
+  const one = await openCreate(mount("/proxmox/casa/network", linux({ proxmox: proxmox(proxmoxConnection()) }, { casa: { ...all, nodes: all.nodes.slice(0, 1) } })));
   expect(gone(one.queryByLabelText("Nó"))).toBe(true);
 });
 
@@ -318,7 +323,7 @@ test("AC-019: the plan of a removal tells what the interface has and which machi
 test("AC-019: a refused plan shows why and gives the form back with its values; a plan that changes nothing has nothing to confirm", async () => {
   const w = linux();
   w.ops.refuse = { ok: false, error: { code: 2, message: "The interface vmbr2 already exists on node pve1" } };
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/network", w);
   const form = await openCreate(ui);
   type(form.getByLabelText("Comentário"), "Laboratório");
   await click(form, "Ver o plano");
@@ -343,7 +348,7 @@ const pendingPlan = (extra: Record<string, unknown> = {}) => ({ node: "pve1", pe
 
 // SPECSFY: SPEC-0099 AC-020 US-003 FR-006 NFR-001 NFR-002
 test("AC-020: the pending changes show over the table, in a region the keyboard reaches; the other node has none", async () => {
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa/network", linux());
   await grid(ui, "pve1");
   const network = await section(ui);
   const difference = network.getByRole("region", { name: "Mudanças pendentes de pve1" });
@@ -361,7 +366,7 @@ test("AC-020: applying confirms the plan that carries the digest of the differen
   w.ops.planPayload = pendingPlan();
   w.ops.hold = true;
   succeed(w, { upid: "UPID:pve1:0001:srvreload", exitStatus: "OK", network: { node: "pve1", pending: null, pendingKnown: true, management: ["vmbr0"] } });
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/network", w);
   await click(await section(ui), "Aplicar");
   const plan = await dialog("Aplicar mudanças de pve1");
   await plan.findByText(/A rede de pve1 é recarregada/, undefined, SLOW);
@@ -385,7 +390,7 @@ test("AC-020: changes that touch the management wait for the extra confirmation,
   w.ops.steps = steps("apply");
   w.ops.planPayload = pendingPlan({ touchesManagement: true });
   succeed(w, { upid: "UPID:pve1:0001:srvreload", exitStatus: "OK", network: null });
-  await click(await section(mount("/proxmox", w)), "Aplicar");
+  await click(await section(mount("/proxmox/casa/network", w)), "Aplicar");
   const plan = await dialog("Aplicar mudanças de pve1");
   const toggle = await plan.findByRole("switch", { name: "Sei que o nó pode ficar inalcançável" }, SLOW);
   expect(disabled(plan.getByRole("button", { name: "Confirmar" }))).toBe(true);
@@ -401,7 +406,7 @@ test("AC-020: a difference that changed since the plan runs nothing, says why an
   w.ops.steps = steps("revert");
   w.ops.planPayload = pendingPlan();
   failWith(w, "The pending changes of node pve1 changed since the plan, so nothing was sent. Read the plan again, with --dry-run, before going on.");
-  await click(await section(mount("/proxmox", w)), "Descartar");
+  await click(await section(mount("/proxmox/casa/network", w)), "Descartar");
   const plan = await dialog("Descartar mudanças de pve1");
   await click(plan, "Confirmar");
   await plan.findByText(/mudaram desde o plano/, undefined, SLOW);
@@ -420,7 +425,7 @@ test("AC-020: a difference that changed between the two plans cannot be confirme
   const w = linux();
   w.ops.steps = steps("apply");
   w.ops.planPayload = (sent) => pendingPlan(sent.options.expect ? { pending: "+auto vmbr7", pendingDigest: NEW_DIGEST } : {});
-  await click(await section(mount("/proxmox", w)), "Aplicar");
+  await click(await section(mount("/proxmox/casa/network", w)), "Aplicar");
   const plan = await dialog("Aplicar mudanças de pve1");
   await plan.findByText(/mudaram desde o plano/, undefined, SLOW);
   expect(gone(plan.queryByRole("button", { name: "Confirmar" }))).toBe(true);
@@ -434,7 +439,7 @@ test("AC-020: a task that failed shows its message, and a plan without changes a
   w.ops.steps = steps("apply");
   w.ops.planPayload = pendingPlan();
   failWith(w, "The task ended with: ifreload failed");
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/network", w);
   await click(await section(ui), "Aplicar");
   const plan = await dialog("Aplicar mudanças de pve1");
   await click(plan, "Confirmar");
@@ -450,7 +455,7 @@ test("AC-020: a task that failed shows its message, and a plan without changes a
 // SPECSFY: SPEC-0099 AC-020 US-003 FR-006 NFR-001 NFR-002
 test("AC-020: when the changes cannot be known, the section says so and offers neither action", async () => {
   const all = proxmoxNetwork();
-  const ui = mount("/proxmox", linux({}, { casa: { ...all, nodes: all.nodes.map((node) => ({ ...node, pending: null, pendingKnown: false })) } }));
+  const ui = mount("/proxmox/casa/network", linux({}, { casa: { ...all, nodes: all.nodes.map((node) => ({ ...node, pending: null, pendingKnown: false })) } }));
   await grid(ui, "pve1");
   const network = await section(ui);
   expect(network.getAllByText(/Não é possível saber se há mudanças pendentes/).length).toBe(2);
@@ -464,12 +469,13 @@ test("AC-020: with the management interface unknown, applying and removing say t
   const w = linux({}, { casa: { ...all, nodes: all.nodes.map((node) => ({ ...node, management: [] })) } });
   w.ops.steps = steps("apply");
   w.ops.planPayload = pendingPlan({ touchesManagement: true });
-  const ui = mount(at("pve1", "vmbr1"), w);
+  const ui = mount("/proxmox/casa/network", w);
   await click(await section(ui), "Aplicar");
   const plan = await dialog("Aplicar mudanças de pve1");
   await plan.findByText(/pode tocar nela/, undefined, SLOW);
   await click(plan, "Cancelar");
   w.ops.planPayload = {};
+  fireEvent.click(row(await section(ui), "vmbr1").cells[0]!);
   await click(await detail(ui, "vmbr1"), "Remover");
   await (await dialog("Remover vmbr1")).findByText(/pode tocar nela/, undefined, SLOW);
 });

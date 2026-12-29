@@ -22,7 +22,9 @@ import { EmptyNote } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Alert, AlertDescription } from "../../components/ui/alert.tsx";
 import { Button } from "../../components/ui/button.tsx";
+import { Field, Select } from "../../components/ui/field.tsx";
 import { ErrorNote, Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
+import { TabPanel, Tabs, useTabsId } from "../../components/ui/tabs.tsx";
 import { MeterRow } from "../../components/viz/MeterRow.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api, ApiError } from "../../lib/api.ts";
@@ -30,6 +32,7 @@ import { bytes } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import type { ProxmoxData, ProxmoxGuestData, ProxmoxSnapshotsData } from "../../lib/types.ts";
+import { decodeSegment } from "../../lib/url.ts";
 import { uptime } from "../machine/MachinePage.tsx";
 import { ACTION_ICONS, GuestActionDialog } from "./GuestActionDialog.tsx";
 import { BackupSection, type LoadBackups } from "./BackupSection.tsx";
@@ -41,6 +44,7 @@ import { GuestCloudInitSection } from "./GuestCloudInitSection.tsx";
 import { GuestConfigDialog } from "./GuestConfigDialog.tsx";
 import { GuestDiskDialog } from "./GuestDiskDialog.tsx";
 import { GuestHistory } from "./GuestHistory.tsx";
+import { usePhone } from "./GuestList.tsx";
 import { GuestMediaDialog } from "./GuestMediaDialog.tsx";
 import { GuestNicDialog } from "./GuestNicDialog.tsx";
 import { GuestRemoveDialog } from "./GuestRemoveDialog.tsx";
@@ -48,7 +52,15 @@ import { Meta } from "./Meta.tsx";
 import type { ReadMetrics } from "./metrics.ts";
 import { MigrateDialog } from "./MigrateDialog.tsx";
 import { actionsFor, canChangeMedia, canMoveDisk, canRemoveDisk, canResize, failureKey, failureKind, guestHref, guestStateKey, guestTone, isCloudInit, mediaOf, migrationTargets, moveWaits, osLabel, share, type GuestAction, type GuestDisk, type GuestNic } from "./model.ts";
+import { GUEST_TABS, guestTabHref, serverHref, type GuestTab } from "./routes.ts";
 import { SnapshotSection } from "./SnapshotSection.tsx";
+
+const GUEST_TAB_ICONS: Record<GuestTab, string> = {
+  summary: "details",
+  history: "history",
+  snapshots: "runs",
+  backups: "storage",
+};
 
 function DetailSkeleton() {
   return (
@@ -86,6 +98,8 @@ interface GuestDetailPageProps {
   /** The guest to show; without it, the one of the address. */
   connection?: string;
   vmid?: string;
+  /** Optional tab override for stories. */
+  tab?: GuestTab;
   /** The read of the page; the mockup gives its own sample. */
   load?(connection: string, vmid: string): Promise<ProxmoxGuestData>;
   loadSnapshots?(connection: string, vmid: string): Promise<ProxmoxSnapshotsData>;
@@ -95,11 +109,15 @@ interface GuestDetailPageProps {
   loadPlaces?(): Promise<ProxmoxData>;
 }
 
-export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, load = api.proxmoxGuest, loadSnapshots, loadBackups, loadMetrics, loadPlaces = api.proxmox }: GuestDetailPageProps) {
+export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, tab: givenTab, load = api.proxmoxGuest, loadSnapshots, loadBackups, loadMetrics, loadPlaces = api.proxmox }: GuestDetailPageProps) {
   const { t, language } = useI18n();
-  const [, params] = useRoute<{ connection: string; vmid: string }>("/proxmox/:connection/guests/:vmid");
-  const connection = givenConnection ?? decodeURIComponent(params?.connection ?? "");
-  const vmid = givenVmid ?? decodeURIComponent(params?.vmid ?? "");
+  const phone = usePhone();
+  const tabsId = useTabsId();
+  const [, params] = useRoute<{ connection: string; vmid: string; tab?: string }>("/proxmox/:connection/guests/:vmid/:tab?");
+  const connection = givenConnection ?? decodeSegment(params?.connection);
+  const vmid = givenVmid ?? decodeSegment(params?.vmid);
+  const rawTab = givenTab ?? decodeSegment(params?.tab);
+  const tab: GuestTab = (GUEST_TABS as readonly string[]).includes(rawTab) ? (rawTab as GuestTab) : "summary";
   const [failure, setFailure] = useState<unknown>();
   const [action, setAction] = useState<GuestAction | "edit" | "clone" | "migrate" | "remove">();
   const [growing, setGrowing] = useState<{ id: string; source: string; sizeBytes: number }>();
@@ -155,11 +173,12 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
   // One line under the title of the disks says why no disk of a container that is on can move.
   const waits = guest !== undefined && moveWaits(guest) && guest.disks.some((entry) => canMoveDisk(guest, entry));
 
+  const backHref = serverHref(connection);
   const back = (
     <Button asChild>
-      <Link href="/proxmox">
+      <Link href={backHref}>
         <ArrowLeft size={16} aria-hidden="true" />
-        <ActionText>{t("pve.back")}</ActionText>
+        <ActionText>{t("pve.srv.back", { name: connection })}</ActionText>
       </Link>
     </Button>
   );
@@ -209,9 +228,39 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
         </Alert>
       ) : null}
       {guest ? (
-        <div data-layout="fluid" className="grid gap-gutter xl:grid-cols-12">
-          {/* On a phone the actions come first: they are why most people open a guest. */}
-          <Panel aria-labelledby="sv-pve-actions" style={enter(1)} className="enter-rise h-auto xl:order-2 xl:col-span-4">
+        <div className="flex min-w-0 flex-col gap-gutter">
+          {phone ? (
+            <Field label={t("pve.gt.pick")} reserve={false}>
+              {(tie) => (
+                <Select {...tie} value={tab} onChange={(event) => navigate(guestTabHref(connection, guest.vmid, event.target.value as GuestTab))}>
+                  {GUEST_TABS.map((id) => (
+                    <option key={id} value={id}>
+                      {t(`pve.gt.tab.${id}`)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          ) : (
+            <div style={enter(1)} className="enter-rise min-w-0">
+              <Tabs
+                base={tabsId}
+                label={t("pve.gt.tabs", { name: guest.name })}
+                value={tab}
+                items={GUEST_TABS.map((id) => ({
+                  id,
+                  label: t(`pve.gt.tab.${id}`),
+                  href: guestTabHref(connection, guest.vmid, id),
+                  icon: conceptIcon(GUEST_TAB_ICONS[id]),
+                }))}
+              />
+            </div>
+          )}
+          <TabPanel base={tabsId} value={tab}>
+            {tab === "summary" ? (
+              <div data-layout="fluid" className="grid gap-gutter xl:grid-cols-12">
+                {/* On a phone the actions come first: they are why most people open a guest. */}
+                <Panel aria-labelledby="sv-pve-actions" style={enter(1)} className="enter-rise h-auto xl:order-2 xl:col-span-4">
             <PanelHeader id="sv-pve-actions" title={t("pve.actions")} icon={Zap} />
             <div className="flex flex-col gap-3 p-4">
               {actions.length ? (
@@ -441,15 +490,15 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
             {/* A service older than spec 0097 does not tell the cloud-init. */}
             {guest.type === "vm" && guest.cloudInit ? <GuestCloudInitSection connection={connection} guest={guest} cloudInit={guest.cloudInit} onChanged={reload} loadPlaces={loadPlaces} /> : null}
           </div>
-          <div className="min-w-0 empty:hidden xl:order-3 xl:col-span-12">
-            <GuestHistory key={`${connection}/${guest.vmid}`} connection={connection} guest={guest} turn={turn} load={loadMetrics} />
-          </div>
-          <div className="min-w-0 xl:order-3 xl:col-span-12">
-            <SnapshotSection connection={connection} guest={guest} turn={turn} onChanged={reload} load={loadSnapshots} />
-          </div>
-          <div className="min-w-0 xl:order-4 xl:col-span-12">
-            <BackupSection key={`${connection}/${guest.vmid}`} connection={connection} guest={guest} places={places} turn={turn} onChanged={reload} load={loadBackups} />
-          </div>
+              </div>
+            ) : tab === "history" ? (
+              <GuestHistory key={`${connection}/${guest.vmid}`} connection={connection} guest={guest} turn={turn} load={loadMetrics} />
+            ) : tab === "snapshots" ? (
+              <SnapshotSection connection={connection} guest={guest} turn={turn} onChanged={reload} load={loadSnapshots} />
+            ) : (
+              <BackupSection key={`${connection}/${guest.vmid}`} connection={connection} guest={guest} places={places} turn={turn} onChanged={reload} load={loadBackups} />
+            )}
+          </TabPanel>
         </div>
       ) : resource.failed && missing ? (
         <EmptyNote
@@ -459,9 +508,9 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
           className="max-w-none"
           action={
             <Button asChild variant="primary">
-              <Link href="/proxmox">
+              <Link href={backHref}>
                 <ArrowLeft size={16} aria-hidden="true" />
-                {t("pve.back")}
+                {t("pve.srv.back", { name: connection })}
               </Link>
             </Button>
           }
@@ -559,7 +608,7 @@ export function GuestDetailPage({ connection: givenConnection, vmid: givenVmid, 
           connection={connection}
           guest={guest}
           onClose={(changed, removed) => {
-            if (removed) return navigate("/proxmox");
+            if (removed) return navigate(backHref);
             close(changed);
           }}
         />

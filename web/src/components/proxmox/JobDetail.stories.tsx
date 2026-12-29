@@ -1,35 +1,20 @@
-/** Storybook stories for JobDetail (spec 0093). The component lives in web/src/modules/proxmox/. */
+/** Storybook stories for JobDetailPage (spec 0093, spec 0111). The component lives in web/src/modules/proxmox/. */
 import type { Meta, StoryObj } from "@storybook/react";
-import { withMockService } from "../../../../.storybook/decorators.tsx";
-import { proxmoxConnection, proxmoxJob, proxmoxJobs } from "../../../tests/modules/fixtures.ts";
-import { JobDetail } from "../../modules/proxmox/JobList.tsx";
+import { inProxmox } from "../../../../.storybook/proxmox-service.tsx";
+import { proxmoxJobs } from "../../../tests/modules/fixtures.ts";
+import { jobDetailHref } from "../../modules/proxmox/routes.ts";
+import { JobDetailPage } from "../../modules/proxmox/JobDetailPage.tsx";
 
-const [on, off] = proxmoxJobs().jobs;
-
-const meta: Meta<typeof JobDetail> = {
+const meta: Meta<typeof JobDetailPage> = {
   title: "Proxmox/JobDetail",
-  component: JobDetail,
-  decorators: [withMockService({ edition: "server" })],
-  args: { connection: "casa", job: on!, guests: proxmoxConnection().guests, closeHref: "?", onRun: () => undefined, onEdit: () => undefined, onRemove: () => undefined, load: async () => proxmoxJob() },
+  component: JobDetailPage,
+  decorators: inProxmox({ route: "/proxmox/:connection/jobs/:job", at: jobDetailHref("casa", proxmoxJobs().jobs[0]!.id) }),
 };
 
 export default meta;
-type Story = StoryObj<typeof JobDetail>;
+type Story = StoryObj<typeof JobDetailPage>;
 
 export const Default: Story = {};
 
-/** Off, of every guest but one. */
-export const Off: Story = { args: { job: off!, load: async () => proxmoxJob(off!) } };
-
-/** It names a guest that no longer exists. */
-export const MissingGuest: Story = { args: { load: async () => proxmoxJob({ ...on!, selection: { kind: "vmid", vmids: [100, 555] } }) } };
-
-export const Loading: Story = { args: { load: () => new Promise<never>(() => undefined) } };
-
-export const Error: Story = {
-  args: {
-    load: async () => {
-      throw new globalThis.Error("story");
-    },
-  },
-};
+/** The item is gone: the page says so and leads to the list. */
+export const Missing: Story = { decorators: inProxmox({ route: "/proxmox/:connection/jobs/:job", at: jobDetailHref("casa", "backup-antigo") }) };

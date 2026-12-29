@@ -37,7 +37,7 @@ const linux = (sample: ProxmoxNodeSample = proxmoxNodeSample(), overrides: Parti
   w.ops.outcome = { status: "succeeded", exit_code: 0, result: { ok: true, data: { changed: true, followed: true } } };
   return w;
 };
-const at = (tab: string, more: Record<string, string> = {}) => `${PAGE}?${new URLSearchParams({ tab, ...more })}`;
+const at = (tab: string) => `${PAGE}/${tab}`;
 const read = (w: World, resource: string) => callsTo(w, "GET", `${READS}/${resource}`);
 const sent = (w: World) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body);
 const plans = (w: World) => sent(w).filter((body) => body.dry_run);
@@ -46,7 +46,7 @@ const runs = (w: World) => sent(w).filter((body) => body.confirm).map(({ plan_id
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 const disabled = (control: HTMLElement) => (control as HTMLButtonElement).disabled;
 const describedBy = (field: HTMLElement) => (field.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
-const param = (name: string) => new URLSearchParams(location.search).get(name);
+const here = () => decodeURIComponent(location.pathname) + location.search;
 const fact = (scope: Scope, label: string) => scope.getByText(label, { selector: "dt" }).parentElement!.querySelector("dd")!.textContent ?? "";
 const absent = (scope: Scope, role: string, name: string | RegExp) => scope.queryByRole(role as "button", { name }) === null;
 
@@ -106,7 +106,7 @@ test("AC-018: each notice of the summary leads to the tab that solves it", async
   notices.getByText("Repositório enterprise ligado sem assinatura");
   fireEvent.click(notices.getByRole("link", { name: "Ver certificados" }));
   await ui.findByRole("tab", { name: "Certificados", selected: true }, SLOW);
-  expect(param("tab")).toBe("certificates");
+  expect(here()).toBe(at("certificates"));
 }, LONG);
 
 // SPECSFY: SPEC-0106 AC-018 US-003 FR-008
@@ -343,17 +343,18 @@ test("AC-020: the whole row of a task opens its detail with the log, by mouse an
   const table = await tasks(ui);
   expect(headers(table)[0]).toBe("ID");
   fireEvent.click(row(table, upid(sample, 2)).cells[3]!);
-  const detail = within(await ui.findByRole("complementary", { name: "Backup 100" }, SLOW));
+  await ui.findByRole("heading", { level: 1, name: "Backup 100" }, SLOW);
+  const detail = within(document.querySelector<HTMLElement>("main")!);
   await detail.findByText(/storage 'nas' is not online/, {}, SLOW);
-  expect([fact(detail, "ID completo"), param("task")]).toEqual([upid(sample, 2), upid(sample, 2)]);
-  fireEvent.click(detail.getByRole("button", { name: "Fechar tarefa" }));
-  await waitFor(() => expect(param("task")).toBe(null), SLOW);
+  expect([fact(detail, "ID completo"), here()]).toEqual([upid(sample, 2), `${at("tasks")}/${upid(sample, 2)}`]);
+  fireEvent.click(detail.getByRole("link", { name: "Voltar" }));
+  await waitFor(() => expect(here()).toBe(at("tasks")), SLOW);
   fireEvent.keyDown(row(await tasks(ui), upid(sample, 1)), { key: "Enter" });
-  await waitFor(() => expect(param("task")).toBe(upid(sample, 1)), SLOW);
+  await waitFor(() => expect(here()).toBe(`${at("tasks")}/${upid(sample, 1)}`), SLOW);
 }, LONG);
 
 // SPECSFY: SPEC-0106 AC-020 US-003 FR-006
-test("AC-020: the filter of the tasks keeps only the ones that failed, in the address", async () => {
+test("AC-020: the filter of the tasks keeps only the ones that failed, without changing the address", async () => {
   const sample = proxmoxNodeSample();
   const w = linux(sample);
   const ui = mount(at("tasks"), w);
@@ -361,5 +362,5 @@ test("AC-020: the filter of the tasks keeps only the ones that failed, in the ad
   fireEvent.click(ui.getByRole("switch", { name: "Só com erro" }));
   await waitFor(() => expect(read(w, "tasks").at(-1)!.query.get("errors")).toBe("true"), SLOW);
   await waitFor(() => expect(ui.getByRole("grid", { name: "Tarefas de pve1" }).querySelectorAll("tr[data-row]").length).toBe(2), SLOW);
-  expect(param("errors")).toBe("1");
+  expect(here()).toBe(at("tasks"));
 }, LONG);

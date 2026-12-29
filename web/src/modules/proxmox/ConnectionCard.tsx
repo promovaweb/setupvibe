@@ -7,6 +7,7 @@
  */
 import { useMemo } from "react";
 import { PlugZap, ShieldAlert, Trash2, TriangleAlert } from "lucide-react";
+import { Link } from "wouter";
 import { Facts } from "../../components/data/DetailPanel.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
@@ -18,6 +19,7 @@ import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import type { ProxmoxConnection } from "../../lib/types.ts";
 import { failureKey } from "./model.ts";
+import { serverHref } from "./routes.ts";
 
 interface ConnectionCardProps {
   connection: ProxmoxConnection;
@@ -30,11 +32,15 @@ export function ConnectionCard({ connection, onTest, onRemove }: ConnectionCardP
   const { name, error } = connection;
   const on = connection.guests.filter((guest) => guest.status === "running").length;
   return (
-    <article aria-label={name} data-connection={name} className="flex min-w-0 flex-col gap-3 rounded-lg border border-rule bg-raised p-4">
+    <article aria-label={name} data-connection={name} className="relative flex min-w-0 flex-col gap-3 rounded-lg border border-rule bg-raised p-4 transition-colors duration-(--dur-micro) hover:bg-well">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <HeaderIcon icon={conceptIcon("proxmox")} />
-          <h3 className={`${PANEL_TITLE} min-w-0 break-words`}>{name}</h3>
+          <h3 className={`${PANEL_TITLE} min-w-0 break-words`}>
+            <Link href={serverHref(name)} className="text-ink no-underline after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus">
+              {name}
+            </Link>
+          </h3>
         </div>
         <StatusBadge tone={error ? "error" : "ok"}>{t(error ? "pve.c.failed" : "pve.c.connected")}</StatusBadge>
       </div>
@@ -62,7 +68,7 @@ export function ConnectionCard({ connection, onTest, onRemove }: ConnectionCardP
           ...(error ? [] : ([[t("pve.guests.short"), t("pve.c.onOf", { on, total: connection.guests.length })]] as const)),
         ]}
       />
-      <div className="mt-auto flex flex-wrap gap-2 pt-1">
+      <div className="relative z-10 mt-auto flex flex-wrap gap-2 pt-1">
         <Button aria-label={t("pve.testOf", { name })} onClick={onTest}>
           <PlugZap size={16} aria-hidden="true" />
           {t("pve.test")}

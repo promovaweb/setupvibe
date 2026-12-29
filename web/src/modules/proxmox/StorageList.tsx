@@ -5,27 +5,21 @@
  * node, who uses the storage and holds the two actions; one that is off says
  * why. Of a password it only says whether there is one.
  */
-import { useId, useMemo } from "react";
-import { Eye, Lock, Pencil, Share2, Trash2, type LucideIcon } from "lucide-react";
+import { useMemo } from "react";
+import { Eye, Lock, Share2, type LucideIcon } from "lucide-react";
 import { Link } from "wouter";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
-import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
+import { Facts } from "../../components/data/DetailPanel.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
-import { Button } from "../../components/ui/button.tsx";
-import { ErrorNote, Meter, Skeleton, toneOf } from "../../components/ui/misc.tsx";
-import { MeterRow } from "../../components/viz/MeterRow.tsx";
-import { useResource } from "../../features/dashboard/useResource.ts";
-import { api } from "../../lib/api.ts";
+import { Meter, toneOf } from "../../components/ui/misc.tsx";
 import { cn } from "../../lib/cn.ts";
 import { bytes } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
-import { conceptIcon } from "../../lib/icons.ts";
-import type { ProxmoxStorageData, ProxmoxStorageDefinition, ProxmoxStorageField, ProxmoxStorageUse } from "../../lib/types.ts";
+import type { ProxmoxStorageData, ProxmoxStorageDefinition, ProxmoxStorageField } from "../../lib/types.ts";
 import { useRoomy } from "./BackupList.tsx";
 import { usePhone } from "./GuestList.tsx";
-import { Meta } from "./Meta.tsx";
-import { guestHref, share } from "./model.ts";
-import { contentsText, fieldText, fieldValue, heldCounts, inactiveNodes, nodesText, removeBlock, storageId, summedUse, takesPassword, TYPES, typeText } from "./storage.ts";
+import { share } from "./model.ts";
+import { contentsText, fieldText, fieldValue, inactiveNodes, nodesText, storageId, summedUse, takesPassword, TYPES, typeText } from "./storage.ts";
 
 function Mark({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
   return (
@@ -38,7 +32,7 @@ function Mark({ icon: Icon, children }: { icon: LucideIcon; children: string }) 
 
 const marked = (row: ProxmoxStorageDefinition) => row.system || row.shared || !row.editable;
 
-function Marks({ row }: { row: ProxmoxStorageDefinition }) {
+export function StorageMarks({ row }: { row: ProxmoxStorageDefinition }) {
   const { t } = useI18n();
   return (
     <>
@@ -48,6 +42,7 @@ function Marks({ row }: { row: ProxmoxStorageDefinition }) {
     </>
   );
 }
+const Marks = StorageMarks;
 
 function State({ row }: { row: ProxmoxStorageDefinition }) {
   const { t } = useI18n();
@@ -161,12 +156,13 @@ export function StorageList({ connection, rows, href, activeId, compact }: Stora
 }
 
 /** Every field of a storage that applies to its type; of the secrets, only whether they exist. */
-export function StorageFacts({ row }: { row: ProxmoxStorageDefinition }) {
+export function StorageFacts({ row, columns }: { row: ProxmoxStorageDefinition; columns?: boolean }) {
   const { t } = useI18n();
   // Of a type that is only read, what Proxmox answered.
   const fields = row.type === "other" ? (Object.keys(row.fields) as ProxmoxStorageField[]).filter((field) => row.fields[field]) : [...TYPES[row.type].fixed, ...TYPES[row.type].optional];
   return (
     <Facts
+      columns={columns}
       rows={[
         [t("pve.type"), typeText(row, t)],
         [t("pve.sg.state"), <State row={row} />],
@@ -180,145 +176,4 @@ export function StorageFacts({ row }: { row: ProxmoxStorageDefinition }) {
   );
 }
 
-function UsedBy({ connection, usedBy }: { connection: string; usedBy: ProxmoxStorageUse }) {
-  const { t } = useI18n();
-  const { disks, images, backups, snippets } = heldCounts(usedBy);
-  const unread = [
-    ...(usedBy.nodesNotRead.length ? [t("pve.sg.unreadNodes", { names: usedBy.nodesNotRead.join(", ") })] : []),
-    ...(usedBy.guestsNotRead.length ? [t("pve.sg.unreadGuests", { ids: usedBy.guestsNotRead.join(", ") })] : []),
-  ];
-  const rows = [
-    ...(usedBy.guests.length
-      ? [
-          [
-            t("pve.sg.guests"),
-            <ul className="flex flex-col gap-1">
-              {usedBy.guests.map((guest) => (
-                <li key={guest.vmid} className="flex flex-wrap items-baseline gap-x-2">
-                  <Link href={guestHref(connection, guest.vmid)} className="min-w-0 break-words text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
-                    {guest.name || String(guest.vmid)}
-                  </Link>
-                  <span className="num text-ink-2">{guest.vmid}</span>
-                </li>
-              ))}
-            </ul>,
-          ] as const,
-        ]
-      : []),
-    ...([["pve.sg.disks", disks], ["pve.sg.images", images], ["pve.sg.c.backup", backups], ["pve.sg.c.snippets", snippets]] as const).filter(([, count]) => count > 0).map(([key, count]) => [t(key), <span className="num">{count}</span>] as const),
-    ...(usedBy.jobs === null
-      ? [[t("pve.sg.jobs"), t("pve.sg.jobsUnread")] as const]
-      : usedBy.jobs.length
-        ? [
-            [
-              t("pve.sg.jobs"),
-              <ul className="flex flex-col gap-1">
-                {usedBy.jobs.map((job) => (
-                  <li key={job.id}>
-                    <Meta items={[job.id, job.schedule ? <span className="text-ink-2">{job.schedule}</span> : null, job.enabled ? null : <span className="text-ink-2">{t("pve.sg.jobOff")}</span>]} />
-                  </li>
-                ))}
-              </ul>,
-            ] as const,
-          ]
-        : []),
-    ...(unread.length
-      ? [
-          [
-            t("pve.sg.unread"),
-            <span className="flex flex-col gap-1">
-              {unread.map((line) => (
-                <span key={line}>{line}</span>
-              ))}
-            </span>,
-          ] as const,
-        ]
-      : []),
-  ];
-  return rows.length ? <Facts rows={rows} /> : <p className="text-sm text-ink-2">{t("pve.sg.unused")}</p>;
-}
-
 export type LoadStorage = (connection: string, name: string) => Promise<ProxmoxStorageData>;
-
-interface StorageDetailProps {
-  connection: string;
-  row: ProxmoxStorageDefinition;
-  closeHref: string;
-  onEdit(): void;
-  onRemove(): void;
-  load?: LoadStorage;
-}
-
-/** One storage beside the list; who uses it is read apart. */
-export function StorageDetail({ connection, row, closeHref, onEdit, onRemove, load = api.proxmoxStorage }: StorageDetailProps) {
-  const { t, language } = useI18n();
-  const whyId = useId();
-  // The section reads the storages again after a change: who uses this one follows.
-  const use = useResource(() => load(connection, row.name), [connection, row]);
-  const usedBy = use.data?.storage.name === row.name ? use.data.storage.usedBy : undefined;
-  const block = removeBlock(row);
-  return (
-    <DetailPanel
-      title={row.name}
-      icon={conceptIcon("storage")}
-      closeHref={closeHref}
-      closeLabel={t("detail.close")}
-      footer={
-        <>
-          <Button onClick={onEdit} disabled={block === "other"} aria-describedby={block === "other" ? whyId : undefined}>
-            <Pencil size={16} aria-hidden="true" />
-            {t("pve.edit")}
-          </Button>
-          <Button variant="danger" onClick={onRemove} disabled={block !== undefined} aria-describedby={block ? whyId : undefined}>
-            <Trash2 size={16} aria-hidden="true" />
-            {t("pve.sg.remove")}
-          </Button>
-          {block ? (
-            <p id={whyId} className="w-full text-sm text-ink-2">
-              {t(`pve.sg.why.${block}`)}
-            </p>
-          ) : null}
-        </>
-      }
-    >
-      {/* The panel of a narrow screen gives no space between its children. */}
-      <div className="flex flex-col gap-4">
-        {marked(row) ? (
-          <div className="flex flex-wrap gap-1.5">
-            <Marks row={row} />
-          </div>
-        ) : null}
-        <StorageFacts row={row} />
-        {row.usage.length ? (
-          <section className="flex flex-col gap-3 border-t border-rule pt-4">
-            <h3 className="text-sm font-medium">{t("pve.sg.perNode")}</h3>
-            {row.usage.map(({ node, active, used, total }) => {
-              const percent = share(used, total);
-              return active && percent !== undefined ? (
-                <MeterRow key={node} label={node} meterLabel={t("pve.m.storage", { name: row.name, node })} value={t("pve.of", { used: bytes(used!, language), total: bytes(total!, language) })} percent={percent} />
-              ) : (
-                <div key={node} className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                  <span className="font-medium">{node}</span>
-                  <StatusBadge tone={active ? "off" : "warn"}>{t(active ? "pve.sg.noUse" : "pve.sg.inactive")}</StatusBadge>
-                </div>
-              );
-            })}
-          </section>
-        ) : null}
-        <section className="flex flex-col gap-2 border-t border-rule pt-4">
-          <h3 className="text-sm font-medium">{t("pve.sg.usedBy")}</h3>
-          {usedBy ? (
-            <UsedBy connection={connection} usedBy={usedBy} />
-          ) : use.failed ? (
-            <ErrorNote message={t("pve.sg.useError")} retryLabel={t("app.retry")} onRetry={use.reload} />
-          ) : (
-            <div aria-busy="true" className="flex flex-col gap-2">
-              <Skeleton className="h-5 w-full" />
-              <Skeleton className="h-5 w-2/3" />
-            </div>
-          )}
-        </section>
-      </div>
-    </DetailPanel>
-  );
-}

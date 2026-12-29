@@ -1,11 +1,12 @@
 /**
- * The access of a server on /proxmox (spec 0101, T029): users, groups, roles,
- * API tokens and permissions, one tab each (`?tab=`), where only the open one
- * is read, so a list the token may not see leaves the others. The open line is
- * in the address too (`?access=`). On a phone the tabs are a select.
+ * The access of a server (spec 0101, T029; `/proxmox/:connection/access/:tab`, spec 0111): users, groups, roles,
+ * API tokens and permissions, one tab each, where only the open one
+ * is read, so a list the token may not see leaves the others. Each line opens its own
+ * page (`AccessDetailPage`). On a phone the tabs are a select.
  */
 import { useState } from "react";
 import { CircleAlert, Plus } from "lucide-react";
+import { useLocation } from "wouter";
 import { enter } from "../../components/shell/PageHeader.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { Button } from "../../components/ui/button.tsx";
@@ -16,14 +17,14 @@ import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
-import { useUrlState } from "../../lib/url.ts";
-import { AccessDetail, type LoadAccessItem } from "./AccessDetail.tsx";
+import type { LoadAccessItem } from "./AccessDetail.tsx";
 import { AccessDialog } from "./AccessDialog.tsx";
 import { AccessList } from "./AccessList.tsx";
 import { AccessRemoveDialog } from "./AccessRemoveDialog.tsx";
 import { usePhone } from "./GuestList.tsx";
-import { itemKey, readTab, tabOf, TABS, type AccessItem, type AccessKind, type AccessPlaces, type ReadAccess } from "./access.ts";
+import { itemId, readTab, tabOf, TABS, type AccessItem, type AccessKind, type AccessPlaces, type AccessTab, type ReadAccess } from "./access.ts";
 import { failureKey, failureKind } from "./model.ts";
+import { accessItemHref, accessTabHref } from "./routes.ts";
 
 /** The reads of the section; the stories give their own. */
 export interface LoadAccess extends LoadAccessItem {
@@ -35,8 +36,8 @@ interface AccessSectionProps {
   connection: string;
   /** Nodes, machines and storages of the server, which a permission may be about. */
   places: AccessPlaces;
-  /** The page shows more than one server: the title says whose access this is. */
-  several?: boolean;
+  /** Active tab from the route path (`/proxmox/:connection/access/:tab`). */
+  tab?: string;
   /** Changes each time the page is read again; the section follows it. */
   turn?: number;
   /** Place in the entrance of the page. */
@@ -48,12 +49,12 @@ interface AccessSectionProps {
 
 type Asked = { action: "create"; kind: AccessKind; /** Token the permission is for. */ token?: string } | { action: "edit" | "remove"; item: AccessItem };
 
-export function AccessSection({ connection, places, several, turn = 0, order = 6, onChanged, load = READS }: AccessSectionProps) {
+export function AccessSection({ connection, places, tab: givenTab, turn = 0, order = 6, onChanged, load = READS }: AccessSectionProps) {
   const { t } = useI18n();
-  const url = useUrlState();
+  const [, navigate] = useLocation();
   const phone = usePhone();
   const tabsId = useTabsId();
-  const tab = tabOf(url.get("tab"));
+  const tab = tabOf(givenTab ?? null);
   const [failure, setFailure] = useState<unknown>();
   const [asked, setAsked] = useState<Asked>();
   const resource = useResource(async () => {
@@ -67,15 +68,14 @@ export function AccessSection({ connection, places, several, turn = 0, order = 6
 
   // What is held may still be of the tab that was open before.
   const data = resource.data?.tab === tab.id ? resource.data : undefined;
-  const open = data?.items.find((item) => itemKey(connection, item) === url.get("access"));
   const close = (changed: boolean, token?: string) => {
     setAsked(token ? { action: "create", kind: "permission", token } : undefined);
     if (changed) onChanged();
   };
   const reason = failureKey(failureKind(failure));
   const titleId = `sv-pve-access-${connection}`;
-  const title = several ? t("pve.ac.of", { name: connection }) : t("pve.ac.title");
-  const hrefOf = (id: string) => url.href({ tab: id, access: null });
+  const title = t("pve.ac.title");
+  const hrefOf = (id: AccessTab) => accessTabHref(connection, id);
 
   const list = (
     <div className={data ? undefined : "px-4 pb-4"}>
@@ -108,9 +108,7 @@ export function AccessSection({ connection, places, several, turn = 0, order = 6
                 kind={tab.kind}
                 title={t(`pve.ac.tab.${tab.id}`)}
                 items={data.items}
-                href={(item) => url.href({ tab: tab.id, access: itemKey(connection, item) })}
-                activeId={open && itemKey(connection, open)}
-                compact={open !== undefined}
+                href={(item) => accessItemHref(connection, tab.id, itemId(item))}
               />
             ) : (
               <EmptyNote framed={false} className="border-t border-rule p-4" icon={conceptIcon(tab.icon)} title={t(`pve.ac.empty.${tab.kind}`)} body={t(`pve.ac.emptyBody.${tab.kind}`)} />
@@ -134,7 +132,7 @@ export function AccessSection({ connection, places, several, turn = 0, order = 6
           <>
             <Field label={t("pve.ac.pick")} reserve={false} className="px-4 pt-3 pb-4">
               {(tie) => (
-                <Select {...tie} value={tab.id} onChange={(event) => url.set({ tab: event.target.value, access: null }, { replace: true })}>
+                <Select {...tie} value={tab.id} onChange={(event) => navigate(hrefOf(event.target.value as AccessTab))}>
                   {TABS.map(({ id }) => (
                     <option key={id} value={id}>
                       {t(`pve.ac.tab.${id}`)}
@@ -148,7 +146,7 @@ export function AccessSection({ connection, places, several, turn = 0, order = 6
         ) : (
           <>
             <div className="px-4 pt-3 pb-4">
-              <Tabs base={tabsId} label={title} value={tab.id} replace items={TABS.map(({ id, icon }) => ({ id, label: t(`pve.ac.tab.${id}`), icon: conceptIcon(icon), href: hrefOf(id) }))} />
+              <Tabs base={tabsId} label={title} value={tab.id} items={TABS.map(({ id, icon }) => ({ id, label: t(`pve.ac.tab.${id}`), icon: conceptIcon(icon), href: hrefOf(id) }))} />
             </div>
             <TabPanel base={tabsId} value={tab.id}>
               {list}
@@ -156,18 +154,6 @@ export function AccessSection({ connection, places, several, turn = 0, order = 6
           </>
         )}
       </Panel>
-      {open ? (
-        <AccessDetail
-          connection={connection}
-          item={open}
-          places={places}
-          closeHref={url.href({ access: null })}
-          hrefOf={(id, item) => url.href({ tab: id, access: `${connection}/${item}` })}
-          load={load}
-          onEdit={() => setAsked({ action: "edit", item: open })}
-          onRemove={() => setAsked({ action: "remove", item: open })}
-        />
-      ) : null}
       {asked?.action === "create" ? <AccessDialog key={`${asked.kind} ${asked.token ?? ""}`} connection={connection} places={places} kind={asked.kind} token={asked.token} read={load.list} onClose={close} /> : null}
       {asked?.action === "edit" ? <AccessDialog connection={connection} places={places} kind={asked.item.kind} item={asked.item} read={load.list} onClose={close} /> : null}
       {asked?.action === "remove" ? <AccessRemoveDialog connection={connection} item={asked.item} onClose={close} /> : null}

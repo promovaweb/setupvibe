@@ -51,7 +51,7 @@ const valueOf = (field: HTMLElement) => (field as HTMLInputElement).value;
 const disabled = (control: HTMLElement) => (control as HTMLButtonElement).disabled;
 const describedBy = (field: HTMLElement) => (field.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
 const optionsOf = (select: HTMLElement) => [...select.querySelectorAll("option")].map((option) => option.textContent);
-const param = (name: string) => new URLSearchParams(location.search).get(name);
+const here = () => decodeURIComponent(location.pathname) + location.search;
 
 const section = async (ui: Scope, name: string) => within(await ui.findByRole("region", { name }, SLOW));
 const images = (ui: Scope) => section(ui, "Imagens");
@@ -74,7 +74,12 @@ const click = async (scope: Scope, name: string) => {
   await waitFor(() => expect(disabled(scope.getByRole("button", { name }))).toBe(false), SLOW);
   fireEvent.click(scope.getByRole("button", { name }));
 };
-const detail = async (ui: Scope, name: string) => within(await ui.findByRole("complementary", { name }, SLOW));
+/** The item in its own page: the heading of it is the title. */
+const detail = async (ui: Scope, name: string) => {
+  await ui.findByRole("heading", { level: 1, name }, SLOW);
+  await waitFor(() => expect(document.querySelector('main [role="status"][aria-busy="true"]') === null).toBe(true), SLOW);
+  return within(document.querySelector<HTMLElement>("main")!);
+};
 const openSnippet = async (ui: Scope, name: string) => {
   fireEvent.click(row(await snippetGrid(ui), `casa/pve1/local:snippets/${name}`).cells[1]!);
   return detail(ui, name);
@@ -115,7 +120,7 @@ const leavingAsks = () => {
 // SPECSFY: SPEC-0104 AC-018 US-003 FR-007
 test("AC-018: the disk images are in the list, with their format, and only they offer Create template", async () => {
   screenOf(1600);
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa/images", linux());
   const table = await imageGrid(ui);
   expect(cells(table, `pve1/${NOBLE}`).slice(0, 5)).toEqual(["noble-server-cloudimg-amd64.qcow2", "Imagem de discoqcow2", "local", "pve1", "600 MB"]);
   expect(cells(table, "pve1/local:iso/ubuntu-26.04-live-server-amd64.iso")[1]).toBe("ISO");
@@ -127,7 +132,7 @@ test("AC-018: the disk images are in the list, with their format, and only they 
 // SPECSFY: SPEC-0104 AC-018 US-003 FR-007
 test("AC-018: the files of cloud-init come in a table with the ID column, where they are and who uses them", async () => {
   screenOf(1600);
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa/snippets", linux());
   const table = await snippetGrid(ui);
   expect(table.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["ID", "Armazenamento", "Nó", "Tamanho", "Em uso por"]);
   expect(cells(table, `casa/pve1/${BASE}`)).toEqual(["base-user.yaml", "local", "pve1", "412 B", "web (100)laboratorio (102)"]);
@@ -137,18 +142,18 @@ test("AC-018: the files of cloud-init come in a table with the ID column, where 
 // SPECSFY: SPEC-0104 AC-018 US-003 FR-007
 test("AC-018: a file opens by the whole row, by the mouse and by the keyboard, with the masked content and the machines", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/snippets", w);
   const file = await openSnippet(ui, "base-user.yaml");
-  expect(param("cifile")).toBe(`casa/pve1/${BASE}`);
+  expect(here()).toBe(`/proxmox/casa/snippets/pve1/${BASE}`);
   const text = await file.findByRole("region", { name: "Conteúdo" }, SLOW);
-  expect(text.textContent).toBe(PVE_SNIPPET);
+  await waitFor(() => expect(text.textContent).toBe(PVE_SNIPPET), SLOW);
   expect(text.className).toContain("font-mono");
   file.getByText(/valores sensíveis.*escondidos/);
   file.getByText("web (100)");
   file.getByText(/usuário e fornecedor/);
   expect(callsTo(w, "GET", `${ROUTE}/snippets/content`).map((call) => call.query.get("volume"))).toEqual([BASE]);
-  fireEvent.click(file.getByRole("button", { name: "Fechar detalhes" }));
-  await waitFor(() => expect(param("cifile")).toBe(null), SLOW);
+  fireEvent.click(file.getByRole("link", { name: "Voltar" }));
+  await waitFor(() => expect(here()).toBe("/proxmox/casa/snippets"), SLOW);
   fireEvent.keyDown(row(await snippetGrid(ui), "casa/pve1/local:snippets/rede.yaml"), { key: "Enter" });
   await detail(ui, "rede.yaml");
 }, LONG);
@@ -156,7 +161,7 @@ test("AC-018: a file opens by the whole row, by the mouse and by the keyboard, w
 // SPECSFY: SPEC-0104 AC-018 US-003 FR-007
 test("AC-018: by a token the detail shows the path on the node, New and Edit are off with the reason, and Remove stays", async () => {
   const w = linux({ token: true });
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/snippets", w);
   const file = await openSnippet(ui, "base-user.yaml");
   const path = await file.findByText("/var/lib/vz/snippets/base-user.yaml", {}, SLOW);
   expect(path.className).toContain("font-mono");
@@ -165,19 +170,23 @@ test("AC-018: by a token the detail shows the path on the node, New and Edit are
   const edit = file.getByRole("button", { name: "Editar" });
   expect([disabled(edit), /conexão local/.test(describedBy(edit))]).toEqual([true, true]);
   expect(disabled(file.getByRole("button", { name: "Remover" }))).toBe(false);
-  const create = (await snippets(ui)).getByRole("button", { name: "Novo arquivo" });
+  fireEvent.click(file.getByRole("link", { name: "Voltar" }));
+  const create = await (await snippets(ui)).findByRole("button", { name: "Novo arquivo" }, SLOW);
   expect([disabled(create), /conexão local/.test(describedBy(create))]).toEqual([true, true]);
 }, LONG);
 
 // SPECSFY: SPEC-0104 AC-018 US-003 FR-007
 test("AC-018: on a phone both lists are cards, and the card of a file is a link to its detail", async () => {
   screenOf(390);
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa/snippets", linux());
   const cards = within(await (await snippets(ui)).findByRole("list", { name: "Arquivos de cloud-init de casa" }, SLOW));
-  expect(cards.getByRole("link", { name: "rede.yaml" }).getAttribute("href")).toContain("cifile=");
-  const list = within(await (await images(ui)).findByRole("list", { name: "Imagens de casa" }, SLOW));
-  list.getByRole("button", { name: "Criar modelo de noble-server-cloudimg-amd64.qcow2" });
+  expect(cards.getByRole("link", { name: "rede.yaml" }).getAttribute("href")).toBe("/proxmox/casa/snippets/pve1/local%3Asnippets%2Frede.yaml");
   expect((await snippets(ui)).queryByRole("grid") === null).toBe(true);
+  reset();
+  const other = mount("/proxmox/casa/images", linux());
+  const list = within(await (await images(other)).findByRole("list", { name: "Imagens de casa" }, SLOW));
+  list.getByRole("button", { name: "Criar modelo de noble-server-cloudimg-amd64.qcow2" });
+  expect((await images(other)).queryByRole("grid") === null).toBe(true);
 }, LONG);
 
 const CLOUD_IMAGE = "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-arm64.qcow2";
@@ -196,7 +205,7 @@ const openDownload = async (ui: Scope) => {
 
 // SPECSFY: SPEC-0104 AC-018 US-003 FR-007
 test("AC-018: the download offers the disk image, and an address that ends in .qcow2 picks it and only the storages that take it", async () => {
-  const ui = mount("/proxmox", importing());
+  const ui = mount("/proxmox/casa/images", importing());
   const form = await openDownload(ui);
   expect(optionsOf(form.getByLabelText("Tipo"))).toEqual(["Escolha", "ISO", "Template", "Imagem de disco"]);
   type(form.getByLabelText("Endereço da imagem"), "https://example.org/debian-13.iso");
@@ -211,7 +220,7 @@ test("AC-018: the download offers the disk image, and an address that ends in .q
 // SPECSFY: SPEC-0104 AC-018 US-003 FR-007
 test("AC-018: the download of a disk image goes to the plan and to the run with its kind", async () => {
   const w = importing();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/images", w);
   const form = await openDownload(ui);
   type(form.getByLabelText("Endereço da imagem"), CLOUD_IMAGE);
   await click(form, "Ver o plano");
@@ -225,7 +234,7 @@ test("AC-018: the download of a disk image goes to the plan and to the run with 
 // SPECSFY: SPEC-0104 AC-018 US-003 FR-007
 test("AC-018: an .img downloaded as a disk asks for the name with the extension of its format, on the field of the name", async () => {
   const w = importing();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/images", w);
   const form = await openDownload(ui);
   const name = () => form.getByLabelText("Nome do arquivo");
   type(form.getByLabelText("Endereço da imagem"), NOBLE_IMG);
@@ -247,7 +256,7 @@ test("AC-018: an .img downloaded as a disk asks for the name with the extension 
 
 // SPECSFY: SPEC-0104 AC-018 US-003 FR-007
 test("AC-018: without a storage that takes disk images the download says so on the field and offers no plan", async () => {
-  const ui = mount("/proxmox", importing(["iso", "vztmpl"]));
+  const ui = mount("/proxmox/casa/images", importing(["iso", "vztmpl"]));
   const form = await openDownload(ui);
   type(form.getByLabelText("Endereço da imagem"), CLOUD_IMAGE);
   expect(describedBy(form.getByLabelText("Armazenamento"))).toContain("Nenhum armazenamento ligado aceita este tipo de arquivo");
@@ -261,7 +270,7 @@ test("AC-018: without a storage that takes disk images the download says so on t
 // SPECSFY: SPEC-0104 AC-019 US-003 FR-007 NFR-002
 test("AC-019: the plan of an upload goes with the size and no body, and the form offers only what takes the kind", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/images", w);
   const form = await openUpload(ui);
   expect(disabled(form.getByRole("button", { name: "Ver o plano" }))).toBe(true);
   pick(form, fileOf("debian-13.2.0.iso", 700 * 1024 ** 2));
@@ -283,7 +292,7 @@ test("AC-019: the plan of an upload goes with the size and no body, and the form
 // SPECSFY: SPEC-0104 AC-019 US-003 FR-007 NFR-002
 test("AC-019: the upload sends the File itself to its route, tells the bytes that left and ends with the result", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/images", w);
   const file = fileOf("noble-minimal.qcow2", 4 * 1024 ** 2);
   const sending = await startUpload(ui, file);
   const upload = FakeUpload.last();
@@ -308,7 +317,7 @@ test("AC-019: the upload sends the File itself to its route, tells the bytes tha
 // SPECSFY: SPEC-0104 AC-019 US-003 FR-007 NFR-002
 test("AC-019: a template is made from the image of the row, with the steps in the plan and in the result", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/images", w);
   await imageGrid(ui);
   await click(await images(ui), "Criar modelo de noble-server-cloudimg-amd64.qcow2");
   const form = await dialog("Criar modelo");
@@ -330,7 +339,7 @@ test("AC-019: a template is made from the image of the row, with the steps in th
 // SPECSFY: SPEC-0104 AC-019 US-003 FR-007 NFR-002
 test("AC-019: a new file goes by its own route, never by the operations, and leaves nothing in the browser", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/snippets", w);
   await snippetGrid(ui);
   await click(await snippets(ui), "Novo arquivo");
   const form = await dialog("Novo arquivo de cloud-init");
@@ -356,7 +365,7 @@ test("AC-019: a new file goes by its own route, never by the operations, and lea
 // SPECSFY: SPEC-0104 AC-019 US-003 FR-007 NFR-002
 test("AC-019: Edit opens with the present content, waits for a change and saves over the file", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/snippets", w);
   await click(await openSnippet(ui, "base-user.yaml"), "Editar");
   const form = await dialog("Editar base-user.yaml");
   expect(valueOf(form.getByLabelText("Conteúdo"))).toBe(PVE_SNIPPET);
@@ -398,7 +407,7 @@ test("AC-019: the cloud-init of the machine has a list per part, warns about the
 // SPECSFY: SPEC-0104 AC-020 US-003 FR-007 NFR-001 NFR-003
 test("AC-020: an image that exists is sent with overwrite only after the switch, with the machines that use it", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/images", w);
   const form = await openUpload(ui);
   pick(form, fileOf("ubuntu-26.04-live-server-amd64.iso", 5000));
   await click(form, "Ver o plano");
@@ -416,7 +425,7 @@ test("AC-020: an image that exists is sent with overwrite only after the switch,
 // SPECSFY: SPEC-0104 AC-020 US-003 FR-007 NFR-001 NFR-003
 test("AC-020: a file of cloud-init that exists is saved over only after the switch, with the machines that use it", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/snippets", w);
   await snippetGrid(ui);
   await click(await snippets(ui), "Novo arquivo");
   const form = await dialog("Novo arquivo de cloud-init");
@@ -435,7 +444,7 @@ test("AC-020: a file of cloud-init that exists is saved over only after the swit
 // SPECSFY: SPEC-0104 AC-020 US-003 FR-007 NFR-001 NFR-003
 test("AC-020: a file in use is removed only after the switch that sends force, and one in no use without it", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/snippets", w);
   await click(await openSnippet(ui, "base-user.yaml"), "Remover");
   const plan = await dialog("Remover base-user.yaml");
   await plan.findByText("web (100)", {}, SLOW);
@@ -458,7 +467,7 @@ test("AC-020: a file in use is removed only after the switch that sends force, a
 // SPECSFY: SPEC-0104 AC-020 US-003 FR-007 NFR-001 NFR-003
 test("AC-020: while the file leaves, the tab asks before closing, the dialog stays open and Cancel cuts it", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/images", w);
   expect(leavingAsks()).toBe(false);
   const file = fileOf("noble-minimal.qcow2", 1000);
   const sending = await startUpload(ui, file);
@@ -477,7 +486,7 @@ test("AC-020: while the file leaves, the tab asks before closing, the dialog sta
 // SPECSFY: SPEC-0104 AC-020 US-003 FR-007 NFR-001 NFR-003
 test("AC-020: the form refuses the extension, the lack of space and a checksum that is not one, each tied to its field", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/images", w);
   const form = await openUpload(ui);
   pick(form, fileOf("fotos.zip", 10));
   expect(describedBy(form.getByLabelText("Arquivo", { selector: "input" }))).toContain("não é de uma imagem");
@@ -499,7 +508,7 @@ test("AC-020: the form refuses the extension, the lack of space and a checksum t
 // SPECSFY: SPEC-0104 AC-020 US-003 FR-007 NFR-001 NFR-003
 test("AC-020: a plan refused by the service and an upload that Proxmox refused show the reason", async () => {
   const w = linux({}, { onFile: (call) => (call.query.get("filename") === "ruim.iso" ? { status: 400, code: "invalid_argument", message: "Storage nas is not a folder.", details: { field: "storage" } } : undefined) });
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/images", w);
   const form = await openUpload(ui);
   pick(form, fileOf("ruim.iso", 10));
   await click(form, "Ver o plano");
@@ -516,7 +525,7 @@ test("AC-020: a plan refused by the service and an upload that Proxmox refused s
 // SPECSFY: SPEC-0104 AC-020 US-003 FR-007 NFR-001 NFR-003
 test("AC-020: a template that stops in the middle tells what was done and the commands that finish it", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/images", w);
   await imageGrid(ui);
   await click(await images(ui), "Criar modelo de noble-server-cloudimg-amd64.qcow2");
   const form = await dialog("Criar modelo");
@@ -539,7 +548,7 @@ test("AC-020: a template that stops in the middle tells what was done and the co
 // SPECSFY: SPEC-0104 AC-020 US-003 FR-007 NFR-001 NFR-003
 test("AC-020: a hidden value cannot be saved in place of the real one", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/snippets", w);
   await click(await openSnippet(ui, "teste.yaml"), "Editar");
   const form = await dialog("Editar teste.yaml");
   const content = form.getByLabelText("Conteúdo");
@@ -554,23 +563,23 @@ test("AC-020: a hidden value cannot be saved in place of the real one", async ()
 // SPECSFY: SPEC-0104 AC-020 US-003 FR-007 NFR-001 NFR-003
 test("AC-020: the section tells a failed read with a retry, a missing privilege, an empty list and no storage that takes files", async () => {
   const w = linux({}, { proxmoxFilesError: { snippets: { status: 502, code: "timeout", details: { kind: "timeout" } } } });
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/snippets", w);
   await (await snippets(ui)).findByText("O servidor demorou demais para responder.", {}, SLOW);
   w.proxmoxFilesError = {};
   await click(await snippets(ui), "Tentar de novo");
   await snippetGrid(ui);
   reset();
 
-  const refused = mount("/proxmox", linux({}, { proxmoxFilesError: { snippets: { status: 403, code: "forbidden", details: { kind: "forbidden" } } } }));
+  const refused = mount("/proxmox/casa/snippets", linux({}, { proxmoxFilesError: { snippets: { status: 403, code: "forbidden", details: { kind: "forbidden" } } } }));
   await (await snippets(refused)).findByText(/Datastore\.Allocate/, {}, SLOW);
   reset();
 
-  const empty = mount("/proxmox", linux({ snippets: [], token: true }));
+  const empty = mount("/proxmox/casa/snippets", linux({ snippets: [], token: true }));
   await (await snippets(empty)).findByText("Nenhum arquivo de cloud-init", {}, SLOW);
   (await snippets(empty)).getByText(/Datastore\.Allocate/);
   reset();
 
-  const none = mount("/proxmox", linux({ snippets: [], targets: [] }));
+  const none = mount("/proxmox/casa/snippets", linux({ snippets: [], targets: [] }));
   await (await snippets(none)).findByText("Nenhum armazenamento aceita arquivos de cloud-init", {}, SLOW);
   (await snippets(none)).getByText("setupvibe linux proxmox storage set local --content iso,vztmpl,backup,snippets --connection casa");
   expect((await snippets(none)).queryByRole("button", { name: "Novo arquivo" }) === null).toBe(true);

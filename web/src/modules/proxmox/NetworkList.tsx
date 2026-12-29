@@ -4,24 +4,19 @@
  * link. The detail tells every field, what uses the interface and holds the
  * two actions; one that is off says why.
  */
-import { useId, useMemo } from "react";
-import { Clock, Eye, Network, Pencil, ShieldCheck, Trash2, type LucideIcon } from "lucide-react";
+import { useMemo } from "react";
+import { Clock, Eye, ShieldCheck, type LucideIcon } from "lucide-react";
 import { Link } from "wouter";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
-import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
+import { Facts } from "../../components/data/DetailPanel.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
-import { Button } from "../../components/ui/button.tsx";
-import { ErrorNote, Skeleton } from "../../components/ui/misc.tsx";
-import { useResource } from "../../features/dashboard/useResource.ts";
-import { api } from "../../lib/api.ts";
 import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { ProxmoxInterface, ProxmoxInterfaceData } from "../../lib/types.ts";
 import { useRoomy } from "./BackupList.tsx";
 import { usePhone } from "./GuestList.tsx";
 import { Meta } from "./Meta.tsx";
-import { guestHref } from "./model.ts";
-import { addressLines, interfaceId, partsText, removeBlock, typeText } from "./network.ts";
+import { addressLines, interfaceId, partsText, typeText } from "./network.ts";
 
 function Mark({ icon: Icon, tone, children }: { icon: LucideIcon; tone?: "warn"; children: string }) {
   return (
@@ -32,7 +27,7 @@ function Mark({ icon: Icon, tone, children }: { icon: LucideIcon; tone?: "warn";
   );
 }
 
-function Marks({ row }: { row: ProxmoxInterface }) {
+export function NetworkMarks({ row }: { row: ProxmoxInterface }) {
   const { t } = useI18n();
   return (
     <>
@@ -42,6 +37,7 @@ function Marks({ row }: { row: ProxmoxInterface }) {
     </>
   );
 }
+const Marks = NetworkMarks;
 
 function State({ row }: { row: ProxmoxInterface }) {
   const { t } = useI18n();
@@ -159,11 +155,12 @@ export function NetworkList({ connection, node, rows, href, activeId, compact }:
 }
 
 /** Every field of an interface that applies to its type. */
-export function InterfaceFacts({ row }: { row: ProxmoxInterface }) {
+export function InterfaceFacts({ row, columns }: { row: ProxmoxInterface; columns?: boolean }) {
   const { t } = useI18n();
   const gateways = [row.gateway, row.gateway6].filter((gateway) => gateway !== null);
   return (
     <Facts
+      columns={columns}
       rows={[
         [t("pve.node"), row.node],
         [t("pve.type"), typeText(row, t)],
@@ -184,108 +181,3 @@ export function InterfaceFacts({ row }: { row: ProxmoxInterface }) {
 }
 
 export type LoadInterface = (connection: string, node: string, name: string) => Promise<ProxmoxInterfaceData>;
-
-interface NetworkDetailProps {
-  connection: string;
-  row: ProxmoxInterface;
-  closeHref: string;
-  onEdit(): void;
-  onRemove(): void;
-  load?: LoadInterface;
-}
-
-/** One interface beside the list; what uses it is read apart. */
-export function NetworkDetail({ connection, row, closeHref, onEdit, onRemove, load = api.proxmoxInterface }: NetworkDetailProps) {
-  const { t } = useI18n();
-  const whyId = useId();
-  // The section reads the network again after a change: what uses the interface follows.
-  const use = useResource(() => load(connection, row.node, row.name), [connection, row]);
-  const read = use.data?.interface;
-  const usedBy = read && read.name === row.name && read.node === row.node ? read.usedBy : undefined;
-  const block = removeBlock(row);
-  return (
-    <DetailPanel
-      title={row.name}
-      icon={Network}
-      closeHref={closeHref}
-      closeLabel={t("detail.close")}
-      footer={
-        <>
-          <Button onClick={onEdit} disabled={!row.editable} aria-describedby={row.editable ? undefined : whyId}>
-            <Pencil size={16} aria-hidden="true" />
-            {t("pve.edit")}
-          </Button>
-          <Button variant="danger" onClick={onRemove} disabled={block !== undefined} aria-describedby={block ? whyId : undefined}>
-            <Trash2 size={16} aria-hidden="true" />
-            {t("pve.nw.remove")}
-          </Button>
-          {block ? (
-            <p id={whyId} className="w-full text-sm text-ink-2">
-              {t(`pve.nw.why.${block}`, { node: row.node })}
-            </p>
-          ) : null}
-        </>
-      }
-    >
-      {row.management || row.pending ? (
-        <div className="flex flex-col gap-3 text-sm">
-          {row.management ? (
-            <div className="flex flex-col gap-1">
-              <Mark icon={ShieldCheck}>{t("pve.nw.management")}</Mark>
-              <p className="text-ink-2">{t("pve.nw.managementWhy", { node: row.node })}</p>
-            </div>
-          ) : null}
-          {row.pending ? (
-            <div className="flex flex-col gap-1">
-              <Mark icon={Clock} tone="warn">{t("pve.nw.pending")}</Mark>
-              <p className="text-ink-2">{t("pve.nw.pendingWhy")}</p>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-      <InterfaceFacts row={row} />
-      <section className="flex flex-col gap-2 border-t border-rule pt-4">
-        <h3 className="text-sm font-medium">{t("pve.nw.usedBy")}</h3>
-        {usedBy ? (
-          usedBy.guests.length || usedBy.guestsNotRead.length || usedBy.parent || usedBy.vlans.length ? (
-            <Facts
-              rows={[
-                ...(usedBy.guests.length
-                  ? [
-                      [
-                        t("pve.nw.guests"),
-                        <ul className="flex flex-col gap-1">
-                          {usedBy.guests.map((guest) => (
-                            <li key={`${guest.vmid}/${guest.nic}`} className="flex flex-wrap items-baseline gap-x-2">
-                              <Link href={guestHref(connection, guest.vmid)} className="min-w-0 break-words text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
-                                {guest.name || String(guest.vmid)}
-                              </Link>
-                              <span className="num text-ink-2">
-                                {guest.vmid} {guest.nic}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>,
-                      ] as const,
-                    ]
-                  : []),
-                ...(usedBy.guestsNotRead.length ? [[t("pve.nw.unread"), t("pve.nw.unreadHelp", { ids: usedBy.guestsNotRead.join(", ") })] as const] : []),
-                ...(usedBy.parent ? [[t("pve.nw.parent"), usedBy.parent] as const] : []),
-                ...(usedBy.vlans.length ? [[t("pve.nw.vlans"), usedBy.vlans.join(", ")] as const] : []),
-              ]}
-            />
-          ) : (
-            <p className="text-sm text-ink-2">{t("pve.nw.unused")}</p>
-          )
-        ) : use.failed ? (
-          <ErrorNote message={t("pve.nw.useError")} retryLabel={t("app.retry")} onRetry={use.reload} />
-        ) : (
-          <div aria-busy="true" className="flex flex-col gap-2">
-            <Skeleton className="h-5 w-full" />
-            <Skeleton className="h-5 w-2/3" />
-          </div>
-        )}
-      </section>
-    </DetailPanel>
-  );
-}

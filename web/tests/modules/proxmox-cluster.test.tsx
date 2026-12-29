@@ -36,7 +36,7 @@ const linux = (sample: ProxmoxClusterSample = proxmoxClusterSample(), overrides:
   w.ops.outcome = { status: "succeeded", exit_code: 0, result: { ok: true, data: { changed: true } } };
   return w;
 };
-const at = (tab: string, id?: string) => `/proxmox?${new URLSearchParams({ cltab: tab, ...(id === undefined ? {} : { clitem: `casa/${id}` }) })}`;
+const at = (tab: string, id?: string) => `/proxmox/casa/cluster/${tab}${id === undefined ? "" : `/${encodeURIComponent(id)}`}`;
 const sent = (w: World) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body);
 const plans = (w: World) => sent(w).filter((body) => body.dry_run);
 const runs = (w: World) => sent(w).filter((body) => body.confirm).map(({ plan_id: _id, ...body }) => body);
@@ -48,7 +48,7 @@ const valueOf = (field: HTMLElement) => (field as HTMLInputElement).value;
 const disabled = (control: HTMLElement) => (control as HTMLButtonElement).disabled;
 const describedBy = (field: HTMLElement) => (field.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
 const fact = (scope: Scope, label: string) => scope.getByText(label, { selector: "dt" }).parentElement!.querySelector("dd")!.textContent ?? "";
-const param = (name: string) => new URLSearchParams(location.search).get(name);
+const here = () => decodeURIComponent(location.pathname) + location.search;
 const optionsOf = (select: HTMLElement) => [...select.querySelectorAll("option")].map((option) => option.textContent);
 
 const section = async (ui: Scope) => within(await ui.findByRole("region", { name: "Cluster" }, SLOW));
@@ -69,7 +69,12 @@ const click = async (scope: Scope, name: string) => {
   await waitFor(() => expect(disabled(scope.getByRole("button", { name }))).toBe(false), SLOW);
   fireEvent.click(scope.getByRole("button", { name }));
 };
-const detail = async (ui: Scope, name: string) => within(await ui.findByRole("complementary", { name }, SLOW));
+/** The item in its own page: the heading of it is the title. */
+const detail = async (ui: Scope, name: string) => {
+  await ui.findByRole("heading", { level: 1, name }, SLOW);
+  await waitFor(() => expect(document.querySelector('main [role="status"][aria-busy="true"]') === null).toBe(true), SLOW);
+  return within(document.querySelector<HTMLElement>("main")!);
+};
 /** Opens a form by the button of the section and waits for what it offers. */
 const openForm = async (ui: Scope, button: string) => {
   await click(await section(ui), button);
@@ -92,7 +97,7 @@ const noQuorum = () => proxmoxClusterSample({ cluster: pveCluster([pveClusterNod
 // SPECSFY: SPEC-0103 AC-018 US-003 FR-006
 test("AC-018: the header has the name, the quorum and the votes, and the nodes come in a table with the ID column", async () => {
   screenOf(1600);
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa/cluster", linux());
   const nodes = await grid(ui, "Nós");
   const scope = await section(ui);
   scope.getByText("lab");
@@ -109,7 +114,7 @@ test("AC-018: the header has the name, the quorum and the votes, and the nodes c
 test("AC-018: the four tabs show their reads, with the ID column, and only the open one is read", async () => {
   screenOf(1600);
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/cluster", w);
   await grid(ui, "Nós");
   expect(["ha/resources", "ha/status", "ha/groups", "cluster/options"].map((resource) => reads(w, resource))).toEqual([0, 0, 0, 0]);
   const tabs = within((await section(ui)).getByRole("tablist", { name: "Cluster" }));
@@ -117,7 +122,7 @@ test("AC-018: the four tabs show their reads, with the ID column, and only the o
 
   fireEvent.click(tabs.getByRole("tab", { name: "Alta disponibilidade" }));
   const resources = await grid(ui, "Alta disponibilidade");
-  expect(param("cltab")).toBe("ha");
+  expect(here()).toBe("/proxmox/casa/cluster/ha");
   expect(headers(resources)).toEqual(["ID", "Nome", "Tipo", "Estado pedido", "Estado atual", "Nó", "Grupo", "Reinícios", "Realocações"]);
   expect(cells(resources, "100")).toEqual(["100", "web", "VM", "ligada", "ligada", "pve1", "principal", "2", "1"]);
   expect(cells(resources, "101").slice(1, 5)).toEqual(["banco", "Container", "ligada", "com erro"]);
@@ -140,18 +145,18 @@ test("AC-018: a resource opens by the whole row, by the mouse and by the keyboar
   const ui = mount(at("ha"), linux());
   fireEvent.click(row(await grid(ui, "Alta disponibilidade"), "100").cells[1]!);
   const web = await detail(ui, "100 web");
-  expect(param("clitem")).toBe("casa/100");
+  expect(here()).toBe("/proxmox/casa/cluster/ha/100");
   expect(["Estado pedido", "Estado atual", "Nó", "Grupo", "Limite de reinícios", "Limite de realocações", "Comentário"].map((label) => fact(web, label))).toEqual(["ligada", "ligada", "pve1", "principal", "2", "1", "Site da empresa"]);
   expect(["Editar", "Migrar", "Realocar", "Tirar"].map((name) => disabled(web.getByRole("button", { name })))).toEqual([false, false, false, false]);
-  fireEvent.click(web.getByRole("button", { name: "Fechar detalhes" }));
-  await waitFor(() => expect(param("clitem")).toBe(null), SLOW);
+  fireEvent.click(web.getByRole("link", { name: "Voltar" }));
+  await waitFor(() => expect(here()).toBe("/proxmox/casa/cluster/ha"), SLOW);
   fireEvent.keyDown(row(await grid(ui, "Alta disponibilidade"), "101"), { key: "Enter" });
   expect(fact(await detail(ui, "101 banco"), "Estado atual")).toBe("com erro");
 }, LONG);
 
 // SPECSFY: SPEC-0103 AC-018 US-003 FR-006
 test("AC-018: a server alone says there is no cluster, shows its node and offers to create one or to join one", async () => {
-  const ui = mount("/proxmox", linux(proxmoxClusterAlone()));
+  const ui = mount("/proxmox/casa/cluster", linux(proxmoxClusterAlone()));
   const nodes = await grid(ui, "Nós");
   const scope = await section(ui);
   scope.getByText("Este servidor não está num cluster");
@@ -164,7 +169,7 @@ test("AC-018: a server alone says there is no cluster, shows its node and offers
 // SPECSFY: SPEC-0103 AC-018 US-003 FR-006
 test("AC-018: on a phone the tabs are a select and the rows are cards with the same link", async () => {
   screenOf(390);
-  const ui = mount("/proxmox", linux());
+  const ui = mount("/proxmox/casa/cluster", linux());
   const scope = await section(ui);
   const cards = await scope.findByRole("list", { name: "Nós do cluster de casa" }, SLOW);
   expect(within(cards).getAllByRole("link").map((link) => link.textContent)).toEqual(["pve1", "pve2", "pve3"]);
@@ -172,13 +177,13 @@ test("AC-018: on a phone the tabs are a select and the rows are cards with the s
   expect(optionsOf(pick)).toEqual(["Nós", "Alta disponibilidade", "Grupos", "Opções"]);
   type(pick, "groups");
   await scope.findByRole("list", { name: "Grupos do cluster de casa" }, SLOW);
-  expect([param("cltab"), scope.queryByRole("grid") === null]).toEqual(["groups", true]);
+  expect([here(), scope.queryByRole("grid") === null]).toEqual(["/proxmox/casa/cluster/groups", true]);
 });
 
 // SPECSFY: SPEC-0103 AC-018 US-003 FR-006
 test("AC-018: the data to join shows the address and the fingerprint of the cluster, to copy", async () => {
   const w = linux();
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/cluster", w);
   await grid(ui, "Nós");
   expect(reads(w, "cluster/join-info")).toBe(0);
   await click(await section(ui), "Dados de entrada");
@@ -296,7 +301,7 @@ test("AC-019: a group is created with its nodes and priorities, and turning a ma
 // SPECSFY: SPEC-0103 AC-019 US-003 FR-006 NFR-002
 test("AC-019: to join a cluster is a guide: a plan with the warnings and pvecm add to copy, without a password field or a button that sends", async () => {
   const w = linux(proxmoxClusterAlone());
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/cluster", w);
   const form = await openForm(ui, "Entrar num cluster");
   form.getByText(/Dados de entrada/);
   type(form.getByLabelText("Impressão digital"), "AA:BB");
@@ -326,9 +331,11 @@ test("AC-020: Remove is off, with the reason, on the node of the connection and 
   const ui = mount(at("nodes", "pve1"), linux());
   const own = (await detail(ui, "pve1")).getByRole("button", { name: "Remover" });
   expect([disabled(own), describedBy(own)]).toEqual([true, "É o nó desta conexão: um nó não remove a si mesmo."]);
+  fireEvent.click(within(document.querySelector<HTMLElement>("main")!).getByRole("link", { name: "Voltar" }));
   fireEvent.click(row(await grid(ui, "Nós"), "pve2").cells[0]!);
   const online = (await detail(ui, "pve2")).getByRole("button", { name: "Remover" });
   expect([disabled(online), describedBy(online).includes("está online")]).toEqual([true, true]);
+  fireEvent.click(within(document.querySelector<HTMLElement>("main")!).getByRole("link", { name: "Voltar" }));
   fireEvent.click(row(await grid(ui, "Nós"), "pve3").cells[0]!);
   expect(disabled((await detail(ui, "pve3")).getByRole("button", { name: "Remover" }))).toBe(false);
 }, LONG);
@@ -352,7 +359,7 @@ test("AC-020: removing a node waits for its typed name and sends confirm-node", 
 // SPECSFY: SPEC-0103 AC-020 US-003 FR-006 NFR-001 NFR-003
 test("AC-020: with an API token, creating a cluster and removing a node show the pvecm command in place of the button", async () => {
   const w = linux(proxmoxClusterAlone());
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/cluster", w);
   const form = await openForm(ui, "Criar cluster");
   type(form.getByLabelText("Nome do cluster"), "loja");
   type(form.getByLabelText("Endereço do enlace"), "10.10.0.11");
@@ -374,7 +381,7 @@ test("AC-020: with an API token, creating a cluster and removing a node show the
 // SPECSFY: SPEC-0103 AC-020 US-003 FR-006 NFR-001 NFR-003
 test("AC-020: creating a cluster on a local connection waits for the typed name and sends confirm-name", async () => {
   const w = linux(proxmoxClusterAlone({ local: true }));
-  const ui = mount("/proxmox", w);
+  const ui = mount("/proxmox/casa/cluster", w);
   const form = await openForm(ui, "Criar cluster");
   type(form.getByLabelText("Nome do cluster"), "loja central");
   fireEvent.blur(form.getByLabelText("Nome do cluster"));
@@ -392,7 +399,7 @@ test("AC-020: creating a cluster on a local connection waits for the typed name 
 
 // SPECSFY: SPEC-0103 AC-020 US-003 FR-006 NFR-001 NFR-003
 test("AC-020: without quorum the section warns that Proxmox refuses the changes", async () => {
-  const scope = await section(mount("/proxmox", linux(noQuorum())));
+  const scope = await section(mount("/proxmox/casa/cluster", linux(noQuorum())));
   await scope.findByText("sem quórum", {}, SLOW);
   scope.getByText("1 de 3");
   scope.getByText(/O Proxmox recusa as mudanças no cluster até que nós suficientes voltem/);

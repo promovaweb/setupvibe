@@ -1,7 +1,6 @@
 /** Texts of the firewall of Proxmox (spec 0102). They come with its page: the first load of the web does not carry them. */
 const pt = {
   "pve.fw.title": "Firewall",
-  "pve.fw.of": "Firewall de {name}",
   "pve.fw.list": "{what} do firewall de {name}",
   "pve.fw.level": "Nível",
   "pve.fw.level.cluster": "Datacenter",
@@ -258,7 +257,6 @@ const pt = {
 
 const en: typeof pt = {
   "pve.fw.title": "Firewall",
-  "pve.fw.of": "Firewall of {name}",
   "pve.fw.list": "{what} of the firewall of {name}",
   "pve.fw.level": "Level",
   "pve.fw.level.cluster": "Datacenter",

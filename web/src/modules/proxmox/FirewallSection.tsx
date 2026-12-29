@@ -1,12 +1,13 @@
 /**
- * The firewall of a server on /proxmox (spec 0102, T029), under its access: the
- * datacenter, each node or a machine (`?fw=`), with one tab for each kind of
- * thing it has (`?fwtab=`), where only the open one is read, and the open line
- * (`?fwitem=`). The state of the level is read apart, so a tab that fails
+ * The firewall of a server (spec 0102, T029; `/proxmox/:connection/firewall`): the
+ * datacenter, each node or a machine, with one tab for each kind of
+ * thing it has, where only the open one is read. The level and
+ * the tab are in the path, and each line opens its own page (`FirewallDetailPage`). The state of the level is read apart, so a tab that fails
  * leaves it. On a phone the tabs are a select.
  */
 import { useCallback, useState } from "react";
 import { Plus, WifiOff } from "lucide-react";
+import { useLocation } from "wouter";
 import { enter } from "../../components/shell/PageHeader.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
@@ -19,16 +20,16 @@ import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import type { ProxmoxFirewallRule } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
 import { managementRule } from "./firewall-form.ts";
-import { itemId, itemKey, KIND, offlineNode, readList, readState, scopeId, scopeName, scopeOf, TAB_ICONS, tabsOf, type FirewallPlaces, type FirewallRemoval, type FirewallScope, type FirewallTab, type ReadFirewall } from "./firewall.ts";
-import { FirewallDetail, type LoadFirewallItem, type RuleAsks } from "./FirewallDetail.tsx";
+import { CLUSTER, itemId, KIND, offlineNode, readList, readState, scopeId, scopeName, TAB_ICONS, tabsOf, type FirewallPlaces, type FirewallRemoval, type FirewallScope, type FirewallTab, type ReadFirewall } from "./firewall.ts";
+import type { LoadFirewallItem } from "./FirewallDetail.tsx";
 import { FirewallDialog, type FirewallAsk } from "./FirewallDialog.tsx";
 import { FirewallList } from "./FirewallList.tsx";
 import { FirewallRemoveDialog } from "./FirewallRemoveDialog.tsx";
 import { LevelOptions, LevelPicker, LevelSummary } from "./FirewallState.tsx";
 import { usePhone } from "./GuestList.tsx";
 import { failureKey, failureKind } from "./model.ts";
+import { firewallItemHref, firewallTabHref } from "./routes.ts";
 
 /** The reads of the section; the stories give their own. */
 export interface LoadFirewall extends LoadFirewallItem {
@@ -40,8 +41,10 @@ interface FirewallSectionProps {
   connection: string;
   /** Nodes and machines of the server, which are its levels. */
   places: FirewallPlaces;
-  /** The page shows more than one server: the title says whose firewall this is. */
-  several?: boolean;
+  /** Active scope from the route path. */
+  scope?: FirewallScope;
+  /** Active tab from the route path. */
+  tab?: FirewallTab;
   /** Changes each time the page is read again; the section follows it. */
   turn?: number;
   /** Place in the entrance of the page. */
@@ -59,15 +62,21 @@ const skeleton = (
   </div>
 );
 
-export function FirewallSection({ connection, places, several, turn = 0, order = 7, onChanged, load = READS }: FirewallSectionProps) {
+function parseLevelPick(id: string): FirewallScope {
+  if (id.startsWith("node/")) return { kind: "node", node: id.slice(5) };
+  if (id.startsWith("guest/")) return { kind: "guest", vmid: Number(id.slice(6)) };
+  return CLUSTER;
+}
+
+export function FirewallSection({ connection, places, scope: givenScope, tab: givenTab, turn = 0, order = 7, onChanged, load = READS }: FirewallSectionProps) {
   const { t } = useI18n();
-  const url = useUrlState();
+  const [, navigate] = useLocation();
   const phone = usePhone();
   const tabsId = useTabsId();
-  const scope = scopeOf(url.get("fw"), connection, places);
+  const scope = givenScope ?? CLUSTER;
   const level = scopeId(scope);
   const tabs = tabsOf(scope);
-  const tab = tabs.find((id) => id === url.get("fwtab")) ?? "rules";
+  const tab = tabs.find((id) => id === givenTab) ?? "rules";
   const offline = offlineNode(scope, places);
   const [failure, setFailure] = useState<unknown>();
   const [ask, setAsk] = useState<FirewallAsk>();
@@ -80,7 +89,6 @@ export function FirewallSection({ connection, places, several, turn = 0, order =
   const data = list.data?.level === level && list.data.tab === tab ? list.data : undefined;
   const digest = data?.digest ?? null;
   const count = data?.items.length ?? 0;
-  const open = offline ? undefined : data?.items.find((item) => itemKey(connection, item) === url.get("fwitem"));
   const close = (changed: boolean) => {
     setAsk(undefined);
     setRemoval(undefined);
@@ -90,12 +98,6 @@ export function FirewallSection({ connection, places, several, turn = 0, order =
     setRemoval(undefined);
     setAsk({ action: "rule", scope: where, initial: managementRule(t("pve.fw.managementComment")) });
   };
-  const rules: RuleAsks = {
-    onEdit: (where, row, read) => setAsk({ action: "rule", scope: where, row, digest: read }),
-    onToggle: (where, row, read) => setAsk({ action: "toggle", scope: where, row, digest: read }),
-    onMove: (where, row, read, length, to) => setAsk({ action: "move", scope: where, row, digest: read, count: length, to }),
-    onRemove: (where, row, read) => setRemoval({ kind: "rule", scope: where, row, digest: read }),
-  };
   // The columns of the grid hold these two: they change only with the list.
   const onToggle = useCallback((row: ProxmoxFirewallRule) => setAsk({ action: "toggle", scope, row, digest }), [level, digest]);
   const onMove = useCallback((row: ProxmoxFirewallRule, to: number) => setAsk({ action: "move", scope, row, digest, count, to }), [level, digest, count]);
@@ -103,7 +105,7 @@ export function FirewallSection({ connection, places, several, turn = 0, order =
   const reason = failureKey(failureKind(failure));
   const hint = reason === "pve.err.forbidden" ? t(`pve.fw.forbidden.${scope.kind}`, { name: scopeName(scope) }) : t(`${reason}.fix`);
   const titleId = `sv-pve-firewall-${connection}`;
-  const title = several ? t("pve.fw.of", { name: connection }) : t("pve.fw.title");
+  const title = t("pve.fw.title");
   const kind = tab === "options" ? undefined : KIND[tab];
   const create = () => kind && setAsk(kind === "rule" ? { action: "rule", scope } : { action: "object", scope, kind });
   const retry = () => {
@@ -122,7 +124,7 @@ export function FirewallSection({ connection, places, several, turn = 0, order =
           now ? <LevelOptions connection={connection} scope={scope} state={now} read={load.read} onEdit={() => setAsk({ action: "options", scope, now: now.firewall })} /> : null
         ) : data ? (
           data.items.length ? (
-            <FirewallList connection={connection} kind={kind!} title={t(`pve.fw.tab.${tab}`)} items={data.items} href={(item) => url.href({ fwtab: tab, fwitem: itemKey(connection, item) })} activeId={open && itemKey(connection, open)} compact={open !== undefined} onToggle={onToggle} onMove={onMove} />
+            <FirewallList connection={connection} kind={kind!} title={t(`pve.fw.tab.${tab}`)} items={data.items} href={(item) => firewallItemHref(connection, scope, tab as Exclude<FirewallTab, "options">, itemId(item))} onToggle={onToggle} onMove={onMove} />
           ) : (
             <EmptyNote framed={false} className="border-t border-rule p-4" icon={conceptIcon(TAB_ICONS[tab])} title={t(`pve.fw.empty.${tab}`)} body={t(`pve.fw.emptyBody.${tab}`)} />
           )
@@ -143,14 +145,14 @@ export function FirewallSection({ connection, places, several, turn = 0, order =
           ) : null}
         </PanelHeader>
         <div className="flex flex-col gap-3 px-4 pt-3">
-          <LevelPicker scope={scope} places={places} onPick={(id) => url.set({ fw: id === "cluster" ? null : `${connection}/${id}`, fwitem: null }, { replace: true })} />
+          <LevelPicker scope={scope} places={places} onPick={(id) => navigate(firewallTabHref(connection, parseLevelPick(id), "rules"))} />
           {offline ? null : now ? <LevelSummary state={now} /> : state.failed ? <StatusBadge tone="warn">{t("pve.fw.unread")}</StatusBadge> : <Skeleton className="h-5 w-64 max-w-full" />}
         </div>
         {phone ? (
           <>
             <Field label={t("pve.fw.pick")} reserve={false} className="px-4 pt-3 pb-4">
               {(tie) => (
-                <Select {...tie} value={tab} onChange={(event) => url.set({ fwtab: event.target.value as FirewallTab, fwitem: null }, { replace: true })}>
+                <Select {...tie} value={tab} onChange={(event) => navigate(firewallTabHref(connection, scope, event.target.value as FirewallTab))}>
                   {tabs.map((id) => (
                     <option key={id} value={id}>
                       {t(`pve.fw.tab.${id}`)}
@@ -164,7 +166,7 @@ export function FirewallSection({ connection, places, several, turn = 0, order =
         ) : (
           <>
             <div className="px-4 pt-3 pb-4">
-              <Tabs base={tabsId} label={title} value={tab} replace items={tabs.map((id) => ({ id, label: t(`pve.fw.tab.${id}`), icon: conceptIcon(TAB_ICONS[id]), href: url.href({ fwtab: id, fwitem: null }) }))} />
+              <Tabs base={tabsId} label={title} value={tab} items={tabs.map((id) => ({ id, label: t(`pve.fw.tab.${id}`), icon: conceptIcon(TAB_ICONS[id]), href: firewallTabHref(connection, scope, id) }))} />
             </div>
             <TabPanel base={tabsId} value={tab}>
               {content}
@@ -172,25 +174,6 @@ export function FirewallSection({ connection, places, several, turn = 0, order =
           </>
         )}
       </Panel>
-      {open ? (
-        <FirewallDetail
-          connection={connection}
-          scope={scope}
-          item={open}
-          digest={digest}
-          count={count}
-          turn={turn}
-          closeHref={url.href({ fwitem: null })}
-          group={load.group}
-          ipset={load.ipset}
-          rules={rules}
-          onNewRule={(group) => setAsk({ action: "rule", scope: { kind: "group", group } })}
-          onNewEntry={(set) => setAsk({ action: "object", scope, kind: "entry", set })}
-          onRemoveEntry={(name, entry) => setRemoval({ kind: "entry", scope, name, entry })}
-          onEdit={() => (open.kind === "group" || open.kind === "alias" ? setAsk({ action: "object", scope, kind: open.kind, item: open }) : undefined)}
-          onRemove={() => (open.kind === "rule" ? undefined : setRemoval({ kind: open.kind, scope, name: itemId(open) }))}
-        />
-      ) : null}
       {ask ? <FirewallDialog key={JSON.stringify(ask)} connection={connection} ask={ask} read={load.read} onManagement={manage} onClose={close} /> : null}
       {removal ? <FirewallRemoveDialog connection={connection} removal={removal} onManagement={manage} onClose={close} /> : null}
     </div>
