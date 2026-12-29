@@ -149,12 +149,9 @@ describe("AC-027 projects and machines", () => {
     // SPECSFY: AC-027
     test(`AC-027 ${width}×${height}: the projects, and in the chosen one the environments, the groups and the machines`, async () => {
       const h = await open({ width, height });
-      await h.see("infra");
-      expect(h.frame()).toContain("~/infra");
-      expect(h.frame()).toContain("producao");
-      expect(h.frame()).toContain(tr("ans.t.key.ok"));
+      for (const text of ["~/infra", "producao", tr("ans.t.key.ok")]) await h.see(text);
       await h.part(0);
-      expect(h.frame()).toContain("◉ producao");
+      await h.see("◉ producao");
       for (const name of ["prod", "web", "db"]) expect(h.frame()).toMatch(new RegExp(`\\b${name}\\b`));
       for (const name of ["web-01", "web-02", "db-01"]) await h.pick(name);
     }, LIMIT);
